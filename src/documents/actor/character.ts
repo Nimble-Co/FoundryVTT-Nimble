@@ -224,6 +224,8 @@ interface LevelUpDialogData {
 	schoolChoices?: Map<string, string[]>;
 	/** Owned features a chosen level-up option gives up. */
 	releasedFeatures?: ReleasedPick[];
+	/** Compendium uuids of automation-granted spells this level removes. */
+	removedSpellUuids?: string[];
 }
 
 type LevelStepClassLike = LevelStepClass & NimbleClassItem;
@@ -2071,6 +2073,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 				spellSources: await spellSources(typedDialogData.spellUuids ?? []),
 				schoolChoices: typedDialogData.schoolChoices ?? new Map(),
 				releasedFeatures: typedDialogData.releasedFeatures ?? [],
+				removedSpellUuids: typedDialogData.removedSpellUuids ?? [],
 			},
 			() => foundry.utils.randomID(),
 		);
@@ -2180,11 +2183,19 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			if (source) restoredSources.set(feature.uuid, source);
 		}
 
+		const removedSpellSources: LevelStepSource[] = [];
+		for (const spell of lastHistory.removedSpells ?? []) {
+			if (!spell.uuid) continue;
+			const source = await sourceFromUuid(spell.uuid);
+			if (source) removedSpellSources.push(source);
+		}
+
 		const plan = undoLevel(
 			levelStepActorOf(this),
 			characterClass as LevelStepClassLike,
 			restoredSources,
 			() => foundry.utils.randomID(),
+			removedSpellSources,
 		);
 		if (!plan) return;
 
