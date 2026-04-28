@@ -13,11 +13,18 @@ export interface LevelSchoolChoice {
 	schools: string[];
 }
 
+/** An automation-granted spell a level removed, restored when that level is reverted. */
+export interface RemovedSpellRecord {
+	uuid: string;
+	name: string;
+	img: string;
+}
+
 /**
  * What one level made, so level down can take exactly that back.
  *
- * `subclassId`, `schoolChoices` and `hpFollowingMax` are absent on an entry written before
- * they were recorded. Undo then falls back to the rules it used before.
+ * `subclassId`, `schoolChoices`, `hpFollowingMax` and `removedSpells` are absent on an entry
+ * written before they were recorded. Undo then falls back to the rules it used before.
  */
 export interface LevelUpHistoryEntry {
 	level: number;
@@ -36,12 +43,17 @@ export interface LevelUpHistoryEntry {
 	schoolChoices: LevelSchoolChoice[] | null;
 	/** The HP the level added to current HP because max HP rose. */
 	hpFollowingMax: number | undefined;
+	/** Spells this level removed. Absent on an entry written before removals were recorded. */
+	removedSpells?: RemovedSpellRecord[];
 }
 
 export interface LevelStepItem {
 	id: string;
 	type: string;
+	name?: string;
+	img?: string | null;
 	system?: { rules?: unknown };
+	_stats?: { compendiumSource?: string | null };
 }
 
 export interface LevelStepClass {
@@ -81,6 +93,8 @@ export interface LevelChoices {
 	spellSources: readonly LevelStepSource[];
 	schoolChoices: SchoolChoices;
 	releasedFeatures: readonly ReleasedPick[];
+	/** Compendium uuids of automation-granted spells this level removes. */
+	removedSpellUuids?: readonly string[];
 }
 
 export interface LevelStepPlan {
@@ -114,6 +128,33 @@ function withId(
 	if (source.system && typeof source.system === 'object') copy.system = { ...source.system };
 	storeChosenSchoolsOnSource(copy, schoolChoices);
 	return copy;
+}
+
+/**
+ * Owned spells whose compendium source is in `uuids`. Manual spells, which have no source,
+ * are never removed. Matched by the id held now, so a copy granted again this level is not.
+ */
+function spellsRemovedBy(
+	items: readonly LevelStepItem[],
+	uuids: readonly string[] | undefined,
+): { ids: string[]; records: RemovedSpellRecord[] } {
+	const wanted = new Set(uuids ?? []);
+	const ids: string[] = [];
+	const records: RemovedSpellRecord[] = [];
+	if (wanted.size === 0) return { ids, records };
+
+	for (const item of items) {
+		if (item.type !== 'spell' || item.id.length === 0) continue;
+		const source = item._stats?.compendiumSource;
+		if (!source || !wanted.has(source)) continue;
+		ids.push(item.id);
+		records.push({
+			uuid: source,
+			name: item.name ?? '',
+			img: item.img ?? 'icons/svg/item-bag.svg',
+		});
+	}
+	return { ids, records };
 }
 
 function countAbilities(abilityScore: string | string[] | null): Record<string, number> {
@@ -157,6 +198,8 @@ export function applyLevel(
 		(pick) => pick.id.length > 0 && heldIds.has(pick.id),
 	);
 	const droppedIds = new Set(released.map((pick) => pick.id));
+	const removedSpells = spellsRemovedBy(actor.items, choices.removedSpellUuids);
+	const deletedIds = new Set([...droppedIds, ...removedSpells.ids]);
 
 	const historyEntry: LevelUpHistoryEntry = {
 		level,
@@ -176,6 +219,7 @@ export function applyLevel(
 			schools: [...schools],
 		})),
 		hpFollowingMax: choices.hpGain,
+		removedSpells: removedSpells.records,
 	};
 
 	// Released features leave the earlier entries that granted them; this entry puts them back.
@@ -215,9 +259,9 @@ export function applyLevel(
 		actorUpdate,
 		classUpdate,
 		createItems: [...(subclass ? [subclass] : []), ...features, ...spells],
-		deleteItemIds: [...droppedIds],
+		deleteItemIds: [...deletedIds],
 		itemUpdates: chosenSchoolUpdates(
-			actor.items.filter((item) => !droppedIds.has(item.id)),
+			actor.items.filter((item) => !deletedIds.has(item.id)),
 			schoolChoices,
 		),
 		hpFollowingMax: choices.hpGain,
@@ -254,6 +298,7 @@ export function undoLevel(
 	characterClass: LevelStepClass,
 	restoredSources: ReadonlyMap<string, LevelStepSource>,
 	newId: () => string,
+	removedSpellSources: readonly LevelStepSource[] = [],
 ): LevelUndoPlan | null {
 	const history = actor.system.levelUpHistory;
 	const entry = history.at(-1);
@@ -278,6 +323,10 @@ export function undoLevel(
 		const ids = restoredIdsByLevel.get(feature.level) ?? [];
 		ids.push(restored._id as string);
 		restoredIdsByLevel.set(feature.level, ids);
+	}
+	// Restored spells are not put back onto an earlier grant: they were owned, not made, this level.
+	for (const source of removedSpellSources) {
+		createItems.push(withId(source, newId(), new Map()));
 	}
 
 	const deleteItemIds = [

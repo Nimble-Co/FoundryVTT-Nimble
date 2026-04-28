@@ -83,6 +83,9 @@ export function createLevelDownState(
 			.filter((item): item is NonNullable<typeof item> => item !== undefined),
 	);
 
+	// Get spells that were removed during subclass selection and will be restored
+	const removedSpells = $derived(lastHistory?.removedSpells ?? []);
+
 	function submit() {
 		getDialog().submit({
 			confirmed: true,
@@ -122,6 +125,9 @@ export function createLevelDownState(
 		},
 		get grantedSpells() {
 			return grantedSpells;
+		},
+		get removedSpells() {
+			return removedSpells;
 		},
 		submit,
 	};

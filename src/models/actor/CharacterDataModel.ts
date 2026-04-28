@@ -406,6 +406,14 @@ const characterSchema = () => ({
 				{ required: false, nullable: true },
 			),
 			hpFollowingMax: new fields.NumberField({ required: false, nullable: false, integer: true }),
+			removedSpells: new fields.ArrayField(
+				new fields.SchemaField({
+					uuid: new fields.StringField({ required: true, nullable: false, initial: '' }),
+					name: new fields.StringField({ required: true, nullable: false, initial: '' }),
+					img: new fields.StringField({ required: true, nullable: false, initial: '' }),
+				}),
+				{ required: true, nullable: false, initial: () => [] },
+			),
 		}),
 		{ required: true, nullable: false, initial: () => [] },
 	),

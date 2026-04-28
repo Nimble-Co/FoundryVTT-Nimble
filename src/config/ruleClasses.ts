@@ -85,6 +85,7 @@ import { PoolGainMessageRule } from '../models/rules/poolGainMessage.js';
 import { PoolMaxBonusRule } from '../models/rules/poolMaxBonus.js';
 import { PrimaryDieBonusRule } from '../models/rules/primaryDieBonus.js';
 import { RerollRule } from '../models/rules/reroll.js';
+import { RemoveSpellsRule } from '../models/rules/removeSpells.js';
 import { ResourceCostRule } from '../models/rules/resourceCost.js';
 import { RicochetRule } from '../models/rules/ricochet.js';
 import { SafeRestWoundsRule } from '../models/rules/safeRestWounds.js';
@@ -201,6 +202,7 @@ export const RULE_CLASSES = {
 	poolMaxBonus: PoolMaxBonusRule,
 	primaryDieBonus: PrimaryDieBonusRule,
 	reroll: RerollRule,
+	removeSpells: RemoveSpellsRule,
 	savingThrowBonus: SavingThrowBonusRule,
 	savingThrowRollMode: SavingThrowRollModeRule,
 	situationalRollMode: SituationalRollModeRule,
