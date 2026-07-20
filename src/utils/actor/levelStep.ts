@@ -20,11 +20,19 @@ export interface RemovedSpellRecord {
 	img: string;
 }
 
+/** A spell retagged to another school this level, so level down can restore the original. */
+export interface ConvertedSpellRecord {
+	uuid: string;
+	fromSchool: string;
+	toSchool: string;
+}
+
 /**
  * What one level made, so level down can take exactly that back.
  *
- * `subclassId`, `schoolChoices`, `hpFollowingMax` and `removedSpells` are absent on an entry
- * written before they were recorded. Undo then falls back to the rules it used before.
+ * `subclassId`, `schoolChoices`, `hpFollowingMax`, `removedSpells` and `convertedSpells` are
+ * absent on an entry written before they were recorded. Undo then falls back to the rules it
+ * used before.
  */
 export interface LevelUpHistoryEntry {
 	level: number;
@@ -45,6 +53,8 @@ export interface LevelUpHistoryEntry {
 	hpFollowingMax: number | undefined;
 	/** Spells this level removed. Absent on an entry written before removals were recorded. */
 	removedSpells?: RemovedSpellRecord[];
+	/** Spells retagged to a new school this level. Absent on an entry written before. */
+	convertedSpells?: ConvertedSpellRecord[];
 }
 
 export interface LevelStepItem {
@@ -95,6 +105,8 @@ export interface LevelChoices {
 	releasedFeatures: readonly ReleasedPick[];
 	/** Compendium uuids of automation-granted spells this level removes. */
 	removedSpellUuids?: readonly string[];
+	/** Spells kept and retagged to a new school. Never removed. */
+	convertedSpells?: readonly ConvertedSpellRecord[];
 }
 
 export interface LevelStepPlan {
@@ -198,7 +210,11 @@ export function applyLevel(
 		(pick) => pick.id.length > 0 && heldIds.has(pick.id),
 	);
 	const droppedIds = new Set(released.map((pick) => pick.id));
-	const removedSpells = spellsRemovedBy(actor.items, choices.removedSpellUuids);
+	const keptSpellUuids = new Set((choices.convertedSpells ?? []).map((spell) => spell.uuid));
+	const removedSpells = spellsRemovedBy(
+		actor.items,
+		(choices.removedSpellUuids ?? []).filter((uuid) => !keptSpellUuids.has(uuid)),
+	);
 	const deletedIds = new Set([...droppedIds, ...removedSpells.ids]);
 
 	const historyEntry: LevelUpHistoryEntry = {
@@ -220,6 +236,7 @@ export function applyLevel(
 		})),
 		hpFollowingMax: choices.hpGain,
 		removedSpells: removedSpells.records,
+		convertedSpells: [...(choices.convertedSpells ?? [])],
 	};
 
 	// Released features leave the earlier entries that granted them; this entry puts them back.
