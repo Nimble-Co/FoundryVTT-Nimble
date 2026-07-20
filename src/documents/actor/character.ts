@@ -20,6 +20,7 @@ import { type ArmoredActor, actorArmorType } from '#utils/actor/actorArmorType.j
 import { healWithHitDice } from '#utils/actor/healWithHitDice.js';
 import {
 	applyLevel,
+	type ConvertedSpellRecord,
 	type LevelStepActor,
 	type LevelStepClass,
 	type LevelStepPlan,
@@ -52,6 +53,7 @@ import summarizeOptionSwap from '#utils/optionSwap/summarizeOptionSwap.ts';
 import { getHighestSpellTier } from '#utils/spell/getHighestSpellTier.ts';
 import { GRANTED_SPELL_CREATE } from '#utils/spell/grantedSpellLink.ts';
 import CharacterMetaConfigDialog from '#view/dialogs/CharacterMetaConfigDialog.svelte';
+import { retagEffectsDamageType, SCHOOL_TO_DAMAGE_TYPE } from '#view/dialogs/spellGrantUtils.ts';
 import getDeterministicBonus from '../../dice/getDeterministicBonus.ts';
 import { NimbleRoll } from '../../dice/NimbleRoll.js';
 import { HitDiceManager, incrementDieSize } from '../../managers/HitDiceManager.js';
@@ -226,6 +228,8 @@ interface LevelUpDialogData {
 	releasedFeatures?: ReleasedPick[];
 	/** Compendium uuids of automation-granted spells this level removes. */
 	removedSpellUuids?: string[];
+	/** Owned spells to keep and retag to a new school (restrictSpellSchools exception). */
+	convertedSpells?: Array<{ uuid: string; toSchool: string; toDamageType: string | null }>;
 }
 
 type LevelStepClassLike = LevelStepClass & NimbleClassItem;
@@ -277,6 +281,94 @@ async function spellSources(uuids: readonly string[]): Promise<LevelStepSource[]
 		if (source) sources.push(source);
 	}
 	return sources;
+}
+
+function spellCompendiumSource(item: object): string | undefined {
+	const source = (item as { _stats?: { compendiumSource?: string | null } })._stats
+		?.compendiumSource;
+	return source || undefined;
+}
+
+function findOwnedSpell(actor: NimbleCharacter, uuid: string) {
+	return actor.items.find((item) => item.type === 'spell' && spellCompendiumSource(item) === uuid);
+}
+
+/**
+ * Retags each keep-and-convert spell to its new school before the level removes the rest.
+ * Returns only the spells that were actually on the actor, with the school they had.
+ */
+async function retagKeptSpells(
+	actor: NimbleCharacter,
+	conversions: ReadonlyArray<{ uuid: string; toSchool: string; toDamageType: string | null }>,
+): Promise<ConvertedSpellRecord[]> {
+	if (conversions.length === 0) return [];
+
+	const updates: Array<Record<string, unknown>> = [];
+	const converted: ConvertedSpellRecord[] = [];
+	for (const conversion of conversions) {
+		const spell = findOwnedSpell(actor, conversion.uuid);
+		if (!spell?.id) continue;
+
+		const system = (
+			spell as unknown as {
+				system?: { school?: string; activation?: { effects?: unknown[] } };
+			}
+		).system;
+		const update: Record<string, unknown> = {
+			_id: spell.id,
+			'system.school': conversion.toSchool,
+		};
+		if (conversion.toDamageType) {
+			update['system.activation.effects'] = retagEffectsDamageType(
+				system?.activation?.effects,
+				conversion.toDamageType,
+			);
+		}
+		updates.push(update);
+		converted.push({
+			uuid: conversion.uuid,
+			fromSchool: system?.school ?? '',
+			toSchool: conversion.toSchool,
+		});
+	}
+
+	if (updates.length > 0) {
+		await actor.updateEmbeddedDocuments('Item', updates as unknown as Item.UpdateData[]);
+	}
+	return converted;
+}
+
+/** Puts retagged spells back to the school and elemental damage they had before the level. */
+async function revertRetaggedSpells(
+	actor: NimbleCharacter,
+	convertedSpells: readonly ConvertedSpellRecord[] | undefined,
+): Promise<void> {
+	if (!convertedSpells?.length) return;
+
+	const updates: Array<Record<string, unknown>> = [];
+	for (const converted of convertedSpells) {
+		const spell = findOwnedSpell(actor, converted.uuid);
+		if (!spell?.id) continue;
+
+		const system = (spell as unknown as { system?: { activation?: { effects?: unknown[] } } })
+			.system;
+		const update: Record<string, unknown> = {
+			_id: spell.id,
+			'system.school': converted.fromSchool,
+		};
+		const fromDamageType = SCHOOL_TO_DAMAGE_TYPE[converted.fromSchool];
+		if (fromDamageType) {
+			update['system.activation.effects'] = retagEffectsDamageType(
+				system?.activation?.effects,
+				fromDamageType,
+			);
+		}
+		updates.push(update);
+	}
+
+	if (updates.length > 0) {
+		await actor.updateEmbeddedDocuments('Item', updates as unknown as Item.UpdateData[]);
+	}
 }
 
 /** Writes a level step: makes and removes items, then the class, then the actor. */
@@ -2050,6 +2142,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 
 		const selectedSubclass = typedDialogData.selectedSubclass;
 		const featureSources = await levelUpFeatureSources(typedDialogData.classFeatures);
+		const convertedSpells = await retagKeptSpells(this, typedDialogData.convertedSpells ?? []);
 		if (typedDialogData.selectedEpicBoon) {
 			const boon = typedDialogData.selectedEpicBoon;
 			featureSources.unshift(sourceCopyOf(boon, boon.uuid));
@@ -2074,6 +2167,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 				schoolChoices: typedDialogData.schoolChoices ?? new Map(),
 				releasedFeatures: typedDialogData.releasedFeatures ?? [],
 				removedSpellUuids: typedDialogData.removedSpellUuids ?? [],
+				convertedSpells,
 			},
 			() => foundry.utils.randomID(),
 		);
@@ -2209,6 +2303,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			);
 		}
 
+		await revertRetaggedSpells(this, lastHistory.convertedSpells);
 		await writeLevelStep(this, characterClass.id!, plan);
 	}
 
