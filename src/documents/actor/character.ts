@@ -4,6 +4,7 @@ import type { NimbleBackgroundItem } from '#documents/item/background.js';
 import type { NimbleBoonItem } from '#documents/item/boon.js';
 import type { NimbleClassItem } from '#documents/item/class.js';
 import type { NimbleFeatureItem } from '#documents/item/feature.js';
+import { skipClassDeletionCleanup } from '#documents/item/skipClassDeletionCleanup.js';
 import type { NimbleSubclassItem } from '#documents/item/subclass.js';
 import { SYSTEM_ID, systemHookName } from '#system';
 import type {
@@ -32,6 +33,11 @@ import findMissingLevelSelections, {
 	type MissingLevelSelection,
 } from '#utils/classProgression/findMissingLevelSelections.ts';
 import { buildClassFeatureIndex } from '#utils/classProgression/getClassFeatures.ts';
+import {
+	characterLevel,
+	levelUpAtCap,
+	uniqueHighestClassIdentifier,
+} from '#utils/classProgression/multiclassLevel.ts';
 import type { ReleasedPick } from '#utils/classProgression/planSubclassOptions.ts';
 import subclassFeatureGroup from '#utils/classProgression/subclassFeatureGroup.ts';
 import localize from '#utils/localize.js';
@@ -55,6 +61,7 @@ import type { NimbleCharacterData } from '../../models/actor/CharacterDataModel.
 import { OBJECT_SIZE_TYPES_WITH_QUANTITY } from '../../models/item/objectQuantity.js';
 import type { MaxHpBonusRule } from '../../models/rules/maxHpBonus.js';
 import { isActionTrackingAutomationEnabled } from '../../settings/automationSettings.js';
+import { multiclassingEnabled } from '../../settings/multiclassSettings.js';
 import {
 	type ActorTransformHolder,
 	currentActorTransform,
@@ -87,6 +94,9 @@ import {
 } from '../../utils/reroll/checkCardRollTarget.js';
 import type { RerollingActor } from '../../utils/reroll/rerollEntries.js';
 import calculateRollMode from '../../utils/rolls/calculateRollMode.js';
+import calculateSavingThrowRollModes, {
+	type SavingThrowRollModeRuleData,
+} from '../../utils/rolls/calculateSavingThrowRollModes.js';
 import { checkFormulaReferences } from '../../utils/rolls/formulaReferences.js';
 import getRollFormula from '../../utils/rolls/getRollFormula.js';
 import toMessageMode from '../../utils/rolls/toMessageMode.js';
@@ -213,6 +223,12 @@ interface LevelUpDialogData {
 	schoolChoices?: Map<string, string[]>;
 	/** Owned features a chosen level-up option gives up. */
 	releasedFeatures?: ReleasedPick[];
+	/** Present only when multiclassing is on. The player picked this class. */
+	classChoice?: {
+		kind: 'owned' | 'new';
+		identifier: string;
+		uuid?: string;
+	};
 }
 
 type LevelStepClassLike = LevelStepClass & NimbleClassItem;
@@ -266,10 +282,13 @@ async function spellSources(uuids: readonly string[]): Promise<LevelStepSource[]
 	return sources;
 }
 
-/** Writes a level step: makes and removes items, then the class, then the actor. */
+/**
+ * Writes a level step: makes and removes items, then the class, then the actor.
+ * A null class id skips the class write. Level-down passes null when it deletes that class next.
+ */
 async function writeLevelStep(
 	actor: NimbleCharacter,
-	classId: string,
+	classId: string | null,
 	plan: LevelStepPlan,
 ): Promise<void> {
 	if (plan.createItems.length > 0) {
@@ -283,7 +302,7 @@ async function writeLevelStep(
 	if (plan.itemUpdates.length > 0) {
 		await actor.updateEmbeddedDocuments('Item', plan.itemUpdates);
 	}
-	await actor.updateItem(classId, plan.classUpdate);
+	if (classId) await actor.updateItem(classId, plan.classUpdate);
 	// The class update already moved max HP, so the HP this update moves is not healing.
 	const options =
 		plan.hpFollowingMax === undefined
@@ -1922,13 +1941,25 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 
 	/**
 	 * Validates that the character's level history is consistent with their current level.
-	 * If the character is beyond level 1 but doesn't have enough level up history entries,
-	 * this will reset them to level 1.
+	 * One class beyond level 1 with too little history is reset to level 1.
+	 * Several classes are left as they are: a short history is reported, not rewritten.
 	 * @returns true if the level was reset, false if no changes were needed
 	 */
 	async validateLevelHistory(): Promise<boolean> {
-		const characterClass = Object.values(this.classes)?.[0];
+		const classes = Object.values(this.classes);
+		const characterClass = classes[0];
 		if (!characterClass) return false;
+
+		if (classes.length > 1) {
+			const expectedHistoryLength =
+				classes.reduce((sum, entry) => sum + entry.system.classLevel, 0) - 1;
+			if (this.system.levelUpHistory.length < expectedHistoryLength) {
+				ui.notifications?.warn(
+					localize('NIMBLE.levelUpDialog.historyInconsistent', { name: this.name ?? '' }),
+				);
+			}
+			return false;
+		}
 
 		const plan = resetToLevelOne(levelStepActorOf(this), characterClass as LevelStepClassLike);
 		if (!plan) return false;
@@ -1937,6 +1968,74 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		await writeLevelStep(this, characterClass.id!, plan);
 		this.sheet?.render(true);
 		return true;
+	}
+
+	async #resolveLevelUpClass(choice: NonNullable<LevelUpDialogData['classChoice']>): Promise<{
+		classItem: NimbleClassItem;
+		nextClassLevel: number;
+		levelBefore: number;
+	} | null> {
+		const owned = this.classes[choice.identifier];
+		if (owned) {
+			return {
+				classItem: owned,
+				nextClassLevel: owned.system.classLevel + 1,
+				levelBefore: owned.system.classLevel,
+			};
+		}
+
+		if (choice.kind === 'owned' || !choice.uuid) return null;
+
+		const created = await this.#createAdditionalClass(choice.uuid);
+		if (!created) return null;
+
+		return { classItem: created, nextClassLevel: 1, levelBefore: 0 };
+	}
+
+	async #createAdditionalClass(uuid: string): Promise<NimbleClassItem | null> {
+		const document = await fromUuid(uuid as `Item.${string}`);
+		if (!document) return null;
+
+		const source = (document as Item).toObject() as {
+			_id?: string;
+			system?: { rules?: Array<{ type?: string; disabled?: boolean }> };
+			_stats?: { compendiumSource?: string };
+		};
+		delete source._id;
+		source._stats = { ...(source._stats ?? {}), compendiumSource: uuid };
+		for (const rule of source.system?.rules ?? []) {
+			if (rule.type === 'grantItem') rule.disabled = true;
+		}
+
+		const created = await this.createEmbeddedDocuments(
+			'Item',
+			[source as object as Item.CreateData],
+			{
+				[SYSTEM_ID]: { addClass: true },
+			} as never,
+		);
+		return (created?.[0] as NimbleClassItem | undefined) ?? null;
+	}
+
+	#savingThrowUpdatesForClass(classItem: NimbleClassItem): Record<string, number> {
+		const savingThrowKeys = Object.keys(CONFIG.NIMBLE.savingThrows ?? {});
+		const documents = [classItem, this.ancestry, this.ancestryBonus, this.background];
+		const rules = documents.flatMap((document) => {
+			if (!document || typeof document.toObject !== 'function') return [];
+			const source = document.toObject() as {
+				system?: { rules?: SavingThrowRollModeRuleData[] };
+			};
+			return source.system?.rules ?? [];
+		});
+		const rollModes = calculateSavingThrowRollModes(
+			rules,
+			classItem.system.savingThrows ?? {},
+			savingThrowKeys,
+		);
+
+		return Object.fromEntries(
+			savingThrowKeys.map((key) => [`system.savingThrows.${key}.defaultRollMode`, rollModes[key]]),
+		);
 	}
 
 	async triggerLevelUp() {
@@ -1948,13 +2047,14 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			return;
 		}
 
-		const characterClass = Object.values(this.classes)?.[0];
+		const classes = Object.values(this.classes);
+		const characterClass = classes[0];
 
 		if (!characterClass) return;
 
-		const currentClassLevel = characterClass.system.classLevel;
-
-		if (currentClassLevel >= 20) return;
+		const multiclass = multiclassingEnabled();
+		const classLevels = classes.map((entry) => entry.system.classLevel);
+		if (levelUpAtCap(classLevels, multiclass)) return;
 
 		const levelUpDialogId = this.getLevelUpDialogId();
 		const levelDownDialogId = this.getLevelDownDialogId();
@@ -1962,11 +2062,13 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		// Close any open level down dialog when starting level up
 		await GenericDialog.closeById(levelDownDialogId);
 
-		const nextClassLevel = currentClassLevel + 1;
+		const displayedLevel = multiclass
+			? characterLevel(classLevels)
+			: characterClass.system.classLevel;
 
 		// Use singleton pattern to prevent multiple level up dialogs
 		const dialog = GenericDialog.getOrCreate(
-			`${this.name}: Level Up (${currentClassLevel} → ${nextClassLevel})`,
+			`${this.name}: Level Up (${displayedLevel} → ${displayedLevel + 1})`,
 			CharacterLevelUpDialog,
 			{ document: this },
 			{ icon: 'fa-solid fa-arrow-up-right-dots', width: 600, uniqueId: levelUpDialogId },
@@ -1982,15 +2084,44 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 
 		if (!dialogData) return;
 
-		await this.applyLevelUp(dialogData as unknown as LevelUpDialogData);
+		const typedDialogData = dialogData as unknown as LevelUpDialogData;
+		if (!multiclass) {
+			await this.applyLevelUp(typedDialogData);
+			return;
+		}
+
+		const choice = typedDialogData.classChoice;
+		if (!choice?.identifier) return;
+		const resolved = await this.#resolveLevelUpClass(choice);
+		if (!resolved) {
+			ui.notifications?.warn(localize('NIMBLE.levelUpDialog.classUnavailable'));
+			return;
+		}
+
+		await this.applyLevelUp(typedDialogData, {
+			characterClass: resolved.classItem,
+			levelBefore: resolved.levelBefore,
+			levelsBefore: classes.map((entry) => ({
+				identifier: entry.identifier,
+				level: entry.system.classLevel,
+			})),
+		});
 	}
 
 	/** Applies one level with the player's choices: rolls the HP, then writes the level. */
-	async applyLevelUp(typedDialogData: LevelUpDialogData) {
-		const characterClass = Object.values(this.classes)?.[0];
+	async applyLevelUp(
+		typedDialogData: LevelUpDialogData,
+		chosen?: {
+			characterClass: NimbleClassItem;
+			/** Class level before this step. Zero when the class was just added. */
+			levelBefore: number;
+			levelsBefore: Array<{ identifier: string; level: number }>;
+		},
+	) {
+		const characterClass = chosen?.characterClass ?? Object.values(this.classes)?.[0];
 		if (!characterClass) return;
 
-		const currentClassLevel = characterClass.system.classLevel;
+		const levelBefore = chosen?.levelBefore ?? characterClass.system.classLevel;
 		const classHitDieSize = characterClass.system.hitDieSize;
 
 		// Apply hit dice size bonus from rules (e.g., Oozeling's Odd Constitution)
@@ -2044,9 +2175,20 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			featureSources.unshift(sourceCopyOf(boon, boon.uuid));
 		}
 
+		const classForPlan = {
+			id: characterClass.id ?? '',
+			identifier: characterClass.identifier,
+			system: {
+				classLevel: levelBefore,
+				hitDieSize: characterClass.system.hitDieSize,
+				hpData: characterClass.system.hpData,
+				abilityScoreData: characterClass.system.abilityScoreData,
+			},
+		} as LevelStepClass;
+
 		const plan = applyLevel(
 			levelStepActorOf(this),
-			characterClass as LevelStepClassLike,
+			classForPlan,
 			{
 				hpGain: roll.total!,
 				abilityScore: typedDialogData.selectedAbilityScore,
@@ -2072,11 +2214,29 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			);
 		}
 
+		if (chosen) {
+			const nextClassLevel = levelBefore + 1;
+			const levelsAfter = chosen.levelsBefore.map((entry) =>
+				entry.identifier === characterClass.identifier
+					? { ...entry, level: nextClassLevel }
+					: entry,
+			);
+			if (!chosen.levelsBefore.some((entry) => entry.identifier === characterClass.identifier)) {
+				levelsAfter.push({ identifier: characterClass.identifier, level: nextClassLevel });
+			}
+			const beforeHighest = uniqueHighestClassIdentifier(chosen.levelsBefore);
+			const afterHighest = uniqueHighestClassIdentifier(levelsAfter);
+			if (afterHighest && afterHighest !== beforeHighest) {
+				const highestClass = this.classes[afterHighest] ?? characterClass;
+				Object.assign(plan.actorUpdate, this.#savingThrowUpdatesForClass(highestClass));
+			}
+		}
+
 		await writeLevelStep(this, characterClass.id!, plan);
 		this.sheet?.render(true);
 
 		await this.outputLevelUpSummary(
-			{ currentClassLevel, ...typedDialogData, hitDiceAdvantageSource },
+			{ currentClassLevel: levelBefore, ...typedDialogData, hitDiceAdvantageSource },
 			roll,
 		);
 	}
@@ -2187,6 +2347,31 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			ui.notifications?.warn(
 				localize('NIMBLE.levelDownDialog.skillPointsMovedAway', { skills: skills.join(', ') }),
 			);
+		}
+
+		const removingGainedClass = characterClass.system.classLevel <= 1;
+		if (removingGainedClass) {
+			const classHitDieSize = characterClass.system.hitDieSize;
+			const pool = this.system.attributes.hitDice[classHitDieSize.toString()];
+			if (lastHistory.hitDieAdded && pool) {
+				const remaining = (pool.origin ?? []).filter((id: string) => id !== characterClass.identifier);
+				plan.actorUpdate[`system.attributes.hitDice.${classHitDieSize}`] =
+					remaining.length === 0
+						? new foundry.data.operators.ForcedDeletion()
+						: {
+								origin: remaining,
+								current: Math.max(0, (pool.current ?? 0) - 1),
+							};
+			}
+			plan.actorUpdate['system.classData.levels'] = this.system.classData.levels.filter(
+				(id: string) => id !== characterClass.identifier,
+			);
+			await writeLevelStep(this, null, plan);
+			skipClassDeletionCleanup(characterClass);
+			if (characterClass.id) {
+				await this.deleteEmbeddedDocuments('Item', [characterClass.id]);
+			}
+			return;
 		}
 
 		await writeLevelStep(this, characterClass.id!, plan);
