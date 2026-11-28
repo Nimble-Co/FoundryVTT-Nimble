@@ -196,6 +196,33 @@ describe('the pack items of Attack Outcome and Make It a Crit', () => {
 		});
 	});
 
+	describe('Piercing', () => {
+		const rule = ruleOfType(`${FEATURES}/commander/weapon-mastery/piercing.json`, 'attackOutcome');
+		const medium = creature('target:armor:medium');
+
+		afterEach(() => vi.unstubAllGlobals());
+
+		it('ignores Medium Armor with a piercing weapon', () => {
+			vi.stubGlobal('fromUuidSync', () => ({ type: 'object' }));
+			const change = changeOf(rule, { other: medium, damageTypes: ['piercing'] });
+			expect(change?.ignoreArmor).toBe(true);
+			expect(change?.cannotMiss).toBe(false);
+		});
+
+		it('does nothing against Heavy Armor, or with another damage type', () => {
+			vi.stubGlobal('fromUuidSync', () => ({ type: 'object' }));
+			expect(
+				changeOf(rule, { other: creature('target:armor:heavy'), damageTypes: ['piercing'] }),
+			).toBeNull();
+			expect(changeOf(rule, { other: medium, damageTypes: ['slashing'] })).toBeNull();
+		});
+
+		it('does nothing with a spell that deals piercing damage', () => {
+			vi.stubGlobal('fromUuidSync', () => ({ type: 'spell' }));
+			expect(changeOf(rule, { other: medium, damageTypes: ['piercing'] })).toBeNull();
+		});
+	});
+
 	describe('Gnatbane Weapon', () => {
 		const rule = ruleOfType(
 			'packs/magicItems/core/coreRules/gnatbane-weapon.json',
@@ -266,6 +293,7 @@ describe('the pack items of Attack Outcome and Make It a Crit', () => {
 			`${FEATURES}/shepherd/shepherd-subclasses/luminary-of-malice/deathbringers-touch.json`,
 			`${FEATURES}/zephyr/zephyr-subclasses/way-of-pain/bring-the-pain.json`,
 			`${FEATURES}/commander/weapon-mastery/slashing.json`,
+			`${FEATURES}/commander/weapon-mastery/piercing.json`,
 			'packs/magicItems/core/coreRules/gnatbane-weapon.json',
 			'packs/spells/core/ice/shatter.json',
 		].flatMap((file) => packRules(file).map((rule) => rule.id));

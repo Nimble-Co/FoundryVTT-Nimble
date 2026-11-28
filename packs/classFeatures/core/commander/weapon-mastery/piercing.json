@@ -5,7 +5,36 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "attackOutcome",
+				"disabled": false,
+				"id": "c5YgX00Ix8JVIt31",
+				"attackSource": "weapon",
+				"identifier": "",
+				"label": "Piercing",
+				"predicate": {
+					"$and": [
+						"attack:damageType:piercing"
+					]
+				},
+				"priority": 1,
+				"side": "yourAttacks",
+				"cannotMiss": false,
+				"critRange": 0,
+				"forceCrit": "none",
+				"ignoreArmor": true,
+				"anyDieCrits": false,
+				"attackDelivery": "any",
+				"thisItemOnly": false,
+				"otherCreature": {
+					"$and": [
+						"target:armor:medium"
+					]
+				},
+				"chargePoolIdentifier": ""
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
