@@ -19,7 +19,20 @@
 				"quantity": 1,
 				"type": "action"
 			},
-			"effects": [],
+			"effects": [
+				{
+					"id": "DFzhdinYBuqCadqn",
+					"type": "move",
+					"kind": "free",
+					"recipient": "targets",
+					"distance": "@speed",
+					"distanceBySize": {},
+					"ignoreDifficultTerrain": false,
+					"direction": "any",
+					"parentContext": null,
+					"parentNode": null
+				}
+			],
 			"showDescription": true,
 			"targets": {
 				"count": 1,
