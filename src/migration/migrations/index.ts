@@ -105,3 +105,4 @@ export { Migration104SongweaverChecklist } from './Migration104SongweaverCheckli
 export { Migration105CommanderReadyLines } from './Migration105CommanderReadyLines.js';
 export { Migration106HunterReadyLines } from './Migration106HunterReadyLines.js';
 export { Migration107CheatReadyLines } from './Migration107CheatReadyLines.js';
+export { Migration108OathswornChecklist } from './Migration108OathswornChecklist.js';
