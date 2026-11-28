@@ -9,7 +9,7 @@ interface CollectionDiff<T = any> {
 class MigrationRunnerBase {
 	migrations: MigrationBase[];
 
-	static LATEST_SCHEMA_VERSION = 109;
+	static LATEST_SCHEMA_VERSION = 110;
 
 	static RECOMMENDED_SAFE_VERSION = 0;
 
