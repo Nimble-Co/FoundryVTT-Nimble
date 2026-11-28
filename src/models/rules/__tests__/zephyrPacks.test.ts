@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import { SYSTEM_ID } from '#system';
 import {
+	allSteps,
 	type Json,
 	packRuleFailures,
 	readItem,
 	rulesOfType,
 } from '../../../../tests/fixtures/packContent.js';
+import getDeterministicBonus from '../../../dice/getDeterministicBonus.js';
 import { getCombatantBaseActionMax } from '../../../documents/combat/combatantSystem.js';
 import { Predicate } from '../../../etc/Predicate.js';
+import {
+	applyRecoveryTriggersToPools,
+	buildEffectiveChargePoolMap,
+} from '../../../utils/chargePool/helpers.js';
+import type { CharacterActorLike } from '../../../utils/chargePool/types.js';
 import { DyingActionLimitRule } from '../dyingActionLimit.js';
 import { GrantMovementRule } from '../grantMovement.js';
 import { MaxActionBonusRule } from '../maxActionBonus.js';
@@ -112,5 +120,96 @@ describe('Airshift', () => {
 			swim: 6,
 			burrow: 0,
 		});
+	});
+});
+
+/** A Zephyr that holds the item, its 1/turn pool spent. */
+function spentUser(item: Json, pool: string): CharacterActorLike {
+	const held = {
+		id: 'held',
+		name: item.name,
+		flags: { [SYSTEM_ID]: { chargePools: { [pool]: { current: 0, max: 1 } } } },
+		rules: new Map((item.system.rules as Json[]).map((rule) => [rule.id, { ...rule }])),
+	};
+	return {
+		type: 'character',
+		system: { levelUpHistory: [] },
+		items: { contents: [held], get: () => held },
+		rules: [...held.rules.values()],
+		flags: {},
+		getDomain: () => new Set<string>(),
+		getRollData: () => ({}),
+	} as unknown as CharacterActorLike;
+}
+
+function chargesAfter(actor: CharacterActorLike, pool: string, trigger: string): number {
+	const pools = applyRecoveryTriggersToPools(actor, buildEffectiveChargePoolMap(actor), [
+		trigger as never,
+	]);
+	return Object.values(pools).find((each) => each.identifier === pool)?.current ?? -1;
+}
+
+const ROLL_DATA = { strength: 3, attributes: { wounds: { value: 2 } } };
+
+describe.each([
+	['Vital Rejuvenation', 'martial-arts-ability/vital-rejuvenation.json', 'vital-rejuvenation-use'],
+	['Chain Reaction', 'zephyr-subclasses/way-of-flame/chain-reaction.json', 'chain-reaction-use'],
+])('%s', (_name, file, pool) => {
+	const item = readItem(`${ZEPHYR}/${file}`);
+	const rules = item.system.rules as Json[];
+
+	it('builds every rule through its schema', async () => {
+		expect(await packRuleFailures(item)).toEqual([]);
+	});
+
+	it('is a use with no action that spends its 1/turn charge', () => {
+		expect(item.system.activation.cost).toMatchObject({ type: 'none', isReaction: false });
+		expect(rulesOfType(rules, 'chargePool')).toEqual([
+			expect.objectContaining({ identifier: pool, max: '1', scope: 'item' }),
+		]);
+		expect(rulesOfType(rules, 'chargeConsumer')).toEqual([
+			expect.objectContaining({ poolIdentifier: pool, poolScope: 'item', cost: '1' }),
+		]);
+	});
+
+	it('gets its charge back at the start of each turn, and not at a turn end', () => {
+		expect(chargesAfter(spentUser(item, pool), pool, 'onTurnEnd')).toBe(0);
+		expect(chargesAfter(spentUser(item, pool), pool, 'onAnyTurnStart')).toBe(1);
+	});
+});
+
+describe('Vital Rejuvenation', () => {
+	const item = readItem(`${ZEPHYR}/martial-arts-ability/vital-rejuvenation.json`);
+
+	it('heals 1 target HP equal to your STR', () => {
+		const steps = allSteps(item);
+		expect(steps).toHaveLength(1);
+		expect(steps[0]).toMatchObject({ type: 'healing', healingType: 'healing', parentNode: null });
+		expect(steps[0].recipient).toBeUndefined();
+		expect(item.system.activation.targets.count).toBe(1);
+		expect(getDeterministicBonus(steps[0].formula, ROLL_DATA as never)).toBe(3);
+	});
+});
+
+describe('Chain Reaction', () => {
+	const item = readItem(`${ZEPHYR}/zephyr-subclasses/way-of-flame/chain-reaction.json`);
+
+	it('deals fire damage equal to STR+Wounds that cannot miss, to the targets you pick', () => {
+		const [damage, ...outcomes] = allSteps(item);
+		expect(damage).toMatchObject({
+			type: 'damage',
+			damageType: 'fire',
+			canMiss: false,
+			canCrit: false,
+			parentNode: null,
+		});
+		expect(outcomes).toEqual([
+			expect.objectContaining({
+				type: 'damageOutcome',
+				outcome: 'fullDamage',
+				parentNode: damage.id,
+			}),
+		]);
+		expect(getDeterministicBonus(damage.formula, ROLL_DATA as never)).toBe(5);
 	});
 });
