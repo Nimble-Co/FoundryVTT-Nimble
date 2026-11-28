@@ -6,7 +6,135 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "chargePool",
+				"disabled": false,
+				"id": "DhU4XgaOzyx7J3Sd",
+				"identifier": "unyielding-resolve",
+				"label": "Unyielding Resolve (1/encounter)",
+				"predicate": {},
+				"priority": 1,
+				"scope": "item",
+				"max": "1",
+				"dieSize": null,
+				"initial": "max",
+				"hidden": false,
+				"showAsResource": false,
+				"recoveries": [
+					{
+						"trigger": "encounterEnd",
+						"mode": "refresh",
+						"value": "1"
+					}
+				]
+			},
+			{
+				"type": "modifyPool",
+				"disabled": false,
+				"id": "oVwgP4FmErxTM1cH",
+				"identifier": "",
+				"label": "Unyielding Resolve (2/encounter)",
+				"predicate": {
+					"level": {
+						"min": 10
+					}
+				},
+				"priority": 2,
+				"poolType": "charge",
+				"poolIdentifier": "unyielding-resolve",
+				"dieSize": null,
+				"maxDelta": "1"
+			},
+			{
+				"type": "modifyPool",
+				"disabled": false,
+				"id": "ho4PAAANvkYfQv9N",
+				"identifier": "",
+				"label": "Unyielding Resolve (3/encounter)",
+				"predicate": {
+					"level": {
+						"min": 17
+					}
+				},
+				"priority": 3,
+				"poolType": "charge",
+				"poolIdentifier": "unyielding-resolve",
+				"dieSize": null,
+				"maxDelta": "1"
+			},
+			{
+				"type": "pendingWound",
+				"disabled": false,
+				"id": "omBbjl2y4y5qtO2o",
+				"identifier": "",
+				"label": "Unyielding Resolve",
+				"predicate": {},
+				"priority": 4,
+				"change": "negate",
+				"amount": "1",
+				"whenAmount": 0,
+				"choice": "automatic",
+				"cause": "any",
+				"critical": "any",
+				"onlyLastWound": false,
+				"watch": "self",
+				"reach": 0,
+				"redirectTo": "source",
+				"moveDistance": "",
+				"chargePoolIdentifier": "unyielding-resolve"
+			},
+			{
+				"type": "pendingWound",
+				"disabled": false,
+				"id": "SoJGr297EYx8ZXnd",
+				"identifier": "",
+				"label": "Unyielding Resolve",
+				"predicate": {
+					"level": {
+						"min": 10
+					}
+				},
+				"priority": 5,
+				"change": "negate",
+				"amount": "1",
+				"whenAmount": 0,
+				"choice": "automatic",
+				"cause": "any",
+				"critical": "any",
+				"onlyLastWound": false,
+				"watch": "self",
+				"reach": 0,
+				"redirectTo": "source",
+				"moveDistance": "",
+				"chargePoolIdentifier": "unyielding-resolve"
+			},
+			{
+				"type": "pendingWound",
+				"disabled": false,
+				"id": "1mof4efXgMxhV8az",
+				"identifier": "",
+				"label": "Unyielding Resolve",
+				"predicate": {
+					"level": {
+						"min": 17
+					}
+				},
+				"priority": 6,
+				"change": "negate",
+				"amount": "1",
+				"whenAmount": 0,
+				"choice": "automatic",
+				"cause": "any",
+				"critical": "any",
+				"onlyLastWound": false,
+				"watch": "self",
+				"reach": 0,
+				"redirectTo": "source",
+				"moveDistance": "",
+				"chargePoolIdentifier": "unyielding-resolve"
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
