@@ -44,7 +44,7 @@ Click **Edit** again to stop.
 
 ### The narrow form
 
-A GM opens many NPC sheets in an encounter. Make the window narrower than 560 px, and the rail becomes a header with the HP and a strip of tabs. In the narrow form, **Edit** is the pen in the header. With the setting **Open NPC sheets narrow** on, NPC sheets open 390 px wide, in the narrow form. Each user sets it for their own screen, in **Configure Settings** on the Nimble tab. It is off at the start.
+A GM opens many NPC sheets in an encounter. Make the window narrower than 560 px, and the rail becomes a header with the portrait, the HP and a strip of tabs. In the narrow form, **Edit** is the pen in the header. With the setting **Open NPC sheets narrow** on, NPC sheets open 390 px wide, in the narrow form. Each user sets it for their own screen, in **Configure Settings** on the Nimble tab. It is off at the start.
 
 ### The old NPC sheet
 
