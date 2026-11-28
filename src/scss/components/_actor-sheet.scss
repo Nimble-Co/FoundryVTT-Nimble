@@ -105,7 +105,7 @@
 }
 
 // The drag area: the top of the rail art, left of the Inspiration seal. In the narrow form it is the
-// name line, left of the seal and the controls; there edit mode puts the name field in it, so it goes.
+// portrait tile and the name line, left of the seal and the controls; in edit mode only the tile.
 .nimble-actor-sheet--hero:not(.minimized):has(.hero.wide) {
 	--nimble-sheet-drag-width: 192px;
 }
@@ -122,9 +122,15 @@
 	--nimble-sheet-drag-width: calc(100% - var(--nimble-sheet-controls) - 6px);
 }
 
-// Edit mode puts the change-portrait button in the top-left corner.
+// Edit mode puts the change-portrait button in the top-left corner of the rail art.
 .nimble-actor-sheet:not(.minimized):has(.name-field) {
 	--nimble-sheet-drag-left: 44px;
+}
+
+// 130px: the header padding (10px) and the portrait tile (120px) of the narrow headers.
+.nimble-actor-sheet:not(.minimized):has(.hero.narrow, .monster.narrow):has(.name-field) {
+	--nimble-sheet-drag-left: 0px;
+	--nimble-sheet-drag-width: 130px;
 }
 
 // Past three columns a wider window shows nothing more, so it stops growing.

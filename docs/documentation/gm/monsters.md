@@ -31,7 +31,7 @@ The sheet has four tabs, in the menu at the bottom of the rail:
 - **Abilities**: the monster's features and actions, as cards in columns like a stat block. This is where you'll spend the fight.
 - **Effects**: the conditions and effects on the monster, with the same condition grid as the character sheet. Toggle conditions on and off here or from the token. See [Conditions](../playing/conditions.md).
 - **Notes**: the monster's description and any notes of your own. For an imported monster, the credit line is at the bottom.
-- **Settings**: the monster's level, size, creature type and monster type (to read), the controls for how the portrait sits in its frame (offset and scale), whether item macros run, and the coins the creature carries.
+- **Settings**: the monster's level, size, creature type and monster type (to read), the controls for how the portrait sits in its frame (offset and scale; the frame always shows the whole image, so raise the scale to fill it), whether item macros run, and the coins the creature carries.
 
 ### Edit mode
 
@@ -44,7 +44,7 @@ Click **Edit** again to stop.
 
 ### The narrow form
 
-A GM opens many NPC sheets in an encounter. Make the window narrower than 560 px, and the rail becomes a header with the HP and a strip of tabs. In the narrow form, **Edit** is the pen in the header. With the setting **Open NPC sheets narrow** on, NPC sheets open 390 px wide, in the narrow form. Each user sets it for their own screen, in **Configure Settings** on the Nimble tab. It is off at the start.
+A GM opens many NPC sheets in an encounter. Make the window narrower than 560 px, and the rail becomes a header with the portrait, the HP and a strip of tabs. In the narrow form, **Edit** is the pen in the header. With the setting **Open NPC sheets narrow** on, NPC sheets open 390 px wide, in the narrow form. Each user sets it for their own screen, in **Configure Settings** on the Nimble tab. It is off at the start.
 
 ### The old NPC sheet
 

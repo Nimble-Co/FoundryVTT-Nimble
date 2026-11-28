@@ -12,7 +12,7 @@ The character sheet puts everything you touch during play (HP, Hit Dice, mana, r
 
 The rail is always visible, whatever tab is open:
 
-- **Portrait, name and summary line.** Your level, ancestry, class, and subclass.
+- **Portrait, name and summary line.** The portrait frame always shows the whole image, and a blurred copy of the image fills the empty sides. To make the image fill the frame, raise its scale on the [Settings](#settings) tab. The summary line shows your level, ancestry, class, and subclass.
 - **Inspiration seal.** The star seal in the top-right corner of the portrait. A crimson seal means that you have Inspiration, and a ghost ring means that you do not. Click the seal to grant Inspiration or to end it. Inspiration is an optional rule: the GM grants it, and you can spend it to reroll any single die. It ends after a Safe Rest.
 - **HP** and **Temp HP.** Your current, maximum, and temporary hit points. Click a number to type a new one. The HP plate shows when you are Bloodied (half HP or less) or Dying (0 HP).
 - **Wounds.** A meter with one segment per wound that your character can take. Click a segment to add or remove a wound.
@@ -35,7 +35,7 @@ When you are in a combat, the **Actions** box in the rail shows your actions as 
 
 ### The narrow form
 
-Make the window narrower than 560 px, and the rail becomes a header at the top with a strip of tabs under it. Each tab keeps a short label under its icon. Under the tabs, a strip has a chip for each meter (Wounds, Hit Dice, mana and the pools): click a chip to open its meter. In the header, the pen turns on edit mode. Drag the edge of the window to make it wide again.
+Make the window narrower than 560 px, and the rail becomes a header at the top with a strip of tabs under it. The portrait is a tile at the top left of the header, and the rest and Level Up icons sit next to **Roll Initiative**. Each tab keeps a short label under its icon. Under the tabs, a strip has a chip for each meter (Wounds, Hit Dice, mana and the pools): click a chip to open its meter. In the header, the pen turns on edit mode. Drag the edge of the window to make it wide again.
 
 ## Tabs
 
