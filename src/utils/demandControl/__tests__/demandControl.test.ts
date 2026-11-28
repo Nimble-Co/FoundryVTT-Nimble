@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SYSTEM_ID } from '#system';
 import {
 	applyControlChoice,
 	cantripsOf,
@@ -167,11 +168,15 @@ describe('NO', () => {
 	const createEffect = vi.fn();
 	const query = vi.fn();
 	let savedUsers: unknown;
+	let savedActiveEffect: unknown;
 
 	function creatures(ogreIsOwned: boolean) {
 		const ogre = { uuid: 'x', name: 'Ogre', isOwner: ogreIsOwned, effects: [] };
 		const dagr = { uuid: 'y', name: 'Dagr', isOwner: true, effects: [] };
-		globals.fromUuidSync = vi.fn((uuid: string) => (uuid === 'x' ? ogre : dagr));
+		vi.stubGlobal(
+			'fromUuidSync',
+			vi.fn((uuid: string) => (uuid === 'x' ? ogre : dagr)),
+		);
 		return ogre;
 	}
 
@@ -184,11 +189,13 @@ describe('NO', () => {
 			'fromUuid',
 			vi.fn(async (uuid: string) => ({ uuid })),
 		);
+		savedActiveEffect = globals.CONFIG.ActiveEffect;
 		globals.CONFIG.ActiveEffect = { documentClass: { create: createEffect } };
 	});
 
 	afterEach(() => {
 		globals.game.users = savedUsers;
+		globals.CONFIG.ActiveEffect = savedActiveEffect;
 		vi.unstubAllGlobals();
 	});
 
@@ -208,7 +215,7 @@ describe('NO', () => {
 		expect(query).not.toHaveBeenCalled();
 	});
 
-	it('keeps the card text as it was', async () => {
+	it('posts a card that names both creatures', async () => {
 		creatures(true);
 
 		await applyControlChoice(hero(), { option: 'no', creatureUuid: 'x', protectedUuid: 'y' });
@@ -230,7 +237,7 @@ describe('NO', () => {
 
 		expect(createEffect).not.toHaveBeenCalled();
 		expect(query).toHaveBeenCalledWith(
-			'nimble.applyEffect',
+			`${SYSTEM_ID}.applyEffect`,
 			expect.objectContaining({
 				targetUuid: 'x',
 				payload: expect.objectContaining({

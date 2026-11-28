@@ -22,7 +22,7 @@ async function open(
 	choice: object,
 	paid: object | null = {},
 	actor = hero(),
-	options: { locked?: 'no' } = {},
+	options: Parameters<typeof import('../openDemandControl.js').openDemandControl>[1] = {},
 ) {
 	vi.resetModules();
 	const payCost = vi.fn(async () => paid);
@@ -117,6 +117,7 @@ describe('openDemandControl with the Reaction tick', () => {
 describe('the NO row of a LOSE CONTROL card', () => {
 	const createEffect = vi.fn(async () => ({ uuid: 'x.ActiveEffect.no' }));
 	let savedChatMessage: unknown;
+	let savedActiveEffect: unknown;
 
 	beforeEach(() => {
 		savedChatMessage = globals.ChatMessage;
@@ -135,21 +136,26 @@ describe('the NO row of a LOSE CONTROL card', () => {
 			'fromUuid',
 			vi.fn(async (uuid: string) => ({ uuid })),
 		);
+		savedActiveEffect = globals.CONFIG.ActiveEffect;
 		globals.CONFIG.ActiveEffect = { documentClass: { create: createEffect } };
 	});
 
 	afterEach(() => {
 		globals.ChatMessage = savedChatMessage;
+		globals.CONFIG.ActiveEffect = savedActiveEffect;
 		vi.unstubAllGlobals();
 		vi.doUnmock('#documents/dialogs/ChoiceDialog.svelte.js');
 		vi.doUnmock('../../cost/useCost.js');
 		vi.doUnmock('../../cost/costLedger.js');
 	});
 
-	it('puts the same NO effect on the creature the GM picks', async () => {
-		await open({ option: 'no', creatureUuid: 'x', protectedUuid: 'y' }, {}, hero(), {
-			locked: 'no',
-		});
+	it('puts the same NO effect on the creature the GM picks, and records no choice of the Mage', async () => {
+		const { actor, chosenOptions } = await open(
+			{ option: 'no', creatureUuid: 'x', protectedUuid: 'y' },
+			{},
+			hero(),
+			{ locked: 'no' },
+		);
 
 		expect(createEffect).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -157,11 +163,27 @@ describe('the NO row of a LOSE CONTROL card', () => {
 				origin: 'Actor.mage',
 				system: expect.objectContaining({
 					lastsUntil: [
-						expect.objectContaining({ boundary: 'end', clock: 'holder', span: 'nextTurn' }),
+						{
+							kind: 'turn',
+							boundary: 'end',
+							clock: 'holder',
+							span: 'nextTurn',
+							value: null,
+							units: null,
+							who: null,
+							event: null,
+							effectName: '',
+						},
 					],
 				}),
 			}),
 			expect.objectContaining({ parent: expect.objectContaining({ uuid: 'x' }) }),
 		);
+		expect(ChatMessage.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				system: expect.objectContaining({ text: 'Ogre cannot harm Dagr during its next turn.' }),
+			}),
+		);
+		expect(chosenOptions(actor)).toEqual([]);
 	});
 });
