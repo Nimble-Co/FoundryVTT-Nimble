@@ -3,6 +3,7 @@ import type { MovementRecord, MovementTriggerOptions } from '#types/movement.js'
 import {
 	allSteps,
 	expectAtRoot,
+	expectNewIds,
 	type Json,
 	readItem,
 } from '../../../../tests/fixtures/packContent.js';
@@ -92,8 +93,7 @@ describe.each([
 	});
 
 	it('uses a new step id', () => {
-		const [move] = movesOf(item);
-		expect(String(move?.id)).toMatch(/^[A-Za-z0-9]{16}$/);
+		expectNewIds(item);
 	});
 });
 
@@ -220,7 +220,7 @@ describe('Advance!', () => {
 				spacesThisTurn: path.length - 1,
 			} as unknown as MovementRecord;
 		};
-		const options = () => trigger as unknown as MovementTriggerOptions;
+		const options = trigger as unknown as MovementTriggerOptions;
 
 		it('is one Movement Trigger on your own move toward an enemy', () => {
 			expect(more).toEqual([]);
@@ -246,14 +246,14 @@ describe('Advance!', () => {
 				[1, 0],
 				[2, 0],
 			]);
-			expect(matchMovementTrigger(toward, self, true, options(), scene)).toEqual({
+			expect(matchMovementTrigger(toward, self, true, options, scene)).toEqual({
 				targets: [ahead],
 			});
 			const away = moved(self, [
 				[0, 0],
 				[0, 3],
 			]);
-			expect(matchMovementTrigger(away, self, true, options(), [self, ahead])).toBeNull();
+			expect(matchMovementTrigger(away, self, true, options, [self, ahead])).toBeNull();
 		});
 
 		it('makes no offer when you are pushed toward an enemy', () => {
@@ -267,7 +267,7 @@ describe('Advance!', () => {
 				],
 				'forced',
 			);
-			expect(matchMovementTrigger(pushed, self, true, options(), [self, ahead])).toBeNull();
+			expect(matchMovementTrigger(pushed, self, true, options, [self, ahead])).toBeNull();
 		});
 	});
 
@@ -276,6 +276,9 @@ describe('Advance!', () => {
 		expect(effect?.system.rules).toEqual([
 			expect.objectContaining({ type: 'heldRoll', heldKind: 'advantage', meleeOnly: true }),
 		]);
+	});
+
+	it('gives each new rule a unique 16 character id', () => {
 		const ids = rules.map((rule) => rule.id);
 		for (const id of ids) expect(String(id)).toMatch(/^[A-Za-z0-9]{16}$/);
 		expect(new Set(ids).size).toBe(ids.length);
