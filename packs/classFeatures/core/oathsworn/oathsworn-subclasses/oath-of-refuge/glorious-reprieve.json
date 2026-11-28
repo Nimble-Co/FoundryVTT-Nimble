@@ -6,7 +6,64 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "wouldDropToZero",
+				"disabled": false,
+				"id": "c3aX5UF4EMmv7s8N",
+				"identifier": "",
+				"label": "Glorious Reprieve",
+				"predicate": {},
+				"priority": 1,
+				"response": "floor",
+				"choice": "automatic",
+				"woundInstead": "1",
+				"moveDistance": "",
+				"moveDirection": "any",
+				"onlyAttack": false,
+				"chargePoolIdentifier": "",
+				"watch": "self",
+				"reach": 0
+			},
+			{
+				"type": "wouldDropToZero",
+				"disabled": false,
+				"id": "gK0mkM7ByKN2Rrlg",
+				"identifier": "",
+				"label": "Glorious Reprieve",
+				"predicate": {},
+				"priority": 1,
+				"response": "floor",
+				"choice": "automatic",
+				"woundInstead": "1",
+				"moveDistance": "",
+				"moveDirection": "any",
+				"onlyAttack": false,
+				"chargePoolIdentifier": "",
+				"watch": "allies",
+				"reach": 4
+			},
+			{
+				"type": "wouldDropToZero",
+				"disabled": false,
+				"id": "MwuucSIKwd0RGLNP",
+				"identifier": "",
+				"label": "Glorious Reprieve",
+				"predicate": {
+					"feature": "improved-aura"
+				},
+				"priority": 1,
+				"response": "floor",
+				"choice": "automatic",
+				"woundInstead": "1",
+				"moveDistance": "",
+				"moveDirection": "any",
+				"onlyAttack": false,
+				"chargePoolIdentifier": "",
+				"watch": "allies",
+				"reach": 6
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
