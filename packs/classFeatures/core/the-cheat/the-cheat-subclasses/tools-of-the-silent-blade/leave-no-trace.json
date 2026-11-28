@@ -16,7 +16,10 @@
 				"value": 1,
 				"mode": "adjust",
 				"predicate": {
-					"self": "fullHp"
+					"self": "fullHp",
+					"level": {
+						"max": 10
+					}
 				},
 				"id": "lyHWwQGcbooGei1a"
 			}
