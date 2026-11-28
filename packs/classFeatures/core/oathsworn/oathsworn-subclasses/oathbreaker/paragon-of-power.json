@@ -6,7 +6,25 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "situationalRollMode",
+				"disabled": false,
+				"id": "DPaGLipAb56iuquH",
+				"identifier": "",
+				"label": "To intimidate",
+				"predicate": {},
+				"priority": 1,
+				"value": 1,
+				"perStack": false,
+				"checkType": "skillCheck",
+				"saves": [],
+				"abilities": [],
+				"skills": [
+					"might"
+				]
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
