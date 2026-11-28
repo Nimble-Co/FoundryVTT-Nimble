@@ -25,6 +25,62 @@
 				"damageType": "",
 				"selectionOutcome": "consume",
 				"cardOffer": null
+			},
+			{
+				"type": "chargePool",
+				"disabled": false,
+				"id": "yfXRiR1BychzmQii",
+				"identifier": "shining-mandate",
+				"label": "Shining Mandate (1/round)",
+				"predicate": {},
+				"priority": 1,
+				"scope": "item",
+				"max": "1",
+				"dieSize": null,
+				"initial": "max",
+				"hidden": false,
+				"showAsResource": false,
+				"recoveries": [
+					{
+						"trigger": "onTurnStart",
+						"mode": "refresh",
+						"value": "1"
+					},
+					{
+						"trigger": "encounterEnd",
+						"mode": "refresh",
+						"value": "1"
+					}
+				]
+			},
+			{
+				"type": "chargeConsumer",
+				"disabled": false,
+				"id": "n3hviVzKwNcPiYgv",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 1,
+				"poolIdentifier": "shining-mandate",
+				"poolScope": "item",
+				"cost": "1"
+			},
+			{
+				"type": "situationalRollMode",
+				"disabled": false,
+				"id": "Wk7ShMandIllus01",
+				"identifier": "",
+				"label": "To see through illusions",
+				"predicate": {},
+				"priority": 1,
+				"value": 1,
+				"perStack": false,
+				"checkType": "skillCheck",
+				"saves": [],
+				"abilities": [],
+				"skills": [
+					"all"
+				]
 			}
 		],
 		"activation": {
