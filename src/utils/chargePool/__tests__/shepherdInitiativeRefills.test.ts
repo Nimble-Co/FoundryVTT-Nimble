@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Json, readItem } from '../../../../tests/fixtures/packContent.js';
 import { consumeOnResolvedItemUse } from '../chargePoolConsume.js';
 import {
+	adjustPool,
 	applyEncounterRecovery,
 	applyRecoveryToActorIfEligible,
 	applyRestRecovery,
@@ -171,5 +172,42 @@ describe("Veilwalker's Blessing", () => {
 		await applyRecoveryToActorIfEligible(actor, 'onInitiativeRolled');
 
 		expect(veilwalker(actor).current).toBe(0);
+	});
+});
+
+describe('Conduit of Death', () => {
+	const files = [FILES.veilwalker, FILES.conduitOfDeath];
+
+	it("gives Veilwalker's Blessing back as a temporary use when you roll Initiative", async () => {
+		const { actor } = shepherd(files, withVeilwalker(0));
+
+		await applyRecoveryToActorIfEligible(actor, 'onInitiativeRolled');
+
+		expect(veilwalker(actor)).toMatchObject({ current: 1, temporary: 1 });
+	});
+
+	it('spends the temporary use first', async () => {
+		const { actor } = shepherd(files, withVeilwalker(1, 1));
+
+		await adjustPool(actor, 'veilwalkers-blessing', 'set', 0);
+
+		expect(veilwalker(actor)).toMatchObject({ current: 0, temporary: 0 });
+	});
+
+	it('takes the unspent use away at the end of the encounter', async () => {
+		const { actor } = shepherd(files, withVeilwalker(1, 1));
+
+		await applyEncounterRecovery(actor, 'encounterEnd');
+
+		expect(veilwalker(actor)).toMatchObject({ current: 0, temporary: 0 });
+	});
+
+	it("gives nothing when Veilwalker's Blessing is not spent", async () => {
+		const { actor } = shepherd(files, withVeilwalker(1));
+
+		await applyRecoveryToActorIfEligible(actor, 'onInitiativeRolled');
+
+		expect(veilwalker(actor).current).toBe(1);
+		expect(veilwalker(actor).temporary ?? 0).toBe(0);
 	});
 });
