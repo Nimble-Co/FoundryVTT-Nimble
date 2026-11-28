@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import { alterPendingWound } from '#utils/wounds/pendingWound.js';
 import {
+	effectById,
+	exactMoment,
+	expectNineKeys,
 	type Json,
+	onEvent,
 	packRuleFailures,
 	readItem,
 	rulesOfType,
@@ -146,5 +150,34 @@ describe('Unyielding Resolve', () => {
 		const { actor, bursts } = zephyr(10);
 		await alterPendingWound({ actor, amount: 2, cause: 'dyingDamage' });
 		expect(bursts()).toBe(2);
+	});
+
+	describe('at level 17, while Dying', () => {
+		const [rule] = rulesOfType(RESOLVE.system.rules, 'applyCondition');
+		const applies = (level: number) =>
+			new Predicate(rule.predicate).test(new Set([`level:${level}`]));
+
+		it('puts its effect on you when you start Dying, from level 17', () => {
+			expect(rule).toMatchObject({ trigger: 'onDying', condition: '', wounds: 0 });
+			expect(applies(16)).toBe(false);
+			expect(applies(17)).toBe(true);
+		});
+
+		it('gives advantage on STR saves, and on no other save, until you are healed', () => {
+			const effect = effectById(RESOLVE, rule.effectId);
+			expect(effect.transfer).toBe(false);
+			expect(effect.statuses).toEqual([]);
+			expect(effect.system.changes).toEqual([
+				{
+					key: 'system.savingThrows.strength.defaultRollMode',
+					type: 'add',
+					value: '1',
+					phase: 'initial',
+					priority: null,
+				},
+			]);
+			expect(effect.system.lastsUntil).toEqual([exactMoment(onEvent('holder', 'healed'))]);
+			expectNineKeys(effect, ['damageTypes']);
+		});
 	});
 });

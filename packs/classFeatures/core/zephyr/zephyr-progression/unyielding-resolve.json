@@ -133,6 +133,23 @@
 				"redirectTo": "source",
 				"moveDistance": "",
 				"chargePoolIdentifier": "unyielding-resolve"
+			},
+			{
+				"type": "applyCondition",
+				"disabled": false,
+				"id": "24Qo4YXgInJMnyIL",
+				"identifier": "",
+				"label": "Unyielding Resolve",
+				"predicate": {
+					"level": {
+						"min": 17
+					}
+				},
+				"priority": 7,
+				"condition": "",
+				"trigger": "onDying",
+				"effectId": "36a4sMzMJ5xu09kc",
+				"wounds": 0
 			}
 		],
 		"activation": {
@@ -171,7 +188,55 @@
 			4
 		]
 	},
-	"effects": [],
+	"effects": [
+		{
+			"_id": "36a4sMzMJ5xu09kc",
+			"name": "Unyielding Resolve (Dying)",
+			"img": "icons/magic/earth/strike-fist-stone.webp",
+			"type": "nimble",
+			"system": {
+				"changes": [
+					{
+						"key": "system.savingThrows.strength.defaultRollMode",
+						"type": "add",
+						"value": "1",
+						"phase": "initial",
+						"priority": null
+					}
+				],
+				"rules": [],
+				"lastsUntil": [
+					{
+						"kind": "event",
+						"boundary": null,
+						"clock": null,
+						"span": null,
+						"value": null,
+						"units": null,
+						"who": "holder",
+						"event": "healed",
+						"effectName": ""
+					}
+				],
+				"escape": {
+					"dc": "",
+					"saves": [
+						"strength",
+						"dexterity"
+					]
+				},
+				"tempHp": null,
+				"minor": false
+			},
+			"description": "",
+			"disabled": false,
+			"origin": null,
+			"transfer": false,
+			"statuses": [],
+			"flags": {},
+			"folder": null
+		}
+	],
 	"flags": {},
 	"_stats": {
 		"coreVersion": "13.347",
