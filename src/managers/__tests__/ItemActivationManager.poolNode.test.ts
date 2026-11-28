@@ -343,7 +343,9 @@ describe('ItemActivationManager: pool effect node dispatch', () => {
 		});
 
 		it('fillCount on an actor-scope pool shows the count of that pool', async () => {
-			const pools = { 'actor:salves': { label: 'Healing Salves', current: 0 } };
+			const pools = {
+				'actor:salves': { identifier: 'salves', label: 'Healing Salves', current: 0, max: 3 },
+			};
 			const actor = makeActor(3, {
 				flags: { [SYSTEM_ID]: { chargePools: pools } },
 			});
