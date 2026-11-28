@@ -9,5 +9,5 @@ export interface SheetPortraitProps {
 	/** `rail`: the frame at the top of the rail; `header`: the tile of the narrow header */
 	form: 'rail' | 'header';
 	/** shows the change-portrait button (edit mode); Shift skips the Tokenizer */
-	changePortrait?: (skipTokenizer: boolean) => void;
+	onChangePortrait?: (skipTokenizer: boolean) => void;
 }

@@ -24,7 +24,7 @@ the monster window. It stays dark in both themes.
 		<SheetPortrait
 			{view}
 			form="header"
-			changePortrait={editing
+			onChangePortrait={editing
 				? (skipTokenizer) => perform({ kind: 'changePortrait', skipTokenizer })
 				: undefined}
 		/>

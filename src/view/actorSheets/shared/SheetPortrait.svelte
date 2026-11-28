@@ -9,7 +9,7 @@ fallback portrait when the image does not load. A core icon (no art yet) is a qu
 	import type { SheetPortraitProps } from '#types/components/actorSheets/SheetPortrait.d.ts';
 	import { PORTRAIT_FALLBACK_IMAGE } from '#view/ui/ctTopTracker/constants.js';
 
-	let { view, form, changePortrait }: SheetPortraitProps = $props();
+	let { view, form, onChangePortrait }: SheetPortraitProps = $props();
 
 	let failedFor: string | null = $state(null);
 	const src = $derived(failedFor === view.img ? PORTRAIT_FALLBACK_IMAGE : view.img);
@@ -18,7 +18,7 @@ fallback portrait when the image does not load. A core icon (no art yet) is a qu
 
 <div class="clip">
 	{#if !placeholder}
-		<div class="fill" style:background-image="url({JSON.stringify(src)})"></div>
+		<div class="blur-fill" style:background-image="url({JSON.stringify(src)})"></div>
 	{/if}
 	<img
 		class={form}
@@ -31,14 +31,14 @@ fallback portrait when the image does not load. A core icon (no art yet) is a qu
 		onerror={() => (failedFor = view.img)}
 	/>
 </div>
-{#if changePortrait}
+{#if onChangePortrait}
 	<button
 		type="button"
 		class="nimble-u-reset-button change"
-		class:low={form === 'header'}
+		class:bottom-left={form === 'header'}
 		aria-label={view.text.changePortrait}
 		data-tooltip={view.text.changePortrait}
-		onclick={(event) => changePortrait(event.shiftKey)}
+		onclick={(event) => onChangePortrait(event.shiftKey)}
 	>
 		<i class="fa-solid fa-image"></i>
 	</button>
@@ -50,7 +50,7 @@ fallback portrait when the image does not load. A core icon (no art yet) is a qu
 		inset: 0;
 		overflow: hidden;
 	}
-	.fill {
+	.blur-fill {
 		position: absolute;
 		inset: -24px;
 		background-position: center;
@@ -91,7 +91,7 @@ fallback portrait when the image does not load. A core icon (no art yet) is a qu
 	.change:hover {
 		background: var(--nimble-ui-scrim-strong);
 	}
-	.low {
+	.bottom-left {
 		top: auto;
 		bottom: 5px;
 		left: 5px;

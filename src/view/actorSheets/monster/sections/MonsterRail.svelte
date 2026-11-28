@@ -29,7 +29,7 @@ and quiet outlines on the saves, the speeds and the defenses open their configur
 			<SheetPortrait
 				{view}
 				form="rail"
-				changePortrait={editing
+				onChangePortrait={editing
 					? (skipTokenizer) => perform({ kind: 'changePortrait', skipTokenizer })
 					: undefined}
 			/>

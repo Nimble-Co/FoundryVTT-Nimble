@@ -26,7 +26,7 @@ controls and the Inspiration seal. It stays dark in both themes.
 		<SheetPortrait
 			{view}
 			form="header"
-			changePortrait={editing
+			onChangePortrait={editing
 				? (skipTokenizer) => perform({ kind: 'changePortrait', skipTokenizer })
 				: undefined}
 		/>
@@ -59,7 +59,7 @@ controls and the Inspiration seal. It stays dark in both themes.
 		<HeroHitPoints {view} {editing} {perform} compact />
 		<HeroStats {view} {editing} {perform} />
 	</div>
-	<div class="act">
+	<div class="initiative-row">
 		<HeroInitiative initiative={view.initiative} {editing} {perform} />
 		<span class="buttons">
 			{#if view.rests}
@@ -158,11 +158,11 @@ controls and the Inspiration seal. It stays dark in both themes.
 		font-size: 0.729rem;
 		color: var(--nimble-ui-ink-muted);
 	}
-	.act,
+	.initiative-row,
 	.turn {
 		grid-column: 1 / -1;
 	}
-	.act {
+	.initiative-row {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;

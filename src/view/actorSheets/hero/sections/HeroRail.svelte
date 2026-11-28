@@ -26,7 +26,7 @@ The rail stays dark in both themes.
 		<SheetPortrait
 			{view}
 			form="rail"
-			changePortrait={editing
+			onChangePortrait={editing
 				? (skipTokenizer) => perform({ kind: 'changePortrait', skipTokenizer })
 				: undefined}
 		/>
