@@ -107,9 +107,11 @@ async function syncHeroDying(actor: Actor.Implementation): Promise<void> {
 	const hpValue = getActorHpValue(actor);
 	if (hpValue === null) return;
 
+	const hasHpMax = (getActorHpMaxValue(actor) ?? 0) > 0;
+
 	try {
 		await actor.toggleStatusEffect(STATUS_EFFECT_IDS.dying, {
-			active: hpValue <= 0 && !isActorDead(actor),
+			active: hasHpMax && hpValue <= 0 && !isActorDead(actor),
 			overlay: false,
 		});
 	} catch {
@@ -157,7 +159,9 @@ async function syncActorHealthState(
 	if (!game.user?.isGM) return;
 	if (!actor.id) return;
 
-	const existing = actorSyncState.get(actor.id);
+	// Unlinked tokens share their base actor's id, but not its uuid.
+	const key = actor.uuid ?? actor.id;
+	const existing = actorSyncState.get(key);
 	if (existing?.running) {
 		existing.dirty = true;
 		if (damageCardId !== undefined) existing.damageCardId = damageCardId;
@@ -165,7 +169,7 @@ async function syncActorHealthState(
 	}
 
 	const state = { running: true, dirty: false, damageCardId: damageCardId ?? null };
-	actorSyncState.set(actor.id, state);
+	actorSyncState.set(key, state);
 
 	try {
 		do {
@@ -175,7 +179,7 @@ async function syncActorHealthState(
 			await runSyncOnce(actor, cardId);
 		} while (state.dirty);
 	} finally {
-		actorSyncState.delete(actor.id);
+		actorSyncState.delete(key);
 	}
 }
 
@@ -202,8 +206,8 @@ export default function registerCombatantHealthStateSync() {
 				return;
 			}
 
-			// The last Wound kills a hero at 0 HP with no HP change.
-			const woundPaths = [ACTOR_WOUNDS_PATHS.value, ACTOR_WOUNDS_PATHS.max];
+			// Wounds at their max kill a hero at 0 HP with no HP change.
+			const woundPaths = [ACTOR_WOUNDS_PATHS.value, ACTOR_WOUNDS_PATHS.bonus];
 			if (actor.type === 'character' && hasAnyActorChangeAt(changes, woundPaths)) {
 				void syncActorHealthState(actor);
 			}

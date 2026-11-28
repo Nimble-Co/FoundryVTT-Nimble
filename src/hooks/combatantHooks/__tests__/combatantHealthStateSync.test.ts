@@ -500,6 +500,69 @@ describe('registerCombatantHealthStateSync', () => {
 			});
 		});
 
+		it('follows a change to the bonus that sets max Wounds', async () => {
+			const callbacks = await registerSync();
+			const actor = hero({ hp: 0, wounds: 3, maxWounds: 3 });
+
+			callbacks.get('updateActor')?.(actor, {
+				system: { attributes: { wounds: { bonus: -3 } } },
+			});
+			await flushAsync();
+
+			expect(actor.toggleStatusEffect).toHaveBeenCalledWith('dying', {
+				active: false,
+				overlay: false,
+			});
+		});
+
+		it('is not set on a hero with no max HP', async () => {
+			const callbacks = await registerSync();
+			const actor = createMockCombatActor({
+				type: 'character',
+				hp: 0,
+				hpMax: 0,
+				woundsValue: 0,
+				woundsMax: 6,
+			});
+
+			callbacks.get('createCombatant')?.({ actor });
+			await flushAsync();
+
+			expect(actor.toggleStatusEffect).toHaveBeenCalledWith('dying', {
+				active: false,
+				overlay: false,
+			});
+		});
+
+		it('is set on each unlinked token of one base actor that drops at the same time', async () => {
+			const callbacks = await registerSync();
+			const [first, second] = ['Scene.s.Token.a.Actor.guard', 'Scene.s.Token.b.Actor.guard'].map(
+				(uuid) =>
+					Object.assign(
+						createMockCombatActor({
+							id: 'guard',
+							type: 'character',
+							hp: 0,
+							hpMax: 20,
+							woundsValue: 1,
+							woundsMax: 6,
+						}),
+						{ uuid },
+					),
+			);
+
+			callbacks.get('updateActor')?.(first, hpChange);
+			callbacks.get('updateActor')?.(second, hpChange);
+			await flushAsync();
+
+			for (const actor of [first, second]) {
+				expect(actor.toggleStatusEffect).toHaveBeenCalledWith('dying', {
+					active: true,
+					overlay: false,
+				});
+			}
+		});
+
 		it('is set when a hero at 0 HP joins a combat', async () => {
 			const callbacks = await registerSync();
 			const actor = hero({ hp: 0 });

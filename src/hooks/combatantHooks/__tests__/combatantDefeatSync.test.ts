@@ -73,6 +73,38 @@ describe('registerCombatantDefeatSync', () => {
 		});
 	});
 
+	it('marks a hero defeated when the bonus that sets max Wounds drops', async () => {
+		const callbacks = createHookCapture(globals().Hooks.on);
+		const registerCombatantDefeatSync = (await import('../combatantDefeatSync.js')).default;
+		registerCombatantDefeatSync();
+
+		const actor = createMockCombatActor({ id: 'actor-1', hp: 0, woundsValue: 3, woundsMax: 3 });
+		const combatant = createMockCombatant({
+			id: 'combatant-1',
+			type: 'character',
+			actorId: 'actor-1',
+			actor,
+			defeated: false,
+		});
+		const combat = createMockCombat({
+			id: 'combat-1',
+			combatants: [combatant],
+			turns: [combatant],
+			activeCombatant: combatant,
+			round: 1,
+		});
+		globals().game.combats.contents = [combat];
+
+		callbacks.get('updateActor')?.(actor, {
+			system: { attributes: { wounds: { bonus: -3 } } },
+		});
+		await flushAsync();
+
+		expect(combat.updateEmbeddedDocuments).toHaveBeenCalledWith('Combatant', [
+			{ _id: 'combatant-1', defeated: true },
+		]);
+	});
+
 	it('restores character combatants when wounds drop below max without refilling actions', async () => {
 		const callbacks = createHookCapture(globals().Hooks.on);
 		const registerCombatantDefeatSync = (await import('../combatantDefeatSync.js')).default;

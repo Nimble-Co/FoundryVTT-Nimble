@@ -252,7 +252,12 @@ export default function registerCombatantDefeatSync() {
 	didRegisterCombatantDefeatSync = true;
 
 	Hooks.on('updateActor', (actor: Actor.Implementation, changes: Record<string, unknown>) => {
-		const watched = [ACTOR_HP_PATHS.value, ACTOR_WOUNDS_PATHS.value, ACTOR_WOUNDS_PATHS.max];
+		const watched = [
+			ACTOR_HP_PATHS.value,
+			ACTOR_WOUNDS_PATHS.value,
+			ACTOR_WOUNDS_PATHS.max,
+			ACTOR_WOUNDS_PATHS.bonus,
+		];
 		if (!hasAnyActorChangeAt(changes, watched)) return;
 
 		void syncActorCombatantDeathState(actor);
