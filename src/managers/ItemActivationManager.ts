@@ -1678,6 +1678,13 @@ class ItemActivationManager {
 
 		if (node.poolType === 'charge') {
 			const readChargePool = (): { label?: string; current: number } => {
+				if (poolId.startsWith('actor:')) {
+					const actorMap = foundry.utils.getProperty(actor, ChargePoolRuleConfig.flagPath) as
+						| Record<string, { label?: string; current?: number }>
+						| undefined;
+					const entry = actorMap?.[poolId];
+					return { label: entry?.label, current: Number(entry?.current) || 0 };
+				}
 				for (const item of actor.items.contents) {
 					const map = foundry.utils.getProperty(item, ChargePoolRuleConfig.flagPath) as
 						| Record<string, { label?: string; current?: number; identifier?: string }>

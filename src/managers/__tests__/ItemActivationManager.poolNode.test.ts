@@ -342,6 +342,33 @@ describe('ItemActivationManager: pool effect node dispatch', () => {
 			expect(mockAdjustPool).toHaveBeenCalledWith(actor, 'combat-dice', 'add', 3);
 		});
 
+		it('fillCount on an actor-scope pool shows the count of that pool', async () => {
+			const pools = { 'actor:salves': { label: 'Healing Salves', current: 0 } };
+			const actor = makeActor(3, {
+				flags: { [SYSTEM_ID]: { chargePools: pools } },
+			});
+			mockAdjustPool.mockImplementation(async () => {
+				pools['actor:salves'].current = 3;
+				return true;
+			});
+			const out = await runAndGetNode(
+				actor,
+				poolNode({
+					poolType: 'charge',
+					action: 'fillCount',
+					poolIdentifier: 'actor:salves',
+					value: 99,
+				}),
+			);
+
+			expect(out.result).toMatchObject({
+				applied: true,
+				poolLabel: 'Healing Salves',
+				previousCount: 0,
+				newCount: 3,
+			});
+		});
+
 		it('clear: invokes adjustPool with set mode and value 0', async () => {
 			const actor = makeActor(3);
 			await runAndGetNode(
