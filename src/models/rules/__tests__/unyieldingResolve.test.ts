@@ -21,7 +21,7 @@ const BURST = readItem(`${ZEPHYR}/burst-of-speed.json`);
 
 type Pools = Record<string, Record<string, unknown>>;
 
-/** A pack item with its pool rules as plain data, its predicate read against the actor's level. */
+/** A pack item with its pool rules as plain data, each predicate tested against the actor's domain. */
 function heldItem(id: string, item: Json, domain: Set<string>, pools: Pools) {
 	const poolRules = (item.system.rules as Json[]).filter((rule) =>
 		['chargePool', 'modifyPool'].includes(rule.type),

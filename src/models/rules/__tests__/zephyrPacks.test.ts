@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { getCombatantBaseActionMax } from '#documents/combat/combatantSystem.js';
 import { SYSTEM_ID } from '#system';
+import { stackingCopyOf, stackUp } from '#utils/actor/effectStacks.js';
+import {
+	applyRecoveryTriggersToPools,
+	buildEffectiveChargePoolMap,
+} from '#utils/chargePool/helpers.js';
+import type { CharacterActorLike } from '#utils/chargePool/types.js';
 import {
 	allSteps,
 	combatEnds,
@@ -13,14 +20,7 @@ import {
 	stepApplying,
 } from '../../../../tests/fixtures/packContent.js';
 import getDeterministicBonus from '../../../dice/getDeterministicBonus.js';
-import { getCombatantBaseActionMax } from '../../../documents/combat/combatantSystem.js';
 import { Predicate } from '../../../etc/Predicate.js';
-import { stackingCopyOf, stackUp } from '../../../utils/actor/effectStacks.js';
-import {
-	applyRecoveryTriggersToPools,
-	buildEffectiveChargePoolMap,
-} from '../../../utils/chargePool/helpers.js';
-import type { CharacterActorLike } from '../../../utils/chargePool/types.js';
 import { DyingActionLimitRule } from '../dyingActionLimit.js';
 import { GrantMovementRule } from '../grantMovement.js';
 import { MaxActionBonusRule } from '../maxActionBonus.js';
@@ -232,7 +232,7 @@ describe('Kinetic Barrage', () => {
 
 	it('uses itself for free each time you miss an attack', () => {
 		expect(freeUse).toMatchObject({ triggers: ['onMiss'], itemIdentifier: 'kinetic-barrage' });
-		expect(item.name.toLowerCase().replaceAll(' ', '-')).toBe(freeUse.itemIdentifier);
+		expect((item.name as string).slugify({ strict: true })).toBe(freeUse.itemIdentifier);
 		expect(item.system.activation.cost).toMatchObject({ type: 'none', isReaction: false });
 	});
 
