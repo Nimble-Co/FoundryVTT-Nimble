@@ -100,3 +100,4 @@ export { Migration099HighGroundFreeMove } from './Migration099HighGroundFreeMove
 export { Migration100HahaMissedMe } from './Migration100HahaMissedMe.js';
 export { Migration101EnduringRageDyingLimit } from './Migration101EnduringRageDyingLimit.js';
 export { Migration102UnstoppableForceWounds } from './Migration102UnstoppableForceWounds.js';
+export { Migration103ZephyrReadyLines } from './Migration103ZephyrReadyLines.js';

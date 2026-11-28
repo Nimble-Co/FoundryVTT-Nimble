@@ -6,6 +6,7 @@ const FEATURE_PREFIX = 'Compendium.nimble.nimble-class-features.Item.';
 
 type RuleSource = Record<string, unknown> & { type?: unknown; id?: unknown };
 type EffectSource = Record<string, unknown> & { id?: unknown; type?: unknown };
+type ItemEffectSource = Record<string, unknown> & { _id: string };
 
 interface FeatureSpec {
 	sourceId: string;
@@ -16,6 +17,10 @@ interface FeatureSpec {
 	rules?: RuleSource[];
 	/** Added only while the item carries no effect of its own. */
 	effects?: EffectSource[];
+	/** Card steps, each added unless the card has one with its id at the root. */
+	steps?: EffectSource[];
+	/** Active Effects of the item, each added unless the item has one with its `_id`. */
+	itemEffects?: ItemEffectSource[];
 	description?: { from: string; to: string };
 }
 
@@ -151,6 +156,8 @@ abstract class ChecklistMigrationBase extends MigrationBase {
 		const changed = [
 			this.#addRules(source, spec),
 			this.#addEffects(source, spec),
+			this.#addSteps(source, spec),
+			this.#addItemEffects(source, spec),
 			this.#setDescription(source, spec),
 		].some(Boolean);
 		if (!changed) return;
@@ -215,6 +222,31 @@ abstract class ChecklistMigrationBase extends MigrationBase {
 		return true;
 	}
 
+	#addSteps(source: any, spec: FeatureSpec): boolean {
+		const held = source.system.activation?.effects;
+		if (!spec.steps || !Array.isArray(held)) return false;
+
+		const ids = new Set(held.map((step: EffectSource) => step?.id));
+		const missing = spec.steps.filter((step) => !ids.has(step.id));
+		for (const step of missing) held.push(foundry.utils.deepClone(step));
+		return missing.length > 0;
+	}
+
+	#addItemEffects(source: any, spec: FeatureSpec): boolean {
+		if (!spec.itemEffects) return false;
+		if (source.effects == null) source.effects = [];
+		if (!Array.isArray(source.effects)) return false;
+		const held = new Set(source.effects.map((effect: { _id?: unknown }) => effect?._id));
+
+		let changed = false;
+		for (const effect of spec.itemEffects) {
+			if (held.has(effect._id)) continue;
+			source.effects.push(foundry.utils.deepClone(effect));
+			changed = true;
+		}
+		return changed;
+	}
+
 	/** Only while the stored text is the one the pack used to ship. */
 	#setDescription(source: any, spec: FeatureSpec): boolean {
 		if (!spec.description) return false;
@@ -226,4 +258,4 @@ abstract class ChecklistMigrationBase extends MigrationBase {
 }
 
 export { ChecklistMigrationBase, FEATURE_PREFIX };
-export type { EffectSource, FeatureSpec, RuleSource };
+export type { EffectSource, FeatureSpec, ItemEffectSource, RuleSource };
