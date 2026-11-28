@@ -102,3 +102,4 @@ export { Migration101EnduringRageDyingLimit } from './Migration101EnduringRageDy
 export { Migration102UnstoppableForceWounds } from './Migration102UnstoppableForceWounds.js';
 export { Migration103ZephyrReadyLines } from './Migration103ZephyrReadyLines.js';
 export { Migration104SongweaverChecklist } from './Migration104SongweaverChecklist.js';
+export { Migration105CommanderReadyLines } from './Migration105CommanderReadyLines.js';
