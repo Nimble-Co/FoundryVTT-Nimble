@@ -2,14 +2,14 @@
 @component
 The portrait at the top of the rail, or in the tile of the narrow header, of both sheets. The frame has a fixed size and
 always shows the whole image; a blurred copy of the same image fills the sides it leaves empty. The image settings move
-and scale it, so a user can zoom it to fill the frame. It shows the fallback portrait when the image does not load.
-A core icon (no art yet) is a quiet placeholder.
+and scale it, so a user can zoom it to fill the frame. In edit mode it has the change-portrait button. It shows the
+fallback portrait when the image does not load. A core icon (no art yet) is a quiet placeholder.
 -->
 <script lang="ts">
 	import type { SheetPortraitProps } from '#types/components/actorSheets/SheetPortrait.d.ts';
 	import { PORTRAIT_FALLBACK_IMAGE } from '#view/ui/ctTopTracker/constants.js';
 
-	let { view, form }: SheetPortraitProps = $props();
+	let { view, form, changePortrait }: SheetPortraitProps = $props();
 
 	let failedFor: string | null = $state(null);
 	const src = $derived(failedFor === view.img ? PORTRAIT_FALLBACK_IMAGE : view.img);
@@ -31,6 +31,18 @@ A core icon (no art yet) is a quiet placeholder.
 		onerror={() => (failedFor = view.img)}
 	/>
 </div>
+{#if changePortrait}
+	<button
+		type="button"
+		class="nimble-u-reset-button change"
+		class:low={form === 'header'}
+		aria-label={view.text.changePortrait}
+		data-tooltip={view.text.changePortrait}
+		onclick={(event) => changePortrait(event.shiftKey)}
+	>
+		<i class="fa-solid fa-image"></i>
+	</button>
+{/if}
 
 <style>
 	.clip {
@@ -61,6 +73,28 @@ A core icon (no art yet) is a quiet placeholder.
 	}
 	.header {
 		object-position: center;
+	}
+	.change {
+		position: absolute;
+		top: 7px;
+		left: 8px;
+		z-index: 1;
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		border-radius: 4px;
+		background: var(--nimble-ui-scrim);
+		font-size: 0.75rem;
+		color: var(--nimble-ui-fill-ink);
+	}
+	.change:hover {
+		background: var(--nimble-ui-scrim-strong);
+	}
+	.low {
+		top: auto;
+		bottom: 5px;
+		left: 5px;
 	}
 	.placeholder {
 		top: 12%;

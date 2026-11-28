@@ -21,18 +21,13 @@ the monster window. It stays dark in both themes.
 
 <header class="nimble-chrome header" class:editing aria-label={view.text.label}>
 	<div class="portrait">
-		<SheetPortrait {view} form="header" />
-		{#if editing}
-			<button
-				type="button"
-				class="nimble-u-reset-button change"
-				aria-label={view.text.changePortrait}
-				data-tooltip={view.text.changePortrait}
-				onclick={(event) => perform({ kind: 'changePortrait', skipTokenizer: event.shiftKey })}
-			>
-				<i class="fa-solid fa-image"></i>
-			</button>
-		{/if}
+		<SheetPortrait
+			{view}
+			form="header"
+			changePortrait={editing
+				? (skipTokenizer) => perform({ kind: 'changePortrait', skipTokenizer })
+				: undefined}
+		/>
 	</div>
 	<div class="column">
 		<div class="who">
@@ -107,23 +102,6 @@ the monster window. It stays dark in both themes.
 		border-radius: inherit;
 		box-shadow: inset 0 0 0 1px var(--nimble-ui-ring);
 		pointer-events: none;
-	}
-	.change {
-		position: absolute;
-		left: 5px;
-		bottom: 5px;
-		z-index: 1;
-		display: grid;
-		place-items: center;
-		width: 28px;
-		height: 28px;
-		border-radius: 4px;
-		background: var(--nimble-ui-scrim);
-		font-size: 0.75rem;
-		color: var(--nimble-ui-fill-ink);
-	}
-	.change:hover {
-		background: var(--nimble-ui-scrim-strong);
 	}
 	.column {
 		display: flex;
