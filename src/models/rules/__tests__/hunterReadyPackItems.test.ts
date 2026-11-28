@@ -20,6 +20,7 @@ import {
 } from '../../../utils/chargePool/helpers.js';
 import type { CharacterActorLike } from '../../../utils/chargePool/types.js';
 import { heldAdvantageForAttack } from '../../../utils/heldChange/heldChange.js';
+import { anyMomentReached, type MomentSubject } from '../../../utils/lastsUntil/momentReached.js';
 import { ActionCostRule } from '../actionCost.js';
 import { ApplyConditionRule } from '../applyCondition.js';
 import { ArmorClassRule } from '../armorClass.js';
@@ -149,7 +150,7 @@ describe('Ambusher', () => {
 
 		const mark = {
 			type: huntersMark.type,
-			system: { ...huntersMark.system, identifier: 'hunters-mark' },
+			system: { ...huntersMark.system, identifier: huntersMark.name.slugify({ strict: true }) },
 		};
 		expect(resolveCharacterItemActionCost(hunter, mark)).toBe(1);
 
@@ -165,6 +166,23 @@ describe('Ambusher', () => {
 				system: { ...mark.system, identifier: 'other' },
 			}),
 		).toBe(1);
+	});
+
+	it("ends the free Hunter's Mark when you mark a quarry, and not when another creature does", async () => {
+		const { hunter, made } = await rollInitiative('hunter');
+		const free = made.find((effect) =>
+			(effect.system.rules as Json[]).some((rule) => rule.type === 'actionCost'),
+		) as Json;
+		const subject = { holder: hunter, source: hunter, held: null } as unknown as MomentSubject;
+		const applied = (actor: object) => ({
+			type: 'event' as const,
+			event: 'applyEffect' as const,
+			actor,
+			effectName: 'Marked (Hunter)',
+			statuses: ['marked'],
+		});
+		expect(anyMomentReached(free.system.lastsUntil, subject, applied(hunter))).toBe(true);
+		expect(anyMomentReached(free.system.lastsUntil, subject, applied({}))).toBe(false);
 	});
 });
 
