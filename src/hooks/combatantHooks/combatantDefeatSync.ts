@@ -13,14 +13,19 @@ import { isCombatantDead } from '../../utils/combat/isCombatantDead.js';
 
 let didRegisterCombatantDefeatSync = false;
 
+/**
+ * The actor of an unlinked token matches only that token. A base actor matches
+ * every token of it, as unlinked tokens inherit its values.
+ */
 function getCombatantsForActor(
-	actorId: string,
+	actor: Actor.Implementation,
 ): Array<{ combat: Combat; combatant: Combatant.Implementation }> {
 	const entries: Array<{ combat: Combat; combatant: Combatant.Implementation }> = [];
 
 	for (const combat of game.combats?.contents ?? []) {
 		for (const combatant of combat.combatants.contents) {
-			if (combatant.actorId !== actorId) continue;
+			if (combatant.actorId !== actor.id) continue;
+			if (actor.isToken && combatant.actor?.uuid !== actor.uuid) continue;
 			entries.push({ combat, combatant });
 		}
 	}
@@ -135,7 +140,7 @@ async function syncActorCombatantDeathState(actor: Actor.Implementation): Promis
 	if (!game.user?.isGM) return;
 	if (!actor.id) return;
 
-	const matches = getCombatantsForActor(actor.id);
+	const matches = getCombatantsForActor(actor);
 
 	// If not in combat, still sync the defeated status on the actor directly
 	if (matches.length === 0) {

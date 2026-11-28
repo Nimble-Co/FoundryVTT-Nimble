@@ -869,6 +869,66 @@ describe('registerCombatantDefeatSync', () => {
 		});
 	});
 
+	function unlinkedTokens() {
+		const tokens = ['a', 'b'].map((token) => {
+			const actor = Object.assign(createMockCombatActor({ id: 'base-goblin', hp: 10 }), {
+				uuid: `Scene.s.Token.${token}.Actor.base-goblin`,
+				isToken: true,
+			});
+			return createMockCombatant({
+				id: `goblin-${token}`,
+				type: 'npc',
+				actorId: 'base-goblin',
+				actor,
+				// Marked by the GM, with HP left.
+				defeated: token === 'b',
+			});
+		});
+		const combat = createMockCombat({
+			id: 'combat-unlinked',
+			combatants: tokens,
+			turns: tokens,
+			activeCombatant: tokens[0],
+			round: 1,
+		});
+		globals().game.combats.contents = [combat];
+		return { tokens, combat };
+	}
+
+	it('leaves the other unlinked tokens as they are when one token changes', async () => {
+		const callbacks = createHookCapture(globals().Hooks.on);
+		const registerCombatantDefeatSync = (await import('../combatantDefeatSync.js')).default;
+		registerCombatantDefeatSync();
+		const { tokens, combat } = unlinkedTokens();
+
+		callbacks.get('updateActor')?.(tokens[0].actor, {
+			system: { attributes: { hp: { value: 10 } } },
+		});
+		await flushAsync();
+
+		expect(combat.updateEmbeddedDocuments).not.toHaveBeenCalled();
+		expect(tokens[0].actor?.toggleStatusEffect).toHaveBeenCalled();
+		expect(tokens[1].actor?.toggleStatusEffect).not.toHaveBeenCalled();
+	});
+
+	it('syncs every unlinked token when their base actor changes', async () => {
+		const callbacks = createHookCapture(globals().Hooks.on);
+		const registerCombatantDefeatSync = (await import('../combatantDefeatSync.js')).default;
+		registerCombatantDefeatSync();
+		const { combat } = unlinkedTokens();
+		const base = Object.assign(createMockCombatActor({ id: 'base-goblin', hp: 10 }), {
+			uuid: 'Actor.base-goblin',
+			isToken: false,
+		});
+
+		callbacks.get('updateActor')?.(base, { system: { attributes: { hp: { value: 10 } } } });
+		await flushAsync();
+
+		expect(combat.updateEmbeddedDocuments).toHaveBeenCalledWith('Combatant', [
+			{ _id: 'goblin-b', defeated: false },
+		]);
+	});
+
 	it('only marks defeated status on the specific token actor when multiple unlinked tokens share same base actor id', async () => {
 		const callbacks = createHookCapture(globals().Hooks.on);
 		const registerCombatantDefeatSync = (await import('../combatantDefeatSync.js')).default;
