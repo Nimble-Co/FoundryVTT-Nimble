@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { type Json, readItem } from '../../../../tests/fixtures/packContent.js';
 import { consumeOnResolvedItemUse } from '../chargePoolConsume.js';
-import { applyEncounterRecovery, applyRecoveryToActorIfEligible } from '../chargePoolRecover.js';
+import {
+	applyEncounterRecovery,
+	applyRecoveryToActorIfEligible,
+	applyRestRecovery,
+} from '../chargePoolRecover.js';
 import { ChargePoolRuleConfig } from '../chargePoolRuleConfig.js';
 
 const SHEPHERD = 'packs/classFeatures/core/shepherd';
@@ -79,8 +83,15 @@ function shepherd(files: string[], stored: { actor?: Pools; item?: Record<string
 	return { actor: asActor, item };
 }
 
+const veilwalkerId = readItem(FILES.veilwalker)._id as string;
+
 function searingLight(actor: Actor.Implementation): PoolState {
 	return (actor as unknown as Json).flags.nimble.chargePools['actor:searing-light'];
+}
+
+function veilwalker(actor: Actor.Implementation): PoolState {
+	const item = (actor as unknown as Json).items.get(veilwalkerId);
+	return item.flags.nimble.chargePools['veilwalkers-blessing'];
 }
 
 const withSearingLight = (current: number, temporary = 0) => ({
@@ -94,6 +105,10 @@ const withSearingLight = (current: number, temporary = 0) => ({
 			temporary,
 		},
 	},
+});
+
+const withVeilwalker = (current: number, temporary = 0) => ({
+	item: { [veilwalkerId]: { 'veilwalkers-blessing': { current, max: 1, temporary } } },
 });
 
 describe('Light Bearer', () => {
@@ -138,5 +153,23 @@ describe('Light Bearer', () => {
 		await applyRecoveryToActorIfEligible(actor, 'onInitiativeRolled');
 
 		expect(searingLight(actor).current).toBe(2);
+	});
+});
+
+describe("Veilwalker's Blessing", () => {
+	it('has 1 use, which comes back on a Safe Rest', async () => {
+		const { actor } = shepherd([FILES.veilwalker], withVeilwalker(0));
+
+		await applyRestRecovery(actor, 'safe');
+
+		expect(veilwalker(actor)).toMatchObject({ current: 1, max: 1 });
+	});
+
+	it('does not come back on Initiative without Conduit of Death', async () => {
+		const { actor } = shepherd([FILES.veilwalker], withVeilwalker(0));
+
+		await applyRecoveryToActorIfEligible(actor, 'onInitiativeRolled');
+
+		expect(veilwalker(actor).current).toBe(0);
 	});
 });
