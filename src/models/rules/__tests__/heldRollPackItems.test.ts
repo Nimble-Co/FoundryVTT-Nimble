@@ -1,12 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SYSTEM_ID } from '#system';
 import { payloadFromEffect } from '#utils/actor/applyEffectToActor.js';
-import { validateItemChargeConsumption } from '#utils/chargePool/chargePoolConsume.js';
+import {
+	consumeOnResolvedItemUse,
+	validateItemChargeConsumption,
+} from '#utils/chargePool/chargePoolConsume.js';
 import {
 	applyRecoveryTriggersToPools,
 	buildEffectiveChargePoolMap,
-	getChargeConsumers,
 	getChargePoolRollData,
 } from '#utils/chargePool/helpers.js';
 import type { ChargePoolMap } from '#utils/chargePool/types.js';
@@ -77,13 +80,17 @@ describe('Shining Mandate pack item', () => {
 		expect(item.system.activation.effects).toEqual([]);
 	});
 
-	it('can be used once, and again when its own turn starts or the encounter ends', () => {
+	it('can be used once, and again when its own turn starts or the encounter ends', async () => {
 		const mandate = {
 			id: 'mandate',
 			name: item.name,
 			flags: {} as Record<string, unknown>,
 			rules: new Map((item.system.rules as PackRule[]).map((rule) => [rule.id, rule])),
 			actor: null as unknown,
+			update: vi.fn(async (changes: Record<string, unknown>) => {
+				const pools = changes[`flags.${SYSTEM_ID}.chargePools`];
+				if (pools) mandate.flags = { [SYSTEM_ID]: { chargePools: pools } };
+			}),
 		};
 		const hero = {
 			type: 'character',
@@ -97,16 +104,11 @@ describe('Shining Mandate pack item', () => {
 		mandate.actor = hero;
 		const left = (pools: ChargePoolMap) => Object.values(pools).map((pool) => pool.current);
 
-		const full = buildEffectiveChargePoolMap(hero as never);
-		expect(left(full)).toEqual([1]);
-		const [consumer, ...others] = getChargeConsumers(hero as never, mandate as never);
-		expect(others).toEqual([]);
-		expect(consumer).toMatchObject({ poolId: Object.keys(full)[0], cost: 1 });
-		expect(validateItemChargeConsumption(mandate as never).ok).toBe(true);
+		expect(left(buildEffectiveChargePoolMap(hero as never))).toEqual([1]);
+		expect((await consumeOnResolvedItemUse(mandate as never)).ok).toBe(true);
 
-		const spent = structuredClone(full);
-		spent[consumer.poolId].current = 0;
-		mandate.flags = { nimble: { chargePools: structuredClone(spent) } };
+		const spent = buildEffectiveChargePoolMap(hero as never);
+		expect(left(spent)).toEqual([0]);
 		expect(validateItemChargeConsumption(mandate as never).ok).toBe(false);
 
 		const leftAfter = (trigger: string) =>
