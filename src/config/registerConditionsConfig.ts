@@ -1,4 +1,5 @@
 import { SYSTEM_PATH } from '#system';
+import { HOLDER_NEXT_TURN_END } from '#utils/lastsUntil/holderNextTurnEnd.js';
 import type { Moment } from '#utils/lastsUntil/momentReached.js';
 
 /**
@@ -67,18 +68,6 @@ function eventMoment(event: Moment['event'], who: Moment['who']): Moment {
 		effectName: '',
 	};
 }
-
-const HOLDER_NEXT_TURN_END: Moment = {
-	kind: 'turn',
-	boundary: 'end',
-	clock: 'holder',
-	span: 'nextTurn',
-	value: null,
-	units: null,
-	who: null,
-	event: null,
-	effectName: '',
-};
 
 /** Every built-in ID required, any GM-supplied ID readable. */
 export type ConditionDictionary = Record<StatusEffectId, string> & Record<string, string>;
