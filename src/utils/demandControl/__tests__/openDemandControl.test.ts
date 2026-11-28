@@ -71,7 +71,7 @@ describe('openDemandControl with the Reaction tick', () => {
 
 	it('pays 1 action and uses up no heroic reaction', async () => {
 		const { actor, payCost, reactionUsedThisRound } = await open({
-			option: 'no',
+			option: 'loseControl',
 			asReaction: true,
 		});
 
@@ -83,7 +83,7 @@ describe('openDemandControl with the Reaction tick', () => {
 	});
 
 	it('pays nothing with no tick', async () => {
-		const { actor, payCost, reactionUsedThisRound } = await open({ option: 'no' });
+		const { actor, payCost, reactionUsedThisRound } = await open({ option: 'loseControl' });
 
 		expect(payCost).not.toHaveBeenCalled();
 		expect(reactionUsedThisRound(actor)).toBe(false);

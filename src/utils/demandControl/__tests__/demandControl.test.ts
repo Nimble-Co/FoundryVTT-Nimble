@@ -250,6 +250,35 @@ describe('NO', () => {
 			}),
 		);
 	});
+
+	it('still posts the card and counts as done when the GM cannot write the effect', async () => {
+		creatures(false);
+		query.mockRejectedValue(new Error('refused'));
+		const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+		const done = await applyControlChoice(hero(), {
+			option: 'no',
+			creatureUuid: 'x',
+			protectedUuid: 'y',
+		});
+
+		expect(done).toBe(true);
+		expect(error).toHaveBeenCalled();
+		error.mockRestore();
+		expect(ChatMessage.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				system: expect.objectContaining({ text: 'Ogre cannot harm Dagr during its next turn.' }),
+			}),
+		);
+	});
+
+	it('is not done without both creatures', async () => {
+		creatures(true);
+
+		expect(await applyControlChoice(hero(), { option: 'no', creatureUuid: 'x' })).toBe(false);
+		expect(createEffect).not.toHaveBeenCalled();
+		expect(ChatMessage.create).not.toHaveBeenCalled();
+	});
 });
 
 describe('LOSE CONTROL and ELEMENTAL AFFLICTION', () => {

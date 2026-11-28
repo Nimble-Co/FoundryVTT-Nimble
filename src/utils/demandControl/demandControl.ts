@@ -5,7 +5,7 @@ import { rulesOfType } from '#utils/actor/actorRules.js';
 import applyConditionToActor from '#utils/actor/applyConditionToActor.js';
 import { applyEffectToActor } from '#utils/actor/applyEffectToActor.js';
 import { askActiveGm } from '#utils/askActiveGm.js';
-import type { Moment } from '#utils/lastsUntil/momentReached.js';
+import { HOLDER_NEXT_TURN_END } from '#utils/lastsUntil/holderNextTurnEnd.js';
 import localize from '#utils/localize.js';
 import { currentRoundId } from '../combat/perTurnUse.js';
 import { countsAsAttack, recordAttack } from '../combat/rushedAttacks.js';
@@ -179,22 +179,10 @@ async function applyAffliction(
 	});
 }
 
-const NO_ICON = 'icons/magic/control/control-influence-puppet.webp';
-
-const END_OF_HOLDER_NEXT_TURN: Moment = {
-	kind: 'turn',
-	boundary: 'end',
-	clock: 'holder',
-	span: 'nextTurn',
-	value: null,
-	units: null,
-	who: null,
-	event: null,
-	effectName: '',
-};
+const CANNOT_HARM_ICON = 'icons/magic/control/control-influence-puppet.webp';
 
 /** The limit shows on the creature. It does not block a roll: the table decides what harm is. */
-async function applyNo(
+async function applyCannotHarm(
 	actor: ControlActor,
 	creatureUuid: string,
 	protectedUuid: string,
@@ -204,8 +192,8 @@ async function applyNo(
 	await applyEffectToActor(creature, {
 		data: {
 			name: localize(`${TEXT}.effect.no`, { protected: nameOf(protectedUuid) }),
-			img: NO_ICON,
-			system: { lastsUntil: [END_OF_HOLDER_NEXT_TURN] },
+			img: CANNOT_HARM_ICON,
+			system: { lastsUntil: [HOLDER_NEXT_TURN_END] },
 		},
 		sourceItemUuid: null,
 		sourceActorUuid: actor.uuid ?? null,
@@ -243,9 +231,8 @@ export async function applyControlChoice(
 			return true;
 		}
 		case 'no':
-			if (choice.creatureUuid && choice.protectedUuid) {
-				await applyNo(actor, choice.creatureUuid, choice.protectedUuid);
-			}
+			if (!choice.creatureUuid || !choice.protectedUuid) return false;
+			await applyCannotHarm(actor, choice.creatureUuid, choice.protectedUuid).catch(console.error);
 			await postCard(actor, {
 				option: choice.option,
 				text: localize(`${TEXT}.card.no`, {
