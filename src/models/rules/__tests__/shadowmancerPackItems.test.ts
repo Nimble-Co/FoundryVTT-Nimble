@@ -98,3 +98,20 @@ describe('Fiendish Boon pack item', () => {
 		expect(actor.system.attributes.hitDice['6']?.bonus).toBe(-1);
 	});
 });
+
+describe('Shadowmancer pack names and costs', () => {
+	it('Summon Shadow costs 1 action, with no other cost text', () => {
+		const spell = readItem('packs/spells/core/necrotic/summon-shadow.json');
+		expect(spell.system.activation.cost).toMatchObject({
+			type: 'action',
+			quantity: 1,
+			details: '',
+		});
+	});
+
+	it('Greedy Pact has the name the book prints', () => {
+		expect(readItem(`${SHADOWMANCER}/shadowmancer-progression/greedy-pact.json`).name).toBe(
+			'Greedy Pact',
+		);
+	});
+});

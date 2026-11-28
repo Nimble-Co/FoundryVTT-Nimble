@@ -123,7 +123,7 @@ export const report: Report = {
 			],
 			asi: null,
 		},
-		{ level: 12, auto: ['Greedy pact'], pools: [], subclass: [], asi: 'primary' },
+		{ level: 12, auto: ['Greedy Pact'], pools: [], subclass: [], asi: 'primary' },
 		{ level: 13, auto: ['Master of Darkness'], pools: [], subclass: [], asi: 'secondary' },
 		{
 			level: 14,
