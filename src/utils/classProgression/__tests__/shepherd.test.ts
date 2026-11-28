@@ -258,6 +258,10 @@ describe('Shepherd — shipped pack data', () => {
 		);
 	});
 
+	it('gives Searing Light the searing-light identifier', () => {
+		expect(packFeature('Searing Light').system.identifier).toBe('searing-light');
+	});
+
 	it('refreshes the Searing Light pool on a Safe Rest', () => {
 		const [pool] = searingLightRules('chargePool');
 
