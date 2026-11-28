@@ -126,15 +126,38 @@ describe('OpportunityAttackPanel unarmed strike', () => {
 		expect(actor.toggleStatusEffect).not.toHaveBeenCalled();
 	});
 
+	it('tells the rules about the strike, with its card and its targets', async () => {
+		dialogResult({ rollMode: -1 });
+		const goblin = { document: { uuid: 'Scene.s.Token.goblin' } };
+		game.user.targets = new Set([goblin]) as never;
+		const callAll = vi.spyOn(Hooks, 'callAll');
+		const actor = striker();
+		const { panel, stop } = panelFor(actor);
+
+		await panel.handleUnarmedStrike();
+		stop();
+
+		const strikes = callAll.mock.calls.filter(([name]) => String(name) === 'nimble.unarmedStrike');
+		callAll.mockRestore();
+		expect(strikes).toEqual([
+			['nimble.unarmedStrike', actor, { id: 'chat-message-id' }, { targets: [goblin] }],
+		]);
+	});
+
 	it('fires nothing when the reaction is not spent', async () => {
 		dialogResult({ rollMode: -1 });
+		const callAll = vi.spyOn(Hooks, 'callAll');
 		const { panel, stop } = panelFor(striker(), vi.fn().mockResolvedValue(false));
 
 		await panel.handleUnarmedStrike();
 		stop();
 
+		const strikes = callAll.mock.calls.filter(([name]) => String(name) === 'nimble.unarmedStrike');
+		callAll.mockRestore();
 		expect(fireAttackEventsMock).not.toHaveBeenCalled();
+		expect(strikes).toEqual([]);
 	});
+
 	it('is an opportunity attack on its card, with the lines of the allies', async () => {
 		dialogResult({ rollMode: -1 });
 		const { panel, stop } = panelFor(striker());
