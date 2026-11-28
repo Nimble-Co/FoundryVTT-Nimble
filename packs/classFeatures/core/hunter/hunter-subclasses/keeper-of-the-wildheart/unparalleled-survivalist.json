@@ -24,6 +24,17 @@
 				"ignoresDifficultTerrain": false,
 				"chargePoolIdentifier": "",
 				"whisper": false
+			},
+			{
+				"type": "armorClass",
+				"disabled": false,
+				"id": "unparalleled-survivalist-armor",
+				"identifier": "",
+				"label": "Unparalleled Survivalist",
+				"predicate": {},
+				"priority": 1,
+				"formula": "@will",
+				"mode": "add"
 			}
 		],
 		"activation": {
