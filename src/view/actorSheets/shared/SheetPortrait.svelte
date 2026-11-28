@@ -1,7 +1,9 @@
 <!--
 @component
-The portrait behind the rail or the narrow header of both sheets. It moves and scales by the image settings,
-and shows the fallback portrait when the image does not load. A core icon (no art yet) is a quiet placeholder.
+The portrait at the top of the rail, or in the tile of the narrow header, of both sheets. The frame has a fixed size and
+always shows the whole image; a blurred copy of the same image fills the sides it leaves empty. The image settings move
+and scale it, so a user can zoom it to fill the frame. It shows the fallback portrait when the image does not load.
+A core icon (no art yet) is a quiet placeholder.
 -->
 <script lang="ts">
 	import type { SheetPortraitProps } from '#types/components/actorSheets/SheetPortrait.d.ts';
@@ -15,6 +17,9 @@ and shows the fallback portrait when the image does not load. A core icon (no ar
 </script>
 
 <div class="clip">
+	{#if !placeholder}
+		<div class="fill" style:background-image="url({JSON.stringify(src)})"></div>
+	{/if}
 	<img
 		class={form}
 		class:placeholder
@@ -33,30 +38,33 @@ and shows the fallback portrait when the image does not load. A core icon (no ar
 		inset: 0;
 		overflow: hidden;
 	}
+	.fill {
+		position: absolute;
+		inset: -24px;
+		background-position: center;
+		background-size: cover;
+		filter: blur(14px) brightness(0.42) saturate(1.15);
+	}
 	img {
 		position: absolute;
 		top: 0;
+		left: 0;
+		width: 100%;
 		height: 100%;
 		max-width: none;
 		border: 0;
-		object-fit: cover;
-	}
-	.rail {
-		left: 0;
-		width: 100%;
-		object-position: center 14%;
+		object-fit: contain;
 		transform-origin: top center;
 	}
+	.rail {
+		object-position: center top;
+	}
 	.header {
-		right: 0;
-		width: 44%;
-		object-position: center 12%;
-		transform-origin: top right;
+		object-position: center;
 	}
 	.placeholder {
 		top: 12%;
 		height: 76%;
-		object-fit: contain;
 		object-position: center;
 		opacity: 0.12;
 	}
