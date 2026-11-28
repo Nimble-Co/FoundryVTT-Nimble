@@ -397,12 +397,12 @@ describe('Commanding Presence', () => {
 		expectNineKeys(immunity);
 	});
 
-	it('a target that fails gets both effects', () => {
+	it('each creature that fails gets both effects, and one that passes gets none', () => {
 		const saveId = (saves[0] as Json).id;
 		for (const effect of [command, immunity]) {
 			const steps = stepsApplying(item, effect._id);
 			expect(steps).toHaveLength(1);
-			expect((steps[0] as Json).recipient).toBe('targets');
+			expect((steps[0] as Json).recipient).toBe('savers');
 			expectOnFailedSave(item, steps[0] as Json, saveId);
 		}
 	});

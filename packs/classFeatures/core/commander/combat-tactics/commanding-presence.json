@@ -40,7 +40,7 @@
 								"id": "SPpade7LChqhydNK",
 								"type": "applyEffect",
 								"effectId": "G7ZNsrBjyVQJYPFF",
-								"recipient": "targets",
+								"recipient": "savers",
 								"tempHealingNodeId": null,
 								"parentContext": "failedSave",
 								"parentNode": "MurW2xoElJHuETl3"
@@ -49,7 +49,7 @@
 								"id": "voNXncmd1xFVHH32",
 								"type": "applyEffect",
 								"effectId": "mWA734b54U7zvf1F",
-								"recipient": "targets",
+								"recipient": "savers",
 								"tempHealingNodeId": null,
 								"parentContext": "failedSave",
 								"parentNode": "MurW2xoElJHuETl3"
