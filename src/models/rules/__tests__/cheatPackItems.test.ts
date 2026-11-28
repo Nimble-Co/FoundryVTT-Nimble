@@ -45,10 +45,13 @@ afterAll(() => {
 describe("I'm Outta Here!", () => {
 	const item = readItem(FILES.imOuttaHere);
 	const moves = rootSteps(item).filter((node) => node.type === 'move');
+	const theMove = (): Json => {
+		if (moves.length !== 1) throw new Error(`I'm Outta Here! has ${moves.length} move steps`);
+		return moves[0] as Json;
+	};
 
 	it('has one free move step at the root that moves you', () => {
-		expect(moves).toHaveLength(1);
-		const move = moves[0] as Json;
+		const move = theMove();
 		expect(move).toMatchObject({ kind: 'free', recipient: 'self', direction: 'any' });
 		expectAtRoot(item, move);
 	});
@@ -56,11 +59,11 @@ describe("I'm Outta Here!", () => {
 	it('offers the move after the Invisible step', () => {
 		const invisible = stepApplying(item, 'zsVyKnhDFlxwDX9R');
 		const order = rootSteps(item).map((node) => node.id);
-		expect(order.indexOf((moves[0] as Json).id)).toBeGreaterThan(order.indexOf(invisible.id));
+		expect(order.indexOf(theMove().id)).toBeGreaterThan(order.indexOf(invisible.id));
 	});
 
 	it('moves up to half your speed, rounded down', () => {
-		const move = moves[0] as Json;
+		const move = theMove();
 		expect(move.distance).toBe('floor(@speed / 2)');
 		const hero = (walk: number) => ({
 			getRollData: () => ({}),
@@ -73,7 +76,7 @@ describe("I'm Outta Here!", () => {
 });
 
 describe('Professional Skulker and Leave No Trace', () => {
-	function rollModes(files: string[], tags: string[]) {
+	function stealthAndMightModes(files: string[], tags: string[]) {
 		const skills = { stealth: { defaultRollMode: 0 }, might: { defaultRollMode: 0 } };
 		const actor = { system: { skills }, getDomain: () => tags };
 		for (const file of files) {
@@ -91,12 +94,16 @@ describe('Professional Skulker and Leave No Trace', () => {
 		return { stealth: skills.stealth.defaultRollMode, might: skills.might.defaultRollMode };
 	}
 
-	const stealthRollMode = (files: string[], tags: string[]) => rollModes(files, tags).stealth;
+	const stealthRollMode = (files: string[], tags: string[]) =>
+		stealthAndMightModes(files, tags).stealth;
 
-	const both = [FILES.leaveNoTrace, FILES.professionalSkulker];
+	const silentBladeAtLevel11 = [FILES.leaveNoTrace, FILES.professionalSkulker];
 
 	it('Leave No Trace gives advantage on Stealth at full health before level 11', () => {
 		expect(stealthRollMode([FILES.leaveNoTrace], ['level:10', 'self:fullHp'])).toBe(1);
+	});
+
+	it('Leave No Trace gives no advantage below full health', () => {
 		expect(stealthRollMode([FILES.leaveNoTrace], ['level:10'])).toBe(0);
 	});
 
@@ -109,13 +116,13 @@ describe('Professional Skulker and Leave No Trace', () => {
 	});
 
 	it('a level 11 Silent Blade gets advantage once, at full health or not', () => {
-		expect(stealthRollMode(both, ['level:11', 'self:fullHp'])).toBe(1);
-		expect(stealthRollMode(both, ['level:11'])).toBe(1);
+		expect(stealthRollMode(silentBladeAtLevel11, ['level:11', 'self:fullHp'])).toBe(1);
+		expect(stealthRollMode(silentBladeAtLevel11, ['level:11'])).toBe(1);
 	});
 
 	it('changes no other skill', () => {
-		expect(rollModes(both, ['level:11', 'self:fullHp']).might).toBe(0);
-		expect(rollModes(both, ['level:10', 'self:fullHp']).might).toBe(0);
+		expect(stealthAndMightModes(silentBladeAtLevel11, ['level:11', 'self:fullHp']).might).toBe(0);
+		expect(stealthAndMightModes(silentBladeAtLevel11, ['level:10', 'self:fullHp']).might).toBe(0);
 	});
 
 	it('Professional Skulker gives a climb speed equal to your walk speed', () => {
