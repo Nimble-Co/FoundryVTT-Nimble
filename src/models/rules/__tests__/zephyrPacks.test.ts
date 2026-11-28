@@ -8,6 +8,7 @@ import {
 import { getCombatantBaseActionMax } from '../../../documents/combat/combatantSystem.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import { DyingActionLimitRule } from '../dyingActionLimit.js';
+import { GrantMovementRule } from '../grantMovement.js';
 import { MaxActionBonusRule } from '../maxActionBonus.js';
 
 const ZEPHYR = 'packs/classFeatures/core/zephyr';
@@ -82,5 +83,34 @@ describe('Windborne', () => {
 	it('sets a max of 2 actions while Dying, and no limit otherwise', () => {
 		expect(prepare(creature(['self:dying'])).system.attributes.dyingActionLimit).toBe(2);
 		expect(prepare(creature()).system.attributes.dyingActionLimit).toBeUndefined();
+	});
+});
+
+describe('Airshift', () => {
+	const item = readItem(`${ZEPHYR}/martial-arts-ability/airshift.json`);
+	const rules = item.system.rules as Json[];
+
+	it('builds every rule through its schema', async () => {
+		expect(await packRuleFailures(item)).toEqual([]);
+	});
+
+	it('gives climb and swim at your walk speed, and leaves terrain to the table', () => {
+		const movement = { walk: 6, fly: 0, climb: 0, swim: 0, burrow: 0 };
+		const actor = {
+			...creature(),
+			system: { attributes: { movement: { ...movement } } },
+			_source: { system: { attributes: { movement } } },
+			getRollData: () => ({ attributes: { movement } }),
+		};
+		const grants = rulesOfType(rules, 'grantMovement');
+		expect(grants.map((rule) => rule.mode)).toEqual(['climb', 'swim']);
+		for (const rule of grants) holdRule(GrantMovementRule as never, rule, actor).afterPrepareData();
+		expect(actor.system.attributes.movement).toEqual({
+			walk: 6,
+			fly: 0,
+			climb: 6,
+			swim: 6,
+			burrow: 0,
+		});
 	});
 });
