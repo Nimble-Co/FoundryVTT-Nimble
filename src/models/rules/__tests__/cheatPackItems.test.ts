@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { resolveMoveDistance } from '#utils/movement/resolveMoveDistance.js';
 import {
 	expectAtRoot,
 	type Json,
@@ -8,7 +9,6 @@ import {
 	stepApplying,
 } from '../../../../tests/fixtures/packContent.js';
 import { Predicate } from '../../../etc/Predicate.js';
-import { resolveMoveDistance } from '../../../utils/movement/resolveMoveDistance.js';
 import { SkillRollModeRule } from '../skillRollMode.js';
 
 const CHEAT = 'packs/classFeatures/core/the-cheat';
@@ -46,19 +46,22 @@ describe("I'm Outta Here!", () => {
 	const item = readItem(FILES.imOuttaHere);
 	const moves = rootSteps(item).filter((node) => node.type === 'move');
 
-	it('offers you a free move after the Invisible step', () => {
+	it('has one free move step at the root that moves you', () => {
 		expect(moves).toHaveLength(1);
 		const move = moves[0] as Json;
 		expect(move).toMatchObject({ kind: 'free', recipient: 'self', direction: 'any' });
 		expectAtRoot(item, move);
+	});
 
+	it('offers the move after the Invisible step', () => {
 		const invisible = stepApplying(item, 'zsVyKnhDFlxwDX9R');
 		const order = rootSteps(item).map((node) => node.id);
-		expect(order.indexOf(move.id)).toBeGreaterThan(order.indexOf(invisible.id));
+		expect(order.indexOf((moves[0] as Json).id)).toBeGreaterThan(order.indexOf(invisible.id));
 	});
 
 	it('moves up to half your speed, rounded down', () => {
 		const move = moves[0] as Json;
+		expect(move.distance).toBe('floor(@speed / 2)');
 		const hero = (walk: number) => ({
 			getRollData: () => ({}),
 			system: { attributes: { movement: { walk }, sizeCategory: 'medium' } },
@@ -70,7 +73,7 @@ describe("I'm Outta Here!", () => {
 });
 
 describe('Professional Skulker and Leave No Trace', () => {
-	function stealthRollMode(files: string[], tags: string[]): number {
+	function rollModes(files: string[], tags: string[]) {
 		const skills = { stealth: { defaultRollMode: 0 }, might: { defaultRollMode: 0 } };
 		const actor = { system: { skills }, getDomain: () => tags };
 		for (const file of files) {
@@ -85,9 +88,10 @@ describe('Professional Skulker and Leave No Trace', () => {
 				rule.afterPrepareData();
 			}
 		}
-		expect(skills.might.defaultRollMode).toBe(0);
-		return skills.stealth.defaultRollMode;
+		return { stealth: skills.stealth.defaultRollMode, might: skills.might.defaultRollMode };
 	}
+
+	const stealthRollMode = (files: string[], tags: string[]) => rollModes(files, tags).stealth;
 
 	const both = [FILES.leaveNoTrace, FILES.professionalSkulker];
 
@@ -109,7 +113,12 @@ describe('Professional Skulker and Leave No Trace', () => {
 		expect(stealthRollMode(both, ['level:11'])).toBe(1);
 	});
 
-	it('keeps the climb speed', () => {
+	it('changes no other skill', () => {
+		expect(rollModes(both, ['level:11', 'self:fullHp']).might).toBe(0);
+		expect(rollModes(both, ['level:10', 'self:fullHp']).might).toBe(0);
+	});
+
+	it('Professional Skulker gives a climb speed equal to your walk speed', () => {
 		const [climb] = rulesOfType(readItem(FILES.professionalSkulker).system.rules, 'grantMovement');
 		expect(climb).toMatchObject({ mode: 'climb', speed: '@attributes.movement.walk' });
 	});

@@ -16,14 +16,17 @@
 			},
 			{
 				"type": "skillRollMode",
+				"disabled": false,
+				"id": "pYZdJ5gIe8fgyPoX",
+				"identifier": "",
 				"label": "Professional Skulker",
+				"predicate": {},
+				"priority": 1,
 				"skills": [
 					"stealth"
 				],
 				"value": 1,
-				"mode": "adjust",
-				"predicate": {},
-				"id": "pYZdJ5gIe8fgyPoX"
+				"mode": "adjust"
 			}
 		],
 		"activation": {
