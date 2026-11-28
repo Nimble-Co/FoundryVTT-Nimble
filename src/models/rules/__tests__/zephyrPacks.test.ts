@@ -2,14 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import {
 	allSteps,
+	combatEnds,
+	effectById,
+	exactMoment,
+	expectNineKeys,
 	type Json,
 	packRuleFailures,
 	readItem,
 	rulesOfType,
+	stepApplying,
 } from '../../../../tests/fixtures/packContent.js';
 import getDeterministicBonus from '../../../dice/getDeterministicBonus.js';
 import { getCombatantBaseActionMax } from '../../../documents/combat/combatantSystem.js';
 import { Predicate } from '../../../etc/Predicate.js';
+import { stackingCopyOf, stackUp } from '../../../utils/actor/effectStacks.js';
 import {
 	applyRecoveryTriggersToPools,
 	buildEffectiveChargePoolMap,
@@ -211,5 +217,46 @@ describe('Chain Reaction', () => {
 			}),
 		]);
 		expect(getDeterministicBonus(damage.formula, ROLL_DATA as never)).toBe(5);
+	});
+});
+
+describe('Kinetic Barrage', () => {
+	const item = readItem(`${ZEPHYR}/martial-arts-ability/kinetic-barrage.json`);
+	const [freeUse] = rulesOfType(item.system.rules, 'useItemFree');
+	const step = allSteps(item)[0];
+	const effect = effectById(item, step.effectId);
+
+	it('builds every rule through its schema', async () => {
+		expect(await packRuleFailures(item)).toEqual([]);
+	});
+
+	it('uses itself for free each time you miss an attack', () => {
+		expect(freeUse).toMatchObject({ triggers: ['onMiss'], itemIdentifier: 'kinetic-barrage' });
+		expect(item.name.toLowerCase().replaceAll(' ', '-')).toBe(freeUse.itemIdentifier);
+		expect(item.system.activation.cost).toMatchObject({ type: 'none', isReaction: false });
+	});
+
+	it('puts a stacking effect on you that lasts until combat ends', () => {
+		expect(stepApplying(item, effect._id)).toMatchObject({ recipient: 'self', parentNode: null });
+		expect(effect.transfer).toBe(false);
+		expect(effect.system.stacks).toEqual({ on: true, count: 1, at: null, effectId: '' });
+		expect(effect.system.lastsUntil).toEqual([exactMoment(combatEnds())]);
+		expectNineKeys(effect, ['damageTypes']);
+	});
+
+	it('after two misses holds 2 stacks, for +2 STR to all damage you do', async () => {
+		const [bonus] = rulesOfType(effect.system.rules, 'damageBonus');
+		expect(bonus).toMatchObject({ damageType: '', delivery: 'any', source: 'any' });
+
+		const copy: Json = { ...structuredClone(effect), id: 'copy', statuses: new Set<string>() };
+		copy.update = async (changes: Record<string, unknown>) => {
+			copy.system.stacks.count = changes['system.stacks.count'];
+		};
+		const second = stackingCopyOf({ effects: [copy] }, effect);
+		expect(second).toBe(copy);
+		await stackUp(second as never, { lastsUntil: effect.system.lastsUntil });
+
+		expect(copy.system.stacks.count).toBe(2);
+		expect(getDeterministicBonus(bonus.value, { strength: 3, stacks: 2 } as never)).toBe(6);
 	});
 });
