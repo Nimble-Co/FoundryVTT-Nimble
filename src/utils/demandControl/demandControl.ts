@@ -3,7 +3,9 @@ import type { ControlAffliction, ControlChoice, ControlOption } from '#types/opt
 import type { RuleOf } from '#types/ruleTypes.d.ts';
 import { rulesOfType } from '#utils/actor/actorRules.js';
 import applyConditionToActor from '#utils/actor/applyConditionToActor.js';
+import { applyEffectToActor } from '#utils/actor/applyEffectToActor.js';
 import { askActiveGm } from '#utils/askActiveGm.js';
+import type { Moment } from '#utils/lastsUntil/momentReached.js';
 import localize from '#utils/localize.js';
 import { currentRoundId } from '../combat/perTurnUse.js';
 import { countsAsAttack, recordAttack } from '../combat/rushedAttacks.js';
@@ -177,6 +179,39 @@ async function applyAffliction(
 	});
 }
 
+const NO_ICON = 'icons/magic/control/control-influence-puppet.webp';
+
+const END_OF_HOLDER_NEXT_TURN: Moment = {
+	kind: 'turn',
+	boundary: 'end',
+	clock: 'holder',
+	span: 'nextTurn',
+	value: null,
+	units: null,
+	who: null,
+	event: null,
+	effectName: '',
+};
+
+/** The limit shows on the creature. It does not block a roll: the table decides what harm is. */
+async function applyNo(
+	actor: ControlActor,
+	creatureUuid: string,
+	protectedUuid: string,
+): Promise<void> {
+	const creature = fromUuidSync(creatureUuid) as Parameters<typeof applyEffectToActor>[0] | null;
+	if (!creature) return;
+	await applyEffectToActor(creature, {
+		data: {
+			name: localize(`${TEXT}.effect.no`, { protected: nameOf(protectedUuid) }),
+			img: NO_ICON,
+			system: { lastsUntil: [END_OF_HOLDER_NEXT_TURN] },
+		},
+		sourceItemUuid: null,
+		sourceActorUuid: actor.uuid ?? null,
+	});
+}
+
 /**
  * Does the option, and says whether it was done. A granted cast has no card of
  * its own: the cast is the result, and its window keeps the choice of advantage.
@@ -208,6 +243,9 @@ export async function applyControlChoice(
 			return true;
 		}
 		case 'no':
+			if (choice.creatureUuid && choice.protectedUuid) {
+				await applyNo(actor, choice.creatureUuid, choice.protectedUuid);
+			}
 			await postCard(actor, {
 				option: choice.option,
 				text: localize(`${TEXT}.card.no`, {
