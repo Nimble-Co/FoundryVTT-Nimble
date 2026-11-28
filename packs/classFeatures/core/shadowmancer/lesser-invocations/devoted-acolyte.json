@@ -10,9 +10,9 @@
 			{
 				"type": "situationalRollMode",
 				"disabled": false,
-				"id": "devotedAcolyteLr",
+				"id": "devotedAcolyteLore",
 				"identifier": "",
-				"label": "Lore check related to your 2 languages",
+				"label": "When the check relates to your 2 languages",
 				"predicate": {},
 				"priority": 1,
 				"value": 1,

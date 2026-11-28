@@ -23,7 +23,7 @@
 			{
 				"type": "maxHitDice",
 				"disabled": false,
-				"id": "fiendishBoonHitD",
+				"id": "fiendishBoonHitDice",
 				"identifier": "",
 				"label": "Fiendish Boon",
 				"predicate": {},

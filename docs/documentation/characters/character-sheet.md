@@ -108,11 +108,9 @@ A class that pays from a pool may also declare what happens when you cast anyway
 From Shadowmancer level 12 Greedy Pact replaces that fixed penalty with a saving throw that has three different outcomes, one of which changes the tier the spell is cast at. The system cannot express that yet, so from Shadowmancer level 12 it stops applying the penalty instead of applying the wrong one. Levels in other classes do not count toward this. The confirmation still offers the overdraw and says the cost is settled at the table. Roll Greedy Pact by hand and apply the result yourself.
 :::
 
-::: warning Hollow One and We'll ALL Burn! are not automated
-The Reaver subclass's Hollow One cuts you off from your patron, so you can no longer cast tiered spells using Pilfered Power. The sheet still shows the pool and still lets you cast, so do not cast tiered spells from the pool after you take it. We'll ALL Burn! (Pact of the Red Dragon) lets you cast Pyroclasm without Pilfering Power when you include yourself in the damage, but the sheet spends a use for that cast. Add the use back by hand.
+::: warning Hollow One and free casts are not automated
+The Reaver subclass's Hollow One cuts you off from your patron, so you can no longer cast tiered spells using Pilfered Power; the sheet still shows the pool and still lets you cast. We'll ALL Burn! (Pact of the Red Dragon) grants a cast of Pyroclasm without Pilfering Power when you include yourself in the damage, and the sheet spends a use for that cast anyway. Handle both at the table: a Reaver does not cast tiered spells from the pool, and after a free cast add the use back by hand. A feature that makes a cast free in the system, such as Hungering Shadows, spends no use.
 :::
-
-Some features let you cast without Pilfering Power, and the system does not spend a use for those casts. Shadowfrost (Pact of the Abyssal Depths) is an option in the cast window of Cryosleep and Rimeblades that spends 10 temp HP in place of the use. Hungering Shadows and My Blood, My Power each give you an effect when you use them, and your next tiered spell costs no Pilfered Power.
 
 ### Effects
 

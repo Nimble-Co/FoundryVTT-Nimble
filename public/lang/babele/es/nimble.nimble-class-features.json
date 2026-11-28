@@ -1041,9 +1041,9 @@
 				}
 			}
 		},
-		"Greedy Pact": {
+		"Greedy pact": {
 			"description": "<p>When you would take damage from Pilfer Power, make a STR save:</p><ul><li><p>1–9: Suffer damage as normal.</p></li><li><p>10–19: Suffer only 10 HP of damage. </p></li><li><p>20+: Suffer no damage and cast the spell as if it were 1 tier higher</p></li></ul>",
-			"name": "Greedy Pact"
+			"name": "Greedy pact"
 		},
 		"Grim Harrow": {
 			"description": "<p>When you strike with your Bonescythe, you may divide the dice as you choose amongst any number of adjacent targets within Reach.</p>",
