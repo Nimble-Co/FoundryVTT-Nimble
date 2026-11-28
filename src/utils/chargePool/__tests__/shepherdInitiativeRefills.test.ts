@@ -95,7 +95,7 @@ function veilwalker(actor: Actor.Implementation): PoolState {
 	return item.flags.nimble.chargePools['veilwalkers-blessing'];
 }
 
-const withSearingLight = (current: number, temporary = 0) => ({
+const withSearingLight = (current: number) => ({
 	actor: {
 		'actor:searing-light': {
 			identifier: 'searing-light',
@@ -103,13 +103,12 @@ const withSearingLight = (current: number, temporary = 0) => ({
 			seeded: true,
 			current,
 			max: 3,
-			temporary,
 		},
 	},
 });
 
-const withVeilwalker = (current: number, temporary = 0) => ({
-	item: { [veilwalkerId]: { 'veilwalkers-blessing': { current, max: 1, temporary } } },
+const withVeilwalker = (current: number) => ({
+	item: { [veilwalkerId]: { 'veilwalkers-blessing': { current, max: 1 } } },
 });
 
 describe('Light Bearer', () => {
@@ -124,7 +123,8 @@ describe('Light Bearer', () => {
 	});
 
 	it('spends the temporary use first when you use Searing Light', async () => {
-		const { actor, item } = shepherd(files, withSearingLight(3, 1));
+		const { actor, item } = shepherd(files, withSearingLight(2));
+		await applyRecoveryToActorIfEligible(actor, 'onInitiativeRolled');
 
 		await consumeOnResolvedItemUse(item(FILES.searingLight));
 
@@ -132,7 +132,9 @@ describe('Light Bearer', () => {
 	});
 
 	it('takes the unspent use away at the end of the encounter', async () => {
-		const { actor } = shepherd(files, withSearingLight(3, 1));
+		const { actor } = shepherd(files, withSearingLight(2));
+		await applyRecoveryToActorIfEligible(actor, 'onInitiativeRolled');
+		expect(searingLight(actor).current).toBe(3);
 
 		await applyEncounterRecovery(actor, 'encounterEnd');
 
@@ -187,7 +189,8 @@ describe('Conduit of Death', () => {
 	});
 
 	it('spends the temporary use first', async () => {
-		const { actor } = shepherd(files, withVeilwalker(1, 1));
+		const { actor } = shepherd(files, withVeilwalker(0));
+		await applyRecoveryToActorIfEligible(actor, 'onInitiativeRolled');
 
 		await adjustPool(actor, 'veilwalkers-blessing', 'set', 0);
 
@@ -195,7 +198,9 @@ describe('Conduit of Death', () => {
 	});
 
 	it('takes the unspent use away at the end of the encounter', async () => {
-		const { actor } = shepherd(files, withVeilwalker(1, 1));
+		const { actor } = shepherd(files, withVeilwalker(0));
+		await applyRecoveryToActorIfEligible(actor, 'onInitiativeRolled');
+		expect(veilwalker(actor).current).toBe(1);
 
 		await applyEncounterRecovery(actor, 'encounterEnd');
 
