@@ -93,7 +93,7 @@ describe('AutomationSettingsDialog', () => {
 			'Refills',
 			'Costs',
 			'Action Spending',
-			'Bloodied Status',
+			'Bloodied and Dying Status',
 			'Initiative for Heroes',
 			'Movement Count',
 			'Pushes, Pulls and Moves for Free',
