@@ -176,6 +176,8 @@ type ChargeContext = {
 	freeUse?: boolean;
 	/** A rule gives the use free of its uses: no consumer is checked or spent. */
 	freeOfUses?: boolean;
+	/** The use itself already gave its recoveries: this spend gives none. */
+	noRecovery?: boolean;
 	/** What a recovery predicate can read of this use, as the target and how it attacked. */
 	recoveryDomain?: readonly string[];
 };

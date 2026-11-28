@@ -717,8 +717,9 @@ function findUnofferableVariableSpends(
 function getApplicableUsageTriggers(context: {
 	isMiss?: boolean;
 	isCritical?: boolean;
+	noRecovery?: boolean;
 }): ChargeRecoveryTrigger[] {
-	if (context.isMiss === true) return [];
+	if (context.isMiss === true || context.noRecovery === true) return [];
 
 	const triggers: ChargeRecoveryTrigger[] = ['onHit'];
 	if (context.isCritical === true) {
