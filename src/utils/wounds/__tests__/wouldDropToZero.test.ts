@@ -59,6 +59,21 @@ describe('resolveWouldDropToZero', () => {
 		});
 	});
 
+	it('still floors the creature when the charge spend fails', async () => {
+		const actor = hero([
+			drop(
+				{ response: 'floor', woundInstead: 0, moveDistance: 0 },
+				{
+					commitDrop: async () => {
+						throw new Error('User lacks permission to update Actor');
+					},
+				},
+			),
+		]);
+
+		expect(await resolveWouldDropToZero({ actor })).toMatchObject({ response: 'floor' });
+	});
+
 	it('uses the first automatic rule and does not ask after it', async () => {
 		const asked = { value: false };
 		const actor = hero([

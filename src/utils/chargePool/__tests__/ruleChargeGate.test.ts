@@ -128,6 +128,22 @@ describe('ruleChargeGate', () => {
 		expect(item.update).not.toHaveBeenCalled();
 	});
 
+	it('asks the active GM to spend when this user does not own the actor', async () => {
+		const { actor, item } = makeActor(1);
+		Object.assign(actor, { uuid: 'Actor.Oathsworn', isOwner: false });
+		const query = vi.fn(async () => true);
+		vi.stubGlobal('game', { settings: { get: () => true }, users: { activeGM: { query } } });
+
+		await expect(spendRuleCharge(actor, 'thrill', 1)).resolves.toBe(true);
+
+		expect(query).toHaveBeenCalledWith('nimble.spendRuleCharge', {
+			actorUuid: 'Actor.Oathsworn',
+			identifier: 'thrill',
+			amount: 1,
+		});
+		expect(item.update).not.toHaveBeenCalled();
+	});
+
 	it('gives charges back, capped at the maximum', async () => {
 		const { actor, item } = makeActor(1);
 		await expect(refundRuleCharge(actor, 'thrill', 3)).resolves.toBe(true);

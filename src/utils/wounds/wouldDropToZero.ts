@@ -61,7 +61,11 @@ async function finish(
 	rule: DropRule,
 	plan: WouldDropPlan,
 ): Promise<WouldDropOutcome> {
-	await rule.commitDrop?.();
+	try {
+		await rule.commitDrop?.();
+	} catch {
+		// A failed spend must not skip the HP write.
+	}
 	const actor = request.actor;
 	const moves: PendingMove[] = [];
 	const direction = plan.moveDirection === 'away' ? 'away' : 'any';
