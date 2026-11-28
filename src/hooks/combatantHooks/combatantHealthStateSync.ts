@@ -1,7 +1,15 @@
 import { STATUS_EFFECT_IDS } from '../../config/registerConditionsConfig.js';
 import { isHealthStateSyncAutomationEnabled } from '../../settings/automationSettings.js';
-import { hasLastStandStatus, isActorAtOrBelowHalfHp } from '../../utils/actor/actorHealthState.js';
-import { ACTOR_HP_PATHS, hasAnyActorChangeAt } from '../../utils/actor/actorHpChangePaths.js';
+import {
+	hasLastStandStatus,
+	isActorAtOrBelowHalfHp,
+	isActorDead,
+} from '../../utils/actor/actorHealthState.js';
+import {
+	ACTOR_HP_PATHS,
+	ACTOR_WOUNDS_PATHS,
+	hasAnyActorChangeAt,
+} from '../../utils/actor/actorHpChangePaths.js';
 import {
 	getActorHpMaxValue,
 	getActorHpValue,
@@ -92,6 +100,23 @@ async function tryEnterLastStand(
 	return true;
 }
 
+/** A hero is Dying at 0 HP until they regain HP or die. A monster's Dying comes from Last Stand. */
+async function syncHeroDying(actor: Actor.Implementation): Promise<void> {
+	if (actor.type !== 'character') return;
+
+	const hpValue = getActorHpValue(actor);
+	if (hpValue === null) return;
+
+	try {
+		await actor.toggleStatusEffect(STATUS_EFFECT_IDS.dying, {
+			active: hpValue <= 0 && !isActorDead(actor),
+			overlay: false,
+		});
+	} catch {
+		// Ignore errors from concurrent status effect modifications
+	}
+}
+
 async function runSyncOnce(
 	actor: Actor.Implementation,
 	damageCardId: string | null,
@@ -101,8 +126,8 @@ async function runSyncOnce(
 	await tryEnterLastStand(actor, damageCardId);
 
 	// Bloodied is independent of Last Stand — both can coexist. Only the
-	// bloodied status sync is gated by the health-state automation toggle;
-	// Last Stand entry above is a hard monster mechanic, not bookkeeping.
+	// bloodied and hero Dying syncs are gated by the health-state automation
+	// toggle; Last Stand entry above is a hard monster mechanic, not bookkeeping.
 	if (isHealthStateSyncAutomationEnabled()) {
 		const isBloodied = isActorAtOrBelowHalfHp(actor);
 		try {
@@ -113,6 +138,8 @@ async function runSyncOnce(
 		} catch {
 			// Ignore errors from concurrent status effect modifications
 		}
+
+		await syncHeroDying(actor);
 	}
 
 	// Last Stand is one-way: entry is handled by tryEnterLastStand; never auto-cleared.
@@ -170,10 +197,16 @@ export default function registerCombatantHealthStateSync() {
 	Hooks.on(
 		'updateActor',
 		(actor: Actor.Implementation, changes: Record<string, unknown>, options: unknown) => {
-			const watched = [ACTOR_HP_PATHS.value, ACTOR_HP_PATHS.max];
-			if (!hasAnyActorChangeAt(changes, watched)) return;
+			if (hasAnyActorChangeAt(changes, [ACTOR_HP_PATHS.value, ACTOR_HP_PATHS.max])) {
+				void syncActorHealthState(actor, damageCardIdOf(options));
+				return;
+			}
 
-			void syncActorHealthState(actor, damageCardIdOf(options));
+			// The last Wound kills a hero at 0 HP with no HP change.
+			const woundPaths = [ACTOR_WOUNDS_PATHS.value, ACTOR_WOUNDS_PATHS.max];
+			if (actor.type === 'character' && hasAnyActorChangeAt(changes, woundPaths)) {
+				void syncActorHealthState(actor);
+			}
 		},
 	);
 

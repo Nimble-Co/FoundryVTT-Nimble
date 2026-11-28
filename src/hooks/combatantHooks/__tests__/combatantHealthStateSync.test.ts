@@ -425,6 +425,132 @@ describe('registerCombatantHealthStateSync', () => {
 		expect(actor.toggleStatusEffect).not.toHaveBeenCalled();
 	});
 
+	describe('Dying on a hero', () => {
+		type HeroState = { hp: number; wounds?: number; maxWounds?: number };
+
+		async function registerSync() {
+			const callbacks = createHookCapture(globals().Hooks.on);
+			const { default: register } = await import('../combatantHealthStateSync.js');
+			register();
+			return callbacks;
+		}
+
+		function hero({ hp, wounds = 1, maxWounds = 6 }: HeroState) {
+			return createMockCombatActor({
+				type: 'character',
+				hp,
+				hpMax: 20,
+				woundsValue: wounds,
+				woundsMax: maxWounds,
+			});
+		}
+
+		const hpChange = { system: { attributes: { hp: { value: 0 } } } };
+		const woundChange = { system: { attributes: { wounds: { value: 6 } } } };
+
+		it('is set when the hero is at 0 HP', async () => {
+			const callbacks = await registerSync();
+			const actor = hero({ hp: 0 });
+
+			callbacks.get('updateActor')?.(actor, hpChange);
+			await flushAsync();
+
+			expect(actor.toggleStatusEffect).toHaveBeenCalledWith('dying', {
+				active: true,
+				overlay: false,
+			});
+		});
+
+		it('is removed when the hero regains HP', async () => {
+			const callbacks = await registerSync();
+			const actor = hero({ hp: 1 });
+
+			callbacks.get('updateActor')?.(actor, hpChange);
+			await flushAsync();
+
+			expect(actor.toggleStatusEffect).toHaveBeenCalledWith('dying', {
+				active: false,
+				overlay: false,
+			});
+		});
+
+		it('is removed when the last Wound kills the hero, with no HP change', async () => {
+			const callbacks = await registerSync();
+			const actor = hero({ hp: 0, wounds: 6 });
+
+			callbacks.get('updateActor')?.(actor, woundChange);
+			await flushAsync();
+
+			expect(actor.toggleStatusEffect).toHaveBeenCalledWith('dying', {
+				active: false,
+				overlay: false,
+			});
+		});
+
+		it('is set on a hero already at 0 HP when a Wound lands', async () => {
+			const callbacks = await registerSync();
+			const actor = hero({ hp: 0, wounds: 3 });
+
+			callbacks.get('updateActor')?.(actor, woundChange);
+			await flushAsync();
+
+			expect(actor.toggleStatusEffect).toHaveBeenCalledWith('dying', {
+				active: true,
+				overlay: false,
+			});
+		});
+
+		it('is set when a hero at 0 HP joins a combat', async () => {
+			const callbacks = await registerSync();
+			const actor = hero({ hp: 0 });
+
+			callbacks.get('createCombatant')?.({ actor });
+			await flushAsync();
+
+			expect(actor.toggleStatusEffect).toHaveBeenCalledWith('dying', {
+				active: true,
+				overlay: false,
+			});
+		});
+
+		it('is left alone when health-state automation is off', async () => {
+			const callbacks = await registerSync();
+			const actor = hero({ hp: 0 });
+			(globals().game as { settings?: { get: () => boolean } }).settings = { get: () => false };
+
+			try {
+				callbacks.get('updateActor')?.(actor, hpChange);
+				await flushAsync();
+
+				expect(actor.toggleStatusEffect).not.toHaveBeenCalledWith('dying', expect.anything());
+			} finally {
+				(globals().game as { settings?: unknown }).settings = undefined;
+			}
+		});
+
+		it.each(['npc', 'minion', 'soloMonster'])('is never set or removed on a %s', async (type) => {
+			const callbacks = await registerSync();
+
+			for (const hp of [0, 5]) {
+				const actor = createMockCombatActor({ type, hp, hpMax: 20 });
+				callbacks.get('updateActor')?.(actor, hpChange);
+				await flushAsync();
+
+				expect(actor.toggleStatusEffect).not.toHaveBeenCalledWith('dying', expect.anything());
+			}
+		});
+
+		it('does not sync a monster on a Wound change', async () => {
+			const callbacks = await registerSync();
+			const actor = createMockCombatActor({ type: 'npc', hp: 5, hpMax: 20 });
+
+			callbacks.get('updateActor')?.(actor, woundChange);
+			await flushAsync();
+
+			expect(actor.toggleStatusEffect).not.toHaveBeenCalled();
+		});
+	});
+
 	describe('createCombatant hook', () => {
 		it('syncs bloodied when combatant is created with bloodied actor', async () => {
 			const callbacks = createHookCapture(globals().Hooks.on);
