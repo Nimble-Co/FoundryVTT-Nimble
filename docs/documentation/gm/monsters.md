@@ -31,7 +31,7 @@ The sheet has four tabs, in the menu at the bottom of the rail:
 - **Abilities**: the monster's features and actions, as cards in columns like a stat block. This is where you'll spend the fight.
 - **Effects**: the conditions and effects on the monster, with the same condition grid as the character sheet. Toggle conditions on and off here or from the token. See [Conditions](../playing/conditions.md).
 - **Notes**: the monster's description and any notes of your own. For an imported monster, the credit line is at the bottom.
-- **Settings**: the monster's level, size, creature type and monster type (to read), the controls for how the portrait sits in its frame (offset and scale), whether item macros run, and the coins the creature carries.
+- **Settings**: the monster's level, size, creature type and monster type (to read), the controls for how the portrait sits in its frame (offset and scale; the frame always shows the whole image, so raise the scale to fill it), whether item macros run, and the coins the creature carries.
 
 ### Edit mode
 
