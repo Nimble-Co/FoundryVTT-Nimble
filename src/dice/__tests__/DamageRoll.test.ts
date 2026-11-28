@@ -2893,6 +2893,17 @@ describe('critCount', () => {
 	});
 
 	describe('serialization', () => {
+		it('gives a copy of the roll data, so cleaning it leaves the live actor data alone', () => {
+			const proficiencies = { languages: new Set(['common']) };
+			const roll = new DamageRoll('1d4', { proficiencies } as never);
+
+			const json = roll.toJSON() as any;
+			json.data.proficiencies.languages = {};
+
+			expect(proficiencies.languages).toEqual(new Set(['common']));
+			expect((roll.data as any).proficiencies).toBe(proficiencies);
+		});
+
 		it('critCount survives toJSON → fromData round-trip', () => {
 			const roll = new DamageRoll(
 				'4d4cv',
