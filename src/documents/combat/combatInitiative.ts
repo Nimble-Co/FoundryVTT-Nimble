@@ -1,11 +1,12 @@
 import { SYSTEM_ID } from '#system';
 import type { ConditionRollMode } from '#types/conditionRollMode.d.ts';
 import type { NimbleRoll } from '../../dice/NimbleRoll.js';
+import { getActorDyingActionLimit } from '../../utils/actor/actorHealthState.js';
 import { getInitiativeStartingActions } from '../../utils/combat/initiativeStartingActions.js';
 import { keptD20 } from '../../utils/reroll/checkRollOfCard.js';
 import { initiativeCardData } from '../../utils/rolls/initiativeCard.js';
 import toMessageMode from '../../utils/rolls/toMessageMode.js';
-import { getCombatantPendingActionDelta } from './combatantSystem.js';
+import { getCombatantPendingActionDelta, isCombatantDying } from './combatantSystem.js';
 import type { InitiativeRollOutcome } from './combatTypes.js';
 import { handleInitiativeRules } from './handleInitiativeRules.js';
 
@@ -27,10 +28,11 @@ export function applyCharacterInitiativeActionUpdate(
 	// pre-roll grant or debt would be silently eaten by the absolute set.
 	const actionPath = 'system.actions.base.current';
 	const pendingDelta = getCombatantPendingActionDelta(combatant);
-	combatantUpdates[actionPath] = Math.max(
-		0,
-		getInitiativeStartingActions(rollTotal, naturalD20) + pendingDelta,
-	);
+	const rolledActions = getInitiativeStartingActions(rollTotal, naturalD20);
+	const startingActions = isCombatantDying(combatant)
+		? Math.min(rolledActions, getActorDyingActionLimit(combatant.actor))
+		: rolledActions;
+	combatantUpdates[actionPath] = Math.max(0, startingActions + pendingDelta);
 	if (pendingDelta !== 0) {
 		combatantUpdates['system.actions.pendingDelta'] = 0;
 	}
