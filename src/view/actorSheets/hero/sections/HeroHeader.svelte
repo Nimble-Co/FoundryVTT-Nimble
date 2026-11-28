@@ -1,7 +1,8 @@
 <!--
 @component
-The header of the narrow character sheet (below 560 px): who the hero is, the vital numbers, the rests and the rare actions
-as icons, armor and speed, Initiative and the turn. It stays dark in both themes.
+The header of the narrow character sheet (below 560 px): the portrait tile, who the hero is, the vital numbers, armor and
+speed, then Initiative with the rests and the rare actions as icons, and the turn. The top right stays free for the window
+controls and the Inspiration seal. It stays dark in both themes.
 -->
 <script lang="ts">
 	import type { HeroHeaderProps } from '#types/components/actorSheets/HeroHeader.d.ts';
@@ -20,21 +21,24 @@ as icons, armor and speed, Initiative and the turn. It stays dark in both themes
 </script>
 
 <header class="nimble-chrome header" class:editing aria-label={view.text.label}>
-	<SheetPortrait {view} form="header" />
-	<div class="fade"></div>
 	<HeroInspirationSeal inspiration={view.inspiration} {perform} />
+	<div class="portrait">
+		<SheetPortrait {view} form="header" />
+		{#if editing}
+			<button
+				type="button"
+				class="nimble-u-reset-button change"
+				aria-label={view.text.changePortrait}
+				data-tooltip={view.text.changePortrait}
+				onclick={(event) => perform({ kind: 'changePortrait', skipTokenizer: event.shiftKey })}
+			>
+				<i class="fa-solid fa-image"></i>
+			</button>
+		{/if}
+	</div>
 	<div class="column">
 		<div class="who">
 			{#if editing}
-				<button
-					type="button"
-					class="nimble-u-reset-button icon"
-					aria-label={view.text.changePortrait}
-					data-tooltip={view.text.changePortrait}
-					onclick={(event) => perform({ kind: 'changePortrait', skipTokenizer: event.shiftKey })}
-				>
-					<i class="fa-solid fa-image"></i>
-				</button>
 				<input
 					class="name-field"
 					type="text"
@@ -57,48 +61,78 @@ as icons, armor and speed, Initiative and the turn. It stays dark in both themes
 				{/if}
 			</span>
 		</div>
-		<div class="plates">
-			<HeroHitPoints {view} {editing} {perform} compact />
-			<span class="buttons">
-				{#if view.rests}
-					{#each view.rests as rest (rest.label)}
-						<button
-							type="button"
-							class="nimble-u-reset-button icon"
-							aria-label={rest.label}
-							data-tooltip={rest.label}
-							disabled={editing}
-							onclick={() => perform(rest.intent)}
-						>
-							<i class={rest.icon}></i>
-						</button>
-					{/each}
-				{/if}
-				<HeroRareActions {view} {ui} {perform} compact />
-			</span>
-		</div>
+		<HeroHitPoints {view} {editing} {perform} compact />
 		<HeroStats {view} {editing} {perform} />
-		<HeroInitiative initiative={view.initiative} {editing} {perform} />
-		{#if view.turn}<HeroTurnBox turn={view.turn} {ui} {perform} compact />{/if}
 	</div>
+	<div class="act">
+		<HeroInitiative initiative={view.initiative} {editing} {perform} />
+		<span class="buttons">
+			{#if view.rests}
+				{#each view.rests as rest (rest.label)}
+					<button
+						type="button"
+						class="nimble-u-reset-button icon"
+						aria-label={rest.label}
+						data-tooltip={rest.label}
+						disabled={editing}
+						onclick={() => perform(rest.intent)}
+					>
+						<i class={rest.icon}></i>
+					</button>
+				{/each}
+			{/if}
+			<HeroRareActions {view} {ui} {perform} compact />
+		</span>
+	</div>
+	{#if view.turn}<div class="turn">
+			<HeroTurnBox turn={view.turn} {ui} {perform} compact />
+		</div>{/if}
 </header>
 
 <style>
 	.header {
 		position: relative;
 		flex-shrink: 0;
+		display: grid;
+		grid-template-columns: 120px minmax(0, 1fr);
+		gap: 8px 10px;
 		padding: 9px 10px;
 		background: var(--nimble-ui-chrome);
 		border-bottom: 1px solid var(--nimble-ui-line);
 		--seal-right: calc(var(--nimble-sheet-controls, 0px) + 8px);
 	}
-	.fade {
+	.portrait {
+		position: relative;
+		min-height: 88px;
+		overflow: hidden;
+		border-radius: 4px;
+	}
+	.portrait::after {
+		content: '';
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(to right, var(--nimble-ui-chrome) 54%, transparent 130%);
+		border-radius: inherit;
+		box-shadow: inset 0 0 0 1px var(--nimble-ui-ring);
+		pointer-events: none;
+	}
+	.change {
+		position: absolute;
+		left: 5px;
+		bottom: 5px;
+		z-index: 1;
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		border-radius: 4px;
+		background: var(--nimble-ui-scrim);
+		font-size: 0.75rem;
+		color: var(--nimble-ui-fill-ink);
+	}
+	.change:hover {
+		background: var(--nimble-ui-scrim-strong);
 	}
 	.column {
-		position: relative;
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
@@ -145,16 +179,17 @@ as icons, armor and speed, Initiative and the turn. It stays dark in both themes
 		font-size: 0.729rem;
 		color: var(--nimble-ui-ink-muted);
 	}
-	.plates {
-		display: flex;
-		align-items: flex-end;
+	.act,
+	.turn {
+		grid-column: 1 / -1;
+	}
+	.act {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
 		gap: 5px;
 	}
-	.editing .plates {
-		gap: 13px;
-	}
 	.buttons {
-		margin-left: auto;
 		display: flex;
 		gap: 4px;
 	}

@@ -1,8 +1,8 @@
 <!--
 @component
-The header of the narrow NPC sheet (below 560 px): the portrait at the right, the name and the line under it,
+The header of the narrow NPC sheet (below 560 px): the portrait tile at the left, the name and the line under it,
 the HP and Temp plates, and icon buttons: Create Feature (edit mode) and Expand all on the Abilities tab, and the Edit switch.
-In edit mode the name is a field, the portrait has a change button, and an outline on the line under the name opens
+In edit mode the name is a field, the portrait tile has a change button, and an outline on the line under the name opens
 the monster window. It stays dark in both themes.
 -->
 <script lang="ts">
@@ -20,20 +20,23 @@ the monster window. It stays dark in both themes.
 </script>
 
 <header class="nimble-chrome header" class:editing aria-label={view.text.label}>
-	<SheetPortrait {view} form="header" />
-	<div class="fade"></div>
+	<div class="portrait">
+		<SheetPortrait {view} form="header" />
+		{#if editing}
+			<button
+				type="button"
+				class="nimble-u-reset-button change"
+				aria-label={view.text.changePortrait}
+				data-tooltip={view.text.changePortrait}
+				onclick={(event) => perform({ kind: 'changePortrait', skipTokenizer: event.shiftKey })}
+			>
+				<i class="fa-solid fa-image"></i>
+			</button>
+		{/if}
+	</div>
 	<div class="column">
 		<div class="who">
 			{#if editing}
-				<button
-					type="button"
-					class="nimble-u-reset-button icon"
-					aria-label={view.text.changePortrait}
-					data-tooltip={view.text.changePortrait}
-					onclick={(event) => perform({ kind: 'changePortrait', skipTokenizer: event.shiftKey })}
-				>
-					<i class="fa-solid fa-image"></i>
-				</button>
 				<input
 					class="name-field"
 					type="text"
@@ -84,17 +87,45 @@ the monster window. It stays dark in both themes.
 	.header {
 		position: relative;
 		flex-shrink: 0;
+		display: grid;
+		grid-template-columns: 120px minmax(0, 1fr);
+		column-gap: 10px;
 		padding: 9px 10px;
 		background: var(--nimble-ui-chrome);
 		border-bottom: 1px solid var(--nimble-ui-line);
 	}
-	.fade {
+	.portrait {
+		position: relative;
+		min-height: 88px;
+		overflow: hidden;
+		border-radius: 4px;
+	}
+	.portrait::after {
+		content: '';
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(to right, var(--nimble-ui-chrome) 54%, transparent 130%);
+		border-radius: inherit;
+		box-shadow: inset 0 0 0 1px var(--nimble-ui-ring);
+		pointer-events: none;
+	}
+	.change {
+		position: absolute;
+		left: 5px;
+		bottom: 5px;
+		z-index: 1;
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		border-radius: 4px;
+		background: var(--nimble-ui-scrim);
+		font-size: 0.75rem;
+		color: var(--nimble-ui-fill-ink);
+	}
+	.change:hover {
+		background: var(--nimble-ui-scrim-strong);
 	}
 	.column {
-		position: relative;
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
@@ -159,8 +190,9 @@ the monster window. It stays dark in both themes.
 	}
 	.plates {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: flex-end;
-		gap: 5px;
+		gap: 6px 5px;
 	}
 	.buttons {
 		margin-left: auto;
