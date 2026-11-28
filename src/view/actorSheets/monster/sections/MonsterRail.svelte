@@ -1,6 +1,6 @@
 <!--
 @component
-The rail of the NPC sheet: the faded portrait, the HP and Temp plates (or the minion rules), the saves, armor and speed,
+The rail of the NPC sheet: the portrait, the HP and Temp plates (or the minion rules), the saves, armor and speed,
 the damage and condition defenses, and the tabs at the bottom. A click on a save rolls it. The rail stays dark in both themes.
 In the narrow form it has no portrait, no plates and no tabs: the header and the tab strip hold them.
 The Edit switch is last. In edit mode the plays rest (a save does not roll), you type the max HP, ARMOR is a select,
@@ -165,14 +165,14 @@ and quiet outlines on the saves, the speeds and the defenses open their configur
 	.portrait {
 		position: relative;
 		flex-shrink: 0;
-		height: 150px;
-		margin-bottom: -40px;
+		height: 176px;
+		margin-bottom: -18px;
 		background: var(--nimble-ui-chrome);
 	}
 	.fade {
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(to bottom, transparent 40%, var(--nimble-ui-chrome) 98%);
+		background: linear-gradient(to bottom, transparent 70%, var(--nimble-ui-chrome) 99%);
 	}
 	.change {
 		position: absolute;

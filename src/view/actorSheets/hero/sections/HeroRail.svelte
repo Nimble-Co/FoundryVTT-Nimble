@@ -110,16 +110,13 @@ The rail stays dark in both themes.
 	.portrait {
 		position: relative;
 		flex-shrink: 0;
-		height: 84px;
+		height: 176px;
 		background: var(--nimble-ui-chrome);
-	}
-	.editing .portrait {
-		height: 112px;
 	}
 	.fade {
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(to bottom, transparent 15%, var(--nimble-ui-chrome) 96%);
+		background: linear-gradient(to bottom, transparent 62%, var(--nimble-ui-chrome) 99%);
 	}
 	.change {
 		position: absolute;
