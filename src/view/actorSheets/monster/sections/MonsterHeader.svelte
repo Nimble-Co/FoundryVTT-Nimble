@@ -91,7 +91,8 @@ the monster window. It stays dark in both themes.
 	}
 	.portrait {
 		position: relative;
-		min-height: 88px;
+		align-self: start;
+		height: 88px;
 		overflow: hidden;
 		border-radius: 4px;
 	}

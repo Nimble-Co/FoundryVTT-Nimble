@@ -98,7 +98,8 @@ controls and the Inspiration seal. It stays dark in both themes.
 	}
 	.portrait {
 		position: relative;
-		min-height: 88px;
+		align-self: start;
+		height: 116px;
 		overflow: hidden;
 		border-radius: 4px;
 	}

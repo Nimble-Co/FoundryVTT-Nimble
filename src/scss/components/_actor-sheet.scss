@@ -127,6 +127,7 @@
 	--nimble-sheet-drag-left: 44px;
 }
 
+// 130px: the header padding (10px) and the portrait tile (120px) of the narrow headers.
 .nimble-actor-sheet:not(.minimized):has(.hero.narrow, .monster.narrow):has(.name-field) {
 	--nimble-sheet-drag-left: 0px;
 	--nimble-sheet-drag-width: 130px;
