@@ -5,12 +5,15 @@ import {
 } from '#documents/activeEffect/multiplyDownChange.js';
 import {
 	allSteps,
+	days,
 	effectById,
 	effectNamed,
 	endOfHoldersNextTurn,
 	exactMoment,
 	expectAtRoot,
+	expectNewIds,
 	expectNineKeys,
+	expectOnFailedSave,
 	type Json,
 	MOVEMENT_MODES,
 	onEvent,
@@ -32,6 +35,7 @@ const FILES = {
 	faceMe: `${COMMANDER}/commanders-order/face-me.json`,
 	glimmeringDecree: `${SPELLBLADE}/glimmering-decree.json`,
 	witheringStrike: `${SPELLBLADE}/withering-strike.json`,
+	commandingPresence: `${COMMANDER}/combat-tactics/commanding-presence.json`,
 };
 
 function nodesOfType(item: Json, type: string): Json[] {
@@ -357,5 +361,53 @@ describe('Withering Strike', () => {
 				expect.objectContaining({ effectId: effect._id, attackOrigin: 'coordinated-strike' }),
 			);
 		}
+	});
+});
+
+describe('Commanding Presence', () => {
+	const item = readItem(FILES.commandingPresence);
+	const command = effectNamed(item, 'Commanding Presence');
+	const immunity = effectNamed(item, 'Immune to Commanding Presence');
+	const saves = nodesOfType(item, 'savingThrow');
+
+	it('the enemy makes a WIL save against DC 10+STR', () => {
+		expect(saves).toHaveLength(1);
+		const save = saves[0] as Json;
+		expect(save).toEqual(
+			expect.objectContaining({ savingThrowType: 'will', saveDC: '10+@strength' }),
+		);
+		expectAtRoot(item, save);
+		expect(item.system.activation.targets.count).toBe(1);
+	});
+
+	it("the command lasts until the end of their next turn, and obeying it is the table's call", () => {
+		expect(command.transfer).toBe(false);
+		expect(command.statuses).toEqual([]);
+		expect(command.system.rules).toEqual([]);
+		expect(command.system.changes).toEqual([]);
+		expect(command.system.lastsUntil).toEqual([exactMoment(endOfHoldersNextTurn)]);
+		expectNineKeys(command);
+	});
+
+	it('the immunity lasts until 1 day passes', () => {
+		expect(immunity.transfer).toBe(false);
+		expect(immunity.statuses).toEqual([]);
+		expect(immunity.system.rules).toEqual([]);
+		expect(immunity.system.lastsUntil).toEqual([exactMoment(days(1))]);
+		expectNineKeys(immunity);
+	});
+
+	it('a target that fails gets both effects', () => {
+		const saveId = (saves[0] as Json).id;
+		for (const effect of [command, immunity]) {
+			const steps = stepsApplying(item, effect._id);
+			expect(steps).toHaveLength(1);
+			expect((steps[0] as Json).recipient).toBe('targets');
+			expectOnFailedSave(item, steps[0] as Json, saveId);
+		}
+	});
+
+	it('uses new ids', () => {
+		expectNewIds(item);
 	});
 });
