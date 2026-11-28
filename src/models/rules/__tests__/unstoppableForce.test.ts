@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { alterPendingWound } from '#utils/wounds/pendingWound.js';
-import { readItem, rulesOfType } from '../../../../tests/fixtures/packContent.js';
+import { packRuleFailures, readItem, rulesOfType } from '../../../../tests/fixtures/packContent.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import { PendingWoundRule } from '../pendingWound.js';
 
@@ -8,11 +8,8 @@ const feature = readItem(
 	'packs/classFeatures/core/berserker/savage-arsenal/unstoppable-force.json',
 );
 
-function shippedRule() {
-	const rules = rulesOfType(feature.system.rules, 'pendingWound');
-	expect(rules).toHaveLength(1);
-	return rules[0] as Record<string, unknown>;
-}
+const shippedRules = rulesOfType(feature.system.rules, 'pendingWound');
+const source = shippedRules[0] as Record<string, unknown>;
 
 function berserker(tags: string[]) {
 	const actor = {
@@ -26,17 +23,10 @@ function berserker(tags: string[]) {
 		getDomain: () => tags,
 		update: vi.fn(async () => undefined),
 	};
-	const source = shippedRule();
 	const parent = { isEmbedded: true, actor, name: feature.name, uuid: 'item', getDomain: () => [] };
 	const rule = new PendingWoundRule({ type: 'pendingWound' } as never, { strict: false } as never);
 	Object.defineProperty(rule, 'parent', { value: parent, configurable: true });
 	Object.assign(rule, {
-		whenAmount: 0,
-		onlyLastWound: false,
-		reach: 0,
-		redirectTo: 'source',
-		moveDistance: '',
-		chargePoolIdentifier: '',
 		...source,
 		predicate: new Predicate(source.predicate as never),
 	});
@@ -48,8 +38,10 @@ function berserker(tags: string[]) {
 const dyingAndRaging = ['self:dying', 'self:raging'];
 
 describe('Unstoppable Force', () => {
-	it('lowers Wounds from damage taken while Dying and Raging, with no click', () => {
-		expect(shippedRule()).toMatchObject({
+	it('ships one valid rule that lowers Dying Wounds while Raging, with no click', async () => {
+		expect(await packRuleFailures(feature)).toEqual([]);
+		expect(shippedRules).toHaveLength(1);
+		expect(source).toMatchObject({
 			change: 'lower',
 			amount: '1',
 			cause: 'dyingDamage',

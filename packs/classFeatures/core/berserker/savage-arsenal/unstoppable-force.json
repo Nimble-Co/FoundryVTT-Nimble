@@ -11,7 +11,7 @@
 			{
 				"type": "pendingWound",
 				"disabled": false,
-				"id": "unstoppableForcePend",
+				"id": "unstoppable-force-wounds",
 				"identifier": "",
 				"label": "Unstoppable Force",
 				"predicate": {
