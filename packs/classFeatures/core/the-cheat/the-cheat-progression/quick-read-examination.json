@@ -1,0 +1,108 @@
+{
+	"folder": "4915fea5a41fc733",
+	"name": "Quick Read (Examination)",
+	"type": "feature",
+	"img": "icons/magic/perception/eye-ringed-glow-angry-red.webp",
+	"system": {
+		"macro": "",
+		"identifier": "",
+		"rules": [
+			{
+				"type": "chargePool",
+				"disabled": false,
+				"id": "GBcXLXX06ldVQFj8",
+				"identifier": "quick-read-examination",
+				"label": "Quick Read (1/Safe Rest)",
+				"predicate": {},
+				"priority": 1,
+				"scope": "item",
+				"max": "1",
+				"dieSize": null,
+				"initial": "max",
+				"hidden": false,
+				"showAsResource": false,
+				"recoveries": [
+					{
+						"trigger": "safeRest",
+						"mode": "refresh",
+						"value": "1"
+					}
+				]
+			},
+			{
+				"type": "chargeConsumer",
+				"disabled": false,
+				"id": "U13QOpkTL7BH2opS",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 2,
+				"poolIdentifier": "quick-read-examination",
+				"poolScope": "item",
+				"costMode": "fixed",
+				"cost": "1",
+				"maxCost": ""
+			},
+			{
+				"type": "situationalRollMode",
+				"disabled": false,
+				"id": "GzaBiBkUnAWKOwuh",
+				"identifier": "",
+				"label": "Using Quick Read (1/Safe Rest)",
+				"predicate": {},
+				"priority": 1,
+				"value": 1,
+				"checkType": "skillCheck",
+				"saves": [],
+				"abilities": [],
+				"skills": [
+					"examination"
+				]
+			}
+		],
+		"activation": {
+			"acquireTargetsFromTemplate": false,
+			"cost": {
+				"details": "",
+				"quantity": 1,
+				"type": "none",
+				"isReaction": false
+			},
+			"duration": {
+				"details": "",
+				"quantity": 1,
+				"type": "none"
+			},
+			"effects": [],
+			"showDescription": true,
+			"targets": {
+				"count": 1,
+				"restrictions": ""
+			},
+			"template": {
+				"length": 1,
+				"radius": 1,
+				"shape": "",
+				"width": 1
+			}
+		},
+		"description": "<p><em>(1/day)</em> Gain advantage on an Examination check. </p>",
+		"featureType": "class",
+		"class": "the-cheat",
+		"group": "the-cheat-progression",
+		"gainedAtLevel": null,
+		"subclass": false,
+		"gainedAtLevels": []
+	},
+	"effects": [],
+	"flags": {},
+	"_stats": {
+		"coreVersion": "13.347",
+		"systemId": "nimble",
+		"systemVersion": "0.1.9",
+		"createdTime": 1759473072720,
+		"modifiedTime": 1761528770049,
+		"lastModifiedBy": "zvcmZ9cAKxekqF5X"
+	},
+	"_id": "8WW5ZbyVo0W9pskt"
+}
