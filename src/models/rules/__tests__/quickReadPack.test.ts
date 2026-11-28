@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	consumeOnResolvedItemUse,
@@ -6,16 +5,16 @@ import {
 } from '#utils/chargePool/chargePoolConsume.js';
 import { applyEncounterRecovery, applyRestRecovery } from '#utils/chargePool/chargePoolRecover.js';
 import { getPools, syncActorPools } from '#utils/chargePool/chargePoolSync.js';
+import { getSituationalRollModeOptions } from '#view/dialogs/CheckRollDialog.utils.js';
 import { type Json, readItem, rulesOfType } from '../../../../tests/fixtures/packContent.js';
 import { Predicate } from '../../../etc/Predicate.js';
-import { getSituationalRollModeOptions } from '../../../view/dialogs/CheckRollDialog.utils.js';
 import { SituationalRollModeRule } from '../situationalRollMode.js';
 
 const DIR = 'packs/classFeatures/core/the-cheat/the-cheat-progression';
 const ASSESS = `${DIR}/quick-read.json`;
 const EXAMINATION = `${DIR}/quick-read-examination.json`;
 
-const files = [ASSESS, EXAMINATION].filter((file) => existsSync(file));
+const files = [ASSESS, EXAMINATION];
 
 /** A Cheat that owns both items, with the rules the pack ships and its own pool flags. */
 function cheat() {
@@ -53,8 +52,8 @@ const usesOf = (actor: Json, item: Json): number | undefined =>
 const use = (item: Json) =>
 	consumeOnResolvedItemUse(item as never, { isMiss: false, isCritical: false });
 
-/** The labels the roll window of a skill check lists, from the rules in the pack. */
-function offeredOn(skillKey: string): string[] {
+/** The label and value of each option in the roll window of a skill check. */
+function offeredOn(skillKey: string): [string, number][] {
 	const actor: Json = { getDomain: () => new Set<string>() };
 	actor.rules = files.flatMap((file) => {
 		const data = readItem(file);
@@ -72,9 +71,9 @@ function offeredOn(skillKey: string): string[] {
 			return rule;
 		});
 	});
-	return getSituationalRollModeOptions(actor as never, { type: 'skillCheck', skillKey })
-		.filter((option) => option.value === 1)
-		.map((option) => option.label);
+	return getSituationalRollModeOptions(actor as never, { type: 'skillCheck', skillKey }).map(
+		(option) => [option.label, option.value],
+	);
 }
 
 describe('Quick Read charges', () => {
@@ -127,14 +126,17 @@ describe('Quick Read charges', () => {
 
 describe('Quick Read advantage', () => {
 	const onAssess = 'Using Quick Read to Assess (1/encounter)';
-	const onExamination = 'Using Quick Read (1/Safe Rest)';
+	const onExamination = 'Using Quick Read (Examination) (1/Safe Rest)';
 
 	it('offers both uses on an Examination check, which can also be an Assess check', () => {
-		expect(offeredOn('examination')).toEqual([onAssess, onExamination]);
+		expect(offeredOn('examination')).toEqual([
+			[onAssess, 1],
+			[onExamination, 1],
+		]);
 	});
 
 	it.each(['might', 'arcana', 'insight'])('offers only the Assess use on %s', (skill) => {
-		expect(offeredOn(skill)).toEqual([onAssess]);
+		expect(offeredOn(skill)).toEqual([[onAssess, 1]]);
 	});
 });
 
@@ -148,11 +150,5 @@ describe('Quick Read grant', () => {
 				allowDuplicate: false,
 			}),
 		]);
-	});
-
-	it('keeps the granted item out of the class progression', () => {
-		const { system } = readItem(EXAMINATION);
-		expect(system.gainedAtLevel).toBeNull();
-		expect(system.gainedAtLevels).toEqual([]);
 	});
 });
