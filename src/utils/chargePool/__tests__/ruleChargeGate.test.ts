@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SYSTEM_ID } from '#system';
 import {
 	hasRuleCharge,
 	refundRuleCharge,
@@ -136,7 +137,7 @@ describe('ruleChargeGate', () => {
 
 		await expect(spendRuleCharge(actor, 'thrill', 1)).resolves.toBe(true);
 
-		expect(query).toHaveBeenCalledWith('nimble.spendRuleCharge', {
+		expect(query).toHaveBeenCalledWith(`${SYSTEM_ID}.spendRuleCharge`, {
 			actorUuid: 'Actor.Oathsworn',
 			identifier: 'thrill',
 			amount: 1,

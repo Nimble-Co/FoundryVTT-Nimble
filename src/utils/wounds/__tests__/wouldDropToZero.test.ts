@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { resolveWouldDropToZero, type WouldDropPlan } from '../wouldDropToZero.js';
 
 function drop(plan: WouldDropPlan, extra: Record<string, unknown> = {}) {
@@ -60,6 +60,7 @@ describe('resolveWouldDropToZero', () => {
 	});
 
 	it('still floors the creature when the charge spend fails', async () => {
+		vi.spyOn(console, 'error').mockImplementationOnce(() => undefined);
 		const actor = hero([
 			drop(
 				{ response: 'floor', woundInstead: 0, moveDistance: 0 },

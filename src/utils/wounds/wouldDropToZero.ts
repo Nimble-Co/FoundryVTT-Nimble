@@ -63,8 +63,8 @@ async function finish(
 ): Promise<WouldDropOutcome> {
 	try {
 		await rule.commitDrop?.();
-	} catch {
-		// A failed spend must not skip the HP write.
+	} catch (error) {
+		console.error('Nimble | A drop rule could not spend its charge.', error);
 	}
 	const actor = request.actor;
 	const moves: PendingMove[] = [];

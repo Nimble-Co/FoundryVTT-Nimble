@@ -222,8 +222,8 @@ export async function alterPendingWound(
 		if (amount === before && redirects.length === beforeRedirects) return;
 		try {
 			await rule.commitPending?.();
-		} catch {
-			// A failed spend must not skip the Wound write.
+		} catch (error) {
+			console.error('Nimble | A Wound rule could not spend its charge.', error);
 		}
 		if (!(plan.moveDistance >= 1)) return;
 		const name = ruleLabel(rule);
