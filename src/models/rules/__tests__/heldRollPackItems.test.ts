@@ -1,9 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SYSTEM_ID } from '#system';
 import { payloadFromEffect } from '#utils/actor/applyEffectToActor.js';
-import { getChargePoolRollData } from '#utils/chargePool/helpers.js';
+import {
+	consumeOnResolvedItemUse,
+	validateItemChargeConsumption,
+} from '#utils/chargePool/chargePoolConsume.js';
+import {
+	applyRecoveryTriggersToPools,
+	buildEffectiveChargePoolMap,
+	getChargePoolRollData,
+} from '#utils/chargePool/helpers.js';
+import type { ChargePoolMap } from '#utils/chargePool/types.js';
 import { Predicate } from '../../../etc/Predicate.js';
+import { SituationalRollModeRule } from '../situationalRollMode.js';
 
 const SHINING_MANDATE = 'packs/classFeatures/core/oathsworn/sacred-decree/shining-mandate.json';
 const RADIANT_JUDGMENT =
@@ -53,7 +64,7 @@ describe('Shining Mandate pack item', () => {
 			(rule) => rule.type === 'dicePool',
 		);
 
-		expect(item.system.rules).toEqual([
+		expect(item.system.rules.filter((rule: PackRule) => rule.type === 'diceConsumer')).toEqual([
 			expect.objectContaining({
 				type: 'diceConsumer',
 				poolIdentifier: 'judgment',
@@ -67,6 +78,62 @@ describe('Shining Mandate pack item', () => {
 			}),
 		]);
 		expect(item.system.activation.effects).toEqual([]);
+	});
+
+	it('can be used once, and again when its own turn starts or the encounter ends', async () => {
+		const mandate = {
+			id: 'mandate',
+			name: item.name,
+			flags: {} as Record<string, unknown>,
+			rules: new Map((item.system.rules as PackRule[]).map((rule) => [rule.id, rule])),
+			actor: null as unknown,
+			update: vi.fn(async (changes: Record<string, unknown>) => {
+				const pools = changes[`flags.${SYSTEM_ID}.chargePools`];
+				if (pools) mandate.flags = { [SYSTEM_ID]: { chargePools: pools } };
+			}),
+		};
+		const hero = {
+			type: 'character',
+			uuid: 'Actor.paladin',
+			flags: {},
+			system: {},
+			items: { contents: [mandate], get: () => mandate },
+			getDomain: () => new Set<string>(),
+			getRollData: () => ({}),
+		};
+		mandate.actor = hero;
+		const left = (pools: ChargePoolMap) => Object.values(pools).map((pool) => pool.current);
+
+		expect(left(buildEffectiveChargePoolMap(hero as never))).toEqual([1]);
+		expect((await consumeOnResolvedItemUse(mandate as never)).ok).toBe(true);
+
+		const spent = buildEffectiveChargePoolMap(hero as never);
+		expect(left(spent)).toEqual([0]);
+		expect(validateItemChargeConsumption(mandate as never).ok).toBe(false);
+
+		const leftAfter = (trigger: string) =>
+			left(applyRecoveryTriggersToPools(hero as never, spent, [trigger] as never));
+		expect(leftAfter('onAnyTurnStart')).toEqual([0]);
+		expect(leftAfter('onTurnStart')).toEqual([1]);
+		expect(leftAfter('encounterEnd')).toEqual([1]);
+	});
+
+	it('offers advantage on every skill check to see through illusions', () => {
+		const raw = (item.system.rules as PackRule[]).find(
+			(rule) => rule.type === 'situationalRollMode',
+		);
+		expect(raw).toMatchObject({
+			label: 'To see through illusions',
+			value: 1,
+			predicate: {},
+		});
+		const rule = new SituationalRollModeRule(raw as never, { parent: undefined, strict: false });
+		// The mock DataModel does not assign source data onto the instance.
+		Object.assign(rule, raw);
+
+		expect(rule.matchesRoll('skillCheck', 'examination')).toBe(true);
+		expect(rule.matchesRoll('skillCheck', 'arcana')).toBe(true);
+		expect(rule.matchesRoll('savingThrow', 'will')).toBe(false);
 	});
 
 	it('has an effect for the ally: radiant extra damage on its next attack, until combat ends', () => {

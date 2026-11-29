@@ -58,7 +58,7 @@ export function isActionTrackingAutomationEnabled(): boolean {
 	return readAutomationToggle(AUTOMATION_SETTING_KEYS.actionTracking);
 }
 
-/** Whether the Bloodied status is synced from hit points automatically. */
+/** Whether the Bloodied status, and Dying on a hero, are synced from hit points automatically. */
 export function isHealthStateSyncAutomationEnabled(): boolean {
 	return readAutomationToggle(AUTOMATION_SETTING_KEYS.healthStateSync);
 }

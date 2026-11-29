@@ -1,11 +1,18 @@
 import type { NimbleCharacter } from '#documents/actor/character.js';
 import { applyEffectToActor, payloadFromEffect } from '#utils/actor/applyEffectToActor.js';
 import { firstItemEffect } from '#utils/actor/firstItemEffect.js';
+import {
+	consumeOnResolvedItemUse,
+	validateItemChargeConsumption,
+} from '#utils/chargePool/chargePoolConsume.js';
+import { notifyChargeFailure } from '#utils/chargePool/notifyChargeFailure.js';
 import { addBankedDamageReduction } from '#utils/damage/bankedDamageReduction.js';
 import type { DicePoolConsumer } from '#utils/dicePool/dicePoolConsumers.js';
 import { maximizePoolDie, setPoolFaces } from '#utils/dicePool/dicePoolRefill.js';
+import { spendsChargesWithDice } from '#utils/dicePool/spendsChargesWithDice.js';
 import { substituteSpendFormula } from '#utils/dicePool/substituteSpendFormula.js';
 import localize from '#utils/localize.ts';
+import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 
 export interface SpendablePool {
 	id: string;
@@ -37,10 +44,10 @@ function spendFlavor(itemName: string, subLine: string): string {
 async function applyMaximizeOutcome(
 	request: SpendDicePoolRequest,
 	picked: number[],
-): Promise<void> {
+): Promise<boolean> {
 	const { actor, pool, consumer } = request;
 	const result = await maximizePoolDie(actor, pool.id, picked.length, { indices: picked });
-	if (!result.changed) return;
+	if (!result.changed) return false;
 
 	const changes = result.changes.map(({ from, to }) => `${from} → ${to}`);
 	const subLine = foundry.utils.escapeHTML(
@@ -56,6 +63,7 @@ async function applyMaximizeOutcome(
 		speaker: ChatMessageCls.getSpeaker({ actor }),
 		content: spendFlavor(consumer.itemName, subLine),
 	} as ChatMessage.CreateData);
+	return true;
 }
 
 interface GivenEffect {
@@ -93,7 +101,7 @@ async function applyGiveEffect(
 	request: SpendDicePoolRequest,
 	spentFaces: number[],
 	nextFaces: number[],
-): Promise<void> {
+): Promise<boolean> {
 	const { actor, pool, consumer } = request;
 	const targets = targetActors();
 	if (targets.length < 1) {
@@ -102,12 +110,12 @@ async function applyGiveEffect(
 				name: consumer.itemName,
 			}),
 		);
-		return;
+		return false;
 	}
 	const given = effectToGive(actor, consumer);
 	if (!given) {
 		console.warn(`Nimble | ${consumer.itemName} has no effect to give.`);
-		return;
+		return false;
 	}
 
 	const payload = payloadFromEffect(given.effect, {
@@ -130,7 +138,7 @@ async function applyGiveEffect(
 				name: given.effect.name,
 			}),
 		);
-		return;
+		return false;
 	}
 	await setPoolFaces(actor, pool.id, nextFaces);
 
@@ -153,25 +161,51 @@ async function applyGiveEffect(
 			lines.map((line) => foundry.utils.escapeHTML(line)).join('<br />'),
 		),
 	} as ChatMessage.CreateData);
+	return true;
+}
+
+/** The item of the consumer, when its charges are spent with the dice. */
+function itemWithCharges({ actor, consumer }: SpendDicePoolRequest): Item | null {
+	if (!isResourceSpendingAutomationEnabled()) return null;
+	const item = (actor.items.get(consumer.itemId) ?? null) as Item | null;
+	return spendsChargesWithDice(item) ? item : null;
 }
 
 /**
- * Use the picked dice of a rolled pool for one consumer. A `maximize` consumer
- * raises the dice in place. A `giveEffect` consumer gives its item's effect to
- * each target. Any other consumer removes them from the pool, rolls its effect
- * formula with `@n` and `@sum`, banks the total for a `damageReduction` effect,
- * and posts the roll to chat.
+ * Use the picked dice of a rolled pool for one consumer. An item whose use only opens the dice
+ * picker spends its charges here, once the dice are used. With too few charges, nothing is spent.
  */
 export async function spendDicePool(request: SpendDicePoolRequest): Promise<void> {
+	const item = itemWithCharges(request);
+	if (item) {
+		const { failure } = validateItemChargeConsumption(item);
+		if (failure) {
+			notifyChargeFailure(request.consumer.itemName, failure);
+			return;
+		}
+	}
+	if (!(await useDice(request)) || !item) return;
+
+	const { failure } = await consumeOnResolvedItemUse(item, { noRecovery: true });
+	if (failure) notifyChargeFailure(request.consumer.itemName, failure);
+}
+
+/**
+ * Uses the picked dice for the consumer and says whether they were used. A
+ * `maximize` consumer raises the dice in place. A `giveEffect` consumer gives
+ * its item's effect to each target. Any other consumer removes them from the
+ * pool, rolls its effect formula with `@n` and `@sum`, banks the total for a
+ * `damageReduction` effect, and posts the roll to chat.
+ */
+async function useDice(request: SpendDicePoolRequest): Promise<boolean> {
 	const { actor, pool, consumer } = request;
 	const picked = [...new Set(request.selectedIndices)].filter(
 		(index) => index >= 0 && index < pool.faces.length,
 	);
-	if (picked.length < 1) return;
+	if (picked.length < 1) return false;
 
 	if (consumer.selectionOutcome === 'maximize') {
-		await applyMaximizeOutcome(request, picked);
-		return;
+		return applyMaximizeOutcome(request, picked);
 	}
 
 	const pickedSet = new Set(picked);
@@ -179,8 +213,7 @@ export async function spendDicePool(request: SpendDicePoolRequest): Promise<void
 	const nextFaces = pool.faces.filter((_, index) => !pickedSet.has(index));
 
 	if (consumer.effectType === 'giveEffect') {
-		await applyGiveEffect(request, spentFaces, nextFaces);
-		return;
+		return applyGiveEffect(request, spentFaces, nextFaces);
 	}
 
 	await setPoolFaces(actor, pool.id, nextFaces);
@@ -218,4 +251,5 @@ export async function spendDicePool(request: SpendDicePoolRequest): Promise<void
 		speaker: chatMessageClass().getSpeaker({ actor }),
 		flavor: spendFlavor(consumer.itemName, subLine),
 	} as Parameters<Roll['toMessage']>[0]);
+	return true;
 }

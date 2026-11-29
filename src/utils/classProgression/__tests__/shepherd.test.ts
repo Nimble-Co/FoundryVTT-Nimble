@@ -258,6 +258,17 @@ describe('Shepherd — shipped pack data', () => {
 		);
 	});
 
+	it('gives Searing Light the searing-light identifier', () => {
+		expect(packFeature('Searing Light').system.identifier).toBe('searing-light');
+	});
+
+	it('gives Searing Light Reach 6', () => {
+		expect(packFeature('Searing Light').system.activation?.targets).toMatchObject({
+			attackType: 'reach',
+			distance: 6,
+		});
+	});
+
 	it('refreshes the Searing Light pool on a Safe Rest', () => {
 		const [pool] = searingLightRules('chargePool');
 

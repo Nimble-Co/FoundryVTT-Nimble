@@ -6243,6 +6243,9 @@
 				"elementalAffliction": "{creature} gains {condition}.",
 				"no": "{creature} cannot harm {protected} during its next turn.",
 				"loseControl": "The GM chooses each option."
+			},
+			"effect": {
+				"no": "NO: Cannot harm {protected}"
 			}
 		},
 		"heldChange": {
@@ -6737,8 +6740,8 @@
 				"hint": "Using an item in combat marks its actions as spent."
 			},
 			"healthStateSync": {
-				"name": "Bloodied Status",
-				"hint": "A creature at half HP or less gets Bloodied, and loses it when healed above half."
+				"name": "Bloodied and Dying Status",
+				"hint": "A creature at half HP or less gets Bloodied, and loses it when healed above half. A hero at 0 HP gets Dying, and loses it when they regain HP or die."
 			},
 			"combatConvenience": {
 				"name": "Initiative for Heroes",

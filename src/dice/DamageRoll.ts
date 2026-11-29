@@ -1409,13 +1409,14 @@ class DamageRoll extends foundry.dice.Roll<DamageRoll.Data> {
 	 * Serializes the roll to a JSON-compatible object for storage or transmission.
 	 *
 	 * Includes all DamageRoll-specific properties: originalFormula, isMiss, and isCritical.
+	 * The roll data is a copy: it holds live actor data, and Foundry cleans what it stores in place.
 	 *
 	 * @returns The serialized roll data.
 	 */
 	override toJSON() {
 		return {
 			...super.toJSON(),
-			data: this.data,
+			data: foundry.utils.deepClone(this.data),
 			originalFormula: this.originalFormula,
 			isMiss: this.isMiss,
 			isCritical: this.isCritical,

@@ -5,7 +5,67 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "chargePool",
+				"disabled": false,
+				"id": "s3Sa9A4b3tewdtd7",
+				"identifier": "advance",
+				"label": "Advance! (1/round)",
+				"predicate": {},
+				"priority": 1,
+				"scope": "item",
+				"max": "1",
+				"dieSize": null,
+				"initial": "max",
+				"hidden": false,
+				"showAsResource": false,
+				"recoveries": [
+					{
+						"trigger": "onTurnStart",
+						"mode": "refresh",
+						"value": "1"
+					}
+				]
+			},
+			{
+				"type": "chargeConsumer",
+				"disabled": false,
+				"id": "hs3yDREO8A5GYvfH",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 2,
+				"poolIdentifier": "advance",
+				"poolScope": "item",
+				"cost": "1"
+			},
+			{
+				"type": "movementTrigger",
+				"disabled": false,
+				"id": "cBz3Krf6GTz26khb",
+				"identifier": "",
+				"label": "Advance!",
+				"predicate": {},
+				"priority": 3,
+				"event": "selfMoved",
+				"creature": "enemy",
+				"kinds": [
+					"regular",
+					"free"
+				],
+				"minSpaces": 0,
+				"spacesScope": "thisMovement",
+				"geometry": "movedToward",
+				"reachSource": "fixed",
+				"reach": 1,
+				"minTargets": 1,
+				"observerScope": "self",
+				"allyRadius": 6,
+				"message": "",
+				"whisper": true
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {

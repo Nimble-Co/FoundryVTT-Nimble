@@ -6,7 +6,86 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "chargePool",
+				"disabled": false,
+				"id": "GNDXqC0IEVacCnUh",
+				"identifier": "courage",
+				"label": "Courage! (1/encounter)",
+				"predicate": {},
+				"priority": 1,
+				"scope": "item",
+				"max": "1",
+				"dieSize": null,
+				"initial": "max",
+				"hidden": false,
+				"showAsResource": false,
+				"recoveries": [
+					{
+						"trigger": "encounterEnd",
+						"mode": "refresh",
+						"value": "1"
+					}
+				]
+			},
+			{
+				"type": "wouldDropToZero",
+				"disabled": false,
+				"id": "qJtQZWYf2fQn8lW8",
+				"identifier": "",
+				"label": "Courage!",
+				"predicate": {},
+				"priority": 1,
+				"response": "floor",
+				"choice": "automatic",
+				"woundInstead": "",
+				"moveDistance": "",
+				"moveDirection": "any",
+				"onlyAttack": false,
+				"chargePoolIdentifier": "courage",
+				"watch": "self",
+				"reach": 0
+			},
+			{
+				"type": "wouldDropToZero",
+				"disabled": false,
+				"id": "YojCKjLArl1LkFpB",
+				"identifier": "",
+				"label": "Courage!",
+				"predicate": {},
+				"priority": 1,
+				"response": "floor",
+				"choice": "automatic",
+				"woundInstead": "",
+				"moveDistance": "",
+				"moveDirection": "any",
+				"onlyAttack": false,
+				"chargePoolIdentifier": "courage",
+				"watch": "allies",
+				"reach": 4
+			},
+			{
+				"type": "wouldDropToZero",
+				"disabled": false,
+				"id": "ACb1QSd5fJsWHaXt",
+				"identifier": "",
+				"label": "Courage!",
+				"predicate": {
+					"feature": "improved-aura"
+				},
+				"priority": 1,
+				"response": "floor",
+				"choice": "automatic",
+				"woundInstead": "",
+				"moveDistance": "",
+				"moveDirection": "any",
+				"onlyAttack": false,
+				"chargePoolIdentifier": "courage",
+				"watch": "allies",
+				"reach": 6
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {

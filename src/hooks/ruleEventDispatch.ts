@@ -372,7 +372,24 @@ function handleUseItem(
 ): void {
 	const sourceActor = item?.actor ?? null;
 	if (!sourceActor) return;
+	dispatchItemActivated(sourceActor, item, card, context);
+}
 
+/** An Unarmed Strike has no item, so it fires no `useItem` hook. */
+function handleUnarmedStrike(
+	actor: ActorWithRules | null,
+	card: ChatMessage | null,
+	context: UseItemContext,
+): void {
+	if (actor) dispatchItemActivated(actor, null, card, context);
+}
+
+function dispatchItemActivated(
+	sourceActor: ActorWithRules,
+	item: ItemWithActor | null,
+	card: ChatMessage | null,
+	context: UseItemContext,
+): void {
 	// Resolve the activation's targets so target-marking rules (e.g. a Hunter's
 	// quarry) can act on them. Self-toggle rules simply ignore these fields.
 	const targetTokens: TokenDocument[] = [];
@@ -514,6 +531,7 @@ export default function registerRuleEventDispatch(): void {
 	onHook(systemHookName('attackMissed'), handleAttackMissed as HookFn);
 	onHook(systemHookName('discardedCritTriggered'), handleDiscardedCritTriggered as HookFn);
 	onHook(systemHookName('useItem'), handleUseItem as HookFn);
+	onHook(systemHookName('unarmedStrike'), handleUnarmedStrike as HookFn);
 	onHook('combatTurn', handleCombatTurn as HookFn);
 	onHook('combatRound', handleCombatTurn as HookFn);
 	onHook('updateActor', handleActorUpdate as HookFn);

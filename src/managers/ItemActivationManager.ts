@@ -19,6 +19,7 @@ import {
 	findConflictingVariablePools,
 	findUnofferableVariableSpends,
 	getChargeConsumers,
+	getChargePoolMapFromActor,
 	getFixedChargeCostsByPool,
 	itemOffersFreeUse,
 } from '#utils/chargePool/helpers.js';
@@ -1678,6 +1679,10 @@ class ItemActivationManager {
 
 		if (node.poolType === 'charge') {
 			const readChargePool = (): { label?: string; current: number } => {
+				if (poolId.startsWith('actor:')) {
+					const pool = getChargePoolMapFromActor(actor as never)[poolId];
+					return { label: pool?.label, current: pool?.current ?? 0 };
+				}
 				for (const item of actor.items.contents) {
 					const map = foundry.utils.getProperty(item, ChargePoolRuleConfig.flagPath) as
 						| Record<string, { label?: string; current?: number; identifier?: string }>

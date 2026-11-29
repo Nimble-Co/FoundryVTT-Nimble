@@ -60,13 +60,14 @@ class NimbleRoll extends foundry.dice.Roll<NimbleRoll.Data> {
 
 	/**
 	 * Serializes the roll to a JSON-compatible object for storage or transmission.
+	 * The roll data is a copy: it holds live actor data, and Foundry cleans what it stores in place.
 	 *
 	 * @returns The serialized roll data including all NimbleRoll-specific properties.
 	 */
 	override toJSON() {
 		return {
 			...super.toJSON(),
-			data: this.data,
+			data: foundry.utils.deepClone(this.data),
 		};
 	}
 

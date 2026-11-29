@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SYSTEM_ID } from '#system';
 import {
 	applyControlChoice,
 	cantripsOf,
@@ -150,15 +151,74 @@ describe('the options', () => {
 			expect.objectContaining({ type: 'demandControl' }),
 		);
 	});
+});
 
-	it('NO names both creatures and applies nothing', async () => {
-		globals.fromUuidSync = vi.fn((uuid: string) => ({ name: uuid === 'x' ? 'Ogre' : 'Dagr' }));
+describe('NO', () => {
+	const endOfHolderNextTurn = {
+		kind: 'turn',
+		boundary: 'end',
+		clock: 'holder',
+		span: 'nextTurn',
+		value: null,
+		units: null,
+		who: null,
+		event: null,
+		effectName: '',
+	};
+	const createEffect = vi.fn();
+	const query = vi.fn();
+	let savedUsers: unknown;
+	let savedActiveEffect: unknown;
 
-		await applyControlChoice(hero(), {
-			option: 'no',
-			creatureUuid: 'x',
-			protectedUuid: 'y',
-		});
+	function creatures(ogreIsOwned: boolean) {
+		const ogre = { uuid: 'x', name: 'Ogre', isOwner: ogreIsOwned, effects: [] };
+		const dagr = { uuid: 'y', name: 'Dagr', isOwner: true, effects: [] };
+		vi.stubGlobal(
+			'fromUuidSync',
+			vi.fn((uuid: string) => (uuid === 'x' ? ogre : dagr)),
+		);
+		return ogre;
+	}
+
+	beforeEach(() => {
+		createEffect.mockReset().mockResolvedValue({ uuid: 'x.ActiveEffect.no' });
+		query.mockReset().mockResolvedValue({ effectUuid: 'x.ActiveEffect.no', actorName: 'Ogre' });
+		savedUsers = globals.game.users;
+		globals.game.users = { activeGM: { query } };
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async (uuid: string) => ({ uuid })),
+		);
+		savedActiveEffect = globals.CONFIG.ActiveEffect;
+		globals.CONFIG.ActiveEffect = { documentClass: { create: createEffect } };
+	});
+
+	afterEach(() => {
+		globals.game.users = savedUsers;
+		globals.CONFIG.ActiveEffect = savedActiveEffect;
+		vi.unstubAllGlobals();
+	});
+
+	it('puts an effect on the chosen creature that names the protected one and ends after its next turn', async () => {
+		const ogre = creatures(true);
+
+		await applyControlChoice(hero(), { option: 'no', creatureUuid: 'x', protectedUuid: 'y' });
+
+		expect(createEffect).toHaveBeenCalledWith(
+			expect.objectContaining({
+				name: 'NO: Cannot harm Dagr',
+				origin: 'Actor.mage',
+				system: expect.objectContaining({ lastsUntil: [endOfHolderNextTurn] }),
+			}),
+			expect.objectContaining({ parent: ogre }),
+		);
+		expect(query).not.toHaveBeenCalled();
+	});
+
+	it('posts a card that names both creatures', async () => {
+		creatures(true);
+
+		await applyControlChoice(hero(), { option: 'no', creatureUuid: 'x', protectedUuid: 'y' });
 
 		expect(ChatMessage.create).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -168,6 +228,56 @@ describe('the options', () => {
 				}),
 			}),
 		);
+	});
+
+	it('asks the GM to write the effect on a creature the player does not own', async () => {
+		creatures(false);
+
+		await applyControlChoice(hero(), { option: 'no', creatureUuid: 'x', protectedUuid: 'y' });
+
+		expect(createEffect).not.toHaveBeenCalled();
+		expect(query).toHaveBeenCalledWith(
+			`${SYSTEM_ID}.applyEffect`,
+			expect.objectContaining({
+				targetUuid: 'x',
+				payload: expect.objectContaining({
+					data: expect.objectContaining({
+						name: 'NO: Cannot harm Dagr',
+						system: { lastsUntil: [endOfHolderNextTurn] },
+					}),
+					sourceActorUuid: 'Actor.mage',
+				}),
+			}),
+		);
+	});
+
+	it('still posts the card and counts as done when the GM cannot write the effect', async () => {
+		creatures(false);
+		query.mockRejectedValue(new Error('refused'));
+		const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+		const done = await applyControlChoice(hero(), {
+			option: 'no',
+			creatureUuid: 'x',
+			protectedUuid: 'y',
+		});
+
+		expect(done).toBe(true);
+		expect(error).toHaveBeenCalled();
+		error.mockRestore();
+		expect(ChatMessage.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				system: expect.objectContaining({ text: 'Ogre cannot harm Dagr during its next turn.' }),
+			}),
+		);
+	});
+
+	it('is not done without both creatures', async () => {
+		creatures(true);
+
+		expect(await applyControlChoice(hero(), { option: 'no', creatureUuid: 'x' })).toBe(false);
+		expect(createEffect).not.toHaveBeenCalled();
+		expect(ChatMessage.create).not.toHaveBeenCalled();
 	});
 });
 

@@ -27,6 +27,30 @@
 						"predicate": {}
 					}
 				]
+			},
+			{
+				"type": "maxActionBonus",
+				"disabled": false,
+				"id": "A98MzEdxuVdZ7JzX",
+				"identifier": "",
+				"label": "Windborne",
+				"predicate": {},
+				"priority": 2,
+				"value": "1"
+			},
+			{
+				"type": "dyingActionLimit",
+				"disabled": false,
+				"id": "B51Dd6Vc5SYBEldz",
+				"identifier": "",
+				"label": "Windborne",
+				"predicate": {
+					"$and": [
+						"self:dying"
+					]
+				},
+				"priority": 3,
+				"value": "2"
 			}
 		],
 		"activation": {

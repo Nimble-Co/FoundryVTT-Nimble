@@ -1,4 +1,7 @@
-import { getCombatantBaseActionCurrent } from '#documents/combat/combatantSystem.js';
+import {
+	getCombatantBaseActionCurrent,
+	limitActionsWhileDying,
+} from '#documents/combat/combatantSystem.js';
 import type { ResultChange } from '#types/resultChange.d.ts';
 import { startingActionsOfCard } from '#utils/rolls/initiativeCard.js';
 import { resultTotal } from '#utils/rolls/resultChanges.js';
@@ -48,8 +51,8 @@ async function followInitiativeCard(input: {
 			if (combatant.type === 'character') {
 				updates['system.actions.base.current'] = actionsAfterChange({
 					current: getCombatantBaseActionCurrent(combatant),
-					before: startingActionsOfCard(card, before),
-					after: startingActionsOfCard(card, after),
+					before: limitActionsWhileDying(combatant, startingActionsOfCard(card, before)),
+					after: limitActionsWhileDying(combatant, startingActionsOfCard(card, after)),
 					foldedActionDelta: Number(system.foldedActionDelta) || 0,
 				});
 			}

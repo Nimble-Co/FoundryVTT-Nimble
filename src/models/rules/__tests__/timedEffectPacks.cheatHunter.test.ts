@@ -124,9 +124,9 @@ describe('Low Blow', () => {
 		expectAtRoot(item, step);
 	});
 
-	it('keeps its cost', () => {
+	it('costs 2 actions', () => {
 		expect(item.system.activation.cost).toEqual(
-			expect.objectContaining({ type: 'none', quantity: 1 }),
+			expect.objectContaining({ type: 'action', quantity: 2, isReaction: false }),
 		);
 	});
 });

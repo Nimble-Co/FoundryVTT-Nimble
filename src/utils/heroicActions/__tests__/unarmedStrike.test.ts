@@ -820,6 +820,25 @@ describe('rollUnarmedStrike', () => {
 		expect(actor.toggleStatusEffect).not.toHaveBeenCalled();
 	});
 
+	it('tells the rules about the strike once its card and its spends are done', async () => {
+		dialogResult({ rollMode: 0 });
+		const goblin = targetToken('Scene.s.Token.goblin');
+		heroicGlobals().game.user.targets = new Set([goblin]);
+		const card = { id: 'strike', update: vi.fn(async () => undefined) };
+		vi.mocked(ChatMessage.create).mockResolvedValueOnce(card as never);
+		const callAll = vi.spyOn(Hooks, 'callAll');
+		const actor = createHeroicCharacter();
+
+		await rollUnarmedStrike(actor);
+
+		const strikes = callAll.mock.calls.filter(([name]) => String(name) === 'nimble.unarmedStrike');
+		expect(strikes).toEqual([['nimble.unarmedStrike', actor, card, { targets: [goblin] }]]);
+		expect(card.update.mock.invocationCallOrder[0]).toBeLessThan(
+			callAll.mock.invocationCallOrder.at(-1) as number,
+		);
+		callAll.mockRestore();
+	});
+
 	it('posts nothing when the dialog is cancelled', async () => {
 		dialogResult(null);
 

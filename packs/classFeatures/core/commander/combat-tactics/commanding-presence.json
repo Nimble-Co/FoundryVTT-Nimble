@@ -27,6 +27,38 @@
 					"text": "Combat tactics: 1/attack, you can expend a Combat Die to add one of the following effects to your attack.",
 					"parentContext": null,
 					"parentNode": null
+				},
+				{
+					"id": "MurW2xoElJHuETl3",
+					"type": "savingThrow",
+					"savingThrowType": "will",
+					"saveDC": "10+@strength",
+					"sharedRolls": [],
+					"on": {
+						"failedSave": [
+							{
+								"id": "SPpade7LChqhydNK",
+								"type": "applyEffect",
+								"effectId": "G7ZNsrBjyVQJYPFF",
+								"recipient": "savers",
+								"tempHealingNodeId": null,
+								"parentContext": "failedSave",
+								"parentNode": "MurW2xoElJHuETl3"
+							},
+							{
+								"id": "voNXncmd1xFVHH32",
+								"type": "applyEffect",
+								"effectId": "mWA734b54U7zvf1F",
+								"recipient": "savers",
+								"tempHealingNodeId": null,
+								"parentContext": "failedSave",
+								"parentNode": "MurW2xoElJHuETl3"
+							}
+						],
+						"passedSave": []
+					},
+					"parentContext": null,
+					"parentNode": null
 				}
 			],
 			"showDescription": true,
@@ -56,7 +88,86 @@
 			16
 		]
 	},
-	"effects": [],
+	"effects": [
+		{
+			"_id": "G7ZNsrBjyVQJYPFF",
+			"name": "Commanding Presence",
+			"img": "icons/magic/sonic/scream-wail-shout-teal.webp",
+			"type": "nimble",
+			"system": {
+				"changes": [],
+				"rules": [],
+				"lastsUntil": [
+					{
+						"kind": "turn",
+						"boundary": "end",
+						"clock": "holder",
+						"span": "nextTurn",
+						"value": null,
+						"units": null,
+						"who": null,
+						"event": null,
+						"effectName": ""
+					}
+				],
+				"escape": {
+					"dc": "",
+					"saves": [
+						"strength",
+						"dexterity"
+					]
+				},
+				"tempHp": null,
+				"minor": false
+			},
+			"description": "Must spend its entire next turn obeying the command, provided it is not obviously harmful to itself.",
+			"disabled": false,
+			"origin": null,
+			"transfer": false,
+			"statuses": [],
+			"flags": {},
+			"folder": null
+		},
+		{
+			"_id": "mWA734b54U7zvf1F",
+			"name": "Immune to Commanding Presence",
+			"img": "icons/magic/sonic/scream-wail-shout-teal.webp",
+			"type": "nimble",
+			"system": {
+				"changes": [],
+				"rules": [],
+				"lastsUntil": [
+					{
+						"kind": "time",
+						"boundary": null,
+						"clock": null,
+						"span": null,
+						"value": 1,
+						"units": "days",
+						"who": null,
+						"event": null,
+						"effectName": ""
+					}
+				],
+				"escape": {
+					"dc": "",
+					"saves": [
+						"strength",
+						"dexterity"
+					]
+				},
+				"tempHp": null,
+				"minor": false
+			},
+			"description": "Immune to Commanding Presence for 1 day.",
+			"disabled": false,
+			"origin": null,
+			"transfer": false,
+			"statuses": [],
+			"flags": {},
+			"folder": null
+		}
+	],
 	"folder": "f563302e535168ab",
 	"flags": {},
 	"_stats": {

@@ -11,8 +11,8 @@
 			"acquireTargetsFromTemplate": false,
 			"cost": {
 				"details": "",
-				"quantity": 1,
-				"type": "none",
+				"quantity": 2,
+				"type": "action",
 				"isReaction": false
 			},
 			"duration": {

@@ -7,7 +7,34 @@
 		"group": "savage-arsenal",
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "pendingWound",
+				"disabled": false,
+				"id": "unstoppable-force-wounds",
+				"identifier": "",
+				"label": "Unstoppable Force",
+				"predicate": {
+					"$and": [
+						"self:dying",
+						"self:raging"
+					]
+				},
+				"priority": 1,
+				"change": "lower",
+				"amount": "1",
+				"whenAmount": 0,
+				"choice": "automatic",
+				"cause": "dyingDamage",
+				"critical": "any",
+				"onlyLastWound": false,
+				"watch": "self",
+				"reach": 0,
+				"redirectTo": "source",
+				"moveDistance": "",
+				"chargePoolIdentifier": ""
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {

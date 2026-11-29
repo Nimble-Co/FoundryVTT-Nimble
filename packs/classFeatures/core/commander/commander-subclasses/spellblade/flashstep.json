@@ -10,17 +10,30 @@
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
-				"details": "",
+				"details": "on an ally's turn",
 				"quantity": 1,
 				"type": "action",
-				"isReaction": false
+				"isReaction": true
 			},
 			"duration": {
 				"details": "",
 				"quantity": 1,
 				"type": "none"
 			},
-			"effects": [],
+			"effects": [
+				{
+					"id": "kuTbvNze9Rqzz7xJ",
+					"type": "move",
+					"kind": "free",
+					"recipient": "targets",
+					"distance": "@speed",
+					"distanceBySize": {},
+					"ignoreDifficultTerrain": false,
+					"direction": "any",
+					"parentContext": null,
+					"parentNode": null
+				}
+			],
 			"showDescription": true,
 			"targets": {
 				"count": 1,

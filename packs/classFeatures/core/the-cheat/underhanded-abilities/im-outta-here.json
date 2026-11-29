@@ -29,6 +29,18 @@
 					"tempHealingNodeId": null,
 					"parentContext": null,
 					"parentNode": null
+				},
+				{
+					"id": "Yj58ZPNVeL0X2oWP",
+					"type": "move",
+					"kind": "free",
+					"recipient": "self",
+					"distance": "floor(@speed / 2)",
+					"distanceBySize": {},
+					"ignoreDifficultTerrain": false,
+					"direction": "any",
+					"parentContext": null,
+					"parentNode": null
 				}
 			],
 			"showDescription": true,

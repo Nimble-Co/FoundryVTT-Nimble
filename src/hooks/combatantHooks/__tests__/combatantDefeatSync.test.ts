@@ -73,6 +73,38 @@ describe('registerCombatantDefeatSync', () => {
 		});
 	});
 
+	it('marks a hero defeated when the bonus that sets max Wounds drops', async () => {
+		const callbacks = createHookCapture(globals().Hooks.on);
+		const registerCombatantDefeatSync = (await import('../combatantDefeatSync.js')).default;
+		registerCombatantDefeatSync();
+
+		const actor = createMockCombatActor({ id: 'actor-1', hp: 0, woundsValue: 3, woundsMax: 3 });
+		const combatant = createMockCombatant({
+			id: 'combatant-1',
+			type: 'character',
+			actorId: 'actor-1',
+			actor,
+			defeated: false,
+		});
+		const combat = createMockCombat({
+			id: 'combat-1',
+			combatants: [combatant],
+			turns: [combatant],
+			activeCombatant: combatant,
+			round: 1,
+		});
+		globals().game.combats.contents = [combat];
+
+		callbacks.get('updateActor')?.(actor, {
+			system: { attributes: { wounds: { bonus: -3 } } },
+		});
+		await flushAsync();
+
+		expect(combat.updateEmbeddedDocuments).toHaveBeenCalledWith('Combatant', [
+			{ _id: 'combatant-1', defeated: true },
+		]);
+	});
+
 	it('restores character combatants when wounds drop below max without refilling actions', async () => {
 		const callbacks = createHookCapture(globals().Hooks.on);
 		const registerCombatantDefeatSync = (await import('../combatantDefeatSync.js')).default;
@@ -835,6 +867,66 @@ describe('registerCombatantDefeatSync', () => {
 			expect(combat.updateEmbeddedDocuments).not.toHaveBeenCalled();
 			expect(actor.toggleStatusEffect).not.toHaveBeenCalled();
 		});
+	});
+
+	function unlinkedTokens() {
+		const tokens = ['a', 'b'].map((token) => {
+			const actor = Object.assign(createMockCombatActor({ id: 'base-goblin', hp: 10 }), {
+				uuid: `Scene.s.Token.${token}.Actor.base-goblin`,
+				isToken: true,
+			});
+			return createMockCombatant({
+				id: `goblin-${token}`,
+				type: 'npc',
+				actorId: 'base-goblin',
+				actor,
+				// Marked by the GM, with HP left.
+				defeated: token === 'b',
+			});
+		});
+		const combat = createMockCombat({
+			id: 'combat-unlinked',
+			combatants: tokens,
+			turns: tokens,
+			activeCombatant: tokens[0],
+			round: 1,
+		});
+		globals().game.combats.contents = [combat];
+		return { tokens, combat };
+	}
+
+	it('leaves the other unlinked tokens as they are when one token changes', async () => {
+		const callbacks = createHookCapture(globals().Hooks.on);
+		const registerCombatantDefeatSync = (await import('../combatantDefeatSync.js')).default;
+		registerCombatantDefeatSync();
+		const { tokens, combat } = unlinkedTokens();
+
+		callbacks.get('updateActor')?.(tokens[0].actor, {
+			system: { attributes: { hp: { value: 10 } } },
+		});
+		await flushAsync();
+
+		expect(combat.updateEmbeddedDocuments).not.toHaveBeenCalled();
+		expect(tokens[0].actor?.toggleStatusEffect).toHaveBeenCalled();
+		expect(tokens[1].actor?.toggleStatusEffect).not.toHaveBeenCalled();
+	});
+
+	it('syncs every unlinked token when their base actor changes', async () => {
+		const callbacks = createHookCapture(globals().Hooks.on);
+		const registerCombatantDefeatSync = (await import('../combatantDefeatSync.js')).default;
+		registerCombatantDefeatSync();
+		const { combat } = unlinkedTokens();
+		const base = Object.assign(createMockCombatActor({ id: 'base-goblin', hp: 10 }), {
+			uuid: 'Actor.base-goblin',
+			isToken: false,
+		});
+
+		callbacks.get('updateActor')?.(base, { system: { attributes: { hp: { value: 10 } } } });
+		await flushAsync();
+
+		expect(combat.updateEmbeddedDocuments).toHaveBeenCalledWith('Combatant', [
+			{ _id: 'goblin-b', defeated: false },
+		]);
 	});
 
 	it('only marks defeated status on the specific token actor when multiple unlinked tokens share same base actor id', async () => {

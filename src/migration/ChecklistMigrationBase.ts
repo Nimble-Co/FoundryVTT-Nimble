@@ -6,6 +6,7 @@ const FEATURE_PREFIX = 'Compendium.nimble.nimble-class-features.Item.';
 
 type RuleSource = Record<string, unknown> & { type?: unknown; id?: unknown };
 type EffectSource = Record<string, unknown> & { id?: unknown; type?: unknown };
+type ItemEffectSource = Record<string, unknown> & { _id: string };
 
 interface FeatureSpec {
 	sourceId: string;
@@ -16,6 +17,10 @@ interface FeatureSpec {
 	rules?: RuleSource[];
 	/** Added only while the item carries no effect of its own. */
 	effects?: EffectSource[];
+	/** Card steps, each added unless the card has one with its id at the root. */
+	steps?: EffectSource[];
+	/** Active Effects of the item, each added unless the item has one with its `_id`. */
+	itemEffects?: ItemEffectSource[];
 	description?: { from: string; to: string };
 }
 
@@ -71,8 +76,9 @@ function coversPoolMaxDelta(existing: RuleSource, wanted: RuleSource): boolean {
  * keyed by what it holds, a consumer by the pool it spends, an action by who
  * gains it, a roll mode by the skills it reads and the direction it bends, a
  * damage reduction by its mode and the damage types it covers, a pool size
- * change by the pool, the direction and the condition, and an unarmed damage
- * formula by its type alone, as the last one to run sets the value.
+ * change by the pool, the direction and the condition, a pending-Wound change
+ * by who it watches and the cause it reads, and an unarmed damage formula by its
+ * type alone, as the last one to run sets the value.
  */
 function coversSameClause(existing: RuleSource, wanted: RuleSource): boolean {
 	if (!existing || existing.type !== wanted.type) return false;
@@ -88,6 +94,13 @@ function coversSameClause(existing: RuleSource, wanted: RuleSource): boolean {
 			return coversPoolMaxDelta(existing, wanted);
 		case 'unarmedDamage':
 			return true;
+		case 'pendingWound':
+			// These rules add up and can split one clause, so any active one for the cause covers it.
+			return (
+				existing.disabled !== true &&
+				(existing.watch ?? 'self') === (wanted.watch ?? 'self') &&
+				['any', wanted.cause].includes(existing.cause ?? 'any')
+			);
 		case 'concentrationTrack':
 			// One split of a caster's concentration per feature is the whole clause.
 			return true;
@@ -143,6 +156,8 @@ abstract class ChecklistMigrationBase extends MigrationBase {
 		const changed = [
 			this.#addRules(source, spec),
 			this.#addEffects(source, spec),
+			this.#addSteps(source, spec),
+			this.#addItemEffects(source, spec),
 			this.#setDescription(source, spec),
 		].some(Boolean);
 		if (!changed) return;
@@ -182,12 +197,12 @@ abstract class ChecklistMigrationBase extends MigrationBase {
 		if (system.rules == null) system.rules = [];
 		if (!Array.isArray(system.rules)) return false;
 		const existing: RuleSource[] = system.rules;
+		// The rules added here must not cover each other.
+		const held = [...existing];
 
 		let changed = false;
 		for (const wanted of spec.rules) {
-			const covered = existing.some(
-				(rule) => rule?.id === wanted.id || coversSameClause(rule, wanted),
-			);
+			const covered = held.some((rule) => rule?.id === wanted.id || coversSameClause(rule, wanted));
 			if (covered) continue;
 
 			existing.push(foundry.utils.deepClone(wanted));
@@ -207,6 +222,31 @@ abstract class ChecklistMigrationBase extends MigrationBase {
 		return true;
 	}
 
+	#addSteps(source: any, spec: FeatureSpec): boolean {
+		const held = source.system.activation?.effects;
+		if (!spec.steps || !Array.isArray(held)) return false;
+
+		const ids = new Set(held.map((step: EffectSource) => step?.id));
+		const missing = spec.steps.filter((step) => !ids.has(step.id));
+		for (const step of missing) held.push(foundry.utils.deepClone(step));
+		return missing.length > 0;
+	}
+
+	#addItemEffects(source: any, spec: FeatureSpec): boolean {
+		if (!spec.itemEffects) return false;
+		if (source.effects == null) source.effects = [];
+		if (!Array.isArray(source.effects)) return false;
+		const held = new Set(source.effects.map((effect: { _id?: unknown }) => effect?._id));
+
+		let changed = false;
+		for (const effect of spec.itemEffects) {
+			if (held.has(effect._id)) continue;
+			source.effects.push(foundry.utils.deepClone(effect));
+			changed = true;
+		}
+		return changed;
+	}
+
 	/** Only while the stored text is the one the pack used to ship. */
 	#setDescription(source: any, spec: FeatureSpec): boolean {
 		if (!spec.description) return false;
@@ -218,4 +258,4 @@ abstract class ChecklistMigrationBase extends MigrationBase {
 }
 
 export { ChecklistMigrationBase, FEATURE_PREFIX };
-export type { EffectSource, FeatureSpec, RuleSource };
+export type { EffectSource, FeatureSpec, ItemEffectSource, RuleSource };

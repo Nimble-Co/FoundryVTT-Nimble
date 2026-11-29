@@ -6,7 +6,30 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "grantMovement",
+				"disabled": false,
+				"id": "FN1XdtXNMPqAXiuF",
+				"identifier": "",
+				"label": "Airshift",
+				"predicate": {},
+				"priority": 1,
+				"mode": "climb",
+				"speed": "@attributes.movement.walk"
+			},
+			{
+				"type": "grantMovement",
+				"disabled": false,
+				"id": "3XRcNWc0fZ581jIB",
+				"identifier": "",
+				"label": "Airshift",
+				"predicate": {},
+				"priority": 2,
+				"mode": "swim",
+				"speed": "@attributes.movement.walk"
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {

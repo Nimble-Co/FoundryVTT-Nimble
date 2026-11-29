@@ -693,6 +693,31 @@ describe('ruleEventDispatch', () => {
 		});
 	});
 
+	describe('nimble.unarmedStrike → onItemActivated', () => {
+		it('tells the rules of the striker, with no item, its targets and its card', async () => {
+			settingsGet.mockReturnValue(true);
+			const rule = createMockRule();
+			const striker = { rules: [rule] };
+			const goblin = { rules: [] };
+			const token = { uuid: 'Scene.s.Token.goblin' };
+			const card = { id: 'strike-card' };
+
+			handlers.get('nimble.unarmedStrike')?.(striker, card, {
+				targets: [{ actor: goblin, document: token }],
+			});
+			await Promise.resolve();
+
+			expect(rule.onItemActivated).toHaveBeenCalledTimes(1);
+			expect(rule.onItemActivated).toHaveBeenCalledWith({
+				sourceItem: null,
+				sourceActor: striker,
+				targetActors: [goblin],
+				targetTokens: [token],
+				card,
+			});
+		});
+	});
+
 	describe('nimble.useItem → onItemActivated', () => {
 		it('calls onItemActivated on each rule of the source actor', async () => {
 			const rule = createMockRule();

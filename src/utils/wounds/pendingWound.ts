@@ -220,7 +220,11 @@ export async function alterPendingWound(
 			}
 		}
 		if (amount === before && redirects.length === beforeRedirects) return;
-		await rule.commitPending?.();
+		try {
+			await rule.commitPending?.();
+		} catch (error) {
+			console.error('Nimble | A Wound rule could not spend its charge.', error);
+		}
 		if (!(plan.moveDistance >= 1)) return;
 		const name = ruleLabel(rule);
 		moves.push({ actorUuid: actor.uuid ?? '', distance: plan.moveDistance, name });

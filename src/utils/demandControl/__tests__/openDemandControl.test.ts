@@ -18,7 +18,12 @@ function hero() {
 	};
 }
 
-async function open(choice: object, paid: object | null = {}, actor = hero()) {
+async function open(
+	choice: object,
+	paid: object | null = {},
+	actor = hero(),
+	options: Parameters<typeof import('../openDemandControl.js').openDemandControl>[1] = {},
+) {
 	vi.resetModules();
 	const payCost = vi.fn(async () => paid);
 	const giveBack = vi.fn(async () => undefined);
@@ -40,7 +45,7 @@ async function open(choice: object, paid: object | null = {}, actor = hero()) {
 	vi.doMock('../../cost/costLedger.js', () => ({ payCost, giveBack }));
 	const { openDemandControl } = await import('../openDemandControl.js');
 	const { chosenOptions, reactionUsedThisRound } = await import('../demandControl.js');
-	await openDemandControl(actor);
+	await openDemandControl(actor, options);
 	return { actor, payCost, giveBack, chosenOptions, reactionUsedThisRound };
 }
 
@@ -66,7 +71,7 @@ describe('openDemandControl with the Reaction tick', () => {
 
 	it('pays 1 action and uses up no heroic reaction', async () => {
 		const { actor, payCost, reactionUsedThisRound } = await open({
-			option: 'no',
+			option: 'loseControl',
 			asReaction: true,
 		});
 
@@ -78,7 +83,7 @@ describe('openDemandControl with the Reaction tick', () => {
 	});
 
 	it('pays nothing with no tick', async () => {
-		const { actor, payCost, reactionUsedThisRound } = await open({ option: 'no' });
+		const { actor, payCost, reactionUsedThisRound } = await open({ option: 'loseControl' });
 
 		expect(payCost).not.toHaveBeenCalled();
 		expect(reactionUsedThisRound(actor)).toBe(false);
@@ -106,5 +111,79 @@ describe('openDemandControl with the Reaction tick', () => {
 		expect(giveBack).toHaveBeenCalled();
 		expect(chosenOptions(actor)).toEqual([]);
 		expect(reactionUsedThisRound(actor)).toBe(false);
+	});
+});
+
+describe('the NO row of a LOSE CONTROL card', () => {
+	const createEffect = vi.fn(async () => ({ uuid: 'x.ActiveEffect.no' }));
+	let savedChatMessage: unknown;
+	let savedActiveEffect: unknown;
+
+	beforeEach(() => {
+		savedChatMessage = globals.ChatMessage;
+		globals.ChatMessage = {
+			create: vi.fn(async () => ({})),
+			getSpeaker: vi.fn(() => ({})),
+			getWhisperRecipients: vi.fn(() => []),
+		};
+		const ogre = { uuid: 'x', name: 'Ogre', isOwner: true, effects: [] };
+		const dagr = { uuid: 'y', name: 'Dagr', isOwner: true, effects: [] };
+		vi.stubGlobal(
+			'fromUuidSync',
+			vi.fn((uuid: string) => (uuid === 'x' ? ogre : dagr)),
+		);
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async (uuid: string) => ({ uuid })),
+		);
+		savedActiveEffect = globals.CONFIG.ActiveEffect;
+		globals.CONFIG.ActiveEffect = { documentClass: { create: createEffect } };
+	});
+
+	afterEach(() => {
+		globals.ChatMessage = savedChatMessage;
+		globals.CONFIG.ActiveEffect = savedActiveEffect;
+		vi.unstubAllGlobals();
+		vi.doUnmock('#documents/dialogs/ChoiceDialog.svelte.js');
+		vi.doUnmock('../../cost/useCost.js');
+		vi.doUnmock('../../cost/costLedger.js');
+	});
+
+	it('puts the same NO effect on the creature the GM picks, and records no choice of the Mage', async () => {
+		const { actor, chosenOptions } = await open(
+			{ option: 'no', creatureUuid: 'x', protectedUuid: 'y' },
+			{},
+			hero(),
+			{ locked: 'no' },
+		);
+
+		expect(createEffect).toHaveBeenCalledWith(
+			expect.objectContaining({
+				name: 'NO: Cannot harm Dagr',
+				origin: 'Actor.mage',
+				system: expect.objectContaining({
+					lastsUntil: [
+						{
+							kind: 'turn',
+							boundary: 'end',
+							clock: 'holder',
+							span: 'nextTurn',
+							value: null,
+							units: null,
+							who: null,
+							event: null,
+							effectName: '',
+						},
+					],
+				}),
+			}),
+			expect.objectContaining({ parent: expect.objectContaining({ uuid: 'x' }) }),
+		);
+		expect(ChatMessage.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				system: expect.objectContaining({ text: 'Ogre cannot harm Dagr during its next turn.' }),
+			}),
+		);
+		expect(chosenOptions(actor)).toEqual([]);
 	});
 });

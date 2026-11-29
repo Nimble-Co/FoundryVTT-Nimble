@@ -10,7 +10,7 @@
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
-				"details": "Attacked",
+				"details": "",
 				"quantity": 1,
 				"type": "action",
 				"isReaction": false

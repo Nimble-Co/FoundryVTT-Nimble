@@ -174,13 +174,13 @@ describe('Song of Domination', () => {
 		expectAtRoot(item, save);
 	});
 
-	it('the no-move marker lasts until the end of their next turn and comes on a failed save', () => {
+	it('the no-move marker lasts until the end of their next turn and comes only on creatures that fail the save', () => {
 		expectTimedEffect(effect);
 		expect(effect.statuses).toEqual([]);
 		expect(effect.description).toBe('Cannot move on its next turn.');
 		expect(effect.system.lastsUntil).toEqual([exactMoment(endOfHoldersNextTurn)]);
 		const step = stepApplying(item, effect._id);
-		expect(step.recipient).toBe('targets');
+		expect(step.recipient).toBe('savers');
 		expectOnFailedSave(item, step, (saves[0] as Json).id);
 	});
 

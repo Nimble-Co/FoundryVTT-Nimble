@@ -67,6 +67,23 @@ describe('applyCharacterInitiativeActionUpdate', () => {
 		expect(updates).not.toHaveProperty('system.actions.pendingDelta');
 	});
 
+	it.each([
+		['the Dying limit', undefined, 1],
+		['a raised Dying limit', 2, 2],
+	])('seeds a Dying hero no higher than %s', (_label, dyingActionLimit, expected) => {
+		const combatant = {
+			type: 'character',
+			actor: {
+				statuses: new Set(['dying']),
+				system: { attributes: { dyingActionLimit } },
+			},
+		} as unknown as Combatant.Implementation;
+		const updates: Record<string, unknown> = {};
+		applyCharacterInitiativeActionUpdate(combatant, updates, 22);
+
+		expect(updates['system.actions.base.current']).toBe(expected);
+	});
+
 	it('does not modify actions for non-character combatants', () => {
 		const updates: Record<string, unknown> = {};
 		applyCharacterInitiativeActionUpdate(

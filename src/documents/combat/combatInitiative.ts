@@ -5,7 +5,7 @@ import { getInitiativeStartingActions } from '../../utils/combat/initiativeStart
 import { keptD20 } from '../../utils/reroll/checkRollOfCard.js';
 import { initiativeCardData } from '../../utils/rolls/initiativeCard.js';
 import toMessageMode from '../../utils/rolls/toMessageMode.js';
-import { getCombatantPendingActionDelta } from './combatantSystem.js';
+import { getCombatantPendingActionDelta, limitActionsWhileDying } from './combatantSystem.js';
 import type { InitiativeRollOutcome } from './combatTypes.js';
 import { handleInitiativeRules } from './handleInitiativeRules.js';
 
@@ -27,10 +27,11 @@ export function applyCharacterInitiativeActionUpdate(
 	// pre-roll grant or debt would be silently eaten by the absolute set.
 	const actionPath = 'system.actions.base.current';
 	const pendingDelta = getCombatantPendingActionDelta(combatant);
-	combatantUpdates[actionPath] = Math.max(
-		0,
-		getInitiativeStartingActions(rollTotal, naturalD20) + pendingDelta,
+	const startingActions = limitActionsWhileDying(
+		combatant,
+		getInitiativeStartingActions(rollTotal, naturalD20),
 	);
+	combatantUpdates[actionPath] = Math.max(0, startingActions + pendingDelta);
 	if (pendingDelta !== 0) {
 		combatantUpdates['system.actions.pendingDelta'] = 0;
 	}

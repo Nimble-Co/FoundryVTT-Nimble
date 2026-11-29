@@ -191,7 +191,7 @@ class DiceConsumerRule extends NimbleBaseRule<DiceConsumerRule.Schema> {
 	 * it deliberately has no sheet flow: the panel cannot see the attack's
 	 * outcome, and would offer a crit-only spend on any activation.
 	 */
-	#providesSpendFlow(): boolean {
+	providesSpendFlow(): boolean {
 		if (this.mode !== 'manual') return false;
 		if (this.cardOffer) return false;
 		if (!this.test()) return false;
@@ -203,7 +203,7 @@ class DiceConsumerRule extends NimbleBaseRule<DiceConsumerRule.Schema> {
 	/** The spend flow posts its own chat card, so the default activation card
 	 *  is redundant noise. */
 	protected override _autoSuppressesActivationCard(): boolean {
-		return this.#providesSpendFlow();
+		return this.providesSpendFlow();
 	}
 
 	/**
@@ -244,7 +244,7 @@ class DiceConsumerRule extends NimbleBaseRule<DiceConsumerRule.Schema> {
 	 */
 	override async onItemActivated(context: ItemActivatedContext): Promise<void> {
 		if (context.sourceItem !== (this.parentItem as unknown)) return;
-		if (!this.#providesSpendFlow()) return;
+		if (!this.providesSpendFlow()) return;
 
 		// @ts-expect-error - dicePool.requestSpend is a custom Nimble hook
 		Hooks.callAll(systemHookName('dicePool.requestSpend'), {

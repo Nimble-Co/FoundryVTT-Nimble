@@ -6,7 +6,25 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "chargePool",
+				"disabled": false,
+				"id": "shadowMinionDiePool",
+				"identifier": "shadow-minion-die",
+				"label": "Shadow Minion Die",
+				"predicate": {},
+				"priority": 1,
+				"scope": "item",
+				"max": "1",
+				"dieSize": "d12",
+				"initial": "max",
+				"hidden": true,
+				"showAsResource": false,
+				"hideMax": false,
+				"recoveries": []
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
@@ -33,7 +51,7 @@
 					"id": "srMaxDamageNode1",
 					"type": "damage",
 					"damageType": "necrotic",
-					"formula": "12",
+					"formula": "@pools.shadow-minion-die.faces",
 					"parentContext": null,
 					"parentNode": null,
 					"on": {

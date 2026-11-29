@@ -101,7 +101,8 @@ interface ActivationCardContext {
 // whether it deals damage or hits. Carries the resolved target actors so rules can act
 // on the activation itself (e.g. marking a quarry) rather than on an attack outcome.
 interface ItemActivatedContext {
-	sourceItem: NimbleBaseItem;
+	/** Null for an Unarmed Strike, which has no item. */
+	sourceItem: NimbleBaseItem | null;
 	sourceActor: NimbleBaseActor;
 	// Optional: self-toggle rules ignore targets; target-marking rules read them.
 	// The dispatcher always populates both from the useItem hook.

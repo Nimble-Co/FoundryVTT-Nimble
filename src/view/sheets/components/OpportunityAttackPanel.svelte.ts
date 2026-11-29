@@ -1,4 +1,4 @@
-import { SYSTEM_ID } from '#system';
+import { SYSTEM_ID, systemHookName } from '#system';
 import { spendLineCharges } from '#utils/combat/grantedActionOffers.js';
 import { opportunityAttackLines } from '#utils/combat/opportunityAttackLines.js';
 import { fireAttackEvents } from '#utils/lastsUntil/lastsUntilEvents.js';
@@ -266,6 +266,7 @@ export function createOpportunityAttackPanelState(
 			},
 		];
 
+		const targets = Array.from(game.user?.targets ?? []);
 		const allyLines = opportunityAttackLines(getActor());
 		const chatData = {
 			author: game.user?.id,
@@ -295,7 +296,7 @@ export function createOpportunityAttackPanelState(
 					duration: { type: 'none', quantity: 1 },
 					targets: { count: 1, attackType: 'reach', distance: 1 },
 				},
-				targets: Array.from(game.user?.targets?.map((token) => token.document.uuid) ?? []),
+				targets: targets.map((token) => token.document.uuid),
 				grantedActionOffers: allyLines,
 			},
 			type: 'feature',
@@ -304,6 +305,8 @@ export function createOpportunityAttackPanelState(
 		const card = await ChatMessage.create(chatData as unknown as ChatMessage.CreateData);
 		if (card && allyLines.length > 0) await spendLineCharges(allyLines);
 		void fireAttackEvents(getActor(), card);
+		// @ts-expect-error - unarmedStrike is a custom Nimble hook
+		Hooks.callAll(systemHookName('unarmedStrike'), getActor(), card ?? null, { targets });
 	}
 
 	async function handleItemClick(itemId: string): Promise<unknown> {
