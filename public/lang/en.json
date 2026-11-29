@@ -6243,6 +6243,9 @@
 				"elementalAffliction": "{creature} gains {condition}.",
 				"no": "{creature} cannot harm {protected} during its next turn.",
 				"loseControl": "The GM chooses each option."
+			},
+			"effect": {
+				"no": "NO: Cannot harm {protected}"
 			}
 		},
 		"heldChange": {

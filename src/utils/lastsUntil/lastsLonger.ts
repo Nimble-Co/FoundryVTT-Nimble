@@ -1,3 +1,4 @@
+import { endsWithThisTurn } from '#utils/lastsUntil/endsWithThisTurn.js';
 import { type Moment, momentCount } from '#utils/lastsUntil/momentReached.js';
 import type { TimeUnit } from '../../models/activeEffect/nimbleEffectChoices.js';
 
@@ -8,7 +9,12 @@ export interface Application {
 	duration?: { value?: number | null; units?: string | null } | null;
 	/** World seconds since it was applied; 0 for a new application. */
 	elapsedSeconds?: number;
+	/** It ends when the turn in progress ends. Never true for a new application. */
+	endsThisTurn?: boolean;
 }
+
+/** What is left of an application that ends with the turn in progress, in rounds. */
+const CURRENT_TURN = 0.5;
 
 export interface EstimateContext {
 	roundSeconds: number;
@@ -20,7 +26,7 @@ function turnRounds(moment: Moment): number {
 	if (span === 'currentRound') return 1;
 	if (span === 'nextRound') return boundary === 'start' ? 1 : 2;
 	if (boundary === 'start') return momentCount(moment);
-	return span === 'currentTurn' ? 0.5 : momentCount(moment) + 0.5;
+	return span === 'currentTurn' ? CURRENT_TURN : momentCount(moment) + 0.5;
 }
 
 function momentRounds(moment: Moment, elapsed: number, context: EstimateContext): number {
@@ -49,6 +55,7 @@ export function estimateRounds(application: Application, context: EstimateContex
 	const elapsed = application.elapsedSeconds ?? 0;
 	const rounds = application.lastsUntil.map((moment) => momentRounds(moment, elapsed, context));
 	rounds.push(coreRounds(application.duration, elapsed, context));
+	if (application.endsThisTurn) rounds.push(CURRENT_TURN);
 	return Math.min(...rounds);
 }
 
@@ -56,7 +63,7 @@ export function estimateRounds(application: Application, context: EstimateContex
 export interface AppliedEffectTiming {
 	system?: { lastsUntil?: Moment[] };
 	duration?: { value?: number | null; units?: string | null } | null;
-	start?: { time?: number } | null;
+	start?: { time?: number; combat?: string | { id?: string | null } | null } | null;
 }
 
 export function applicationOf(effect: AppliedEffectTiming): Application {
@@ -65,6 +72,7 @@ export function applicationOf(effect: AppliedEffectTiming): Application {
 		lastsUntil: effect.system?.lastsUntil ?? [],
 		duration: effect.duration,
 		elapsedSeconds: Math.max(0, now - (effect.start?.time ?? now)),
+		...(endsWithThisTurn(effect) ? { endsThisTurn: true } : {}),
 	};
 }
 
