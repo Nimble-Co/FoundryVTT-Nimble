@@ -13,7 +13,6 @@ import { OBJECT_SIZE_TYPES_WITH_QUANTITY } from '../../models/item/objectQuantit
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 import { NimbleBaseItem } from './base.svelte.js';
 
-<<<<<<< HEAD
 /** A character attacks only with an equipped weapon; refuses with a warning otherwise. */
 function refusesUnequippedAttack(item: NimbleObjectItem): boolean {
 	if (item.actor?.type !== 'character') return false;
@@ -22,10 +21,6 @@ function refusesUnequippedAttack(item: NimbleObjectItem): boolean {
 	return true;
 }
 
-export { OBJECT_SIZE_TYPES_WITH_QUANTITY };
-
-=======
->>>>>>> 1f3e82592 (fix(inventory): correct move menus, zero stacks, and coin labels (#1130))
 /** The check a scroll's wielder must pass when they know no spell of its school. */
 const SPELL_SCROLL_ARCANA_DC = 10;
 
