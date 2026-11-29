@@ -215,16 +215,31 @@ function storedItem(item: TransferItem): ItemLike {
 	};
 }
 
-function worldActors(): {
+interface WorldActor {
 	id?: string | null;
 	name?: string | null;
 	type?: string;
 	isOwner?: boolean;
-}[] {
-	const actors = game.actors as
-		| Iterable<{ id?: string | null; name?: string | null; type?: string; isOwner?: boolean }>
-		| undefined;
+	testUserPermission?(user: unknown, permission: string | number): boolean;
+}
+
+function worldActors(): WorldActor[] {
+	const actors = game.actors as Iterable<WorldActor> | undefined;
 	return actors ? [...actors] : [];
+}
+
+/** A hero one of the players owns. A character nobody plays is not a place to send objects. */
+export function heldByAPlayer(actor: WorldActor): boolean {
+	const users = game.users as Iterable<{ isGM?: boolean }> | undefined;
+	if (!users) return false;
+	const owner =
+		(globalThis as { CONST?: { DOCUMENT_OWNERSHIP_LEVELS?: { OWNER?: number } } }).CONST
+			?.DOCUMENT_OWNERSHIP_LEVELS?.OWNER ?? 3;
+	for (const user of users) {
+		if (user.isGM) continue;
+		if (actor.testUserPermission?.(user, owner)) return true;
+	}
+	return false;
 }
 
 /** The shared inventory, and whether this user may move objects on the open sheet or out of the party inventory. */
@@ -233,7 +248,10 @@ function partyOf(actor: NimbleCharacter): HeroSheetContext['party'] {
 	const userIsGm = game.user?.isGM === true;
 	const actors = worldActors();
 	const characters = actors
-		.filter((entry) => entry.type === 'character' && entry.id && entry.id !== actor.id)
+		.filter(
+			(entry) =>
+				entry.type === 'character' && entry.id && entry.id !== actor.id && heldByAPlayer(entry),
+		)
 		.map((entry) => ({ id: entry.id ?? '', name: entry.name ?? '' }))
 		.sort((left, right) => left.name.localeCompare(right.name));
 	return {
@@ -242,7 +260,7 @@ function partyOf(actor: NimbleCharacter): HeroSheetContext['party'] {
 		characters,
 		canGive: userIsGm || actor.isOwner === true,
 		canTake: userIsGm || actor.isOwner === true,
-		canGiveAway: userIsGm || isTrustedPlayer(game.user),
+		canGiveFromParty: userIsGm || isTrustedPlayer(game.user),
 	};
 }
 

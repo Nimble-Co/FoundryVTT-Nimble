@@ -136,9 +136,9 @@ export function isTrustedPlayer(
 }
 
 /**
- * Any player can move their own objects into the party inventory, and onto a
- * character they own. A trusted player can also send objects to any character.
- * A GM can move either side.
+ * A player moves objects off a character they own, to the party inventory or to
+ * any character. Taking out of the party inventory needs a character they own,
+ * or the trusted role to put it on someone else's. A GM can move either side.
  */
 export function mayTransferItem(input: {
 	isGM: boolean;
@@ -150,10 +150,7 @@ export function mayTransferItem(input: {
 }): boolean {
 	if (input.isGM) return true;
 	if (input.source === 'party' && input.destination === 'party') return false;
-	if (input.source === 'actor' && input.destination === 'party') return input.ownsSource;
-	if (input.destination === 'actor' && input.ownsDestination && input.source === 'party')
-		return true;
-	if (!input.trusted || input.destination !== 'actor') return false;
-	if (input.source === 'party') return true;
-	return input.ownsSource;
+	if (input.source === 'actor') return input.ownsSource;
+	if (input.destination === 'party') return false;
+	return input.ownsDestination || input.trusted;
 }

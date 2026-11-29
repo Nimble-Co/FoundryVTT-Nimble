@@ -1,5 +1,6 @@
 import { SYSTEM_ID } from '#system';
 import localize from '#utils/localize.ts';
+import { normalizeHandoffs, PARTY_HANDOFF_FLAG } from '#utils/partyInventory/pendingHandoff.ts';
 import {
 	normalizePartyInventory,
 	PARTY_INVENTORY_FLAG,
@@ -26,6 +27,7 @@ interface PartyHolder {
 	testUserPermission?(user: unknown, permission: string | number): boolean;
 	update?(data: object): Promise<unknown>;
 	delete?(): Promise<unknown>;
+	sheet?: { render(force?: boolean): unknown } | null;
 }
 
 /** The name stored on the party inventory actor, in the language of this client. */
@@ -60,6 +62,14 @@ export function hidePartyInventoryHolder(): void {
 	actors._getVisibleTreeContents = () =>
 		listVisibleActors().filter((actor) => !isPartyInventoryHolder(actor));
 	actors.initializeTree();
+}
+
+/** Opens the party inventory sheet. Absent until a GM has opened the world once. */
+export function openPartyInventory(): boolean {
+	const holder = findPartyInventoryHolder();
+	if (!holder?.sheet) return false;
+	holder.sheet.render(true);
+	return true;
 }
 
 export function canWritePartyInventory(user: { isGM?: boolean } | null | undefined): boolean {
@@ -114,6 +124,7 @@ export function partyInventoryReplacement(
 	const inventory = holder
 		? normalizePartyInventory(holder.getFlag?.(SYSTEM_ID, PARTY_INVENTORY_FLAG))
 		: fallback;
+	const waiting = normalizeHandoffs(holder?.getFlag?.(SYSTEM_ID, PARTY_HANDOFF_FLAG));
 	const copied = holder?.ownership as { default?: number } | undefined;
 	return {
 		name: partyInventoryStoredName(),
@@ -123,6 +134,7 @@ export function partyInventoryReplacement(
 			[SYSTEM_ID]: {
 				[PARTY_INVENTORY_HOLDER_FLAG]: true,
 				[PARTY_INVENTORY_FLAG]: inventory,
+				[PARTY_HANDOFF_FLAG]: waiting,
 			},
 		},
 	};

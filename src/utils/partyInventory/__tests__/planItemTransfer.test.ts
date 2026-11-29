@@ -225,26 +225,27 @@ describe('mayTransferItem', () => {
 				destination: 'party',
 			}),
 		).toBe(false);
-		expect(
-			mayTransferItem({
-				...player,
-				source: 'actor',
-				destination: 'actor',
-				ownsSource: true,
-			}),
-		).toBe(false);
 	});
 
-	it('lets a trusted player send objects to any character, from their own inventory or the party inventory', () => {
+	it('lets any player give an object off a character they own straight to another character', () => {
 		expect(
 			mayTransferItem({
 				...player,
-				trusted: true,
 				source: 'actor',
 				destination: 'actor',
 				ownsSource: true,
 			}),
 		).toBe(true);
+		expect(
+			mayTransferItem({
+				...player,
+				source: 'actor',
+				destination: 'actor',
+			}),
+		).toBe(false);
+	});
+
+	it('needs the trusted role to send an object out of the party inventory to another character', () => {
 		expect(
 			mayTransferItem({
 				...player,
@@ -256,8 +257,7 @@ describe('mayTransferItem', () => {
 		expect(
 			mayTransferItem({
 				...player,
-				trusted: true,
-				source: 'actor',
+				source: 'party',
 				destination: 'actor',
 			}),
 		).toBe(false);

@@ -20,7 +20,11 @@ import { registerCardSocketListener } from '../utils/chat/cardOperations.js';
 import { registerCombatTurnSocketListener } from '../utils/combat/combatTurnActions.js';
 import { registerGrantedActionOfferSocketListener } from '../utils/combat/grantedActionOffers.js';
 import { registerCombatantActionDeltaSocketListener } from '../utils/combat/requestCombatantActionDelta.js';
-import { registerPartyInventorySocketListener } from '../utils/partyInventory/requestItemTransfer.js';
+import {
+	deliverPendingHandoffs,
+	registerPartyInventorySocketListener,
+	registerPendingHandoffDelivery,
+} from '../utils/partyInventory/requestItemTransfer.js';
 // Their modules define the card operations and notices the socket listener runs.
 import '../utils/defend/defendRequests.js';
 import '../utils/incomingReactions/incomingAttackReactions.js';
@@ -69,7 +73,8 @@ export default async function ready() {
 	registerMarkTargetSocketListener();
 	registerCombatantActionDeltaSocketListener();
 	registerPartyInventorySocketListener();
-	void ensurePartyInventoryHolder();
+	registerPendingHandoffDelivery();
+	void ensurePartyInventoryHolder().then(() => deliverPendingHandoffs());
 
 	const target = document.body;
 	const anchor = document.querySelector('#notifications');

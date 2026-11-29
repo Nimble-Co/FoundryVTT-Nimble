@@ -100,9 +100,9 @@ function giveCurrencyIntent(
 	return { kind: 'giveCurrency', source, sourceActorId: actor.id, destination };
 }
 
-/** A trusted player can send to any character. Anyone can send their own objects to the party inventory. */
+/** An owner sends objects off this sheet. Out of the party inventory needs the trusted role. */
 function canSendToOthers(context: HeroSheetContext, source: 'actor' | 'party'): boolean {
-	return context.party.canGiveAway && (source === 'party' || context.party.canGive);
+	return source === 'party' ? context.party.canGiveFromParty : context.party.canGive;
 }
 
 /** Move to the party inventory, a container, or back onto this sheet. Give to is the other characters. */
@@ -301,7 +301,7 @@ function currencyGive(
 		});
 	}
 	const giveEntries: HeroCurrencyDestination[] = [];
-	if (party && !context.party.canTake && context.party.canGiveAway) {
+	if (party && !context.party.canTake && context.party.canGiveFromParty) {
 		giveEntries.push({
 			id: actor.id,
 			label: actor.name,

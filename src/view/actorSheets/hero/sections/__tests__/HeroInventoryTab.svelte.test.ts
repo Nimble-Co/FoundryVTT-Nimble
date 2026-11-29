@@ -22,7 +22,7 @@ function partyContext(overrides: Partial<HeroSheetContext['party']> = {}): HeroS
 			characters: [{ id: 'bob', name: 'Bob' }],
 			canGive: true,
 			canTake: true,
-			canGiveAway: true,
+			canGiveFromParty: true,
 			...overrides,
 		},
 	});
@@ -314,7 +314,7 @@ describe('HeroInventoryTab', () => {
 		it('locks the coin fields when this user cannot take from the party inventory', () => {
 			renderTab(containerHero(), false, {
 				party: true,
-				context: partyContext({ canTake: false, canGiveAway: false }),
+				context: partyContext({ canTake: false, canGiveFromParty: false }),
 			});
 
 			const gold = screen.getByRole('spinbutton', { name: new RegExp(`${INV}.coin.*gp`) });

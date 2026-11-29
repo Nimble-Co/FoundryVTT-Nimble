@@ -4,10 +4,21 @@ import { isActiveGM } from '#utils/isActiveGM.ts';
 import localize from '#utils/localize.ts';
 import {
 	canWritePartyInventory,
+	findPartyInventoryHolder,
 	readPartyInventory,
 	writePartyInventory,
 } from '../../documents/actor/partyInventoryHolder.ts';
-import type { PartyCurrency, PartyInventory } from '../../settings/partyInventorySetting.ts';
+import {
+	PARTY_INVENTORY_HOOK,
+	type PartyCurrency,
+	type PartyInventory,
+} from '../../settings/partyInventorySetting.ts';
+import {
+	claimantFor,
+	type PendingHandoff,
+	readPendingHandoffs,
+	writePendingHandoffs,
+} from './pendingHandoff.ts';
 import {
 	type ItemTransferPlan,
 	isTrustedPlayer,
@@ -569,15 +580,9 @@ async function handCoinsToOwner(
 	const ownerOnline = listedUsers().some(
 		(user) => userIsActive(user) && ownsActor(destinationActor, user),
 	);
-	if (!ownerOnline) {
-		warnInventory(
-			localize('NIMBLE.actorSheet.hero.inventory.needsOnline', {
-				name: destinationActor.name ?? '',
-			}),
-		);
-		return false;
+	if (!ownerOnline || !getSocket()?.emit) {
+		return handCoinsToWaiting(message, sourceActor, destinationActor);
 	}
-	if (!getSocket()?.emit) return false;
 	const taken: { spent: PartyCurrency | null } = { spent: null };
 	await enqueue(async () => {
 		const sourceCoins = actorCoins(sourceActor);
@@ -721,7 +726,9 @@ async function send(message: PartyMessage): Promise<boolean> {
 			message.op === 'move' &&
 			message.source === 'actor' &&
 			message.destination.kind === 'actor' &&
-			destinationActor
+			sourceActor &&
+			destinationActor &&
+			ownsActor(sourceActor, me)
 		) {
 			const ownerOnline = listedUsers().some(
 				(user) => userIsActive(user) && ownsActor(destinationActor, user),
@@ -730,12 +737,7 @@ async function send(message: PartyMessage): Promise<boolean> {
 				getSocket()?.emit?.(SOCKET_NAME, { ...message, op: 'receive' });
 				return true;
 			}
-			warnInventory(
-				localize('NIMBLE.actorSheet.hero.inventory.needsOnline', {
-					name: destinationActor.name ?? '',
-				}),
-			);
-			return false;
+			return handObjectToWaiting(message, sourceActor, destinationActor);
 		}
 		warnInventory(localize('NIMBLE.actorSheet.hero.inventory.partyNotReady'));
 		return false;
@@ -774,6 +776,144 @@ export async function requestCurrencyTransfer(request: CurrencyTransferRequest):
 export async function requestPartyCurrency(coin: string, value: number): Promise<boolean> {
 	if (!game.user?.id) return false;
 	return send({ type: REQUEST_TYPE, op: 'currency', userId: game.user.id, coin, value });
+}
+
+/** Adds a handoff for a character nobody online can write. Delivered when someone can. */
+async function storeHandoff(handoff: Omit<PendingHandoff, 'id'>): Promise<boolean> {
+	const holder = findPartyInventoryHolder();
+	if (!holder) return false;
+	const waiting = readPendingHandoffs(holder);
+	return writePendingHandoffs(holder, [...waiting, { ...handoff, id: newItemId() }]);
+}
+
+const NO_COINS: PartyCurrency = { gp: 0, sp: 0, cp: 0 };
+
+/** Takes the object off the sender and leaves it waiting for the other character. */
+async function handObjectToWaiting(
+	message: PartyInventoryMoveMessage,
+	sourceActor: HeldActor,
+	destinationActor: HeldActor,
+): Promise<boolean> {
+	const me = game.user as TransferUser | null | undefined;
+	if (!me?.id || !destinationActor.id) return false;
+	let handed = false;
+	await enqueue(async () => {
+		const plan = planItemTransfer(
+			itemsOf(sourceActor),
+			[],
+			{ itemId: message.itemId, quantity: message.quantity },
+			newItemId,
+		);
+		if (!plan) return;
+		const stored = await storeHandoff({
+			toActorId: destinationActor.id ?? '',
+			fromUserId: me.id ?? '',
+			items: plan.add,
+			coins: { ...NO_COINS },
+		});
+		if (!stored) return;
+		await applyPlanToActor(sourceActor, plan, 'source');
+		await postTransferChat(me, itemTransferChatKey(false, plan.moved), {
+			item: plan.name,
+			destination: destinationActor.name ?? '',
+			count: String(plan.moved),
+		});
+		handed = true;
+	});
+	if (!handed) warnInventory(localize('NIMBLE.actorSheet.hero.inventory.partyNotReady'));
+	return handed;
+}
+
+/** Takes the coins off the sender and leaves them waiting for the other character. */
+async function handCoinsToWaiting(
+	message: PartyInventoryCoinsMessage,
+	sourceActor: HeldActor,
+	destinationActor: HeldActor,
+): Promise<boolean> {
+	const me = game.user as TransferUser | null | undefined;
+	if (!me?.id || !destinationActor.id) return false;
+	let handed = false;
+	await enqueue(async () => {
+		const sourceCoins = actorCoins(sourceActor);
+		const spent: PartyCurrency = {
+			gp: Math.min(sourceCoins.gp, Math.max(0, Math.floor(Number(message.gp)) || 0)),
+			sp: Math.min(sourceCoins.sp, Math.max(0, Math.floor(Number(message.sp)) || 0)),
+			cp: Math.min(sourceCoins.cp, Math.max(0, Math.floor(Number(message.cp)) || 0)),
+		};
+		if (spent.gp + spent.sp + spent.cp <= 0) return;
+		const stored = await storeHandoff({
+			toActorId: destinationActor.id ?? '',
+			fromUserId: me.id ?? '',
+			items: [],
+			coins: spent,
+		});
+		if (!stored) return;
+		await writeActorCoins(sourceActor, {
+			gp: sourceCoins.gp - spent.gp,
+			sp: sourceCoins.sp - spent.sp,
+			cp: sourceCoins.cp - spent.cp,
+		});
+		await postTransferChat(me, coinTransferChatKey(false), {
+			amount: formatCoinAmount(spent),
+			destination: destinationActor.name ?? '',
+		});
+		handed = true;
+	});
+	if (!handed) warnInventory(localize('NIMBLE.actorSheet.hero.inventory.partyNotReady'));
+	return handed;
+}
+
+/** Puts waiting objects and coins on their character. One client delivers each handoff. */
+let deliveryWatching = false;
+
+/**
+ * Delivery is retried whenever the table changes, not only at login. A GM who was
+ * already connected when the handoff was written still delivers it.
+ */
+export function registerPendingHandoffDelivery(): void {
+	if (deliveryWatching) return;
+	deliveryWatching = true;
+	Hooks.on('userConnected', () => void deliverPendingHandoffs());
+	// @ts-expect-error Custom hook
+	Hooks.on(PARTY_INVENTORY_HOOK, () => void deliverPendingHandoffs());
+}
+
+export async function deliverPendingHandoffs(): Promise<void> {
+	const me = game.user as TransferUser | null | undefined;
+	if (!me?.id || !findPartyInventoryHolder()) return;
+	const users = listedUsers().map((user) => ({ ...user, active: userIsActive(user) }));
+	const mine = readPendingHandoffs(findPartyInventoryHolder()).filter((handoff) => {
+		const actor = actorById(handoff.toActorId);
+		if (!actor) return false;
+		return claimantFor(users, (user) => ownsActor(actor, user as TransferUser)) === me.id;
+	});
+	if (!mine.length) return;
+
+	await enqueue(async () => {
+		for (const handoff of mine) {
+			const holder = findPartyInventoryHolder();
+			const waiting = readPendingHandoffs(holder);
+			if (!waiting.some((entry) => entry.id === handoff.id)) continue;
+			const actor = actorById(handoff.toActorId);
+			if (actor) {
+				const held = new Set(itemsOf(actor).map((item) => item._id));
+				const missing = handoff.items.filter((item) => !held.has(item._id));
+				if (missing.length) await createOnActor(actor, missing);
+				if (handoff.coins.gp + handoff.coins.sp + handoff.coins.cp > 0) {
+					const coins = actorCoins(actor);
+					await writeActorCoins(actor, {
+						gp: coins.gp + handoff.coins.gp,
+						sp: coins.sp + handoff.coins.sp,
+						cp: coins.cp + handoff.coins.cp,
+					});
+				}
+			}
+			await writePendingHandoffs(
+				holder,
+				waiting.filter((entry) => entry.id !== handoff.id),
+			);
+		}
+	});
 }
 
 let listening = false;

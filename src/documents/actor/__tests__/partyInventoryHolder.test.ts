@@ -57,6 +57,7 @@ describe('partyInventoryReplacement', () => {
 				[SYSTEM_ID]: {
 					partyInventoryHolder: true,
 					partyInventory: { currency: { gp: 4, sp: 0, cp: 0 }, items: [torch] },
+					partyHandoffs: [],
 				},
 			},
 		});
@@ -76,6 +77,30 @@ describe('partyInventoryReplacement', () => {
 		expect(replacement?.ownership).toEqual({ default: 3 });
 		expect(replacement?.flags[SYSTEM_ID].partyInventory.items).toEqual([torch]);
 		expect(replacement).not.toHaveProperty('system');
+	});
+
+	it('carries the waiting handoffs onto the replacement, so a given object is not lost', () => {
+		const waiting = [
+			{
+				id: 'handoff1',
+				toActorId: 'bob',
+				fromUserId: 'alice',
+				items: [torch],
+				coins: { gp: 0, sp: 0, cp: 0 },
+			},
+		];
+		const replacement = partyInventoryReplacement(
+			{
+				type: 'npc',
+				ownership: { default: 3 },
+				getFlag: (_scope: string, key: string) =>
+					key === 'partyHandoffs' ? waiting : emptyPartyInventory(),
+			},
+			emptyPartyInventory(),
+			{ default: 3 },
+		);
+
+		expect(replacement?.flags[SYSTEM_ID].partyHandoffs).toEqual(waiting);
 	});
 
 	it('leaves a party inventory actor alone', () => {

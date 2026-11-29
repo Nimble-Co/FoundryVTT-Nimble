@@ -212,7 +212,7 @@ function partyContext(overrides: Partial<HeroSheetContext['party']> = {}): HeroS
 			],
 			canGive: true,
 			canTake: true,
-			canGiveAway: true,
+			canGiveFromParty: true,
 			...overrides,
 		},
 	});
@@ -253,7 +253,7 @@ describe('the party inventory', () => {
 
 		const locked = heroInventoryTab(
 			containerHero(),
-			partyContext({ canTake: false, canGiveAway: false }),
+			partyContext({ canTake: false, canGiveFromParty: false }),
 			{ party: true },
 		);
 		expect(locked.coinsLocked).toBe(true);
@@ -377,9 +377,9 @@ describe('the party inventory', () => {
 		).toEqual(['party']);
 	});
 
-	it('keeps Move to party inventory when this player cannot give to other characters', () => {
+	it('gives an owned object to another character without the trusted role', () => {
 		const torch = rowOf(
-			heroInventoryTab(containerHero(), partyContext({ canGiveAway: false })),
+			heroInventoryTab(containerHero(), partyContext({ canGiveFromParty: false })),
 			'torch',
 		);
 
@@ -388,25 +388,35 @@ describe('the party inventory', () => {
 			'backpack',
 			'pouch',
 		]);
+		expect(torch.share?.give?.entries.map((entry) => entry.id)).toEqual(['bob', 'cara']);
+		expect(
+			heroInventoryTab(
+				containerHero(),
+				partyContext({ canGiveFromParty: false }),
+			).currencyGive?.give?.entries.map((entry) => entry.id),
+		).toEqual(['bob', 'cara']);
+	});
+
+	it('keeps Move to my inventory but no Give to out of the party inventory without the trusted role', () => {
+		const view = heroInventoryTab(containerHero(), partyContext({ canGiveFromParty: false }), {
+			party: true,
+		});
+		const torch = rowOf(view, 'torch');
+
+		expect(torch.share?.move?.entries.map((entry) => entry.id)).toEqual(['mine']);
 		expect(torch.share?.give).toBeNull();
-		expect(
-			heroInventoryTab(containerHero(), partyContext({ canGiveAway: false })).currencyGive?.move
-				?.entries,
-		).toEqual([
-			{
-				id: 'party',
-				label: `${INV}.party`,
-				intent: {
-					kind: 'giveCurrency',
-					source: 'actor',
-					sourceActorId: 'containerHero0001',
-					destination: { kind: 'party' },
-				},
-			},
-		]);
-		expect(
-			heroInventoryTab(containerHero(), partyContext({ canGiveAway: false })).currencyGive?.give,
-		).toBeNull();
+		expect(view.currencyGive?.move?.entries.map((entry) => entry.id)).toEqual(['mine']);
+		expect(view.currencyGive?.give).toBeNull();
+	});
+
+	it('does not move an object off a character this player does not own', () => {
+		const torch = rowOf(
+			heroInventoryTab(containerHero(), partyContext({ canGive: false })),
+			'torch',
+		);
+
+		expect(torch.share?.move?.entries.map((entry) => entry.id)).toEqual(['backpack', 'pouch']);
+		expect(torch.share?.give).toBeNull();
 	});
 
 	it('gives party coins to the open character when this user cannot take them', () => {
