@@ -129,6 +129,11 @@ function coversSameClause(existing: RuleSource, wanted: RuleSource): boolean {
 	}
 }
 
+/** Whether a held rule keeps `wanted` from being added, by its id or by its clause. */
+function isRuleCovered(held: RuleSource[], wanted: RuleSource): boolean {
+	return held.some((rule) => rule?.id === wanted.id || coversSameClause(rule, wanted));
+}
+
 /**
  * Brings the existing copies of a class's features up to what the pack ships
  * after a checklist pass. A subclass names the class, the pass and the features.
@@ -205,8 +210,7 @@ abstract class ChecklistMigrationBase extends MigrationBase {
 
 		let changed = false;
 		for (const wanted of spec.rules) {
-			const covered = held.some((rule) => rule?.id === wanted.id || coversSameClause(rule, wanted));
-			if (covered) continue;
+			if (isRuleCovered(held, wanted)) continue;
 
 			existing.push(foundry.utils.deepClone(wanted));
 			changed = true;
@@ -260,5 +264,5 @@ abstract class ChecklistMigrationBase extends MigrationBase {
 	}
 }
 
-export { ChecklistMigrationBase, FEATURE_PREFIX };
+export { ChecklistMigrationBase, FEATURE_PREFIX, isRuleCovered };
 export type { EffectSource, FeatureSpec, ItemEffectSource, RuleSource };

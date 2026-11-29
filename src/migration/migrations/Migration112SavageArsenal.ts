@@ -3,6 +3,7 @@ import {
 	type EffectSource,
 	FEATURE_PREFIX,
 	type FeatureSpec,
+	isRuleCovered,
 	type RuleSource,
 } from '../ChecklistMigrationBase.js';
 
@@ -114,6 +115,11 @@ function isPackMessage(rule: RuleSource): boolean {
 	});
 }
 
+/** Whether the copy can take every rule of the feature, so it never gets only some of them. */
+function canAddEveryRule(rules: RuleSource[], spec: FeatureSpec): boolean {
+	return (spec.rules ?? []).every((wanted) => !isRuleCovered(rules, wanted));
+}
+
 function hasWoundStep(node: unknown): boolean {
 	if (Array.isArray(node)) return node.some(hasWoundStep);
 	if (!node || typeof node !== 'object') return false;
@@ -132,7 +138,7 @@ function replaceDeathlessRageReminder(source: any): boolean {
 		(rule) =>
 			rule?.type === 'actionDelta' || (rule?.type === 'resourceCost' && rule.kind === 'wounds'),
 	);
-	if (hasOwn) return false;
+	if (hasOwn || !canAddEveryRule(rules, DEATHLESS_RAGE)) return false;
 
 	const index = steps.findIndex(
 		(step) => step?.type === 'note' && step.text === DEATHLESS_RAGE_REMINDER,
@@ -145,7 +151,7 @@ function replaceDeathlessRageReminder(source: any): boolean {
 /** Takes the pack message off a copy with no free move of its own and no changed message. */
 function removeEagerForBattleMessage(source: any): boolean {
 	const rules: RuleSource[] = source.system.rules ?? [];
-	if (!Array.isArray(rules)) return false;
+	if (!Array.isArray(rules) || !canAddEveryRule(rules, EAGER_FOR_BATTLE)) return false;
 	const messages = rules.filter((rule) => rule?.type === 'initiativeMessage');
 	if (rules.some((rule) => rule?.type === 'freeMove') || !messages.every(isPackMessage)) {
 		return false;
@@ -159,7 +165,8 @@ function removeEagerForBattleMessage(source: any): boolean {
  *
  * Deathless Rage gets its Wound cost and its action in place of the manual reminder. Eager
  * for Battle gets its first-turn move in place of the Initiative message. A copy where a GM
- * changed or added one of these parts stays as it is. A second run changes nothing.
+ * changed or added one of these parts, or where another rule stops one of the new rules,
+ * stays as it is. A second run changes nothing.
  */
 class Migration112SavageArsenal extends ChecklistMigrationBase {
 	static override readonly version = 112;
