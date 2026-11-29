@@ -22,6 +22,8 @@ interface FeatureSpec {
 	/** Active Effects of the item, each added unless the item has one with its `_id`. */
 	itemEffects?: ItemEffectSource[];
 	description?: { from: string; to: string };
+	/** Runs before the other changes. False leaves the copy as it is. */
+	prepare?: (source: any) => boolean;
 }
 
 /**
@@ -152,6 +154,7 @@ abstract class ChecklistMigrationBase extends MigrationBase {
 
 		const spec = this.#matchFeature(source);
 		if (!spec || !source.system) return;
+		if (spec.prepare?.(source) === false) return;
 
 		const changed = [
 			this.#addRules(source, spec),

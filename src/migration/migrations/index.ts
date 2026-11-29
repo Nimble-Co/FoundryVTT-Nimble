@@ -109,3 +109,4 @@ export { Migration108OathswornChecklist } from './Migration108OathswornChecklist
 export { Migration109ShadowmancerReadyLines } from './Migration109ShadowmancerReadyLines.js';
 export { Migration110AttunedToNature } from './Migration110AttunedToNature.js';
 export { Migration111ShepherdInitiativeRefills } from './Migration111ShepherdInitiativeRefills.js';
+export { Migration112SavageArsenal } from './Migration112SavageArsenal.js';
