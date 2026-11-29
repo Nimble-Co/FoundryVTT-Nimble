@@ -11,6 +11,8 @@ export const ACTOR_HP_PATHS = {
 export const ACTOR_WOUNDS_PATHS = {
 	value: 'system.attributes.wounds.value',
 	max: 'system.attributes.wounds.max',
+	/** What a hero stores; their max is derived from it. */
+	bonus: 'system.attributes.wounds.bonus',
 } as const;
 
 /**

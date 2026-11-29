@@ -174,6 +174,38 @@ describe('Change a Result on an Initiative card', () => {
 		expect(actionsOf(combatant)).toBe(3);
 	});
 
+	it.each([
+		['the Dying limit', undefined, 1],
+		['a raised Dying limit', 2, 2],
+	])('gives a Dying hero no more actions than %s', async (_label, dyingActionLimit, expected) => {
+		const combatant = makeCombatant({
+			actor: { statuses: new Set(['dying']), system: { attributes: { dyingActionLimit } } },
+		});
+		setupCombat(combatant);
+
+		await click(createCard());
+
+		expect(combatant.initiative).toBe(10);
+		expect(actionsOf(combatant)).toBe(expected);
+	});
+
+	it('takes no action from a Dying hero when the limit covers the lower number', async () => {
+		const combatant = makeCombatant({
+			initiative: 12,
+			actor: { statuses: new Set(['dying']), system: { attributes: {} } },
+		});
+		setupCombat(combatant);
+		const card = createCard({}, 10, 12);
+		Object.assign(setupRule().rules[0] as object, {
+			resultUseFor: () => ({ change: 'setTotal', value: 7, stat: '' }),
+		});
+
+		await click(card);
+
+		expect(combatant.initiative).toBe(7);
+		expect(actionsOf(combatant)).toBe(1);
+	});
+
 	it('adds the difference when every action is spent', async () => {
 		const combatant = makeCombatant({
 			system: { actions: { base: { current: 0, max: 3 }, pendingDelta: 0 } },

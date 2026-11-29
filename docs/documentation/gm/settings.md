@@ -30,7 +30,7 @@ How much the system does on its own is controlled from one place: the **Configur
 **Combat**
 
 - **Action Spending.** Using an item during combat marks the combatant's actions as spent.
-- **Bloodied Status.** Bloodied is applied at half hit points or less and removed when the creature is healed above half.
+- **Bloodied and Dying Status.** Bloodied is applied at half hit points or less and removed when the creature is healed above half. A hero at 0 hit points gets Dying, which limits their actions, and loses it when they regain hit points or die.
 - **Initiative for Heroes.** Player characters roll initiative automatically when combat starts.
 
 **Movement**

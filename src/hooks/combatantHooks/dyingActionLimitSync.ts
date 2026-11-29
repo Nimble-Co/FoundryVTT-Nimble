@@ -5,14 +5,15 @@ import { getCombatantCurrentActions } from '../../utils/combat/combatTurnActions
 
 let didRegisterDyingActionLimitSync = false;
 
+/** Matched by uuid, as unlinked tokens share their base actor's id. */
 function getCombatantsForActor(
-	actorId: string,
+	actor: Actor.Implementation,
 ): Array<{ combat: Combat; combatant: Combatant.Implementation }> {
 	const entries: Array<{ combat: Combat; combatant: Combatant.Implementation }> = [];
 
 	for (const combat of game.combats?.contents ?? []) {
 		for (const combatant of combat.combatants.contents) {
-			if (combatant.actorId !== actorId) continue;
+			if (combatant.actor?.uuid !== actor.uuid) continue;
 			entries.push({ combat, combatant });
 		}
 	}
@@ -35,7 +36,7 @@ async function clampDyingActorActions(actor: Actor.Implementation): Promise<void
 
 	const dyingActionLimit = getActorDyingActionLimit(actor);
 
-	for (const { combat, combatant } of getCombatantsForActor(actor.id)) {
+	for (const { combat, combatant } of getCombatantsForActor(actor)) {
 		if (!combat.id || !combatant.id) continue;
 
 		const current = getCombatantCurrentActions(combatant);
