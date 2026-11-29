@@ -6,7 +6,42 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "applyCondition",
+				"disabled": false,
+				"id": "ambusher-advantage",
+				"identifier": "",
+				"label": "Ambusher",
+				"predicate": {},
+				"priority": 1,
+				"condition": "",
+				"trigger": "onInitiative",
+				"effectId": "AGBDVbA2e1TKU5Bx",
+				"wounds": 0,
+				"attackSource": "any",
+				"attackOrigin": "",
+				"originAttacker": "self",
+				"manaAtLeast": 0
+			},
+			{
+				"type": "applyCondition",
+				"disabled": false,
+				"id": "ambusher-free-mark",
+				"identifier": "",
+				"label": "Ambusher",
+				"predicate": {},
+				"priority": 1,
+				"condition": "",
+				"trigger": "onInitiative",
+				"effectId": "pEuyHDGATRvqMa1F",
+				"wounds": 0,
+				"attackSource": "any",
+				"attackOrigin": "",
+				"originAttacker": "self",
+				"manaAtLeast": 0
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
@@ -43,7 +78,131 @@
 			3
 		]
 	},
-	"effects": [],
+	"effects": [
+		{
+			"_id": "AGBDVbA2e1TKU5Bx",
+			"name": "Ambusher",
+			"img": "icons/magic/nature/stealth-hide-beast-eyes-green.webp",
+			"type": "nimble",
+			"system": {
+				"changes": [],
+				"rules": [
+					{
+						"type": "heldRoll",
+						"disabled": false,
+						"id": "Oe4K2loj2V228yWK",
+						"identifier": "",
+						"label": "Ambusher",
+						"predicate": {},
+						"priority": 1,
+						"heldKind": "advantage",
+						"value": 1,
+						"whichRoll": "holderAttacks",
+						"usedUp": true,
+						"meleeOnly": false,
+						"fromSourceOnly": false,
+						"damageType": ""
+					}
+				],
+				"lastsUntil": [
+					{
+						"kind": "event",
+						"boundary": null,
+						"clock": null,
+						"span": null,
+						"value": null,
+						"units": null,
+						"who": null,
+						"event": "combatEnd",
+						"effectName": ""
+					}
+				],
+				"escape": {
+					"dc": "",
+					"saves": [
+						"strength",
+						"dexterity"
+					]
+				},
+				"tempHp": null,
+				"minor": false
+			},
+			"description": "",
+			"disabled": false,
+			"origin": null,
+			"transfer": false,
+			"statuses": [],
+			"flags": {},
+			"folder": null
+		},
+		{
+			"_id": "pEuyHDGATRvqMa1F",
+			"name": "Ambusher (Hunter's Mark)",
+			"img": "icons/magic/nature/stealth-hide-beast-eyes-green.webp",
+			"type": "nimble",
+			"system": {
+				"changes": [],
+				"rules": [
+					{
+						"type": "actionCost",
+						"disabled": false,
+						"id": "7E4MiFb4IFrgOuhG",
+						"identifier": "",
+						"label": "Ambusher",
+						"predicate": {},
+						"priority": 1,
+						"applies": "item",
+						"mode": "set",
+						"value": "0",
+						"itemTypes": [],
+						"itemIdentifier": "hunters-mark",
+						"tieredOnly": false,
+						"reactions": []
+					}
+				],
+				"lastsUntil": [
+					{
+						"kind": "event",
+						"boundary": null,
+						"clock": null,
+						"span": null,
+						"value": null,
+						"units": null,
+						"who": "holder",
+						"event": "applyEffect",
+						"effectName": "marked"
+					},
+					{
+						"kind": "turn",
+						"boundary": "end",
+						"clock": "holder",
+						"span": "nextTurn",
+						"value": null,
+						"units": null,
+						"who": null,
+						"event": null,
+						"effectName": ""
+					}
+				],
+				"escape": {
+					"dc": "",
+					"saves": [
+						"strength",
+						"dexterity"
+					]
+				},
+				"tempHp": null,
+				"minor": false
+			},
+			"description": "",
+			"disabled": false,
+			"origin": null,
+			"transfer": false,
+			"statuses": [],
+			"flags": {},
+			"folder": null
+		}
+	],
 	"flags": {},
 	"_stats": {
 		"coreVersion": "13.347",

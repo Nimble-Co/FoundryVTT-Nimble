@@ -6,7 +6,34 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "chargePool",
+				"disabled": false,
+				"id": "resourceful-herbalist-salves",
+				"identifier": "healing-salves",
+				"label": "Healing Salves",
+				"predicate": {},
+				"priority": 1,
+				"scope": "actor",
+				"max": "@will",
+				"dieSize": null,
+				"initial": "zero",
+				"hidden": false,
+				"showAsResource": true,
+				"recoveries": [
+					{
+						"trigger": "safeRest",
+						"mode": "set",
+						"value": "0",
+						"temporary": false,
+						"notWhenSpent": false,
+						"needsFeatureEffects": false,
+						"predicate": {}
+					}
+				]
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
@@ -20,7 +47,19 @@
 				"quantity": 1,
 				"type": "none"
 			},
-			"effects": [],
+			"effects": [
+				{
+					"id": "9ISOe6PZFCGiTnvv",
+					"type": "pool",
+					"poolType": "charge",
+					"action": "fillCount",
+					"poolIdentifier": "actor:healing-salves",
+					"value": 99,
+					"predicate": {},
+					"parentContext": null,
+					"parentNode": null
+				}
+			],
 			"showDescription": true,
 			"targets": {
 				"count": 1,

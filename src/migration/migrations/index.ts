@@ -103,3 +103,4 @@ export { Migration102UnstoppableForceWounds } from './Migration102UnstoppableFor
 export { Migration103ZephyrReadyLines } from './Migration103ZephyrReadyLines.js';
 export { Migration104SongweaverChecklist } from './Migration104SongweaverChecklist.js';
 export { Migration105CommanderReadyLines } from './Migration105CommanderReadyLines.js';
+export { Migration106HunterReadyLines } from './Migration106HunterReadyLines.js';
