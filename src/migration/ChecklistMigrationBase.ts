@@ -71,8 +71,9 @@ function coversPoolMaxDelta(existing: RuleSource, wanted: RuleSource): boolean {
  * keyed by what it holds, a consumer by the pool it spends, an action by who
  * gains it, a roll mode by the skills it reads and the direction it bends, a
  * damage reduction by its mode and the damage types it covers, a pool size
- * change by the pool, the direction and the condition, and an unarmed damage
- * formula by its type alone, as the last one to run sets the value.
+ * change by the pool, the direction and the condition, a pending-Wound change
+ * by who it watches and the cause it reads, and an unarmed damage formula by its
+ * type alone, as the last one to run sets the value.
  */
 function coversSameClause(existing: RuleSource, wanted: RuleSource): boolean {
 	if (!existing || existing.type !== wanted.type) return false;
@@ -88,6 +89,13 @@ function coversSameClause(existing: RuleSource, wanted: RuleSource): boolean {
 			return coversPoolMaxDelta(existing, wanted);
 		case 'unarmedDamage':
 			return true;
+		case 'pendingWound':
+			// These rules add up and can split one clause, so any active one for the cause covers it.
+			return (
+				existing.disabled !== true &&
+				(existing.watch ?? 'self') === (wanted.watch ?? 'self') &&
+				['any', wanted.cause].includes(existing.cause ?? 'any')
+			);
 		case 'concentrationTrack':
 			// One split of a caster's concentration per feature is the whole clause.
 			return true;
@@ -182,12 +190,12 @@ abstract class ChecklistMigrationBase extends MigrationBase {
 		if (system.rules == null) system.rules = [];
 		if (!Array.isArray(system.rules)) return false;
 		const existing: RuleSource[] = system.rules;
+		// The rules added here must not cover each other.
+		const held = [...existing];
 
 		let changed = false;
 		for (const wanted of spec.rules) {
-			const covered = existing.some(
-				(rule) => rule?.id === wanted.id || coversSameClause(rule, wanted),
-			);
+			const covered = held.some((rule) => rule?.id === wanted.id || coversSameClause(rule, wanted));
 			if (covered) continue;
 
 			existing.push(foundry.utils.deepClone(wanted));

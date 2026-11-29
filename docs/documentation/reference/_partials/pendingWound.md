@@ -3,7 +3,14 @@
 - **Change** → Stop them
 - **Who decides** → Apply it
 
-**Example: Unstoppable Force.** Two Wounds become one. A crit that would inflict three becomes two. Use one rule for each number, with **Cause** set to From damage while Dying, and **Critical** set to Only a crit on the second. **Who decides** stays Apply it: the feature is not a choice.
+**Example: Unstoppable Force.** While Dying and Raging, two Wounds become one, and the three Wounds of a crit become two. One rule lowers both by 1.
+
+- **Change** → Lower the number
+- **Wounds** → `1`
+- **Cause** → From damage while Dying
+- **Critical** → Any
+- **Who decides** → Apply it
+- **Predicate** → `{ "$and": ["self:dying", "self:raging"] }`
 
 **Example: Large Protect Me!** From level 7 this creature stops the Wound before it lands, and may then move 12 spaces. Before level 7 the creature may move for free after the Wound lands.
 

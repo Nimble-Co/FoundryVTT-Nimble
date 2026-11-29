@@ -99,3 +99,4 @@ export { Migration098VersatileBowmaster } from './Migration098VersatileBowmaster
 export { Migration099HighGroundFreeMove } from './Migration099HighGroundFreeMove.js';
 export { Migration100HahaMissedMe } from './Migration100HahaMissedMe.js';
 export { Migration101EnduringRageDyingLimit } from './Migration101EnduringRageDyingLimit.js';
+export { Migration102UnstoppableForceWounds } from './Migration102UnstoppableForceWounds.js';
