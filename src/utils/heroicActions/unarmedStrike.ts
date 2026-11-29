@@ -1,6 +1,6 @@
 import type { NimbleCharacter } from '#documents/actor/character.js';
 import ItemActivationConfigDialog from '#documents/dialogs/ItemActivationConfigDialog.svelte.js';
-import { SYSTEM_ID } from '#system';
+import { SYSTEM_ID, systemHookName } from '#system';
 import type { DamagePart } from '#types/damagePart.d.ts';
 import type { OtherCreature } from '#types/otherCreature.d.ts';
 import { giveUnarmedHitRecovery } from '#utils/chargePool/itemUseRecovery.js';
@@ -400,6 +400,8 @@ export async function rollUnarmedStrike(
 		await spendRuleCharge(actor, identifier);
 	}
 	await spendCritDiceUses(actor as unknown as Actor, roll as unknown as DamageRoll);
+	// @ts-expect-error - unarmedStrike is a custom Nimble hook
+	Hooks.callAll(systemHookName('unarmedStrike'), actor, card ?? null, { targets });
 	return true;
 }
 
