@@ -52,3 +52,38 @@ describe('Deathless Rage', () => {
 		);
 	});
 });
+
+describe('Eager for Battle', () => {
+	const feature = readItem(`${ARSENAL}/eager-for-battle.json`);
+	const [pool] = rulesOfType(feature.system.rules, 'chargePool');
+
+	it('ships valid rules', async () => {
+		expect(await packRuleFailures(feature)).toEqual([]);
+	});
+
+	it('keeps advantage on Initiative', () => {
+		expect(rulesOfType(feature.system.rules, 'initiativeRollMode')).toHaveLength(1);
+	});
+
+	it('gives a move of 2×DEX spaces at the start of a turn, limited by its charge', () => {
+		expect(rulesOfType(feature.system.rules, 'freeMove')).toEqual([
+			expect.objectContaining({
+				trigger: 'onTurnStart',
+				distance: '2 * @dexterity',
+				recipient: 'self',
+				ignoresDifficultTerrain: false,
+				chargePoolIdentifier: pool?.identifier,
+			}),
+		]);
+		expect(pool).toMatchObject({ max: '1', initial: 'max', hidden: true });
+	});
+
+	// A refill during a combat can land after turn 1 and give the move on a later turn.
+	it('gets its charge back only when an encounter ends', () => {
+		expect(pool?.recoveries).toEqual([{ trigger: 'encounterEnd', mode: 'refresh', value: '1' }]);
+	});
+
+	it('has no Initiative message for the same move', () => {
+		expect(rulesOfType(feature.system.rules, 'initiativeMessage')).toEqual([]);
+	});
+});

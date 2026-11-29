@@ -16,11 +16,43 @@
 				"id": "uIU5puSybZptEtcS"
 			},
 			{
-				"type": "initiativeMessage",
-				"formula": "2 * @dexterity",
+				"type": "chargePool",
+				"disabled": false,
+				"id": "eager-for-battle-pool",
+				"identifier": "eager-for-battle-move",
+				"label": "Eager for Battle (first turn)",
+				"predicate": {},
+				"priority": 1,
+				"scope": "item",
+				"max": "1",
+				"dieSize": null,
+				"initial": "max",
+				"hidden": true,
+				"showAsResource": false,
+				"recoveries": [
+					{
+						"trigger": "encounterEnd",
+						"mode": "refresh",
+						"value": "1"
+					}
+				]
+			},
+			{
+				"type": "freeMove",
+				"disabled": false,
+				"id": "eager-for-battle-free-move",
+				"identifier": "",
 				"label": "Eager for Battle",
-				"message": "You can move {value} spaces for free on your first turn!",
-				"id": "I6AZz9ni9tkA3rsp"
+				"predicate": {},
+				"priority": 1,
+				"trigger": "onTurnStart",
+				"poolIdentifier": "",
+				"distance": "2 * @dexterity",
+				"recipient": "self",
+				"within": 12,
+				"direction": "any",
+				"ignoresDifficultTerrain": false,
+				"chargePoolIdentifier": "eager-for-battle-move"
 			}
 		],
 		"activation": {
