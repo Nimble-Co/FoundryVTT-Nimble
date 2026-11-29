@@ -20,7 +20,25 @@
 				"quantity": 1,
 				"type": "none"
 			},
-			"effects": [],
+			"effects": [
+				{
+					"id": "9PTvomHh5YcO0ovw",
+					"type": "wound",
+					"amount": 1,
+					"recipient": "self",
+					"parentContext": null,
+					"parentNode": null
+				},
+				{
+					"id": "3I55JyRYEuiFg0Eq",
+					"type": "applyEffect",
+					"effectId": "AF863MMGL3zOIaKe",
+					"recipient": "self",
+					"tempHealingNodeId": null,
+					"parentContext": null,
+					"parentNode": null
+				}
+			],
 			"showDescription": true,
 			"targets": {
 				"count": 1,
@@ -43,7 +61,55 @@
 			11
 		]
 	},
-	"effects": [],
+	"effects": [
+		{
+			"_id": "AF863MMGL3zOIaKe",
+			"name": "My Blood, My Power",
+			"img": "icons/magic/death/skull-poison-green.webp",
+			"type": "nimble",
+			"system": {
+				"changes": [],
+				"rules": [
+					{
+						"type": "freeSpellCost",
+						"disabled": false,
+						"id": "uW0jTAo29BgjEhaW",
+						"identifier": "",
+						"label": "My Blood, My Power",
+						"predicate": {},
+						"priority": 1,
+						"poolIdentifier": "pilfered-power"
+					}
+				],
+				"lastsUntil": [
+					{
+						"kind": "event",
+						"boundary": null,
+						"clock": null,
+						"span": null,
+						"value": null,
+						"units": null,
+						"who": "holder",
+						"event": "nextSpell",
+						"effectName": ""
+					}
+				],
+				"escape": {
+					"dc": "",
+					"saves": []
+				},
+				"tempHp": null,
+				"minor": false
+			},
+			"description": "",
+			"disabled": false,
+			"origin": null,
+			"transfer": false,
+			"statuses": [],
+			"flags": {},
+			"folder": null
+		}
+	],
 	"flags": {},
 	"_stats": {
 		"coreVersion": "13.347",

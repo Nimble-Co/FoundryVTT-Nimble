@@ -6,7 +6,32 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "abilityBonus",
+				"disabled": false,
+				"id": "fiendishBoonStat",
+				"identifier": "",
+				"label": "Fiendish Boon (INT, or edit this rule for DEX)",
+				"predicate": {},
+				"priority": 1,
+				"value": "1",
+				"abilities": [
+					"intelligence"
+				]
+			},
+			{
+				"type": "maxHitDice",
+				"disabled": false,
+				"id": "fiendishBoonHitDice",
+				"identifier": "",
+				"label": "Fiendish Boon",
+				"predicate": {},
+				"priority": 2,
+				"value": "-1",
+				"dieSize": 0
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {

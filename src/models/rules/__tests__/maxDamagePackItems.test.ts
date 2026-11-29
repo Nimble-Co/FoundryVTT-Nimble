@@ -42,7 +42,7 @@ describe('the Max Damage rules of the pack items', () => {
 		expect(rule.chargePoolIdentifier).toBe('beastshift');
 	});
 
-	it('Shadow Rush is a card of 12 damage that hits and does not crit, with no minion token', () => {
+	it('Shadow Rush is a card of the minion die max that hits and does not crit, with no minion token', () => {
 		const item = JSON.parse(
 			readFileSync(resolve(FEATURES, 'shadowmancer/greater-invocations/shadow-rush.json'), 'utf8'),
 		);
@@ -50,8 +50,14 @@ describe('the Max Damage rules of the pack items', () => {
 			(node: { type: string }) => node.type === 'damage',
 		);
 
-		expect(item.system.rules).toEqual([]);
-		expect(damage).toMatchObject({ formula: '12', canCrit: false, canMiss: false });
+		expect(item.system.rules).toEqual([
+			expect.objectContaining({ type: 'chargePool', identifier: 'shadow-minion-die' }),
+		]);
+		expect(damage).toMatchObject({
+			formula: '@pools.shadow-minion-die.faces',
+			canCrit: false,
+			canMiss: false,
+		});
 	});
 
 	it('Powerful Healer is for healing dice on any item, with temp HP as the other choice', () => {
