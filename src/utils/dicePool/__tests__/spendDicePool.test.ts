@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { NimbleCharacter } from '#documents/actor/character.js';
 import { SYSTEM_ID } from '#system';
@@ -174,6 +174,129 @@ describe('spendDicePool', () => {
 
 		expect(persistedFaces()).toEqual([2, 6]);
 		expect(postedRolls).toHaveLength(0);
+	});
+});
+
+describe('spendDicePool for an item with charges', () => {
+	const globals = globalThis as unknown as Record<string, any>;
+	let savedSettings: unknown;
+
+	beforeEach(() => {
+		savedSettings = globals.game.settings;
+		globals.game.settings = { get: () => true };
+	});
+
+	afterEach(() => {
+		globals.game.settings = savedSettings;
+	});
+
+	/** Rage with a 1-use pool, which its use costs. Its recovery must not run on the spend. */
+	function withCharges(current: number, effects: unknown[] = []) {
+		const created = createActor([2, 3]);
+		const item = created.raw.items.contents[0] as unknown as Record<string, any>;
+		item.actor = created.raw;
+		item.system = { activation: { effects } };
+		item.flags[SYSTEM_ID].chargePools = { uses: { identifier: 'uses', current, max: 1 } };
+		item.rules.set('uses-pool', {
+			type: 'chargePool',
+			id: 'uses-pool',
+			identifier: 'uses',
+			label: 'Uses',
+			scope: 'item',
+			max: '1',
+			initial: 'max',
+			recoveries: [{ trigger: 'onHit', mode: 'refresh', value: '1' }],
+		});
+		item.rules.set('uses-cost', {
+			type: 'chargeConsumer',
+			id: 'uses-cost',
+			poolIdentifier: 'uses',
+			poolScope: 'item',
+			cost: '1',
+		});
+		item.rules.set('spend-rule', {
+			type: 'diceConsumer',
+			id: 'spend-rule',
+			providesSpendFlow: () => true,
+		});
+		Object.assign(created.raw, { flags: {}, system: {}, getDomain: () => new Set<string>() });
+		return { ...created, usesLeft: () => item.flags[SYSTEM_ID].chargePools.uses.current };
+	}
+
+	const maximize = () => consumer({ selectionOutcome: 'maximize', effectFormula: null });
+
+	it('spends the charge with the dice', async () => {
+		const { actor, persistedFaces, usesLeft } = withCharges(1);
+
+		await spendDicePool({
+			actor,
+			pool: pool([2, 3]),
+			consumer: maximize(),
+			selectedIndices: [0],
+		});
+
+		expect(persistedFaces()).toEqual([6, 3]);
+		expect(usesLeft()).toBe(0);
+	});
+
+	it('spends no dice and says why with no charge left', async () => {
+		const { actor, persistedFaces, usesLeft } = withCharges(0);
+		const error = vi.spyOn(ui.notifications!, 'error');
+
+		await spendDicePool({
+			actor,
+			pool: pool([2, 3]),
+			consumer: maximize(),
+			selectedIndices: [0],
+		});
+
+		expect(persistedFaces()).toEqual([2, 3]);
+		expect(usesLeft()).toBe(0);
+		expect(error).toHaveBeenCalledTimes(1);
+		error.mockRestore();
+	});
+
+	it('keeps the charge when no dice are used', async () => {
+		const { actor, usesLeft } = withCharges(1);
+
+		await spendDicePool({ actor, pool: pool([6, 6]), consumer: maximize(), selectedIndices: [5] });
+		await spendDicePool({
+			actor,
+			pool: pool([2, 3]),
+			consumer: consumer({ effectFormula: null, effectType: 'giveEffect' }),
+			selectedIndices: [0],
+		});
+
+		expect(usesLeft()).toBe(1);
+	});
+
+	it('leaves the charge to the use when the item has steps of its own', async () => {
+		const { actor, persistedFaces, usesLeft } = withCharges(0, [{ type: 'damage' }]);
+
+		await spendDicePool({
+			actor,
+			pool: pool([2, 3]),
+			consumer: maximize(),
+			selectedIndices: [0],
+		});
+
+		expect(persistedFaces()).toEqual([6, 3]);
+		expect(usesLeft()).toBe(0);
+	});
+
+	it('ignores the charge when resource spending is off', async () => {
+		globals.game.settings = { get: () => false };
+		const { actor, persistedFaces, usesLeft } = withCharges(0);
+
+		await spendDicePool({
+			actor,
+			pool: pool([2, 3]),
+			consumer: maximize(),
+			selectedIndices: [0],
+		});
+
+		expect(persistedFaces()).toEqual([6, 3]);
+		expect(usesLeft()).toBe(0);
 	});
 });
 

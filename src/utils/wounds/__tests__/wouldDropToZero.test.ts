@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { resolveWouldDropToZero, type WouldDropPlan } from '../wouldDropToZero.js';
 
 function drop(plan: WouldDropPlan, extra: Record<string, unknown> = {}) {
@@ -57,6 +57,22 @@ describe('resolveWouldDropToZero', () => {
 			response: 'floor',
 			woundInstead: 1,
 		});
+	});
+
+	it('still floors the creature when the charge spend fails', async () => {
+		vi.spyOn(console, 'error').mockImplementationOnce(() => undefined);
+		const actor = hero([
+			drop(
+				{ response: 'floor', woundInstead: 0, moveDistance: 0 },
+				{
+					commitDrop: async () => {
+						throw new Error('User lacks permission to update Actor');
+					},
+				},
+			),
+		]);
+
+		expect(await resolveWouldDropToZero({ actor })).toMatchObject({ response: 'floor' });
 	});
 
 	it('uses the first automatic rule and does not ask after it', async () => {

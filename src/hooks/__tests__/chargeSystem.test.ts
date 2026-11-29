@@ -315,6 +315,39 @@ describe('registerChargeSystemHooks resource-spending automation gate', () => {
 		);
 	});
 
+	it.each([
+		['only opens the dice picker', {}, [], true],
+		['has steps of its own', {}, [{ type: 'damage' }], false],
+		['asks for an amount in the roll window', { costMode: 'variable' }, [], false],
+		['offers a use with no charge', { allowFree: true }, [], false],
+	])(
+		'spends the charge at the right time for a use that %s',
+		async (_what, cost, effects, waits) => {
+			const hooks = captureHooks();
+			setSpendingAutomation(true);
+			const registerChargeSystemHooks = (await import('../chargeSystem.js')).default;
+			registerChargeSystemHooks();
+
+			const item = {
+				...(createCharacterItem() as object),
+				system: { activation: { effects } },
+				rules: new Map<string, object>([
+					['cost', { type: 'chargeConsumer', ...cost }],
+					['dice', { type: 'diceConsumer', providesSpendFlow: () => true }],
+				]),
+			};
+			hooks.get('nimble.preUseItem')?.(item);
+			expect(validateItemChargeConsumptionMock).toHaveBeenCalledWith(item, {});
+
+			hooks.get('nimble.useItem')?.(item, null, {});
+			const waiting = expect.objectContaining({ freeOfUses: true });
+			expect(consumeOnResolvedItemUseMock).toHaveBeenCalledWith(
+				item,
+				waits ? waiting : expect.not.objectContaining({ freeOfUses: true }),
+			);
+		},
+	);
+
 	it('skips validation and consumption but allows the use when spending automation is off', async () => {
 		const hooks = captureHooks();
 		setSpendingAutomation(false);

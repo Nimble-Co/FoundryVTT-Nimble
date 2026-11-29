@@ -61,7 +61,11 @@ async function finish(
 	rule: DropRule,
 	plan: WouldDropPlan,
 ): Promise<WouldDropOutcome> {
-	await rule.commitDrop?.();
+	try {
+		await rule.commitDrop?.();
+	} catch (error) {
+		console.error('Nimble | A drop rule could not spend its charge.', error);
+	}
 	const actor = request.actor;
 	const moves: PendingMove[] = [];
 	const direction = plan.moveDirection === 'away' ? 'away' : 'any';

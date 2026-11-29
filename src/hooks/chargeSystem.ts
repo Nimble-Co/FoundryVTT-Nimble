@@ -8,9 +8,10 @@ import { RECOVERY_DOMAIN_FLAG, RECOVERY_GIVEN_FLAG } from '#utils/chargePool/cha
 import { ChargePoolRuleConfig } from '#utils/chargePool/chargePoolRuleConfig.js';
 import { isChargePoolFlagUpdate, syncActorPools } from '#utils/chargePool/chargePoolSync.js';
 import { itemUseRecoveryDomain } from '#utils/chargePool/itemUseRecovery.js';
+import { notifyChargeFailure } from '#utils/chargePool/notifyChargeFailure.js';
 import type { AttackActivation } from '#utils/damage/attackDelivery.js';
+import { spendsChargesWithDice } from '#utils/dicePool/spendsChargesWithDice.js';
 import { isActiveGM } from '#utils/isActiveGM.js';
-import localize from '#utils/localize.js';
 import { critTriggerOutcome } from '#utils/reroll/firesCritTriggers.js';
 import { isResourceSpendingAutomationEnabled } from '../settings/automationSettings.js';
 
@@ -27,10 +28,6 @@ type ItemUseContext = {
 type RestContext = {
 	restType?: SupportedRestType;
 };
-
-type ChargeValidationFailure = NonNullable<
-	ReturnType<typeof validateItemChargeConsumption>['failure']
->;
 
 function toCharacterItem(item: unknown): Item.Implementation | null {
 	if (!item || typeof item !== 'object') return null;
@@ -82,54 +79,6 @@ function toRestContext(context: unknown): RestContext {
 
 function registerCustomHook(eventName: string, fn: HookFn): void {
 	(Hooks.on as (event: string, fn: HookFn) => number)(eventName, fn);
-}
-
-function notifyChargeFailure(itemName: string, failure: ChargeValidationFailure): void {
-	if (failure.code === 'conflictingConsumers') {
-		ui.notifications?.error(
-			localize('NIMBLE.charges.notifications.conflictingConsumers', {
-				item: itemName,
-				pool: failure.poolLabel,
-			}),
-		);
-		return;
-	}
-
-	if (failure.code === 'unofferableSpend') {
-		ui.notifications?.error(
-			localize('NIMBLE.charges.notifications.unofferableSpend', {
-				item: itemName,
-				pool: failure.poolLabel,
-			}),
-		);
-		return;
-	}
-
-	if (failure.code === 'usedThisTurn') {
-		ui.notifications?.error(
-			localize('NIMBLE.charges.notifications.usedThisTurn', { item: itemName }),
-		);
-		return;
-	}
-
-	if (failure.code === 'poolMissing') {
-		ui.notifications?.error(
-			localize('NIMBLE.charges.notifications.poolMissing', {
-				item: itemName,
-				pool: failure.poolLabel,
-			}),
-		);
-		return;
-	}
-
-	ui.notifications?.error(
-		localize('NIMBLE.charges.notifications.insufficient', {
-			item: itemName,
-			pool: failure.poolLabel,
-			required: String(failure.required),
-			available: String(failure.available),
-		}),
-	);
 }
 
 async function syncItemActorPools(item: Item.Implementation | null | undefined): Promise<void> {
@@ -189,7 +138,11 @@ function registerItemUseHooks(): void {
 			used?.targets as never,
 			used?.activation,
 		);
-		const itemUseContext = { ...toItemUseContext(context), recoveryDomain };
+		const itemUseContext = {
+			...toItemUseContext(context),
+			recoveryDomain,
+			...(spendsChargesWithDice(characterItem) ? { freeOfUses: true } : {}),
+		};
 		const typedChatMessage = chatMessage as {
 			flags?: Record<string, { chargeConsumption?: unknown[] } | undefined>;
 			update?(data: Record<string, unknown>): Promise<unknown>;

@@ -13,7 +13,17 @@
 				"id": "KVe65ndJ6XU7BU8u",
 				"identifier": "",
 				"label": "Forthrightly telling the truth",
-				"predicate": {},
+				"predicate": {
+					"$or": [
+						{
+							"level": {
+								"max": 2
+							}
+						},
+						"subclass:oath-of-refuge",
+						"subclass:oath-of-vengeance"
+					]
+				},
 				"priority": 1,
 				"value": 1,
 				"checkType": "skillCheck",
@@ -29,7 +39,17 @@
 				"id": "J7Fuc9p4b5DK318m",
 				"identifier": "",
 				"label": "Misleading",
-				"predicate": {},
+				"predicate": {
+					"$or": [
+						{
+							"level": {
+								"max": 2
+							}
+						},
+						"subclass:oath-of-refuge",
+						"subclass:oath-of-vengeance"
+					]
+				},
 				"priority": 1,
 				"value": -1,
 				"checkType": "skillCheck",

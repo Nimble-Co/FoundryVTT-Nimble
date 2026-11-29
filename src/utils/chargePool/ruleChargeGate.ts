@@ -1,3 +1,5 @@
+import { SYSTEM_ID } from '#system';
+import { askActiveGm } from '#utils/askActiveGm.js';
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 import { adjustPool } from './chargePoolRecover.js';
 import {
@@ -26,9 +28,18 @@ export function hasRuleCharge(
 	return (findPool(actor, id)?.pool.current ?? 0) >= amount;
 }
 
+const SPEND_QUERY = `${SYSTEM_ID}.spendRuleCharge`;
+
+interface SpendQuery {
+	actorUuid: string;
+	identifier: string;
+	amount: number;
+}
+
 /**
  * Spends charges for a rule that fired. No-op when `hasRuleCharge` would not
  * limit it. Resolves false when the pool is missing or holds too few charges.
+ * A user who does not own the actor asks the active GM to spend.
  */
 export async function spendRuleCharge(
 	actor: Actor | null | undefined,
@@ -39,7 +50,23 @@ export async function spendRuleCharge(
 	if (!id || !isResourceSpendingAutomationEnabled()) return true;
 	const entry = findPool(actor, id);
 	if (!entry || entry.pool.current < amount) return false;
+	if (actor && actor.isOwner === false) {
+		if (!actor.uuid) return false;
+		const data: SpendQuery = { actorUuid: actor.uuid, identifier: id, amount };
+		return (await askActiveGm(SPEND_QUERY, data)) === true;
+	}
 	return adjustPool(actor, entry.key, 'set', entry.pool.current - amount);
+}
+
+export function registerSpendRuleChargeQuery(): void {
+	Hooks.once('init', () => {
+		const queries = CONFIG.queries as unknown as Record<string, (data: never) => Promise<unknown>>;
+		queries[SPEND_QUERY] = async (data: SpendQuery) => {
+			const actor = (await fromUuid(data.actorUuid as never)) as Actor | null;
+			if (!actor?.isOwner) return false;
+			return spendRuleCharge(actor, data.identifier, Math.floor(data.amount));
+		};
+	});
 }
 
 /** Gives back charges a rule spent, capped at the pool's maximum. */

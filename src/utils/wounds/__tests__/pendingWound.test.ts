@@ -100,6 +100,21 @@ describe('alterPendingWound', () => {
 		expect(raiseDice).toHaveBeenCalledWith(hero, 2);
 	});
 
+	it('still stops the Wound when the charge spend fails', async () => {
+		const hero = creature('Hero', 1);
+		const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		hero.rules = [
+			pending(plan('negate', Number.POSITIVE_INFINITY), {
+				commitPending: async () => {
+					throw new Error('User lacks permission to update Actor');
+				},
+			}),
+		];
+
+		expect(await grant(hero, 1)).toEqual({ actorName: 'Hero', before: 1, after: 1 });
+		error.mockRestore();
+	});
+
 	it('lowers a pending amount without observing the Wounds it takes off', async () => {
 		const hero = creature('Hero', 1);
 		hero.rules = [pending(plan('lower', 1))];

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SYSTEM_ID } from '#system';
 import {
 	hasRuleCharge,
 	refundRuleCharge,
@@ -125,6 +126,22 @@ describe('ruleChargeGate', () => {
 	it('refuses to spend more charges than the pool holds', async () => {
 		const { actor, item } = makeActor(1);
 		await expect(spendRuleCharge(actor, 'thrill', 2)).resolves.toBe(false);
+		expect(item.update).not.toHaveBeenCalled();
+	});
+
+	it('asks the active GM to spend when this user does not own the actor', async () => {
+		const { actor, item } = makeActor(1);
+		Object.assign(actor, { uuid: 'Actor.Oathsworn', isOwner: false });
+		const query = vi.fn(async () => true);
+		vi.stubGlobal('game', { settings: { get: () => true }, users: { activeGM: { query } } });
+
+		await expect(spendRuleCharge(actor, 'thrill', 1)).resolves.toBe(true);
+
+		expect(query).toHaveBeenCalledWith(`${SYSTEM_ID}.spendRuleCharge`, {
+			actorUuid: 'Actor.Oathsworn',
+			identifier: 'thrill',
+			amount: 1,
+		});
 		expect(item.update).not.toHaveBeenCalled();
 	});
 
