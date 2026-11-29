@@ -44,6 +44,34 @@
 				"poolIdentifier": "deathlessRageUse",
 				"poolScope": "item",
 				"cost": "1"
+			},
+			{
+				"type": "resourceCost",
+				"disabled": false,
+				"id": "deathless-rage-wound",
+				"identifier": "",
+				"label": "Deathless Rage",
+				"predicate": {},
+				"priority": 1,
+				"kind": "wounds",
+				"spendMode": "fixed",
+				"amount": "1",
+				"min": "1",
+				"max": "1",
+				"beyond": "notAllowed"
+			},
+			{
+				"type": "actionDelta",
+				"disabled": false,
+				"id": "deathless-rage-action",
+				"identifier": "",
+				"label": "Deathless Rage",
+				"predicate": {},
+				"priority": 2,
+				"value": "1",
+				"timing": "now",
+				"target": "self",
+				"borrowFromNextTurn": false
 			}
 		],
 		"activation": {
@@ -59,16 +87,7 @@
 				"quantity": 1,
 				"type": "none"
 			},
-			"effects": [
-				{
-					"id": "dlReminderNote0001",
-					"type": "note",
-					"noteType": "reminder",
-					"text": "While Dying: mark 1 Wound on your sheet and gain 1 action.",
-					"parentContext": null,
-					"parentNode": null
-				}
-			],
+			"effects": [],
 			"showDescription": true,
 			"targets": {
 				"count": 1,
@@ -81,7 +100,7 @@
 				"width": 1
 			}
 		},
-		"description": "<p>(1/turn) While Dying, you may suffer 1 Wound to gain 1 action.</p><p><em>Click this feature to use it (limited to once per turn). Mark the Wound and the extra action manually.</em></p>",
+		"description": "<p>(1/turn) While Dying, you may suffer 1 Wound to gain 1 action.</p>",
 		"featureType": "class",
 		"class": "berserker",
 		"gainedAtLevel": 4,
