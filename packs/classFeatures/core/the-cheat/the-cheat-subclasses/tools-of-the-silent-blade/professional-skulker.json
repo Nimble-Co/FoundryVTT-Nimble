@@ -13,6 +13,20 @@
 				"speed": "@attributes.movement.walk",
 				"label": "Professional Skulker",
 				"id": "CbCCuwJX0Tt1vxPk"
+			},
+			{
+				"type": "skillRollMode",
+				"disabled": false,
+				"id": "pYZdJ5gIe8fgyPoX",
+				"identifier": "",
+				"label": "Professional Skulker",
+				"predicate": {},
+				"priority": 1,
+				"skills": [
+					"stealth"
+				],
+				"value": 1,
+				"mode": "adjust"
 			}
 		],
 		"activation": {

@@ -6,7 +6,73 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "chargePool",
+				"disabled": false,
+				"id": "ika18NIlRb9KWZ00",
+				"identifier": "quick-read-assess",
+				"label": "Quick Read (1/encounter)",
+				"predicate": {},
+				"priority": 1,
+				"scope": "item",
+				"max": "1",
+				"dieSize": null,
+				"initial": "max",
+				"hidden": false,
+				"showAsResource": false,
+				"recoveries": [
+					{
+						"trigger": "encounterStart",
+						"mode": "refresh",
+						"value": "1"
+					}
+				]
+			},
+			{
+				"type": "chargeConsumer",
+				"disabled": false,
+				"id": "TKuAtD7XF8C5RHKq",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 2,
+				"poolIdentifier": "quick-read-assess",
+				"poolScope": "item",
+				"costMode": "fixed",
+				"cost": "1",
+				"maxCost": ""
+			},
+			{
+				"type": "situationalRollMode",
+				"disabled": false,
+				"id": "bGtOAMZviMKzWwIm",
+				"identifier": "",
+				"label": "Using Quick Read to Assess (1/encounter)",
+				"predicate": {},
+				"priority": 1,
+				"value": 1,
+				"checkType": "skillCheck",
+				"saves": [],
+				"abilities": [],
+				"skills": [
+					"all"
+				]
+			},
+			{
+				"type": "grantItem",
+				"disabled": false,
+				"id": "1B0vQzXIsnbh1Yxj",
+				"identifier": "",
+				"label": "Quick Read (Examination)",
+				"predicate": {},
+				"priority": 1,
+				"allowDuplicate": false,
+				"inMemoryOnly": false,
+				"quantity": null,
+				"uuid": "Compendium.nimble.nimble-class-features.Item.8WW5ZbyVo0W9pskt"
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
