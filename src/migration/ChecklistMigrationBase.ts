@@ -195,9 +195,7 @@ abstract class ChecklistMigrationBase extends MigrationBase {
 
 		let changed = false;
 		for (const wanted of spec.rules) {
-			const covered = held.some(
-				(rule) => rule?.id === wanted.id || coversSameClause(rule, wanted),
-			);
+			const covered = held.some((rule) => rule?.id === wanted.id || coversSameClause(rule, wanted));
 			if (covered) continue;
 
 			existing.push(foundry.utils.deepClone(wanted));
