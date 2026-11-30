@@ -246,7 +246,6 @@ describe('mayTransferItem', () => {
 				...player,
 				source: 'party',
 				destination: 'actor',
-				ownsDestination: true,
 			}),
 		).toBe(true);
 		expect(

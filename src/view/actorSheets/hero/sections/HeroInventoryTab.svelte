@@ -10,7 +10,7 @@ a stored object comes out of its container.
 	import type { HeroInventoryTabProps } from '#types/components/actorSheets/HeroInventoryTab.d.ts';
 	import ExpandAllButton from '../../parts/ExpandAllButton.svelte';
 	import InlineNumber from '../../parts/InlineNumber.svelte';
-	import { heroInventoryTabControls } from './HeroInventoryTab.svelte.ts';
+	import { heroInventoryTabControls } from './heroInventoryTabControls.svelte.ts';
 	import HeroRowGroupList from './HeroRowGroupList.svelte';
 
 	let { view, ui, perform }: HeroInventoryTabProps = $props();
