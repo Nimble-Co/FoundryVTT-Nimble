@@ -13,6 +13,7 @@
 	type="text"
 	value={identifier}
 	readonly
+	aria-label={localize('NIMBLE.itemConfig.identifier')}
 	aria-describedby="{uid}-hint"
 />
 
