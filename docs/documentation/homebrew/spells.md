@@ -38,7 +38,7 @@ For Emberlance: enable **Range** (set it to taste), pick **Tier 2**, and the **F
 ::: info Mana cost is the tier
 There is no separate "mana cost" field. Casting a tiered spell automatically deducts mana equal to its tier from the caster, so Emberlance costs 2 mana. Cantrips are free. Upcasting (below) spends more. The deduction happens on its own when the spell is cast from a character.
 
-A class can redirect that cost. If its Spellcasting config names a charge pool, its casters spend that pool instead of mana, and the spell's own fields do not change. See [Classes](character-options.md#the-config-tab).
+A class can redirect that cost. If its Spellcasting config names a charge pool, its casters spend that pool instead of mana, and the spell's own fields do not change. See [Cast with a charge pool](classes.md#cast-with-a-charge-pool).
 :::
 
 ::: tip The raw data editor

@@ -32,7 +32,7 @@ These are the tag families that exist:
 | `self:emberChargePool:2` | How many charges a charge pool currently holds, one tag per pool, named after the pool's identifier. |
 | `self:noEmberCharges` / `self:emberChargesMax` | Whether that pool is empty, and whether it is full. |
 | `self:pool:ember` | The charge pool or dice pool with the identifier `ember` has at least 1 charge or die. |
-| `feature:sneak-attack` | Each feature the character has, by its identifier. A feature with no identifier uses its name in lowercase with dashes. |
+| `feature:sneak-attack` | Each feature the character has, by its identifier (its name in lowercase with dashes). |
 
 **All characters, NPCs, and monsters:**
 

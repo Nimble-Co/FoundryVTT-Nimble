@@ -33,12 +33,15 @@ These need a module or a change to the system's code:
 - **Core dice math.** How attacks, saves and crits resolve is built in.
 - **New sheet layouts.** You cannot rearrange or redesign the character sheet or the NPC sheet.
 - **New actor kinds** beyond character, NPC, minion and solo monster.
+- **Some level up choices.** You can let players [choose from a group of features](class-features.md#let-players-choose-one). The sheets can't make a choice between different kinds of reward, such as a new ability or +1 to the size of a dice pool. They also can't make a choice that players can take more than once, or one that replaces earlier choices. [Issue #945](https://github.com/Nimble-Co/FoundryVTT-Nimble/issues/945) covers these controls.
 
 If you need one of these, ask for it as a feature request on the [GitHub issues page](https://github.com/Nimble-Co/FoundryVTT-Nimble/issues) or in the Discord.
 
 ## Homebrew safely
 
-Do not edit compendium packs. A system update replaces their contents, and your changes with them. Drag or duplicate the closest official example into your world and change the copy. Open a pack item's sheet, look at its rules and activation, and copy the pattern.
+Do not edit the official compendium packs. A system update replaces their contents, and your changes with them. Drag or duplicate the closest official example into your world and change the copy. Open a pack item's sheet, look at its rules and activation, and copy the pattern.
+
+You do not need to copy a class to add to it. The **+** buttons on its **Progression** tab put new features and subclasses in your world.
 
 ::: tip Reverse-engineer the packs
 The shipped content uses every method on these pages. To learn how to build something, open an official item that does something similar.
@@ -55,7 +58,11 @@ The shipped content uses every method on these pages. To learn how to build some
 | An effect that changes a later attack, or deals damage each turn | [Held Changes and Damage Each Turn](held-changes.md) |
 | A spell (including upcasting) | [Spells](spells.md) |
 | A monster, minion, or solo boss | [Monsters](monsters.md) |
-| A class, subclass, ancestry, background, or boon | [Character Options](character-options.md) |
+| A feature for any class, including an official one | [Make a Class Feature](class-features.md) |
+| A subclass | [Make a Subclass](subclasses.md) |
+| A new class | [Make a Class](classes.md) |
+| An ancestry, background, or boon | [Character Options](character-options.md) |
+| A class that you can use in more than one world | [Use it in another world](classes.md#use-it-in-another-world) |
 | Clickable roll buttons inside descriptions | [Inline Roll Buttons](enrichers.md) |
 | Automatic effects on any of the above | [Rules Builder](../rules-builder/index.md) |
 | A feature that changes the result of a save or a check after the roll | [Change a Result](../reference/rules-triggers.md#change-a-result) |
