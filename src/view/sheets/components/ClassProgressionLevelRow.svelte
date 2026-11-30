@@ -173,7 +173,11 @@
 					{@const levelDescription = state.levelDescriptions.get(feature.uuid) ?? ''}
 					{@const sourceTag = getSourceTag(feature.uuid)}
 					<div class="class-progression-level-row__feature">
-						<img src={feature.img} alt="" class="class-progression-level-row__feature-img" />
+						<img
+							src={feature.reactive.img}
+							alt=""
+							class="class-progression-level-row__feature-img"
+						/>
 						<div class="class-progression-level-row__feature-content">
 							<div class="class-progression-level-row__feature-title-row">
 								<button
@@ -181,7 +185,7 @@
 									class="class-progression-level-row__feature-header nimble-u-unstyled-button"
 									onclick={(e) => state.handleFeatureClick(e, feature)}
 								>
-									<h4 class="class-progression-level-row__feature-name">{feature.name}</h4>
+									<h4 class="class-progression-level-row__feature-name">{feature.reactive.name}</h4>
 									<i class="fa-solid fa-external-link class-progression-level-row__link-icon"></i>
 								</button>
 								{#if sourceTag}

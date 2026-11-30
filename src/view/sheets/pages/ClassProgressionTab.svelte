@@ -149,7 +149,7 @@
 												{@const enrichedDesc = state.enrichedFeatureDescriptions.get(feature.uuid)}
 												<div class="class-progression-tab__subclass-feature">
 													<img
-														src={feature.img}
+														src={feature.reactive.img}
 														alt=""
 														class="class-progression-tab__feature-img"
 													/>
@@ -158,11 +158,11 @@
 															<button
 																type="button"
 																class="class-progression-tab__feature-header"
-																data-tooltip={feature.name}
+																data-tooltip={feature.reactive.name}
 																onclick={() => state.handleFeatureClick(feature)}
 															>
 																<h4 class="class-progression-tab__feature-name">
-																	{feature.name}
+																	{feature.reactive.name}
 																</h4>
 																<i
 																	class="fa-solid fa-external-link class-progression-tab__link-icon"
@@ -281,16 +281,16 @@
 												<button
 													type="button"
 													class="class-progression-tab__feature-header"
-													data-tooltip={feature.name}
+													data-tooltip={feature.reactive.name}
 													onclick={() => state.handleFeatureClick(feature)}
 												>
 													<img
-														src={feature.img}
+														src={feature.reactive.img}
 														alt=""
 														class="class-progression-tab__feature-img"
 													/>
 													<h4 class="class-progression-tab__feature-name">
-														{feature.name}
+														{feature.reactive.name}
 													</h4>
 													<i class="fa-solid fa-external-link class-progression-tab__link-icon"></i>
 												</button>
