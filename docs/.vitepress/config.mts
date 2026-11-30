@@ -94,9 +94,9 @@ export default defineConfigWithTheme<NimbleThemeConfig>({
 							text: 'Classes & Characters',
 							collapsed: true,
 							items: [
-								{ text: 'Make a Class Feature', link: '/documentation/homebrew/class-features' },
-								{ text: 'Make a Subclass', link: '/documentation/homebrew/subclasses' },
 								{ text: 'Make a Class', link: '/documentation/homebrew/classes' },
+								{ text: 'Make a Subclass', link: '/documentation/homebrew/subclasses' },
+								{ text: 'Make a Class Feature', link: '/documentation/homebrew/class-features' },
 								{ text: 'Character Options', link: '/documentation/homebrew/character-options' },
 							],
 						},

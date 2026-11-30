@@ -97,7 +97,7 @@ The **+** buttons fill in these fields for you. If you make a feature in the **I
 
 ## Related pages
 
-- [Make a Subclass](subclasses.md)
 - [Make a Class](classes.md)
+- [Make a Subclass](subclasses.md)
 - [Use it in another world](classes.md#use-it-in-another-world)
 - [Rules Builder](../rules-builder/index.md)

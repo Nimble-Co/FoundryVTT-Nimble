@@ -146,7 +146,7 @@ The creator and level up window save the player's choice in **Chosen schools**. 
 
 ## Related pages
 
-- [Make a Class Feature](class-features.md)
 - [Make a Subclass](subclasses.md)
+- [Make a Class Feature](class-features.md)
 - [Character Options](character-options.md)
 - [Rules Reference: Grants](../reference/rules-grants.md)

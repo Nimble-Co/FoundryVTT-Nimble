@@ -58,7 +58,7 @@ A new name changes the subclass's Identifier. Its features still use the old one
 
 ## Related pages
 
-- [Make a Class Feature](class-features.md)
 - [Make a Class](classes.md)
+- [Make a Class Feature](class-features.md)
 - [Use it in another world](classes.md#use-it-in-another-world)
 - [Leveling Up](../characters/advancement.md)

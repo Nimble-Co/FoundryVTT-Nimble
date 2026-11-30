@@ -58,9 +58,9 @@ The shipped content uses every method on these pages. To learn how to build some
 | An effect that changes a later attack, or deals damage each turn | [Held Changes and Damage Each Turn](held-changes.md) |
 | A spell (including upcasting) | [Spells](spells.md) |
 | A monster, minion, or solo boss | [Monsters](monsters.md) |
-| A feature for any class, including an official one | [Make a Class Feature](class-features.md) |
-| A subclass | [Make a Subclass](subclasses.md) |
 | A new class | [Make a Class](classes.md) |
+| A subclass | [Make a Subclass](subclasses.md) |
+| A feature for any class, including an official one | [Make a Class Feature](class-features.md) |
 | An ancestry, background, or boon | [Character Options](character-options.md) |
 | A class that you can use in more than one world | [Use it in another world](classes.md#use-it-in-another-world) |
 | Clickable roll buttons inside descriptions | [Inline Roll Buttons](enrichers.md) |

@@ -47,14 +47,14 @@ Descriptions on all of these support [inline roll buttons](enrichers.md).
 
 Each guide has an example from start to finish:
 
-- [Make a Class Feature](class-features.md) adds a feature or a choice to any class, including an official one.
 - [Make a Class](classes.md) makes a new class. It also covers the **Config** tab, spell tiers, shared features, and how to use your class in another world.
+- [Make a Class Feature](class-features.md) adds a feature or a choice to any class, including an official one.
 
 ## Related pages
 
-- [Make a Class Feature](class-features.md)
-- [Make a Subclass](subclasses.md)
 - [Make a Class](classes.md)
+- [Make a Subclass](subclasses.md)
+- [Make a Class Feature](class-features.md)
 - [Rules Builder Basics](../rules-builder/index.md)
 - [Advancement](../characters/advancement.md)
 - [Rules Reference: Grants](../reference/rules-grants.md)
