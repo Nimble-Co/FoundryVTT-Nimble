@@ -1,9 +1,10 @@
 import type { HeroRowProps } from '#types/components/actorSheets/HeroRow.d.ts';
 import { dragDataOf, droppedItemData, mayDrag } from '../../shared/drag.ts';
-import { askConfirm, closeConfirm, toggleChoice } from '../../shared/sheetUiState.ts';
+import { askConfirm, closeConfirm, setMenuRow, toggleChoice } from '../../shared/sheetUiState.ts';
+import type { HeroIntent } from '../heroIntent.ts';
 
-/** The state and the handlers of one row: use, ask, drop and drag. Call it while the component starts. */
-export function heroRowControls(props: () => HeroRowProps) {
+/** The state and the handlers of one row: use, ask, drop, drag and the share menu. Call it while the component starts. */
+export function heroRowControls(props: () => HeroRowProps, menuId: () => string) {
 	let pointerType: string | null = null;
 	let dropOver = $state(false);
 
@@ -20,6 +21,31 @@ export function heroRowControls(props: () => HeroRowProps) {
 		return null;
 	});
 	const perform = (intent: Parameters<HeroRowProps['perform']>[0]) => props().perform(intent);
+	const menuOpen = $derived(Boolean(row.share) && ui.menuRowId === row.id);
+
+	$effect(() => {
+		if (!menuOpen) return;
+		const button = document.getElementById(`${menuId()}-menu-button`);
+		const menu = () => document.getElementById(`${menuId()}-menu`);
+		const closeFrom = (event: Event) => {
+			const target = event.target;
+			if (!(target instanceof Node)) return;
+			if (button?.contains(target) || menu()?.contains(target)) return;
+			setMenuRow(props().ui, null);
+		};
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key !== 'Escape') return;
+			event.preventDefault();
+			button?.focus();
+			setMenuRow(props().ui, null);
+		};
+		document.addEventListener('pointerdown', closeFrom, true);
+		document.addEventListener('keydown', onKey);
+		return () => {
+			document.removeEventListener('pointerdown', closeFrom, true);
+			document.removeEventListener('keydown', onKey);
+		};
+	});
 
 	return {
 		get editing() {
@@ -33,6 +59,9 @@ export function heroRowControls(props: () => HeroRowProps) {
 		},
 		get dropOver() {
 			return dropOver;
+		},
+		get menuOpen() {
+			return menuOpen;
 		},
 		get hasFields() {
 			return row.fields.length > 0 || !!row.storeIn || !!row.remove;
@@ -81,6 +110,21 @@ export function heroRowControls(props: () => HeroRowProps) {
 			event.preventDefault();
 			event.stopPropagation();
 			void perform({ kind: 'dropItem', data, containerId: row.dropInto });
+		},
+		toggleMenu(event: MouseEvent) {
+			event.preventDefault();
+			event.stopPropagation();
+			setMenuRow(props().ui, menuOpen ? null : row.id);
+		},
+		oncontextmenu(event: MouseEvent) {
+			if (!row.share) return;
+			event.preventDefault();
+			event.stopPropagation();
+			setMenuRow(props().ui, row.id);
+		},
+		choose(intent: HeroIntent) {
+			setMenuRow(props().ui, null);
+			void perform(intent);
 		},
 		ondragstart(event: DragEvent) {
 			if (!row.drag || !mayDrag(pointerType, editing)) {

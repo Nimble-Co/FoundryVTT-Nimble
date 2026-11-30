@@ -74,7 +74,7 @@ export type HeroChoiceStep =
 	  }
 	| { kind: 'dice'; label: string; cancelLabel: string; spends: HeroDiceSpend[] };
 
-/** A number that you type in edit mode: the charges left in a pool of the item, or its quantity. */
+/** A number that you type: charges left in a pool (edit mode), or an object's count. */
 export type HeroRowField =
 	| {
 			kind: 'uses';
@@ -85,7 +85,7 @@ export type HeroRowField =
 			hideMax?: boolean;
 			per: string;
 	  }
-	| { kind: 'quantity'; itemId: string; label: string; value: number };
+	| { kind: 'quantity'; itemId: string; label: string; value: number; party?: boolean };
 
 /** The edit-mode select that moves an object in or out of a container. */
 export interface HeroStoreIn {
@@ -133,6 +133,12 @@ export interface HeroRowView {
 	dropInto?: string;
 	/** edit mode: the trash button, which asks first */
 	remove?: HeroRowAsk;
+	/** move this object, or give it to another character */
+	share?: {
+		label: string;
+		move: { label: string; entries: { id: string; label: string; intent: HeroIntent }[] } | null;
+		give: { label: string; entries: { id: string; label: string; intent: HeroIntent }[] } | null;
+	};
 }
 
 export interface HeroRowGroup {

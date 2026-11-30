@@ -3,6 +3,7 @@ import GenericDialog from '#documents/dialogs/GenericDialog.svelte.js';
 import { SYSTEM_ID } from '#system';
 import DiceTestbench from '#view/debug/DiceTestbench.svelte';
 import LanguageCustomizationDialog from '#view/dialogs/LanguageCustomizationDialog.svelte';
+import { watchPartyInventoryHolder } from '../documents/actor/partyInventoryHolder.js';
 import { MigrationRunnerBase } from '../migration/MigrationRunnerBase.js';
 import { registerActorSheetSettings } from './actorSheetSettings.js';
 import { registerAdjacencySettings } from './adjacencySettings.js';
@@ -100,6 +101,7 @@ export default function registerSystemSettings() {
 	registerCombatTrackerSettings();
 	registerDiceSoNiceSettings();
 	registerChaosTableSettings();
+	watchPartyInventoryHolder();
 	registerNcswSettings();
 	registerLanguageSettings();
 	registerSpellSchoolSettings();
