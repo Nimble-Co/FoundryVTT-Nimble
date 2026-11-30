@@ -8,20 +8,10 @@ import {
 	readPartyInventory,
 	writePartyInventory,
 } from '../../documents/actor/partyInventoryHolder.ts';
-import {
-	PARTY_INVENTORY_HOOK,
-	type PartyCurrency,
-	type PartyInventory,
-} from '../../settings/partyInventorySetting.ts';
-import {
-	claimantFor,
-	type PendingHandoff,
-	readPendingHandoffs,
-	writePendingHandoffs,
-} from './pendingHandoff.ts';
+import { quantityOf } from '../../models/item/objectQuantity.ts';
+import type { PartyCurrency, PartyInventory } from '../../settings/partyInventorySetting.ts';
 import {
 	type ItemTransferPlan,
-	isTrustedPlayer,
 	mayTransferItem,
 	planItemTransfer,
 	type TransferItem,
@@ -74,36 +64,10 @@ interface PartyInventoryCoinsMessage extends CurrencyTransferRequest {
 	userId: string;
 }
 
-/** The destination character creates the objects, then the sender removes them. */
-interface PartyInventoryReceiveMessage extends ItemTransferRequest {
-	type: typeof REQUEST_TYPE;
-	op: 'receive';
-	userId: string;
-}
-
-interface PartyInventoryReleaseMessage {
-	type: typeof REQUEST_TYPE;
-	op: 'release';
-	userId: string;
-	sourceActorId: string;
-	removeIds: string[];
-	sourceQuantity: { id: string; quantity: number } | null;
-}
-
-/** The sender already subtracted these coins. The destination adds them. */
-interface PartyInventoryReceiveCurrencyMessage extends CurrencyTransferRequest {
-	type: typeof REQUEST_TYPE;
-	op: 'receiveCurrency';
-	userId: string;
-}
-
 type PartyMessage =
 	| PartyInventoryMoveMessage
 	| PartyInventoryCoinMessage
-	| PartyInventoryCoinsMessage
-	| PartyInventoryReceiveMessage
-	| PartyInventoryReleaseMessage
-	| PartyInventoryReceiveCurrencyMessage;
+	| PartyInventoryCoinsMessage;
 
 interface HeldItem {
 	toObject(): TransferItem;
@@ -130,8 +94,6 @@ interface TransferUser {
 	id?: string;
 	name?: string | null;
 	isGM: boolean;
-	role?: number;
-	active?: boolean;
 }
 
 function getSocket():
@@ -176,14 +138,6 @@ function itemsOf(actor: HeldActor): TransferItem[] {
 function newItemId(): string {
 	const randomID = (foundry.utils as { randomID?: () => string }).randomID;
 	return randomID ? randomID() : crypto.randomUUID().replaceAll('-', '');
-}
-
-function escapeHtml(value: string): string {
-	return value
-		.replaceAll('&', '&amp;')
-		.replaceAll('<', '&lt;')
-		.replaceAll('>', '&gt;')
-		.replaceAll('"', '&quot;');
 }
 
 let pending: Promise<void> = Promise.resolve();
@@ -252,9 +206,8 @@ async function applyPlanToActor(
 		if (plan.merge) {
 			const item = actor.items.get(plan.merge.id);
 			if (!item) return false;
-			const current = Math.floor(Number(item.toObject().system?.quantity ?? 1));
-			const quantity = (Number.isFinite(current) && current > 0 ? current : 1) + plan.merge.add;
-			await item.update({ 'system.quantity': quantity });
+			const current = quantityOf(item.toObject().system?.quantity);
+			await item.update({ 'system.quantity': current + plan.merge.add });
 		}
 		if (plan.add.length) {
 			const created = await createOnActor(actor, plan.add);
@@ -294,9 +247,8 @@ function applyPlanToInventory(
 	if (plan.merge) {
 		inventory.items = inventory.items.map((item) => {
 			if (item._id !== plan.merge?.id) return item;
-			const current = Math.floor(Number(item.system?.quantity ?? 1));
-			const quantity = (Number.isFinite(current) && current > 0 ? current : 1) + plan.merge.add;
-			return { ...item, system: { ...item.system, quantity } };
+			const current = quantityOf(item.system?.quantity);
+			return { ...item, system: { ...item.system, quantity: current + plan.merge.add } };
 		});
 	}
 	inventory.items = [...inventory.items, ...plan.add];
@@ -329,9 +281,11 @@ async function postTransferChat(
 	fields: Record<string, string>,
 ): Promise<void> {
 	const data: Record<string, string> = {
-		user: escapeHtml(user.name || localize('NIMBLE.actorSheet.hero.inventory.someone')),
+		user: foundry.utils.escapeHTML(
+			user.name || localize('NIMBLE.actorSheet.hero.inventory.someone'),
+		),
 	};
-	for (const [name, value] of Object.entries(fields)) data[name] = escapeHtml(value);
+	for (const [name, value] of Object.entries(fields)) data[name] = foundry.utils.escapeHTML(value);
 	await ChatMessage.create({
 		user: user.id,
 		speaker: { alias: user.name ?? '' },
@@ -355,7 +309,7 @@ async function applyMove(userId: string, request: ItemTransferRequest): Promise<
 		return;
 	}
 
-	if (!senderMayMove(user, request, sourceActor, destinationActor)) return;
+	if (!senderMayMove(user, request, sourceActor)) return;
 
 	const inventory = readPartyInventory();
 	const sourceItems = sourceActor ? itemsOf(sourceActor) : inventory.items;
@@ -398,20 +352,17 @@ function senderMayMove(
 	user: TransferUser,
 	request: { source: TransferSource; destination: TransferDestination },
 	sourceActor: HeldActor | null,
-	destinationActor: HeldActor | null,
 ): boolean {
 	return mayTransferItem({
 		isGM: user.isGM,
-		trusted: isTrustedPlayer(user),
 		source: request.source,
 		destination: request.destination.kind,
 		ownsSource: sourceActor ? ownsActor(sourceActor, user) : false,
-		ownsDestination: destinationActor ? ownsActor(destinationActor, user) : false,
 	});
 }
 
 function mayEditPartyCoins(user: TransferUser): boolean {
-	return user.isGM || isTrustedPlayer(user) || ownsACharacter(user);
+	return user.isGM || ownsACharacter(user);
 }
 
 async function applyCurrency(userId: string, coin: string, value: number): Promise<void> {
@@ -441,31 +392,6 @@ async function writeActorCoins(actor: HeldActor, coins: PartyCurrency): Promise<
 		'system.currency.sp': coins.sp,
 		'system.currency.cp': coins.cp,
 	});
-}
-
-function listedUsers(): TransferUser[] {
-	const collection = game.users as Iterable<TransferUser> | undefined;
-	const listed =
-		collection && typeof collection[Symbol.iterator] === 'function'
-			? [...collection].filter((user) => user && typeof user === 'object' && 'isGM' in user)
-			: [];
-	if (listed.length) return listed;
-	const ids = [game.user?.id, (game.users as { activeGM?: { id?: string | null } })?.activeGM?.id];
-	const found: TransferUser[] = [];
-	for (const id of ids) {
-		if (!id || found.some((user) => user.id === id)) continue;
-		const user = userById(id);
-		if (user) found.push(user);
-	}
-	return found;
-}
-
-function userIsActive(user: TransferUser): boolean {
-	if (user.active === true) return true;
-	if (user.active === false) return false;
-	if (user.id && user.id === game.user?.id) return true;
-	const gm = (game.users as { activeGM?: { id?: string | null } | null } | undefined)?.activeGM;
-	return Boolean(user.id && gm?.id === user.id);
 }
 
 function moveActors(request: {
@@ -517,6 +443,24 @@ function warnInventory(message: string): void {
 	ui.notifications?.warn(message);
 }
 
+/**
+ * Why a move has to stop before it asks. `partyNotReady` when the party inventory
+ * actor does not exist yet. `noGm` when this user cannot write both sides and no
+ * GM is online. Null when the move can go ahead.
+ */
+export function transferRefusal(request: {
+	source: TransferSource;
+	sourceActorId: string;
+	destination: TransferDestination;
+}): 'partyNotReady' | 'noGm' | null {
+	const me = game.user as TransferUser | null | undefined;
+	if (!me?.id) return 'noGm';
+	if (touchesInventory(request) && !findPartyInventoryHolder()) return 'partyNotReady';
+	if (userCanWriteMove(me, request)) return null;
+	if (activeGmOnline()) return null;
+	return 'noGm';
+}
+
 async function applyGiveCurrency(userId: string, request: CurrencyTransferRequest): Promise<void> {
 	const user = userById(userId);
 	if (!user) return;
@@ -524,7 +468,7 @@ async function applyGiveCurrency(userId: string, request: CurrencyTransferReques
 	if (request.source === 'actor' && !sourceActor) return;
 	if (request.destination.kind === 'actor' && !destinationActor) return;
 	if (sourceActor && destinationActor && sourceActor.id === destinationActor.id) return;
-	if (!senderMayMove(user, request, sourceActor, destinationActor)) return;
+	if (!senderMayMove(user, request, sourceActor)) return;
 
 	const sourceCoins = sourceActor ? actorCoins(sourceActor) : readPartyInventory().currency;
 	const spent: PartyCurrency = {
@@ -571,133 +515,18 @@ async function applyGiveCurrency(userId: string, request: CurrencyTransferReques
 	});
 }
 
-/** Spends the coins on the sender's character. The destination adds them when it receives the message. */
-async function handCoinsToOwner(
-	message: PartyInventoryCoinsMessage,
-	sourceActor: HeldActor,
-	destinationActor: HeldActor,
-): Promise<boolean> {
-	const ownerOnline = listedUsers().some(
-		(user) => userIsActive(user) && ownsActor(destinationActor, user),
-	);
-	if (!ownerOnline || !getSocket()?.emit) {
-		return handCoinsToWaiting(message, sourceActor, destinationActor);
-	}
-	const taken: { spent: PartyCurrency | null } = { spent: null };
-	await enqueue(async () => {
-		const sourceCoins = actorCoins(sourceActor);
-		const spent: PartyCurrency = {
-			gp: Math.min(sourceCoins.gp, Math.max(0, Math.floor(Number(message.gp)) || 0)),
-			sp: Math.min(sourceCoins.sp, Math.max(0, Math.floor(Number(message.sp)) || 0)),
-			cp: Math.min(sourceCoins.cp, Math.max(0, Math.floor(Number(message.cp)) || 0)),
-		};
-		if (spent.gp + spent.sp + spent.cp <= 0) return;
-		await writeActorCoins(sourceActor, {
-			gp: sourceCoins.gp - spent.gp,
-			sp: sourceCoins.sp - spent.sp,
-			cp: sourceCoins.cp - spent.cp,
-		});
-		taken.spent = spent;
-	});
-	if (!taken.spent) return false;
-	getSocket()?.emit?.(SOCKET_NAME, {
-		...message,
-		op: 'receiveCurrency',
-		gp: taken.spent.gp,
-		sp: taken.spent.sp,
-		cp: taken.spent.cp,
-	} satisfies PartyInventoryReceiveCurrencyMessage);
-	return true;
-}
-
-async function applyReceiveCurrency(message: PartyInventoryReceiveCurrencyMessage): Promise<void> {
-	const sender = userById(message.userId);
-	const me = game.user as TransferUser | null | undefined;
-	const { sourceActor, destinationActor } = moveActors(message);
-	if (!sender || !me || !sourceActor || !destinationActor) return;
-	if (!ownsActor(destinationActor, me)) return;
-	if (!senderMayMove(sender, message, sourceActor, destinationActor)) return;
-	const spent = coinBag(message);
-	if (spent.gp + spent.sp + spent.cp <= 0) return;
-	const next = actorCoins(destinationActor);
-	await writeActorCoins(destinationActor, {
-		gp: next.gp + spent.gp,
-		sp: next.sp + spent.sp,
-		cp: next.cp + spent.cp,
-	});
-	await postTransferChat(sender, coinTransferChatKey(false), {
-		amount: formatCoinAmount(spent),
-		destination: destinationActor.name ?? '',
-	});
-}
-
-async function applyReceive(message: PartyInventoryReceiveMessage): Promise<void> {
-	const sender = userById(message.userId);
-	const destinationActor =
-		message.destination.kind === 'actor' && message.destination.actorId
-			? actorById(message.destination.actorId)
-			: null;
-	const sourceActor = message.source === 'actor' ? actorById(message.sourceActorId) : null;
-	if (!sender || !destinationActor || !sourceActor) return;
-	if (!senderMayMove(sender, message, sourceActor, destinationActor)) return;
-	const me = game.user as TransferUser | null | undefined;
-	if (!me || !ownsActor(destinationActor, me)) return;
-
-	const plan = planItemTransfer(
-		itemsOf(sourceActor),
-		itemsOf(destinationActor),
-		{ itemId: message.itemId, quantity: Number(message.quantity) },
-		newItemId,
-	);
-	if (!plan) return;
-	const landed = await applyPlanToActor(destinationActor, plan, 'destination');
-	if (!landed) return;
-	await postTransferChat(sender, itemTransferChatKey(false, plan.moved), {
-		item: plan.name,
-		destination: destinationActor.name ?? '',
-		count: String(plan.moved),
-	});
-	getSocket()?.emit?.(SOCKET_NAME, {
-		type: REQUEST_TYPE,
-		op: 'release',
-		userId: message.userId,
-		sourceActorId: message.sourceActorId,
-		removeIds: plan.removeIds,
-		sourceQuantity: plan.sourceQuantity,
-	} satisfies PartyInventoryReleaseMessage);
-}
-
-async function applyRelease(message: PartyInventoryReleaseMessage): Promise<void> {
-	const me = game.user as TransferUser | null | undefined;
-	if (!me || me.id !== message.userId) return;
-	const sourceActor = actorById(message.sourceActorId);
-	if (!sourceActor || !ownsActor(sourceActor, me)) return;
-	if (message.sourceQuantity) {
-		const item = sourceActor.items.get(message.sourceQuantity.id);
-		await item?.update({ 'system.quantity': message.sourceQuantity.quantity });
-	}
-	if (message.removeIds.length)
-		await sourceActor.deleteEmbeddedDocuments('Item', message.removeIds);
-}
-
-function shouldApplyRelayedMove(message: {
-	source: TransferSource;
-	sourceActorId: string;
-	destination: TransferDestination;
-}): boolean {
-	const me = game.user as TransferUser | null | undefined;
-	if (!me || !userCanWriteMove(me, message)) return false;
-	if (me.isGM) return isActiveGM();
-	return !activeGmOnline();
-}
-
 async function send(message: PartyMessage): Promise<boolean> {
 	const me = game.user as TransferUser | null | undefined;
 	if (!me?.id) return false;
 
 	if (message.op === 'move' || message.op === 'giveCurrency') {
-		const { sourceActor, destinationActor } = moveActors(message);
-		if (!senderMayMove(me, message, sourceActor, destinationActor)) return false;
+		const { sourceActor } = moveActors(message);
+		if (!senderMayMove(me, message, sourceActor)) return false;
+		const refusal = transferRefusal(message);
+		if (refusal) {
+			warnInventory(localize(`NIMBLE.actorSheet.hero.inventory.${refusal}`));
+			return false;
+		}
 		if (userCanWriteMove(me, message)) {
 			await enqueue(async () => {
 				if (message.op === 'move') await applyMove(message.userId, message);
@@ -705,46 +534,20 @@ async function send(message: PartyMessage): Promise<boolean> {
 			});
 			return true;
 		}
-		const someoneCan = listedUsers().some(
-			(user) => userIsActive(user) && userCanWriteMove(user, message),
-		);
-		if (someoneCan && getSocket()?.emit) {
+		if (getSocket()?.emit) {
 			getSocket()?.emit?.(SOCKET_NAME, message);
 			return true;
 		}
-		if (
-			message.op === 'giveCurrency' &&
-			message.source === 'actor' &&
-			message.destination.kind === 'actor' &&
-			sourceActor &&
-			destinationActor &&
-			ownsActor(sourceActor, me)
-		) {
-			return handCoinsToOwner(message, sourceActor, destinationActor);
-		}
-		if (
-			message.op === 'move' &&
-			message.source === 'actor' &&
-			message.destination.kind === 'actor' &&
-			sourceActor &&
-			destinationActor &&
-			ownsActor(sourceActor, me)
-		) {
-			const ownerOnline = listedUsers().some(
-				(user) => userIsActive(user) && ownsActor(destinationActor, user),
-			);
-			if (ownerOnline && getSocket()?.emit) {
-				getSocket()?.emit?.(SOCKET_NAME, { ...message, op: 'receive' });
-				return true;
-			}
-			return handObjectToWaiting(message, sourceActor, destinationActor);
-		}
-		warnInventory(localize('NIMBLE.actorSheet.hero.inventory.partyNotReady'));
+		warnInventory(localize('NIMBLE.actorSheet.hero.inventory.noGm'));
 		return false;
 	}
 
 	if (message.op === 'currency') {
 		if (!mayEditPartyCoins(me)) return false;
+		if (!findPartyInventoryHolder()) {
+			warnInventory(localize('NIMBLE.actorSheet.hero.inventory.partyNotReady'));
+			return false;
+		}
 		if (canWritePartyInventory(me)) {
 			await enqueue(() => applyCurrency(message.userId, message.coin, message.value));
 			return true;
@@ -753,14 +556,14 @@ async function send(message: PartyMessage): Promise<boolean> {
 			getSocket()?.emit?.(SOCKET_NAME, message);
 			return true;
 		}
-		warnInventory(localize('NIMBLE.actorSheet.hero.inventory.partyNotReady'));
+		warnInventory(localize('NIMBLE.actorSheet.hero.inventory.noGm'));
 		return false;
 	}
 
 	return false;
 }
 
-/** Moves an object. The sender writes it when they can. Otherwise a connected owner does. */
+/** Moves an object. The sender writes it when they can. Otherwise the active GM does. */
 export async function requestItemTransfer(request: ItemTransferRequest): Promise<boolean> {
 	if (!game.user?.id) return false;
 	return send({ type: REQUEST_TYPE, op: 'move', userId: game.user.id, ...request });
@@ -778,144 +581,6 @@ export async function requestPartyCurrency(coin: string, value: number): Promise
 	return send({ type: REQUEST_TYPE, op: 'currency', userId: game.user.id, coin, value });
 }
 
-/** Adds a handoff for a character nobody online can write. Delivered when someone can. */
-async function storeHandoff(handoff: Omit<PendingHandoff, 'id'>): Promise<boolean> {
-	const holder = findPartyInventoryHolder();
-	if (!holder) return false;
-	const waiting = readPendingHandoffs(holder);
-	return writePendingHandoffs(holder, [...waiting, { ...handoff, id: newItemId() }]);
-}
-
-const NO_COINS: PartyCurrency = { gp: 0, sp: 0, cp: 0 };
-
-/** Takes the object off the sender and leaves it waiting for the other character. */
-async function handObjectToWaiting(
-	message: PartyInventoryMoveMessage,
-	sourceActor: HeldActor,
-	destinationActor: HeldActor,
-): Promise<boolean> {
-	const me = game.user as TransferUser | null | undefined;
-	if (!me?.id || !destinationActor.id) return false;
-	let handed = false;
-	await enqueue(async () => {
-		const plan = planItemTransfer(
-			itemsOf(sourceActor),
-			[],
-			{ itemId: message.itemId, quantity: message.quantity },
-			newItemId,
-		);
-		if (!plan) return;
-		const stored = await storeHandoff({
-			toActorId: destinationActor.id ?? '',
-			fromUserId: me.id ?? '',
-			items: plan.add,
-			coins: { ...NO_COINS },
-		});
-		if (!stored) return;
-		await applyPlanToActor(sourceActor, plan, 'source');
-		await postTransferChat(me, itemTransferChatKey(false, plan.moved), {
-			item: plan.name,
-			destination: destinationActor.name ?? '',
-			count: String(plan.moved),
-		});
-		handed = true;
-	});
-	if (!handed) warnInventory(localize('NIMBLE.actorSheet.hero.inventory.partyNotReady'));
-	return handed;
-}
-
-/** Takes the coins off the sender and leaves them waiting for the other character. */
-async function handCoinsToWaiting(
-	message: PartyInventoryCoinsMessage,
-	sourceActor: HeldActor,
-	destinationActor: HeldActor,
-): Promise<boolean> {
-	const me = game.user as TransferUser | null | undefined;
-	if (!me?.id || !destinationActor.id) return false;
-	let handed = false;
-	await enqueue(async () => {
-		const sourceCoins = actorCoins(sourceActor);
-		const spent: PartyCurrency = {
-			gp: Math.min(sourceCoins.gp, Math.max(0, Math.floor(Number(message.gp)) || 0)),
-			sp: Math.min(sourceCoins.sp, Math.max(0, Math.floor(Number(message.sp)) || 0)),
-			cp: Math.min(sourceCoins.cp, Math.max(0, Math.floor(Number(message.cp)) || 0)),
-		};
-		if (spent.gp + spent.sp + spent.cp <= 0) return;
-		const stored = await storeHandoff({
-			toActorId: destinationActor.id ?? '',
-			fromUserId: me.id ?? '',
-			items: [],
-			coins: spent,
-		});
-		if (!stored) return;
-		await writeActorCoins(sourceActor, {
-			gp: sourceCoins.gp - spent.gp,
-			sp: sourceCoins.sp - spent.sp,
-			cp: sourceCoins.cp - spent.cp,
-		});
-		await postTransferChat(me, coinTransferChatKey(false), {
-			amount: formatCoinAmount(spent),
-			destination: destinationActor.name ?? '',
-		});
-		handed = true;
-	});
-	if (!handed) warnInventory(localize('NIMBLE.actorSheet.hero.inventory.partyNotReady'));
-	return handed;
-}
-
-/** Puts waiting objects and coins on their character. One client delivers each handoff. */
-let deliveryWatching = false;
-
-/**
- * Delivery is retried whenever the table changes, not only at login. A GM who was
- * already connected when the handoff was written still delivers it.
- */
-export function registerPendingHandoffDelivery(): void {
-	if (deliveryWatching) return;
-	deliveryWatching = true;
-	Hooks.on('userConnected', () => void deliverPendingHandoffs());
-	// @ts-expect-error Custom hook
-	Hooks.on(PARTY_INVENTORY_HOOK, () => void deliverPendingHandoffs());
-}
-
-export async function deliverPendingHandoffs(): Promise<void> {
-	const me = game.user as TransferUser | null | undefined;
-	if (!me?.id || !findPartyInventoryHolder()) return;
-	const users = listedUsers().map((user) => ({ ...user, active: userIsActive(user) }));
-	const mine = readPendingHandoffs(findPartyInventoryHolder()).filter((handoff) => {
-		const actor = actorById(handoff.toActorId);
-		if (!actor) return false;
-		return claimantFor(users, (user) => ownsActor(actor, user as TransferUser)) === me.id;
-	});
-	if (!mine.length) return;
-
-	await enqueue(async () => {
-		for (const handoff of mine) {
-			const holder = findPartyInventoryHolder();
-			const waiting = readPendingHandoffs(holder);
-			if (!waiting.some((entry) => entry.id === handoff.id)) continue;
-			const actor = actorById(handoff.toActorId);
-			if (actor) {
-				const held = new Set(itemsOf(actor).map((item) => item._id));
-				const missing = handoff.items.filter((item) => !held.has(item._id));
-				if (missing.length) await createOnActor(actor, missing);
-				if (handoff.coins.gp + handoff.coins.sp + handoff.coins.cp > 0) {
-					const coins = actorCoins(actor);
-					await writeActorCoins(actor, {
-						gp: coins.gp + handoff.coins.gp,
-						sp: coins.sp + handoff.coins.sp,
-						cp: coins.cp + handoff.coins.cp,
-					});
-				}
-			}
-			await writePendingHandoffs(
-				holder,
-				waiting.filter((entry) => entry.id !== handoff.id),
-			);
-		}
-	});
-}
-
 let listening = false;
 
 /** Listens for party-inventory moves. Safe to call once from `ready`. */
@@ -926,30 +591,15 @@ export function registerPartyInventorySocketListener(): void {
 		if (!payload || typeof payload !== 'object') return;
 		const message = payload as PartyMessage;
 		if (message.type !== REQUEST_TYPE || !message.userId || !message.op) return;
+		if (!isActiveGM()) return;
 		if (message.op === 'move' || message.op === 'giveCurrency') {
-			if (!shouldApplyRelayedMove(message)) return;
 			void enqueue(async () => {
 				if (message.op === 'move') await applyMove(message.userId, message);
 				else await applyGiveCurrency(message.userId, message);
 			});
 			return;
 		}
-		if (message.op === 'receive') {
-			void enqueue(() => applyReceive(message));
-			return;
-		}
-		if (message.op === 'receiveCurrency') {
-			void enqueue(() => applyReceiveCurrency(message));
-			return;
-		}
-		if (message.op === 'release') {
-			void enqueue(() => applyRelease(message));
-			return;
-		}
 		if (message.op !== 'currency') return;
-		const me = game.user as TransferUser | null | undefined;
-		if (!me || !canWritePartyInventory(me) || (me.isGM && !isActiveGM())) return;
-		const coins = message;
-		void enqueue(() => applyCurrency(coins.userId, coins.coin, coins.value));
+		void enqueue(() => applyCurrency(message.userId, message.coin, message.value));
 	});
 }

@@ -3,7 +3,7 @@
  * Nothing here reads Foundry: the same rules cover a character and the party inventory.
  */
 
-import { OBJECT_SIZE_TYPES_WITH_QUANTITY } from '../../models/item/objectQuantity.js';
+import { mergesByName, quantityOf } from '../../models/item/objectQuantity.ts';
 
 /** A plain item, as `toObject()` stores it or as the party inventory holds it. */
 export interface TransferItem {
@@ -41,36 +41,45 @@ function containerIdOf(item: TransferItem): string {
 	return String(systemOf(item).containerId ?? '');
 }
 
-function quantityOf(item: TransferItem): number {
-	const raw = systemOf(item).quantity;
-	if (raw == null || raw === '') return 1;
-	const value = Math.floor(Number(raw));
-	if (!Number.isFinite(value)) return 1;
-	return value > 0 ? value : 0;
-}
-
-function carriesQuantity(item: TransferItem): boolean {
-	return OBJECT_SIZE_TYPES_WITH_QUANTITY.has(String(systemOf(item).objectSizeType ?? ''));
+function rulesTurnedOff(rules: unknown[]): unknown[] {
+	return rules.map((rule) =>
+		rule && typeof rule === 'object' ? { ...rule, disabled: true } : rule,
+	);
 }
 
 function prepared(
 	item: TransferItem,
-	change: { id?: string; loose: boolean; quantity?: number },
+	change: { id: string; containerId: string; quantity?: number },
 ): TransferItem {
 	const copy = structuredClone(item);
-	if (change.id) copy._id = change.id;
+	copy._id = change.id;
+	const wasEquipped = systemOf(copy).equipped === true;
 	const system = { ...systemOf(copy) };
+	if (wasEquipped && Array.isArray(system.rules)) system.rules = rulesTurnedOff(system.rules);
 	system.equipped = false;
-	if (change.loose) system.containerId = '';
+	system.containerId = change.containerId;
 	if (change.quantity !== undefined) system.quantity = change.quantity;
 	copy.system = system;
 	return copy;
 }
 
+/** Keeps `preferred` when the destination does not already use it. */
+function claimId(reserved: Set<string>, preferred: string | null, newId: () => string): string {
+	if (preferred && !reserved.has(preferred)) {
+		reserved.add(preferred);
+		return preferred;
+	}
+	let id = newId();
+	while (reserved.has(id)) id = newId();
+	reserved.add(id);
+	return id;
+}
+
 /**
  * What has to change so `request.quantity` of `request.itemId` leaves `sourceItems`
  * and arrives loose on `destinationItems`. A container moves whole, with its contents.
- * A shorter count of a stack stays behind as the same document. Returns null when
+ * Any other object with a count above one can move part of that count.
+ * A shorter count stays behind as the same document. Returns null when
  * the item is missing, is not an object, the count is below 1, or the object
  * stores a quantity of 0.
  */
@@ -90,67 +99,55 @@ export function planItemTransfer(
 	const children = container
 		? sourceItems.filter((item) => item._id !== root._id && containerIdOf(item) === root._id)
 		: [];
-	const have = quantityOf(root);
+	const have = quantityOf(systemOf(root).quantity);
 	if (have < 1) return null;
-	const split = !container && carriesQuantity(root) && asked < have;
+	const split = !container && asked < have;
 	const moved = split ? asked : have;
+	const folds =
+		!container &&
+		mergesByName(systemOf(root).objectSizeType) &&
+		destinationItems.find(
+			(item) =>
+				item.type === 'object' &&
+				!isContainer(item) &&
+				item.name === root.name &&
+				mergesByName(systemOf(item).objectSizeType) &&
+				containerIdOf(item) === '',
+		);
 
-	const addedRoot = prepared(root, {
-		id: split ? newId() : undefined,
-		loose: true,
-		quantity: moved,
-	});
-	const addedChildren = children.map((child) => prepared(child, { loose: false }));
-
-	const mergeTarget =
-		!container && carriesQuantity(root)
-			? destinationItems.find(
-					(item) =>
-						item._id !== root._id &&
-						item.type === 'object' &&
-						!isContainer(item) &&
-						item.name === root.name &&
-						carriesQuantity(item) &&
-						containerIdOf(item) === '',
-				)
-			: undefined;
+	const reserved = new Set(destinationItems.map((item) => item._id));
+	const rootId = folds ? root._id : claimId(reserved, split ? null : root._id, newId);
+	const addedRoot = prepared(root, { id: rootId, containerId: '', quantity: moved });
+	const addedChildren = children.map((child) =>
+		prepared(child, {
+			id: claimId(reserved, child._id, newId),
+			containerId: rootId,
+		}),
+	);
 
 	return {
 		removeIds: split ? [] : [root._id, ...children.map((child) => child._id)],
 		sourceQuantity: split ? { id: root._id, quantity: have - moved } : null,
-		add: mergeTarget ? [] : [addedRoot, ...addedChildren],
-		merge: mergeTarget ? { id: mergeTarget._id, add: moved } : null,
+		add: folds ? [] : [addedRoot, ...addedChildren],
+		merge: folds ? { id: folds._id, add: moved } : null,
 		name: String(root.name ?? ''),
 		moved,
 	};
 }
 
-export function isTrustedPlayer(
-	user: { isGM?: boolean; role?: number } | null | undefined,
-): boolean {
-	if (!user) return false;
-	if (user.isGM) return true;
-	const roles = (globalThis as { CONST?: { USER_ROLES?: { TRUSTED?: number } } }).CONST?.USER_ROLES;
-	const trusted = Number(roles?.TRUSTED ?? 2);
-	return Number(user.role ?? 0) >= trusted;
-}
-
 /**
  * A player moves objects off a character they own, to the party inventory or to
- * any character. Taking out of the party inventory needs a character they own,
- * or the trusted role to put it on someone else's. A GM can move either side.
+ * any character. Any player may give an object out of the party inventory.
+ * A GM can move either side.
  */
 export function mayTransferItem(input: {
 	isGM: boolean;
-	trusted: boolean;
 	source: 'actor' | 'party';
 	destination: 'actor' | 'party';
 	ownsSource: boolean;
-	ownsDestination: boolean;
 }): boolean {
 	if (input.isGM) return true;
 	if (input.source === 'party' && input.destination === 'party') return false;
 	if (input.source === 'actor') return input.ownsSource;
-	if (input.destination === 'party') return false;
-	return input.ownsDestination || input.trusted;
+	return true;
 }

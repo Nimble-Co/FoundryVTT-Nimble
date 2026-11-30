@@ -109,11 +109,20 @@ const actorEffects = new Map([
 ]);
 const torch = {
 	id: 'torch',
+	type: 'object',
 	system: { containerId: '', objectSizeType: 'stackable' },
 	toggleEquipment: vi.fn(),
 };
-const rope = { id: 'rope', system: { containerId: 'backpack', objectSizeType: 'stackable' } };
-const leather = { id: 'leather', system: { containerId: '', objectSizeType: 'slots' } };
+const rope = {
+	id: 'rope',
+	type: 'object',
+	system: { containerId: 'backpack', objectSizeType: 'stackable' },
+};
+const leather = {
+	id: 'leather',
+	type: 'object',
+	system: { containerId: '', objectSizeType: 'slots' },
+};
 const items = [item, torch, rope, leather];
 
 function mockActor() {
@@ -404,10 +413,10 @@ describe('createHeroPerform', () => {
 			expect(actor.updateItem).not.toHaveBeenCalled();
 		});
 
-		it('does not write a quantity onto a single object', async () => {
+		it('writes a quantity onto a slot-sized object', async () => {
 			await perform({ kind: 'setQuantity', itemId: 'leather', value: 4 });
 
-			expect(actor.updateItem).not.toHaveBeenCalled();
+			expect(actor.updateItem).toHaveBeenCalledWith('leather', { 'system.quantity': 4 });
 			expect(actor.updateStoredObjectQuantity).not.toHaveBeenCalled();
 		});
 

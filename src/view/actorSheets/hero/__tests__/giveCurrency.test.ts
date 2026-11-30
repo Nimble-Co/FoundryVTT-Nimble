@@ -4,6 +4,7 @@ import * as transferApi from '#utils/partyInventory/requestItemTransfer.ts';
 import { giveCurrency } from '../giveCurrency.ts';
 
 const request = vi.spyOn(transferApi, 'requestCurrencyTransfer').mockResolvedValue(true);
+const refusal = vi.spyOn(transferApi, 'transferRefusal').mockReturnValue(null);
 const dialog = () =>
 	foundry.applications.api.DialogV2 as unknown as { wait?: ReturnType<typeof vi.fn> };
 
@@ -20,6 +21,7 @@ const give = {
 
 afterEach(() => {
 	request.mockClear();
+	refusal.mockReturnValue(null);
 	delete dialog().wait;
 });
 
@@ -73,6 +75,17 @@ describe('giveCurrency', () => {
 	it('does not ask when the character is holding no coins', async () => {
 		await giveCurrency(actorWith({ gp: 0, sp: 0, cp: 0 }), give);
 
+		expect(dialog().wait).toBeUndefined();
+		expect(request).not.toHaveBeenCalled();
+	});
+
+	it('warns and does not ask when the move needs a GM who is not online', async () => {
+		refusal.mockReturnValue('noGm');
+		const warn = vi.spyOn(ui.notifications, 'warn');
+
+		await giveCurrency(actorWith({ gp: 12, sp: 0, cp: 3 }), give);
+
+		expect(warn).toHaveBeenCalled();
 		expect(dialog().wait).toBeUndefined();
 		expect(request).not.toHaveBeenCalled();
 	});

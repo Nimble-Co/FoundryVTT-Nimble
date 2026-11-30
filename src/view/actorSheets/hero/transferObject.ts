@@ -1,32 +1,12 @@
 import type { NimbleCharacter } from '#documents/actor/character.js';
 import { readPartyInventory } from '#documents/actor/partyInventoryHolder.js';
 import localize from '#utils/localize.ts';
-import { requestItemTransfer } from '#utils/partyInventory/requestItemTransfer.ts';
-import { OBJECT_SIZE_TYPES_WITH_QUANTITY } from '../../../models/item/objectQuantity.js';
+import { requestItemTransfer, transferRefusal } from '#utils/partyInventory/requestItemTransfer.ts';
+import { quantityOf } from '../../../models/item/objectQuantity.ts';
 import { bindQuantityAmountSlider, quantityAmountDialog } from './amountDialog.ts';
 import type { HeroIntent } from './heroIntent.ts';
 
 type TransferIntent = Extract<HeroIntent, { kind: 'transferObject' }>;
-
-function escapeHtml(value: string): string {
-	return value
-		.replaceAll('&', '&amp;')
-		.replaceAll('<', '&lt;')
-		.replaceAll('>', '&gt;')
-		.replaceAll('"', '&quot;');
-}
-
-function quantityOf(system: Record<string, unknown>): number {
-	const raw = system.quantity;
-	if (raw == null || raw === '') return 1;
-	const value = Math.floor(Number(raw));
-	if (!Number.isFinite(value)) return 1;
-	return value > 0 ? value : 0;
-}
-
-function carriesQuantity(system: Record<string, unknown>): boolean {
-	return OBJECT_SIZE_TYPES_WITH_QUANTITY.has(String(system.objectSizeType ?? ''));
-}
 
 function isContainer(system: Record<string, unknown>): boolean {
 	const container = system.container as { enabled?: boolean } | undefined;
@@ -55,7 +35,9 @@ async function askQuantity(
 	have: number,
 	equippedNote: string | null,
 ): Promise<number | null> {
-	const question = localize('NIMBLE.actorSheet.hero.inventory.howMany', { name: escapeHtml(name) });
+	const question = localize('NIMBLE.actorSheet.hero.inventory.howMany', {
+		name: foundry.utils.escapeHTML(name),
+	});
 	const note = equippedNote ? `<p>${equippedNote}</p>` : '';
 	const chosen = (await foundry.applications.api.DialogV2.wait({
 		window: {
@@ -103,7 +85,9 @@ function destinationPhrase(
 		actorName(destination.actorId) ||
 		(destination.actorId === actor.id ? actor.name : '') ||
 		destination.actorId;
-	return localize('NIMBLE.actorSheet.hero.inventory.namedInventory', { name: escapeHtml(name) });
+	return localize('NIMBLE.actorSheet.hero.inventory.namedInventory', {
+		name: foundry.utils.escapeHTML(name),
+	});
 }
 
 async function confirmText(title: string, body: string): Promise<boolean> {
@@ -124,19 +108,24 @@ export async function transferObject(
 ): Promise<void> {
 	const held = heldOf(actor, intent);
 	if (!held) return;
-	const have = quantityOf(held.system);
+	const have = quantityOf(held.system.quantity);
 	const container = isContainer(held.system);
 	if (have < 1) return;
+	const refusal = transferRefusal(intent);
+	if (refusal) {
+		ui.notifications?.warn(localize(`NIMBLE.actorSheet.hero.inventory.${refusal}`));
+		return;
+	}
 	const equipped = held.system.equipped === true;
 	const destination = destinationPhrase(actor, intent.destination);
 	const equippedNote = equipped
 		? localize('NIMBLE.actorSheet.hero.inventory.unequipToGive', {
-				name: escapeHtml(held.name),
+				name: foundry.utils.escapeHTML(held.name),
 				destination,
 			})
 		: null;
 	let quantity: number | null = have;
-	if (!container && carriesQuantity(held.system) && have > 1) {
+	if (!container && have > 1) {
 		quantity = await askQuantity(held.name, have, equippedNote);
 	} else if (equippedNote) {
 		const accepted = await confirmText(
@@ -148,7 +137,7 @@ export async function transferObject(
 		const accepted = await confirmText(
 			localize('NIMBLE.actorSheet.hero.inventory.moveConfirmTitle', { name: held.name }),
 			localize('NIMBLE.actorSheet.hero.inventory.moveConfirm', {
-				name: escapeHtml(held.name),
+				name: foundry.utils.escapeHTML(held.name),
 				destination,
 			}),
 		);

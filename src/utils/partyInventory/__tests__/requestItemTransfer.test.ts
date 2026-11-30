@@ -110,6 +110,26 @@ afterEach(() => {
 	if (originalCreate) ChatMessage.create = originalCreate;
 });
 
+function partyActor() {
+	return {
+		id: 'party',
+		name: 'Party Inventory',
+		type: 'partyInventory',
+		testUserPermission: () => true,
+		getFlag: (_scope: string, key: string) => {
+			if (key === 'partyInventoryHolder') return true;
+			if (key === 'partyInventory') return inventory;
+			return undefined;
+		},
+		setFlag: vi.fn(async (_scope: string, key: string, value: typeof inventory) => {
+			if (key === 'partyInventory') inventory = value;
+		}),
+		items: { get: () => undefined, [Symbol.iterator]: () => [].values() },
+		createEmbeddedDocuments: vi.fn(async () => undefined),
+		deleteEmbeddedDocuments: vi.fn(async () => undefined),
+	};
+}
+
 function useWorld(
 	userId: string,
 	activeGmId: string | null,
@@ -319,7 +339,7 @@ describe('requestItemTransfer', () => {
 	it('takes an object out of the party inventory for a player who owns a character', async () => {
 		inventory.items = [{ _id: 'gem', name: 'Gem', type: 'object', system: { quantity: 1 } }];
 		const ada = character('ada', 'Ada', [], true);
-		useWorld('gm', 'gm', [ada]);
+		useWorld('gm', 'gm', [ada, partyActor() as unknown as ReturnType<typeof character>]);
 
 		listener?.({
 			type: 'partyInventory',
@@ -352,7 +372,7 @@ describe('requestItemTransfer', () => {
 			},
 		];
 		const ada = character('ada', 'Ada', [], true);
-		useWorld('gm', 'gm', [ada]);
+		useWorld('gm', 'gm', [ada, partyActor() as unknown as ReturnType<typeof character>]);
 
 		listener?.({
 			type: 'partyInventory',
@@ -412,17 +432,19 @@ describe('requestItemTransfer', () => {
 		expect(ada.deleteEmbeddedDocuments).not.toHaveBeenCalled();
 	});
 
-	it('sends the move to someone who can write it when this client cannot', async () => {
-		const ada = character('ada', 'Ada', [], true);
-		useWorld('ada', 'gm', [ada]);
+	it('sends the move to the active GM when this player cannot edit the other character', async () => {
+		const torch = { _id: 'torch', name: 'Torch', type: 'object', system: { quantity: 1 } };
+		const ada = character('ada', 'Ada', [torch], true);
+		const bob = character('bob', 'Bob', [], false);
+		useWorld('ada', 'gm', [ada, bob]);
 
 		await expect(
 			requestItemTransfer({
-				source: 'party',
+				source: 'actor',
 				sourceActorId: 'ada',
-				itemId: 'gem',
+				itemId: 'torch',
 				quantity: 1,
-				destination: { kind: 'actor', actorId: 'ada' },
+				destination: { kind: 'actor', actorId: 'bob' },
 			}),
 		).resolves.toBe(true);
 
@@ -430,6 +452,13 @@ describe('requestItemTransfer', () => {
 			expect.stringContaining('system.'),
 			expect.objectContaining({ type: 'partyInventory', op: 'move', userId: 'ada' }),
 		);
+		expect(bob.createEmbeddedDocuments).not.toHaveBeenCalled();
+
+		const message = socket.emit.mock.calls.at(-1)?.[1];
+		useWorld('gm', 'gm', [ada, bob]);
+		listener?.(message);
+		await vi.waitFor(() => expect(bob.createEmbeddedDocuments).toHaveBeenCalled());
+		expect(ada.deleteEmbeddedDocuments).toHaveBeenCalledWith('Item', ['torch']);
 	});
 
 	it('warns when the party inventory cannot be saved and nobody else is connected', async () => {
@@ -495,64 +524,73 @@ describe('requestItemTransfer', () => {
 		);
 	});
 
-	it('asks the other character to receive an object when no GM is connected', async () => {
-		users.get('ada')!.role = 2;
-		const torch = { _id: 'torch', name: 'Torch', type: 'object', system: { quantity: 1 } };
+	it('merges onto a stored quantity of 0 without adding an extra', async () => {
+		const torch = {
+			_id: 'torch',
+			name: 'Torch',
+			type: 'object',
+			system: { quantity: 5, objectSizeType: 'stackable', containerId: '' },
+		};
 		const ada = character('ada', 'Ada', [torch], true);
-		const bob = character('bob', 'Bob', [], true);
-		useWorld('ada', null, [ada, bob]);
+		inventory.items = [
+			{
+				_id: 'held',
+				name: 'Torch',
+				type: 'object',
+				system: { quantity: 0, objectSizeType: 'stackable', containerId: '' },
+			},
+		];
+		useWorld('ada', null, [ada, partyActor() as unknown as ReturnType<typeof character>]);
 
 		await requestItemTransfer({
 			source: 'actor',
 			sourceActorId: 'ada',
 			itemId: 'torch',
-			quantity: 1,
-			destination: { kind: 'actor', actorId: 'bob' },
+			quantity: 5,
+			destination: { kind: 'party' },
 		});
 
-		const receive = socket.emit.mock.calls.at(-1)?.[1] as { op: string };
-		expect(receive.op).toBe('receive');
-
-		useWorld('bob', null, [ada, bob]);
-		listener?.(receive);
-		await vi.waitFor(() => expect(bob.createEmbeddedDocuments).toHaveBeenCalled());
-		const release = socket.emit.mock.calls.at(-1)?.[1] as { op: string; removeIds: string[] };
-		expect(release.op).toBe('release');
-		expect(release.removeIds).toEqual(['torch']);
-
-		useWorld('ada', null, [ada, bob]);
-		listener?.(release);
-		await vi.waitFor(() =>
-			expect(ada.deleteEmbeddedDocuments).toHaveBeenCalledWith('Item', ['torch']),
+		expect(inventory.items).toEqual([
+			expect.objectContaining({
+				_id: 'held',
+				system: expect.objectContaining({ quantity: 5 }),
+			}),
+		]);
+		expect(ada.deleteEmbeddedDocuments).toHaveBeenCalledWith('Item', ['torch']);
+		expect(ChatMessage.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				content: expect.stringContaining('Ada moved 5 Torch to the party inventory'),
+			}),
 		);
-		users.get('ada')!.role = 1;
+	});
+
+	it('warns and changes nothing when no GM is online to give an object to another character', async () => {
+		const torch = { _id: 'torch', name: 'Torch', type: 'object', system: { quantity: 1 } };
+		const ada = character('ada', 'Ada', [torch], true);
+		const bob = character('bob', 'Bob', [], true);
+		useWorld('ada', null, [ada, bob]);
+
+		await expect(
+			requestItemTransfer({
+				source: 'actor',
+				sourceActorId: 'ada',
+				itemId: 'torch',
+				quantity: 1,
+				destination: { kind: 'actor', actorId: 'bob' },
+			}),
+		).resolves.toBe(false);
+
+		expect(ui.notifications.warn).toHaveBeenCalled();
+		expect(socket.emit).not.toHaveBeenCalled();
+		expect(ada.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+		expect(bob.createEmbeddedDocuments).not.toHaveBeenCalled();
 	});
 });
 
 describe('requestCurrencyTransfer', () => {
-	function partyHolder() {
-		return {
-			id: 'party',
-			name: 'Party Inventory',
-			type: 'npc',
-			testUserPermission: () => true,
-			getFlag: (_scope: string, key: string) => {
-				if (key === 'partyInventoryHolder') return true;
-				if (key === 'partyInventory') return inventory;
-				return undefined;
-			},
-			setFlag: vi.fn(async (_scope: string, key: string, value: typeof inventory) => {
-				if (key === 'partyInventory') inventory = value;
-			}),
-			items: { get: () => undefined, [Symbol.iterator]: () => [].values() },
-			createEmbeddedDocuments: vi.fn(async () => undefined),
-			deleteEmbeddedDocuments: vi.fn(async () => undefined),
-		};
-	}
-
 	it('adds coins to the party inventory and subtracts them from the character', async () => {
 		const ada = character('ada', 'Ada', [], true, { gp: 10, sp: 1, cp: 0 });
-		const party = partyHolder();
+		const party = partyActor();
 		useWorld('ada', null, [ada, party as unknown as ReturnType<typeof character>]);
 
 		await expect(
@@ -573,7 +611,7 @@ describe('requestCurrencyTransfer', () => {
 
 	it('says a party inventory coin move was moved, using the localized denomination', async () => {
 		const ada = character('ada', 'Ada', [], true, { gp: 10, sp: 2, cp: 0 });
-		const party = partyHolder();
+		const party = partyActor();
 		useWorld('ada', null, [ada, party as unknown as ReturnType<typeof character>]);
 		const i18n = game.i18n as {
 			localize: (key: string) => string;
@@ -604,48 +642,33 @@ describe('requestCurrencyTransfer', () => {
 		}
 	});
 
-	it('spends coins here and asks the other character to add them when no GM is connected', async () => {
-		users.get('ada')!.role = 2;
+	it('warns and changes nothing when no GM is online to give coins to another character', async () => {
 		const ada = character('ada', 'Ada', [], true, { gp: 12, sp: 0, cp: 3 });
 		const bob = character('bob', 'Bob', [], true, { gp: 1, sp: 0, cp: 0 });
 		useWorld('ada', null, [ada, bob]);
 
-		await requestCurrencyTransfer({
-			source: 'actor',
-			sourceActorId: 'ada',
-			destination: { kind: 'actor', actorId: 'bob' },
-			gp: 5,
-			sp: 0,
-			cp: 9,
-		});
-
-		expect(ada.system.currency).toEqual({ gp: 7, sp: 0, cp: 0 });
-		const received = socket.emit.mock.calls.at(-1)?.[1] as {
-			op: string;
-			gp: number;
-			cp: number;
-		};
-		expect(received.op).toBe('receiveCurrency');
-		expect(received.gp).toBe(5);
-		expect(received.cp).toBe(3);
-
-		useWorld('bob', null, [ada, bob]);
-		listener?.(received);
-		await vi.waitFor(() => expect(bob.system.currency.gp).toBe(6));
-		expect(bob.system.currency.cp).toBe(3);
-		expect(ChatMessage.create).toHaveBeenCalledWith(
-			expect.objectContaining({
-				content: expect.stringContaining('Ada gave 5 gp, 3 cp to Bob'),
+		await expect(
+			requestCurrencyTransfer({
+				source: 'actor',
+				sourceActorId: 'ada',
+				destination: { kind: 'actor', actorId: 'bob' },
+				gp: 5,
+				sp: 0,
+				cp: 9,
 			}),
-		);
-		users.get('ada')!.role = 1;
+		).resolves.toBe(false);
+
+		expect(ada.system.currency).toEqual({ gp: 12, sp: 0, cp: 3 });
+		expect(bob.system.currency).toEqual({ gp: 1, sp: 0, cp: 0 });
+		expect(ui.notifications.warn).toHaveBeenCalled();
+		expect(socket.emit).not.toHaveBeenCalled();
 	});
 });
 
 describe('requestPartyCurrency', () => {
 	it('sets one coin for someone who can take from the party inventory, and ignores anyone else', async () => {
 		const ada = character('ada', 'Ada', [], true);
-		useWorld('gm', 'gm', [ada]);
+		useWorld('gm', 'gm', [ada, partyActor() as unknown as ReturnType<typeof character>]);
 
 		listener?.({ type: 'partyInventory', op: 'currency', userId: 'ada', coin: 'gp', value: 9 });
 		await vi.waitFor(() => expect(inventory.currency.gp).toBe(9));

@@ -1,14 +1,6 @@
 import { COIN_ABBREVIATION, COIN_DENOMINATIONS, type CoinDenomination } from '#utils/coins.ts';
 import localize from '#utils/localize.ts';
 
-function escapeHtml(value: string): string {
-	return value
-		.replaceAll('&', '&amp;')
-		.replaceAll('<', '&lt;')
-		.replaceAll('>', '&gt;')
-		.replaceAll('"', '&quot;');
-}
-
 /** The number and the slider for one amount show the same value. */
 function bindAmountSlider(
 	root: ParentNode,
@@ -40,7 +32,7 @@ function bindAmountSlider(
 export function coinAmountDialog(held: Record<CoinDenomination, number>): string {
 	const rows = COIN_DENOMINATIONS.map((coin) => {
 		const have = held[coin];
-		const label = escapeHtml(localize(COIN_ABBREVIATION[coin]));
+		const label = foundry.utils.escapeHTML(localize(COIN_ABBREVIATION[coin]));
 		return `<div class="nimble-amount-dialog__row">
 			<label class="nimble-amount-dialog__denomination" id="nimble-give-${coin}" for="nimble-give-${coin}-amount">${label}</label>
 			<input class="nimble-amount-dialog__slider" type="range" data-coin-slider="${coin}" min="0" max="${have}" step="1" value="${have}" aria-labelledby="nimble-give-${coin}">

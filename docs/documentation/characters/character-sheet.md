@@ -66,33 +66,15 @@ You can drag an action from here to the macro hotbar for one-click access; see [
 
 ### Inventory
 
-Your equipment and loot. Click a row to use the item (attack with a weapon, drink a potion); this posts a chat card. Weapons, armor and shields have an **EQUIP** tag: click it to equip or unequip the item. You can create new items here with **Create Object**, or drag them in from the compendiums. The coins and, if your table tracks them, your inventory slots are at the top of the tab. When you are over your slot limit, the slots show a warning.
+Your equipment and loot. Click a row to use it. Weapons, armor, and shields have an **EQUIP** tag. **Create Object** makes an item, or drag one in from a compendium. Coins and inventory slots sit at the top when your table tracks slots. Over the limit, the slots show a warning.
 
-Equipping is never blocked. An equipped weapon whose Strength requirement you do not meet is marked with a warning you can hover for the same details.
+**My Inventory** and **Party Inventory** sit above the coins. The party list is shared gear and coins, with no slot limit. Create Object stays on My Inventory. Every object that is not a container shows a count, including a potion. Type the new count on the row.
 
-**My Inventory** and **Party Inventory** sit above the coins. Party Inventory is the gear and coins the party shares. It has no slot limit, and Create Object stays on My Inventory. You type the party coins the same way you type your own when you can edit them.
-
-The hand button beside the coins says **Move currency** when you rest on it. Its menu matches an object's: **Move to**, then **Give to**. Coins are one pile on a list, so Move to is only Party Inventory, or My Inventory when you are looking at the party's coins. It does not offer a backpack. Give to is each other character. Each coin has a number and a slider, starting at everything that list holds. That amount leaves the list and is added where you send it.
-
-A stack, such as torches or rations, and a small item show a count on the row, and you can type it there. The count sits before the ellipsis and the edit button. A rope or a suit of armor is one object and has no count. The ellipsis, or a right-click, opens Move to and Give to. Move to is its own row: Party Inventory first, then each container you carry, such as a backpack. A container does not list another container. Give to is its own row, with each other hero a player owns indented under it. A character nobody plays is not on the list. Choosing one opens a confirmation before the object moves. Any player can put their own objects into the party inventory, take party objects onto a character they own, and give objects and coins off a character they own straight to another hero. Sending objects and coins out of the party inventory to a character you do not own needs a trusted player. A move you can save does not need a GM connected. Give to does not need the other player online either. The object leaves your character straight away and waits on the party inventory, and it is put on their character the next time they or a GM connect. They find it in their inventory. Nobody else can take it while it waits. A GM has to open the world once before players can save the party inventory. That save stays with the world, named Party Inventory. It is not a monster, it cannot be deleted, and it does not show up in the Actors sidebar. Opening it lists the items and coins stored there. The older character sheet has a chest button beside Create Object on its Inventory tab, which opens the same list.
+The ellipsis or a right-click opens **Move to** and **Give to**. Move to is Party Inventory, then each container you carry. Give to is each other hero a player owns. The hand button moves coins the same way. A move you can save does not need a GM. A move onto a character you cannot edit needs a GM online, and does nothing if none is. A GM opens the world once before the list can be saved. It is named Party Inventory, hidden from the sidebar, and not a monster. The older sheet has a chest button beside Create Object that opens the same list.
 
 ::: details What a move does
-One confirmation opens. A single object uses the title Move and the item's name. A stack asks how many in that same dialog: type the number, or drag the slider to the whole stack or to a point in between. A number past the stack becomes the whole stack. An equipped object uses the title Unequip and the item's name, and says it will be unequipped before it moves. An equipped stack puts the count in that dialog. Choosing a container stores the object in it. A container brings its contents. The object is not copied. Chat says who moved what.
+A count above one asks how many. Moving an equipped object says it will be unequipped. Storing an equipped object asks first. Storing one that is not equipped does not. A container brings its contents. Drag onto a container to store an object, or onto the list to take one out. In edit mode, **Store in** or **Loose** does the same. A drop that would not fit is refused. A stored item has no **EQUIP** tag. Armor worn takes 1 slot, and stowed it takes 2. Deleting a container leaves its contents.
 :::
-
-Items set up as containers, such as a chest, a backpack, a pouch or a quiver, show their contents indented under them. The row of a container shows how much of its capacity is in use, or **Empty**.
-
-- **To put something in**, drag it onto the container's row.
-- **To take something out**, drag it onto the list.
-- **In edit mode**, each row has a **Store in** select: pick a container, or **Loose** to take the item out.
-
-A container keeps its own slot cost; what its contents cost you depends on how the container is set up, and the slot total reflects that. If a container has a capacity, a drop that would not fit is refused, and so is raising a stored stack past the limit.
-
-You cannot equip something that is packed away, so stored items have no **EQUIP** tag. Storing an item you have equipped asks you to confirm before unequipping it.
-
-Some items cost more packed away than they do in use. Armor is the one the rulebook names: worn it takes 1 slot, and stowed it takes 2. Unequipping a suit of armor, or putting it in a container, raises the slot total to match.
-
-To delete an item, turn on edit mode and click the trash button of its row. The sheet asks first. Deleting a container leaves its contents in the inventory at their own slot cost.
 
 ### Features
 

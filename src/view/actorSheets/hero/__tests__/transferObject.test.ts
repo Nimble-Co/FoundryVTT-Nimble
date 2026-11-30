@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NimbleCharacter } from '#documents/actor/character.js';
+import { SYSTEM_ID } from '#system';
 import * as transferApi from '#utils/partyInventory/requestItemTransfer.ts';
 import { transferObject } from '../transferObject.ts';
 
 const request = vi.spyOn(transferApi, 'requestItemTransfer').mockResolvedValue(true);
+const refusal = vi.spyOn(transferApi, 'transferRefusal').mockReturnValue(null);
 const dialog = () =>
 	foundry.applications.api.DialogV2 as unknown as {
 		confirm: ReturnType<typeof vi.fn>;
@@ -29,9 +31,32 @@ const move = {
 
 afterEach(() => {
 	request.mockClear();
+	refusal.mockReturnValue(null);
 	dialog().confirm.mockReset();
 	delete dialog().wait;
 });
+
+function holdParty(
+	items: { _id: string; name: string; type: string; system: Record<string, unknown> }[],
+): () => void {
+	const world = game as unknown as { actors: unknown };
+	const previous = world.actors;
+	world.actors = [
+		{
+			getFlag: (scope: string, key: string) => {
+				if (scope !== SYSTEM_ID) return undefined;
+				if (key === 'partyInventoryHolder') return true;
+				if (key === 'partyInventory') {
+					return { currency: { gp: 0, sp: 0, cp: 0 }, items };
+				}
+				return undefined;
+			},
+		},
+	];
+	return () => {
+		world.actors = previous;
+	};
+}
 
 describe('transferObject', () => {
 	it('does not move a stack whose stored quantity is 0', async () => {
@@ -231,8 +256,8 @@ describe('transferObject', () => {
 		expect(request).toHaveBeenCalledWith(expect.objectContaining({ quantity: 3 }));
 	});
 
-	it('moves a single object whole, without a quantity question', async () => {
-		dialog().confirm.mockResolvedValue(true);
+	it('asks how many of a slot-sized stack to move', async () => {
+		dialog().wait = vi.fn(async () => 2);
 		const actor = actorWith({
 			id: 'rope',
 			name: 'Rope',
@@ -242,8 +267,25 @@ describe('transferObject', () => {
 
 		await transferObject(actor, { ...move, itemId: 'rope' });
 
-		expect(dialog().wait).toBeUndefined();
-		expect(request).toHaveBeenCalledWith(expect.objectContaining({ itemId: 'rope', quantity: 5 }));
+		expect(dialog().confirm).not.toHaveBeenCalled();
+		expect(request).toHaveBeenCalledWith(expect.objectContaining({ itemId: 'rope', quantity: 2 }));
+	});
+
+	it('warns and does not ask when the move needs a GM who is not online', async () => {
+		refusal.mockReturnValue('noGm');
+		const warn = vi.spyOn(ui.notifications, 'warn');
+		const actor = actorWith({
+			id: 'torch',
+			name: 'Torch',
+			type: 'object',
+			system: { quantity: 1, equipped: false },
+		});
+
+		await transferObject(actor, move);
+
+		expect(warn).toHaveBeenCalled();
+		expect(dialog().confirm).not.toHaveBeenCalled();
+		expect(request).not.toHaveBeenCalled();
 	});
 
 	it('moves a container whole, without a quantity question', async () => {
@@ -277,14 +319,9 @@ describe('transferObject', () => {
 
 	it('asks before moving one object onto this character', async () => {
 		dialog().confirm.mockResolvedValue(true);
-		const world = game as unknown as { settings: { get?: () => unknown } };
-		const previous = world.settings;
-		world.settings = {
-			get: () => ({
-				currency: { gp: 0, sp: 0, cp: 0 },
-				items: [{ _id: 'torch', name: 'Torch', type: 'object', system: { quantity: 1 } }],
-			}),
-		};
+		const restore = holdParty([
+			{ _id: 'torch', name: 'Torch', type: 'object', system: { quantity: 1 } },
+		]);
 		const actor = actorWith(null);
 		(actor as { name?: string }).name = 'Ada';
 
@@ -303,7 +340,7 @@ describe('transferObject', () => {
 		expect(request).toHaveBeenCalledWith(
 			expect.objectContaining({ source: 'party', destination: { kind: 'actor', actorId: 'ada' } }),
 		);
-		world.settings = previous;
+		restore();
 	});
 
 	it('asks before giving an object to another character', async () => {
@@ -339,14 +376,9 @@ describe('transferObject', () => {
 
 	it('reads a party inventory object from the party inventory', async () => {
 		dialog().confirm.mockResolvedValue(true);
-		const world = game as unknown as { settings: { get?: () => unknown } };
-		const previous = world.settings;
-		world.settings = {
-			get: () => ({
-				currency: { gp: 0, sp: 0, cp: 0 },
-				items: [{ _id: 'gem', name: 'Gem', type: 'object', system: { quantity: 1 } }],
-			}),
-		};
+		const restore = holdParty([
+			{ _id: 'gem', name: 'Gem', type: 'object', system: { quantity: 1 } },
+		]);
 
 		await transferObject(actorWith(null), {
 			...move,
@@ -357,6 +389,6 @@ describe('transferObject', () => {
 		expect(request).toHaveBeenCalledWith(
 			expect.objectContaining({ source: 'party', itemId: 'gem' }),
 		);
-		world.settings = previous;
+		restore();
 	});
 });

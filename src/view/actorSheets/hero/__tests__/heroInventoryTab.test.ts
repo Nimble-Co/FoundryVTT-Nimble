@@ -56,7 +56,7 @@ describe('heroInventoryTab', () => {
 		});
 	});
 
-	it('shows the quantity of a stack, and none on a single object', () => {
+	it('shows a count on every object that is not a container', () => {
 		const view = heroInventoryTab(containerHero(), heroContext());
 		const quantityField = (id: string) =>
 			rowOf(view, id).fields.find((field) => field.kind === 'quantity');
@@ -76,10 +76,18 @@ describe('heroInventoryTab', () => {
 			value: 3,
 		});
 		expect(quantityField('rations')).toMatchObject({ kind: 'quantity', value: 5 });
-		for (const id of ['rope', 'leather', 'potion']) {
-			expect(quantityField(id)).toBeUndefined();
-			expect(rowOf(view, id).cost.text).toBeUndefined();
-		}
+		expect(quantityField('rope')).toEqual({
+			kind: 'quantity',
+			itemId: 'rope',
+			label: `${INV}.quantityOf {"name":"Rope"}`,
+			value: 1,
+		});
+		expect(quantityField('leather')).toMatchObject({ kind: 'quantity', value: 1 });
+		expect(quantityField('potion')).toMatchObject({ kind: 'quantity', value: 2 });
+		expect(rowOf(view, 'rope').cost.text).toBeUndefined();
+		expect(rowOf(view, 'leather').cost.text).toBeUndefined();
+		expect(rowOf(view, 'potion').cost.text).toBe(`${INV}.quantity {"count":"2"}`);
+		expect(quantityField('backpack')).toBeUndefined();
 	});
 
 	it('gives the EQUIP tag to weapons, armor, shields and objects with rules, never to a stored object', () => {
@@ -212,7 +220,6 @@ function partyContext(overrides: Partial<HeroSheetContext['party']> = {}): HeroS
 			],
 			canGive: true,
 			canTake: true,
-			canGiveFromParty: true,
 			...overrides,
 		},
 	});
@@ -251,14 +258,21 @@ describe('the party inventory', () => {
 		expect(empty.empty).toBe(`${INV}.partyEmpty`);
 		expect(empty.groups).toEqual([]);
 
-		const locked = heroInventoryTab(
-			containerHero(),
-			partyContext({ canTake: false, canGiveFromParty: false }),
-			{ party: true },
-		);
+		const locked = heroInventoryTab(containerHero(), partyContext({ canTake: false }), {
+			party: true,
+		});
 		expect(locked.coinsLocked).toBe(true);
-		expect(locked.currencyGive).toBeNull();
-		expect(rowOf(locked, 'torch').share).toBeUndefined();
+		expect(locked.currencyGive?.move).toBeNull();
+		expect(locked.currencyGive?.give?.entries.map((entry) => entry.id)).toEqual([
+			'containerHero0001',
+			'bob',
+			'cara',
+		]);
+		expect(rowOf(locked, 'torch').share?.move).toBeNull();
+		expect(rowOf(locked, 'torch').share?.give?.entries.map((entry) => entry.id)).toEqual([
+			'bob',
+			'cara',
+		]);
 	});
 
 	it('offers Move to my inventory and Give to, and does not equip or edit a party inventory row', () => {
@@ -276,7 +290,15 @@ describe('the party inventory', () => {
 		expect(torch.storeIn).toBeUndefined();
 		expect(torch.dropInto).toBeUndefined();
 		expect(torch.remove).toBeUndefined();
-		expect(torch.fields).toEqual([]);
+		expect(torch.fields).toEqual([
+			{
+				kind: 'quantity',
+				itemId: 'torch',
+				label: `${INV}.quantityOf {"name":"Torch"}`,
+				value: 3,
+				party: true,
+			},
+		]);
 		expect(torch.share).toEqual({
 			label: `${INV}.actions {"name":"Torch"}`,
 			move: {
@@ -377,11 +399,8 @@ describe('the party inventory', () => {
 		).toEqual(['party']);
 	});
 
-	it('gives an owned object to another character without the trusted role', () => {
-		const torch = rowOf(
-			heroInventoryTab(containerHero(), partyContext({ canGiveFromParty: false })),
-			'torch',
-		);
+	it('gives an owned object to another character', () => {
+		const torch = rowOf(heroInventoryTab(containerHero(), partyContext()), 'torch');
 
 		expect(torch.share?.move?.entries.map((entry) => entry.id)).toEqual([
 			'party',
@@ -390,23 +409,26 @@ describe('the party inventory', () => {
 		]);
 		expect(torch.share?.give?.entries.map((entry) => entry.id)).toEqual(['bob', 'cara']);
 		expect(
-			heroInventoryTab(
-				containerHero(),
-				partyContext({ canGiveFromParty: false }),
-			).currencyGive?.give?.entries.map((entry) => entry.id),
+			heroInventoryTab(containerHero(), partyContext()).currencyGive?.give?.entries.map(
+				(entry) => entry.id,
+			),
 		).toEqual(['bob', 'cara']);
 	});
 
-	it('keeps Move to my inventory but no Give to out of the party inventory without the trusted role', () => {
-		const view = heroInventoryTab(containerHero(), partyContext({ canGiveFromParty: false }), {
+	it('lets any player give an object out of the party inventory', () => {
+		const view = heroInventoryTab(containerHero(), partyContext({ canTake: false }), {
 			party: true,
 		});
 		const torch = rowOf(view, 'torch');
 
-		expect(torch.share?.move?.entries.map((entry) => entry.id)).toEqual(['mine']);
-		expect(torch.share?.give).toBeNull();
-		expect(view.currencyGive?.move?.entries.map((entry) => entry.id)).toEqual(['mine']);
-		expect(view.currencyGive?.give).toBeNull();
+		expect(torch.share?.move).toBeNull();
+		expect(torch.share?.give?.entries.map((entry) => entry.id)).toEqual(['bob', 'cara']);
+		expect(view.currencyGive?.move).toBeNull();
+		expect(view.currencyGive?.give?.entries.map((entry) => entry.id)).toEqual([
+			'containerHero0001',
+			'bob',
+			'cara',
+		]);
 	});
 
 	it('does not move an object off a character this player does not own', () => {
@@ -415,8 +437,7 @@ describe('the party inventory', () => {
 			'torch',
 		);
 
-		expect(torch.share?.move?.entries.map((entry) => entry.id)).toEqual(['backpack', 'pouch']);
-		expect(torch.share?.give).toBeNull();
+		expect(torch.share).toBeUndefined();
 	});
 
 	it('gives party coins to the open character when this user cannot take them', () => {
@@ -434,11 +455,7 @@ describe('the party inventory', () => {
 
 	it('hides the menu when this user cannot move the object', () => {
 		const own = heroInventoryTab(containerHero(), partyContext({ canGive: false }));
-		expect(rowOf(own, 'torch').share?.move?.entries.map((entry) => entry.id)).toEqual([
-			'backpack',
-			'pouch',
-		]);
-		expect(rowOf(own, 'torch').share?.give).toBeNull();
+		expect(rowOf(own, 'torch').share).toBeUndefined();
 
 		const mine = heroInventoryTab(containerHero(), partyContext({ characters: [] }), {
 			party: true,

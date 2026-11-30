@@ -1,5 +1,5 @@
 import { COIN_ABBREVIATION, COIN_DENOMINATIONS } from '#utils/coins.ts';
-import { OBJECT_SIZE_TYPES_WITH_QUANTITY } from '../../../models/item/objectQuantity.js';
+import { quantityOf } from '../../../models/item/objectQuantity.ts';
 import { byName } from '../shared/rowOrder.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
 import type { HeroIntent } from './heroIntent.ts';
@@ -60,12 +60,6 @@ const objectType = (item: ItemLike) => String(item.system.objectType ?? 'misc');
 const containerOf = (item: ItemLike) => (item.system.container ?? {}) as Container;
 const isContainer = (item: ItemLike) => containerOf(item).enabled === true;
 const storedIn = (item: ItemLike) => String(item.system.containerId ?? '');
-const quantityOf = (item: ItemLike) => {
-	const quantity = Number(item.system.quantity ?? 1);
-	return Number.isFinite(quantity) ? quantity : 1;
-};
-const carriesQuantity = (item: ItemLike) =>
-	OBJECT_SIZE_TYPES_WITH_QUANTITY.has(String(item.system.objectSizeType ?? ''));
 
 /**
  * Weapons, armor and shields have the EQUIP tag, and so does each object whose rules the tag
@@ -100,9 +94,9 @@ function giveCurrencyIntent(
 	return { kind: 'giveCurrency', source, sourceActorId: actor.id, destination };
 }
 
-/** An owner sends objects off this sheet. Out of the party inventory needs the trusted role. */
+/** An owner sends objects off this sheet. Any player can give from the party inventory. */
 function canSendToOthers(context: HeroSheetContext, source: 'actor' | 'party'): boolean {
-	return source === 'party' ? context.party.canGiveFromParty : context.party.canGive;
+	return source === 'party' || context.party.canGive;
 }
 
 /** Move to the party inventory, a container, or back onto this sheet. Give to is the other characters. */
@@ -129,7 +123,7 @@ function shareMenu(
 			intent: transferIntent(actor, item.id, 'party', { kind: 'actor', actorId: actor.id }),
 		});
 	}
-	if (source === 'actor' && !isContainer(item)) {
+	if (source === 'actor' && context.party.canGive && !isContainer(item)) {
 		const heldIn = storedIn(item);
 		for (const container of containers) {
 			if (container.id === item.id || container.id === heldIn) continue;
@@ -168,8 +162,8 @@ function objectRow(
 	const { localize, format } = context;
 	const row = itemRow(actor, item, context);
 	const name = item.name;
-	const quantity = quantityOf(item);
-	const counted = !isContainer(item) && carriesQuantity(item);
+	const quantity = quantityOf(item.system.quantity);
+	const counted = !isContainer(item);
 	const facts = [...row.facts];
 	let text: string | undefined;
 	let summary = row.summary;
@@ -266,7 +260,9 @@ function objectRow(
 		storeIn: undefined,
 		dropInto: undefined,
 		remove: undefined,
-		fields: [],
+		fields: view.fields
+			.filter((field) => field.kind === 'quantity')
+			.map((field) => ({ ...field, party: true })),
 	};
 }
 
@@ -301,7 +297,7 @@ function currencyGive(
 		});
 	}
 	const giveEntries: HeroCurrencyDestination[] = [];
-	if (party && !context.party.canTake && context.party.canGiveFromParty) {
+	if (party && !context.party.canTake) {
 		giveEntries.push({
 			id: actor.id,
 			label: actor.name,

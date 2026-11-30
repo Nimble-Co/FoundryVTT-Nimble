@@ -13,16 +13,12 @@ import type {
 import { COIN_ABBREVIATION, COIN_DENOMINATIONS } from '#utils/coins.ts';
 import localize from '#utils/localize.js';
 import type { TransferItem } from '#utils/partyInventory/planItemTransfer.ts';
-import { OBJECT_SIZE_TYPES_WITH_QUANTITY } from '../../../models/item/objectQuantity.js';
+import { quantityOf } from '../../../models/item/objectQuantity.ts';
 import PartyInventorySheetComponent from './PartyInventorySheet.svelte';
 
-function quantityOf(item: TransferItem): number {
-	const number = Math.floor(Number(item.system?.quantity));
-	return Number.isFinite(number) && number > 0 ? number : 1;
-}
-
-function carriesQuantity(item: TransferItem): boolean {
-	return OBJECT_SIZE_TYPES_WITH_QUANTITY.has(String(item.system?.objectSizeType ?? ''));
+function isContainer(item: TransferItem): boolean {
+	const container = item.system?.container as { enabled?: boolean } | undefined;
+	return container?.enabled === true;
 }
 
 function storedItems(inventory: ReturnType<typeof readPartyInventory>): PartyInventorySheetItem[] {
@@ -40,16 +36,15 @@ function storedItems(inventory: ReturnType<typeof readPartyInventory>): PartyInv
 	const items = inventory.items.flatMap((item): PartyInventorySheetItem[] => {
 		const name = item.name?.trim();
 		if (!name) return [];
-		const quantity = quantityOf(item);
+		const quantity = quantityOf(item.system?.quantity);
 		return [
 			{
 				id: item._id,
 				name,
 				img: item.img || 'icons/svg/item-bag.svg',
-				quantity:
-					carriesQuantity(item) && quantity > 1
-						? localize('NIMBLE.actorSheet.hero.inventory.quantity', { count: String(quantity) })
-						: '',
+				quantity: isContainer(item)
+					? ''
+					: localize('NIMBLE.actorSheet.hero.inventory.quantity', { count: String(quantity) }),
 			},
 		];
 	});

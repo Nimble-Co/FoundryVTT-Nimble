@@ -22,7 +22,6 @@ function partyContext(overrides: Partial<HeroSheetContext['party']> = {}): HeroS
 			characters: [{ id: 'bob', name: 'Bob' }],
 			canGive: true,
 			canTake: true,
-			canGiveFromParty: true,
 			...overrides,
 		},
 	});
@@ -143,8 +142,8 @@ describe('HeroInventoryTab', () => {
 		await fireEvent.blur(quantity);
 
 		expect(perform).toHaveBeenCalledWith({ kind: 'setQuantity', itemId: 'torch', value: 5 });
-		expect(within(rowEl('rope')!).queryByRole('spinbutton')).toBeNull();
-		expect(within(rowEl('leather')!).queryByRole('spinbutton')).toBeNull();
+		expect(within(rowEl('rope')!).getByRole('spinbutton')).toHaveValue(1);
+		expect(within(rowEl('leather')!).getByRole('spinbutton')).toHaveValue(1);
 	});
 
 	it('keeps a single quantity field in edit mode', () => {
@@ -314,12 +313,14 @@ describe('HeroInventoryTab', () => {
 		it('locks the coin fields when this user cannot take from the party inventory', () => {
 			renderTab(containerHero(), false, {
 				party: true,
-				context: partyContext({ canTake: false, canGiveFromParty: false }),
+				context: partyContext({ canTake: false }),
 			});
 
 			const gold = screen.getByRole('spinbutton', { name: new RegExp(`${INV}.coin.*gp`) });
 			expect(gold.classList.contains('rest')).toBe(true);
-			expect(screen.queryByRole('button', { name: new RegExp(`${INV}.actions`) })).toBeNull();
+			expect(
+				screen.getByRole('button', { name: new RegExp(`${INV}.actions`) }),
+			).toBeInTheDocument();
 		});
 
 		it('moves an object to the party inventory from the menu, and does not use it', async () => {
@@ -395,18 +396,30 @@ describe('HeroInventoryTab', () => {
 			expect(document.activeElement).toBe(trigger());
 		});
 
-		it('shows a party inventory stack as text, with the ellipsis after it', () => {
-			renderTab(containerHero(), false, { party: true, context: partyContext() });
+		it('edits a party inventory count on the row', async () => {
+			const { perform } = renderTab(containerHero(), false, {
+				party: true,
+				context: partyContext(),
+			});
 			const row = rowEl('torch');
 			if (!row) throw new Error('no torch row');
-			const count = within(row).getByText(`${INV}.quantity {"count":"3"}`);
+			const quantity = within(row).getByRole('spinbutton', {
+				name: new RegExp(`${INV}.quantityOf.*Torch`),
+			});
 			const menu = within(row).getByRole('button', { name: new RegExp(`${INV}.actions.*Torch`) });
 
+			expect(quantity).toHaveValue(3);
 			expect(
-				within(row).queryByRole('spinbutton', { name: new RegExp(`${INV}.quantityOf.*Torch`) }),
-			).toBeNull();
-			expect(count.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-			expect(getComputedStyle(menu).position).not.toBe('absolute');
+				quantity.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy();
+			await fireEvent.input(quantity, { target: { value: '5' } });
+			await fireEvent.blur(quantity);
+			expect(perform).toHaveBeenCalledWith({
+				kind: 'setQuantity',
+				itemId: 'torch',
+				value: 5,
+				party: true,
+			});
 		});
 
 		it('moves a party inventory object onto this character', async () => {

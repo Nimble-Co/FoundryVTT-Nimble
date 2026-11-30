@@ -66,7 +66,7 @@ export type HeroIntent =
 	| { kind: 'rollSkill'; skill: SkillKeyType }
 	| { kind: 'createItem'; itemType: 'spell' | 'object' | 'feature' }
 	| { kind: 'toggleEquip'; itemId: string }
-	| { kind: 'setQuantity'; itemId: string; value: number }
+	| { kind: 'setQuantity'; itemId: string; value: number; party?: boolean }
 	| { kind: 'storeIn'; itemId: string; containerId: string }
 	| {
 			kind: 'transferObject';

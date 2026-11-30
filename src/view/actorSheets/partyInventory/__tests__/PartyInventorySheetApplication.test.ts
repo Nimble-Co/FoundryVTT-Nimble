@@ -1,34 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import { SYSTEM_ID } from '#system';
-import { PARTY_INVENTORY_SETTING } from '../../../../settings/partyInventorySetting.ts';
 import PartyInventorySheet from '../PartyInventorySheetApplication.svelte.ts';
 
-const world = game as unknown as {
-	actors: unknown;
-	settings?: { get?: (scope: string, key: string) => unknown };
-};
+const world = game as unknown as { actors: unknown };
 
 describe('PartyInventorySheet', () => {
 	it('labels a coin balance with the count and the denomination', async () => {
 		const previousActors = world.actors;
-		const previousSettings = world.settings;
-		world.actors = [];
-		world.settings = {
-			get: (scope, key) =>
-				scope === SYSTEM_ID && key === PARTY_INVENTORY_SETTING
-					? {
-							currency: { gp: 2, sp: 0, cp: 4 },
-							items: [
-								{
-									_id: 'torch',
-									type: 'object',
-									name: 'Torch',
-									system: { objectSizeType: 'stackable', quantity: 3 },
-								},
-							],
-						}
-					: undefined,
+		const inventory = {
+			currency: { gp: 2, sp: 0, cp: 4 },
+			items: [
+				{
+					_id: 'torch',
+					type: 'object',
+					name: 'Torch',
+					system: { objectSizeType: 'stackable', quantity: 3 },
+				},
+			],
 		};
+		world.actors = [
+			{
+				getFlag: (scope: string, key: string) => {
+					if (scope !== SYSTEM_ID) return undefined;
+					if (key === 'partyInventoryHolder') return true;
+					if (key === 'partyInventory') return inventory;
+					return undefined;
+				},
+			},
+		];
 		const sheetPrototype = Object.getPrototypeOf(
 			Object.getPrototypeOf(PartyInventorySheet.prototype),
 		) as { _prepareContext?: (options: object) => Promise<object> };
@@ -68,7 +67,6 @@ describe('PartyInventorySheet', () => {
 			i18n.format = originalFormat;
 			sheetPrototype._prepareContext = original;
 			world.actors = previousActors;
-			world.settings = previousSettings;
 		}
 	});
 

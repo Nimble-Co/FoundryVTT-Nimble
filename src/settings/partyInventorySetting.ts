@@ -1,7 +1,5 @@
-import { SYSTEM_ID, systemHookName } from '#system';
+import { systemHookName } from '#system';
 import type { TransferItem } from '#utils/partyInventory/planItemTransfer.ts';
-
-export const PARTY_INVENTORY_SETTING = 'partyInventory';
 
 /** Fired on every client after the party inventory is saved. Sheets redraw from it. */
 export const PARTY_INVENTORY_HOOK = systemHookName('partyInventory');
@@ -50,42 +48,4 @@ export function normalizePartyInventory(raw: unknown): PartyInventory {
 		},
 		items,
 	};
-}
-
-export function readPartyInventorySetting(): PartyInventory {
-	try {
-		const settings = game.settings;
-		if (!settings?.get) return emptyPartyInventory();
-		return normalizePartyInventory(
-			settings.get(SYSTEM_ID as 'core', PARTY_INVENTORY_SETTING as 'rollMode'),
-		);
-	} catch {
-		return emptyPartyInventory();
-	}
-}
-
-export async function writePartyInventorySetting(inventory: PartyInventory): Promise<void> {
-	await game.settings.set(
-		SYSTEM_ID as 'core',
-		PARTY_INVENTORY_SETTING as 'rollMode',
-		inventory as never,
-	);
-}
-
-export function registerPartyInventorySetting(): void {
-	game.settings.register(
-		SYSTEM_ID as 'core',
-		PARTY_INVENTORY_SETTING as 'rollMode',
-		{
-			name: 'Party inventory',
-			scope: 'world',
-			config: false,
-			type: Object,
-			default: emptyPartyInventory(),
-			onChange: () => {
-				// @ts-expect-error Custom hook
-				Hooks.callAll(PARTY_INVENTORY_HOOK);
-			},
-		} as unknown as Parameters<typeof game.settings.register>[2],
-	);
 }

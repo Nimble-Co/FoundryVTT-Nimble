@@ -20,7 +20,7 @@ import {
 	HEROIC_REACTIONS,
 } from '#utils/incomingReactions/heroicActions.js';
 import localize from '#utils/localize.js';
-import { isTrustedPlayer, type TransferItem } from '#utils/partyInventory/planItemTransfer.ts';
+import type { TransferItem } from '#utils/partyInventory/planItemTransfer.ts';
 import { getTargetedTokens, getTargetName } from '#utils/tokens/targeting.js';
 import prepareActorConditions from '#view/dataPreparationHelpers/prepareActorConditions.js';
 import { readPartyInventory } from '../../../documents/actor/partyInventoryHolder.js';
@@ -260,7 +260,6 @@ function partyOf(actor: NimbleCharacter): HeroSheetContext['party'] {
 		characters,
 		canGive: userIsGm || actor.isOwner === true,
 		canTake: userIsGm || actor.isOwner === true,
-		canGiveFromParty: userIsGm || isTrustedPlayer(game.user),
 	};
 }
 

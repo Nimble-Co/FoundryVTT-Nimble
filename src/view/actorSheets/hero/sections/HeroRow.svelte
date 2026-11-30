@@ -12,62 +12,21 @@ and a loose row leaves it loose. The container shows a ring while you drag over 
 -->
 <script lang="ts">
 	import type { HeroRowProps } from '#types/components/actorSheets/HeroRow.d.ts';
-	import type { HeroIntent } from '../heroIntent.ts';
 	import ConfirmBar from '../../parts/ConfirmBar.svelte';
 	import InlineNumber from '../../parts/InlineNumber.svelte';
 	import Row from '../../parts/Row.svelte';
-	import { closeChoice, closeConfirm, setMenuRow, toggleRow } from '../../shared/sheetUiState.ts';
+	import { closeChoice, closeConfirm, toggleRow } from '../../shared/sheetUiState.ts';
 	import { heroRowControls } from './HeroRow.svelte.ts';
 	import HeroRowChoice from './HeroRowChoice.svelte';
 
 	let { row, ui, perform }: HeroRowProps = $props();
 
 	const uid = $props.id();
-	const c = heroRowControls(() => ({ row, ui, perform }));
-	const menuOpen = $derived(Boolean(row.share) && ui.menuRowId === row.id);
+	const c = heroRowControls(
+		() => ({ row, ui, perform }),
+		() => uid,
+	);
 	const quantityField = $derived(row.fields.find((field) => field.kind === 'quantity'));
-
-	function toggleMenu(event: MouseEvent) {
-		event.preventDefault();
-		event.stopPropagation();
-		setMenuRow(ui, menuOpen ? null : row.id);
-	}
-
-	function oncontextmenu(event: MouseEvent) {
-		if (!row.share) return;
-		event.preventDefault();
-		event.stopPropagation();
-		setMenuRow(ui, row.id);
-	}
-
-	function choose(intent: HeroIntent) {
-		setMenuRow(ui, null);
-		void perform(intent);
-	}
-
-	$effect(() => {
-		if (!menuOpen) return;
-		const button = document.getElementById(`${uid}-menu-button`);
-		const menu = () => document.getElementById(`${uid}-menu`);
-		const closeFrom = (event: Event) => {
-			const target = event.target;
-			if (!(target instanceof Node)) return;
-			if (button?.contains(target) || menu()?.contains(target)) return;
-			setMenuRow(ui, null);
-		};
-		const onKey = (event: KeyboardEvent) => {
-			if (event.key !== 'Escape') return;
-			event.preventDefault();
-			button?.focus();
-			setMenuRow(ui, null);
-		};
-		document.addEventListener('pointerdown', closeFrom, true);
-		document.addEventListener('keydown', onKey);
-		return () => {
-			document.removeEventListener('pointerdown', closeFrom, true);
-			document.removeEventListener('keydown', onKey);
-		};
-	});
 </script>
 
 {#snippet fields()}
@@ -124,11 +83,11 @@ and a loose row leaves it loose. The container shows a ring while you drag over 
 	class="hero-row"
 	class:indent={row.indent}
 	class:drop-over={c.dropOver}
-	class:menu-open={menuOpen}
+	class:menu-open={c.menuOpen}
 	data-row-id={row.id}
 	draggable={row.drag ? 'true' : undefined}
 	role="presentation"
-	{oncontextmenu}
+	oncontextmenu={c.oncontextmenu}
 	onpointerdown={c.onpointerdown}
 	ondragstart={c.ondragstart}
 	ondragenter={c.ondragenter}
@@ -182,7 +141,13 @@ and a loose row leaves it loose. The container shows a ring while you drag over 
 						dotted
 						width="22px"
 						variant="cost"
-						onchange={(value) => perform({ kind: 'setQuantity', itemId: quantity.itemId, value })}
+						onchange={(value) =>
+							perform({
+								kind: 'setQuantity',
+								itemId: quantity.itemId,
+								value,
+								...(quantity.party ? { party: true } : {}),
+							})}
 					/>
 				</span>
 			{/if}
@@ -194,13 +159,13 @@ and a loose row leaves it loose. The container shows a ring while you drag over 
 						class="nimble-u-reset-button more"
 						aria-label={row.share.label}
 						aria-haspopup="menu"
-						aria-expanded={menuOpen}
-						onclick={toggleMenu}
+						aria-expanded={c.menuOpen}
+						onclick={c.toggleMenu}
 						onpointerdown={(event) => event.stopPropagation()}
 					>
 						<i class="fa-solid fa-ellipsis"></i>
 					</button>
-					{#if menuOpen}
+					{#if c.menuOpen}
 						{@const share = row.share}
 						<div
 							id="{uid}-menu"
@@ -216,7 +181,7 @@ and a loose row leaves it loose. The container shows a ring while you drag over 
 										type="button"
 										class="nimble-u-reset-button sub"
 										role="menuitem"
-										onclick={() => choose(entry.intent)}
+										onclick={() => c.choose(entry.intent)}
 									>
 										{entry.label}
 									</button>
@@ -229,7 +194,7 @@ and a loose row leaves it loose. The container shows a ring while you drag over 
 										type="button"
 										class="nimble-u-reset-button sub"
 										role="menuitem"
-										onclick={() => choose(entry.intent)}
+										onclick={() => c.choose(entry.intent)}
 									>
 										{entry.label}
 									</button>

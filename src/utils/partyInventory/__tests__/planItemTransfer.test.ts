@@ -112,33 +112,66 @@ describe('planItemTransfer', () => {
 		expect(plan?.add[0]?._id).toBe('torch');
 	});
 
-	it('does not merge into itself, or into a stack that does not carry a quantity', () => {
+	it('merges a duplicated stack that already uses this id, and not a size that stays its own row', () => {
 		const torch = object('torch', { quantity: 2, objectSizeType: 'stackable' }, 'Torch');
+		const copy = object('torch', { quantity: 4, objectSizeType: 'stackable' }, 'Torch');
 		const other = object('other', { quantity: 2, objectSizeType: 'medium' }, 'Torch');
 
 		expect(
-			planItemTransfer([torch], [torch], { itemId: 'torch', quantity: 2 }, refuseNewId)?.merge,
-		).toBeNull();
+			planItemTransfer([torch], [copy], { itemId: 'torch', quantity: 2 }, refuseNewId)?.merge,
+		).toEqual({ id: 'torch', add: 2 });
 		expect(
 			planItemTransfer([torch], [other], { itemId: 'torch', quantity: 2 }, refuseNewId)?.add,
 		).toHaveLength(1);
 	});
 
-	it('moves a slot-sized object whole, and does not split or merge it', () => {
+	it('splits a slot-sized count and does not merge it into the same name', () => {
 		const source = [object('rope', { quantity: 5, objectSizeType: 'slots' }, 'Rope')];
 
 		const plan = planItemTransfer(
 			source,
 			[object('other', { quantity: 1, objectSizeType: 'slots' }, 'Rope')],
 			{ itemId: 'rope', quantity: 1 },
-			refuseNewId,
+			() => 'rope-moved',
 		);
 
 		expect(plan?.merge).toBeNull();
-		expect(plan?.sourceQuantity).toBeNull();
-		expect(plan?.removeIds).toEqual(['rope']);
-		expect(plan?.moved).toBe(5);
-		expect(plan?.add[0]).toMatchObject({ _id: 'rope', system: { quantity: 5 } });
+		expect(plan?.sourceQuantity).toEqual({ id: 'rope', quantity: 4 });
+		expect(plan?.removeIds).toEqual([]);
+		expect(plan?.moved).toBe(1);
+		expect(plan?.add[0]).toMatchObject({ _id: 'rope-moved', system: { quantity: 1 } });
+	});
+
+	it('mints a new id when the destination already has it, and points the contents at that id', () => {
+		const source = [
+			object('pack', { container: { enabled: true } }, 'Pack'),
+			object('rope', { containerId: 'pack' }, 'Rope'),
+		];
+		const destination = [object('pack', {}, 'Other'), object('rope', {}, 'Other rope')];
+		let issued = 0;
+
+		const plan = planItemTransfer(source, destination, { itemId: 'pack', quantity: 1 }, () => {
+			issued += 1;
+			return `new-${issued}`;
+		});
+
+		expect(plan?.add.map((item) => item._id)).toEqual(['new-1', 'new-2']);
+		expect(plan?.add[1]?.system?.containerId).toBe('new-1');
+	});
+
+	it('turns the rules off when an equipped object moves, and leaves a missing rules list alone', () => {
+		const armed = [
+			object('sword', { equipped: true, rules: [{ key: 'damage', disabled: false }] }, 'Sword'),
+		];
+		const plain = [object('sword', { equipped: true }, 'Sword')];
+
+		expect(
+			planItemTransfer(armed, [], { itemId: 'sword', quantity: 1 }, refuseNewId)?.add[0]?.system
+				?.rules,
+		).toEqual([{ key: 'damage', disabled: true }]);
+		expect(
+			planItemTransfer(plain, [], { itemId: 'sword', quantity: 1 }, refuseNewId)?.add[0]?.system,
+		).not.toHaveProperty('rules');
 	});
 
 	it('takes a stored object out of its container', () => {
@@ -196,9 +229,7 @@ describe('planItemTransfer', () => {
 describe('mayTransferItem', () => {
 	const player = {
 		isGM: false,
-		trusted: false,
 		ownsSource: false,
-		ownsDestination: false,
 	};
 
 	it('lets any player move their own objects into the party inventory and back onto a character they own', () => {
@@ -245,22 +276,14 @@ describe('mayTransferItem', () => {
 		).toBe(false);
 	});
 
-	it('needs the trusted role to send an object out of the party inventory to another character', () => {
+	it('lets any player give an object out of the party inventory', () => {
 		expect(
 			mayTransferItem({
 				...player,
-				trusted: true,
 				source: 'party',
 				destination: 'actor',
 			}),
 		).toBe(true);
-		expect(
-			mayTransferItem({
-				...player,
-				source: 'party',
-				destination: 'actor',
-			}),
-		).toBe(false);
 	});
 
 	it('lets a GM move anything', () => {

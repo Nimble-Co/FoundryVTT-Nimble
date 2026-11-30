@@ -8,61 +8,18 @@ a stored object comes out of its container.
 -->
 <script lang="ts">
 	import type { HeroInventoryTabProps } from '#types/components/actorSheets/HeroInventoryTab.d.ts';
-	import type { HeroIntent } from '../heroIntent.ts';
 	import ExpandAllButton from '../../parts/ExpandAllButton.svelte';
 	import InlineNumber from '../../parts/InlineNumber.svelte';
-	import { droppedItemData } from '../../shared/drag.ts';
-	import { setOpenRows, setPartyInventory } from '../../shared/sheetUiState.ts';
+	import { heroInventoryTabControls } from './HeroInventoryTab.svelte.ts';
 	import HeroRowGroupList from './HeroRowGroupList.svelte';
 
 	let { view, ui, perform }: HeroInventoryTabProps = $props();
 
-	const rowIds = $derived(view.groups.flatMap((group) => group.rows.map((row) => row.id)));
-	const allOpen = $derived(rowIds.length > 0 && rowIds.every((id) => ui.openRows.includes(id)));
-	let giveOpen = $state(false);
-
-	function showList(party: boolean) {
-		giveOpen = false;
-		setPartyInventory(ui, party);
-	}
-
-	function chooseGive(intent: HeroIntent) {
-		giveOpen = false;
-		void perform(intent);
-	}
-
-	function ondrop(event: DragEvent) {
-		if (view.party) return;
-		const data = droppedItemData(event.dataTransfer);
-		if (!data) return;
-		event.preventDefault();
-		event.stopPropagation();
-		void perform({ kind: 'dropItem', data, containerId: '' });
-	}
-
-	$effect(() => {
-		if (!giveOpen) return;
-		const button = document.getElementById('nimble-give-coins');
-		const menu = () => document.getElementById('nimble-give-coins-menu');
-		const closeFrom = (event: Event) => {
-			const target = event.target;
-			if (!(target instanceof Node)) return;
-			if (button?.contains(target) || menu()?.contains(target)) return;
-			giveOpen = false;
-		};
-		const onKey = (event: KeyboardEvent) => {
-			if (event.key !== 'Escape') return;
-			event.preventDefault();
-			button?.focus();
-			giveOpen = false;
-		};
-		document.addEventListener('pointerdown', closeFrom, true);
-		document.addEventListener('keydown', onKey);
-		return () => {
-			document.removeEventListener('pointerdown', closeFrom, true);
-			document.removeEventListener('keydown', onKey);
-		};
-	});
+	const uid = $props.id();
+	const c = heroInventoryTabControls(
+		() => ({ view, ui, perform }),
+		() => uid,
+	);
 </script>
 
 <div class="tabs" role="tablist" aria-label={view.listsLabel}>
@@ -72,7 +29,7 @@ a stored object comes out of its container.
 		role="tab"
 		class="nimble-u-reset-button tab"
 		aria-selected={!view.party}
-		onclick={() => showList(false)}
+		onclick={() => c.showList(false)}
 	>
 		{view.mineLabel}
 	</button>
@@ -82,7 +39,7 @@ a stored object comes out of its container.
 		role="tab"
 		class="nimble-u-reset-button tab"
 		aria-selected={view.party}
-		onclick={() => showList(true)}
+		onclick={() => c.showList(true)}
 	>
 		{view.partyLabel}
 	</button>
@@ -113,19 +70,19 @@ a stored object comes out of its container.
 			<button
 				type="button"
 				form=""
-				id="nimble-give-coins"
+				id="{uid}-give-coins"
 				class="nimble-u-reset-button give-button"
 				aria-label={currencyGive.label}
 				data-tooltip={currencyGive.label}
 				aria-haspopup="menu"
-				aria-expanded={giveOpen}
-				onclick={() => (giveOpen = !giveOpen)}
+				aria-expanded={c.giveOpen}
+				onclick={c.toggleGive}
 			>
 				<i class="fa-solid fa-hand-holding-dollar"></i>
 			</button>
-			{#if giveOpen}
+			{#if c.giveOpen}
 				<div
-					id="nimble-give-coins-menu"
+					id="{uid}-give-coins-menu"
 					class="menu"
 					role="menu"
 					tabindex="-1"
@@ -138,7 +95,7 @@ a stored object comes out of its container.
 								type="button"
 								class="nimble-u-reset-button sub"
 								role="menuitem"
-								onclick={() => chooseGive(entry.intent)}
+								onclick={() => c.chooseGive(entry.intent)}
 							>
 								{entry.label}
 							</button>
@@ -151,7 +108,7 @@ a stored object comes out of its container.
 								type="button"
 								class="nimble-u-reset-button sub"
 								role="menuitem"
-								onclick={() => chooseGive(entry.intent)}
+								onclick={() => c.chooseGive(entry.intent)}
 							>
 								{entry.label}
 							</button>
@@ -186,9 +143,14 @@ a stored object comes out of its container.
 			</button>
 		{/if}
 	</div>
-	<ExpandAllButton {allOpen} onclick={() => setOpenRows(ui, allOpen ? [] : rowIds)} />
+	<ExpandAllButton allOpen={c.allOpen} onclick={c.expandAll} />
 </div>
-<div class="list" role="presentation" ondragover={(event) => event.preventDefault()} {ondrop}>
+<div
+	class="list"
+	role="presentation"
+	ondragover={(event) => event.preventDefault()}
+	ondrop={c.ondrop}
+>
 	{#if view.empty}
 		<p class="empty">{view.empty}</p>
 	{:else}

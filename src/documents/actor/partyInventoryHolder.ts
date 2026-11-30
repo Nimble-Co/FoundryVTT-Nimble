@@ -1,14 +1,13 @@
 import { SYSTEM_ID } from '#system';
 import localize from '#utils/localize.ts';
-import { normalizeHandoffs, PARTY_HANDOFF_FLAG } from '#utils/partyInventory/pendingHandoff.ts';
+import type { TransferItem } from '#utils/partyInventory/planItemTransfer.ts';
 import {
+	emptyPartyInventory,
 	normalizePartyInventory,
 	PARTY_INVENTORY_FLAG,
 	PARTY_INVENTORY_HOLDER_FLAG,
 	PARTY_INVENTORY_HOOK,
 	type PartyInventory,
-	readPartyInventorySetting,
-	writePartyInventorySetting,
 } from '../../settings/partyInventorySetting.ts';
 
 const PARTY_INVENTORY_TYPE = 'partyInventory';
@@ -73,30 +72,44 @@ export function openPartyInventory(): boolean {
 }
 
 export function canWritePartyInventory(user: { isGM?: boolean } | null | undefined): boolean {
-	if (user?.isGM) return true;
 	const holder = findPartyInventoryHolder();
 	if (!holder || !user) return false;
+	if (user.isGM) return true;
 	return Boolean(holder.testUserPermission?.(user, ownerLevel()));
 }
 
-/** The shared list. The holder actor wins once it exists, so players can write it. */
+/** The shared list. Empty until a GM has opened the world once. */
 export function readPartyInventory(): PartyInventory {
 	const holder = findPartyInventoryHolder();
-	if (holder?.getFlag) {
-		return normalizePartyInventory(holder.getFlag(SYSTEM_ID, PARTY_INVENTORY_FLAG));
-	}
-	return readPartyInventorySetting();
+	if (!holder?.getFlag) return emptyPartyInventory();
+	return normalizePartyInventory(holder.getFlag(SYSTEM_ID, PARTY_INVENTORY_FLAG));
 }
 
-export async function writePartyInventory(inventory: PartyInventory): Promise<void> {
+/** Saves the shared list. Does nothing when the holder actor does not exist yet. */
+export async function writePartyInventory(inventory: PartyInventory): Promise<boolean> {
 	const holder = findPartyInventoryHolder();
-	if (holder?.setFlag) {
-		await holder.setFlag(SYSTEM_ID, PARTY_INVENTORY_FLAG, inventory);
-		// @ts-expect-error Custom hook
-		Hooks.callAll(PARTY_INVENTORY_HOOK);
-		return;
-	}
-	await writePartyInventorySetting(inventory);
+	if (!holder?.setFlag) return false;
+	await holder.setFlag(SYSTEM_ID, PARTY_INVENTORY_FLAG, inventory);
+	// @ts-expect-error Custom hook
+	Hooks.callAll(PARTY_INVENTORY_HOOK);
+	return true;
+}
+
+/** Sets the count of one stored object. A container has no count. */
+export async function setPartyItemQuantity(itemId: string, value: number): Promise<void> {
+	const quantity = Math.floor(Number(value));
+	if (!Number.isFinite(quantity) || quantity < 0) return;
+	const inventory = readPartyInventory();
+	let changed = false;
+	inventory.items = inventory.items.map((item) => {
+		if (item._id !== itemId) return item;
+		const container = item.system?.container as { enabled?: boolean } | undefined;
+		if (container?.enabled === true) return item;
+		changed = true;
+		const next: TransferItem = { ...item, system: { ...item.system, quantity } };
+		return next;
+	});
+	if (changed) await writePartyInventory(inventory);
 }
 
 export function watchPartyInventoryHolder(): void {
@@ -114,27 +127,16 @@ function ownerLevel(): number {
 	);
 }
 
-/** The document to create for a missing holder, or for one that is still a creature. */
-export function partyInventoryReplacement(
-	holder: Pick<PartyHolder, 'type' | 'ownership' | 'getFlag'> | null,
-	fallback: PartyInventory,
-	ownership: PartyOwnership,
-) {
-	if (holder?.type === PARTY_INVENTORY_TYPE) return null;
-	const inventory = holder
-		? normalizePartyInventory(holder.getFlag?.(SYSTEM_ID, PARTY_INVENTORY_FLAG))
-		: fallback;
-	const waiting = normalizeHandoffs(holder?.getFlag?.(SYSTEM_ID, PARTY_HANDOFF_FLAG));
-	const copied = holder?.ownership as { default?: number } | undefined;
+/** A new party inventory actor: empty, owned by every player, hidden from the sidebar. */
+export function partyInventoryActorData(ownership: PartyOwnership) {
 	return {
 		name: partyInventoryStoredName(),
 		type: PARTY_INVENTORY_TYPE,
-		ownership: typeof copied?.default === 'number' ? copied : ownership,
+		ownership,
 		flags: {
 			[SYSTEM_ID]: {
 				[PARTY_INVENTORY_HOLDER_FLAG]: true,
-				[PARTY_INVENTORY_FLAG]: inventory,
-				[PARTY_HANDOFF_FLAG]: waiting,
+				[PARTY_INVENTORY_FLAG]: emptyPartyInventory(),
 			},
 		},
 	};
@@ -153,18 +155,16 @@ export function partyInventoryIdentity(
 	return { name };
 }
 
-/** Creates the party inventory actor, or replaces a creature holder with one. A GM has to open the world once. */
+/** Creates the party inventory actor when none exists. A GM has to open the world once. */
 export async function ensurePartyInventoryHolder(): Promise<void> {
 	if (game.user?.isGM !== true) return;
 	const holder = findPartyInventoryHolder();
-	const data = partyInventoryReplacement(holder, readPartyInventorySetting(), {
-		default: ownerLevel(),
-	});
-	if (data) {
-		const created = await Actor.create(data as unknown as Actor.CreateData);
-		if (created && holder) await holder.delete?.();
+	if (!holder) {
+		await Actor.create(
+			partyInventoryActorData({ default: ownerLevel() }) as unknown as Actor.CreateData,
+		);
 		return;
 	}
 	const identity = partyInventoryIdentity(holder);
-	if (identity) await holder?.update?.(identity);
+	if (identity) await holder.update?.(identity);
 }

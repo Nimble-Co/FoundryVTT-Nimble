@@ -341,7 +341,7 @@
 					"movedCoins": "{user} moved {amount} to {destination}.",
 					"someone": "Someone",
 					"partyNotReady": "The party inventory is not ready yet. A GM has to open the world once.",
-					"noGm": "A GM has to be online to move an object.",
+					"noGm": "A GM has to be online to give this to another character.",
 					"facts": {
 						"quantity": "Quantity",
 						"storedIn": "Stored in"

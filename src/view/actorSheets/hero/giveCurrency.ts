@@ -2,7 +2,10 @@ import type { NimbleCharacter } from '#documents/actor/character.js';
 import { readPartyInventory } from '#documents/actor/partyInventoryHolder.js';
 import type { CoinDenomination } from '#utils/coins.ts';
 import localize from '#utils/localize.ts';
-import { requestCurrencyTransfer } from '#utils/partyInventory/requestItemTransfer.ts';
+import {
+	requestCurrencyTransfer,
+	transferRefusal,
+} from '#utils/partyInventory/requestItemTransfer.ts';
 import { bindCoinAmountSliders, coinAmountDialog } from './amountDialog.ts';
 import type { HeroIntent } from './heroIntent.ts';
 
@@ -57,13 +60,23 @@ async function askCoins(held: CoinBag): Promise<CoinBag | null> {
 	};
 }
 
+function warnRefusal(intent: GiveIntent): boolean {
+	const refusal = transferRefusal(intent);
+	if (!refusal) return false;
+	ui.notifications?.warn(localize(`NIMBLE.actorSheet.hero.inventory.${refusal}`));
+	return true;
+}
+
 /** Asks how many of each coin, then moves that amount to the chosen character or the party. */
 export async function giveCurrency(actor: NimbleCharacter, intent: GiveIntent): Promise<void> {
+	const touchesParty = intent.source === 'party' || intent.destination.kind === 'party';
+	if (touchesParty && warnRefusal(intent)) return;
 	const held =
 		intent.source === 'party'
 			? heldCoins(readPartyInventory().currency)
 			: heldCoins(actor.system.currency);
 	if (held.gp + held.sp + held.cp <= 0) return;
+	if (!touchesParty && warnRefusal(intent)) return;
 	const chosen = await askCoins(held);
 	if (!chosen || chosen.gp + chosen.sp + chosen.cp <= 0) return;
 	await requestCurrencyTransfer({

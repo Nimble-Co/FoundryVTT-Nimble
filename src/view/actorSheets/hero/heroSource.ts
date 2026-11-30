@@ -194,8 +194,6 @@ export interface HeroSheetContext {
 		canGive: boolean;
 		/** this user may move objects that are in the party inventory onto this character */
 		canTake: boolean;
-		/** a trusted player may send objects and coins to any character */
-		canGiveFromParty: boolean;
 	};
 }
 
