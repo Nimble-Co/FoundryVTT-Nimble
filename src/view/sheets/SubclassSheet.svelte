@@ -3,6 +3,7 @@
 	import localize from '../../utils/localize.js';
 	import updateDocumentImage from '../handlers/updateDocumentImage.js';
 
+	import IdentifierField from './components/IdentifierField.svelte';
 	import Editor from './components/Editor.svelte';
 	import ItemHeader from './components/ItemHeader.svelte';
 	import ItemEffectsTab from './pages/ItemEffectsTab.svelte';
@@ -58,11 +59,7 @@
 				<h3 class="nimble-heading" data-heading-variant="section">Identifier</h3>
 			</header>
 
-			<input
-				type="text"
-				value={item.reactive.identifier || ''}
-				onchange={({ target }) => item.update({ 'system.identifier': target.value })}
-			/>
+			<IdentifierField identifier={item.reactive.identifier} />
 		</div>
 
 		<div>

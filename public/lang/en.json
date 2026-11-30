@@ -6522,6 +6522,7 @@
 			"rule": "{item}: the {rule} rule formula uses {references}, which {actor} does not have. Nimble counts it as 0."
 		},
 		"itemConfig": {
+			"identifierHint": "Comes from the name. If you rename this item, update the items that link to it.",
 			"areaSize": "Area Size",
 			"targets": "Targets",
 			"target": "Target",

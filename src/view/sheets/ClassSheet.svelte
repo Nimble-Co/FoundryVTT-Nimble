@@ -6,6 +6,7 @@
 	import { createClassSheetState } from './ClassSheet.state.svelte.js';
 	import type { ClassSheetProps } from '#types/components/ClassSheet.d.ts';
 
+	import IdentifierField from './components/IdentifierField.svelte';
 	import ChargePoolPicker from '#view/rulesBuilder/components/ChargePoolPicker.svelte';
 	import ClassProgressionTab from './pages/ClassProgressionTab.svelte';
 	import Editor from './components/Editor.svelte';
@@ -55,11 +56,7 @@
 				</h3>
 			</header>
 
-			<input
-				type="text"
-				value={item.reactive.identifier || ''}
-				onchange={({ target }) => item.update({ 'system.identifier': target.value })}
-			/>
+			<IdentifierField identifier={item.reactive.identifier} />
 		</section>
 
 		<section>

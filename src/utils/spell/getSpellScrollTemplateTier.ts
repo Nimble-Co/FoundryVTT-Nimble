@@ -8,7 +8,7 @@ import { getItemSourceId } from '../documents/itemSourceRules.js';
  * `nimble-dev` builds. The alternatives all break: `dev-rebrand.mjs` rewrites
  * compendium-uuid and asset-path prefixes in `packs/**\/*.json` but not flag
  * scope keys, so a scoped flag would silently miss on the dev build;
- * `system.identifier` is user-editable; and names are translated by Babele.
+ * and Babele translates names, which `system.identifier` comes from.
  */
 const TIER_BY_SPELL_SCROLL_TEMPLATE_ID: Readonly<Record<string, number>> = Object.freeze({
 	'1UL6G7MDgUqtt4fN': 0,
