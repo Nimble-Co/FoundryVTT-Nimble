@@ -57,10 +57,16 @@ export default async function collectOptionPoolEntitlement(
 	classIdentifier: string,
 	classLevel: number,
 	allowedGroups: ReadonlySet<string> | null,
+	groupIdentifiers: string[] = [],
 ): Promise<OptionPoolEntitlement[]> {
 	if (!classIdentifier || classLevel < 1) return [];
 
-	const requirements = await collectOptionPoolRequirements(index, classIdentifier, classLevel);
+	const requirements = await collectOptionPoolRequirements(
+		index,
+		classIdentifier,
+		classLevel,
+		groupIdentifiers,
+	);
 
 	const buckets: OptionPoolBucket[] = [];
 	for (const requirement of requirements) {

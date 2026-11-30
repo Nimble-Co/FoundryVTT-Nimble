@@ -49,10 +49,17 @@ export default async function findMissingLevelSelections(
 	classLevel: number,
 	features: ReadonlyArray<HeldFeature>,
 	history: ReadonlyArray<HeldPickHistoryEntry>,
+	groupIdentifiers: string[] = [],
 ): Promise<MissingLevelSelection[]> {
 	if (!classIdentifier || classLevel < 1) return [];
 
-	const entitlements = await collectOptionPoolEntitlement(index, classIdentifier, classLevel, null);
+	const entitlements = await collectOptionPoolEntitlement(
+		index,
+		classIdentifier,
+		classLevel,
+		null,
+		groupIdentifiers,
+	);
 	const heldByPool = collectHeldPicks(features, entitlements, history);
 
 	const gaps: MissingLevelSelection[] = [];

@@ -285,6 +285,37 @@ describe('createCharacterCreationState spell grants', () => {
 		).toBe(false);
 	});
 
+	it('looks for level 1 features in the Feature Groups of the class', async () => {
+		const classDocument = createClass('warden');
+		classDocument.system.groupIdentifiers = ['shared-tricks'];
+		const ancestryDocument = createAncestry();
+		const backgroundDocument = createBackground();
+
+		render(CharacterCreationStateHarness, {
+			props: {
+				ancestryOptions: { core: [ancestryDocument], exotic: [] },
+				backgroundOptions: [backgroundDocument],
+				classDocument,
+				classOptions: [classDocument],
+				backgroundDocument,
+				ancestryDocument,
+				spellIndex: createSpellIndex([]),
+			},
+		});
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Select Class' }));
+
+		await vi.waitFor(() => {
+			expect(getClassFeaturesFromIndex).toHaveBeenCalledWith(
+				expect.anything(),
+				'warden',
+				1,
+				expect.anything(),
+				['shared-tricks'],
+			);
+		});
+	});
+
 	it('blocks ancestry until class school selections are complete and caps the required count to available schools', async () => {
 		const classDocument = createClass('mage');
 		const ancestryDocument = createAncestry();

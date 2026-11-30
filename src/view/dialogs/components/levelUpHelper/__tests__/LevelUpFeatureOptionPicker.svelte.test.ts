@@ -185,6 +185,31 @@ describe('createFeatureOptionPickerState', () => {
 		await waitFor(() => expect(getByTestId('loaded-count').textContent).toBe('2'));
 		expect(onSubItemSelect).not.toHaveBeenCalled();
 	});
+
+	it('shows the features of a group that have no class', async () => {
+		const { index, restore: r } = setupPool(
+			[
+				{ uuid: 'Item.trick-a', name: 'Trick A', group: 'shared-tricks' },
+				{ uuid: 'Item.trick-b', name: 'Trick B', group: 'shared-tricks' },
+			],
+			'shared-tricks',
+		);
+		restore = r;
+
+		const { getByTestId } = render(FeatureOptionPickerStateHarness, {
+			props: {
+				feature: createFeature([{ id: 'opt', selectionGroups: ['shared-tricks'] }]),
+				levelingTo: 6,
+				selectedOptionId: 'opt',
+				selectedSubItemUuids: [],
+				classFeatureIndex: index,
+				onSelect: vi.fn(),
+				onSubItemSelect: vi.fn(),
+			},
+		});
+
+		await waitFor(() => expect(getByTestId('loaded-count').textContent).toBe('2'));
+	});
 });
 
 /**

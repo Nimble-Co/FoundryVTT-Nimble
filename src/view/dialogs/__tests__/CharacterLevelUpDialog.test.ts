@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createMockCharacterDocument, createMockDialog } from '../../../../tests/fixtures/index.js';
 import CharacterLevelUpDialog from '../CharacterLevelUpDialog.svelte';
 
@@ -552,6 +552,41 @@ describe('CharacterLevelUpDialog Component', () => {
 				expect(submitButton).toBeDisabled();
 			});
 		});
+	});
+
+	it('gives a feature from a Feature Group that the class lists', async () => {
+		const feature = {
+			uuid: 'Item.trickA',
+			type: 'feature',
+			name: 'Trick A',
+			system: { group: 'shared-tricks', gainedAtLevels: [2], description: '' },
+		};
+		const { items, packs } = game;
+		const { fromUuid } = globalThis;
+		Object.assign(game, { items: [feature], packs: [] });
+		globalThis.fromUuid = (async () => feature) as unknown as typeof fromUuid;
+		onTestFinished(() => {
+			Object.assign(game, { items, packs });
+			globalThis.fromUuid = fromUuid;
+		});
+
+		const document = createMockCharacterDocument({
+			classes: {
+				warden: {
+					system: {
+						classLevel: 1,
+						abilityScoreData: {},
+						keyAbilityScores: ['strength', 'dexterity'],
+						groupIdentifiers: ['shared-tricks'],
+					},
+					identifier: 'warden',
+				},
+			},
+		});
+
+		render(CharacterLevelUpDialog, { props: { document, dialog: createMockDialog() } });
+
+		expect(await screen.findByText('Trick A')).toBeTruthy();
 	});
 
 	describe('Level 3 Subclass Selection', () => {

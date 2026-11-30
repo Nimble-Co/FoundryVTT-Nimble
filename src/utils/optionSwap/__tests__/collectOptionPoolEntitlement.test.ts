@@ -1,10 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { buildRealIndex, restoreMocks } from '../../../../tests/fixtures/classProgression.ts';
+import findMissingLevelSelections from '../../classProgression/findMissingLevelSelections.ts';
 import type { ClassFeatureIndex } from '../../classProgression/getClassFeatures.ts';
+import type { HeldFeature } from '../collectHeldPicks.ts';
 import collectOptionPoolEntitlement, {
 	type OptionPoolEntitlement,
 } from '../collectOptionPoolEntitlement.ts';
+import collectSwappableOptions from '../collectSwappableOptions.ts';
 
 /**
  * Drives the real compendium, so the pools and granted counts asserted here are the ones the
@@ -145,5 +148,73 @@ describe('collectOptionPoolEntitlement', () => {
 		const pool = findPool(pools, 'savage-arsenal');
 		expect(pool?.candidateUuids).toHaveLength(1);
 		expect(pool?.grantedCount).toBe(3);
+	});
+});
+
+describe('collectOptionPoolEntitlement, features that a class takes from a Feature Group', () => {
+	const TRICKS = ['Item.trickA', 'Item.trickB'];
+	const originalFromUuid = globalThis.fromUuid;
+
+	/** Features with a group and no class, which the index keeps under their group. */
+	const sharedIndex: ClassFeatureIndex = new Map([
+		[
+			'shared-tricks',
+			new Map(
+				[1, 2].map((level) => [
+					level,
+					TRICKS.map((uuid) => ({ uuid, group: 'shared-tricks', selectionCountByLevel: {} })),
+				]),
+			),
+		],
+	]);
+
+	beforeAll(() => {
+		globalThis.fromUuid = (async (uuid: string) => ({
+			uuid,
+			name: uuid,
+			system: {},
+		})) as unknown as typeof globalThis.fromUuid;
+	});
+
+	afterAll(() => {
+		globalThis.fromUuid = originalFromUuid;
+	});
+
+	it('grants one pick at each level of a group that the class lists', async () => {
+		const [pool] = await collectOptionPoolEntitlement(sharedIndex, 'warden', 2, null, [
+			'shared-tricks',
+		]);
+
+		expect(pool.poolGroups).toEqual(['shared-tricks']);
+		expect(pool.grantedCount).toBe(2);
+		expect(pool.candidateUuids).toEqual(TRICKS);
+	});
+
+	it('grants nothing from a group that the class does not list', async () => {
+		expect(await collectOptionPoolEntitlement(sharedIndex, 'warden', 2, null, [])).toEqual([]);
+	});
+
+	it('shows a missing pick from the group', async () => {
+		const gaps = await findMissingLevelSelections(
+			sharedIndex,
+			'warden',
+			1,
+			[],
+			[],
+			['shared-tricks'],
+		);
+
+		expect(gaps).toMatchObject([
+			{ level: 1, poolKey: 'shared-tricks', missingCount: 1, candidateUuids: TRICKS },
+		]);
+	});
+
+	it('lets a rest swap a pick from the group', async () => {
+		const held: HeldFeature = { id: 'held', compendiumSource: TRICKS[0] };
+		const [pool] = await collectSwappableOptions(sharedIndex, 'warden', 1, [held], [], null, [
+			'shared-tricks',
+		]);
+
+		expect(pool.candidateUuids).toEqual(TRICKS);
 	});
 });

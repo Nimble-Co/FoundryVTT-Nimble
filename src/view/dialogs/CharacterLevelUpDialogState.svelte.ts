@@ -27,7 +27,7 @@ import { collectKnownSchools, collectSpellGrants, type RulesArray } from './spel
 
 /** Structural type for what the factory accesses on a class item */
 interface ClassItemShape {
-	system?: { classLevel?: number };
+	system?: { classLevel?: number; groupIdentifiers?: string[] };
 	identifier: string;
 }
 
@@ -180,6 +180,7 @@ export function createLevelUpState(
 					parentClassIdentifier,
 					levelingTo,
 					{ ownedFeatureUuids, promoteDuplicateSources: true },
+					characterClass.system?.groupIdentifiers,
 				);
 
 				// Determine the subclass group key for feature lookup.
