@@ -562,12 +562,11 @@ describe('CharacterLevelUpDialog Component', () => {
 			system: { group: 'shared-tricks', gainedAtLevels: [2], description: '' },
 		};
 		const { items, packs } = game;
-		const { fromUuid } = globalThis;
 		Object.assign(game, { items: [feature], packs: [] });
-		globalThis.fromUuid = (async () => feature) as unknown as typeof fromUuid;
+		vi.stubGlobal('fromUuid', async () => feature);
 		onTestFinished(() => {
 			Object.assign(game, { items, packs });
-			globalThis.fromUuid = fromUuid;
+			vi.unstubAllGlobals();
 		});
 
 		const document = createMockCharacterDocument({

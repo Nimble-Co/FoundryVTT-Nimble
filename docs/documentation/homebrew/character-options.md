@@ -12,7 +12,7 @@ Five item types shape what a character *is*. Here is what each one contributes t
 | **Background** | A description plus any rules you attach. Also one per character, replaced automatically. |
 | **Boon** | A minor, major, or epic perk: description plus rules. Characters can hold several. |
 | **Class** | The starting class at level 1, with its starting HP and one hit die. It also sets what the character gains at each level up. A character can have one class. Use the character creator to get the level 1 features too. |
-| **Subclass** | The subclass itself. The level up window adds its features at levels 3, 7, 11 and 15. |
+| **Subclass** | The subclass itself. The level up window adds each of its features at the levels in **Gained At Levels**. |
 
 The common thread: ancestries, backgrounds, boons, classes, and subclasses all carry a **Rules** tab, and rules are how they actually change the character. If you have not read [Rules Builder Basics](../rules-builder/index.md) yet, start there.
 

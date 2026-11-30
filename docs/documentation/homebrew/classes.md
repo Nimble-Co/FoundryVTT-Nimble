@@ -60,7 +60,7 @@ The **Identifier** comes from the name, in lowercase with dashes. For example, *
 If you rename a class before any character uses it, its subclasses and features still use the old Identifier, so they no longer show. To link them again:
 
 1. On the class's **Config** tab, copy its new **Identifier**.
-2. On each feature's **Config** tab, including its subclass features, paste it into **Class Identifier**.
+2. On the **Config** tab of each feature with the old Identifier, including subclass features, paste the new one into **Class Identifier**. On [shared features](#share-features-between-classes), leave it blank.
 3. On each subclass's **Config** tab, paste it into **Parent Class**.
 
 You do not need to change **Group Identifier**, even if it starts with the old Identifier.
@@ -109,7 +109,7 @@ By default, a spell costs mana equal to its tier. To spend charges instead, type
 
 **Casting Beyond the Pool** sets what happens when the pool is empty. The cast can fail, or the character can cast the spell with a consequence. **Consequence Stops After Level** is the last level in this class when the system applies that consequence. Levels in other classes do not count.
 
-With **Cast at Highest Tier**, the class casts every tiered spell at its highest unlocked tier.
+With **Cast at Highest Tier**, the class casts each tiered spell that scales at the highest unlocked tier. A spell that does not scale is cast at its own tier.
 
 ::: details Upcast Choice spells
 With **Cast at Highest Tier**, an Upcast Choice spell still opens the cast window, even if the sheet skips it for other spells. The tier is fixed, but the player still chooses the enhancement.

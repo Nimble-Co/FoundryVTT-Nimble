@@ -153,7 +153,6 @@ describe('collectOptionPoolEntitlement', () => {
 
 describe('collectOptionPoolEntitlement, features that a class takes from a Feature Group', () => {
 	const TRICKS = ['Item.trickA', 'Item.trickB'];
-	const originalFromUuid = globalThis.fromUuid;
 
 	/** Features with a group and no class, which the index keeps under their group. */
 	const sharedIndex: ClassFeatureIndex = new Map([
@@ -169,15 +168,11 @@ describe('collectOptionPoolEntitlement, features that a class takes from a Featu
 	]);
 
 	beforeAll(() => {
-		globalThis.fromUuid = (async (uuid: string) => ({
-			uuid,
-			name: uuid,
-			system: {},
-		})) as unknown as typeof globalThis.fromUuid;
+		vi.stubGlobal('fromUuid', async (uuid: string) => ({ uuid, name: uuid, system: {} }));
 	});
 
 	afterAll(() => {
-		globalThis.fromUuid = originalFromUuid;
+		vi.unstubAllGlobals();
 	});
 
 	it('grants one pick at each level of a group that the class lists', async () => {

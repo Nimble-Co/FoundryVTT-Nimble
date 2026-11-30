@@ -285,7 +285,16 @@ describe('createCharacterCreationState spell grants', () => {
 		).toBe(false);
 	});
 
-	it('looks for level 1 features in the Feature Groups of the class', async () => {
+	it('asks for a choice from a Feature Group of the class', async () => {
+		const trick = { uuid: 'Item.trickA', system: { rules: [] } } as unknown as NimbleFeatureItem;
+		vi.mocked(getClassFeaturesFromIndex).mockImplementation(
+			async (_index, _classIdentifier, _level, _options, groupIdentifiers = []) => ({
+				...createClassFeaturesResult([]),
+				selectionGroups: new Map(
+					groupIdentifiers.map((group) => [group, { features: [trick], selectionCount: 1 }]),
+				),
+			}),
+		);
 		const classDocument = createClass('warden');
 		classDocument.system.groupIdentifiers = ['shared-tricks'];
 		const ancestryDocument = createAncestry();
@@ -306,12 +315,8 @@ describe('createCharacterCreationState spell grants', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'Select Class' }));
 
 		await vi.waitFor(() => {
-			expect(getClassFeaturesFromIndex).toHaveBeenCalledWith(
-				expect.anything(),
-				'warden',
-				1,
-				expect.anything(),
-				['shared-tricks'],
+			expect(screen.getByTestId('stage')).toHaveTextContent(
+				String(CHARACTER_CREATION_STAGES.CLASS_FEATURES),
 			);
 		});
 	});
