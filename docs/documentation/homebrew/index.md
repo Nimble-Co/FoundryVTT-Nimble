@@ -33,7 +33,7 @@ These need a module or a change to the system's code:
 - **Core dice math.** How attacks, saves and crits resolve is built in.
 - **New sheet layouts.** You cannot rearrange or redesign the character sheet or the NPC sheet.
 - **New actor kinds** beyond character, NPC, minion and solo monster.
-- **Some level up choices.** You can let players [choose from a group of features](class-features.md#let-players-choose-one). The sheets can't make a choice between different kinds of reward, such as a new ability or +1 to the size of a dice pool. They also can't make a choice that players can take more than once, or one that replaces earlier choices. [Issue #945](https://github.com/Nimble-Co/FoundryVTT-Nimble/issues/945) covers these controls.
+- **Some level up choices.** You can let players [choose from a group of features](class-features.md#let-players-choose-one). The sheets can't make a choice between different kinds of reward, such as a new ability or +1 to the size of a dice pool. They also can't make a choice that players can take more than once, or one that replaces earlier choices. [Issue #945](https://github.com/Nimble-Co/FoundryVTT-Nimble/issues/945) covers these controls, so you don't need to ask for them.
 
 If you need one of these, ask for it as a feature request on the [GitHub issues page](https://github.com/Nimble-Co/FoundryVTT-Nimble/issues) or in the Discord.
 

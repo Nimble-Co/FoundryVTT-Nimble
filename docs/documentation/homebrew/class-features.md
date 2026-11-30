@@ -29,11 +29,7 @@ Players can read the description, but the system can't use it. A rule makes the 
 
 ![The Rules Builder with a Speed Bonus rule on Long Stride, with Bonus set to 1](/images/documentation/homebrew-feature-rule.png)
 
-To do more with a feature:
-
-- For other rules, read [Rules Builder](../rules-builder/index.md).
-- To let players click the feature to roll dice or apply an effect, read [Activations](activations.md).
-- To give the class its own resource, such as Grit, add a Charge Pool or a Dice Pool rule. Read [Rules: Resources](../reference/rules-resource.md).
+For other rules, read [Rules Builder](../rules-builder/index.md). Two more examples on this page show how to [let players use a feature](#let-players-use-it) and how to [limit its uses](#limit-its-uses).
 
 ## Let players choose one
 
@@ -52,6 +48,31 @@ Players choose one feature each time. To let them choose two at level 2, set **S
 Make a level 1 Berserker and click **Level Up**. **Long Stride** is under **Class Features**. **Battle Habits** asks the player to choose one. Click the circle to choose a feature, or its name to read it. After the level up, the Berserker's speed is 1 higher.
 
 ![The level up window with Long Stride under Class Features and a choice between Deep Breath and Loud Mouth](/images/documentation/homebrew-feature-level-up.png)
+
+## Let players use it
+
+Players can click a feature with an activation to use it. This example adds **Grit Your Teeth**, which heals its user for 1d6.
+
+1. On the Berserker's **Progression** tab, click **+** on the level 2 row. Name the new feature *Grit Your Teeth*, and write its description.
+2. On its **Activation** tab, under **Core**, set the activation cost to **Action**.
+3. Under **On use**, click **+** and pick **Healing**.
+4. Set **Roll Formula** to `1d6` and **Who gets it?** to **The one who uses it**.
+
+Players click the feature on their character sheet, then click **Roll**. For damage, saves and effects, read [Item Activations & Effects](activations.md).
+
+### Limit its uses
+
+This example gives **Grit Your Teeth** two uses, which come back on a Safe Rest. A Charge Pool holds the uses, and a Charge Consumer spends them. You need both.
+
+1. On the feature's **Rules** tab, click **Open Rules Builder** and add a **Charge Pool** rule. Click its name at the top of the rule and type *Grit*.
+2. Set **Max charges** to `2`.
+3. Under **Recoveries**, click **Add entry**. Set **Trigger** to **Safe Rest** and **Mode** to **Refill to max**.
+4. At the top of the rule, click the `</>` button. Change `"identifier": ""` to `"identifier": "grit"`, then click **Save JSON**.
+5. Add a **Charge Consumer** rule. Set **Pool Identifier** to `grit`, and leave **Cost** at `1`.
+
+The character sheet now shows **2/2 Safe Rest** next to the feature. Each use spends one. At 0, players can't use the feature until their next Safe Rest.
+
+To share one pool between features, such as a resource for the whole class, set **Scope** to **actor** on the Charge Pool. Add a Charge Consumer to each feature that spends from it, with the same **Pool Identifier** and **Pool Scope** set to **actor**. For dice pools and more, read [Rules: Resources](../reference/rules-resource.md).
 
 ## What the Config tab does
 

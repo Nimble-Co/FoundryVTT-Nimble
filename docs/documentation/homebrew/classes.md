@@ -55,12 +55,15 @@ Use the creator for this check. If you drag the class onto a character instead, 
 
 The **Identifier** comes from the name, in lowercase with dashes. For example, *The Cheat* becomes `the-cheat`. You can copy an Identifier from the **Config** tab, but you can't change it there. Subclasses and features use it to find their class.
 
-If you rename a class, its subclasses and features still use the old Identifier, so they no longer show. To link them again:
+**Do not rename a class that characters already use.** Each character keeps a copy with the old name. After you link the features to the new name, those characters no longer get them. If you rename their copies too, they can't level down from the levels they already have.
+
+If you rename a class before any character uses it, its subclasses and features still use the old Identifier, so they no longer show. To link them again:
 
 1. On the class's **Config** tab, copy its new **Identifier**.
 2. On each feature's **Config** tab, including its subclass features, paste it into **Class Identifier**.
 3. On each subclass's **Config** tab, paste it into **Parent Class**.
-4. If a feature's **Group Identifier** starts with the old Identifier, you can leave it as it is. The group still works.
+
+You do not need to change **Group Identifier**, even if it starts with the old Identifier.
 
 A copy of an official class with the same name uses the official features and subclasses. With a new name, it has none. To add to an official class, [use the original](class-features.md#add-the-feature). You do not need a copy.
 
@@ -80,11 +83,15 @@ A compendium that you make inside a world only works in that world. To use a cla
 1. Open the world that has your class. In the **Game Settings** sidebar tab, click **Module Management**, turn on your module and save.
 2. In the **Compendium Packs** sidebar tab, right-click your compendium and click **Unlock**. Then open it.
 3. From the **Items** sidebar, drag in the class, its subclasses and **all their features**. Each one is a separate item.
-4. In the creator, the class now shows twice: once from the world and once from the compendium. When you no longer need the world items, delete them. Check that everything is in the compendium first.
+4. Check that everything is in the compendium. In this world, the creator now shows the class twice: once from the world and once from the compendium. Use only one of them here:
+   - If characters in this world already use the class, keep the world items and turn the module off again. If you delete the items, these characters can be asked to make their feature choices again.
+   - If no characters use it, you can delete the world items.
 
 In each other world, turn on the module. The creator and the level up window find the class there.
 
 ## The Config tab
+
+Each character keeps their own copy of the class. If you change this tab later, make the same change on each character. On the character's **Features** tab, click the edit button next to the class to open their copy.
 
 - **Identifier** comes from the name. See [Names and Identifiers](#names-and-identifiers).
 - **Class Complexity** shows players how complex the class is, from 1 to 3.
@@ -98,7 +105,7 @@ In each other world, turn on the module. The creator and the level up window fin
 
 ### Cast with a charge pool
 
-By default, a spell costs mana equal to its tier. To spend charges instead, choose a charge pool in **Spell Cost Pool** and set **Cost Per Cast**. Every tier then costs the same, so this class can only upcast if it also turns on **Cast at Highest Tier**.
+By default, a spell costs mana equal to its tier. To spend charges instead, type the pool's Identifier in **Spell Cost Pool** and set **Cost Per Cast**. [Limit its uses](class-features.md#limit-its-uses) shows how to make a charge pool and set its Identifier. Every tier then costs the same, so this class can only upcast if it also turns on **Cast at Highest Tier**.
 
 **Casting Beyond the Pool** sets what happens when the pool is empty. The cast can fail, or the character can cast the spell with a consequence. **Consequence Stops After Level** is the last level in this class when the system applies that consequence. Levels in other classes do not count.
 
@@ -132,9 +139,9 @@ The creator and level up window save the player's choice in **Chosen schools**. 
 ## If it does not show
 
 - **A feature is missing.** See the checks for [class features](class-features.md#if-it-does-not-show) and [subclasses](subclasses.md#if-it-does-not-show).
-- **Everything is missing after a rename.** [Link it all again](#names-and-identifiers).
-- **A shared feature is missing.** The class must list the group under **Feature Groups**. On the feature, **Group Identifier** must match that name, and **Class Identifier** must be blank.
-- **You see the class twice, or "found in 2 places".** There are copies in the world and in a compendium. Keep only one copy of each item.
+- **Everything is missing after a rename.** [Names and Identifiers](#names-and-identifiers) explains what to do.
+- **A shared feature is missing.** The class must list the group under **Feature Groups**. On the feature, **Group Identifier** must match that name, and **Class Identifier** must be blank. If a character already had the class, also add the group to [their copy](#the-config-tab).
+- **You see the class twice, or "found in 2 places".** There are copies in the world and in a compendium. Step 4 of **Fill it** in [Use it in another world](#use-it-in-another-world) explains what to do.
 - **The class is missing in another world.** Turn on the module in **Module Management**.
 
 ## Related pages
