@@ -86,10 +86,7 @@ export default async function collectOptionPoolEntitlement(
 		const [first] = byLevel;
 		const extras = byLevel.flatMap((requirement) => requirement.extraCandidateUuids);
 		const candidateUuids = [
-			...new Set([
-				...collectOptionPoolCandidates(index, [classIdentifier, ...poolGroups], poolGroups),
-				...extras,
-			]),
+			...new Set([...collectOptionPoolCandidates(index, classIdentifier, poolGroups), ...extras]),
 		];
 		const repeatable = new Set(byLevel.flatMap((requirement) => requirement.repeatableUuids));
 

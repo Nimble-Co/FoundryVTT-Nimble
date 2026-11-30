@@ -20,12 +20,12 @@ interface LevelUpOptionInput {
 }
 
 /** Build a minimal feature document with the fields the factory reads. */
-function createFeature(options: LevelUpOptionInput[]): NimbleFeatureItem {
+function createFeature(options: LevelUpOptionInput[], classId = 'berserker'): NimbleFeatureItem {
 	return {
 		name: 'Test Option Feature',
 		uuid: 'Item.test-option-feature',
 		system: {
-			class: 'berserker',
+			class: classId,
 			levelUpOptions: options.map((o) => ({
 				id: o.id,
 				label: o.label ?? o.id,
@@ -210,6 +210,29 @@ describe('createFeatureOptionPickerState', () => {
 
 		await waitFor(() => expect(getByTestId('loaded-count').textContent).toBe('2'));
 	});
+
+	it("uses the character's class when the feature with the options has no class", async () => {
+		const { index, restore: r } = setupPool([
+			{ uuid: 'Item.trick-a', name: 'Trick A', group: 'berserker-tricks' },
+			{ uuid: 'Item.trick-b', name: 'Trick B', group: 'berserker-tricks' },
+		]);
+		restore = r;
+
+		const { getByTestId } = render(FeatureOptionPickerStateHarness, {
+			props: {
+				feature: createFeature([{ id: 'opt', selectionGroups: ['berserker-tricks'] }], ''),
+				classIdentifier: 'berserker',
+				levelingTo: 6,
+				selectedOptionId: 'opt',
+				selectedSubItemUuids: [],
+				classFeatureIndex: index,
+				onSelect: vi.fn(),
+				onSubItemSelect: vi.fn(),
+			},
+		});
+
+		await waitFor(() => expect(getByTestId('loaded-count').textContent).toBe('2'));
+	});
 });
 
 /**
@@ -279,6 +302,7 @@ describe('LevelUpFeatureOptionPicker — option label', () => {
 		const { getByText, queryByText } = render(LevelUpFeatureOptionPicker, {
 			props: {
 				feature,
+				classIdentifier: 'berserker',
 				levelingTo: 5,
 				selectedOptionId: 'sacred-grace-initial',
 				selectedSubItemUuids: [],
@@ -302,6 +326,7 @@ describe('LevelUpFeatureOptionPicker — option label', () => {
 		const { getByText } = render(LevelUpFeatureOptionPicker, {
 			props: {
 				feature,
+				classIdentifier: 'berserker',
 				levelingTo: 6,
 				selectedOptionId: null,
 				selectedSubItemUuids: [],

@@ -88,6 +88,8 @@ export interface FeatureGroupSelectionProps {
 
 export interface LevelUpFeatureOptionPickerProps {
 	feature: NimbleFeatureItem;
+	/** The character's class. The feature may have none. */
+	classIdentifier: string;
 	levelingTo: number;
 	selectedOptionId: string | null;
 	selectedSubItemUuids: string[];
@@ -100,6 +102,7 @@ export interface LevelUpFeatureOptionPickerProps {
 
 export interface LevelUpClassFeatureSelectionProps {
 	classFeatures: ClassFeatureResult | null;
+	classIdentifier: string;
 	levelingTo: number;
 	selectedFeatures: Map<string, NimbleFeatureItem[]>;
 	selectedOptionIds: Map<string, string>;

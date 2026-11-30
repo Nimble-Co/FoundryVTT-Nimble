@@ -13,13 +13,13 @@ import collectOptionPoolCandidates from '#utils/optionSwap/collectOptionPoolCand
  */
 export default async function loadOptionSubItems(
 	index: ClassFeatureIndex | null,
-	classId: string | undefined,
+	classId: string,
 	selectionGroups: readonly string[],
 	ownedItemUuids: ReadonlySet<string>,
 ): Promise<NimbleFeatureItem[]> {
 	if (!index || !classId) return [];
 
-	const uuids = collectOptionPoolCandidates(index, [classId, ...selectionGroups], selectionGroups);
+	const uuids = collectOptionPoolCandidates(index, classId, selectionGroups);
 
 	const documents = await Promise.all(uuids.map((uuid) => fromUuid(uuid as `Item.${string}`)));
 
