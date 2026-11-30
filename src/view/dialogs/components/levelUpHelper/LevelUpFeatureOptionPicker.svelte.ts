@@ -53,15 +53,21 @@ export function createFeatureOptionPickerState(
 			return;
 		}
 
+		let isCurrent = true;
 		subItemsLoading = true;
 		loadOptionSubItems(index, classId, option.selectionGroups, owned)
 			.then((items) => {
+				if (!isCurrent) return;
 				loadedSubItems = items;
 				subItemsLoading = false;
 			})
 			.catch(() => {
-				subItemsLoading = false;
+				if (isCurrent) subItemsLoading = false;
 			});
+
+		return () => {
+			isCurrent = false;
+		};
 	});
 
 	const selectedSubItems = $derived(

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { render, waitFor } from '@testing-library/svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { NimbleFeatureItem } from '#documents/item/feature.js';
 import type { ClassFeatureIndex } from '#utils/classProgression/getClassFeatures.ts';
@@ -232,6 +232,48 @@ describe('createFeatureOptionPickerState', () => {
 		});
 
 		await waitFor(() => expect(getByTestId('loaded-count').textContent).toBe('2'));
+	});
+
+	it('ignores features that load after the player picks another option', async () => {
+		const entry = (uuid: string, group: string) => ({ uuid, group, selectionCountByLevel: {} });
+		const index: ClassFeatureIndex = new Map([
+			['berserker', new Map([[1, [entry('Item.a', 'group-a'), entry('Item.b', 'group-b')]]])],
+		]);
+		const finishLoad = new Map<string, () => void>();
+		vi.stubGlobal(
+			'fromUuid',
+			(uuid: string) =>
+				new Promise((resolve) => finishLoad.set(uuid, () => resolve({ uuid, system: {} }))),
+		);
+		onTestFinished(() => {
+			vi.unstubAllGlobals();
+		});
+		const onSubItemSelect = vi.fn();
+
+		const { rerender } = render(FeatureOptionPickerStateHarness, {
+			props: {
+				feature: createFeature([
+					{ id: 'a', selectionGroups: ['group-a'] },
+					{ id: 'b', selectionGroups: ['group-b'] },
+				]),
+				levelingTo: 6,
+				selectedOptionId: 'a',
+				classFeatureIndex: index,
+				onSelect: vi.fn(),
+				onSubItemSelect,
+			},
+		});
+		await waitFor(() => expect(finishLoad.has('Item.a')).toBe(true));
+
+		await rerender({ selectedOptionId: 'b' });
+		await waitFor(() => expect(finishLoad.has('Item.b')).toBe(true));
+
+		finishLoad.get('Item.a')?.();
+		await new Promise((resolve) => setTimeout(resolve));
+		finishLoad.get('Item.b')?.();
+
+		await waitFor(() => expect(onSubItemSelect).toHaveBeenCalledWith('Item.b'));
+		expect(onSubItemSelect).not.toHaveBeenCalledWith('Item.a');
 	});
 });
 
