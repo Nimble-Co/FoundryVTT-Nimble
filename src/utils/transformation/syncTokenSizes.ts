@@ -27,6 +27,12 @@ interface SceneWrite {
 	movement: Record<string, object>;
 }
 
+/**
+ * The ids of actors whose Form another user changes in this step. The client of that user also writes
+ * the size of a token whose actor core loads because of it.
+ */
+export const changedByOthers = new Set<string>();
+
 const actors = keyedQueue();
 
 /**

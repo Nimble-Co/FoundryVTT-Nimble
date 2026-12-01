@@ -7,7 +7,11 @@ import { isInStartedCombat } from '../../utils/movement/isInStartedCombat.js';
 import { currentForm, type FormHolder } from '../../utils/transformation/currentForm.js';
 import { nextTokenSize, type SizedToken } from '../../utils/transformation/nextTokenSize.js';
 import { type PlacedToken, resizedPlace } from '../../utils/transformation/resizedPlace.js';
-import { type ActorWithTokens, syncTokenSizes } from '../../utils/transformation/syncTokenSizes.js';
+import {
+	type ActorWithTokens,
+	changedByOthers,
+	syncTokenSizes,
+} from '../../utils/transformation/syncTokenSizes.js';
 import {
 	FORM_SIZE_OPTION,
 	storeTokenSize,
@@ -80,6 +84,7 @@ export class NimbleTokenDocument extends TokenDocument {
 	 * Core compares the look of an unlinked token with the one it kept. When a combat loads the actor
 	 * of the token with the world, core keeps the look without the effects, and the end of an effect
 	 * then changes nothing.
+	 * An actor can also load after a Form of its base actor changed, so its token gets its size here.
 	 */
 	protected override _onDeltaMaterialized(): void {
 		super._onDeltaMaterialized();
@@ -88,6 +93,7 @@ export class NimbleTokenDocument extends TokenDocument {
 
 		const inScene = this.parent?.tokens.get(this.id ?? '') === this;
 		if (!game.ready || !inScene || !this.actor || !isActiveGM()) return;
+		if (changedByOthers.has(String(this.actor.id))) return;
 		syncTokenSizes(this.actor as unknown as ActorWithTokens).catch((error) =>
 			console.error('Nimble | Could not change the size of the token of a Form.', error),
 		);

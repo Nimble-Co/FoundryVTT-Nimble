@@ -5,12 +5,14 @@ import {
 	registerMultiplyDownChange,
 } from '#documents/activeEffect/multiplyDownChange.js';
 import { systemHookName } from '#system';
+import { CoreHooks } from '../../../../tests/fixtures/coreHooks.js';
 import { changeSource, placeOf, standInScene } from '../../../../tests/fixtures/standInScene.js';
 import {
 	type StandInCreature,
 	standInCreature,
 	standInOwl,
 } from '../../../../tests/fixtures/transformation.js';
+import { registerFormTokenSizes } from '../../../hooks/formTokenSizes.js';
 import { AUTOMATION_SETTING_KEYS } from '../../../settings/automationSettings.js';
 import { endTransformation } from '../../../utils/transformation/endTransformation.js';
 import { startTransformation } from '../../../utils/transformation/startTransformation.js';
@@ -535,7 +537,15 @@ describe('NimbleTokenDocument._onDeltaMaterialized', () => {
 			vi.unstubAllGlobals();
 		});
 
-		async function load({ ready = true, isGM = true, isClone = false }) {
+		const changedBy = 'another user';
+
+		async function load({
+			ready = true,
+			isGM = true,
+			isClone = false,
+			changedBy = '',
+			isLater = false,
+		}) {
 			vi.stubGlobal('game', {
 				...game,
 				ready,
@@ -553,19 +563,31 @@ describe('NimbleTokenDocument._onDeltaMaterialized', () => {
 			};
 			if (!isClone) scene.tokens.set(token.id, document as never);
 
+			if (changedBy) {
+				const hooks = new CoreHooks();
+				vi.stubGlobal('Hooks', hooks);
+				registerFormTokenSizes();
+				hooks.call('createActiveEffect', { ...tessa.effects[0], parent: tessa }, {}, changedBy);
+			}
+			// Core loads the actor in the same step, after the hooks of the change.
+			if (isLater) await Promise.resolve();
 			document._onDeltaMaterialized();
 			await new Promise((later) => setTimeout(later, 20));
 			return placeOf(token);
 		}
 
-		it('gives it that size when its actor loads', async () => {
-			expect(await load({})).toEqual({ x: 325, y: 525, width: 0.5, height: 0.5 });
+		it.each([
+			['when its actor loads', {}],
+			['when its actor loads after another user changed the Form', { changedBy, isLater: true }],
+		])('gives it that size %s', async (_when, options) => {
+			expect(await load(options)).toEqual({ x: 325, y: 525, width: 0.5, height: 0.5 });
 		});
 
 		it.each([
 			['before the game is ready', { ready: false }],
 			['for a user who is not the active GM', { isGM: false }],
 			['for a copy that is not in the scene', { isClone: true }],
+			['when another user changes the Form now: their client does it', { changedBy }],
 		])('changes nothing %s', async (_when, options) => {
 			expect(await load(options)).toEqual({ x: 300, y: 500, width: 1, height: 1 });
 		});
