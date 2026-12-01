@@ -38,6 +38,11 @@ import getRollFormula from '../../utils/rolls/getRollFormula.js';
 import { initiativeCardData } from '../../utils/rolls/initiativeCard.js';
 import toMessageMode from '../../utils/rolls/toMessageMode.js';
 import { ADJACENCY_QUALIFIER } from '../../utils/tokens/tokenAdjacency.js';
+import {
+	type AssignedToken,
+	assignOwnTokenSize,
+} from '../../utils/transformation/assignOwnTokenSize.js';
+import type { TokenSize } from '../../utils/transformation/tokenSize.js';
 import { resolveWouldDropToZero } from '../../utils/wounds/wouldDropToZero.js';
 import { woundSourceOfCard } from '../../utils/wounds/woundSource.js';
 import GenericDialog from '../dialogs/GenericDialog.svelte.js';
@@ -1414,6 +1419,11 @@ class NimbleBaseActor<
 			if (game.modules.get('tokenizer')?.active === false) {
 				foundry.utils.setProperty(changes, 'prototypeToken.texture.src', img);
 			}
+		}
+
+		const { prototypeToken } = changes as unknown as { prototypeToken?: AssignedToken };
+		if (prototypeToken) {
+			assignOwnTokenSize(prototypeToken, this.prototypeToken.toObject() as unknown as TokenSize);
 		}
 
 		return super._preUpdate(changes, options, user);

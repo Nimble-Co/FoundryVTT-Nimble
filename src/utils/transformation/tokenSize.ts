@@ -24,7 +24,8 @@ export interface StoredTokenSize {
 
 type Flags = Record<string, Record<string, unknown> | undefined>;
 
-const FORM_SIZE_FLAG = 'formSize';
+/** The flag of the system that has the `StoredTokenSize` of a token. */
+export const FORM_SIZE_FLAG = 'formSize';
 
 /** On a token update: a Form changes the size. Core sees a move, but it is not Movement. */
 export const FORM_SIZE_OPTION = 'nimbleFormSize';
