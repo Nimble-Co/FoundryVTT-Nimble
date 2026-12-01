@@ -53,10 +53,10 @@ You can also remove the form's effect. An actor has one form at a time, so end t
 
 ::: details The size of a token in a form
 - All tokens of the actor get the size of the creature's token, in every scene. The centre of each one stays as close to its place as the grid allows. Walls and other tokens do not stop the change.
-- At the end, each token gets its own size back, around the place where it is then. A token that you made during the form gets the size of the prototype token.
+- At the end, each token gets its own size back, around the place where it is then. A token that you made during the form gets the size of the prototype token. A copy gets the own size of the token that you copied.
 - If you change the width or the height of a token during the form, it keeps both at the end. It also keeps a depth that you change.
-- The settings of a token show the size that it has in the form. The settings of the prototype token show the actor's own size. **Assign Token** gives the prototype token the token's own size, not the size of the form.
-- A change of size is not movement. It adds no spaces moved and uses no movement offer. When you undo a move, the token goes back to its place with the size that it has now.
+- The settings of a token show the size that it has in the form. The settings of the prototype token show the actor's own size, and so does the window where you change the size of the actor. **Assign Token** gives the prototype token the token's own size, not the size of the form.
+- A change of size is not movement. It adds no spaces moved, and a card still waits for its push or its move for free. When you undo a move, the token goes back to its place with the size that it has now.
 :::
 
 ## Things you drag onto them
