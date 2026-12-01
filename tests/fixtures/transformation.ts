@@ -1,3 +1,6 @@
+import type { TokenSize } from '../../src/utils/transformation/tokenSize.js';
+import type { StandInToken } from './standInScene.js';
+
 /** A look as a test reads it: the plain data of an actor or of a token. */
 export type LookData = Record<string, unknown>;
 
@@ -19,14 +22,19 @@ interface StandInOptions {
 	img?: string;
 	type?: string;
 	uuid?: string;
+	size?: string;
 	token?: LookData;
 }
 
-const TOKEN_LOOK: LookData = {
+const TOKEN_LOOK: TokenSize & LookData = {
 	name: 'Tessa',
 	disposition: 1,
 	displayName: 20,
 	displayBars: 40,
+	width: 1,
+	height: 1,
+	depth: 1,
+	shape: 4,
 	texture: {
 		src: 'tokens/tessa.webp',
 		anchorX: 0.5,
@@ -75,14 +83,14 @@ const TOKEN_LOOK: LookData = {
 };
 
 /** Plain data over plain data, in depth. The shared mock of `mergeObject` copies only the top level. */
-function over(base: LookData, changes: LookData): LookData {
-	const merged = structuredClone(base);
+function over<Data extends LookData>(base: Data, changes: LookData): Data {
+	const merged: LookData = structuredClone(base);
 	for (const [key, value] of Object.entries(changes)) {
 		const current = merged[key];
 		merged[key] =
 			isData(current) && isData(value) ? over(current, value) : structuredClone(value as never);
 	}
-	return merged;
+	return merged as Data;
 }
 
 function isData(value: unknown): value is LookData {
@@ -109,7 +117,12 @@ function applyTo(look: LookData, { key, type, value }: StandInChange): void {
 /** A creature that can transform, or that another one can turn into. */
 export function standInCreature(options: StandInOptions = {}) {
 	const name = options.name ?? 'Tessa';
-	const source = { name, img: options.img ?? 'portraits/tessa.webp' };
+	const source = {
+		name,
+		img: options.img ?? 'portraits/tessa.webp',
+		system: { attributes: { sizeCategory: options.size ?? 'medium' } },
+	};
+	const tokens: StandInToken[] = [];
 	const token = over(TOKEN_LOOK, { name, ...options.token });
 	const effects: StandInEffect[] = [];
 	let made = 0;
@@ -120,6 +133,9 @@ export function standInCreature(options: StandInOptions = {}) {
 		effects,
 		source,
 		token,
+		tokens,
+		prototypeToken: { toObject: () => structuredClone(token) },
+		getDependentTokens: () => [...tokens],
 		get name() {
 			return this.look().name as string;
 		},
@@ -144,11 +160,19 @@ export function standInCreature(options: StandInOptions = {}) {
 		},
 		/** What the sheet shows for this actor. */
 		look(): LookData {
-			const look = structuredClone(source) as LookData;
+			const { name, img } = this.shown();
+			return { name, img };
+		},
+		/** The size that rules and the sheet read. */
+		size() {
+			return this.shown().system.attributes.sizeCategory;
+		},
+		shown(): typeof source {
+			const shown = structuredClone(source);
 			for (const change of changesOf(effects)) {
-				if (!change.key.startsWith('token.')) applyTo(look, change);
+				if (!change.key.startsWith('token.')) applyTo(shown, change);
 			}
-			return look;
+			return shown;
 		},
 		/** What the canvas shows for a token of this actor. */
 		tokenLook(own: LookData = {}): LookData {

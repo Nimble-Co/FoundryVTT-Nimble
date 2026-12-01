@@ -1,4 +1,5 @@
 import type { FormLook } from '../../models/activeEffect/nimbleEffectChoices.js';
+import type { TokenSize } from './tokenSize.js';
 
 interface FormChange {
 	key: string;
@@ -13,7 +14,8 @@ type TokenData = Record<string, unknown>;
 export interface CreatureCopy {
 	name: string;
 	img: string | null;
-	token: TokenData;
+	size: string;
+	token: TokenSize & TokenData;
 }
 
 interface SightData {
@@ -70,9 +72,13 @@ function visionChanges({ sight, detectionModes }: TokenData): FormChange[] {
 	];
 }
 
-/** The effect changes that give an actor and its tokens the look of the creature. */
-export function formChanges({ name, img, token }: CreatureCopy, look: FormLook): FormChange[] {
+/** The effect changes that give an actor and its tokens the size and the look of the creature. */
+export function formChanges(
+	{ name, img, size, token }: CreatureCopy,
+	look: FormLook,
+): FormChange[] {
 	return [
+		change('system.attributes.sizeCategory', 'override', size),
 		...nameChanges(name, look.name),
 		...(look.art === 'form'
 			? [

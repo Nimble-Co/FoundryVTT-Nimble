@@ -97,7 +97,10 @@ const momentSchema = () =>
 		),
 	});
 
-/** The Form that this effect is. The look copied from the creature is in the changes. */
+/**
+ * The Form that this effect is. The look and the size category copied from the creature are in the
+ * changes. Core does not apply a token size from a change, so that size is here.
+ */
 const formSchema = () =>
 	new fields.SchemaField(
 		{
@@ -110,6 +113,12 @@ const formSchema = () =>
 				art: choice(FORM_PARTS, DEFAULT_FORM_LOOK.art),
 				vision: choice(FORM_PARTS, DEFAULT_FORM_LOOK.vision),
 				light: choice(FORM_PARTS, DEFAULT_FORM_LOOK.light),
+			}),
+			tokenSize: new fields.SchemaField({
+				width: new fields.NumberField({ required: true, nullable: false, initial: 1 }),
+				height: new fields.NumberField({ required: true, nullable: false, initial: 1 }),
+				depth: new fields.NumberField({ required: true, nullable: false, initial: 1 }),
+				shape: new fields.NumberField({ required: true, nullable: false, initial: 4 }),
 			}),
 		},
 		{ required: true, nullable: true, initial: null },

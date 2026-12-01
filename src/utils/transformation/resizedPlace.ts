@@ -1,0 +1,49 @@
+import type { TokenPlace, TokenSize } from './tokenSize.js';
+
+interface Point {
+	x: number;
+	y: number;
+}
+
+export interface PlacedToken {
+	parent: { grid: { isGridless: boolean } };
+	getCenterPoint(place: TokenPlace): Point;
+	getSnappedPosition(place: TokenPlace): Point;
+}
+
+/** In pixels. Core rounds the place of a token, so equal distances can differ by this. */
+const ROUNDING = 2;
+
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** No two places that are as near are equal in this order. */
+const order = ({ x, y }: Point) => x + 3 * y;
+
+/**
+ * Where a token at `place` goes with a new size: its centre stays as near as the grid allows. When
+ * places are as near, a token that grows takes the last one in `order`, and one that shrinks the first
+ * one. So it goes back to the same place.
+ */
+export function resizedPlace(token: PlacedToken, place: TokenPlace, size: TokenSize): TokenPlace {
+	const grows =
+		(size.width - place.width || size.height - place.height || size.shape - place.shape) > 0;
+	const centre = token.getCenterPoint(place);
+	const middle = token.getCenterPoint({ x: 0, y: 0, ...size });
+	const exact = { x: centre.x - middle.x, y: centre.y - middle.y };
+	// A half goes the other way when the token shrinks. Adding 0 makes -0 a normal 0.
+	const round = (value: number) => (grows ? Math.round(value) : -Math.round(-value)) + 0;
+	const at = ({ x, y }: Point) => ({ ...size, x: round(x), y: round(y) });
+
+	const onGrid = distance(place, token.getSnappedPosition(place)) < ROUNDING;
+	if (token.parent.grid.isGridless || !onGrid) return at(exact);
+
+	const steps = [-ROUNDING, 0, ROUNDING];
+	const near = steps.flatMap((x) =>
+		steps.map((y) => token.getSnappedPosition({ ...size, x: exact.x + x, y: exact.y + y })),
+	);
+	const nearest = Math.min(...near.map((point) => distance(point, exact)));
+	const [first, ...others] = near.filter((point) => distance(point, exact) < nearest + ROUNDING);
+	return at(
+		others.reduce((best, point) => (order(point) > order(best) === grows ? point : best), first),
+	);
+}
