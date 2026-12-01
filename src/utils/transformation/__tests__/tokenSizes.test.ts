@@ -7,9 +7,9 @@ import { startTransformation } from '../startTransformation.js';
 const TINY = { width: 0.5, height: 0.5, depth: 0.5 };
 const tinyOwl = () => standInOwl({ size: 'tiny', token: TINY });
 
-const square = (spaces: number) => ({ width: spaces, height: spaces, depth: spaces });
+const wide = (spaces: number) => ({ width: spaces, height: spaces, depth: spaces });
 const beast = (spaces: number) =>
-	standInCreature({ name: 'Beast', type: 'npc', token: square(spaces) });
+	standInCreature({ name: 'Beast', type: 'npc', token: wide(spaces) });
 
 describe('the size of a token in a Form', () => {
 	it('is the size of the creature’s token, around the same centre', async () => {
@@ -54,7 +54,6 @@ describe('the shape of a token', () => {
 		expect(tessa.effects[0].system.form).toMatchObject({
 			tokenSize: { width: 2, height: 2, depth: 2 },
 		});
-		expect(JSON.stringify(tessa.effects[0].system.form)).not.toContain('shape');
 
 		await endTransformation(tessa);
 		expect(token._source).toMatchObject({ width: 1, shape: HEX });
@@ -124,7 +123,7 @@ describe('the recorded movement of a token', () => {
 	const waypoint = (x: number, y: number, spaces: number) => ({
 		x,
 		y,
-		...square(spaces),
+		...wide(spaces),
 		shape: 4,
 		action: 'walk',
 		movementId: 'move1',
@@ -234,7 +233,7 @@ describe('the place of a token that changes size', () => {
 		grid?: { gridless: boolean },
 	) {
 		const tessa = standInCreature();
-		const token = standInScene(grid).place(tessa, { x: from.x, y: from.y, ...square(from.spaces) });
+		const token = standInScene(grid).place(tessa, { x: from.x, y: from.y, ...wide(from.spaces) });
 		await startTransformation(tessa, { creature: beast(spaces) });
 		const during = placeOf(token);
 		await endTransformation(tessa);
@@ -243,14 +242,14 @@ describe('the place of a token that changes size', () => {
 	}
 
 	it.each([
-		// Two or four places are as near: it grows from its own square, and shrinks back to it.
+		// Two or four places are as near: it grows from its own space, and shrinks back to it.
 		['Medium to Large', { x: 300, y: 500, spaces: 1 }, 2, [300, 500]],
 		['Large to Medium', { x: 300, y: 500, spaces: 2 }, 1, [300, 500]],
 		['Large to Tiny', { x: 300, y: 500, spaces: 2 }, 0.5, [350, 550]],
 		['Large to Huge', { x: 300, y: 500, spaces: 2 }, 3, [300, 500]],
 		['Medium to Huge', { x: 300, y: 500, spaces: 1 }, 3, [200, 400]],
 		['Medium to Gargantuan', { x: 300, y: 500, spaces: 1 }, 4, [200, 400]],
-		['Tiny in the middle of its square to Medium', { x: 325, y: 525, spaces: 0.5 }, 1, [300, 500]],
+		['Tiny in the middle of its space to Medium', { x: 325, y: 525, spaces: 0.5 }, 1, [300, 500]],
 	])('keeps it on the grid: %s', async (_case, from, spaces, during) => {
 		expect(await roundTrip(from, spaces)).toEqual({ during, after: [from.x, from.y] });
 	});

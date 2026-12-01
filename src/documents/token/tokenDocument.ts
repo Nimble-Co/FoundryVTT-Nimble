@@ -14,8 +14,8 @@ import {
 } from '../../utils/transformation/syncTokenSizes.js';
 import {
 	FORM_SIZE_OPTION,
-	storeTokenSize,
 	type TokenPlace,
+	tokenSizeFlags,
 } from '../../utils/transformation/tokenSize.js';
 import type { NimbleCombatant } from '../combatant/combatant.svelte.js';
 import type { NimbleTokenLayer } from './tokenLayer.js';
@@ -119,7 +119,7 @@ export class NimbleTokenDocument extends TokenDocument {
 		if (!next) return;
 		this.updateSource({
 			...resizedPlace(token, token._source, next.size),
-			flags: storeTokenSize(token, next.stored),
+			flags: tokenSizeFlags(token, next.stored),
 		} as object);
 	}
 

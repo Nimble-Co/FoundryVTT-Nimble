@@ -3,7 +3,7 @@ import { currentForm, type FormHolder } from './currentForm.js';
 import { nextTokenSize, type SizedToken } from './nextTokenSize.js';
 import { resizedPlace } from './resizedPlace.js';
 import { type MeasuredToken, resizedWaypoints } from './resizedWaypoints.js';
-import { FORM_SIZE_OPTION, sameTokenSize, storeTokenSize, type TokenPlace } from './tokenSize.js';
+import { FORM_SIZE_OPTION, sameTokenSize, type TokenPlace, tokenSizeFlags } from './tokenSize.js';
 
 interface SizedScene {
 	updateEmbeddedDocuments(type: 'Token', updates: object[], options: object): Promise<unknown>;
@@ -43,7 +43,7 @@ export function syncTokenSizes(actor: ActorWithTokens): Promise<void> {
 	return actors.run(String(actor.id), () => writeTokenSizes(actor));
 }
 
-/** As an undo, a change is not a move for core: it has no walls, no record and no undo. */
+/** Core sees a change of size as a move. It does not stop, record or undo a move that is an undo. */
 async function writeTokenSizes(actor: ActorWithTokens): Promise<void> {
 	const writes = new Map<SizedScene, SceneWrite>();
 	for (const token of actor.getDependentTokens({ concreteOnly: true })) {
@@ -51,7 +51,7 @@ async function writeTokenSizes(actor: ActorWithTokens): Promise<void> {
 		if (!next) continue;
 		const write = writes.get(token.parent) ?? { updates: [], movement: {} };
 		writes.set(token.parent, write);
-		const update = { _id: token.id, flags: storeTokenSize(token, next.stored) };
+		const update = { _id: token.id, flags: tokenSizeFlags(token, next.stored) };
 		if (sameTokenSize(next.size, token._source)) {
 			write.updates.push(update);
 			continue;

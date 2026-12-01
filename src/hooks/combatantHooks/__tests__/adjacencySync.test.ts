@@ -50,7 +50,7 @@ function combatantAt(id: string, disposition: number, place: Place) {
 
 describe('the count of adjacent enemies, when a token changes size', () => {
 	let hooks: CoreHooks;
-	const square = (x: number, spaces: number): Place => ({
+	const placeAt = (x: number, spaces: number): Place => ({
 		x,
 		y: 800,
 		width: spaces,
@@ -73,7 +73,7 @@ describe('the count of adjacent enemies, when a token changes size', () => {
 	/** Core stores the change, then calls the hook, and then animates the place and the size. */
 	async function countAfter(from: Place, to: Place, changes: Partial<Place>) {
 		const hero = combatantAt('hero', CONST.TOKEN_DISPOSITIONS.FRIENDLY, from);
-		const enemy = combatantAt('enemy', CONST.TOKEN_DISPOSITIONS.HOSTILE, square(1100, 1));
+		const enemy = combatantAt('enemy', CONST.TOKEN_DISPOSITIONS.HOSTILE, placeAt(1100, 1));
 		vi.stubGlobal('game', {
 			...game,
 			user: { isGM: true },
@@ -87,14 +87,14 @@ describe('the count of adjacent enemies, when a token changes size', () => {
 	}
 
 	it('counts again when it grows and its corner stays', async () => {
-		expect(await countAfter(square(900, 1), square(900, 2), { width: 2, height: 2 })).toMatchObject(
-			{ enemiesAdjacentCount: 1 },
-		);
+		expect(
+			await countAfter(placeAt(900, 1), placeAt(900, 2), { width: 2, height: 2 }),
+		).toMatchObject({ enemiesAdjacentCount: 1 });
 	});
 
 	it('counts with its new size, not with the size that the canvas still shows', async () => {
 		expect(
-			await countAfter(square(900, 2), square(900, 1), { x: 900, width: 1, height: 1 }),
+			await countAfter(placeAt(900, 2), placeAt(900, 1), { x: 900, width: 1, height: 1 }),
 		).toMatchObject({ enemiesAdjacentCount: 0 });
 	});
 });

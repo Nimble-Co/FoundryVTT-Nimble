@@ -43,8 +43,25 @@ export function storedTokenSize(token: { _source: { flags: object } }): StoredTo
 	return (stored as StoredTokenSize | undefined) ?? null;
 }
 
-/** The change that stores this on a token. Null leaves the token as it was before. */
-export function storeTokenSize(
+/**
+ * The size that a token has without its Form. A width and height, or a depth, that the GM set during
+ * the Form stays. `usual` is the size of the prototype token.
+ */
+export function ownTokenSize(
+	current: TokenSize,
+	{ own, given }: StoredTokenSize,
+	usual: TokenSize,
+): TokenSize {
+	const before = own ?? usual;
+	const sameBase = current.width === given.width && current.height === given.height;
+	return {
+		...tokenSizeOf(sameBase ? before : current),
+		depth: current.depth === given.depth ? before.depth : current.depth,
+	};
+}
+
+/** The change of the flags of a token that stores this. Null leaves the flags as they were before. */
+export function tokenSizeFlags(
 	token: { _source: { flags: object } },
 	stored: StoredTokenSize | null,
 ): object {

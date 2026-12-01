@@ -16,8 +16,10 @@ const ROUNDING = 2;
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/** No two places that are as near are equal in this order. */
-const order = ({ x, y }: Point) => x + 3 * y;
+/** Not 1: then two places that are as near can be equal in `order`. */
+const Y_WEIGHT = 3;
+
+const order = ({ x, y }: Point) => x + Y_WEIGHT * y;
 
 /**
  * Where a token at `place` goes with a new size: its centre stays as near as the grid allows. When
@@ -41,9 +43,9 @@ export function resizedPlace(token: PlacedToken, place: TokenPlace, size: TokenS
 	const near = steps.flatMap((x) =>
 		steps.map((y) => token.getSnappedPosition({ ...resized, x: exact.x + x, y: exact.y + y })),
 	);
-	const nearest = Math.min(...near.map((point) => distance(point, exact)));
-	const [first, ...others] = near.filter((point) => distance(point, exact) < nearest + ROUNDING);
-	return at(
-		others.reduce((best, point) => (order(point) > order(best) === grows ? point : best), first),
-	);
+	const shortest = Math.min(...near.map((point) => distance(point, exact)));
+	const nearest = near
+		.filter((point) => distance(point, exact) < shortest + ROUNDING)
+		.sort((a, b) => order(a) - order(b));
+	return at(nearest[grows ? nearest.length - 1 : 0]);
 }

@@ -1,6 +1,6 @@
 import type { CurrentForm } from './currentForm.js';
-import { ownTokenSize } from './ownTokenSize.js';
 import {
+	ownTokenSize,
 	type StoredTokenSize,
 	sameTokenSize,
 	storedTokenSize,

@@ -1,6 +1,5 @@
 import { SYSTEM_ID } from '#system';
-import { ownTokenSize } from './ownTokenSize.js';
-import { FORM_SIZE_FLAG, type StoredTokenSize, type TokenSize } from './tokenSize.js';
+import { FORM_SIZE_FLAG, ownTokenSize, type StoredTokenSize, type TokenSize } from './tokenSize.js';
 
 export interface AssignedToken extends TokenSize {
 	flags?: Record<string, Record<string, unknown> | undefined>;

@@ -702,8 +702,8 @@ describe('a token that is made during a Form', () => {
 	const base = Object.getPrototypeOf(NimbleTokenDocument.prototype) as {
 		_preCreate?: (...args: unknown[]) => Promise<boolean | undefined>;
 	};
-	const square = (spaces: number) => ({ width: spaces, height: spaces, depth: spaces });
-	const tinyOwl = () => standInOwl({ size: 'tiny', token: square(0.5) });
+	const wide = (spaces: number) => ({ width: spaces, height: spaces, depth: spaces });
+	const tinyOwl = () => standInOwl({ size: 'tiny', token: wide(0.5) });
 
 	beforeEach(() => {
 		base._preCreate = async () => true;
@@ -739,9 +739,9 @@ describe('a token that is made during a Form', () => {
 	});
 
 	it('gets the size of the prototype token at the end', async () => {
-		const tessa = standInCreature({ token: square(2) });
+		const tessa = standInCreature({ token: wide(2) });
 		await startTransformation(tessa, { creature: tinyOwl() });
-		const token = await make(tessa, square(1));
+		const token = await make(tessa, wide(1));
 
 		await endTransformation(tessa);
 
@@ -751,7 +751,7 @@ describe('a token that is made during a Form', () => {
 
 	it('is a copy with the own size of the first token, when it is copied', async () => {
 		const tessa = standInCreature();
-		const first = standInScene().place(tessa, square(3));
+		const first = standInScene().place(tessa, wide(3));
 		await startTransformation(tessa, { creature: tinyOwl() });
 
 		const copy = await make(tessa, structuredClone(first._source));
@@ -763,7 +763,7 @@ describe('a token that is made during a Form', () => {
 
 	it('has its own size, when it comes back after the Form ended', async () => {
 		const tessa = standInCreature();
-		const first = standInScene().place(tessa, square(3));
+		const first = standInScene().place(tessa, wide(3));
 		await startTransformation(tessa, { creature: tinyOwl() });
 		const deleted = structuredClone(first._source);
 		await endTransformation(tessa);
@@ -777,7 +777,7 @@ describe('a token that is made during a Form', () => {
 	it('gets its own size back at the end, when it is from before the Form', async () => {
 		const tessa = standInCreature();
 		await startTransformation(tessa, { creature: tinyOwl() });
-		const token = await make(tessa, square(3), { isUndo: true });
+		const token = await make(tessa, wide(3), { isUndo: true });
 		expect(placeOf(token)).toMatchObject({ width: 0.5, height: 0.5 });
 
 		await endTransformation(tessa);
