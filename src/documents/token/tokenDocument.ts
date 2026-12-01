@@ -3,6 +3,10 @@ import { systemHookName } from '#system';
 import { isMovementTrackingAutomationEnabled } from '../../settings/automationSettings.js';
 import { buildMovementRecord } from '../../utils/movement/buildMovementRecord.js';
 import { isInStartedCombat } from '../../utils/movement/isInStartedCombat.js';
+import type { NimbleCombatant } from '../combatant/combatant.svelte.js';
+
+/** A combatant has another image or name, because its token has. */
+export const COMBATANT_LOOK_HOOK = systemHookName('combatantLookChanged');
 
 interface CombatantCreateData {
 	type: string;
@@ -64,6 +68,24 @@ export class NimbleTokenDocument extends TokenDocument {
 
 		this.updateSource({ texture: { src: stored } });
 		return allowed;
+	}
+
+	/** After a change of the actor or of its effects, which can give the token another image or name. */
+	protected override _onRelatedUpdate(
+		...change: Parameters<TokenDocument['_onRelatedUpdate']>
+	): void {
+		super._onRelatedUpdate(...change);
+		const combatants = [...(game.combats ?? [])].flatMap((combat) =>
+			[...combat.combatants].filter(
+				({ tokenId, sceneId }) => tokenId === this.id && sceneId === this.parent?.id,
+			),
+		);
+		const changed = (combatants as unknown as NimbleCombatant[]).filter((combatant) =>
+			combatant.followToken(),
+		);
+		if (!changed.length) return;
+		void ui.combat?.render();
+		(Hooks.callAll as (event: string) => void)(COMBATANT_LOOK_HOOK);
 	}
 
 	static getCombatantType(token: TokenDocument): string {

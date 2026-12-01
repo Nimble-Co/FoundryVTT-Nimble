@@ -418,3 +418,64 @@ describe('NimbleTokenDocument._preCreate token texture', () => {
 		expect(updateSource).not.toHaveBeenCalled();
 	});
 });
+
+describe('NimbleTokenDocument and the combat trackers', () => {
+	type Globals = { game: { combats?: unknown }; ui: { combat?: unknown } };
+	const globals = globalThis as unknown as Globals;
+	const base = Object.getPrototypeOf(NimbleTokenDocument.prototype) as {
+		_onRelatedUpdate?: () => void;
+	};
+	const original = { update: base._onRelatedUpdate, combats: globals.game.combats, ui: globals.ui };
+	const changedLook = systemHookName('combatantLookChanged');
+	const render = vi.fn();
+
+	function combatantOf(tokenId: string, sceneId: string, changed: boolean) {
+		return { tokenId, sceneId, followToken: vi.fn(() => changed) };
+	}
+
+	function updateTokenWith(...combatants: ReturnType<typeof combatantOf>[]) {
+		globals.game.combats = combatants.map((combatant) => ({ combatants: [combatant] }));
+		vi.mocked(Hooks.callAll).mockClear();
+		const token = new NimbleTokenDocument({ id: 't1', parent: { id: 's1' } } as never);
+		(token as unknown as { _onRelatedUpdate(): void })._onRelatedUpdate();
+		return vi.mocked(Hooks.callAll).mock.calls.map(([name]) => name as string);
+	}
+
+	beforeEach(() => {
+		base._onRelatedUpdate = vi.fn();
+		globals.ui = { ...original.ui, combat: { render } };
+		render.mockClear();
+	});
+
+	afterEach(() => {
+		base._onRelatedUpdate = original.update;
+		globals.game.combats = original.combats;
+		globals.ui = original.ui;
+	});
+
+	it('draws them again when its combatant has another look, in any combat', () => {
+		const here = combatantOf('t1', 's1', false);
+		const otherCombat = combatantOf('t1', 's1', true);
+
+		expect(updateTokenWith(here, otherCombat)).toContain(changedLook);
+
+		expect(here.followToken).toHaveBeenCalledOnce();
+		expect(otherCombat.followToken).toHaveBeenCalledOnce();
+		expect(render).toHaveBeenCalledOnce();
+	});
+
+	it('does not draw them again when the look is the same', () => {
+		expect(updateTokenWith(combatantOf('t1', 's1', false))).not.toContain(changedLook);
+		expect(render).not.toHaveBeenCalled();
+	});
+
+	it('leaves the combatants of other tokens', () => {
+		const other = combatantOf('t2', 's1', true);
+		const otherScene = combatantOf('t1', 's2', true);
+
+		expect(updateTokenWith(other, otherScene)).not.toContain(changedLook);
+
+		expect(other.followToken).not.toHaveBeenCalled();
+		expect(otherScene.followToken).not.toHaveBeenCalled();
+	});
+});

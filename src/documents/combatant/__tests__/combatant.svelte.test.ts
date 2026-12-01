@@ -96,3 +96,58 @@ describe('NimbleCombatant', () => {
 		expect(result).toBe(true);
 	});
 });
+
+describe('NimbleCombatant.followToken', () => {
+	const base = Object.getPrototypeOf(NimbleCombatant.prototype) as {
+		prepareDerivedData?: () => void;
+	};
+	const original = base.prepareDerivedData;
+
+	interface Look {
+		img?: string | null;
+		name?: string | null;
+	}
+
+	/** Core fills in only an image and a name that are empty. */
+	function coreFills(this: Look & { token: { img: string; name: string } }) {
+		this.img ||= this.token.img;
+		this.name ||= this.token.name;
+	}
+
+	function combatantOf(stored: Look = {}) {
+		const token = { img: 'tokens/tessa.webp', name: 'Tessa' };
+		const combatant = new NimbleCombatant(
+			{ _source: { img: null, name: null, ...stored }, ...stored, token } as never,
+			{},
+		);
+		combatant.prepareDerivedData();
+		return { token, combatant };
+	}
+
+	beforeEach(() => {
+		base.prepareDerivedData = coreFills;
+	});
+
+	afterEach(() => {
+		base.prepareDerivedData = original;
+	});
+
+	it('takes the image and the name that the token has now, and says that they changed', () => {
+		const { token, combatant } = combatantOf();
+
+		Object.assign(token, { img: 'tokens/owl.webp', name: 'Tessa (Owl)' });
+
+		expect(combatant.followToken()).toBe(true);
+		expect(combatant).toMatchObject({ img: 'tokens/owl.webp', name: 'Tessa (Owl)' });
+		expect(combatant.followToken()).toBe(false);
+	});
+
+	it('keeps an image and a name that the GM gave to the combatant', () => {
+		const { token, combatant } = combatantOf({ img: 'tokens/boss.webp', name: 'The Boss' });
+
+		Object.assign(token, { img: 'tokens/owl.webp', name: 'Owl' });
+
+		expect(combatant.followToken()).toBe(false);
+		expect(combatant).toMatchObject({ img: 'tokens/boss.webp', name: 'The Boss' });
+	});
+});

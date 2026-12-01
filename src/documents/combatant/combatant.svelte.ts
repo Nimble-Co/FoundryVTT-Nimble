@@ -41,6 +41,18 @@ export class NimbleCombatant extends Combatant {
 		return this;
 	}
 
+	/**
+	 * Takes the image and the name that the token has now, and says if they changed. Core keeps the
+	 * first ones, but an effect can change them. A stored image or name stays.
+	 */
+	followToken(): boolean {
+		const { img, name } = this;
+		this.img = this._source.img;
+		this.name = this._source.name;
+		this.prepareDerivedData();
+		return this.img !== img || this.name !== name;
+	}
+
 	override async _preCreate(data, _options, _userId) {
 		if (data.type === 'character') return;
 
