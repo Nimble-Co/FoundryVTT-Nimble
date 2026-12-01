@@ -1223,6 +1223,48 @@ describe('the activation dialog weapon pick', () => {
 		expect(state.autoBonusSummaries).toEqual([]);
 	});
 
+	it.each([
+		['monsterFeature', ['Fury']],
+		['feature', []],
+	])('gives a %s with no attack type the melee-only bonus pools %j', (type, labels) => {
+		dicePools.mockReturnValue([
+			{
+				id: 'fury',
+				identifier: 'fury',
+				label: 'Fury',
+				dieSize: 'd6',
+				faces: [4],
+				consumption: 'autoBonus',
+				bonusOnAttackDelivery: 'melee',
+			},
+		]);
+		user.targets = new Set();
+		const state = createState({
+			actor: () =>
+				({
+					type: 'character',
+					rules: [],
+					system: {},
+					items: Object.assign([], { contents: [] }),
+					getFlag: () => undefined,
+				}) as never,
+			item: () =>
+				({
+					type,
+					system: {
+						activation: {
+							targets: { attackType: '' },
+							effects: [{ id: 'd', type: 'damage', formula: '1d6', canCrit: true, canMiss: true }],
+						},
+					},
+				}) as never,
+			hideRollsDefault: false,
+		});
+		dicePools.mockReturnValue([]);
+
+		expect(state.autoBonusSummaries.map((pool) => pool.label)).toEqual(labels);
+	});
+
 	describe('and a melee-only Held Change, with Feature Effects off', () => {
 		const gameGlobal = globalThis as unknown as { game: { settings?: unknown } };
 		let realSettings: unknown;

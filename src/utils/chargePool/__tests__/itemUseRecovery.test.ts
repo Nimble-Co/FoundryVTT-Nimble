@@ -124,11 +124,11 @@ describe('recoveryDomainOf', () => {
 			),
 		).toEqual(['attack:ranged']);
 	});
-	it('names a monster attack with no attack type melee, and a hero one by no delivery', () => {
+	it('names an attack with no attack type melee only when it is a monster attack', () => {
 		const target = [{ actor: { uuid: 'Actor.wolf' } }];
-		const domain = (type: string, item: string) =>
-			recoveryDomainOf({ ...hunter, type }, { targets: { attackType: '' } }, target, {
-				type: item,
+		const domain = (userType: string, itemType: string) =>
+			recoveryDomainOf({ ...hunter, type: userType }, { targets: { attackType: '' } }, target, {
+				type: itemType,
 			});
 		expect(domain('npc', 'monsterFeature')).toEqual(['attack:melee']);
 		expect(domain('character', 'monsterFeature')).toEqual(['attack:melee']);

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { attackSourceOf, deliveryOfAttack, matchesAttackDelivery } from '../attackDelivery.js';
+import {
+	attackSourceOf,
+	deliveryOfAttack,
+	deliveryOfCard,
+	matchesAttackDelivery,
+} from '../attackDelivery.js';
 
 describe('deliveryOfAttack', () => {
 	const hero = { type: 'character' };
@@ -52,6 +57,31 @@ describe('deliveryOfAttack', () => {
 
 	it('keeps the attack type of an area attack that has one', () => {
 		expect(deliveryOfAttack(attack('reach', area), { type: 'npc' }, null)).toBe('melee');
+	});
+});
+
+describe('deliveryOfCard', () => {
+	const hero = { type: 'character' };
+	const untyped = { targets: { attackType: '' } };
+
+	it('reads the card of a monster ability as a monster attack, whoever used it', () => {
+		const card = { activation: untyped, featureType: 'monsterFeature' };
+		expect(deliveryOfCard(card, hero)).toBe('melee');
+		expect(deliveryOfCard(card, null)).toBe('melee');
+	});
+
+	it('reads the user of another card', () => {
+		expect(deliveryOfCard({ activation: untyped, featureType: 'feature' }, hero)).toBeNull();
+		expect(deliveryOfCard({ activation: untyped }, { type: 'npc' })).toBe('melee');
+		expect(deliveryOfCard({ activation: untyped }, hero)).toBeNull();
+		expect(deliveryOfCard(null, hero)).toBeNull();
+	});
+
+	it('reads the attack type of the card first', () => {
+		const ranged = { targets: { attackType: 'range' } };
+		expect(deliveryOfCard({ activation: ranged, featureType: 'monsterFeature' }, hero)).toBe(
+			'ranged',
+		);
 	});
 });
 

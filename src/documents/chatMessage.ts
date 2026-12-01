@@ -17,6 +17,7 @@ import { inFlightSpendOffers, queueReactionWrite } from '#utils/chat/reactionWri
 import { collectInterposeOffers, spendLineCharges } from '#utils/combat/grantedActionOffers.js';
 import { appendTypedBonusDamage } from '#utils/damage/appendTypedBonusDamage.js';
 import {
+	type AttackActivation,
 	type AttackDelivery,
 	deliveryOfCard,
 	matchesAttackDelivery,
@@ -149,10 +150,12 @@ interface ActivationCardSystemData {
 	discardedCritTriggers?: boolean;
 	discardedCritTriggersFired?: boolean;
 	rerolls?: RerollRecord[];
-	activation?: {
+	activation?: AttackActivation & {
 		effects: unknown[];
 		[key: string]: unknown;
 	};
+	/** The type of the item of a feature card. */
+	featureType?: string;
 	appliedHealing?: Record<string, AppliedHealingRecord>;
 	appliedDamage?: AppliedDamageRecord;
 	[key: string]: unknown;
@@ -875,13 +878,7 @@ function areaMaximizeOf(
 	system: ActivationCardSystemData,
 	attacker: Actor | null,
 ): AreaMaximizeFor | undefined {
-	const activation = system.activation as
-		| {
-				acquireTargetsFromTemplate?: boolean;
-				template?: { shape?: string };
-				targets?: { attackType?: string };
-		  }
-		| undefined;
+	const { activation } = system;
 	if (!activation?.acquireTargetsFromTemplate || !activation.template?.shape) return undefined;
 	const delivery = deliveryOfCard(system, attacker);
 	return (actor) => heldMaximizeOnAreaTarget(actor as never, attacker as never, delivery);

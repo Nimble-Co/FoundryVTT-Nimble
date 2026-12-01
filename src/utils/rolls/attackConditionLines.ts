@@ -4,6 +4,7 @@ import {
 	type AttackActivation,
 	type AttackDelivery,
 	deliveryOfAttack,
+	type Typed,
 } from '../damage/attackDelivery.js';
 import { isAttackRoll } from '../heldChange/heldChange.js';
 import { flattenEffectsTree } from '../treeManipulation/flattenEffectsTree.js';
@@ -21,7 +22,7 @@ export function attackConditionLines(
 	roller: ConditionCreature | null | undefined,
 	activation: WindowActivation | null | undefined,
 	soleTarget: ConditionCreature | null | undefined,
-	item: { type?: string | null } | null | undefined,
+	item: Typed,
 	properties: readonly string[] = [],
 ): ConditionRollMode[] {
 	const damage = flattenEffectsTree((activation?.effects ?? []) as EffectNode[]).find(
@@ -44,8 +45,8 @@ export function attackConditionLines(
 export function conditionDelivery(
 	activation: AttackActivation | null | undefined,
 	properties: readonly string[],
-	user: { type?: string | null } | null | undefined,
-	item: { type?: string | null } | null | undefined,
+	user: Typed,
+	item: Typed,
 ): AttackDelivery {
 	const delivery = deliveryOfAttack(activation, null, null);
 	if (delivery) return delivery;

@@ -12,7 +12,11 @@ import { actorRules, ruleKey, ruleLabel, runningRuleParent } from '../actor/acto
 import { itemEffectOf } from '../actor/itemEffectOf.js';
 import { payCost } from '../cost/costLedger.js';
 import { canPayUseCost } from '../cost/useCost.js';
-import { deliveryOfCard, matchesAttackDelivery } from '../damage/attackDelivery.js';
+import {
+	type DeliveryCard,
+	deliveryOfCard,
+	matchesAttackDelivery,
+} from '../damage/attackDelivery.js';
 import type { IncomingReactionEntry } from '../incomingReactions/incomingReactionEntry.js';
 import localize from '../localize.js';
 import { speakerActorOf } from './defendReactors.js';
@@ -35,7 +39,7 @@ export function defendOptionsOf(
 	way: DefendOptionWay,
 ): DefendOptionPick[] {
 	const attacker = speakerActorOf(card);
-	const delivery = deliveryOfCard(card.system as Parameters<typeof deliveryOfCard>[0], attacker);
+	const delivery = deliveryOfCard(card.system as DeliveryCard | undefined, attacker);
 	return actorRules<DefendOptionRule>(actor as { rules?: unknown } | null)
 		.filter(
 			(rule) =>

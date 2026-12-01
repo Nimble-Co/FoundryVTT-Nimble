@@ -121,11 +121,17 @@ type MockedMessage = NimbleChatMessage & { update: ReturnType<typeof vi.fn> };
 function createMessage(
 	entries: Array<Record<string, unknown>>,
 	roll: Record<string, unknown> | null = damageRoll(),
-	card: { isCritical?: boolean; isMiss?: boolean; attackType?: string } = {},
+	card: {
+		isCritical?: boolean;
+		isMiss?: boolean;
+		attackType?: string;
+		featureType?: string;
+	} = {},
 ) {
 	const message = new NimbleChatMessage({
-		type: 'spell',
+		type: card.featureType ? 'feature' : 'spell',
 		system: {
+			...(card.featureType ? { featureType: card.featureType } : {}),
 			targets: ['Scene.scene.Token.victim'],
 			isCritical: card.isCritical ?? true,
 			isMiss: card.isMiss ?? false,
@@ -381,6 +387,25 @@ describe('resolveSpendPoolForDamageOffer', () => {
 		expect(actor._item.update).not.toHaveBeenCalled();
 		expect(message.update).not.toHaveBeenCalled();
 	});
+
+	it.each([
+		['monsterFeature', 1],
+		['feature', 0],
+	])(
+		'gives a melee-only consumer on the card of a %s with no attack type %i spend',
+		async (featureType, spends) => {
+			const actor = createActor(
+				[4, 3, 5],
+				[POOL_RULE, consumerRule({ bonusOnAttackDelivery: 'melee' })],
+			);
+			useActor(actor);
+			const message = createMessage([spendEntry()], damageRoll(), { attackType: '', featureType });
+
+			await message.resolveSpendPoolForDamageOffer('spend-1', 'gm-user', selection([4, 3, 5], [0]));
+
+			expect(message.update).toHaveBeenCalledTimes(spends);
+		},
+	);
 
 	it('refuses a crit-gated offer once the card is no longer a crit', async () => {
 		const actor = createActor([4, 3, 5], [POOL_RULE, consumerRule()]);
