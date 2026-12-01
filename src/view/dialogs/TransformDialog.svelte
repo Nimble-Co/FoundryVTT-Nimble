@@ -114,7 +114,7 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.2fr);
 		align-items: center;
-		gap: 10px;
+		gap: 8px;
 	}
 	.own,
 	.box {
@@ -122,7 +122,7 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 		align-items: center;
 		gap: 8px;
 		min-width: 0;
-		padding: 5px;
+		padding: 5px 0 5px 5px;
 	}
 	.box {
 		min-height: 54px;
@@ -131,6 +131,7 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 	}
 	.box.empty {
 		justify-content: center;
+		padding-right: 5px;
 		border-style: dashed;
 		font-size: 0.812rem;
 		font-weight: 600;
@@ -176,8 +177,9 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 	}
 	.remove {
 		flex: none;
-		width: 26px;
-		height: 26px;
+		width: 24px;
+		height: 24px;
+		margin: 0 4px 0 -4px;
 		border-radius: 4px;
 		color: var(--nimble-ui-ink-dim);
 	}

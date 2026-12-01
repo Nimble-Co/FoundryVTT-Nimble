@@ -28,6 +28,7 @@ export async function openTransformWindow(
 		component: TransformDialog,
 		icon: 'fa-solid fa-paw',
 		title: localize('NIMBLE.transformation.title', { name: actor.name }),
+		width: 375,
 		data: { creature },
 	});
 	windows.set(actor.uuid, dialog);
