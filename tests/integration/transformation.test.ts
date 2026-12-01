@@ -22,6 +22,7 @@ const TEST_PREFIX = 'V14 Transformation';
 const HERO_ART = 'icons/svg/cowled.svg';
 const WORG_ART = 'icons/svg/pawprint.svg';
 const OWL_ART = 'icons/svg/wing.svg';
+const BEAR_ART = 'icons/svg/bones.svg';
 
 interface SheetApp {
 	element: HTMLElement;
@@ -46,9 +47,21 @@ interface TestActor {
 	reset(): void;
 }
 
+interface Place {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
+
 type Token = TokenDocument & {
 	overrides: object;
-	_source: { name: string; delta: Record<string, unknown> | null };
+	_source: Place & {
+		name: string;
+		flags: object;
+		delta: Record<string, unknown> | null;
+		_movementHistory: Place[];
+	};
 };
 
 const text = (key: string) => game.i18n.localize(key);
@@ -80,6 +93,7 @@ function click(root: HTMLElement, label: string) {
 
 /** Drops the creature on the sheet of the actor, then clicks Transform. */
 async function transform(actor: TestActor, creature: TestActor, name?: string) {
+	await waitFor(() => !openWindow(), 'the last Transform window to close');
 	const effects = actor.effects.size;
 	await actor.sheet.render({ force: true });
 	await waitFor(() => !!actor.sheet.element, 'the sheet');
@@ -108,6 +122,18 @@ async function endTransformation(actor: TestActor) {
 	await waitFor(() => actor.effects.size === effects - 1, 'the end of the Form');
 	await actor.sheet.close();
 }
+
+/** The stored place and size of a token. */
+function placeOf({ _source: { x, y, width, height } }: Token): Place {
+	return { x, y, width, height };
+}
+
+/** A token of 1 by 1 space at this place, as a creature of 0.5 by 0.5. */
+const tiny = ({ x, y }: Place): Place => ({ x: x + 25, y: y + 25, width: 0.5, height: 0.5 });
+
+/** Waits for the size that the Form or its end gives. */
+const sized = (token: Token, width: number) =>
+	waitFor(() => token._source.width === width, `a token of ${width} spaces`);
 
 /** The stored and the prepared data of an actor and its token. */
 function dataOf(token: Token) {
@@ -138,7 +164,10 @@ describe('a transformation by hand', () => {
 		const scene = await createViewedTestScene(`${TEST_PREFIX} Scene`);
 		hero = await makeActor('Hero', 'character', HERO_ART);
 		const worg = await makeActor('Worg', 'npc', WORG_ART);
-		owl = await makeActor('Owl', 'npc', OWL_ART);
+		owl = await makeActor('Owl', 'npc', OWL_ART, {
+			system: { attributes: { sizeCategory: 'tiny' } },
+			prototypeToken: { texture: { src: OWL_ART }, width: 0.5, height: 0.5, depth: 0.5 },
+		});
 		const place = (name: string, actor: TestActor, gx: number, actorLink: boolean) =>
 			placeToken(scene, {
 				name: `${TEST_PREFIX} ${name}`,
@@ -276,5 +305,94 @@ describe('a transformation by hand', () => {
 		await endTransformation(hero);
 		await draw();
 		expect([targetOf(first), targetOf(second)]).toEqual([own, form]);
+	});
+
+	test('changes the size of a token around its centre, and then gives the same token back', async () => {
+		const before = dataOf(heroToken);
+		const own = placeOf(heroToken);
+
+		await transform(hero, owl);
+		await sized(heroToken, 0.5);
+
+		expect(placeOf(heroToken)).toEqual(tiny(own));
+		expect(hero.system).toMatchObject({ attributes: { sizeCategory: 'tiny' } });
+		expect((hero as unknown as { tags: Set<string> }).tags).toContain('self:size:tiny');
+
+		await endTransformation(hero);
+		await sized(heroToken, 1);
+
+		expect(dataOf(heroToken)).toEqual(before);
+	});
+
+	test('keeps a change of size out of the recorded movement and the undo of a move', async () => {
+		const combat = (await Combat.create({
+			active: true,
+			scene: heroToken.parent!.id,
+		} as Combat.CreateData))!;
+		await TokenDocument.implementation.createCombatants([heroToken as never], { combat });
+		await combat.startCombat();
+		const start = placeOf(heroToken);
+		await heroToken.move({ x: start.x, y: start.y + 200 } as never);
+		const history = canvas.tokens!.history.length;
+		const spaces = () => heroToken.measureMovementPath(heroToken.movementHistory as never).spaces;
+		await waitFor(() => spaces() === 2, 'a move of 2 spaces');
+		const path = structuredClone(heroToken._source._movementHistory);
+
+		await transform(hero, owl);
+		await sized(heroToken, 0.5);
+
+		expect(spaces()).toBe(2);
+		expect(heroToken._source._movementHistory.map(({ width }) => width)).toEqual(
+			path.map(() => 0.5),
+		);
+		expect(canvas.tokens!.history).toHaveLength(history);
+
+		await (canvas.tokens as unknown as { undoHistory(): Promise<unknown> }).undoHistory();
+		await waitFor(() => heroToken._source.y === start.y + 25, 'the undo of the move');
+		expect(placeOf(heroToken)).toEqual(tiny(start));
+
+		await endTransformation(hero);
+		await sized(heroToken, 1);
+		expect(placeOf(heroToken)).toEqual(start);
+		await combat.delete();
+	});
+
+	test('keeps only the own Form of an unlinked token, then gives it the Form of its base actor', async () => {
+		const worg = worgToken.baseActor as unknown as TestActor;
+		const own = [placeOf(worgToken), placeOf(otherWorg)];
+		const large = await makeActor('Bear', 'npc', BEAR_ART, {
+			prototypeToken: { texture: { src: BEAR_ART }, width: 2, height: 2, depth: 2 },
+		});
+
+		await transform(actorOf(worgToken), large);
+		await sized(worgToken, 2);
+		await transform(worg, owl);
+		await sized(otherWorg, 0.5);
+		expect(worgToken._source.width).toBe(2);
+		expect(worgToken.overrides).toMatchObject({ texture: { src: BEAR_ART } });
+
+		await endTransformation(actorOf(worgToken));
+		await sized(worgToken, 0.5);
+		expect(worgToken.overrides).toMatchObject({ texture: { src: OWL_ART } });
+
+		await endTransformation(worg);
+		await sized(worgToken, 1);
+		await sized(otherWorg, 1);
+		expect([placeOf(worgToken), placeOf(otherWorg)]).toEqual(own);
+		expect([worgToken._source.flags, otherWorg._source.flags]).toEqual([{}, {}]);
+	});
+
+	test('gives a new token the size of the Form, and then the size of the prototype token', async () => {
+		await transform(hero, owl);
+		const [made] = (await heroToken.parent!.createEmbeddedDocuments('Token', [
+			{ actorId: hero.id, actorLink: true, name: `${TEST_PREFIX} New`, x: 300, y: 300 },
+		] as never)) as unknown as Token[];
+
+		expect(placeOf(made)).toEqual({ x: 325, y: 325, width: 0.5, height: 0.5 });
+
+		await endTransformation(hero);
+		await sized(made, 1);
+		expect(placeOf(made)).toEqual({ x: 300, y: 300, width: 1, height: 1 });
+		await made.delete();
 	});
 });
