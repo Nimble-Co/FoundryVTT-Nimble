@@ -16,7 +16,8 @@ export interface TokenPlace extends TokenSize {
 
 /** What a token stores while it has the size of a Form. */
 export interface StoredTokenSize {
-	own: TokenSize;
+	/** Null for a token made during the Form: then the size of the prototype token. */
+	own: TokenSize | null;
 	/** The size that the Form gave it. */
 	given: TokenSize;
 }

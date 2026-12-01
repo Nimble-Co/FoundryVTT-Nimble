@@ -25,7 +25,7 @@ export interface StandInToken {
 
 interface TokenUpdate {
 	_id: string;
-	flags?: Record<string, object>;
+	flags?: TokenSource['flags'];
 	_movementHistory?: TokenSource['_movementHistory'];
 }
 
@@ -46,6 +46,23 @@ function snapSmall(value: number): number {
 
 const snap = (value: number, size: number) =>
 	(size === 0.5 ? snapSmall(value / GRID) : Math.round(value / GRID)) * GRID;
+
+/** Changes stored data as core does, also when a flag or all flags of a scope go. */
+export function changeSource(source: TokenSource, changes: Partial<TokenSource>): void {
+	const { flags, ...rest } = changes;
+	Object.assign(source, rest);
+	for (const [scope, values] of Object.entries(flags ?? {})) {
+		if (values instanceof foundry.data.operators.ForcedDeletion) {
+			delete source.flags[scope];
+			continue;
+		}
+		source.flags[scope] = { ...source.flags[scope] };
+		for (const [key, value] of Object.entries(values)) {
+			if (value instanceof foundry.data.operators.ForcedDeletion) delete source.flags[scope][key];
+			else source.flags[scope][key] = structuredClone(value);
+		}
+	}
+}
 
 /** A scene whose tokens have the place, the centre and the updates of core. */
 export function standInScene({ gridless = false } = {}) {
@@ -79,18 +96,7 @@ export function standInScene({ gridless = false } = {}) {
 			writes.push({ updates, options: options as UpdateOptions });
 			for (const { _id, flags, _movementHistory } of updates) {
 				const { _source: source } = tokens.get(_id)!;
-				for (const [scope, values] of Object.entries(flags ?? {})) {
-					if (values instanceof foundry.data.operators.ForcedDeletion) {
-						delete source.flags[scope];
-						continue;
-					}
-					source.flags[scope] = { ...source.flags[scope] };
-					for (const [key, value] of Object.entries(values)) {
-						if (value instanceof foundry.data.operators.ForcedDeletion) {
-							delete source.flags[scope][key];
-						} else source.flags[scope][key] = structuredClone(value);
-					}
-				}
+				changeSource(source, { flags });
 				// Core drops a change of the recorded movement from any other update.
 				if (_movementHistory && isUndo) source._movementHistory = _movementHistory;
 				const { x, y, width, height, depth, shape } = {

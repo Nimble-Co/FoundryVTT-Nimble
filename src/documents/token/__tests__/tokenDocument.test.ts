@@ -5,9 +5,15 @@ import {
 	registerMultiplyDownChange,
 } from '#documents/activeEffect/multiplyDownChange.js';
 import { systemHookName } from '#system';
-import { standInScene } from '../../../../tests/fixtures/standInScene.js';
-import { standInCreature } from '../../../../tests/fixtures/transformation.js';
+import { changeSource, placeOf, standInScene } from '../../../../tests/fixtures/standInScene.js';
+import {
+	type StandInCreature,
+	standInCreature,
+	standInOwl,
+} from '../../../../tests/fixtures/transformation.js';
 import { AUTOMATION_SETTING_KEYS } from '../../../settings/automationSettings.js';
+import { endTransformation } from '../../../utils/transformation/endTransformation.js';
+import { startTransformation } from '../../../utils/transformation/startTransformation.js';
 import { NimbleTokenDocument } from '../tokenDocument.js';
 import { NimbleTokenLayer } from '../tokenLayer.js';
 
@@ -491,7 +497,11 @@ describe('NimbleTokenDocument._preCreate token texture', () => {
 
 	async function place(texture?: { src?: string | null }): Promise<ReturnType<typeof vi.fn>> {
 		const updateSource = vi.fn();
-		const data: Record<string, unknown> = { actorId: 'actor-1', updateSource };
+		const data: Record<string, unknown> = {
+			actorId: 'actor-1',
+			_source: { flags: {} },
+			updateSource,
+		};
 		if (texture) data.texture = texture;
 		const token = new NimbleTokenDocument(data as never) as unknown as {
 			_preCreate(
@@ -565,6 +575,101 @@ describe('NimbleTokenDocument._preCreate token texture', () => {
 		corePreCreate.mockResolvedValue(false);
 		const updateSource = await place({ src: MYSTERY_MAN });
 		expect(updateSource).not.toHaveBeenCalled();
+	});
+});
+
+describe('a token that is made during a Form', () => {
+	const base = Object.getPrototypeOf(NimbleTokenDocument.prototype) as {
+		_preCreate?: (...args: unknown[]) => Promise<boolean | undefined>;
+	};
+	const square = (spaces: number) => ({ width: spaces, height: spaces, depth: spaces });
+	const tinyOwl = () => standInOwl({ size: 'tiny', token: square(0.5) });
+
+	beforeEach(() => {
+		base._preCreate = async () => true;
+	});
+
+	afterEach(() => {
+		delete base._preCreate;
+	});
+
+	/** Makes a token of the actor on a new scene, as a drop, a copy or Ctrl+Z of a deletion does. */
+	async function make(actor: StandInCreature, data = {}, options = {}) {
+		const token = standInScene().place(actor, { x: 300, y: 500, ...data });
+		const { _source } = token;
+		const document = new NimbleTokenDocument({
+			...token,
+			actorId: 'a1',
+			texture: { src: 'tokens/tessa.webp' },
+			updateSource: (changes: Partial<typeof _source>) => changeSource(_source, changes),
+		} as never) as unknown as {
+			_preCreate(data: object, options: object, user: object): Promise<unknown>;
+		};
+		await document._preCreate({}, options, {});
+		return token;
+	}
+
+	it('has the size of the Form, around the place where it was put', async () => {
+		const tessa = standInCreature();
+		await startTransformation(tessa, { creature: tinyOwl() });
+
+		const token = await make(tessa);
+
+		expect(placeOf(token)).toEqual({ x: 325, y: 525, width: 0.5, height: 0.5 });
+	});
+
+	it('gets the size of the prototype token at the end', async () => {
+		const tessa = standInCreature({ token: square(2) });
+		await startTransformation(tessa, { creature: tinyOwl() });
+		const token = await make(tessa, square(1));
+
+		await endTransformation(tessa);
+
+		expect(placeOf(token)).toMatchObject({ width: 2, height: 2 });
+		expect(token._source.flags).toEqual({});
+	});
+
+	it('is a copy with the own size of the first token, when it is copied', async () => {
+		const tessa = standInCreature();
+		const first = standInScene().place(tessa, square(3));
+		await startTransformation(tessa, { creature: tinyOwl() });
+
+		const copy = await make(tessa, structuredClone(first._source));
+		expect(placeOf(copy)).toEqual(placeOf(first));
+
+		await endTransformation(tessa);
+		expect(placeOf(copy)).toMatchObject({ width: 3, height: 3 });
+	});
+
+	it('has its own size, when it comes back after the Form ended', async () => {
+		const tessa = standInCreature();
+		const first = standInScene().place(tessa, square(3));
+		await startTransformation(tessa, { creature: tinyOwl() });
+		const deleted = structuredClone(first._source);
+		await endTransformation(tessa);
+
+		const token = await make(tessa, deleted, { isUndo: true });
+
+		expect(placeOf(token)).toMatchObject({ width: 3, height: 3 });
+		expect(token._source.flags).toEqual({});
+	});
+
+	it('gets its own size back at the end, when it is from before the Form', async () => {
+		const tessa = standInCreature();
+		await startTransformation(tessa, { creature: tinyOwl() });
+		const token = await make(tessa, square(3), { isUndo: true });
+		expect(placeOf(token)).toMatchObject({ width: 0.5, height: 0.5 });
+
+		await endTransformation(tessa);
+
+		expect(placeOf(token)).toMatchObject({ width: 3, height: 3 });
+	});
+
+	it('is a normal token, when its actor is not transformed', async () => {
+		const token = await make(standInCreature());
+
+		expect(placeOf(token)).toEqual({ x: 300, y: 500, width: 1, height: 1 });
+		expect(token._source.flags).toEqual({});
 	});
 });
 

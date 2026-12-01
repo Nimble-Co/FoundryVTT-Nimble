@@ -1,5 +1,5 @@
 import { currentForm, type FormHolder } from './currentForm.js';
-import { nextTokenSize } from './nextTokenSize.js';
+import { nextTokenSize, type SizedToken } from './nextTokenSize.js';
 import { type PlacedToken, resizedPlace } from './resizedPlace.js';
 import { resizedWaypoints } from './resizedWaypoints.js';
 import { FORM_SIZE_OPTION, sameTokenSize, storeTokenSize, type TokenPlace } from './tokenSize.js';
@@ -8,15 +8,15 @@ interface SizedScene {
 	updateEmbeddedDocuments(type: 'Token', updates: object[], options: object): Promise<unknown>;
 }
 
-interface SizedToken extends PlacedToken {
+interface SceneToken extends PlacedToken, SizedToken {
 	id: string;
-	_source: TokenPlace & { flags: object; _movementHistory: TokenPlace[] };
+	_source: SizedToken['_source'] & TokenPlace & { _movementHistory: TokenPlace[] };
 	parent: PlacedToken['parent'] & SizedScene;
 	actor: FormHolder | null;
 }
 
 export interface ActorWithTokens {
-	getDependentTokens(options: { concreteOnly: true }): SizedToken[];
+	getDependentTokens(options: { concreteOnly: true }): SceneToken[];
 }
 
 interface SceneWrite {

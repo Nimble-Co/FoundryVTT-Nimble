@@ -4,7 +4,13 @@ import { isMovementTrackingAutomationEnabled } from '../../settings/automationSe
 import { buildMovementRecord } from '../../utils/movement/buildMovementRecord.js';
 import { isInStartedCombat } from '../../utils/movement/isInStartedCombat.js';
 import { currentForm, type FormHolder } from '../../utils/transformation/currentForm.js';
-import { FORM_SIZE_OPTION, type TokenPlace } from '../../utils/transformation/tokenSize.js';
+import { nextTokenSize, type SizedToken } from '../../utils/transformation/nextTokenSize.js';
+import { type PlacedToken, resizedPlace } from '../../utils/transformation/resizedPlace.js';
+import {
+	FORM_SIZE_OPTION,
+	storeTokenSize,
+	type TokenPlace,
+} from '../../utils/transformation/tokenSize.js';
 import type { NimbleCombatant } from '../combatant/combatant.svelte.js';
 import type { NimbleTokenLayer } from './tokenLayer.js';
 
@@ -74,10 +80,6 @@ export class NimbleTokenDocument extends TokenDocument {
 		token._priorOverrides = token.overrides;
 	}
 
-	/**
-	 * A drop can still arrive as the default image when the actor already stores token art.
-	 * Copy that stored path only. Do not fetch the file.
-	 */
 	protected override async _preCreate(
 		data: TokenDocument.CreateData,
 		options: TokenDocument.Database.PreCreateOptions,
@@ -86,15 +88,32 @@ export class NimbleTokenDocument extends TokenDocument {
 	): Promise<boolean | void> {
 		const allowed = await super._preCreate(data, options, user);
 		if (allowed === false) return false;
+		this.#takeFormSize({ isNew: !(options as { isUndo?: boolean }).isUndo });
+		this.#takeStoredTexture();
+		return allowed;
+	}
 
+	#takeFormSize({ isNew }: { isNew: boolean }): void {
+		const token = this as unknown as PlacedToken & SizedToken & { _source: TokenPlace };
+		const actor = this.actor as FormHolder | null;
+		const next = nextTokenSize(token, actor && currentForm(actor), { isNew });
+		if (!next) return;
+		this.updateSource({
+			...resizedPlace(token, token._source, next.size),
+			flags: storeTokenSize(token, next.stored),
+		} as object);
+	}
+
+	/**
+	 * A drop can still arrive as the default image when the actor already stores token art.
+	 * Copy that stored path only. Do not fetch the file.
+	 */
+	#takeStoredTexture(): void {
 		const actorId = this.actorId;
-		if (!actorId || isStoredTokenTexture(this.texture?.src)) return allowed;
+		if (!actorId || isStoredTokenTexture(this.texture?.src)) return;
 
 		const stored = storedActorTokenTexture(game.actors.get(actorId));
-		if (!stored) return allowed;
-
-		this.updateSource({ texture: { src: stored } });
-		return allowed;
+		if (stored) this.updateSource({ texture: { src: stored } });
 	}
 
 	/** Core calls this after effects can have changed the token, and changes `before` itself. */
