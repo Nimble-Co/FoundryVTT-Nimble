@@ -1,3 +1,4 @@
+import { isReplacedForm } from '../../utils/transformation/isReplacedForm.js';
 import { rules } from '../item/common.js';
 import {
 	CLOCKS,
@@ -199,6 +200,12 @@ class NimbleEffectData extends foundry.abstract.TypeDataModel<
 			...rules(),
 			...effectSchema(),
 		};
+	}
+
+	/** Undefined leaves it to core, which suppresses an expired effect. */
+	get isSuppressed(): true | undefined {
+		const effect = this.parent as unknown as Parameters<typeof isReplacedForm>[0];
+		return (this.form && isReplacedForm(effect)) || undefined;
 	}
 }
 

@@ -254,3 +254,39 @@ describe('Nimble effect registration', () => {
 		expect(lang.TYPES.ActiveEffect[LEGACY_CONDITION_EFFECT_TYPE]).toEqual(expect.any(String));
 	});
 });
+
+describe('the Form of a base actor, on its unlinked token', () => {
+	const form = { creature: { name: 'Owl' } };
+	const own = { _id: 'own', disabled: false, duration: { expired: false }, system: { form } };
+
+	/** Undefined leaves it to core, which suppresses an expired effect. */
+	function isSuppressed(id: string, actor: object, system: object = { form }) {
+		const effect = Object.create(NimbleEffectData.prototype);
+		Object.assign(effect, system, { parent: { id, parent: actor } });
+		return (effect as { isSuppressed?: boolean }).isSuppressed;
+	}
+	const tokenActor = (...effects: object[]) => ({ token: { _source: { delta: { effects } } } });
+
+	it('does nothing while the token has its own Form', () => {
+		expect(isSuppressed('base', tokenActor(own))).toBe(true);
+		expect(isSuppressed('own', tokenActor(own))).toBeUndefined();
+	});
+
+	it.each([
+		['is off', { ...own, disabled: true }],
+		['is expired', { ...own, duration: { expired: true } }],
+		['is not a Form', { ...own, system: { form: null } }],
+		['was removed', { _id: 'own', _tombstone: true }],
+	])('applies while the own effect %s', (_state, effect) => {
+		expect(isSuppressed('base', tokenActor(effect))).toBeUndefined();
+	});
+
+	it('applies on a token with no effects of its own, and on the actor', () => {
+		expect(isSuppressed('base', { token: { _source: { delta: null } } })).toBeUndefined();
+		expect(isSuppressed('base', { token: null })).toBeUndefined();
+	});
+
+	it('is the only effect that an own Form stops', () => {
+		expect(isSuppressed('base', tokenActor(own), { form: null })).toBeUndefined();
+	});
+});
