@@ -119,7 +119,6 @@ const formSchema = () =>
 				width: new fields.NumberField({ required: true, nullable: false, initial: 1 }),
 				height: new fields.NumberField({ required: true, nullable: false, initial: 1 }),
 				depth: new fields.NumberField({ required: true, nullable: false, initial: 1 }),
-				shape: new fields.NumberField({ required: true, nullable: false, initial: 4 }),
 			}),
 		},
 		{ required: true, nullable: true, initial: null },

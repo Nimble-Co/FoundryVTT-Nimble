@@ -1,17 +1,17 @@
 import { SYSTEM_ID } from '#system';
 
-/** The size of a token, in the parts that core has for it. */
+/** The size of a token or a prototype token, in spaces. */
 export interface TokenSize {
 	width: number;
 	height: number;
 	depth: number;
-	shape: number;
 }
 
-/** Where a token is, and its size. */
+/** Where a token is, with its size. Its shape belongs to the grid of its scene, so it stays. */
 export interface TokenPlace extends TokenSize {
 	x: number;
 	y: number;
+	shape: number;
 }
 
 /** What a token stores while it has the size of a Form. */
@@ -29,12 +29,12 @@ const FORM_SIZE_FLAG = 'formSize';
 /** On a token update: a Form changes the size. Core sees a move, but it is not Movement. */
 export const FORM_SIZE_OPTION = 'nimbleFormSize';
 
-export function tokenSizeOf({ width, height, depth, shape }: TokenSize): TokenSize {
-	return { width, height, depth, shape };
+export function tokenSizeOf({ width, height, depth }: TokenSize): TokenSize {
+	return { width, height, depth };
 }
 
 export function sameTokenSize(a: TokenSize, b: TokenSize): boolean {
-	return a.width === b.width && a.height === b.height && a.depth === b.depth && a.shape === b.shape;
+	return a.width === b.width && a.height === b.height && a.depth === b.depth;
 }
 
 export function storedTokenSize(token: { _source: { flags: object } }): StoredTokenSize | null {

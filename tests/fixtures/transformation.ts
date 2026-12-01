@@ -34,7 +34,6 @@ const TOKEN_LOOK: TokenSize & LookData = {
 	width: 1,
 	height: 1,
 	depth: 1,
-	shape: 4,
 	texture: {
 		src: 'tokens/tessa.webp',
 		anchorX: 0.5,
@@ -144,7 +143,8 @@ export function standInCreature(options: StandInOptions = {}) {
 			return this.look().img as string;
 		},
 		toObject: () => structuredClone(source),
-		getTokenDocument: async () => ({ toObject: () => structuredClone(token) }),
+		/** Core gives a token the usual shape of the scene that the user views. */
+		getTokenDocument: async () => ({ toObject: () => ({ ...structuredClone(token), shape: 4 }) }),
 		createEmbeddedDocuments: async (_type: string, data: object[]) => {
 			for (const entry of structuredClone(data) as StandInEffect[]) {
 				entry.id = `effect${++made}`;

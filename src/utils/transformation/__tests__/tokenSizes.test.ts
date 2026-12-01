@@ -39,6 +39,28 @@ describe('the size of a token in a Form', () => {
 	});
 });
 
+describe('the shape of a token', () => {
+	const HEX = 0;
+
+	it('is the one it has in its scene, not the one of the scene that the user views', async () => {
+		const tessa = standInCreature();
+		const token = standInScene().place(tessa, { shape: HEX });
+		token._source._movementHistory = [{ ...token._source, action: 'walk' }];
+
+		await startTransformation(tessa, { creature: beast(2) });
+
+		expect(token._source).toMatchObject({ width: 2, shape: HEX });
+		expect(token._source._movementHistory[0]).toMatchObject({ width: 2, shape: HEX });
+		expect(tessa.effects[0].system.form).toMatchObject({
+			tokenSize: { width: 2, height: 2, depth: 2 },
+		});
+		expect(JSON.stringify(tessa.effects[0].system.form)).not.toContain('shape');
+
+		await endTransformation(tessa);
+		expect(token._source).toMatchObject({ width: 1, shape: HEX });
+	});
+});
+
 describe('what a GM or a player does during the Form', () => {
 	it('stays, when the GM gives a token another size', async () => {
 		const tessa = standInCreature();

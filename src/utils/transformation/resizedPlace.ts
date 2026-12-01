@@ -25,21 +25,21 @@ const order = ({ x, y }: Point) => x + 3 * y;
  * one. So it goes back to the same place.
  */
 export function resizedPlace(token: PlacedToken, place: TokenPlace, size: TokenSize): TokenPlace {
-	const grows =
-		(size.width - place.width || size.height - place.height || size.shape - place.shape) > 0;
+	const grows = (size.width - place.width || size.height - place.height) > 0;
+	const resized = { ...size, shape: place.shape };
 	const centre = token.getCenterPoint(place);
-	const middle = token.getCenterPoint({ x: 0, y: 0, ...size });
+	const middle = token.getCenterPoint({ ...resized, x: 0, y: 0 });
 	const exact = { x: centre.x - middle.x, y: centre.y - middle.y };
 	// A half goes the other way when the token shrinks. Adding 0 makes -0 a normal 0.
 	const round = (value: number) => (grows ? Math.round(value) : -Math.round(-value)) + 0;
-	const at = ({ x, y }: Point) => ({ ...size, x: round(x), y: round(y) });
+	const at = ({ x, y }: Point) => ({ ...resized, x: round(x), y: round(y) });
 
 	const onGrid = distance(place, token.getSnappedPosition(place)) < ROUNDING;
 	if (token.parent.grid.isGridless || !onGrid) return at(exact);
 
 	const steps = [-ROUNDING, 0, ROUNDING];
 	const near = steps.flatMap((x) =>
-		steps.map((y) => token.getSnappedPosition({ ...size, x: exact.x + x, y: exact.y + y })),
+		steps.map((y) => token.getSnappedPosition({ ...resized, x: exact.x + x, y: exact.y + y })),
 	);
 	const nearest = Math.min(...near.map((point) => distance(point, exact)));
 	const [first, ...others] = near.filter((point) => distance(point, exact) < nearest + ROUNDING);
