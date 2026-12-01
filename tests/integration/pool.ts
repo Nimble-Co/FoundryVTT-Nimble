@@ -312,10 +312,13 @@ async function joinWorld(page: Page): Promise<void> {
 		throw new Error(`Expected to be on /join but got pathname ${pathname}`);
 	}
 
-	// 14.367 replaced the userid <select> with a free-text username field, and the
+	// Some 14.x builds have a list of users, and some a free-text username field. The
 	// submit button's click handler does not fire for a synthetic click, so the
 	// form has to be submitted directly.
-	await page.fill('[name=username]', user);
+	const list = page.locator('select[name=userId]');
+	await list.or(page.locator('[name=username]')).first().waitFor();
+	if (await list.count()) await list.selectOption({ label: user });
+	else await page.fill('[name=username]', user);
 	await page.evaluate(() => document.querySelector<HTMLFormElement>('form')?.requestSubmit());
 	await page.waitForURL('**/game');
 	await page.waitForFunction(() => typeof game !== 'undefined' && game.ready);
