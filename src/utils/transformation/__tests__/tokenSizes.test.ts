@@ -246,6 +246,17 @@ describe('the place of a token that changes size', () => {
 		});
 	});
 
+	it('is the same after the end, when a Tiny token off the grid is only 1 px from a place on it', async () => {
+		const tessa = standInCreature();
+		const token = standInScene().place(tessa, { x: 826, y: 726 });
+
+		await startTransformation(tessa, { creature: tinyOwl() });
+		expect(placeOf(token)).toMatchObject({ x: 851, y: 751 });
+
+		await endTransformation(tessa);
+		expect(placeOf(token)).toMatchObject({ x: 826, y: 726 });
+	});
+
 	it('keeps the exact centre on a scene with no grid', async () => {
 		expect(await roundTrip({ x: 300, y: 500, spaces: 1 }, 2, { gridless: true })).toEqual({
 			during: [250, 450],

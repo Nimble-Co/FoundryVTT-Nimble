@@ -36,7 +36,8 @@ export function resizedPlace(token: PlacedToken, place: TokenPlace, size: TokenS
 	const round = (value: number) => (grows ? Math.round(value) : -Math.round(-value)) + 0;
 	const at = ({ x, y }: Point) => ({ ...resized, x: round(x), y: round(y) });
 
-	const onGrid = distance(place, token.getSnappedPosition(place)) < ROUNDING;
+	// Core rounds x and y to whole pixels, so a place on the grid is less than 1 px from the exact one.
+	const onGrid = distance(place, token.getSnappedPosition(place)) < 1;
 	if (token.parent.grid.isGridless || !onGrid) return at(exact);
 
 	const steps = [-ROUNDING, 0, ROUNDING];
