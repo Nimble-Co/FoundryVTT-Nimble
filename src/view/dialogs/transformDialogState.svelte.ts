@@ -18,10 +18,10 @@ import {
 const LOOK = 'NIMBLE.transformation.look';
 
 /** "Level 5, Medium" */
-function infoOf({ levels, system }: TransformableActor): string {
+function infoOf({ levels, system }: TransformableActor, size: string): string {
 	return localize('NIMBLE.transformation.info', {
 		level: String(levels?.character ?? system.details?.level ?? ''),
-		size: localize(`NIMBLE.sizeCategories.${system.attributes.sizeCategory}`),
+		size: localize(`NIMBLE.sizeCategories.${size}`),
 	});
 }
 
@@ -31,13 +31,21 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 	let advanced = $state(false);
 
 	const actor = $derived(getProps().actor);
-	const own = $derived({ name: actor.name, img: actor.img, info: infoOf(actor) });
+	const own = $derived({
+		name: actor.name,
+		img: actor.img,
+		info: infoOf(actor, actor.system.attributes.sizeCategory),
+	});
 
-	/** The stored data, as in the Form: a transformed creature shows its Form's look. */
+	/** The stored data, as in the Form: a transformed creature shows its Form's look and size. */
 	const shown = $derived.by(() => {
 		if (!creature) return null;
-		const { name, img } = creature.toObject();
-		return { name, img: img ?? undefined, info: infoOf(creature) };
+		const { name, img, system } = creature.toObject();
+		return {
+			name,
+			img: img ?? undefined,
+			info: infoOf(creature, system.attributes.sizeCategory),
+		};
 	});
 
 	const lookLines = $derived.by((): TransformLookLine[] => {

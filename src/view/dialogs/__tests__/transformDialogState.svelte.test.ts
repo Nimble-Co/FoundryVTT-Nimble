@@ -14,7 +14,7 @@ function hero(name = 'Tessa') {
 }
 
 function owl(options: Parameters<typeof standInOwl>[0] = {}) {
-	return Object.assign(standInOwl(options), {
+	return Object.assign(standInOwl({ size: 'tiny', ...options }), {
 		system: { attributes: { sizeCategory: 'tiny' }, details: { level: '1/4' } },
 	});
 }
@@ -221,9 +221,14 @@ describe('the Transform window', () => {
 	it('shows the normal form of a creature that is itself transformed', async () => {
 		const creature = owl();
 		await startTransformation(creature, { creature: hero('Worg'), look: { name: 'form' } });
+		creature.system.attributes.sizeCategory = creature.size();
 
 		const { state } = stateOf(hero(), creature);
 
-		expect(state.creature).toMatchObject({ name: 'Owl', img: 'portraits/owl.webp' });
+		expect(state.creature).toEqual({
+			name: 'Owl',
+			img: 'portraits/owl.webp',
+			info: 'Level 1/4, Tiny',
+		});
 	});
 });

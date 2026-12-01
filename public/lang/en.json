@@ -7602,7 +7602,7 @@
 			"presets": {
 				"lookOnly": {
 					"name": "Look only",
-					"description": "The art and portrait change."
+					"description": "The art, portrait and size change."
 				}
 			},
 			"advanced": "Advanced",
