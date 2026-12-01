@@ -25,7 +25,6 @@ export interface LookToken {
 	documentName?: string;
 	uuid: string;
 	name: string;
-	texture?: { src?: string };
 	overrides: { texture?: { src?: string } };
 	_source: { name: string; texture: { src: string } };
 	actor: LookActor | null;
@@ -89,7 +88,7 @@ export function lookOnCard(
 	const { actor, _source } = token;
 	return actor && isTransformed(token)
 		? { actorName: actor._source.name, img: _source.texture.src }
-		: { actorName: actor?.name || token.name, img: token.texture?.src ?? '' };
+		: { actorName: actor?.name || token.name, img: settledTokenImage(token) };
 }
 
 /** The name that a card shows for a document. For a creature, the rule is that of `lookOnCard()`. */

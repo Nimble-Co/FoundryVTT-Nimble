@@ -10,13 +10,7 @@ const GOBLIN_TOKEN = 'Scene.s1.Token.tok1';
 const ARCHER_TOKEN = 'Scene.s1.Token.tok2';
 
 function createToken(uuid: string, name: string) {
-	return {
-		uuid,
-		name,
-		texture: { src: `${name}.webp` },
-		actor: { name, type: 'character', system: { attributes: { armor: null } } },
-		object: null,
-	};
+	return cardToken(uuid, { actorName: name, name, img: `${name}.webp` });
 }
 
 const TOKENS: Record<string, ReturnType<typeof createToken>> = {

@@ -44,6 +44,12 @@ describe('the look of a token on a card', () => {
 		expect(lookOnCard(cardFromBefore(), normal(renamed))).toEqual({ actorName, img });
 	});
 
+	it('has the own image while the token still animates back from its Form', () => {
+		const token = { ...normal(), texture: { src: owl.img } };
+
+		expect(lookOnCard(cardFromBefore(), token).img).toBe(tessa.img);
+	});
+
 	it('stays its own look when it transforms after it came on the card', () => {
 		const { actorName, img } = tessa;
 
