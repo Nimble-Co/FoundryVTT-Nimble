@@ -3,6 +3,7 @@
 
 	import { setContext, untrack } from 'svelte';
 	import localize from '../../utils/localize.js';
+	import IdentifierField from './components/IdentifierField.svelte';
 	import ItemTabs from './components/ItemTabs.svelte';
 	import WindowHead from '#view/actorSheets/parts/WindowHead.svelte';
 	import updateDocumentImage from '../handlers/updateDocumentImage.js';
@@ -78,15 +79,7 @@
 				</h3>
 			</header>
 
-			<input
-				type="text"
-				value={item.reactive.identifier || ''}
-				onchange={({ target }) =>
-					item.update({ 'system.identifier': (target as HTMLInputElement).value } as Record<
-						string,
-						unknown
-					>)}
-			/>
+			<IdentifierField identifier={item.reactive.identifier} />
 		</div>
 	</section>
 {/snippet}

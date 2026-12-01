@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { setContext, untrack } from 'svelte';
 	import localize from '../../utils/localize.js';
+	import IdentifierField from './components/IdentifierField.svelte';
 	import ItemTabs from './components/ItemTabs.svelte';
 	import WindowHead from '#view/actorSheets/parts/WindowHead.svelte';
 	import updateDocumentImage from '../handlers/updateDocumentImage.js';
@@ -74,14 +75,7 @@
 		<label class="nimble-field nimble-field--full-width" data-field-variant="stacked">
 			<h3 class="nimble-heading" data-heading-variant="field">Identifier</h3>
 
-			<input
-				type="text"
-				value={item.reactive.system.identifier || ''}
-				onchange={({ target }) =>
-					item.update({
-						'system.identifier': (target as HTMLInputElement).value,
-					})}
-			/>
+			<IdentifierField identifier={item.reactive.identifier} />
 		</label>
 
 		<div class="form-group">

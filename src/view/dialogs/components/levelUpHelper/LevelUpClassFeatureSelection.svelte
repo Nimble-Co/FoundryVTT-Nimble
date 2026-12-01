@@ -12,6 +12,7 @@
 
 	let {
 		classFeatures,
+		classIdentifier,
 		levelingTo,
 		selectedFeatures = $bindable(),
 		selectedOptionIds = $bindable(),
@@ -76,6 +77,7 @@
 			{#each classFeatures?.optionFeatures ?? [] as feature (feature.uuid)}
 				<LevelUpFeatureOptionPicker
 					{feature}
+					{classIdentifier}
 					{levelingTo}
 					selectedOptionId={selectedOptionIds.get(feature.uuid) ?? null}
 					selectedSubItemUuids={selectedOptionSubItems.get(feature.uuid) ?? []}

@@ -90,19 +90,43 @@ export default defineConfigWithTheme<NimbleThemeConfig>({
 					text: 'Homebrewing',
 					items: [
 						{ text: "What You Can (and Can't) Change", link: '/documentation/homebrew/' },
-						{ text: 'Weapons, Armor & Gear', link: '/documentation/homebrew/items' },
-						{ text: 'Item Activations & Effects', link: '/documentation/homebrew/activations' },
-						{ text: 'On Use Steps', link: '/documentation/homebrew/activation-steps' },
-						{ text: 'Effects', link: '/documentation/homebrew/effects' },
-						{ text: 'Lasts Until, Stacks and Escape', link: '/documentation/homebrew/lasts-until' },
 						{
-							text: 'Held Changes and Damage Each Turn',
-							link: '/documentation/homebrew/held-changes',
+							text: 'Classes & Characters',
+							collapsed: true,
+							items: [
+								{ text: 'Make a Class', link: '/documentation/homebrew/classes' },
+								{ text: 'Make a Subclass', link: '/documentation/homebrew/subclasses' },
+								{ text: 'Make a Class Feature', link: '/documentation/homebrew/class-features' },
+								{ text: 'Character Options', link: '/documentation/homebrew/character-options' },
+							],
 						},
-						{ text: 'Spells', link: '/documentation/homebrew/spells' },
-						{ text: 'Monsters', link: '/documentation/homebrew/monsters' },
-						{ text: 'Character Options', link: '/documentation/homebrew/character-options' },
-						{ text: 'Inline Roll Buttons', link: '/documentation/homebrew/enrichers' },
+						{
+							text: 'Items, Spells & Monsters',
+							collapsed: true,
+							items: [
+								{ text: 'Weapons, Armor & Gear', link: '/documentation/homebrew/items' },
+								{ text: 'Spells', link: '/documentation/homebrew/spells' },
+								{ text: 'Monsters', link: '/documentation/homebrew/monsters' },
+							],
+						},
+						{
+							text: 'Activations & Effects',
+							collapsed: true,
+							items: [
+								{ text: 'Item Activations & Effects', link: '/documentation/homebrew/activations' },
+								{ text: 'On Use Steps', link: '/documentation/homebrew/activation-steps' },
+								{ text: 'Effects', link: '/documentation/homebrew/effects' },
+								{
+									text: 'Lasts Until, Stacks and Escape',
+									link: '/documentation/homebrew/lasts-until',
+								},
+								{
+									text: 'Held Changes and Damage Each Turn',
+									link: '/documentation/homebrew/held-changes',
+								},
+								{ text: 'Inline Roll Buttons', link: '/documentation/homebrew/enrichers' },
+							],
+						},
 					],
 				},
 				{

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { render, waitFor } from '@testing-library/svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { NimbleFeatureItem } from '#documents/item/feature.js';
 import type { ClassFeatureIndex } from '#utils/classProgression/getClassFeatures.ts';
@@ -20,12 +20,12 @@ interface LevelUpOptionInput {
 }
 
 /** Build a minimal feature document with the fields the factory reads. */
-function createFeature(options: LevelUpOptionInput[]): NimbleFeatureItem {
+function createFeature(options: LevelUpOptionInput[], classId = 'berserker'): NimbleFeatureItem {
 	return {
 		name: 'Test Option Feature',
 		uuid: 'Item.test-option-feature',
 		system: {
-			class: 'berserker',
+			class: classId,
 			levelUpOptions: options.map((o) => ({
 				id: o.id,
 				label: o.label ?? o.id,
@@ -185,6 +185,96 @@ describe('createFeatureOptionPickerState', () => {
 		await waitFor(() => expect(getByTestId('loaded-count').textContent).toBe('2'));
 		expect(onSubItemSelect).not.toHaveBeenCalled();
 	});
+
+	it('shows the features of a group that have no class', async () => {
+		const { index, restore: r } = setupPool(
+			[
+				{ uuid: 'Item.trick-a', name: 'Trick A', group: 'shared-tricks' },
+				{ uuid: 'Item.trick-b', name: 'Trick B', group: 'shared-tricks' },
+			],
+			'shared-tricks',
+		);
+		restore = r;
+
+		const { getByTestId } = render(FeatureOptionPickerStateHarness, {
+			props: {
+				feature: createFeature([{ id: 'opt', selectionGroups: ['shared-tricks'] }]),
+				levelingTo: 6,
+				selectedOptionId: 'opt',
+				selectedSubItemUuids: [],
+				classFeatureIndex: index,
+				onSelect: vi.fn(),
+				onSubItemSelect: vi.fn(),
+			},
+		});
+
+		await waitFor(() => expect(getByTestId('loaded-count').textContent).toBe('2'));
+	});
+
+	it("uses the character's class when the feature with the options has no class", async () => {
+		const { index, restore: r } = setupPool([
+			{ uuid: 'Item.trick-a', name: 'Trick A', group: 'berserker-tricks' },
+			{ uuid: 'Item.trick-b', name: 'Trick B', group: 'berserker-tricks' },
+		]);
+		restore = r;
+
+		const { getByTestId } = render(FeatureOptionPickerStateHarness, {
+			props: {
+				feature: createFeature([{ id: 'opt', selectionGroups: ['berserker-tricks'] }], ''),
+				classIdentifier: 'berserker',
+				levelingTo: 6,
+				selectedOptionId: 'opt',
+				selectedSubItemUuids: [],
+				classFeatureIndex: index,
+				onSelect: vi.fn(),
+				onSubItemSelect: vi.fn(),
+			},
+		});
+
+		await waitFor(() => expect(getByTestId('loaded-count').textContent).toBe('2'));
+	});
+
+	it('ignores features that load after the player picks another option', async () => {
+		const entry = (uuid: string, group: string) => ({ uuid, group, selectionCountByLevel: {} });
+		const index: ClassFeatureIndex = new Map([
+			['berserker', new Map([[1, [entry('Item.a', 'group-a'), entry('Item.b', 'group-b')]]])],
+		]);
+		const finishLoad = new Map<string, () => void>();
+		vi.stubGlobal(
+			'fromUuid',
+			(uuid: string) =>
+				new Promise((resolve) => finishLoad.set(uuid, () => resolve({ uuid, system: {} }))),
+		);
+		onTestFinished(() => {
+			vi.unstubAllGlobals();
+		});
+		const onSubItemSelect = vi.fn();
+
+		const { rerender } = render(FeatureOptionPickerStateHarness, {
+			props: {
+				feature: createFeature([
+					{ id: 'a', selectionGroups: ['group-a'] },
+					{ id: 'b', selectionGroups: ['group-b'] },
+				]),
+				levelingTo: 6,
+				selectedOptionId: 'a',
+				classFeatureIndex: index,
+				onSelect: vi.fn(),
+				onSubItemSelect,
+			},
+		});
+		await waitFor(() => expect(finishLoad.has('Item.a')).toBe(true));
+
+		await rerender({ selectedOptionId: 'b' });
+		await waitFor(() => expect(finishLoad.has('Item.b')).toBe(true));
+
+		finishLoad.get('Item.a')?.();
+		await new Promise((resolve) => setTimeout(resolve));
+		finishLoad.get('Item.b')?.();
+
+		await waitFor(() => expect(onSubItemSelect).toHaveBeenCalledWith('Item.b'));
+		expect(onSubItemSelect).not.toHaveBeenCalledWith('Item.a');
+	});
 });
 
 /**
@@ -254,6 +344,7 @@ describe('LevelUpFeatureOptionPicker — option label', () => {
 		const { getByText, queryByText } = render(LevelUpFeatureOptionPicker, {
 			props: {
 				feature,
+				classIdentifier: 'berserker',
 				levelingTo: 5,
 				selectedOptionId: 'sacred-grace-initial',
 				selectedSubItemUuids: [],
@@ -277,6 +368,7 @@ describe('LevelUpFeatureOptionPicker — option label', () => {
 		const { getByText } = render(LevelUpFeatureOptionPicker, {
 			props: {
 				feature,
+				classIdentifier: 'berserker',
 				levelingTo: 6,
 				selectedOptionId: null,
 				selectedSubItemUuids: [],

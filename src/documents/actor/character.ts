@@ -1544,6 +1544,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			characterClass.system.classLevel,
 			this.#sheetFeatures(),
 			this.system.levelUpHistory,
+			characterClass.system.groupIdentifiers,
 		);
 	}
 
@@ -1666,6 +1667,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 				this.#sheetFeatures(),
 				this.system.levelUpHistory,
 				offer.allowedGroups,
+				characterClass.system.groupIdentifiers,
 			);
 
 			for (const pool of collected) {

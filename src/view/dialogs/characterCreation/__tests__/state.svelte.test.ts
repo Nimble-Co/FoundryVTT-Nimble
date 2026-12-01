@@ -285,6 +285,42 @@ describe('createCharacterCreationState spell grants', () => {
 		).toBe(false);
 	});
 
+	it('asks for a choice from a Feature Group of the class', async () => {
+		const trick = { uuid: 'Item.trickA', system: { rules: [] } } as unknown as NimbleFeatureItem;
+		vi.mocked(getClassFeaturesFromIndex).mockImplementation(
+			async (_index, _classIdentifier, _level, _options, groupIdentifiers = []) => ({
+				...createClassFeaturesResult([]),
+				selectionGroups: new Map(
+					groupIdentifiers.map((group) => [group, { features: [trick], selectionCount: 1 }]),
+				),
+			}),
+		);
+		const classDocument = createClass('warden');
+		classDocument.system.groupIdentifiers = ['shared-tricks'];
+		const ancestryDocument = createAncestry();
+		const backgroundDocument = createBackground();
+
+		render(CharacterCreationStateHarness, {
+			props: {
+				ancestryOptions: { core: [ancestryDocument], exotic: [] },
+				backgroundOptions: [backgroundDocument],
+				classDocument,
+				classOptions: [classDocument],
+				backgroundDocument,
+				ancestryDocument,
+				spellIndex: createSpellIndex([]),
+			},
+		});
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Select Class' }));
+
+		await vi.waitFor(() => {
+			expect(screen.getByTestId('stage')).toHaveTextContent(
+				String(CHARACTER_CREATION_STAGES.CLASS_FEATURES),
+			);
+		});
+	});
+
 	it('blocks ancestry until class school selections are complete and caps the required count to available schools', async () => {
 		const classDocument = createClass('mage');
 		const ancestryDocument = createAncestry();

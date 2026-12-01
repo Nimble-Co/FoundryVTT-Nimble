@@ -1,6 +1,7 @@
 <script>
 	import { getContext } from 'svelte';
 
+	import IdentifierField from '../components/IdentifierField.svelte';
 	import RangeConfig from '../components/RangeConfig.svelte';
 	import ReachConfig from '../components/ReachConfig.svelte';
 	import ScalingConfig from '../components/ScalingConfig.svelte';
@@ -89,11 +90,7 @@
 				<h3 class="nimble-heading" data-heading-variant="section">{t('identifier')}</h3>
 			</header>
 
-			<input
-				type="text"
-				value={item.reactive.identifier || ''}
-				onchange={({ target }) => item.update({ 'system.identifier': target.value })}
-			/>
+			<IdentifierField identifier={item.reactive.identifier} />
 		</section>
 
 		<section>

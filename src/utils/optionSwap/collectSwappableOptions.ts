@@ -37,12 +37,14 @@ export default async function collectSwappableOptions(
 	features: ReadonlyArray<HeldFeature>,
 	history: ReadonlyArray<HeldPickHistoryEntry>,
 	allowedGroups: ReadonlySet<string> | null,
+	groupIdentifiers: string[] = [],
 ): Promise<SwappableOptionPool[]> {
 	const entitlements = await collectOptionPoolEntitlement(
 		index,
 		classIdentifier,
 		classLevel,
 		allowedGroups,
+		groupIdentifiers,
 	);
 	const heldByPool = collectHeldPicks(features, entitlements, history);
 

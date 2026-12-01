@@ -57,13 +57,20 @@ export default async function collectOptionPoolRequirements(
 	index: ClassFeatureIndex,
 	classIdentifier: string,
 	classLevel: number,
+	groupIdentifiers: string[] = [],
 ): Promise<OptionPoolRequirement[]> {
 	const requirements: OptionPoolRequirement[] = [];
 
 	for (let level = 1; level <= classLevel; level++) {
 		// An empty owned set asks the resolver what the level demands, independent of what the
 		// character has — the comparison against owned features happens below.
-		const offered = await getClassFeaturesFromIndex(index, classIdentifier, level, {});
+		const offered = await getClassFeaturesFromIndex(
+			index,
+			classIdentifier,
+			level,
+			{},
+			groupIdentifiers,
+		);
 
 		for (const [groupName, group] of offered.selectionGroups) {
 			requirements.push({

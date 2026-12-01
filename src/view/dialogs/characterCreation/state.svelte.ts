@@ -608,10 +608,17 @@ export function createCharacterCreationState(params: CharacterCreationStateParam
 	$effect(() => {
 		// Fetch class features when class changes
 		const classIdentifier = selectedClass?.system?.identifier;
+		const groupIdentifiers = selectedClass?.system?.groupIdentifiers;
 		if (classIdentifier) {
 			params.classFeatureIndex
 				.then((index) =>
-					getClassFeaturesFromIndex(index, classIdentifier, 1, { promoteDuplicateSources: true }),
+					getClassFeaturesFromIndex(
+						index,
+						classIdentifier,
+						1,
+						{ promoteDuplicateSources: true },
+						groupIdentifiers,
+					),
 				)
 				.then((result) => {
 					classFeatures = result;

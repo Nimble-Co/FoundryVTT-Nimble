@@ -6,6 +6,7 @@
 
 	let {
 		feature,
+		classIdentifier = 'berserker',
 		levelingTo,
 		selectedOptionId = null,
 		selectedSubItemUuids = [],
@@ -15,6 +16,7 @@
 		onSubItemSelect,
 	}: {
 		feature: NimbleFeatureItem;
+		classIdentifier?: string;
 		levelingTo: number;
 		selectedOptionId?: string | null;
 		selectedSubItemUuids?: string[];
@@ -26,6 +28,7 @@
 
 	const state = createFeatureOptionPickerState(
 		() => feature,
+		() => classIdentifier,
 		() => levelingTo,
 		() => selectedOptionId,
 		() => selectedSubItemUuids,

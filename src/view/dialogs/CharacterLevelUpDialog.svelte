@@ -65,6 +65,7 @@
 
 	<LevelUpClassFeatureSelection
 		{classFeatures}
+		classIdentifier={characterClass?.identifier ?? ''}
 		{levelingTo}
 		bind:selectedFeatures={state.selectedClassFeatures}
 		bind:selectedOptionIds={state.selectedFeatureOptions}

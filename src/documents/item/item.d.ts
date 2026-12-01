@@ -42,6 +42,7 @@ declare interface NimbleClassItem extends NimbleBaseItem<'class'> {
 			recovery: string;
 		};
 		keyAbilityScores: string[];
+		groupIdentifiers: string[];
 		[key: string]: unknown;
 	};
 	ASI: Record<string, number>;

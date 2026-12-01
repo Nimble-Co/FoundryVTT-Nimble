@@ -13,6 +13,7 @@ import loadOptionSubItems from './LevelUpFeatureOptionPicker.utils.ts';
  */
 export function createFeatureOptionPickerState(
 	getFeature: () => NimbleFeatureItem,
+	getClassIdentifier: () => string,
 	getLevelingTo: () => number,
 	getSelectedOptionId: () => string | null,
 	getSelectedSubItemUuids: () => string[],
@@ -43,7 +44,7 @@ export function createFeatureOptionPickerState(
 	$effect(() => {
 		const option = selectedOption;
 		const owned = getOwnedItemUuids();
-		const classId = getFeature().system.class;
+		const classId = getClassIdentifier();
 		const index = getClassFeatureIndex();
 
 		if (!option?.selectionGroups?.length) {
@@ -52,15 +53,21 @@ export function createFeatureOptionPickerState(
 			return;
 		}
 
+		let isCurrent = true;
 		subItemsLoading = true;
 		loadOptionSubItems(index, classId, option.selectionGroups, owned)
 			.then((items) => {
+				if (!isCurrent) return;
 				loadedSubItems = items;
 				subItemsLoading = false;
 			})
 			.catch(() => {
-				subItemsLoading = false;
+				if (isCurrent) subItemsLoading = false;
 			});
+
+		return () => {
+			isCurrent = false;
+		};
 	});
 
 	const selectedSubItems = $derived(

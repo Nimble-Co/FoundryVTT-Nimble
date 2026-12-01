@@ -8,6 +8,7 @@
 
 	let {
 		feature,
+		classIdentifier,
 		levelingTo,
 		selectedOptionId,
 		selectedSubItemUuids,
@@ -19,6 +20,7 @@
 
 	const state = createFeatureOptionPickerState(
 		() => feature,
+		() => classIdentifier,
 		() => levelingTo,
 		() => selectedOptionId,
 		() => selectedSubItemUuids,
