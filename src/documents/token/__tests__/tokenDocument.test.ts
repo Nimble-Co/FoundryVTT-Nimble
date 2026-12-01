@@ -319,6 +319,46 @@ describe('NimbleTokenDocument.prepareData', () => {
 	});
 });
 
+describe('NimbleTokenDocument.prepareBaseData', () => {
+	const base = Object.getPrototypeOf(NimbleTokenDocument.prototype) as {
+		prepareBaseData?: () => void;
+	};
+	const original = base.prepareBaseData;
+
+	beforeEach(() => {
+		// Core gives a token with no name the name that its actor shows.
+		base.prepareBaseData = function (this: { name: string; actor: { name: string } }) {
+			this.name ||= this.actor.name;
+		};
+	});
+
+	afterEach(() => {
+		base.prepareBaseData = original;
+	});
+
+	function nameOf(tokenName: string, effects: object[]) {
+		const actor = { name: 'Tessa (Owl)', _source: { name: 'Tessa' }, effects };
+		const token = new NimbleTokenDocument({
+			name: tokenName,
+			_source: { name: tokenName },
+			actor,
+		} as never);
+		token.prepareBaseData();
+		return token.name;
+	}
+
+	const form = { id: 'e1', active: true, system: { form: { creature: { name: 'Owl' } } } };
+
+	it('gives a token with no name the own name of its transformed actor', () => {
+		expect(nameOf('', [form])).toBe('Tessa');
+	});
+
+	it('keeps the name of the token, and what core does for an actor in its normal form', () => {
+		expect(nameOf('Scout', [form])).toBe('Scout');
+		expect(nameOf('', [])).toBe('Tessa (Owl)');
+	});
+});
+
 describe('NimbleTokenDocument._preCreate token texture', () => {
 	const MYSTERY_MAN = 'icons/svg/mystery-man.svg';
 	const STORED = 'https://nimble-nexus.example/paperforge/0006/400.png';

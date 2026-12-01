@@ -3,6 +3,7 @@ import { systemHookName } from '#system';
 import { isMovementTrackingAutomationEnabled } from '../../settings/automationSettings.js';
 import { buildMovementRecord } from '../../utils/movement/buildMovementRecord.js';
 import { isInStartedCombat } from '../../utils/movement/isInStartedCombat.js';
+import { currentForm, type FormHolder } from '../../utils/transformation/currentForm.js';
 import type { NimbleCombatant } from '../combatant/combatant.svelte.js';
 
 /** A combatant has another image or name, because its token has. */
@@ -34,6 +35,13 @@ function storedActorTokenTexture(actor: StoredTokenActor | null | undefined): st
 }
 
 export class NimbleTokenDocument extends TokenDocument {
+	override prepareBaseData(): void {
+		super.prepareBaseData();
+		const actor = this.actor as (FormHolder & { _source: { name: string } }) | null;
+		// A Form adds its name to this one, so do not start with the name that it gives the actor.
+		if (!this._source.name && actor && currentForm(actor)) this.name = actor._source.name;
+	}
+
 	/**
 	 * Core applies only its own phases to a token. The actor keeps the `token.` changes of the
 	 * phase after the rules (Multiply, round down) apart, so they apply here, after final.
