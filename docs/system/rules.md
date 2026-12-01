@@ -137,9 +137,9 @@ Tags are populated during `_populateDerivedTags()` in actor data prep, before ru
 
 #### Lifecycle timing — which tags are available when
 
-Not every tag exists at every lifecycle phase. Three populating points, in order:
+Not every tag exists at every lifecycle phase. Three populating points, in order. `size:*` comes between the first two:
 
-1. **`prepareBaseData()` → `_populateBaseTags()`** — emits `size:*` and `disposition:*`. Available everywhere downstream.
+1. **`prepareBaseData()` → `_populateBaseTags()`** emits `disposition:*`. Available everywhere downstream. `prepareEmbeddedDocuments()` emits `size:*` after it, when the effects of the initial phase are on, so the tag has the size of a Form.
 2. **`prepareDerivedData()` start → `_populateDerivedTags()`**: emits the bulk of the vocabulary: `self:bloodied | dying | lastStand | concentrating`, `self:fullHp`, `target:bloodied | concentrating`, `self:<condition>` / `target:<condition>` for every other condition, `enemiesAdjacent:*`, `spacesMovedThisTurn:*` (combatants in a started combat with Movement Tracking on), character `class:* / ancestry:* / background:* / level:* / armor:* / self:shield | noShield / proficiency:* / feature:*`, and pool state (`self:*ChargePool:*`, `self:pool:*` and the dice equivalents, see [Charge pool state tags](#charge-pool-state-tags)). The base actor runs `_prepareEarlyDerivedData()` first (characters compute `hp.max` there, folding in their `maxHpBonus` rules, see [Rules read outside the hook sweep](#rules-read-outside-the-hook-sweep)) so HP-derived tags are fresh, then populates tags *just before* `prePrepareData` hooks fire, so these tags are visible in **both** `prePrepareData` and `afterPrepareData`.
 3. **Late in `prepareDerivedData()`** (after ability mods are finalized) — emits the character `<ability>:<mod>` tags. Ability mods can't exist earlier: `abilityBonus` rules contribute to them *during* `prePrepareData`, so these tags are visible **only in `afterPrepareData` and later hooks**.
 
@@ -159,7 +159,7 @@ Two consequences for a rule in this position:
 
 | Tag | Source | When |
 |-----|--------|------|
-| `size:<category>` | `sizeCategory` attribute | Always |
+| `size:<category>` | `sizeCategory` attribute, with the effects of the initial phase | Always |
 | `disposition:<type>` | Token disposition | Always |
 | `enemiesAdjacent:<count>` | Adjacency sync | In combat |
 | `enemiesAdjacent:most` | Adjacency sync | Has most adjacent enemies |
