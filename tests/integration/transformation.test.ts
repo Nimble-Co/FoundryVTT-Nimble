@@ -1,0 +1,280 @@
+/**
+ * Transformations by hand on live Foundry V14.
+ *
+ * The drop on a sheet, the Transform window and End transformation are DOM events on the controls
+ * that a player uses. The API only makes documents, changes the data of a token and reads results.
+ */
+
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import {
+	attackFeatureData,
+	clearTargets,
+	createViewedTestScene,
+	messageFromFlow,
+	messageNode,
+	placeToken,
+	purgeTestDocuments,
+	targetToken,
+	waitFor,
+} from './liveHelpers.ts';
+
+const TEST_PREFIX = 'V14 Transformation';
+const HERO_ART = 'icons/svg/cowled.svg';
+const WORG_ART = 'icons/svg/pawprint.svg';
+const OWL_ART = 'icons/svg/wing.svg';
+
+interface SheetApp {
+	element: HTMLElement;
+	render(options: object): Promise<unknown>;
+	close(): Promise<unknown>;
+}
+
+interface TestActor {
+	id: string;
+	uuid: string;
+	name: string;
+	img: string;
+	sheet: SheetApp;
+	effects: { size: number };
+	system: object;
+	overrides: object;
+	toObject(source?: boolean): Record<string, unknown>;
+	update(changes: object): Promise<unknown>;
+	createEmbeddedDocuments(type: 'Item', data: object[]): Promise<{ use?(o?: object): unknown }[]>;
+	activateItem(id: string, options?: object): Promise<unknown>;
+	toggleStatusEffect(id: string, options?: object): Promise<unknown>;
+	reset(): void;
+}
+
+type Token = TokenDocument & {
+	overrides: object;
+	_source: { name: string; delta: Record<string, unknown> | null };
+};
+
+const text = (key: string) => game.i18n.localize(key);
+const actorOf = (token: TokenDocument) => token.actor as unknown as TestActor;
+
+async function makeActor(name: string, type: string, art: string, data: object = {}) {
+	return (await Actor.create({
+		name: `${TEST_PREFIX} ${name}`,
+		type,
+		img: art,
+		prototypeToken: { texture: { src: art } },
+		...data,
+	} as never)) as unknown as TestActor;
+}
+
+function openWindow() {
+	return [...foundry.applications.instances.values()].find(
+		(app) => app.constructor.name === 'ChoiceDialog',
+	) as unknown as SheetApp | undefined;
+}
+
+function click(root: HTMLElement, label: string) {
+	const button = [...root.querySelectorAll('button')].find((each) =>
+		[each.textContent?.trim(), each.getAttribute('aria-label')].includes(label),
+	);
+	if (!button) throw new Error(`no "${label}" button`);
+	button.click();
+}
+
+/** Drops the creature on the sheet of the actor, then clicks Transform. */
+async function transform(actor: TestActor, creature: TestActor, name?: string) {
+	const effects = actor.effects.size;
+	await actor.sheet.render({ force: true });
+	await waitFor(() => !!actor.sheet.element, 'the sheet');
+	const dataTransfer = new DataTransfer();
+	dataTransfer.setData('text/plain', JSON.stringify({ type: 'Actor', uuid: creature.uuid }));
+	const target = actor.sheet.element.querySelector('.window-content') ?? actor.sheet.element;
+	target.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer }));
+	await waitFor(() => !!openWindow()?.element?.querySelector('button'), 'the Transform window');
+	const window = openWindow()!.element;
+	if (name) {
+		click(window, text('NIMBLE.transformation.advanced'));
+		await waitFor(() => window.textContent!.includes(name), `the name ${name}`);
+		click(window, name);
+	}
+	click(window, text('NIMBLE.transformation.transform'));
+	await waitFor(() => actor.effects.size === effects + 1, 'the Form');
+}
+
+/** Clicks End transformation on the sheet. */
+async function endTransformation(actor: TestActor) {
+	const effects = actor.effects.size;
+	await actor.sheet.render({ force: true });
+	const label = text('NIMBLE.transformation.end');
+	await waitFor(() => actor.sheet.element.textContent!.includes(label), label);
+	click(actor.sheet.element, label);
+	await waitFor(() => actor.effects.size === effects - 1, 'the end of the Form');
+	await actor.sheet.close();
+}
+
+/** The stored and the prepared data of an actor and its token. */
+function dataOf(token: Token) {
+	const plain = (data: Record<string, unknown>) => {
+		const { _stats, ...rest } = data;
+		return rest;
+	};
+	const actor = actorOf(token);
+	return JSON.parse(
+		JSON.stringify({
+			actor: plain(actor.toObject()),
+			shown: [actor.name, actor.img, actor.toObject(false).system, actor.overrides],
+			token: plain(token.toObject() as never),
+			shownToken: [plain(token.toObject(false) as never), token.overrides],
+		}),
+	);
+}
+
+describe('a transformation by hand', () => {
+	let hero: TestActor;
+	let owl: TestActor;
+	let heroToken: Token;
+	let worgToken: Token;
+	let otherWorg: Token;
+
+	beforeAll(async () => {
+		await purgeTestDocuments(TEST_PREFIX);
+		const scene = await createViewedTestScene(`${TEST_PREFIX} Scene`);
+		hero = await makeActor('Hero', 'character', HERO_ART);
+		const worg = await makeActor('Worg', 'npc', WORG_ART);
+		owl = await makeActor('Owl', 'npc', OWL_ART);
+		const place = (name: string, actor: TestActor, gx: number, actorLink: boolean) =>
+			placeToken(scene, {
+				name: `${TEST_PREFIX} ${name}`,
+				actor: actor as never,
+				gx,
+				gy: 5,
+				disposition: CONST.TOKEN_DISPOSITIONS.NEUTRAL,
+				actorLink,
+			});
+		heroToken = (await place('Hero', hero, 5, true)) as Token;
+		worgToken = (await place('Worg', worg, 8, false)) as Token;
+		otherWorg = (await place('Worg 2', worg, 11, false)) as Token;
+		await heroToken.update({ texture: { src: HERO_ART } });
+		for (const token of [worgToken, otherWorg]) await token.update({ texture: { src: WORG_ART } });
+		for (const token of [heroToken, worgToken]) actorOf(token).reset();
+	});
+
+	afterAll(async () => {
+		await clearTargets();
+		await openWindow()?.close();
+		for (const combat of [...game.combats]) {
+			if (combat.scene?.name?.startsWith(TEST_PREFIX)) await combat.delete();
+		}
+		await purgeTestDocuments(TEST_PREFIX);
+	});
+
+	test('gives a hero and its token the look of the creature, then restores all data', async () => {
+		const before = dataOf(heroToken);
+
+		await transform(hero, owl);
+
+		expect(hero.img).toBe(OWL_ART);
+		expect(heroToken.overrides).toMatchObject({ texture: { src: OWL_ART } });
+		expect(dataOf(heroToken).actor.img).toBe(HERO_ART);
+
+		await endTransformation(hero);
+
+		expect(dataOf(heroToken)).toEqual(before);
+	});
+
+	test('changes one unlinked token, and no update stores the name of the Form', async () => {
+		const actor = actorOf(worgToken);
+		const { name } = actor;
+		const other = dataOf(otherWorg);
+		const before = dataOf(worgToken);
+		const stored = () => [
+			actor.toObject().name,
+			worgToken._source.name,
+			worgToken._source.delta?.name ?? null,
+		];
+		const own = stored();
+
+		await transform(actor, owl, `${name} (${owl.name})`);
+
+		expect(actor.name).toBe(`${name} (${owl.name})`);
+		expect(worgToken.name).toBe(`${before.token.name} (${owl.name})`);
+		expect(stored()).toEqual(own);
+		expect(dataOf(otherWorg)).toEqual(other);
+
+		const [item] = await actor.createEmbeddedDocuments('Item', [attackFeatureData('Bite')]);
+		await actor.update({ 'system.attributes.hp.temp': 3 });
+		await actor.toggleStatusEffect('prone', { active: true });
+		await actor.toggleStatusEffect('prone', { active: false });
+		await (item as unknown as { delete(): Promise<unknown> }).delete();
+		await actor.update({ 'system.attributes.hp.temp': 0 });
+		expect(stored()).toEqual(own);
+
+		await endTransformation(actor);
+
+		expect(stored()).toEqual(own);
+		expect([actor.name, worgToken.name]).toEqual([before.shown[0], before.token.name]);
+		expect(worgToken.overrides).toEqual({});
+	});
+
+	test('gives the combatant of a token its look, and then its own look again', async () => {
+		const combat = (await Combat.create({
+			active: true,
+			scene: worgToken.parent!.id,
+		} as Combat.CreateData))!;
+		await TokenDocument.implementation.createCombatants([worgToken as never], { combat });
+		const look = () => {
+			const combatant = combat.combatants.find(({ tokenId }) => tokenId === worgToken.id);
+			return [combatant?.name, combatant?.img];
+		};
+		const own = look();
+
+		await transform(actorOf(worgToken), owl, owl.name);
+		expect(look()).toEqual([owl.name, OWL_ART]);
+
+		await endTransformation(actorOf(worgToken));
+		expect(look()).toEqual(own);
+		await combat.delete();
+	});
+
+	test('keeps the cards from before and from the Form as they were', async () => {
+		const [attack] = (await actorOf(worgToken).createEmbeddedDocuments('Item', [
+			attackFeatureData(`${TEST_PREFIX} Bite`),
+		])) as unknown as { id: string }[];
+		const attackHero = async () => {
+			await targetToken(heroToken);
+			const card = await messageFromFlow('feature', () =>
+				actorOf(worgToken).activateItem(attack.id, { fastForward: true }),
+			);
+			await clearTargets();
+			return card!.id!;
+		};
+		const targetOf = (id: string) => {
+			const row = messageNode(id)?.querySelector('.nimble-target-list > li');
+			return [
+				row?.querySelector('.nimble-target-name')?.textContent?.trim(),
+				row?.querySelector('img')?.getAttribute('src'),
+			];
+		};
+		const own = [hero.name, HERO_ART];
+
+		const first = await attackHero();
+		await waitFor(() => !!targetOf(first)[0], 'the target of the first card');
+		expect(targetOf(first)).toEqual(own);
+
+		await transform(hero, owl, `${hero.name} (${owl.name})`);
+		const form = [hero.name, OWL_ART];
+		const second = await attackHero();
+		await waitFor(() => !!targetOf(second)[0], 'the target of the second card');
+		expect(targetOf(second)).toEqual(form);
+
+		const draw = async () => {
+			for (const id of [first, second]) {
+				await ui.chat!.updateMessage(game.messages.get(id)! as never);
+			}
+			await waitFor(() => !!targetOf(first)[0] && !!targetOf(second)[0], 'both cards');
+		};
+		await draw();
+		expect([targetOf(first), targetOf(second)]).toEqual([own, form]);
+
+		await endTransformation(hero);
+		await draw();
+		expect([targetOf(first), targetOf(second)]).toEqual([own, form]);
+	});
+});
