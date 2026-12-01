@@ -15,8 +15,13 @@ vi.stubGlobal('foundry', {
 
 import updateDocumentImage from '../updateDocumentImage.js';
 
-function makeDocument(type: string) {
-	return { type, img: 'icons/svg/mystery-man.svg', update: vi.fn() } as unknown as Actor;
+function makeDocument(type: string, shown = 'icons/svg/mystery-man.svg') {
+	return {
+		type,
+		img: shown,
+		_source: { img: 'icons/svg/mystery-man.svg' },
+		update: vi.fn(),
+	} as unknown as Actor;
 }
 
 /** Mirrors a module that is switched on: whether it works is a separate question. */
@@ -80,6 +85,14 @@ describe('updateDocumentImage', () => {
 
 		expect(tokenizeActor).not.toHaveBeenCalled();
 		expect(filePickerConstructor).toHaveBeenCalledOnce();
+	});
+
+	it('opens the file picker on the stored image, not on one that an effect shows', async () => {
+		await updateDocumentImage(makeDocument('character', 'portraits/owl.webp'));
+
+		expect(filePickerConstructor).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ current: 'icons/svg/mystery-man.svg' }),
+		);
 	});
 
 	it('uses the file picker when the module is installed but disabled', async () => {
