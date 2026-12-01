@@ -1,4 +1,5 @@
 import type { CurrentForm } from './currentForm.js';
+import { ownTokenSize } from './ownTokenSize.js';
 import {
 	type StoredTokenSize,
 	sameTokenSize,
@@ -17,25 +18,22 @@ interface NextTokenSize {
 	stored: StoredTokenSize | null;
 }
 
-/**
- * The size that a token gets and what it then stores, or null when it is right. A token gets its own
- * size back only if it still has the size that its Form gave it.
- */
+/** The size that a token gets and what it then stores, or null when it is right. */
 export function nextTokenSize(
 	token: SizedToken,
 	form: CurrentForm | null,
 	{ isNew = false } = {},
 ): NextTokenSize | null {
+	const { _source: current, baseActor } = token;
 	const stored = storedTokenSize(token);
 	if (!stored && !form) return null;
 	if (stored && form && sameTokenSize(stored.given, form.tokenSize)) return null;
 
-	const current = tokenSizeOf(token._source);
-	let own = isNew ? null : current;
-	if (stored) own = sameTokenSize(current, stored.given) ? stored.own : current;
-	if (form) return { size: form.tokenSize, stored: { own, given: form.tokenSize } };
+	const own =
+		stored && ownTokenSize(current, stored, baseActor?.prototypeToken.toObject() ?? current);
+	if (!form) return own && { size: own, stored: null };
 	return {
-		size: own ?? tokenSizeOf(token.baseActor?.prototypeToken.toObject() ?? current),
-		stored: null,
+		size: form.tokenSize,
+		stored: { own: own ?? (isNew ? null : tokenSizeOf(current)), given: form.tokenSize },
 	};
 }

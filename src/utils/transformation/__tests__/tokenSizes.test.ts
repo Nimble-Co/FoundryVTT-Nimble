@@ -77,6 +77,17 @@ describe('what a GM or a player does during the Form', () => {
 		expect(placeOf(other)).toEqual({ x: 800, y: 800, width: 1, height: 1 });
 	});
 
+	it('stays only where the GM made the change: a depth that the GM did not set goes back', async () => {
+		const tessa = standInCreature();
+		const token = standInScene().place(tessa);
+		await startTransformation(tessa, { creature: tinyOwl() });
+		Object.assign(token._source, { width: 2, height: 2 });
+
+		await endTransformation(tessa);
+
+		expect(token._source).toMatchObject({ width: 2, height: 2, depth: 1 });
+	});
+
 	it('stays, when a token moves, also to another elevation or level', async () => {
 		const tessa = standInCreature();
 		const token = standInScene().place(tessa, { x: 300, y: 500 });
