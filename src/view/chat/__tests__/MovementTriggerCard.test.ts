@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
+import { cardToken } from '../../../../tests/fixtures/cardToken.js';
 import MovementTriggerCard from '../MovementTriggerCard.svelte';
 
 type Globals = Record<string, any>;
@@ -94,6 +95,17 @@ describe('MovementTriggerCard', () => {
 	});
 
 	it('leaves out the creatures line when its one creature is the mover', () => {
+		renderCard({ targets: ['Scene.s.Token.gob'] });
+		expect(screen.queryByText(/^Creatures:/)).toBeNull();
+	});
+
+	it('keeps the own names of creatures that transform after the card', () => {
+		const own = (name: string) => ({ actorName: name, name, img: '' });
+		documents['Scene.s.Token.gob'] = cardToken('Scene.s.Token.gob', own('Goblin'), own('Owl'));
+		renderCard();
+		expect(screen.getByText('Creatures: Goblin, Ogre')).toBeTruthy();
+
+		cleanup();
 		renderCard({ targets: ['Scene.s.Token.gob'] });
 		expect(screen.queryByText(/^Creatures:/)).toBeNull();
 	});

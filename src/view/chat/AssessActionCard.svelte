@@ -1,6 +1,7 @@
 <script>
 	import { getRollModeSummary } from '../dataPreparationHelpers/getRollModeSummary.js';
 	import prepareRollTooltip from '../dataPreparationHelpers/rollTooltips/prepareRollTooltip.js';
+	import { lookOnCard } from '#utils/chat/cardLook.ts';
 	import localize from '../../utils/localize.js';
 	import calculateHeaderTextColor from '../dataPreparationHelpers/calculateHeaderTextColor.js';
 
@@ -97,7 +98,7 @@
 				{#if tokenDoc}
 					<img
 						class="assess-action-card__target-img"
-						src={tokenDoc.texture?.src || 'icons/svg/mystery-man.svg'}
+						src={lookOnCard(messageDocument.reactive, tokenDoc).img || 'icons/svg/mystery-man.svg'}
 						alt={targetName}
 					/>
 				{/if}

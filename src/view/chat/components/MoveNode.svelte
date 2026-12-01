@@ -4,6 +4,7 @@
 
 	import { getContext, untrack } from 'svelte';
 	import { applyEffectSource, type EffectCard } from '#utils/chat/applyEffectFromCard.ts';
+	import { type LookToken, lookOnCard } from '#utils/chat/cardLook.ts';
 	import { docLink } from '#utils/documents/docLink.ts';
 	import localize from '#utils/localize.ts';
 	import LinkedText from '../../components/LinkedText.svelte';
@@ -48,11 +49,11 @@
 	);
 
 	function tokenImage(uuid: string): string {
-		const token = fromUuidSync(uuid, { strict: false }) as {
-			texture?: { src?: string | null };
-			actor?: { img?: string | null } | null;
-		} | null;
-		return token?.texture?.src || token?.actor?.img || 'icons/svg/mystery-man.svg';
+		const token = fromUuidSync(uuid, { strict: false }) as
+			| (LookToken & { actor: { img?: string | null } | null })
+			| null;
+		const img = token && lookOnCard(messageDocument, token).img;
+		return img || token?.actor?.img || 'icons/svg/mystery-man.svg';
 	}
 </script>
 

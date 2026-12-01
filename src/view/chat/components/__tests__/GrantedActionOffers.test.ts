@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
+import { cardToken } from '../../../../../tests/fixtures/cardToken.js';
 import GrantedActionOffersTestHarness from './GrantedActionOffers.testHarness.svelte';
 
 interface OfferOptions {
@@ -335,6 +336,20 @@ describe('GrantedActionOffers', () => {
 			grantedFree: true,
 			ignoresRushed: true,
 		});
+	});
+
+	it('keeps the own name of a creature that transforms after the card', () => {
+		const look = (actorName: string) => ({ actorName, name: actorName, img: '' });
+		const { actor } = cardToken('Scene.s.Token.t', look('Sir Brannon'), look('Owl'));
+		const g = globalThis as Record<string, any>;
+		g.fromUuidSync = vi.fn(() => ({ ...createRecipient(), ...actor }));
+		const usedWith = { name: 'Longsword', uuid: 'Actor.ally.Item.sword' };
+		const offers = [createOffer(), createOffer({ id: 'used', used: true, usedWith })];
+
+		render(GrantedActionOffersTestHarness, { props: { messageDocument: createMessage(offers) } });
+
+		expect(screen.getByText('Sir Brannon')).toBeTruthy();
+		expect(screen.getByText('Sir Brannon attacked with Longsword.')).toBeTruthy();
 	});
 
 	it('replaces a used line with what the creature attacked with, and keeps the heading', () => {

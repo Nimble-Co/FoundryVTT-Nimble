@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/svelte';
 import { SYSTEM_ID } from '#system';
+import { cardToken } from '../../../../../tests/fixtures/cardToken.js';
 import { appliedDamageTip } from '../Targets.svelte.ts';
 import TargetsTestHarness from './Targets.testHarness.svelte';
 
@@ -98,6 +99,43 @@ describe('Targets', () => {
 		expect(goblinRow?.classList.contains('nimble-target--moves')).toBe(true);
 		expect(archerRow?.querySelector('.nimble-movement-chip')).toBeNull();
 		expect(archerRow?.classList.contains('nimble-target--moves')).toBe(false);
+	});
+
+	describe('with a target that is transformed now', () => {
+		const own = { actorName: 'Tessa', name: 'Scout', img: 'tessa.webp' };
+		const owl = { actorName: 'Tessa (Owl)', name: 'Scout (Owl)', img: 'owl.webp' };
+
+		async function rowOf(flags: object) {
+			vi.stubGlobal('fromUuid', async () => cardToken(GOBLIN_TOKEN, own, owl));
+			const message = createMessage();
+			message.system.targets = [GOBLIN_TOKEN];
+			Object.assign(message.reactive, { flags });
+			render(TargetsTestHarness, { props: { messageDocument: message } });
+			const name = await screen.findByText(/^Tessa/);
+			const image = name.closest('li')?.querySelector('img');
+			return [name.textContent?.trim(), name.dataset.tooltip, image?.alt, image?.src];
+		}
+
+		it('keeps the own name and image of the target on a card from before', async () => {
+			expect(await rowOf({})).toEqual([
+				'Tessa',
+				'Tessa',
+				'Tessa',
+				expect.stringContaining('tessa.webp'),
+			]);
+		});
+
+		it('keeps the name and image that the card has', async () => {
+			const looks = [{ uuid: GOBLIN_TOKEN, ...owl, actorName: 'Tessa (Wolf)', img: 'wolf.webp' }];
+			const wolf = 'Tessa (Wolf)';
+
+			expect(await rowOf({ [SYSTEM_ID]: { formLooks: looks } })).toEqual([
+				wolf,
+				wolf,
+				wolf,
+				expect.stringContaining('wolf.webp'),
+			]);
+		});
 	});
 
 	it('shows that a target takes no damage, for that target only and for every user', async () => {

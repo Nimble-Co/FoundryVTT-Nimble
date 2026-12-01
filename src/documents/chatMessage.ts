@@ -71,6 +71,7 @@ import { spendsPoolAgain } from '../utils/chargePool/attackPoolSpends.js';
 import { rerollRecoveryChange } from '../utils/chargePool/chargePoolReroll.js';
 import { giveMarkedDeathRecovery } from '../utils/chargePool/itemUseRecovery.js';
 import { requestApplyCardDamage } from '../utils/chat/applyCardDamageRequest.js';
+import { addedFormLooks, FORM_LOOKS_FLAG, formLooksOf } from '../utils/chat/cardLook.js';
 import { type CardRequester, mayActFor, rejectCardRequest } from '../utils/chat/cardOperations.js';
 import {
 	clearBankedDamageReduction,
@@ -1342,15 +1343,20 @@ class NimbleChatMessage extends ChatMessage {
 		if (allowed === false) return allowed;
 		const eventOffers = this.#eventOfferChanges(this.flags, undefined);
 		if (eventOffers) this.updateSource({ 'system.movementOffers': eventOffers } as never);
-		if (!this.isActivationCard()) return allowed;
-		const { incomingReactions } = this.#noDamageRowChanges(
-			(this.system as ActivationCardSystemData).targets ?? [],
-		);
-		if (incomingReactions) {
-			this.updateSource({ 'system.incomingReactions': incomingReactions } as Record<
-				string,
-				unknown
-			>);
+		if (this.isActivationCard()) {
+			const { incomingReactions } = this.#noDamageRowChanges(
+				(this.system as ActivationCardSystemData).targets ?? [],
+			);
+			if (incomingReactions) {
+				this.updateSource({ 'system.incomingReactions': incomingReactions } as Record<
+					string,
+					unknown
+				>);
+			}
+		}
+		const formLooks = addedFormLooks(this.system);
+		if (formLooks.length > 0) {
+			this.updateSource({ flags: { [SYSTEM_ID]: { [FORM_LOOKS_FLAG]: formLooks } } } as never);
 		}
 		return allowed;
 	}
@@ -1368,6 +1374,11 @@ class NimbleChatMessage extends ChatMessage {
 		const flags = changed.flags?.[SYSTEM_ID]?.events ? changed.flags : this.flags;
 		const eventOffers = this.#eventOfferChanges(flags, changed.system?.movementOffers);
 		if (eventOffers) changed.system = { ...changed.system, movementOffers: eventOffers };
+		const formLooks = addedFormLooks(changed.system, this.system);
+		if (formLooks.length > 0) {
+			const flag = { [FORM_LOOKS_FLAG]: [...formLooksOf(this), ...formLooks] };
+			changed.flags = { ...changed.flags, [SYSTEM_ID]: { ...changed.flags?.[SYSTEM_ID], ...flag } };
+		}
 		return allowed;
 	}
 

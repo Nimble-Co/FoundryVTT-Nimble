@@ -1,5 +1,6 @@
 import type { NimbleChatMessage } from '#documents/chatMessage.ts';
 import type { OfferCard } from '#types/movement.js';
+import { nameOnCard } from '#utils/chat/cardLook.js';
 import { afterMoveLineShown, afterMoveWarning } from '#utils/combat/afterMoveLine.js';
 import {
 	type GrantedActionOffer,
@@ -42,10 +43,6 @@ function getRecipientActor(offer: GrantedActionOffer): OfferRecipientActor | nul
 		null) as OfferRecipientActor | null;
 }
 
-function recipientName(offer: GrantedActionOffer): string {
-	return getRecipientActor(offer)?.name ?? '';
-}
-
 function canUseOffer(offer: GrantedActionOffer): boolean {
 	if (game.user?.isGM) return true;
 	return !!getRecipientActor(offer)?.isOwner;
@@ -71,7 +68,10 @@ function listOf(names: string[]): string {
 }
 
 /** A rule whose lines went to more targeted creatures than it reaches. The lines all stay usable. */
-function overCountWarning(offers: GrantedActionOffer[]): LinkedPart[] | null {
+function overCountWarning(
+	offers: GrantedActionOffer[],
+	recipientName: (offer: GrantedActionOffer) => string,
+): LinkedPart[] | null {
 	const over = offers.find(
 		(offer) => offer.targetCount > 0 && offer.targetedCount > offer.targetCount,
 	);
@@ -96,6 +96,7 @@ function overCountWarning(offers: GrantedActionOffer[]): LinkedPart[] | null {
 function sectionsOf(
 	offers: GrantedActionOffer[],
 	shown: (offer: GrantedActionOffer) => boolean,
+	recipientName: (offer: GrantedActionOffer) => string,
 	lineWarning: (offer: GrantedActionOffer) => string | null = () => null,
 ): GrantedAttackSection[] {
 	const sections = new Map<GrantedAttackKind, GrantedAttackSection>();
@@ -120,7 +121,8 @@ function sectionsOf(
 			.filter((offer) => !offer.used)
 			.map(lineWarning)
 			.find((warning) => warning !== null);
-		section.warning = overCountWarning(ofKind) ?? (moveWarning ? [moveWarning] : null);
+		section.warning =
+			overCountWarning(ofKind, recipientName) ?? (moveWarning ? [moveWarning] : null);
 	}
 	return [...sections.values()];
 }
@@ -158,8 +160,7 @@ function getOfferTooltip(offer: GrantedActionOffer): string {
 }
 
 /** "<Name> attacked with <weapon>.", or "<Name> attacked." for a card from before the weapon was kept. */
-function getUsedLine(offer: GrantedActionOffer): LinkedPart[] {
-	const name = recipientName(offer);
+function usedLine(offer: GrantedActionOffer, name: string): LinkedPart[] {
 	const weapon = offer.usedWith;
 	return weapon?.name
 		? linkedParts(`${TEXT}.usedWith`, { name, weapon: docLink(weapon.name, weapon.uuid) })
@@ -213,9 +214,14 @@ export function createGrantedActionOffersState(getMessage: () => NimbleChatMessa
 		sectionsOf(
 			offers,
 			(offer) => offer.used || (canUseOffer(offer) && (!offer.afterMove || moveEnded)),
+			recipientName,
 			getAfterMoveWarning,
 		),
 	);
+
+	function recipientName(offer: GrantedActionOffer): string {
+		return nameOnCard(getMessage()?.reactive, offer.targetActorUuid);
+	}
 
 	/** The warning of a line whose check failed where its user stopped, or null. */
 	function getAfterMoveWarning(offer: GrantedActionOffer): string | null {
@@ -228,7 +234,7 @@ export function createGrantedActionOffersState(getMessage: () => NimbleChatMessa
 		return afterMoveWarning(
 			offer,
 			(mover ?? null) as Parameters<typeof afterMoveWarning>[1],
-			getRecipientActor(offer)?.name ?? '',
+			recipientName(offer),
 		);
 	}
 
@@ -274,7 +280,7 @@ export function createGrantedActionOffersState(getMessage: () => NimbleChatMessa
 		getChosen,
 		choose,
 		getOfferTooltip,
-		getUsedLine,
+		getUsedLine: (offer: GrantedActionOffer) => usedLine(offer, recipientName(offer)),
 		attackWith,
 	};
 }

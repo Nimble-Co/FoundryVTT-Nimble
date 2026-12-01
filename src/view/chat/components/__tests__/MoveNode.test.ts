@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/svelte';
 import { SYSTEM_ID } from '#system';
+import { cardToken } from '../../../../../tests/fixtures/cardToken.js';
 import MoveNode from '../MoveNode.svelte';
 import MoveNodeTestHarness from './MoveNode.testHarness.svelte';
 
@@ -273,6 +274,16 @@ describe('MoveNode', () => {
 			expect(images).toEqual(['goblin.webp', 'archer.webp', 'icons/svg/mystery-man.svg']);
 			expect(fromUuidSync).toHaveBeenCalledWith(GOBLIN_TOKEN, { strict: false });
 		});
+	});
+
+	it('keeps the own image of a creature that transforms after the push', () => {
+		const own = { actorName: 'Goblin', name: 'Goblin', img: 'goblin.webp' };
+		const owl = { actorName: 'Owl', name: 'Owl', img: 'owl.webp' };
+		vi.stubGlobal('fromUuidSync', () => cardToken(GOBLIN_TOKEN, own, owl));
+		const { container } = renderNode();
+
+		const image = container.querySelector('.nimble-move-node__img');
+		expect(image?.getAttribute('src')).toBe('goblin.webp');
 	});
 
 	describe('chip', () => {

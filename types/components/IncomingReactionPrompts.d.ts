@@ -73,6 +73,8 @@ export interface IncomingReactionRow {
 /** The words and icons the card shows for an entry. */
 export interface IncomingReactionText {
 	reactingActor(entry: IncomingReactionEntry): Actor.Implementation | null;
+	/** The name of the creature of the entry. */
+	actorName(entry: IncomingReactionEntry): string;
 	documentName(uuid: string): string;
 	featureName(entry: IncomingReactionEntry): string;
 	/** The name the dice pool window shows for a spend offer. */
