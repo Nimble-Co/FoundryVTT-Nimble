@@ -359,6 +359,33 @@ describe('NimbleTokenDocument.prepareBaseData', () => {
 	});
 });
 
+describe('NimbleTokenDocument._onDeltaMaterialized', () => {
+	const base = Object.getPrototypeOf(NimbleTokenDocument.prototype) as {
+		_onDeltaMaterialized?: () => void;
+	};
+	const original = base._onDeltaMaterialized;
+
+	afterEach(() => {
+		base._onDeltaMaterialized = original;
+	});
+
+	it('keeps the look of the token when its actor loads, for the end of an effect to compare', () => {
+		const owl = { texture: { src: 'tokens/owl.webp' } };
+		// Core prepares the token again, now with the effects of its actor.
+		base._onDeltaMaterialized = function (this: { overrides: object }) {
+			this.overrides = owl;
+		};
+		const token = new NimbleTokenDocument({
+			overrides: {},
+			_priorOverrides: {},
+		} as never) as unknown as { _onDeltaMaterialized(): void; _priorOverrides: object };
+
+		token._onDeltaMaterialized();
+
+		expect(token._priorOverrides).toBe(owl);
+	});
+});
+
 describe('NimbleTokenDocument._preCreate token texture', () => {
 	const MYSTERY_MAN = 'icons/svg/mystery-man.svg';
 	const STORED = 'https://nimble-nexus.example/paperforge/0006/400.png';

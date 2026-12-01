@@ -62,6 +62,17 @@ export class NimbleTokenDocument extends TokenDocument {
 	}
 
 	/**
+	 * Core compares the look of an unlinked token with the one it kept. When a combat loads the actor
+	 * of the token with the world, core keeps the look without the effects, and the end of an effect
+	 * then changes nothing.
+	 */
+	protected override _onDeltaMaterialized(): void {
+		super._onDeltaMaterialized();
+		const token = this as unknown as { overrides: object; _priorOverrides: object | null };
+		token._priorOverrides = token.overrides;
+	}
+
+	/**
 	 * A drop can still arrive as the default image when the actor already stores token art.
 	 * Copy that stored path only. Do not fetch the file.
 	 */
