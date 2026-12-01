@@ -1,5 +1,5 @@
 import type { HeroInventoryTabProps } from '#types/components/actorSheets/HeroInventoryTab.d.ts';
-import { droppedData } from '../../shared/drag.ts';
+import { droppedData } from '#utils/documents/droppedData.js';
 import { setOpenRows, setPartyInventory } from '../../shared/sheetUiState.ts';
 import type { HeroIntent } from '../heroIntent.ts';
 

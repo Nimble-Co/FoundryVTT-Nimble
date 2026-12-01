@@ -64,16 +64,19 @@ const changesSchema = () => ({
 const nullableChoice = (choices: readonly string[]) =>
 	new fields.StringField({ required: true, nullable: true, initial: null, choices: [...choices] });
 
+const choice = <Choice extends string>(choices: readonly Choice[], initial: Choice) =>
+	new fields.StringField({
+		required: true,
+		nullable: false,
+		blank: false,
+		initial,
+		choices: [...choices],
+	});
+
 /** One moment that ends the effect. Fields that belong to another kind stay null or blank. */
 const momentSchema = () =>
 	new fields.SchemaField({
-		kind: new fields.StringField({
-			required: true,
-			nullable: false,
-			blank: false,
-			initial: 'turn',
-			choices: [...LASTS_UNTIL_KINDS],
-		}),
+		kind: choice(LASTS_UNTIL_KINDS, 'turn'),
 		boundary: nullableChoice(TURN_BOUNDARIES),
 		clock: nullableChoice(CLOCKS),
 		span: nullableChoice(TURN_SPANS),
@@ -92,15 +95,6 @@ const momentSchema = () =>
 			new fields.StringField({ required: true, nullable: false, blank: false }),
 			{ required: true, nullable: false, initial: () => [] },
 		),
-	});
-
-const choice = <Choice extends string>(choices: readonly Choice[], initial: Choice) =>
-	new fields.StringField({
-		required: true,
-		nullable: false,
-		blank: false,
-		initial,
-		choices: [...choices],
 	});
 
 /** The Form that this effect is. The look copied from the creature is in the changes. */

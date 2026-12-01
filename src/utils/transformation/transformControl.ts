@@ -1,4 +1,4 @@
-import type { TransformWindowCreature } from '#types/components/TransformDialog.d.ts';
+import type { TransformableActor } from '#types/transformation.d.ts';
 import localize from '../localize.js';
 import { canTransformByHand } from './canTransformByHand.js';
 import { currentForm } from './currentForm.js';
@@ -6,7 +6,7 @@ import { endTransformation } from './endTransformation.js';
 import { openTransformWindow } from './openTransformWindow.js';
 import { END_TRANSFORMATION, TRANSFORM } from './transformControls.js';
 
-export interface ControlledActor extends TransformWindowCreature {
+export interface ControlledActor extends TransformableActor {
 	isOwner: boolean;
 	pack?: string | null;
 	deleteEmbeddedDocuments(type: 'ActiveEffect', ids: string[]): Promise<unknown>;

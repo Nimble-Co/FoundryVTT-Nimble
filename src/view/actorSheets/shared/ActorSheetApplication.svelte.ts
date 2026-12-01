@@ -5,7 +5,7 @@ import {
 	SvelteApplicationMixin,
 	type SvelteApplicationRenderContext,
 } from '#lib/SvelteApplicationMixin.svelte.js';
-import { droppedData } from './drag.ts';
+import { droppedData } from '#utils/documents/droppedData.js';
 import {
 	createSheetUiState,
 	type RevealRequest,

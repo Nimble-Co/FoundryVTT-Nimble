@@ -3,7 +3,7 @@ import { standInCreature, standInOwl } from '../../../../tests/fixtures/transfor
 import { startTransformation } from '../../../utils/transformation/startTransformation.js';
 import { createTransformDialogState } from '../transformDialogState.svelte.js';
 
-type Creature = Parameters<typeof createTransformDialogState>[0]['actor'];
+type Props = ReturnType<Parameters<typeof createTransformDialogState>[0]>;
 
 function hero(name = 'Tessa') {
 	return Object.assign(standInCreature({ name }), {
@@ -20,11 +20,7 @@ function owl(options: Parameters<typeof standInOwl>[0] = {}) {
 
 function stateOf(actor: object = hero(), creature?: object) {
 	const dialog = { submitActivation: vi.fn(), close: vi.fn() };
-	const state = createTransformDialogState({
-		actor: actor as Creature,
-		creature: creature as Creature | undefined,
-		dialog,
-	});
+	const state = createTransformDialogState(() => ({ actor, creature, dialog }) as Props);
 	return { state, dialog };
 }
 

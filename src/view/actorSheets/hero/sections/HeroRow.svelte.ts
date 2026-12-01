@@ -1,5 +1,6 @@
 import type { HeroRowProps } from '#types/components/actorSheets/HeroRow.d.ts';
-import { dragDataOf, droppedData, mayDrag } from '../../shared/drag.ts';
+import { droppedData } from '#utils/documents/droppedData.js';
+import { dragDataOf, mayDrag } from '../../shared/drag.ts';
 import { askConfirm, closeConfirm, setMenuRow, toggleChoice } from '../../shared/sheetUiState.ts';
 import type { HeroIntent } from '../heroIntent.ts';
 

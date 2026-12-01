@@ -10,6 +10,8 @@ export interface FormLike {
 }
 
 export interface EndFormView {
+	/** of its row on the character sheet, and of its card on the NPC sheet */
+	id: string;
 	label: string;
 	hint: string;
 	icon: string;
@@ -20,6 +22,7 @@ export interface EndFormView {
 export function endFormView(form: FormLike | null, localize: Localize): EndFormView | null {
 	if (!form?.canEnd) return null;
 	return {
+		id: 'end-transformation',
 		label: localize(END_TRANSFORMATION.label),
 		hint: localize(END_TRANSFORMATION.hint),
 		icon: END_TRANSFORMATION.icon,
@@ -29,5 +32,5 @@ export function endFormView(form: FormLike | null, localize: Localize): EndFormV
 
 /** The line under the name of the actor, which starts with its Form: "Owl form, Level 1 Tiny Beast". */
 export function lineWithForm(form: FormLike | null, line: string, format: Format): string {
-	return form ? format('NIMBLE.transformation.formLine', { form: form.name, line }) : line;
+	return form ? format('NIMBLE.actorSheet.shared.formLine', { form: form.name, line }) : line;
 }

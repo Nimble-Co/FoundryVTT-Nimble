@@ -1,5 +1,6 @@
 import { SYSTEM_ID } from '#system';
 import localize from '#utils/localize.ts';
+import { PARTY_INVENTORY_TYPE } from '#utils/partyInventory/partyInventoryType.ts';
 import type { TransferItem } from '#utils/partyInventory/planItemTransfer.ts';
 import {
 	emptyPartyInventory,
@@ -10,7 +11,6 @@ import {
 	type PartyInventory,
 } from '../../settings/partyInventorySetting.ts';
 
-const PARTY_INVENTORY_TYPE = 'partyInventory';
 const PARTY_INVENTORY_NAME_KEY = 'NIMBLE.actorSheet.hero.inventory.party';
 
 interface PartyOwnership {

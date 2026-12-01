@@ -1,33 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CoreHooks } from '../../../tests/fixtures/coreHooks.js';
 import { standInCreature, standInOwl } from '../../../tests/fixtures/transformation.js';
 import { currentForm } from '../../utils/transformation/currentForm.js';
 import { startTransformation } from '../../utils/transformation/startTransformation.js';
 
 const { openTransformWindow } = vi.hoisted(() => ({ openTransformWindow: vi.fn() }));
 
-type Handler = (...args: unknown[]) => unknown;
 interface Control {
 	label: string;
 	icon: string;
 	onClick: () => void;
 }
 
-async function registered(): Promise<Map<string, Handler>> {
+async function registered(): Promise<CoreHooks> {
 	vi.resetModules();
 	vi.doMock('../../utils/transformation/openTransformWindow.js', () => ({ openTransformWindow }));
-	const handlers = new Map<string, Handler>();
-	// Core's `on` reads `this`, so it throws when it is called without `Hooks`.
-	class CoreHooks {
-		#id = 1;
-		on(name: string, handler: Handler) {
-			handlers.set(name, handler);
-			return this.#id++;
-		}
-	}
-	vi.stubGlobal('Hooks', new CoreHooks());
+	const hooks = new CoreHooks();
+	vi.stubGlobal('Hooks', hooks);
 	const { registerTransformEntryPoints } = await import('../transformEntryPoints.js');
 	registerTransformEntryPoints();
-	return handlers;
+	return hooks;
 }
 
 const creature = (isOwner = true, options = {}) =>
@@ -54,7 +46,7 @@ afterEach(() => {
 describe('Transform in the sheet menu', () => {
 	async function menuOf(actor: object): Promise<Control[]> {
 		const controls = [{ label: 'Configure Sheet' }] as Control[];
-		(await registered()).get('getHeaderControlsActorSheetV2')?.({ document: actor }, controls);
+		(await registered()).call('getHeaderControlsActorSheetV2', { document: actor }, controls);
 		return controls;
 	}
 
@@ -94,7 +86,7 @@ describe('Transform on the Token HUD', () => {
 		const html = document.createElement('form');
 		html.innerHTML =
 			'<div class="col right"><button data-action="combat"></button><div class="palette"></div></div>';
-		(await registered()).get('renderNimbleTokenHUD')?.({ actor }, html);
+		(await registered()).call('renderNimbleTokenHUD', { actor }, html);
 		const last = html.querySelector('.col.right')?.lastElementChild;
 		return last instanceof HTMLButtonElement ? last : null;
 	}
@@ -136,8 +128,7 @@ describe('a creature dropped on a sheet', () => {
 			'fromUuid',
 			vi.fn(async () => found),
 		);
-		const handler = (await registered()).get('dropActorSheetData');
-		const answer = handler?.(actor, {}, data);
+		const answer = (await registered()).call('dropActorSheetData', actor, {}, data);
 		await Promise.resolve(answer);
 		return answer;
 	}

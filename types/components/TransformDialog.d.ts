@@ -1,28 +1,15 @@
-import type { FormCreature, TransformingActor } from '#utils/transformation/startTransformation.ts';
+import type { TransformableActor } from '#types/transformation.d.ts';
 import type { FormLook } from '../../src/models/activeEffect/nimbleEffectChoices.ts';
 
-/** An actor that the Transform window shows. */
-export interface TransformWindowCreature extends FormCreature, TransformingActor {
-	name: string;
-	img?: string;
-	/** a hero */
-	levels?: { character: number };
-	system: {
-		attributes: { sizeCategory: string };
-		/** a monster */
-		details?: { level?: string };
-	};
-}
-
 export interface TransformChoice {
-	creature: TransformWindowCreature;
+	creature: TransformableActor;
 	look: FormLook;
 }
 
 export interface TransformDialogProps {
-	actor: TransformWindowCreature;
+	actor: TransformableActor;
 	/** The creature that was dropped on the sheet. */
-	creature?: TransformWindowCreature;
+	creature?: TransformableActor;
 	dialog: { submitActivation(choice: TransformChoice): void; close(): void };
 }
 

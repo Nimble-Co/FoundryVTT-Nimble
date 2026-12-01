@@ -6,7 +6,6 @@ import {
 	type BuiltInHeroicReaction,
 } from '#utils/incomingReactions/heroicActions.js';
 import { signedNumber } from '#utils/signedNumber.ts';
-import type { EndFormView } from '../shared/formView.ts';
 import { firstSentence, plainText } from '../shared/plainText.ts';
 import { byName } from '../shared/rowOrder.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
@@ -51,22 +50,6 @@ function heroicRow(
 		drag: { kind: 'heroicAction', actionId, actionType, name: parts.name },
 		fields: [],
 		...parts,
-	};
-}
-
-export function endFormRow({ label, hint, icon, intent }: EndFormView): HeroRowView {
-	return {
-		id: 'end-transformation',
-		name: label,
-		icon,
-		summary: hint,
-		cost: { free: true },
-		facts: [],
-		use: { kind: 'act', label, intent },
-		choice: null,
-		edit: null,
-		drag: null,
-		fields: [],
 	};
 }
 

@@ -173,7 +173,7 @@ describe('monsterRail', () => {
 
 		expect(
 			monsterRail(goblin({ form: { name: 'Owl', canEnd: false } }), monsterContext()).meta,
-		).toBe(`NIMBLE.transformation.formLine ${JSON.stringify({ form: 'Owl', line })}`);
+		).toBe(`NIMBLE.actorSheet.shared.formLine ${JSON.stringify({ form: 'Owl', line })}`);
 	});
 
 	it('has the stored name in the name field, and shows the name of the form', () => {
@@ -187,6 +187,7 @@ describe('monsterRail', () => {
 		const others = goblin({ form: { name: 'Owl', canEnd: false } });
 
 		expect(monsterRail(transformed, monsterContext()).endForm).toEqual({
+			id: 'end-transformation',
 			label: 'NIMBLE.transformation.end',
 			hint: 'NIMBLE.transformation.endHint',
 			icon: 'fa-solid fa-arrow-rotate-left',

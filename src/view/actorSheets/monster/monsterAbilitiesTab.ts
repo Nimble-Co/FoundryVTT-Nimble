@@ -85,7 +85,7 @@ export interface MonsterAbilityGroup {
 	tone?: 'bloodied' | 'lastStand';
 	entries: MonsterAbilityEntry[];
 	/** the last card of the Actions while transformed */
-	end?: EndFormView & { id: string; description: string };
+	end?: EndFormView & { description: string };
 }
 
 export interface MonsterAbilitiesTabView {
@@ -254,8 +254,7 @@ export function monsterAbilitiesTab(
 				? {
 						end: {
 							...end,
-							id: 'end-transformation',
-							description: localize('NIMBLE.transformation.endFree'),
+							description: localize('NIMBLE.actorSheet.shared.endTransformationFree'),
 						},
 					}
 				: {}),

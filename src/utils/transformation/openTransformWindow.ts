@@ -1,8 +1,6 @@
 import ChoiceDialog from '#documents/dialogs/ChoiceDialog.svelte.js';
-import type {
-	TransformChoice,
-	TransformWindowCreature,
-} from '#types/components/TransformDialog.d.ts';
+import type { TransformChoice } from '#types/components/TransformDialog.d.ts';
+import type { TransformableActor } from '#types/transformation.d.ts';
 import localize from '#utils/localize.js';
 import TransformDialog from '../../view/dialogs/TransformDialog.svelte';
 import { startTransformation } from './startTransformation.js';
@@ -15,8 +13,8 @@ const windows = new Map<string, ChoiceDialog<TransformChoice>>();
 
 /** Opens the Transform window, then turns the actor into the creature that the user chose. */
 export async function openTransformWindow(
-	actor: TransformWindowCreature,
-	creature?: TransformWindowCreature | null,
+	actor: TransformableActor,
+	creature?: TransformableActor | null,
 ): Promise<void> {
 	const refusal = transformationRefusal(actor, creature);
 	if (refusal) {

@@ -1,4 +1,4 @@
-import type { TransformWindowCreature } from '#types/components/TransformDialog.d.ts';
+import type { TransformableActor } from '#types/transformation.d.ts';
 import { canTransformByHand } from '../utils/transformation/canTransformByHand.js';
 import { openTransformWindow } from '../utils/transformation/openTransformWindow.js';
 import {
@@ -39,7 +39,7 @@ async function onDropOnSheet(
 	{ type, uuid }: { type?: string; uuid?: string },
 ): Promise<void> {
 	if (type !== 'Actor' || !uuid || !canTransformByHand(actor)) return;
-	const creature = (await fromUuid(uuid as never)) as TransformWindowCreature | null;
+	const creature = (await fromUuid(uuid as never)) as TransformableActor | null;
 	await openTransformWindow(actor, creature);
 }
 

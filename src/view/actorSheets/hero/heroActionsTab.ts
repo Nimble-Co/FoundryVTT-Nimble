@@ -1,9 +1,9 @@
-import { endFormView } from '../shared/formView.ts';
+import { type EndFormView, endFormView } from '../shared/formView.ts';
 import { placeOf } from '../shared/placeOf.ts';
 import { byName } from '../shared/rowOrder.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
-import { assessRow, endFormRow, moveRow, reactionRows, unarmedStrikeRow } from './heroicRows.ts';
-import { type HeroRowGroup, isEquipped, isWeapon, itemRow } from './heroRows.ts';
+import { assessRow, moveRow, reactionRows, unarmedStrikeRow } from './heroicRows.ts';
+import { type HeroRowGroup, type HeroRowView, isEquipped, isWeapon, itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
 
 const ACTIONS = 'NIMBLE.actorSheet.hero.actions';
@@ -23,6 +23,22 @@ function reactionsNote(context: HeroSheetContext): string {
 	const { combat, localize } = context;
 	if (!combat) return localize(`${ACTIONS}.reactionsNote.outOfCombat`);
 	return localize(`${ACTIONS}.reactionsNote.${combat.isTurn ? 'yourTurn' : 'notYourTurn'}`);
+}
+
+function endFormRow({ id, label, hint, icon, intent }: EndFormView): HeroRowView {
+	return {
+		id,
+		name: label,
+		icon,
+		summary: hint,
+		cost: { free: true },
+		facts: [],
+		use: { kind: 'act', label, intent },
+		choice: null,
+		edit: null,
+		drag: null,
+		fields: [],
+	};
 }
 
 /** The form's own group while transformed, then equipped weapons, Unarmed Strike, the features that act, spells in combat, the heroic actions and the reactions. */

@@ -4,8 +4,8 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 -->
 <script lang="ts">
 	import type { TransformDialogProps } from '#types/components/TransformDialog.d.ts';
-	import { untrack } from 'svelte';
 	import localize from '#utils/localize.js';
+	import { TRANSFORM } from '#utils/transformation/transformControls.js';
 	import GroupHeading from '#view/actorSheets/parts/GroupHeading.svelte';
 	import ViewSwitch from '#view/actorSheets/parts/ViewSwitch.svelte';
 	import RollWindow from './components/RollWindow.svelte';
@@ -14,7 +14,7 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 	let { actor, creature, dialog }: TransformDialogProps = $props();
 
 	const TEXT = 'NIMBLE.transformation';
-	const window = untrack(() => createTransformDialogState({ actor, creature, dialog }));
+	const view = createTransformDialogState(() => ({ actor, creature, dialog }));
 	let dragOver = $state(false);
 </script>
 
@@ -24,24 +24,24 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 {/snippet}
 
 <RollWindow
-	title={window.title}
-	img={window.actor.img}
-	icon="fa-solid fa-paw"
-	rollLabel={localize(`${TEXT}.transform`)}
-	rollIcon="fa-solid fa-paw"
-	rollDisabledReason={window.disabledReason}
-	onroll={window.transform}
-	oncancel={window.cancel}
+	title={view.title}
+	img={view.actor.img}
+	icon={TRANSFORM.icon}
+	rollLabel={localize(TRANSFORM.label)}
+	rollIcon={TRANSFORM.icon}
+	rollDisabledReason={view.disabledReason}
+	onroll={view.transform}
+	oncancel={view.cancel}
 >
 	<div class="turn">
-		<div class="own">{@render portrait(window.actor)}</div>
+		<div class="own">{@render portrait(view.actor)}</div>
 		<i class="arrow fa-solid fa-arrow-right"></i>
 		<div
 			class="box"
-			class:empty={!window.creature}
+			class:empty={!view.creature}
 			class:over={dragOver}
 			role="group"
-			aria-label={window.creature?.name ?? localize(`${TEXT}.dragHere`)}
+			aria-label={view.creature?.name ?? localize(`${TEXT}.dragHere`)}
 			ondragover={(event) => {
 				event.preventDefault();
 				dragOver = true;
@@ -51,17 +51,17 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 			}}
 			ondrop={(event) => {
 				dragOver = false;
-				void window.drop(event);
+				void view.drop(event);
 			}}
 		>
-			{#if window.creature}
-				{@render portrait(window.creature)}
+			{#if view.creature}
+				{@render portrait(view.creature)}
 				<button
 					type="button"
 					class="nimble-u-reset-button remove"
-					aria-label={localize(`${TEXT}.removeCreature`, { name: window.creature.name })}
-					data-tooltip={localize(`${TEXT}.removeCreature`, { name: window.creature.name })}
-					onclick={window.clear}><i class="fa-solid fa-xmark"></i></button
+					aria-label={localize(`${TEXT}.removeCreature`, { name: view.creature.name })}
+					data-tooltip={localize(`${TEXT}.removeCreature`, { name: view.creature.name })}
+					onclick={view.clear}><i class="fa-solid fa-xmark"></i></button
 				>
 			{:else}
 				<i class="fa-solid fa-arrow-down-to-bracket"></i>{localize(`${TEXT}.dragHere`)}
@@ -69,7 +69,7 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 		</div>
 	</div>
 
-	{#if window.advanced}
+	{#if view.advanced}
 		<p class="preset">
 			{localize(`${TEXT}.preset`)} <b>{localize(`${TEXT}.presets.lookOnly.name`)}</b>
 		</p>
@@ -89,20 +89,20 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 	<button
 		type="button"
 		class="nimble-u-reset-button advanced"
-		aria-expanded={window.advanced}
-		onclick={window.toggleAdvanced}
+		aria-expanded={view.advanced}
+		onclick={view.toggleAdvanced}
 	>
-		<i class="fa-solid fa-chevron-{window.advanced ? 'down' : 'right'}"></i>
+		<i class="fa-solid fa-chevron-{view.advanced ? 'down' : 'right'}"></i>
 		{localize(`${TEXT}.advanced`)}
 	</button>
 
-	{#if window.advanced}
+	{#if view.advanced}
 		<div>
 			<GroupHeading label={localize(`${TEXT}.look.heading`)} flush />
-			{#each window.look as { part, label, value, options } (part)}
+			{#each view.look as { part, label, value, options } (part)}
 				<div class="line">
 					<span>{label}</span>
-					<ViewSwitch {label} {value} {options} onchange={(next) => window.choose(part, next)} />
+					<ViewSwitch {label} {value} {options} onchange={(next) => view.choose(part, next)} />
 				</div>
 			{/each}
 		</div>
@@ -219,7 +219,7 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 		width: 5px;
 		height: 5px;
 		border-radius: 50%;
-		background: #fff;
+		background: var(--nimble-ui-fill-ink);
 	}
 	.preset {
 		margin: 0;

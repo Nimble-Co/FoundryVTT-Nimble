@@ -54,7 +54,7 @@ describe('heroRail', () => {
 			const line = heroRail(hero, heroContext()).meta;
 
 			expect(heroRail({ ...hero, form: { name: 'Owl', canEnd: true } }, heroContext()).meta).toBe(
-				`NIMBLE.transformation.formLine ${JSON.stringify({ form: 'Owl', line })}`,
+				`NIMBLE.actorSheet.shared.formLine ${JSON.stringify({ form: 'Owl', line })}`,
 			);
 		});
 

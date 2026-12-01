@@ -1,12 +1,12 @@
 import type {
 	TransformDialogProps,
 	TransformLookLine,
-	TransformWindowCreature,
 } from '#types/components/TransformDialog.d.ts';
+import type { TransformableActor } from '#types/transformation.d.ts';
+import { droppedData } from '#utils/documents/droppedData.js';
 import localize from '#utils/localize.js';
 import { transformationRefusal } from '#utils/transformation/transformationRefusal.js';
 import { warnRefusal } from '#utils/transformation/warnRefusal.js';
-import { droppedData } from '#view/actorSheets/shared/drag.ts';
 import {
 	DEFAULT_FORM_LOOK,
 	FORM_NAMES,
@@ -17,23 +17,20 @@ import {
 const LOOK = 'NIMBLE.transformation.look';
 
 /** "Level 5, Medium" */
-function infoOf({ levels, system }: TransformWindowCreature): string {
+function infoOf({ levels, system }: TransformableActor): string {
 	return localize('NIMBLE.transformation.info', {
 		level: String(levels?.character ?? system.details?.level ?? ''),
 		size: localize(`NIMBLE.sizeCategories.${system.attributes.sizeCategory}`),
 	});
 }
 
-export function createTransformDialogState({
-	actor,
-	creature: dropped,
-	dialog,
-}: TransformDialogProps) {
-	let creature = $state.raw<TransformWindowCreature | null>(dropped ?? null);
+export function createTransformDialogState(getProps: () => TransformDialogProps) {
+	let creature = $state.raw<TransformableActor | null>(getProps().creature ?? null);
 	let look = $state<FormLook>({ ...DEFAULT_FORM_LOOK });
 	let advanced = $state(false);
 
-	const own = { name: actor.name, img: actor.img, info: infoOf(actor) };
+	const actor = $derived(getProps().actor);
+	const own = $derived({ name: actor.name, img: actor.img, info: infoOf(actor) });
 
 	/** The stored data, as in the Form: a transformed creature shows its Form's look. */
 	const shown = $derived.by(() => {
@@ -67,15 +64,19 @@ export function createTransformDialogState({
 		if (!data) return;
 		event.preventDefault();
 		event.stopPropagation();
-		const found = (await fromUuid(data.uuid as never)) as TransformWindowCreature | null;
+		const found = (await fromUuid(data.uuid as never)) as TransformableActor | null;
 		const refusal = transformationRefusal(actor, found);
 		if (refusal) warnRefusal(refusal, actor);
 		else creature = found;
 	}
 
 	return {
-		title: localize('NIMBLE.transformation.title', { name: own.name }),
-		actor: own,
+		get title() {
+			return localize('NIMBLE.transformation.title', { name: own.name });
+		},
+		get actor() {
+			return own;
+		},
 		get creature() {
 			return shown;
 		},
@@ -99,10 +100,11 @@ export function createTransformDialogState({
 			creature = null;
 		},
 		cancel() {
-			void dialog.close();
+			void getProps().dialog.close();
 		},
 		transform() {
-			if (creature) void dialog.submitActivation({ creature, look: $state.snapshot(look) });
+			if (!creature) return;
+			void getProps().dialog.submitActivation({ creature, look: $state.snapshot(look) });
 		},
 	};
 }
