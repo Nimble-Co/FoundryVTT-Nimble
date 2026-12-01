@@ -260,7 +260,7 @@ describe('NimbleTokenDocument movementFinished report', () => {
 
 describe('Ctrl+Z after a size change of a Form', () => {
 	const base = Object.getPrototypeOf(NimbleTokenDocument.prototype) as {
-		_onUpdateMovement?: () => void;
+		_onUpdate?: () => void;
 	};
 	const medium = { width: 1, height: 1, depth: 1, shape: 4 };
 	const tiny = { width: 0.5, height: 0.5, depth: 0.5, shape: 4 };
@@ -275,9 +275,10 @@ describe('Ctrl+Z after a size change of a Form', () => {
 		},
 	});
 
-	/** A token goes from Medium to Tiny, two squares to the right of its last move. */
-	function becomesTiny({ viewed = true } = {}) {
-		const { getCenterPoint, getSnappedPosition, parent } = standInScene().place(standInCreature());
+	/** A token changes with the option of a Form, two spaces to the right of its last move. */
+	function changes(origin: object, destination: object | null, { viewed = true } = {}) {
+		const { parent, getCenterPoint, getSnappedPosition, _positionToGridOffset } =
+			standInScene().place(standInCreature());
 		const layer = new (NimbleTokenLayer as unknown as new () => { history: object[] })();
 		layer.history = [
 			undoOf('t1', before),
@@ -291,22 +292,34 @@ describe('Ctrl+Z after a size change of a Form', () => {
 			parent,
 			getCenterPoint,
 			getSnappedPosition,
+			_positionToGridOffset,
+			_source: destination ?? origin,
 		} as never) as unknown as {
-			_onUpdateMovement(movement: object, operation: object, user: object): void;
+			_onUpdate(changed: object, options: object, userId: string): void;
 		};
-		const origin = { x: 500, y: 500, ...medium };
-		const destination = { x: 525, y: 525, ...tiny };
-		token._onUpdateMovement({ id: 'm1', origin, destination }, { nimbleFormSize: true }, {});
+		const move = destination && { _movement: { t1: { id: 'm1', origin, destination } } };
+		token._onUpdate({}, { nimbleFormSize: true, ...move }, 'user1');
 		return layer.history;
 	}
 
+	const becomesTiny = (options?: { viewed: boolean }) =>
+		changes({ x: 500, y: 500, ...medium }, { x: 525, y: 525, ...tiny }, options);
+
 	beforeEach(() => {
-		base._onUpdateMovement = () => {};
+		base._onUpdate = () => {};
 	});
 
 	afterEach(() => {
-		delete base._onUpdateMovement;
+		delete base._onUpdate;
 		vi.unstubAllGlobals();
+	});
+
+	it('does not give a token the size of a Form that ended, when the GM set another size', () => {
+		const huge = { width: 3, height: 3, depth: 3, shape: 4 };
+		// The end changes only the flag. The centre of the earlier place is in the same space.
+		const [undo] = changes({ x: 500, y: 500, ...huge }, null);
+
+		expect(undo).toEqual(undoOf('t1', { x: 200, y: 400, ...huge }));
 	});
 
 	it('takes back an earlier move, with the size that the token has now', () => {

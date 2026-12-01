@@ -33,6 +33,11 @@ interface ShownOverrides {
 	texture?: { src?: string };
 }
 
+interface TokenMove {
+	origin: TokenPlace;
+	destination: TokenPlace;
+}
+
 interface StoredTokenActor {
 	prototypeToken?: {
 		randomImg?: boolean;
@@ -204,6 +209,24 @@ export class NimbleTokenDocument extends TokenDocument {
 		return created ?? [];
 	}
 
+	protected override _onUpdate(
+		changed: TokenDocument.UpdateData,
+		options: TokenDocument.Database.OnUpdateOptions,
+		userId: string,
+	): void {
+		super._onUpdate(changed, options, userId);
+		if (!(FORM_SIZE_OPTION in options) || canvas.scene !== this.parent) return;
+		const { _movement: moves } = options as { _movement?: Record<string, TokenMove> };
+		const here = this._source as unknown as TokenPlace;
+		// With no move, a Form ended and the token keeps a size that the GM set.
+		const { origin, destination } = moves?.[this.id ?? ''] ?? { origin: here, destination: here };
+		(canvas.tokens as unknown as NimbleTokenLayer).resizeUndo(
+			this as unknown as Parameters<NimbleTokenLayer['resizeUndo']>[0],
+			origin,
+			destination,
+		);
+	}
+
 	#lastFinishedMovementId: string | null = null;
 
 	// Core records only for the combat this client views; Spaces Moved This Turn
@@ -219,17 +242,7 @@ export class NimbleTokenDocument extends TokenDocument {
 		user: User.Stored,
 	): void {
 		super._onUpdateMovement(movement, operation, user);
-		if (FORM_SIZE_OPTION in operation) {
-			if (canvas.scene !== this.parent) return;
-			const { origin, destination } = movement as unknown as Record<string, TokenPlace>;
-			(canvas.tokens as unknown as NimbleTokenLayer).resizeUndo(
-				this as unknown as Parameters<NimbleTokenLayer['resizeUndo']>[0],
-				origin,
-				destination,
-			);
-			return;
-		}
-		if (this.movement.id !== movement.id) return;
+		if (FORM_SIZE_OPTION in operation || this.movement.id !== movement.id) return;
 		this.#emitMovementFinished();
 	}
 

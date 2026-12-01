@@ -1,18 +1,18 @@
 import { keyedQueue } from '../keyedQueue.js';
 import { currentForm, type FormHolder } from './currentForm.js';
 import { nextTokenSize, type SizedToken } from './nextTokenSize.js';
-import { type PlacedToken, resizedPlace } from './resizedPlace.js';
-import { resizedWaypoints } from './resizedWaypoints.js';
+import { resizedPlace } from './resizedPlace.js';
+import { type MeasuredToken, resizedWaypoints } from './resizedWaypoints.js';
 import { FORM_SIZE_OPTION, sameTokenSize, storeTokenSize, type TokenPlace } from './tokenSize.js';
 
 interface SizedScene {
 	updateEmbeddedDocuments(type: 'Token', updates: object[], options: object): Promise<unknown>;
 }
 
-interface SceneToken extends PlacedToken, SizedToken {
+interface SceneToken extends MeasuredToken, SizedToken {
 	id: string;
 	_source: SizedToken['_source'] & TokenPlace & { _movementHistory: TokenPlace[] };
-	parent: PlacedToken['parent'] & SizedScene;
+	parent: MeasuredToken['parent'] & SizedScene;
 	actor: FormHolder | null;
 }
 

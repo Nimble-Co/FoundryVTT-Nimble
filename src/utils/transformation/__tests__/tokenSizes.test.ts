@@ -150,14 +150,44 @@ describe('the recorded movement of a token', () => {
 		expect(token._source._movementHistory).toEqual(path);
 	});
 
-	it('moves with a token that is not on the grid, so each step stays as long', async () => {
+	it('stays on the grid, also when the token is not on it now', async () => {
 		const tessa = standInCreature();
 		const token = standInScene().place(tessa, { x: 530, y: 600 });
 		token._source._movementHistory = [waypoint(300, 600, 1), waypoint(530, 600, 1)];
 
 		await startTransformation(tessa, { creature: beast(2) });
 
-		expect(token._source._movementHistory).toEqual([waypoint(250, 550, 2), waypoint(480, 550, 2)]);
+		expect(token._source._movementHistory).toEqual([waypoint(300, 600, 2), waypoint(480, 550, 2)]);
+	});
+
+	it.each([
+		{ spaces: 1, path: [300, 600] },
+		{ spaces: 2, path: [200, 500] },
+	])('is still 3 spaces long when a Tiny token becomes $spaces wide', async ({ spaces, path }) => {
+		const owl = standInCreature({ token: TINY });
+		// At two other corners of their spaces.
+		const token = standInScene().place(owl, { x: 600, y: 600, ...TINY });
+		token._source._movementHistory = [waypoint(350, 600, 0.5), waypoint(600, 600, 0.5)];
+
+		await startTransformation(owl, { creature: beast(spaces) });
+
+		expect(token._source._movementHistory.map(({ x }) => x)).toEqual(path);
+		expect(token._source.x).toBe(path[1]);
+	});
+
+	it('is still 1 space long when a token off the grid becomes 2 wide', async () => {
+		const tessa = standInCreature();
+		const token = standInScene().place(tessa, { x: 500, y: 600 });
+		token._source._movementHistory = [waypoint(360, 600, 1), waypoint(500, 600, 1)];
+		const before = structuredClone(token._source);
+
+		await startTransformation(tessa, { creature: beast(2) });
+
+		// Core measures from the first space of the token: from 460 (space 4) to 550 (space 5).
+		expect(token._source._movementHistory.map(({ x }) => x)).toEqual([410, 500]);
+
+		await endTransformation(tessa);
+		expect(token._source).toEqual(before);
 	});
 
 	it('keeps the centre of a place where the token had another size', async () => {

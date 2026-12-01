@@ -10,17 +10,23 @@ type TokenSource = TokenPlace & {
 	_movementHistory: (TokenPlace & Record<string, unknown>)[];
 };
 
+interface GridOffset {
+	i: number;
+	j: number;
+}
+
 export interface StandInToken {
 	id: string;
 	_source: TokenSource;
 	parent: {
-		grid: { isGridless: boolean };
+		grid: { isGridless: boolean; getCenterPoint(space: GridOffset): { x: number; y: number } };
 		updateEmbeddedDocuments(type: 'Token', updates: object[], options: object): Promise<unknown>;
 	};
 	actor: StandInCreature;
 	baseActor: StandInCreature;
 	getCenterPoint(place: TokenPlace): { x: number; y: number };
 	getSnappedPosition(place: TokenPlace): { x: number; y: number };
+	_positionToGridOffset(place: TokenPlace): GridOffset;
 }
 
 interface TokenUpdate {
@@ -46,6 +52,10 @@ function snapSmall(value: number): number {
 
 const snap = (value: number, size: number) =>
 	(size === 0.5 ? snapSmall(value / GRID) : Math.round(value / GRID)) * GRID;
+
+/** Core's own rule: it measures a move from the first half space, or the first space, of a token. */
+const spaceOf = (value: number, size: number) =>
+	Math.floor(value / GRID + (Number.isInteger(size) ? 0.5 : 0.25));
 
 /** Changes stored data as core does, also when a flag or all flags of a scope go. */
 export function changeSource(source: TokenSource, changes: Partial<TokenSource>): void {
@@ -82,12 +92,19 @@ export function standInScene({ gridless = false } = {}) {
 			}),
 			getSnappedPosition: ({ x, y, width, height }) =>
 				gridless ? { x, y } : { x: snap(x, width), y: snap(y, height) },
+			_positionToGridOffset: ({ x, y, width, height }) =>
+				gridless ? { i: y, j: x } : { i: spaceOf(y, height), j: spaceOf(x, width) },
 		};
 	}
 
 	const scene = {
 		id: 'scene1',
-		grid: { isGridless: gridless, size: GRID },
+		grid: {
+			isGridless: gridless,
+			size: GRID,
+			getCenterPoint: ({ i, j }: GridOffset) =>
+				gridless ? { x: j, y: i } : { x: (j + 0.5) * GRID, y: (i + 0.5) * GRID },
+		},
 		tokens,
 		writes,
 		updateEmbeddedDocuments: async (_type: 'Token', given: object[], options: object = {}) => {
