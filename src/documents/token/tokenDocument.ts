@@ -1,11 +1,13 @@
 import { AFTER_RULES_PHASE } from '#documents/activeEffect/multiplyDownChange.js';
 import { systemHookName } from '#system';
 import { isMovementTrackingAutomationEnabled } from '../../settings/automationSettings.js';
+import { isActiveGM } from '../../utils/isActiveGM.js';
 import { buildMovementRecord } from '../../utils/movement/buildMovementRecord.js';
 import { isInStartedCombat } from '../../utils/movement/isInStartedCombat.js';
 import { currentForm, type FormHolder } from '../../utils/transformation/currentForm.js';
 import { nextTokenSize, type SizedToken } from '../../utils/transformation/nextTokenSize.js';
 import { type PlacedToken, resizedPlace } from '../../utils/transformation/resizedPlace.js';
+import { type ActorWithTokens, syncTokenSizes } from '../../utils/transformation/syncTokenSizes.js';
 import {
 	FORM_SIZE_OPTION,
 	storeTokenSize,
@@ -78,6 +80,12 @@ export class NimbleTokenDocument extends TokenDocument {
 		super._onDeltaMaterialized();
 		const token = this as unknown as { overrides: object; _priorOverrides: object | null };
 		token._priorOverrides = token.overrides;
+
+		const inScene = this.parent?.tokens.get(this.id ?? '') === this;
+		if (!game.ready || !inScene || !this.actor || !isActiveGM()) return;
+		syncTokenSizes(this.actor as unknown as ActorWithTokens).catch((error) =>
+			console.error('Nimble | Could not change the size of the token of a Form.', error),
+		);
 	}
 
 	protected override async _preCreate(

@@ -472,6 +472,47 @@ describe('NimbleTokenDocument._onDeltaMaterialized', () => {
 
 		expect(token._priorOverrides).toBe(owl);
 	});
+
+	describe('on a token that did not get the size of the Form', () => {
+		afterEach(() => {
+			vi.unstubAllGlobals();
+		});
+
+		async function load({ ready = true, isGM = true, isClone = false }) {
+			vi.stubGlobal('game', {
+				...game,
+				ready,
+				user: { id: 'me', isGM },
+				users: { activeGM: { id: isGM ? 'me' : 'another user' } },
+			});
+			base._onDeltaMaterialized = () => {};
+			const tessa = standInCreature();
+			const creature = standInOwl({ token: { width: 0.5, height: 0.5, depth: 0.5 } });
+			await startTransformation(tessa, { creature });
+			const scene = standInScene();
+			const token = scene.place(tessa, { x: 300, y: 500 });
+			const document = new NimbleTokenDocument(token as never) as unknown as {
+				_onDeltaMaterialized(): void;
+			};
+			if (!isClone) scene.tokens.set(token.id, document as never);
+
+			document._onDeltaMaterialized();
+			await new Promise((later) => setTimeout(later, 20));
+			return placeOf(token);
+		}
+
+		it('gives it that size when its actor loads', async () => {
+			expect(await load({})).toEqual({ x: 325, y: 525, width: 0.5, height: 0.5 });
+		});
+
+		it.each([
+			['before the game is ready', { ready: false }],
+			['for a user who is not the active GM', { isGM: false }],
+			['for a copy that is not in the scene', { isClone: true }],
+		])('changes nothing %s', async (_when, options) => {
+			expect(await load(options)).toEqual({ x: 300, y: 500, width: 1, height: 1 });
+		});
+	});
 });
 
 describe('NimbleTokenDocument._preCreate token texture', () => {
