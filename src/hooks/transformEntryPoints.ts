@@ -45,7 +45,8 @@ async function onDropOnSheet(
 
 /** The three ways to transform by hand. Core calls the two sheet hooks for every actor sheet. */
 export function registerTransformEntryPoints(): void {
-	const on = Hooks.on as unknown as (name: string, handler: (...args: never[]) => void) => number;
+	const on = (name: string, handler: (...args: never[]) => void) =>
+		Hooks.on(name as never, handler as never);
 	on('getHeaderControlsActorSheetV2', addToSheetMenu);
 	on('renderNimbleTokenHUD', addToTokenHud);
 	on('dropActorSheetData', (...drop: Parameters<typeof onDropOnSheet>) => {

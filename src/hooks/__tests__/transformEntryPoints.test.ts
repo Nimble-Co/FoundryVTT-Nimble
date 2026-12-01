@@ -16,10 +16,15 @@ async function registered(): Promise<Map<string, Handler>> {
 	vi.resetModules();
 	vi.doMock('../../utils/transformation/openTransformWindow.js', () => ({ openTransformWindow }));
 	const handlers = new Map<string, Handler>();
-	vi.stubGlobal('Hooks', {
-		...Hooks,
-		on: (name: string, handler: Handler) => handlers.set(name, handler),
-	});
+	// Core's `on` reads `this`, so it throws when it is called without `Hooks`.
+	class CoreHooks {
+		#id = 1;
+		on(name: string, handler: Handler) {
+			handlers.set(name, handler);
+			return this.#id++;
+		}
+	}
+	vi.stubGlobal('Hooks', new CoreHooks());
 	const { registerTransformEntryPoints } = await import('../transformEntryPoints.js');
 	registerTransformEntryPoints();
 	return handlers;
