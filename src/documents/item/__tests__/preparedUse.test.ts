@@ -160,15 +160,19 @@ function macroFeature(actor: Hero, macro = '') {
 	return { item, makeCard };
 }
 
-/** The item spends this much mana, and can go beyond what the creature has. */
-function giveManaCost(item: { rules: Map<string, unknown> }, amount: number) {
+/** The item has this cost, and can go beyond what the creature has. */
+function giveCost(
+	item: { rules: Map<string, unknown> },
+	kind: ResourceCost['kind'],
+	amount: number,
+) {
 	const beyond: ResourceCost['beyond'] = 'halfMaxHpDamage';
 	const rule = new ResourceCostRule({ type: 'resourceCost' } as never, { strict: false });
 	Object.assign(rule, {
-		id: 'cost',
+		id: kind,
 		type: 'resourceCost',
 		disabled: false,
-		kind: 'mana',
+		kind,
 		amount: String(amount),
 		spendMode: 'fixed',
 		min: '',
@@ -180,7 +184,64 @@ function giveManaCost(item: { rules: Map<string, unknown> }, amount: number) {
 		get: () => ({ size: 0, test: () => true }),
 		configurable: true,
 	});
-	item.rules.set('cost', rule);
+	item.rules.set(kind, rule);
+}
+
+/** The item spends 1 charge of its own pool. Gives the pool. */
+function giveCharge(actor: Hero, item: Record<string, any>) {
+	const pool = { identifier: 'focus', label: 'Focus', current: 1, max: 1 };
+	item.flags = { nimble: { chargePools: { focus: pool } } };
+	item.rules.set('pool', {
+		type: 'chargePool',
+		id: 'pool',
+		identifier: 'focus',
+		label: 'Focus',
+		scope: 'item',
+		max: '1',
+		initial: 'max',
+	});
+	item.rules.set('charge', {
+		type: 'chargeConsumer',
+		id: 'charge',
+		poolIdentifier: 'focus',
+		poolScope: 'item',
+		cost: '1',
+		appliesTo: () => true,
+	});
+	actor.items.contents.push(item);
+	return pool;
+}
+
+/** The hero's class pays for its spells from an empty pool, and can overdraw it. */
+function giveEmptySpellPool(actor: Hero) {
+	actor.items.contents.push({
+		id: 'class',
+		name: 'Class',
+		type: 'class',
+		system: {
+			spellcasting: {
+				castAtHighestTier: false,
+				cost: { poolIdentifier: 'power', amount: '1', overdraftConsequence: 'halfMaxHpDamage' },
+			},
+		},
+		flags: { nimble: { chargePools: { power: { current: 0, max: 3 } } } },
+		rules: new Map([
+			[
+				'pool',
+				{
+					type: 'chargePool',
+					id: 'pool',
+					identifier: 'power',
+					label: 'Power',
+					scope: 'item',
+					max: '3',
+					initial: 'max',
+					recoveries: [],
+				},
+			],
+		]),
+		update: vi.fn(async () => ({})),
+	});
 }
 
 const rolls: Array<{ formula: string; mana: unknown }> = [];
@@ -232,6 +293,7 @@ beforeEach(() => {
 	saved = {
 		settings: globals.game.settings,
 		combat: globals.game.combat,
+		targets: globals.game.user.targets,
 		fromUuidSync: globals.fromUuidSync,
 		dependencies: { ...testDependencies },
 	};
@@ -261,6 +323,7 @@ beforeEach(() => {
 afterEach(() => {
 	globals.game.settings = saved.settings;
 	globals.game.combat = saved.combat;
+	globals.game.user.targets = saved.targets;
 	globals.fromUuidSync = saved.fromUuidSync;
 	Object.assign(testDependencies, saved.dependencies);
 });
@@ -270,7 +333,7 @@ describe('a prepared use', () => {
 	function attack() {
 		const actor = hero({ mana: 5 });
 		const item = feature(actor);
-		giveManaCost(item, 2);
+		giveCost(item, 'mana', 2);
 		dialog.result = { rollMode: 0, consumedPoolDice: [{ poolId: FURY, faceIndex: 0 }] };
 		return { actor, item };
 	}
@@ -313,6 +376,18 @@ describe('a prepared use', () => {
 
 		expect(rolls).toEqual([{ formula: '1d8', mana: 5 }]);
 		expect(manaOf(actor)).toBe(3);
+	});
+
+	it('rolls against the targets it had when its window closed', async () => {
+		const target = (id: string) => ({ document: { uuid: `Token.${id}` }, actor: null });
+		globals.game.user.targets = new Set([target('first')]);
+
+		const use = await feature(hero()).prepareUse();
+		globals.game.user.targets.add(target('second'));
+		const card = await use.finish();
+
+		expect(card.rolls).toHaveLength(1);
+		expect(card.rolls[0].options).not.toHaveProperty('multiTarget');
 	});
 
 	it('of a macro runs the macro only when it is finished', async () => {
@@ -379,7 +454,7 @@ describe('a use that goes beyond what the creature has', () => {
 	function costly(mana: number) {
 		const actor = hero({ mana });
 		const item = feature(actor);
-		giveManaCost(item, 3);
+		giveCost(item, 'mana', 3);
 		return { actor, item };
 	}
 
@@ -395,6 +470,20 @@ describe('a use that goes beyond what the creature has', () => {
 		expect(confirm()).toHaveBeenCalledTimes(1);
 		expect(manaOf(actor)).toBe(0);
 		expect(actor.applyDamage).toHaveBeenCalledWith(10);
+	});
+
+	it('asks to overdraw a spell pool in the first part, and not again in the second', async () => {
+		const actor = hero();
+		giveEmptySpellPool(actor);
+
+		const use = await spell(actor).prepareUse();
+		expect(confirm()).toHaveBeenCalledTimes(1);
+		expect(actor.applyDamage).not.toHaveBeenCalled();
+
+		await use.finish();
+		expect(confirm()).toHaveBeenCalledTimes(1);
+		expect(actor.applyDamage).toHaveBeenCalledWith(10);
+		expect(manaOf(actor)).toBe(5);
 	});
 
 	it('stops before its rolls when the player declines', async () => {
@@ -422,19 +511,51 @@ describe('a use that goes beyond what the creature has', () => {
 		expect(actor.applyDamage).not.toHaveBeenCalled();
 		expect(item._createActivationCard).not.toHaveBeenCalled();
 	});
+
+	it('asks again in the second part when another cost goes beyond too', async () => {
+		const { actor, item } = costly(2);
+		giveCost(item, 'hp', 5);
+
+		const use = await item.prepareUse();
+		expect(confirm()).toHaveBeenCalledTimes(1);
+		actor.system.attributes.hp.value = 4;
+		confirm().mockResolvedValue(false);
+
+		expect(await use.finish()).toBeNull();
+		expect(confirm()).toHaveBeenCalledTimes(2);
+		expect(manaOf(actor)).toBe(2);
+		expect(actor.system.attributes.hp.value).toBe(4);
+		expect(actor.applyDamage).not.toHaveBeenCalled();
+	});
 });
 
-it('a prepared use that the creature can no longer cover is refused, and spends nothing', async () => {
-	const actor = hero({ mana: 5 });
-	const item = spell(actor);
+describe('a prepared use that the creature can no longer cover is refused, and spends nothing', () => {
+	it('when the mana is gone', async () => {
+		const actor = hero({ mana: 5 });
+		const item = spell(actor);
 
-	const use = await item.prepareUse();
-	actor.system.resources.mana.current = 1;
+		const use = await item.prepareUse();
+		actor.system.resources.mana.current = 1;
 
-	expect(await use.finish()).toBeNull();
-	expect(manaOf(actor)).toBe(1);
-	expect(item._createActivationCard).not.toHaveBeenCalled();
-	expect(notices()).toEqual(['Fire Bolt needs 2 mana, but only 1 is available.']);
+		expect(await use.finish()).toBeNull();
+		expect(manaOf(actor)).toBe(1);
+		expect(item._createActivationCard).not.toHaveBeenCalled();
+		expect(notices()).toEqual(['Fire Bolt needs 2 mana, but only 1 is available.']);
+	});
+
+	it('when the charge is gone', async () => {
+		const actor = hero({ mana: 5 });
+		const item = spell(actor);
+		const pool = giveCharge(actor, item);
+
+		const use = await item.prepareUse();
+		pool.current = 0;
+
+		expect(await use.finish()).toBeNull();
+		expect(manaOf(actor)).toBe(5);
+		expect(item._createActivationCard).not.toHaveBeenCalled();
+		expect(notices()).toHaveLength(1);
+	});
 });
 
 describe('a prepared use of a hero in combat', () => {

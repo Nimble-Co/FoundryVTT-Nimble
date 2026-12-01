@@ -2576,44 +2576,39 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 
 		return {
 			finish: async () => {
-				const result = await use.finish();
-				await this.#spendAfterUse(item, result, options, paysActions ? itemActionCost : null);
-				return result;
+				const card = await use.finish();
+				if (card && usesCountAsAttack(item, options)) await recordAttack(this);
+				if (card && item && paysActions) await this.#spendActions(item, card, itemActionCost);
+				return card;
 			},
 		};
 	}
 
-	/** What a use with a card takes from the turn: it counts as an attack, and it spends its actions. */
-	async #spendAfterUse(
-		item: Item.Implementation | undefined,
-		result: ChatMessage | null,
-		options: Record<string, unknown>,
-		itemActionCost: number | null,
+	/** Spends the actions of a use with this card, after the changes of its options. */
+	async #spendActions(
+		item: Item.Implementation,
+		card: ChatMessage,
+		itemActionCost: number,
 	): Promise<void> {
-		if (result && usesCountAsAttack(item, options)) await recordAttack(this);
+		const changes = (foundry.utils.getProperty(card, `flags.${SYSTEM_ID}.actionCostChanges`) ??
+			[]) as ActionCostChange[];
+		const actionCost = changes.reduce(withCostChange, itemActionCost);
+		if (actionCost <= 0) return;
 
-		if (result && item && itemActionCost !== null) {
-			const changes = (foundry.utils.getProperty(result, `flags.${SYSTEM_ID}.actionCostChanges`) ??
-				[]) as ActionCostChange[];
-			const actionCost = changes.reduce(withCostChange, itemActionCost);
-			if (actionCost > 0) {
-				const combat = game.combat as Combat | null;
-				const combatant =
-					combat?.combatants?.find(
-						(entry: Combatant.Implementation) => entry.actorId === this.id,
-					) ?? null;
-				if (combat?.started && combatant?.id) {
-					await consumeCombatantAction({
-						combat,
-						combatantId: combatant.id,
-						actionCost,
-					});
-				}
-				await spendHeldIgnoreDisadvantage(this, item.name, {
-					add: (events) => addCardEvents(result as never, events),
-				});
-			}
+		const combat = game.combat as Combat | null;
+		const combatant =
+			combat?.combatants?.find((entry: Combatant.Implementation) => entry.actorId === this.id) ??
+			null;
+		if (combat?.started && combatant?.id) {
+			await consumeCombatantAction({
+				combat,
+				combatantId: combatant.id,
+				actionCost,
+			});
 		}
+		await spendHeldIgnoreDisadvantage(this, item.name, {
+			add: (events) => addCardEvents(card as never, events),
+		});
 	}
 
 	/** Whether the use may go ahead with the actions the combatant has left, asking if not. */

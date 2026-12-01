@@ -36,7 +36,7 @@ export interface CastCostsSpent extends Partial<CostsSpent> {
 	receipts?: CostReceipt[];
 }
 
-export interface CastCosts {
+interface CastCosts {
 	confirmOverdraft: (available: number) => Promise<boolean> | boolean;
 	/** Costs spent with the spell: its Spend or Sacrifice costs and the options turned on. */
 	costs?: readonly ResourceCost[];
@@ -45,7 +45,7 @@ export interface CastCosts {
 	confirmBeyond?: ConfirmBeyond;
 }
 
-/** Why a cast is stopped. None of these: the caster declined. */
+/** Why a cast is stopped. With no `failure` or `notice`, there is nothing to report. */
 export type CastStop = Pick<CastCostsSpent, 'cancelled' | 'failure' | 'notice'>;
 
 function fixedMana(cost: ResourceCost): number | null {

@@ -107,8 +107,7 @@ describe('ItemActivationManager: pool effect node dispatch', () => {
 	async function runAndGetNode(actor: PoolMockActor | null, original: PoolNode): Promise<PoolNode> {
 		const manager = buildManager(actor, [original]);
 		const result = await manager.getData();
-		// Pool side effects are deferred until the preUseItem gate clears;
-		// the activate() flows call this after the gate allows the use.
+		// Pool side effects are deferred: a use calls this after its costs are spent.
 		await manager.applyDeferredPoolNodes();
 		const dispatched = (result.activation?.effects ?? []).find(
 			(n: EffectNode) => n.id === original.id,

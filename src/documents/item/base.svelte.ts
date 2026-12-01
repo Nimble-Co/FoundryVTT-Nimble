@@ -36,6 +36,7 @@ import {
 	applyCasterConcentration,
 	type ConcentrationSource,
 } from '../../utils/actor/concentration.js';
+import { refuseChargeCosts } from '../../utils/chargePool/refuseChargeCosts.js';
 import { askOnce } from '../../utils/cost/askOnce.js';
 import confirmUsingBeyond from '../../utils/cost/confirmUsingBeyond.js';
 import { giveBack, spendResourceCosts } from '../../utils/cost/costLedger.js';
@@ -505,6 +506,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		if (activation === null || rolls === null) return null;
 		const { isCritical, isMiss } = rolls.find((roll) => roll instanceof DamageRoll) ?? {};
 
+		if (refuseChargeCosts(this as unknown as Item, useContext)) return null;
 		const spent = await costs.spend();
 		if (!spent) return null;
 		try {

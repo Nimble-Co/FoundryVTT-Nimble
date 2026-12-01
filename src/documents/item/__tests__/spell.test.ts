@@ -17,6 +17,7 @@ interface SpellLike {
 		name: string;
 		type: string;
 		token: null;
+		items: { contents: unknown[] };
 		system: { resources: { mana: { current: number; max: number } } };
 		update: ReturnType<typeof vi.fn>;
 	};
@@ -44,6 +45,7 @@ function createSpellLike(params: { tier: number; currentMana: number }): SpellLi
 			name: 'Test Caster',
 			type: 'character',
 			token: null,
+			items: { contents: [] },
 			system: { resources: { mana: { current: params.currentMana, max: 10 } } },
 			update: vi.fn(async () => undefined),
 		},

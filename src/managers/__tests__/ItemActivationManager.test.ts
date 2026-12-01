@@ -2546,11 +2546,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			);
 		});
 
-		it('should hold the charge spend until the caller clears the preUseItem gate', async () => {
-			// getData() runs before the gate, which validates a variable consumer's
-			// minimum against what is left in the pool. Spending during getData()
-			// would let a full spend fail that validation and lose the charges with
-			// no card, so the deduction waits for applyDeferredPoolNodes().
+		it('should hold the charge spend until the caller has spent the costs', async () => {
+			// After getData() the caller checks the charges again, with a variable
+			// consumer's minimum against what is left in the pool. Spending during
+			// getData() would let a full spend fail that check and lose the charges
+			// with no card, so the deduction waits for applyDeferredPoolNodes().
 			dialogState.result = {
 				rollMode: 0,
 				consumedVariableCharges: [{ poolId: 'focus', count: 10 }],
@@ -2828,9 +2828,9 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			expect(readFocusCharges()).toBe(0);
 		});
 
-		it('should hold spent pool dice until the caller clears the preUseItem gate', async () => {
-			// Same reason as the charge spend: the gate can still refuse the use over
-			// its charge cost, and a refused use must not have eaten the dice.
+		it('should hold spent pool dice until the caller has spent the costs', async () => {
+			// Same reason as the charge spend: a cost can still refuse the use, and a
+			// refused use must not have eaten the dice.
 			makeItemSpendVariableCharges();
 			// The rule defines the pool, the stored flag holds the rolled faces; the
 			// spend needs both, since the write resolves the pool from the definitions.
@@ -2865,12 +2865,12 @@ describe('ItemActivationManager.getData (rolls)', () => {
 
 			await manager.getData();
 
-			expect(readFuryFaces(), 'the dice are untouched before the gate').toEqual([4, 5, 6]);
-			expect(dicePoolWrites(), 'writes before the gate').toHaveLength(0);
+			expect(readFuryFaces(), 'the dice are untouched before the costs').toEqual([4, 5, 6]);
+			expect(dicePoolWrites(), 'writes before the costs').toHaveLength(0);
 
 			await manager.applyDeferredPoolNodes();
 
-			expect(dicePoolWrites(), 'writes after the gate').toHaveLength(1);
+			expect(dicePoolWrites(), 'writes after the costs').toHaveLength(1);
 		});
 
 		it('should refuse the use when two variable consumers share one pool', async () => {

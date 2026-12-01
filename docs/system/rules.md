@@ -287,7 +287,7 @@ A state (raging, a stance) is an Active Effect that an item gives with an Apply 
 An item's `activate()` is `prepareUse()` and then `finish()` of the use it gives. An actor's `activateItem()` does the same with `prepareItemUse()`, which also has the hero's turn.
 
 - **First part:** every refusal and choice, then the `preUseItem` hook, then the check of the costs, which also asks to go beyond what the creature has. It changes nothing, so to drop a use, do not finish it. The hook comes before the rolls, so its context has no `rolls`, `isCritical` or `isMiss`.
-- **Second part:** the rolls, then the costs, then the card and `useItem`. The rolls come first, as they read the creature before its costs are spent. The costs are checked again, as the creature can change between the two parts. A hero spends its actions and counts the attack here.
+- **Second part:** the rolls, then the costs, then the card and `useItem`. The rolls come first, as they read the creature before its costs are spent. Their targets come from the first part, after the window. The card reads its targets when it is posted. The costs, with the charges, are checked again after the rolls, as the creature can change between the two parts. A question that had a yes is asked again only when what it asks changed. A hero spends its actions and counts the attack here.
 
 A spell scroll can be dropped only until its prompt. Its Arcana check is rolled in the first part and posted in the second. The cast, with its own window, is in the second part.
 

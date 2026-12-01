@@ -201,6 +201,9 @@ interface Choices {
 	dialogData: ItemActivationManager.DialogData;
 	/** Read before the weapon pick and the divided dice change the attack. */
 	targetDomain: Set<string> | undefined;
+	/** The targets of the rolls. A new target after this does not change them. */
+	targets: Token.Implementation[];
+	firstTarget: ReturnType<typeof firstTargetActor>;
 }
 
 /**
@@ -751,7 +754,12 @@ class ItemActivationManager {
 		const targetDomain = this.#getSoleTargetDomain();
 		this.#applyChosenWeapon();
 		this.#divideDice(dialogData);
-		return { dialogData, targetDomain };
+		return {
+			dialogData,
+			targetDomain,
+			targets: this.targets,
+			firstTarget: this.free ? null : firstTargetActor(),
+		};
 	}
 
 	/**
@@ -765,10 +773,10 @@ class ItemActivationManager {
 		const choices = this.#choices ?? (await this.#makeChoices());
 		this.#choices = null;
 		if (!choices) return { activation: null, rolls: null };
-		const { dialogData, targetDomain } = choices;
+		const { dialogData, targets } = choices;
 
 		const incomingAttackPlan = computeIncomingAttackPlan(
-			this.#getSoleTargetToken(),
+			this.#getSoleTargetToken(targets),
 			this.actor as OfferingActor,
 			{
 				delivery: this.#getAttackDelivery(),
@@ -811,7 +819,7 @@ class ItemActivationManager {
 		);
 
 		let rolls: (Roll | DamageRoll)[] = [];
-		rolls = await this.#getRolls(dialogData, targetDomain, incomingAttackPlan);
+		rolls = await this.#getRolls(choices, incomingAttackPlan);
 		fixSaveDCs(this.activationData?.effects, this.actor as never);
 		if (this.#isSingleTargetAttack()) {
 			this.activationData.targets = { ...this.activationData.targets, singleTargetAttack: true };
@@ -856,12 +864,11 @@ class ItemActivationManager {
 	 * - Applies healing potion bonuses to consumable healing effects
 	 * - Minions cannot score critical hits
 	 *
-	 * @param dialogData - Configuration from the activation dialog.
+	 * @param choices - What `choose` settled: the dialog configuration and the targets.
 	 * @returns Array of evaluated Roll/DamageRoll instances.
 	 */
 	async #getRolls(
-		dialogData: ItemActivationManager.DialogData,
-		targetDomain?: Set<string>,
+		{ dialogData, targetDomain, targets, firstTarget }: Choices,
 		incomingAttackPlan?: IncomingAttackPlan,
 	): Promise<(Roll | DamageRoll)[]> {
 		if (
@@ -948,7 +955,7 @@ class ItemActivationManager {
 					// The acquireTargetsFromTemplate flag marks intentional AoE items;
 					// a bare template shape can be a stale leftover in item data.
 					const isAoE = !!activation?.acquireTargetsFromTemplate && templateShape !== '';
-					const targetCount = this.targets.length;
+					const targetCount = targets.length;
 					const multiTarget = !isAoE && targetCount > 1 && !this.#isSingleTargetAttack();
 
 					// A wielder lacking proficiency in this weapon's type cannot crit.
@@ -1026,13 +1033,13 @@ class ItemActivationManager {
 						: collectPrimaryDieBonuses(
 								this.actor as { rules?: unknown[] } | null,
 								delivery,
-								(this.#getSoleTargetToken()?.actor ?? null) as OtherCreature | null,
+								(this.#getSoleTargetToken(targets)?.actor ?? null) as OtherCreature | null,
 								this.origin.identifier,
 							);
 					const isAttack = isAttackRoll(this.activationData?.targets?.attackType, node);
 					this.#heldPlan = attackHeldPlanOf({
 						attacker: this.actor,
-						target: this.free ? null : firstTargetActor(),
+						target: firstTarget,
 						area: isAoE,
 						attack: isAttack,
 						delivery,
@@ -1055,7 +1062,9 @@ class ItemActivationManager {
 					const ruleBonus = this.#primaryDieBonuses.reduce((sum, line) => sum + line.value, 0);
 					const attackOutcome = collectAttackOutcome({
 						attacker: this.actor as { rules?: unknown } | null,
-						target: (this.#getSoleTargetToken()?.actor ?? null) as { rules?: unknown } | null,
+						target: (this.#getSoleTargetToken(targets)?.actor ?? null) as {
+							rules?: unknown;
+						} | null,
 						delivery,
 						itemUuid: this.#item.uuid,
 						...(this.#weapon ? { weaponUuid: this.#weapon.uuid } : {}),
@@ -1104,7 +1113,7 @@ class ItemActivationManager {
 					}
 					const usedConditions: ConditionRollMode[] =
 						isAttack && !this.#keptAmount && !this.#maxDamage
-							? (dialogData.conditionRollModes ?? this.#conditionsWithNoWindow(isAoE))
+							? (dialogData.conditionRollModes ?? this.#conditionsWithNoWindow(isAoE, targets))
 							: [];
 					if (usedConditions.length > 0) {
 						damageOptions.rollModeSources = withConditionSources(
@@ -2006,7 +2015,7 @@ class ItemActivationManager {
 	 * a bonus gated by targetCondition does not apply.
 	 */
 	#getSoleTargetDomain(): Set<string> | undefined {
-		const targetActor = this.#getSoleTargetToken()?.actor as
+		const targetActor = this.#getSoleTargetToken(this.targets)?.actor as
 			| ({ getTargetDomain?: () => Set<string> } & { uuid?: string })
 			| null
 			| undefined;
@@ -2024,8 +2033,8 @@ class ItemActivationManager {
 	}
 
 	/** The targeted token when there is exactly one, matching #getSoleTargetDomain. */
-	#getSoleTargetToken(): Token.Implementation | null {
-		return soleTarget(this.targets, {
+	#getSoleTargetToken(targets: Token.Implementation[]): Token.Implementation | null {
+		return soleTarget(targets, {
 			firstDecides: this.#isSingleTargetAttack(),
 		}) as Token.Implementation | null;
 	}
@@ -2034,12 +2043,12 @@ class ItemActivationManager {
 	 * The conditions that change an attack with no roll window: every line that
 	 * starts on. An area has no target conditions (Core:1403).
 	 */
-	#conditionsWithNoWindow(area: boolean): ConditionRollMode[] {
+	#conditionsWithNoWindow(area: boolean, targets: Token.Implementation[]): ConditionRollMode[] {
 		const properties = (this.#item.system as { properties?: { selected?: string[] } }).properties;
 		return conditionRollModes({
 			kind: 'attack',
 			roller: this.actor,
-			target: area ? null : (this.#getSoleTargetToken()?.actor ?? null),
+			target: area ? null : (this.#getSoleTargetToken(targets)?.actor ?? null),
 			delivery: conditionDelivery(this.activationData, properties?.selected ?? [], this.actor),
 		}).filter((line) => line.on);
 	}

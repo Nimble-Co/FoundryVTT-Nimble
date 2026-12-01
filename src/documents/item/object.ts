@@ -341,9 +341,13 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 		// there is still a chance to cancel before spending the scroll. We cannot rely
 		// on the spell's activation dialog for that because `skipRollDialog` or holding
 		// Alt can suppress it.
-		const check = needsArcanaCheck ? await this.#rollScrollArcanaCheck(scroll.school) : null;
-		const goesAhead = needsArcanaCheck ? check !== null : await this.#confirmScrollUse();
-		if (!goesAhead) return null;
+		let check: ScrollArcanaCheck | null = null;
+		if (needsArcanaCheck) {
+			check = await this.#rollScrollArcanaCheck(scroll.school);
+			if (!check) return null;
+		} else if (!(await this.#confirmScrollUse())) {
+			return null;
+		}
 
 		return {
 			finish: async () => {
