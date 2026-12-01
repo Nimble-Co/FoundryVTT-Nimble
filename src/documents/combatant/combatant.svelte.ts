@@ -16,6 +16,12 @@ function getRequestedInitiativeRollLockData(
 	return initiativeRollLock.get(synthetic);
 }
 
+interface FollowedToken {
+	name: string;
+	_source: { name: string; texture: { src: string } };
+	overrides: { texture?: { src?: string } };
+}
+
 export class NimbleCombatant extends Combatant {
 	#subscribe: any;
 
@@ -41,14 +47,26 @@ export class NimbleCombatant extends Combatant {
 		return this;
 	}
 
-	/**
-	 * Takes the image and the name that the token has now, and says if they changed. Core keeps the
-	 * first ones, but an effect can change them. A stored image or name stays.
-	 */
+	override prepareBaseData(): void {
+		super.prepareBaseData?.();
+		const token = this.token as FollowedToken | null;
+		if (!token) return;
+		const { name, texture } = token._source;
+		// An older combatant has a stored copy of these, which is not a choice of the GM.
+		if (!this.name || this.name === name) this.name = token.name;
+		if (this.img && this.img !== texture.src) return;
+		// While the token animates, `token.texture` still has the image from before.
+		const img = token.overrides.texture?.src ?? texture.src;
+		// Core makes a thumbnail of a video.
+		this.img = foundry.helpers.media.VideoHelper.hasVideoExtension(img) ? null : img;
+	}
+
+	/** Takes the image and the name that the token has now, and says if they changed. */
 	followToken(): boolean {
 		const { img, name } = this;
 		this.img = this._source.img;
 		this.name = this._source.name;
+		this.prepareBaseData();
 		this.prepareDerivedData();
 		return this.img !== img || this.name !== name;
 	}
@@ -105,14 +123,5 @@ export class NimbleCombatant extends Combatant {
 
 		if (typeof super._preUpdate !== 'function') return true;
 		return super._preUpdate(changes, options, user);
-	}
-
-	override toObject(source = true) {
-		const data = super.toObject(source);
-
-		data.img = this.img;
-		data.name = this.name;
-
-		return data;
 	}
 }

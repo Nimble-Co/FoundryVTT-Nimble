@@ -100,22 +100,40 @@ describe('NimbleCombatant', () => {
 describe('NimbleCombatant.followToken', () => {
 	const base = Object.getPrototypeOf(NimbleCombatant.prototype) as {
 		prepareDerivedData?: () => void;
+		toObject?: () => object;
 	};
-	const original = base.prepareDerivedData;
+	const original = { prepare: base.prepareDerivedData, toObject: base.toObject };
 
 	interface Look {
 		img?: string | null;
 		name?: string | null;
 	}
 
+	const tessa = { img: 'tokens/tessa.webp', name: 'Tessa' };
+
+	function tokenOf({ img, name }: typeof tessa) {
+		return {
+			_source: { name, texture: { src: img } },
+			overrides: {} as { texture?: { src: string } },
+			name,
+			texture: { src: img },
+		};
+	}
+
+	/** As core does: an effect changes the prepared values, and an animation starts from the old image. */
+	function change(token: ReturnType<typeof tokenOf>, { img, name }: typeof tessa) {
+		token.overrides = { texture: { src: img } };
+		token.name = name;
+	}
+
 	/** Core fills in only an image and a name that are empty. */
-	function coreFills(this: Look & { token: { img: string; name: string } }) {
-		this.img ||= this.token.img;
+	function coreFills(this: Look & { token: ReturnType<typeof tokenOf> }) {
+		this.img ||= this.token.texture.src;
 		this.name ||= this.token.name;
 	}
 
 	function combatantOf(stored: Look = {}) {
-		const token = { img: 'tokens/tessa.webp', name: 'Tessa' };
+		const token = tokenOf(tessa);
 		const combatant = new NimbleCombatant(
 			{ _source: { img: null, name: null, ...stored }, ...stored, token } as never,
 			{},
@@ -126,26 +144,67 @@ describe('NimbleCombatant.followToken', () => {
 
 	beforeEach(() => {
 		base.prepareDerivedData = coreFills;
+		vi.stubGlobal('foundry', {
+			...foundry,
+			helpers: {
+				media: { VideoHelper: { hasVideoExtension: (src: string) => src.endsWith('.webm') } },
+			},
+		});
 	});
 
 	afterEach(() => {
-		base.prepareDerivedData = original;
+		base.prepareDerivedData = original.prepare;
+		base.toObject = original.toObject;
+		vi.unstubAllGlobals();
 	});
 
-	it('takes the image and the name that the token has now, and says that they changed', () => {
+	it('takes the image and the name that the token gets, also while core animates to them', () => {
 		const { token, combatant } = combatantOf();
 
-		Object.assign(token, { img: 'tokens/owl.webp', name: 'Tessa (Owl)' });
+		change(token, { img: 'tokens/owl.webp', name: 'Tessa (Owl)' });
 
 		expect(combatant.followToken()).toBe(true);
 		expect(combatant).toMatchObject({ img: 'tokens/owl.webp', name: 'Tessa (Owl)' });
 		expect(combatant.followToken()).toBe(false);
 	});
 
+	it('leaves the image of a video to core, which makes a thumbnail', () => {
+		const combatant = new NimbleCombatant(
+			{
+				_source: { img: null, name: null },
+				token: tokenOf({ img: 'tokens/owl.webm', name: 'Owl' }),
+			} as never,
+			{},
+		);
+
+		combatant.prepareBaseData();
+
+		expect(combatant.img).toBeFalsy();
+		expect(combatant.name).toBe('Owl');
+	});
+
+	it('does not store the image and the name that it only shows', () => {
+		const stored = { img: null, name: null };
+		base.toObject = () => ({ ...stored });
+		const { combatant } = combatantOf();
+
+		expect(combatant).toMatchObject(tessa);
+		expect(combatant.toObject()).toEqual(stored);
+	});
+
+	it('follows the token when it has a stored copy of the image and the name of the token', () => {
+		const { token, combatant } = combatantOf(tessa);
+
+		change(token, { img: 'tokens/owl.webp', name: 'Tessa (Owl)' });
+
+		expect(combatant.followToken()).toBe(true);
+		expect(combatant).toMatchObject({ img: 'tokens/owl.webp', name: 'Tessa (Owl)' });
+	});
+
 	it('keeps an image and a name that the GM gave to the combatant', () => {
 		const { token, combatant } = combatantOf({ img: 'tokens/boss.webp', name: 'The Boss' });
 
-		Object.assign(token, { img: 'tokens/owl.webp', name: 'Owl' });
+		change(token, { img: 'tokens/owl.webp', name: 'Owl' });
 
 		expect(combatant.followToken()).toBe(false);
 		expect(combatant).toMatchObject({ img: 'tokens/boss.webp', name: 'The Boss' });
