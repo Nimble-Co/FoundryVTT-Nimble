@@ -1,5 +1,6 @@
 import { createSubscriber } from 'svelte/reactivity';
 import { initiativeRollLock } from '../../utils/combat/initiativeRollLock.js';
+import { settledTokenImage } from '../../utils/tokens/settledTokenImage.js';
 
 function getRequestedInitiativeRollLockData(
 	changes: Record<string, unknown>,
@@ -16,11 +17,10 @@ function getRequestedInitiativeRollLockData(
 	return initiativeRollLock.get(synthetic);
 }
 
-interface FollowedToken {
+type FollowedToken = Parameters<typeof settledTokenImage>[0] & {
 	name: string;
-	_source: { name: string; texture: { src: string } };
-	overrides: { texture?: { src?: string } };
-}
+	_source: { name: string };
+};
 
 export class NimbleCombatant extends Combatant {
 	#subscribe: any;
@@ -55,8 +55,7 @@ export class NimbleCombatant extends Combatant {
 		// An older combatant has a stored copy of these, which is not a choice of the GM.
 		if (!this.name || this.name === name) this.name = token.name;
 		if (this.img && this.img !== texture.src) return;
-		// While the token animates, `token.texture` still has the image from before.
-		const img = token.overrides.texture?.src ?? texture.src;
+		const img = settledTokenImage(token);
 		// Core makes a thumbnail of a video.
 		this.img = foundry.helpers.media.VideoHelper.hasVideoExtension(img) ? null : img;
 	}
