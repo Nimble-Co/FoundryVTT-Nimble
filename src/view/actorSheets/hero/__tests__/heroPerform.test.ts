@@ -107,9 +107,23 @@ const actorEffects = new Map([
 	[rageEffect.id, rageEffect],
 	[customEffect.id, customEffect],
 ]);
-const torch = { id: 'torch', system: { containerId: '' }, toggleEquipment: vi.fn() };
-const rope = { id: 'rope', system: { containerId: 'backpack' } };
-const items = [item, torch, rope];
+const torch = {
+	id: 'torch',
+	type: 'object',
+	system: { containerId: '', objectSizeType: 'stackable' },
+	toggleEquipment: vi.fn(),
+};
+const rope = {
+	id: 'rope',
+	type: 'object',
+	system: { containerId: 'backpack', objectSizeType: 'stackable' },
+};
+const leather = {
+	id: 'leather',
+	type: 'object',
+	system: { containerId: '', objectSizeType: 'slots' },
+};
+const items = [item, torch, rope, leather];
 
 function mockActor() {
 	const actor: Record<string, unknown> = {
@@ -397,6 +411,13 @@ describe('createHeroPerform', () => {
 
 			expect(actor.updateStoredObjectQuantity).toHaveBeenCalledWith('rope', 4);
 			expect(actor.updateItem).not.toHaveBeenCalled();
+		});
+
+		it('writes a quantity onto a slot-sized object', async () => {
+			await perform({ kind: 'setQuantity', itemId: 'leather', value: 4 });
+
+			expect(actor.updateItem).toHaveBeenCalledWith('leather', { 'system.quantity': 4 });
+			expect(actor.updateStoredObjectQuantity).not.toHaveBeenCalled();
 		});
 
 		it('stores an object in a container, and takes it out with Loose', async () => {

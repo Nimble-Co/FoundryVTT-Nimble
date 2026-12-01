@@ -21,10 +21,13 @@ import { runMoveAction } from '#utils/heroicActions/move.js';
 import { useChatReaction, useOpportunityAttack } from '#utils/heroicActions/reactions.js';
 import { strikeUnarmed } from '#utils/heroicActions/unarmedStrike.js';
 import localize from '#utils/localize.js';
+import { requestPartyCurrency } from '#utils/partyInventory/requestItemTransfer.ts';
 import { openPdfExportDialog } from '#view/dialogs/openPdfExportDialog.ts';
+import { setPartyItemQuantity } from '../../../documents/actor/partyInventoryHolder.ts';
 import { AUTO_ADD_CHARACTER_TO_COMBAT_ON_INITIATIVE_ROLL_SETTING_KEY } from '../../../settings/initiativeSettings.js';
 import { isSheetIntent } from '../shared/sheetIntent.ts';
 import { performSheetIntent } from '../shared/sheetPerform.ts';
+import { giveCurrency } from './giveCurrency.ts';
 import { combatantOf, mayAddAction } from './heroActions.ts';
 import type {
 	HeroConfigureTarget,
@@ -32,6 +35,7 @@ import type {
 	HeroPerform,
 	HeroSettingsField,
 } from './heroIntent.ts';
+import { transferObject } from './transferObject.ts';
 
 type CombatWithLateJoin = Combat & {
 	ensureCharacterCombatantForActorInCurrentScene?: (
@@ -174,11 +178,22 @@ const NEW_ITEM_NAMES: Record<Extract<HeroIntent, { kind: 'createItem' }>['itemTy
 	feature: 'NIMBLE.actorSheet.hero.features.newFeature',
 };
 
-/** A stored stack that grows must still fit in its container. */
-async function setQuantity(actor: NimbleCharacter, itemId: string, value: number): Promise<void> {
+/** A stored object that grows must still fit in its container. A container has no count. */
+async function setQuantity(
+	actor: NimbleCharacter,
+	itemId: string,
+	value: number,
+	party = false,
+): Promise<void> {
+	if (party) {
+		await setPartyItemQuantity(itemId, value);
+		return;
+	}
 	const item = actor.items.get(itemId);
-	if (!item) return;
-	if ((item.system as { containerId?: string }).containerId) {
+	if (!item || item.type !== 'object') return;
+	const system = item.system as { containerId?: string; container?: { enabled?: boolean } };
+	if (system.container?.enabled === true) return;
+	if (system.containerId) {
 		await actor.updateStoredObjectQuantity(itemId, value);
 		return;
 	}
@@ -290,7 +305,7 @@ export function createHeroPerform(actor: NimbleCharacter, sheet: HeroPerformShee
 				)?.toggleEquipment?.();
 				return;
 			case 'setQuantity':
-				await setQuantity(actor, intent.itemId, intent.value);
+				await setQuantity(actor, intent.itemId, intent.value, intent.party === true);
 				return;
 			case 'storeIn':
 				if (intent.containerId) await actor.storeItemInContainer(intent.itemId, intent.containerId);
@@ -349,6 +364,15 @@ export function createHeroPerform(actor: NimbleCharacter, sheet: HeroPerformShee
 				return;
 			case 'opportunityAttack':
 				await useOpportunityAttack(actor, intent.weaponId);
+				return;
+			case 'transferObject':
+				await transferObject(actor, intent);
+				return;
+			case 'setPartyCurrency':
+				await requestPartyCurrency(intent.coin, intent.value);
+				return;
+			case 'giveCurrency':
+				await giveCurrency(actor, intent);
 				return;
 			default: {
 				const unknown: never = intent;

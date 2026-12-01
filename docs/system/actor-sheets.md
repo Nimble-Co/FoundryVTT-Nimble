@@ -47,7 +47,7 @@ The adapter is the only view model code that reads Foundry. Keep Foundry calls o
 
 ### View functions
 
-Each tab has one pure function, the rail has one, and the frame (tabs, the Effects count and edit band) has one: `heroRail`, `heroFrame`, `heroCoreTab`, `heroActionsTab`, `heroFeaturesTab`, `heroInventoryTab`, `heroSpellsTab`, `heroEffectsTab`, `heroBioTab` and `heroSettingsTab`. Each takes `(actor, context)`. A view function gives back a typed view: final strings (through the injected `localize` and `format`), numbers, and intents. It does not read Foundry, so its unit tests need no Foundry mocks.
+Each tab has one pure function, the rail has one, and the frame (tabs, the Effects count and edit band) has one: `heroRail`, `heroFrame`, `heroCoreTab`, `heroActionsTab`, `heroFeaturesTab`, `heroInventoryTab`, `heroSpellsTab`, `heroEffectsTab`, `heroBioTab` and `heroSettingsTab`. Each takes `(actor, context)`. `heroInventoryTab` takes an optional third argument, `{ party?: boolean }`, for the party list. A view function gives back a typed view: final strings (through the injected `localize` and `format`), numbers, and intents. It does not read Foundry, so its unit tests need no Foundry mocks.
 
 - The view gives every string that a section shows: headings, button labels, tooltips and the labels for screen readers. A section never calls `localize`. So the localizer stub of the tests checks every key. A part can still localize its own fixed labels.
 - Language keys for the views are under `NIMBLE.actorSheet.{parts,shared,hero,monster}`. Use a key that exists when its words are correct for the place.
@@ -61,7 +61,7 @@ The list tabs are groups of rows (`HeroRowGroup`, `HeroRowView` in `hero/heroRow
 
 - `use`: what a click does. `act` sends its intent at once; `choose` opens the choice step of the row; `blocked` does nothing and gives the reason (for example "Used this round" from the charge gate).
 - `choice`: the choice step under the row, or `null`. `options` (a list of buttons, with lines such as the target name), `twoStep` (Assess: an option, then a skill) or `dice` (the dice pool spend: pick dice, then Spend). The picks while the step is open are local state of the section; `spendIntent()` makes the intent from them.
-- `edit`: the intent of the pen, `drag`: what a drag gives (`shared/drag.ts`), `fields`: the numbers that you type in edit mode.
+- `edit`: the intent of the pen, `drag`: what a drag gives (`shared/drag.ts`), `fields`: the numbers that you type in edit mode. An object's count is the exception: that field shows during play, on the character list and the party list.
 - `remove`: Delete in edit mode. Foundry v14 item windows have no Delete, so the row has a trash button that asks in a ConfirmBar first.
 - `descriptionHtml`: the description as Foundry enriches it (inline rolls, links). The Application enriches only the open item rows; until then the row shows the plain `description`.
 - Inventory rows also have `equip` (the EQUIP tag), `storeIn` (the "Store in" select in edit mode), `indent` (a stored object) and `dropInto` (the container that a drop on the row goes in).
@@ -85,7 +85,7 @@ To add an intent:
 3. Add a test in `hero/__tests__/heroPerform.test.ts` that checks the Foundry call or the dialog (for a shared intent, also in `monster/__tests__/monsterPerform.test.ts`).
 4. Give the intent from the view function that has the control.
 
-UI state is not an intent. The tab, edit mode, the open rows (`openRows`; on a tab where the text starts open, the closed rows in `closedRows`), the open choice step, the ConfirmBar that asks and the row to flash are in `SheetUiState` (`shared/sheetUiState.ts`). A section changes that state through the functions in that file (`showTab`, `setEditing`, `askConfirm`, `closeConfirm`, `toggleRow`, `setOpenRows`, `toggleClosedRow`, `setClosedRows`, `toggleChoice`, `closeChoice`, `revealIn`), not with an assignment in its template. Svelte warns when a nested component writes to a prop that its parent did not bind.
+UI state is not an intent. The tab, edit mode, the open rows (`openRows`; on a tab where the text starts open, the closed rows in `closedRows`), the open choice step, the ConfirmBar that asks, the row menu (`menuRowId`) and the party list (`partyInventory`) are in `SheetUiState` (`shared/sheetUiState.ts`). A section changes that state through the functions in that file (`showTab`, `setEditing`, `askConfirm`, `closeConfirm`, `toggleRow`, `setOpenRows`, `toggleClosedRow`, `setClosedRows`, `toggleChoice`, `closeChoice`, `revealIn`, `setPartyInventory`, `setMenuRow`), not with an assignment in its template. Svelte warns when a nested component writes to a prop that its parent did not bind.
 
 ### `reveal()`
 

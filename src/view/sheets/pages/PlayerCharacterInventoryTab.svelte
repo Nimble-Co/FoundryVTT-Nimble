@@ -10,6 +10,10 @@
 	import { SYSTEM_ID } from '#system';
 	import ChargeIndicator from '#view/components/ChargeIndicator.svelte';
 	import CurrencyTracker from '#view/sheets/components/CurrencyTracker.svelte';
+	import {
+		findPartyInventoryHolder,
+		openPartyInventory,
+	} from '#documents/actor/partyInventoryHolder.js';
 	import filterItems from '#view/dataPreparationHelpers/filterItems.js';
 	import prepareObjectTooltip from '#view/dataPreparationHelpers/documentTooltips/prepareObjectTooltip.js';
 	import SearchBar from '#view/sheets/components/SearchBar.svelte';
@@ -66,6 +70,8 @@
 	let sheet = getContext<PlayerCharacterSheet>('application');
 	const sheetState = getContext<SheetDropItemFlashState>('sheetState');
 	let searchTerm = $state('');
+	const partyInventoryLabel = localize('NIMBLE.actorSheet.hero.inventory.party');
+	let partyInventoryReady = $derived(Boolean(findPartyInventoryHolder()));
 	let hoveredContainerId = $state<string | null>(null);
 	let droppedItemFlashIds = $derived(new Set(getDroppedItemFlashIds(sheetState)));
 
@@ -346,6 +352,17 @@
 			data-tooltip="Create Object"
 			onclick={createItem}
 		></button>
+
+		{#if partyInventoryReady}
+			<button
+				class="nimble-button fa-solid fa-treasure-chest"
+				data-button-variant="basic"
+				type="button"
+				aria-label={partyInventoryLabel}
+				data-tooltip={partyInventoryLabel}
+				onclick={() => openPartyInventory()}
+			></button>
+		{/if}
 	</div>
 
 	<CurrencyTracker />
