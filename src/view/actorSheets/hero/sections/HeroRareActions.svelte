@@ -81,6 +81,10 @@ Level Up (End transformation while transformed) shows in all modes; Revert Last 
 		display: flex;
 		gap: 5px;
 	}
+	.rare:not(.compact) .row {
+		flex-wrap: wrap;
+		justify-content: flex-end;
+	}
 	.secondary,
 	.warning {
 		flex: 1;
@@ -97,6 +101,9 @@ Level Up (End transformation while transformed) shows in all modes; Revert Last 
 		font-weight: 700;
 		color: var(--nimble-ui-ink);
 		white-space: nowrap;
+	}
+	.secondary {
+		min-width: max-content;
 	}
 	.warning {
 		border-color: var(--nimble-ui-warn);
