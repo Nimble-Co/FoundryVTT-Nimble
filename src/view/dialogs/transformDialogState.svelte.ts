@@ -1,0 +1,109 @@
+import type {
+	TransformDialogProps,
+	TransformLookLine,
+	TransformWindowCreature,
+} from '#types/components/TransformDialog.d.ts';
+import localize from '#utils/localize.js';
+import { transformationRefusal } from '#utils/transformation/transformationRefusal.js';
+import { warnRefusal } from '#utils/transformation/warnRefusal.js';
+import { droppedData } from '#view/actorSheets/shared/drag.ts';
+import {
+	DEFAULT_FORM_LOOK,
+	FORM_NAMES,
+	FORM_PARTS,
+	type FormLook,
+} from '../../models/activeEffect/nimbleEffectChoices.js';
+
+const LOOK = 'NIMBLE.transformation.look';
+
+/** "Level 5, Medium" */
+function infoOf({ levels, system }: TransformWindowCreature): string {
+	return localize('NIMBLE.transformation.info', {
+		level: String(levels?.character ?? system.details?.level ?? ''),
+		size: localize(`NIMBLE.sizeCategories.${system.attributes.sizeCategory}`),
+	});
+}
+
+export function createTransformDialogState({
+	actor,
+	creature: dropped,
+	dialog,
+}: TransformDialogProps) {
+	let creature = $state.raw<TransformWindowCreature | null>(dropped ?? null);
+	let look = $state<FormLook>({ ...DEFAULT_FORM_LOOK });
+	let advanced = $state(false);
+
+	const own = { name: actor.name, img: actor.img, info: infoOf(actor) };
+
+	/** The stored data, as in the Form: a transformed creature shows its Form's look. */
+	const shown = $derived.by(() => {
+		if (!creature) return null;
+		const { name, img } = creature.toObject();
+		return { name, img: img ?? undefined, info: infoOf(creature) };
+	});
+
+	const lookLines = $derived.by((): TransformLookLine[] => {
+		const form = shown?.name ?? localize('NIMBLE.transformation.creature');
+		const names = {
+			own: own.name,
+			form,
+			both: localize(`${LOOK}.both`, { name: own.name, form }),
+		};
+		const whose = FORM_PARTS.map((value) => ({
+			value,
+			label: localize(`${LOOK}.of`, { name: names[value] }),
+		}));
+		return (Object.keys(DEFAULT_FORM_LOOK) as (keyof FormLook)[]).map((part) => ({
+			part,
+			label: localize(`${LOOK}.${part}`),
+			value: look[part],
+			options:
+				part === 'name' ? FORM_NAMES.map((value) => ({ value, label: names[value] })) : whose,
+		}));
+	});
+
+	async function drop(event: DragEvent): Promise<void> {
+		const data = droppedData(event.dataTransfer, 'Actor');
+		if (!data) return;
+		event.preventDefault();
+		event.stopPropagation();
+		const found = (await fromUuid(data.uuid as never)) as TransformWindowCreature | null;
+		if (!found) return;
+		const refusal = transformationRefusal(actor, found);
+		if (refusal) warnRefusal(refusal, actor);
+		else creature = found;
+	}
+
+	return {
+		title: localize('NIMBLE.transformation.title', { name: own.name }),
+		actor: own,
+		get creature() {
+			return shown;
+		},
+		get disabledReason() {
+			return creature ? '' : localize('NIMBLE.transformation.noCreature');
+		},
+		get advanced() {
+			return advanced;
+		},
+		get look() {
+			return lookLines;
+		},
+		toggleAdvanced() {
+			advanced = !advanced;
+		},
+		choose(part: keyof FormLook, value: string) {
+			look = { ...look, [part]: value };
+		},
+		drop,
+		clear() {
+			creature = null;
+		},
+		cancel() {
+			void dialog.close();
+		},
+		transform() {
+			if (creature) void dialog.submitActivation({ creature, look: $state.snapshot(look) });
+		},
+	};
+}

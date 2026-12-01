@@ -1,0 +1,256 @@
+<!--
+@component
+The Transform window: the actor, the creature that it turns into, what changes, and the Look choices under Advanced.
+-->
+<script lang="ts">
+	import type { TransformDialogProps } from '#types/components/TransformDialog.d.ts';
+	import { untrack } from 'svelte';
+	import localize from '#utils/localize.js';
+	import GroupHeading from '#view/actorSheets/parts/GroupHeading.svelte';
+	import ViewSwitch from '#view/actorSheets/parts/ViewSwitch.svelte';
+	import RollWindow from './components/RollWindow.svelte';
+	import { createTransformDialogState } from './transformDialogState.svelte.js';
+
+	let { actor, creature, dialog }: TransformDialogProps = $props();
+
+	const TEXT = 'NIMBLE.transformation';
+	const window = untrack(() => createTransformDialogState({ actor, creature, dialog }));
+	let dragOver = $state(false);
+</script>
+
+{#snippet portrait({ name, img, info }: { name: string; img?: string; info: string })}
+	<img src={img} alt="" />
+	<span class="who"><b>{name}</b><small>{info}</small></span>
+{/snippet}
+
+<RollWindow
+	title={window.title}
+	img={window.actor.img}
+	icon="fa-solid fa-paw"
+	rollLabel={localize(`${TEXT}.transform`)}
+	rollIcon="fa-solid fa-paw"
+	rollDisabledReason={window.disabledReason}
+	onroll={window.transform}
+	oncancel={window.cancel}
+>
+	<div class="turn">
+		<div class="own">{@render portrait(window.actor)}</div>
+		<i class="arrow fa-solid fa-arrow-right"></i>
+		<div
+			class="box"
+			class:empty={!window.creature}
+			class:over={dragOver}
+			role="group"
+			aria-label={window.creature?.name ?? localize(`${TEXT}.dragHere`)}
+			ondragover={(event) => {
+				event.preventDefault();
+				dragOver = true;
+			}}
+			ondragleave={() => {
+				dragOver = false;
+			}}
+			ondrop={(event) => {
+				dragOver = false;
+				void window.drop(event);
+			}}
+		>
+			{#if window.creature}
+				{@render portrait(window.creature)}
+				<button
+					type="button"
+					class="nimble-u-reset-button remove"
+					aria-label={localize(`${TEXT}.removeCreature`, { name: window.creature.name })}
+					data-tooltip={localize(`${TEXT}.removeCreature`, { name: window.creature.name })}
+					onclick={window.clear}><i class="fa-solid fa-xmark"></i></button
+				>
+			{:else}
+				<i class="fa-solid fa-arrow-down-to-bracket"></i>{localize(`${TEXT}.dragHere`)}
+			{/if}
+		</div>
+	</div>
+
+	{#if window.advanced}
+		<p class="preset">
+			{localize(`${TEXT}.preset`)} <b>{localize(`${TEXT}.presets.lookOnly.name`)}</b>
+		</p>
+	{:else}
+		<div>
+			<GroupHeading label={localize(`${TEXT}.whatChanges`)} flush />
+			<label class="choice">
+				<input type="radio" name="{actor.uuid}-preset" checked />
+				<span class="who">
+					<b>{localize(`${TEXT}.presets.lookOnly.name`)}</b>
+					<small>{localize(`${TEXT}.presets.lookOnly.description`)}</small>
+				</span>
+			</label>
+		</div>
+	{/if}
+
+	<button
+		type="button"
+		class="nimble-u-reset-button advanced"
+		aria-expanded={window.advanced}
+		onclick={window.toggleAdvanced}
+	>
+		<i class="fa-solid fa-chevron-{window.advanced ? 'down' : 'right'}"></i>
+		{localize(`${TEXT}.advanced`)}
+	</button>
+
+	{#if window.advanced}
+		<div>
+			<GroupHeading label={localize(`${TEXT}.look.heading`)} flush />
+			{#each window.look as { part, label, value, options } (part)}
+				<div class="line">
+					<span>{label}</span>
+					<ViewSwitch {label} {value} {options} onchange={(next) => window.choose(part, next)} />
+				</div>
+			{/each}
+		</div>
+	{/if}
+</RollWindow>
+
+<style>
+	.turn {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.2fr);
+		align-items: center;
+		gap: 10px;
+	}
+	.own,
+	.box {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+		padding: 5px;
+	}
+	.box {
+		min-height: 54px;
+		border: 1px solid var(--nimble-ui-ring);
+		border-radius: 4px;
+	}
+	.box.empty {
+		justify-content: center;
+		border-style: dashed;
+		font-size: 0.812rem;
+		font-weight: 600;
+		color: var(--nimble-ui-ink-muted);
+	}
+	.box.over {
+		border-color: var(--nimble-ui-highlight);
+		background: var(--nimble-ui-hover);
+	}
+	img {
+		flex: none;
+		width: 42px;
+		height: 42px;
+		border: 0;
+		border-radius: 4px;
+		object-fit: cover;
+		object-position: top;
+	}
+	.arrow {
+		font-size: 0.812rem;
+		color: var(--nimble-ui-ink-dim);
+	}
+	.who {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		overflow-wrap: anywhere;
+	}
+	b {
+		font-weight: 700;
+		line-height: 1.2;
+	}
+	.turn b {
+		font-size: 0.906rem;
+	}
+	small {
+		font-size: 0.781rem;
+		font-weight: 500;
+		line-height: 1.3;
+		color: var(--nimble-ui-ink-muted);
+	}
+	.remove {
+		flex: none;
+		width: 26px;
+		height: 26px;
+		border-radius: 4px;
+		color: var(--nimble-ui-ink-dim);
+	}
+	.remove:hover {
+		color: var(--nimble-ui-ink);
+		background: var(--nimble-ui-hover);
+	}
+	.choice {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+		padding: 6px;
+		border-radius: 4px;
+		background: color-mix(in srgb, var(--nimble-crimson) 15%, transparent);
+		font-size: 0.844rem;
+		color: var(--nimble-ui-ink);
+	}
+	.choice input {
+		appearance: none;
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 13px;
+		height: 13px;
+		margin: 1px 0 0;
+		border: 0;
+		border-radius: 50%;
+		background: var(--nimble-crimson);
+		box-shadow: none;
+	}
+	.choice input::before {
+		content: none;
+	}
+	.choice input::after {
+		content: '';
+		position: static;
+		width: 5px;
+		height: 5px;
+		border-radius: 50%;
+		background: #fff;
+	}
+	.preset {
+		margin: 0;
+		font-size: 0.812rem;
+	}
+	.advanced {
+		display: flex;
+		align-items: center;
+		align-self: flex-start;
+		gap: 8px;
+		min-height: 28px;
+		padding: 0 4px;
+		border-radius: 4px;
+		font-size: 0.781rem;
+		font-weight: 700;
+		color: var(--nimble-ui-ink);
+	}
+	.advanced:hover {
+		background: var(--nimble-ui-hover);
+	}
+	.advanced i {
+		width: 10px;
+		font-size: 0.688rem;
+		color: var(--nimble-ui-ink-dim);
+	}
+	.line {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 4px 12px;
+		min-height: 36px;
+		font-size: 0.812rem;
+		font-weight: 500;
+	}
+</style>

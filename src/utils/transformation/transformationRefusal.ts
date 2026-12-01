@@ -12,12 +12,15 @@ export function isCreature({ type }: CreatureType): boolean {
 	return type !== 'partyInventory';
 }
 
-/** Why `actor` cannot turn into `creature` now, or null when it can. Changes nothing. */
+/**
+ * Why `actor` cannot transform now, or cannot turn into `creature` when there already is one. Null
+ * when it can. Changes nothing.
+ */
 export function transformationRefusal(
 	actor: CreatureType & FormHolder,
-	creature: CreatureType,
+	creature?: CreatureType,
 ): TransformationRefusal | null {
-	if (!isCreature(actor) || !isCreature(creature)) return 'notACreature';
+	if (!isCreature(actor) || (creature && !isCreature(creature))) return 'notACreature';
 	if (currentForm(actor)) return 'alreadyTransformed';
 	return null;
 }

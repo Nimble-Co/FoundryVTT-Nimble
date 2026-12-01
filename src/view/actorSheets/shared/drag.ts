@@ -18,14 +18,15 @@ export function dragDataOf(drag: DragDescriptor): Record<string, string> {
 	};
 }
 
-/** The drag data of a dropped Item, or null: a drop of anything else goes on to the sheet. */
-export function droppedItemData(
+/** The drag data of a dropped Item (or Actor), or null when something else was dropped. */
+export function droppedData(
 	transfer: Pick<DataTransfer, 'getData'> | null | undefined,
+	type: 'Item' | 'Actor',
 ): Record<string, unknown> | null {
 	try {
 		const data = JSON.parse(transfer?.getData('text/plain') ?? '') as unknown;
 		if (typeof data !== 'object' || data === null) return null;
-		return (data as { type?: unknown }).type === 'Item' ? (data as Record<string, unknown>) : null;
+		return (data as { type?: unknown }).type === type ? (data as Record<string, unknown>) : null;
 	} catch {
 		return null;
 	}

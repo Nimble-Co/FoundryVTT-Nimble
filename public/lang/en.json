@@ -7584,6 +7584,40 @@
 				"switchTo": "{key}: switch to {movement}"
 			}
 		},
+		"transformation": {
+			"form": "{form} form",
+			"transform": "Transform",
+			"end": "End transformation",
+			"endHint": "Ends the transformation and restores your actor.",
+			"title": "Transform {name}",
+			"info": "Level {level}, {size}",
+			"dragHere": "Drag a creature here",
+			"noCreature": "First drag a creature into the box",
+			"removeCreature": "Remove {name}",
+			"creature": "Creature",
+			"whatChanges": "What changes",
+			"preset": "Preset:",
+			"presets": {
+				"lookOnly": {
+					"name": "Look only",
+					"description": "The art and portrait change."
+				}
+			},
+			"advanced": "Advanced",
+			"look": {
+				"heading": "Look",
+				"name": "Name",
+				"art": "Art and portrait",
+				"vision": "Vision",
+				"light": "Light",
+				"both": "{name} ({form})",
+				"of": "{name}'s"
+			},
+			"refusals": {
+				"notACreature": "The Party Inventory is not a creature.",
+				"alreadyTransformed": "{name} is already transformed. End that transformation first."
+			}
+		},
 		"weapons": {
 			"tags": {
 				"twoHandedOneHandedOption": "2-Handed (1-handed: Requires Strength {value})",

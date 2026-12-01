@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dragDataOf, droppedItemData, mayDrag } from '../drag.ts';
+import { dragDataOf, droppedData, mayDrag } from '../drag.ts';
 
 describe('mayDrag', () => {
 	it('lets a mouse or a pen drag in all modes', () => {
@@ -34,21 +34,28 @@ describe('dragDataOf', () => {
 	});
 });
 
-describe('droppedItemData', () => {
+describe('droppedData', () => {
 	const transfer = (text: string) => ({
 		getData: (type: string) => (type === 'text/plain' ? text : ''),
 	});
 
 	it('reads the Foundry drag data of an item', () => {
-		expect(droppedItemData(transfer('{"type":"Item","uuid":"Compendium.x.Item.y"}'))).toEqual({
-			type: 'Item',
-			uuid: 'Compendium.x.Item.y',
-		});
+		const item = transfer('{"type":"Item","uuid":"Compendium.x.Item.y"}');
+
+		expect(droppedData(item, 'Item')).toEqual({ type: 'Item', uuid: 'Compendium.x.Item.y' });
+		expect(droppedData(item, 'Actor')).toBeNull();
+	});
+
+	it('reads the Foundry drag data of an actor', () => {
+		const actor = transfer('{"type":"Actor","uuid":"Actor.x"}');
+
+		expect(droppedData(actor, 'Actor')).toEqual({ type: 'Actor', uuid: 'Actor.x' });
+		expect(droppedData(actor, 'Item')).toBeNull();
 	});
 
 	it('gives null for other drag data, text that is not JSON, or no data', () => {
-		expect(droppedItemData(transfer('{"type":"ActiveEffect","uuid":"a"}'))).toBeNull();
-		expect(droppedItemData(transfer('Longsword'))).toBeNull();
-		expect(droppedItemData(null)).toBeNull();
+		expect(droppedData(transfer('{"type":"ActiveEffect","uuid":"a"}'), 'Item')).toBeNull();
+		expect(droppedData(transfer('Longsword'), 'Item')).toBeNull();
+		expect(droppedData(null, 'Item')).toBeNull();
 	});
 });

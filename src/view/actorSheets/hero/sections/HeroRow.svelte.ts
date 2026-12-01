@@ -1,5 +1,5 @@
 import type { HeroRowProps } from '#types/components/actorSheets/HeroRow.d.ts';
-import { dragDataOf, droppedItemData, mayDrag } from '../../shared/drag.ts';
+import { dragDataOf, droppedData, mayDrag } from '../../shared/drag.ts';
 import { askConfirm, closeConfirm, setMenuRow, toggleChoice } from '../../shared/sheetUiState.ts';
 import type { HeroIntent } from '../heroIntent.ts';
 
@@ -105,7 +105,7 @@ export function heroRowControls(props: () => HeroRowProps, menuId: () => string)
 		ondrop(event: DragEvent) {
 			dropOver = false;
 			if (row.dropInto === undefined) return;
-			const data = droppedItemData(event.dataTransfer);
+			const data = droppedData(event.dataTransfer, 'Item');
 			if (!data) return;
 			event.preventDefault();
 			event.stopPropagation();
