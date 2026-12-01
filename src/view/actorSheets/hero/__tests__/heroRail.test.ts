@@ -53,7 +53,7 @@ describe('heroRail', () => {
 			const hero = blankHero();
 			const line = heroRail(hero, heroContext()).meta;
 
-			expect(heroRail({ ...hero, form: { name: 'Owl' } }, heroContext()).meta).toBe(
+			expect(heroRail({ ...hero, form: { name: 'Owl', canEnd: true } }, heroContext()).meta).toBe(
 				`NIMBLE.transformation.formLine ${JSON.stringify({ form: 'Owl', line })}`,
 			);
 		});
@@ -373,7 +373,7 @@ describe('heroRail', () => {
 		});
 
 		it('has End transformation in the place of Level Up while transformed', () => {
-			const transformed = blankHero({ form: { name: 'Owl' } });
+			const transformed = blankHero({ form: { name: 'Owl', canEnd: true } });
 
 			expect(heroRail(transformed, heroContext()).levelUpOrEnd).toEqual({
 				label: 'NIMBLE.transformation.end',
@@ -381,6 +381,14 @@ describe('heroRail', () => {
 				intent: { kind: 'endTransformation' },
 				tooltip: 'NIMBLE.transformation.endHint',
 			});
+		});
+
+		it('keeps Level Up for a user who cannot end the transformation', () => {
+			const transformed = blankHero({ form: { name: 'Owl', canEnd: false } });
+
+			const levelUp = heroRail(blankHero(), heroContext()).levelUpOrEnd;
+			expect(heroRail(transformed, heroContext()).levelUpOrEnd).toEqual(levelUp);
+			expect(levelUp.label).toBe('NIMBLE.prompts.levelUp');
 		});
 
 		it('lets you revert a level up only with a history', () => {

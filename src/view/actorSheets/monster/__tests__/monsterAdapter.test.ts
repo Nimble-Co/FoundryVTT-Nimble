@@ -45,6 +45,19 @@ describe('monsterActorLike', () => {
 		expect(monsterActorLike(monsterDocument({})).form).toBeNull();
 	});
 
+	it.each([
+		['an owner', { isOwner: true }, true],
+		['someone who can only look', { isOwner: false }, false],
+		['an owner, in a compendium', { isOwner: true, pack: 'world.monsters' }, false],
+	])('lets %s end the form: %o gives %s', (_who, access, canEnd) => {
+		const form = { creature: { uuid: 'Actor.owl', name: 'Owl' } };
+		const effects = [{ id: 'form', active: true, system: { form } }];
+
+		expect(monsterActorLike(monsterDocument({}, { effects, ...access })).form).toMatchObject({
+			canEnd,
+		});
+	});
+
 	it('gives no armor when the monster has none', () => {
 		expect(monsterActorLike(monsterDocument({})).system.attributes.armor).toBe('none');
 	});

@@ -21,7 +21,10 @@ const row = (groups: HeroRowGroup[], id: string) =>
 describe('heroActionsTab', () => {
 	describe('the form', () => {
 		it('has its own group first while transformed, with End transformation for free', () => {
-			const [form] = heroActionsTab(blankHero({ form: { name: 'Owl' } }), heroContext()).turnGroups;
+			const [form] = heroActionsTab(
+				blankHero({ form: { name: 'Owl', canEnd: true } }),
+				heroContext(),
+			).turnGroups;
 
 			expect(form.label).toBe('Owl');
 			expect(form.rows).toMatchObject([
@@ -36,8 +39,12 @@ describe('heroActionsTab', () => {
 			]);
 		});
 
-		it('is not there in the normal form', () => {
-			const ids = heroActionsTab(blankHero(), heroContext()).turnGroups.map(({ id }) => id);
+		it.each([
+			['in the normal form', null],
+			['for a user who cannot end it', { name: 'Owl', canEnd: false }],
+		])('is not there %s', (_case, form) => {
+			const { turnGroups } = heroActionsTab(blankHero({ form }), heroContext());
+			const ids = turnGroups.map(({ id }) => id);
 
 			expect(ids).toEqual(['weapons', 'heroic']);
 		});

@@ -7,6 +7,7 @@ import localize from '#utils/localize.js';
 import TransformDialog from '../../view/dialogs/TransformDialog.svelte';
 import { startTransformation } from './startTransformation.js';
 import { transformationRefusal } from './transformationRefusal.js';
+import { TRANSFORM } from './transformControls.js';
 import { warnRefusal } from './warnRefusal.js';
 
 /** The open window of each actor, by its uuid. */
@@ -15,7 +16,7 @@ const windows = new Map<string, ChoiceDialog<TransformChoice>>();
 /** Opens the Transform window, then turns the actor into the creature that the user chose. */
 export async function openTransformWindow(
 	actor: TransformWindowCreature,
-	creature?: TransformWindowCreature,
+	creature?: TransformWindowCreature | null,
 ): Promise<void> {
 	const refusal = transformationRefusal(actor, creature);
 	if (refusal) {
@@ -26,7 +27,7 @@ export async function openTransformWindow(
 	await windows.get(actor.uuid)?.close();
 	const dialog = new ChoiceDialog<TransformChoice>(actor, {
 		component: TransformDialog,
-		icon: 'fa-solid fa-paw',
+		icon: TRANSFORM.icon,
 		title: localize('NIMBLE.transformation.title', { name: actor.name }),
 		width: 375,
 		data: { creature },

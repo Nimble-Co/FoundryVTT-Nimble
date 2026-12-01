@@ -68,7 +68,6 @@ export function createTransformDialogState({
 		event.preventDefault();
 		event.stopPropagation();
 		const found = (await fromUuid(data.uuid as never)) as TransformWindowCreature | null;
-		if (!found) return;
 		const refusal = transformationRefusal(actor, found);
 		if (refusal) warnRefusal(refusal, actor);
 		else creature = found;

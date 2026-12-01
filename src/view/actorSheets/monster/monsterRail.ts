@@ -186,7 +186,7 @@ export function monsterRail(
 			startHint: localize(`${RAIL}.editHint`),
 			stopHint: localize(`${RAIL}.stopEditing`),
 		},
-		endForm: context.editable ? endFormView(actor.form, localize) : null,
+		endForm: endFormView(actor.form, localize),
 		configure: outlines(context),
 		name: actor.name,
 		ownName: actor.ownName,

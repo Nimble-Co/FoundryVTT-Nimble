@@ -171,9 +171,9 @@ describe('monsterRail', () => {
 	it('starts its line with the form while transformed', () => {
 		const line = monsterRail(goblin(), monsterContext()).meta;
 
-		expect(monsterRail(goblin({ form: { name: 'Owl' } }), monsterContext()).meta).toBe(
-			`NIMBLE.transformation.formLine ${JSON.stringify({ form: 'Owl', line })}`,
-		);
+		expect(
+			monsterRail(goblin({ form: { name: 'Owl', canEnd: false } }), monsterContext()).meta,
+		).toBe(`NIMBLE.transformation.formLine ${JSON.stringify({ form: 'Owl', line })}`);
 	});
 
 	it('has the stored name in the name field, and shows the name of the form', () => {
@@ -182,8 +182,9 @@ describe('monsterRail', () => {
 		expect(rail).toMatchObject({ name: 'Owl', ownName: 'Goblin' });
 	});
 
-	it('has End transformation only while transformed, for a user who can change the monster', () => {
-		const transformed = goblin({ form: { name: 'Owl' } });
+	it('has End transformation only while transformed, for a user who can end it', () => {
+		const transformed = goblin({ form: { name: 'Owl', canEnd: true } });
+		const others = goblin({ form: { name: 'Owl', canEnd: false } });
 
 		expect(monsterRail(transformed, monsterContext()).endForm).toEqual({
 			label: 'NIMBLE.transformation.end',
@@ -192,7 +193,7 @@ describe('monsterRail', () => {
 			intent: { kind: 'endTransformation' },
 		});
 		expect(monsterRail(goblin(), monsterContext()).endForm).toBeNull();
-		expect(monsterRail(transformed, monsterContext({ editable: false })).endForm).toBeNull();
+		expect(monsterRail(others, monsterContext()).endForm).toBeNull();
 	});
 
 	it('moves and scales the portrait by the image settings', () => {

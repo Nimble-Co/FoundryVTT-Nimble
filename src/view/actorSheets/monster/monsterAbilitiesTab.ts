@@ -237,8 +237,8 @@ export function monsterAbilitiesTab(
 	context: MonsterSheetContext,
 ): MonsterAbilitiesTabView {
 	const abilities = actor.items.filter((item) => GROUPS.includes(groupOf(item)));
-	const { localize, editable } = context;
-	const end = editable ? endFormView(actor.form, localize) : null;
+	const { localize } = context;
+	const end = endFormView(actor.form, localize);
 	const groups = GROUPS.map((id): MonsterAbilityGroup => {
 		const items = abilities.filter((item) => groupOf(item) === id);
 		const ordered =

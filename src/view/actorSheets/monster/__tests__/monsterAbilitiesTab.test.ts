@@ -36,14 +36,11 @@ describe('monsterAbilitiesTab', () => {
 	});
 
 	describe('End transformation', () => {
-		const endOf = (monster: ReturnType<typeof goblin>, editable = true) =>
-			monsterAbilitiesTab(monster, monsterContext({ editable })).groups.map(({ id, end }) => [
-				id,
-				end?.label,
-			]);
+		const endOf = (monster: ReturnType<typeof goblin>) =>
+			monsterAbilitiesTab(monster, monsterContext()).groups.map(({ id, end }) => [id, end?.label]);
 
 		it('is the last card of the Actions while transformed', () => {
-			const transformed = goblin({ form: { name: 'Owl' } });
+			const transformed = goblin({ form: { name: 'Owl', canEnd: true } });
 
 			expect(endOf(transformed)).toEqual([
 				['feature', undefined],
@@ -53,11 +50,11 @@ describe('monsterAbilitiesTab', () => {
 				['feature', undefined],
 				['action', undefined],
 			]);
-			expect(endOf(transformed, false)).toEqual(endOf(goblin()));
+			expect(endOf(goblin({ form: { name: 'Owl', canEnd: false } }))).toEqual(endOf(goblin()));
 		});
 
 		it('is there for a monster with no Actions, and opens and closes with Expand all', () => {
-			const transformed = goblin({ form: { name: 'Owl' } });
+			const transformed = goblin({ form: { name: 'Owl', canEnd: true } });
 			transformed.items = [];
 
 			const view = monsterAbilitiesTab(transformed, monsterContext());

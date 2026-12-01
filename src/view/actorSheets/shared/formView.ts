@@ -1,9 +1,12 @@
+import { END_TRANSFORMATION } from '#utils/transformation/transformControls.js';
 import type { Format, Localize } from './sheetSource.ts';
 
 /** The Form that the actor is in, as a sheet reads it. */
 export interface FormLike {
 	/** the creature that the actor turned into */
 	name: string;
+	/** this user can end it */
+	canEnd: boolean;
 }
 
 export interface EndFormView {
@@ -13,13 +16,13 @@ export interface EndFormView {
 	intent: { kind: 'endTransformation' };
 }
 
-/** End transformation, only while the actor is transformed. */
+/** End transformation, only while the actor is transformed and for a user who can end it. */
 export function endFormView(form: FormLike | null, localize: Localize): EndFormView | null {
-	if (!form) return null;
+	if (!form?.canEnd) return null;
 	return {
-		label: localize('NIMBLE.transformation.end'),
-		hint: localize('NIMBLE.transformation.endHint'),
-		icon: 'fa-solid fa-arrow-rotate-left',
+		label: localize(END_TRANSFORMATION.label),
+		hint: localize(END_TRANSFORMATION.hint),
+		icon: END_TRANSFORMATION.icon,
 		intent: { kind: 'endTransformation' },
 	};
 }

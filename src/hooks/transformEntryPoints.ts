@@ -1,8 +1,8 @@
 import type { TransformWindowCreature } from '#types/components/TransformDialog.d.ts';
+import { canTransformByHand } from '../utils/transformation/canTransformByHand.js';
 import { openTransformWindow } from '../utils/transformation/openTransformWindow.js';
 import {
 	type ControlledActor,
-	canTransformByHand,
 	transformControl,
 } from '../utils/transformation/transformControl.js';
 
@@ -40,7 +40,7 @@ async function onDropOnSheet(
 ): Promise<void> {
 	if (type !== 'Actor' || !uuid || !canTransformByHand(actor)) return;
 	const creature = (await fromUuid(uuid as never)) as TransformWindowCreature | null;
-	if (creature) await openTransformWindow(actor, creature);
+	await openTransformWindow(actor, creature);
 }
 
 /** The three ways to transform by hand. Core calls the two sheet hooks for every actor sheet. */

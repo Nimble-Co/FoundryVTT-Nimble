@@ -39,6 +39,7 @@ async function owlForm() {
 	return tessa;
 }
 
+const inCompendium = () => Object.assign(creature(), { pack: 'world.monsters' });
 const partyInventory = () => creature(true, { name: 'Party Inventory', type: 'partyInventory' });
 
 beforeEach(() => {
@@ -82,6 +83,7 @@ describe('Transform in the sheet menu', () => {
 	it.each([
 		['an actor the user does not own', creature(false)],
 		['the Party Inventory', partyInventory()],
+		['an actor in a compendium', inCompendium()],
 	])('is not there for %s', async (_case, actor) => {
 		expect((await menuOf(actor)).map(({ label }) => label)).toEqual(['Configure Sheet']);
 	});
@@ -121,6 +123,7 @@ describe('Transform on the Token HUD', () => {
 	it.each([
 		['an actor the user does not own', creature(false)],
 		['the Party Inventory', partyInventory()],
+		['an actor in a compendium', inCompendium()],
 		['a token with no actor', null],
 	])('is not there for %s', async (_case, actor) => {
 		expect(await hudOf(actor)).toBeNull();
@@ -153,15 +156,18 @@ describe('a creature dropped on a sheet', () => {
 		['another document', creature(), { type: 'Item', uuid: 'Item.sword' }],
 		['a creature, on an actor the user does not own', creature(false), { type: 'Actor' }],
 		['a creature, on the Party Inventory', partyInventory(), { type: 'Actor' }],
+		['a creature, on an actor in a compendium', inCompendium(), { type: 'Actor' }],
 	])('does nothing for %s', async (_case, actor, data) => {
 		await drop(actor, { uuid: 'Actor.Owl', ...data });
 
 		expect(openTransformWindow).not.toHaveBeenCalled();
 	});
 
-	it('does nothing for a creature that cannot be found', async () => {
-		await drop(creature(), { type: 'Actor', uuid: 'Actor.gone' }, null);
+	it('gives the reason when the creature cannot be found', async () => {
+		const tessa = creature();
 
-		expect(openTransformWindow).not.toHaveBeenCalled();
+		await drop(tessa, { type: 'Actor', uuid: 'Actor.gone' }, null);
+
+		expect(openTransformWindow).toHaveBeenCalledExactlyOnceWith(tessa, null);
 	});
 });

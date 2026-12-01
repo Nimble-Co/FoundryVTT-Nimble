@@ -7617,7 +7617,8 @@
 			},
 			"refusals": {
 				"notACreature": "The Party Inventory is not a creature.",
-				"alreadyTransformed": "{name} is already transformed. End that transformation first."
+				"alreadyTransformed": "{name} is already transformed. End that transformation first.",
+				"creatureNotFound": "The creature cannot be found."
 			}
 		},
 		"weapons": {

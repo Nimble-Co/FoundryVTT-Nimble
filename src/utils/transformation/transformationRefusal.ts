@@ -1,7 +1,7 @@
 import { currentForm, type FormHolder } from './currentForm.js';
 
 /** Why an actor cannot turn into a creature. Each one is a key of `NIMBLE.transformation.refusals`. */
-export type TransformationRefusal = 'notACreature' | 'alreadyTransformed';
+export type TransformationRefusal = 'notACreature' | 'alreadyTransformed' | 'creatureNotFound';
 
 interface CreatureType {
 	type: string;
@@ -13,14 +13,14 @@ export function isCreature({ type }: CreatureType): boolean {
 }
 
 /**
- * Why `actor` cannot transform now, or cannot turn into `creature` when there already is one. Null
- * when it can. Changes nothing.
+ * Why `actor` cannot transform now, or cannot turn into `creature` when there already is one. A
+ * creature that cannot be found is null. Gives null when the actor can transform. Changes nothing.
  */
 export function transformationRefusal(
 	actor: CreatureType & FormHolder,
-	creature?: CreatureType,
+	creature?: CreatureType | null,
 ): TransformationRefusal | null {
 	if (!isCreature(actor) || (creature && !isCreature(creature))) return 'notACreature';
 	if (currentForm(actor)) return 'alreadyTransformed';
-	return null;
+	return creature === null ? 'creatureNotFound' : null;
 }

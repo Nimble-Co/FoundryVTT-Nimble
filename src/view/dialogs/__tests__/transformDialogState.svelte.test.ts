@@ -111,7 +111,7 @@ describe('the Transform window', () => {
 		expect(warn).toHaveBeenCalledExactlyOnceWith('The Party Inventory is not a creature.');
 	});
 
-	it('keeps the creature it has when the dropped one cannot be found', async () => {
+	it('keeps the creature it has when the dropped one cannot be found, and gives the reason', async () => {
 		vi.stubGlobal(
 			'fromUuid',
 			vi.fn(async () => null),
@@ -121,6 +121,7 @@ describe('the Transform window', () => {
 		await state.drop(dropOf('Actor'));
 
 		expect(state.creature?.name).toBe('Owl');
+		expect(warn).toHaveBeenCalledExactlyOnceWith('The creature cannot be found.');
 	});
 
 	it('gives the creature and the default look', () => {

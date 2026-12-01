@@ -36,7 +36,10 @@ async function load() {
 	}));
 	vi.doMock('../../../view/dialogs/TransformDialog.svelte', () => ({ default: {} }));
 	const { openTransformWindow } = await import('../openTransformWindow.js');
-	return openTransformWindow as unknown as (actor: object, creature?: object) => Promise<void>;
+	return openTransformWindow as unknown as (
+		actor: object,
+		creature?: object | null,
+	) => Promise<void>;
 }
 
 beforeEach(() => {
@@ -76,6 +79,15 @@ describe('open the Transform window', () => {
 		await done;
 
 		expect(tessa.effects).toEqual([]);
+	});
+
+	it('does not open for a creature that cannot be found, and gives the reason', async () => {
+		const open = await load();
+
+		await open(standInCreature(), null);
+
+		expect(windows).toEqual([]);
+		expect(warn).toHaveBeenCalledExactlyOnceWith('The creature cannot be found.');
 	});
 
 	it('does not open for a transformed actor, and gives the reason', async () => {
