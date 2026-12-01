@@ -2551,7 +2551,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		// dialog and checks the final cost.
 		const checksAfterDialog = !!item && paysActions && offersActionCostChange(this, item);
 		if (item && paysActions && !checksAfterDialog) {
-			if (!(await this.#confirmActions(item, [], force))) return null;
+			if (!(await this.#confirmActions(item, itemActionCost, force))) return null;
 		}
 
 		const rushed = rollsWithRushedDisadvantage(item, {
@@ -2568,7 +2568,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			...(checksAfterDialog
 				? {
 						confirmActions: (changes: readonly ActionCostChange[]) =>
-							this.#confirmActions(item, changes, force),
+							this.#confirmActions(item, changes.reduce(withCostChange, itemActionCost), force),
 					}
 				: {}),
 		});
@@ -2577,7 +2577,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		return {
 			finish: async () => {
 				const result = await use.finish();
-				await this.#spendAfterUse(item, result, options, paysActions);
+				await this.#spendAfterUse(item, result, options, paysActions ? itemActionCost : null);
 				return result;
 			},
 		};
@@ -2588,14 +2588,14 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		item: Item.Implementation | undefined,
 		result: ChatMessage | null,
 		options: Record<string, unknown>,
-		paysActions: boolean,
+		itemActionCost: number | null,
 	): Promise<void> {
 		if (result && usesCountAsAttack(item, options)) await recordAttack(this);
 
-		if (result && item && paysActions) {
+		if (result && item && itemActionCost !== null) {
 			const changes = (foundry.utils.getProperty(result, `flags.${SYSTEM_ID}.actionCostChanges`) ??
 				[]) as ActionCostChange[];
-			const actionCost = this.#actionCostWith(item, changes);
+			const actionCost = changes.reduce(withCostChange, itemActionCost);
 			if (actionCost > 0) {
 				const combat = game.combat as Combat | null;
 				const combatant =
@@ -2616,21 +2616,12 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		}
 	}
 
-	/** The actions a use costs after the action cost changes of the options chosen for it. */
-	#actionCostWith(item: unknown, changes: readonly ActionCostChange[]): number {
-		return changes.reduce(
-			withCostChange,
-			resolveCharacterItemActionCost(this, item as ActivatableItem),
-		);
-	}
-
 	/** Whether the use may go ahead with the actions the combatant has left, asking if not. */
 	async #confirmActions(
 		item: { name?: string | null },
-		changes: readonly ActionCostChange[],
+		actionCost: number,
 		force: boolean,
 	): Promise<boolean> {
-		const actionCost = this.#actionCostWith(item, changes);
 		if (actionCost <= 0) return true;
 		const combat = game.combat as Combat | null;
 		const combatant =

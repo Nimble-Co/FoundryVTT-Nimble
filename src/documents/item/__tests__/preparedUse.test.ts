@@ -524,6 +524,28 @@ describe('a prepared use of a hero in combat', () => {
 		expect(combatant.attacks.count).toBe(3);
 	});
 
+	it('spends the actions it cost when it was prepared, also when the use ends what cut them', async () => {
+		const { actor, combatant, item, prepare } = fighter();
+		actor.rules.push({
+			type: 'actionCost',
+			mode: 'delta',
+			priority: 1,
+			appliesTo: () => true,
+			matchesItem: () => true,
+			resolveValue: () => -1,
+		});
+		item._createActivationCard.mockImplementation(async (card: unknown) => {
+			actor.rules.length = 0;
+			return card;
+		});
+
+		const use = await prepare();
+		expect(dialog.opened[0]).toMatchObject({ spendsActions: 1 });
+		await use?.finish();
+
+		expect(combatant.system.actions.base.current).toBe(2);
+	});
+
 	it('spends nothing from the turn on a free use', async () => {
 		const { combatant, prepare } = fighter({ actions: 1 });
 
