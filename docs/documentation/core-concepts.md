@@ -21,6 +21,36 @@ Everything in the **Nimble Monsters** pack is an NPC or a minion; everything in 
 
 ![The Create Actor window showing the four actor kinds](/images/documentation/create-actor-type.png)
 
+### Transformations
+
+Any of these actors can turn into another creature and later turn back. The creature it turns into is its form. The sheet, items, HP and effects stay the same. Only the look changes.
+
+You can transform an actor that you own. No GM needs to be online, and the creature can be one whose sheet you cannot open. Start in one of three ways:
+
+- Drag a creature onto the actor's sheet.
+- Right-click the actor's token, then click the paw.
+- Open the menu of the sheet, then click **Transform**.
+
+If the box in the window is empty, drag a creature into it. Then click **Transform**. **Look only** gives the actor the art and portrait of the creature. Under **Advanced**, you choose whose name, art and portrait, vision and light the actor has. The name can also be both, such as "Tessa (Owl)".
+
+To turn back, click **End transformation**. It is free and it does not ask first:
+
+- On the character sheet, it takes the place of **Level Up**. It is also on the Actions tab, under the name of the form.
+- On the NPC sheet, it is above **Edit**. It is also the last card of the Actions.
+- On the token and in the menu of the sheet, it takes the place of **Transform**. With an old sheet, use one of these.
+
+You can also remove the form's effect. An actor has one form at a time, so end the form that it has before you start another.
+
+::: details More about forms
+- The effect of a form, such as "Owl form", has a copy of the creature's look. If you change or delete the creature, the form stays the same.
+- A token that is not linked to its actor can transform alone. If you transform its actor from the Actors sidebar, all of that actor's unlinked tokens change.
+- The disposition and the bars of a token never change, and neither does when its name shows. In edit mode, you still change the actor's own name and portrait.
+- If the creature's token has vision off, the actor keeps its own vision. Vision is off for the creatures in the system's compendiums. To use the vision of one, drag it to the Actors sidebar first, then use that copy.
+- The combat tracker shows the art of the token. A name or an image that a GM gave to a combatant stays in Foundry's combat list.
+- A form does not change the names and images on the cards that are already in chat. Transforming by hand posts nothing to chat, and it works the same with all Automation settings.
+- An actor in a compendium cannot transform. The Party Inventory cannot transform, and no actor can turn into it.
+:::
+
 ## Things you drag onto them
 
 Everything else is an **item**, and in this system "item" means much more than physical gear. All of these are items you drag from a compendium (or the Items sidebar) onto a sheet:
