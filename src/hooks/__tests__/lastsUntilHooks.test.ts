@@ -641,6 +641,12 @@ describe('events', () => {
 		expect(fireEventMock).toHaveBeenCalledWith('move', actor);
 	});
 
+	it('a size change of a Form is not a move', () => {
+		hook('updateToken')({ actor: { name: 'Tessa' } }, { x: 25, y: 25 }, { nimbleFormSize: true });
+
+		expect(fireEventMock).not.toHaveBeenCalled();
+	});
+
 	it('an effect that ends on an actor is an event, and Concentrating going away is another', () => {
 		const holder = Object.create(Actor.prototype);
 		const effect = { parent: holder, name: 'Rage', statuses: new Set(['concentration']) };

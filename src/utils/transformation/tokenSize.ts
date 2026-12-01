@@ -25,6 +25,9 @@ type Flags = Record<string, Record<string, unknown> | undefined>;
 
 const FORM_SIZE_FLAG = 'formSize';
 
+/** On a token update: a Form changes the size. Core sees a move, but it is not Movement. */
+export const FORM_SIZE_OPTION = 'nimbleFormSize';
+
 export function tokenSizeOf({ width, height, depth, shape }: TokenSize): TokenSize {
 	return { width, height, depth, shape };
 }

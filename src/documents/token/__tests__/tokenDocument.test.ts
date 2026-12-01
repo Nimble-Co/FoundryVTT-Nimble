@@ -5,8 +5,11 @@ import {
 	registerMultiplyDownChange,
 } from '#documents/activeEffect/multiplyDownChange.js';
 import { systemHookName } from '#system';
+import { standInScene } from '../../../../tests/fixtures/standInScene.js';
+import { standInCreature } from '../../../../tests/fixtures/transformation.js';
 import { AUTOMATION_SETTING_KEYS } from '../../../settings/automationSettings.js';
 import { NimbleTokenDocument } from '../tokenDocument.js';
+import { NimbleTokenLayer } from '../tokenLayer.js';
 
 function tokenWithActorType(type: string | null | undefined): TokenDocument {
 	return {
@@ -194,6 +197,13 @@ describe('NimbleTokenDocument movementFinished report', () => {
 		expect(reports()).toEqual([expect.objectContaining({ movementId: 'm1', spaces: 3 })]);
 	});
 
+	it('says nothing of a size change of a Form', () => {
+		vi.stubGlobal('canvas', { scene: null });
+		const resize = movement('m1', 'completed');
+		tokenMoving(resize).token._onUpdateMovement(resize, { nimbleFormSize: true }, {});
+		expect(reports()).toEqual([]);
+	});
+
 	it('reports a Movement that was stopped', () => {
 		const { token } = tokenMoving(movement('m1', 'stopped'));
 		token._onMovementStopped();
@@ -239,6 +249,78 @@ describe('NimbleTokenDocument movementFinished report', () => {
 		const completed = movement('m1', 'completed');
 		tokenMoving(completed).token._onUpdateMovement(completed, {}, {});
 		expect(reports()).toEqual([]);
+	});
+});
+
+describe('Ctrl+Z after a size change of a Form', () => {
+	const base = Object.getPrototypeOf(NimbleTokenDocument.prototype) as {
+		_onUpdateMovement?: () => void;
+	};
+	const medium = { width: 1, height: 1, depth: 1, shape: 4 };
+	const tiny = { width: 0.5, height: 0.5, depth: 0.5, shape: 4 };
+	const before = { x: 300, y: 500, ...medium };
+
+	/** What core stores for Ctrl+Z when a token moves. */
+	const undoOf = (id: string, place: object) => ({
+		type: 'update',
+		data: [{ _id: id, _movementHistory: [structuredClone(place)] }],
+		options: {
+			movement: { [id]: { waypoints: [{ ...place, action: 'displace' }], method: 'undo' } },
+		},
+	});
+
+	/** A token goes from Medium to Tiny, two squares to the right of its last move. */
+	function becomesTiny({ viewed = true } = {}) {
+		const { getCenterPoint, getSnappedPosition, parent } = standInScene().place(standInCreature());
+		const layer = new (NimbleTokenLayer as unknown as new () => { history: object[] })();
+		layer.history = [
+			undoOf('t1', before),
+			undoOf('t2', before),
+			{ type: 'create', data: [{ _id: 't1' }], options: {} },
+			{ type: 'update', data: [{ _id: 't1', hidden: true }], options: {} },
+		];
+		vi.stubGlobal('canvas', { scene: viewed ? parent : {}, tokens: layer });
+		const token = new NimbleTokenDocument({
+			id: 't1',
+			parent,
+			getCenterPoint,
+			getSnappedPosition,
+		} as never) as unknown as {
+			_onUpdateMovement(movement: object, operation: object, user: object): void;
+		};
+		const origin = { x: 500, y: 500, ...medium };
+		const destination = { x: 525, y: 525, ...tiny };
+		token._onUpdateMovement({ id: 'm1', origin, destination }, { nimbleFormSize: true }, {});
+		return layer.history;
+	}
+
+	beforeEach(() => {
+		base._onUpdateMovement = () => {};
+	});
+
+	afterEach(() => {
+		delete base._onUpdateMovement;
+		vi.unstubAllGlobals();
+	});
+
+	it('takes back an earlier move, with the size that the token has now', () => {
+		const [undo] = becomesTiny();
+
+		expect(undo).toEqual(undoOf('t1', { x: 325, y: 525, ...tiny }));
+	});
+
+	it('is the same for other tokens and other changes', () => {
+		const [, ...others] = becomesTiny();
+
+		expect(others).toEqual([
+			undoOf('t2', before),
+			{ type: 'create', data: [{ _id: 't1' }], options: {} },
+			{ type: 'update', data: [{ _id: 't1', hidden: true }], options: {} },
+		]);
+	});
+
+	it('is the same when the token is on another scene', () => {
+		expect(becomesTiny({ viewed: false })[0]).toEqual(undoOf('t1', before));
 	});
 });
 

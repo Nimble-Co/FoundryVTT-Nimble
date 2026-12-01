@@ -4,7 +4,9 @@ import { isMovementTrackingAutomationEnabled } from '../../settings/automationSe
 import { buildMovementRecord } from '../../utils/movement/buildMovementRecord.js';
 import { isInStartedCombat } from '../../utils/movement/isInStartedCombat.js';
 import { currentForm, type FormHolder } from '../../utils/transformation/currentForm.js';
+import { FORM_SIZE_OPTION, type TokenPlace } from '../../utils/transformation/tokenSize.js';
 import type { NimbleCombatant } from '../combatant/combatant.svelte.js';
+import type { NimbleTokenLayer } from './tokenLayer.js';
 
 /** The token of a combatant has another image or name. */
 export const COMBATANT_LOOK_HOOK = systemHookName('combatantLookChanged');
@@ -190,6 +192,16 @@ export class NimbleTokenDocument extends TokenDocument {
 		user: User.Stored,
 	): void {
 		super._onUpdateMovement(movement, operation, user);
+		if (FORM_SIZE_OPTION in operation) {
+			if (canvas.scene !== this.parent) return;
+			const { origin, destination } = movement as unknown as Record<string, TokenPlace>;
+			(canvas.tokens as unknown as NimbleTokenLayer).resizeUndo(
+				this as unknown as Parameters<NimbleTokenLayer['resizeUndo']>[0],
+				origin,
+				destination,
+			);
+			return;
+		}
 		if (this.movement.id !== movement.id) return;
 		this.#emitMovementFinished();
 	}

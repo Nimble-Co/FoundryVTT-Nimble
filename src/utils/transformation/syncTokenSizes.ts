@@ -1,7 +1,8 @@
 import { currentForm, type FormHolder } from './currentForm.js';
 import { nextTokenSize } from './nextTokenSize.js';
 import { type PlacedToken, resizedPlace } from './resizedPlace.js';
-import { sameTokenSize, storeTokenSize, type TokenPlace } from './tokenSize.js';
+import { resizedWaypoints } from './resizedWaypoints.js';
+import { FORM_SIZE_OPTION, sameTokenSize, storeTokenSize, type TokenPlace } from './tokenSize.js';
 
 interface SizedScene {
 	updateEmbeddedDocuments(type: 'Token', updates: object[], options: object): Promise<unknown>;
@@ -9,7 +10,7 @@ interface SizedScene {
 
 interface SizedToken extends PlacedToken {
 	id: string;
-	_source: TokenPlace & { flags: object };
+	_source: TokenPlace & { flags: object; _movementHistory: TokenPlace[] };
 	parent: PlacedToken['parent'] & SizedScene;
 	actor: FormHolder | null;
 }
@@ -34,15 +35,27 @@ export async function syncTokenSizes(actor: ActorWithTokens): Promise<void> {
 		if (!next) continue;
 		const write = writes.get(token.parent) ?? { updates: [], movement: {} };
 		writes.set(token.parent, write);
-		write.updates.push({ _id: token.id, flags: storeTokenSize(token, next.stored) });
-		if (sameTokenSize(next.size, token._source)) continue;
+		const update = { _id: token.id, flags: storeTokenSize(token, next.stored) };
+		if (sameTokenSize(next.size, token._source)) {
+			write.updates.push(update);
+			continue;
+		}
+		const { _movementHistory: path } = token._source;
 		const place = resizedPlace(token, token._source, next.size);
+		write.updates.push({
+			...update,
+			_movementHistory: resizedWaypoints(token, path, token._source, place),
+		});
 		write.movement[token.id] = {
 			waypoints: [{ ...place, action: 'displace' }],
 			method: 'undo',
 		};
 	}
 	for (const [scene, { updates, movement }] of writes) {
-		await scene.updateEmbeddedDocuments('Token', updates, { isUndo: true, movement });
+		await scene.updateEmbeddedDocuments('Token', updates, {
+			isUndo: true,
+			movement,
+			[FORM_SIZE_OPTION]: true,
+		});
 	}
 }

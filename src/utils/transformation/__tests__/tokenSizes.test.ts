@@ -21,6 +21,7 @@ describe('the size of a token in a Form', () => {
 
 		expect(placeOf(token)).toEqual({ x: 325, y: 525, width: 0.5, height: 0.5 });
 		expect(scene.writes).toHaveLength(1);
+		expect(scene.writes[0].options).toMatchObject({ nimbleFormSize: true });
 	});
 
 	it('goes back at the end to the size that each token had, and the token stores nothing more', async () => {
@@ -83,6 +84,60 @@ describe('tokens in more scenes', () => {
 		await endTransformation(tessa);
 		expect(widths()).toEqual([1, 1, 1, 1]);
 		expect(scenes.map(({ writes }) => writes.length)).toEqual([2, 2]);
+	});
+});
+
+describe('the recorded movement of a token', () => {
+	const waypoint = (x: number, y: number, spaces: number) => ({
+		x,
+		y,
+		...square(spaces),
+		shape: 4,
+		action: 'walk',
+		movementId: 'move1',
+	});
+
+	it('keeps its path, with the size that the token has now', async () => {
+		const tessa = standInCreature();
+		const token = standInScene().place(tessa, { x: 500, y: 600 });
+		const path = [waypoint(300, 500, 1), waypoint(400, 600, 1), waypoint(500, 600, 1)];
+		token._source._movementHistory = structuredClone(path);
+
+		await startTransformation(tessa, { creature: tinyOwl() });
+
+		expect(token._source._movementHistory).toEqual([
+			waypoint(325, 525, 0.5),
+			waypoint(425, 625, 0.5),
+			waypoint(525, 625, 0.5),
+		]);
+		// Core sees no gap between the last recorded place and the place of the token.
+		expect(placeOf(token)).toMatchObject({ x: 525, y: 625 });
+
+		await endTransformation(tessa);
+		expect(token._source._movementHistory).toEqual(path);
+	});
+
+	it('moves with a token that is not on the grid, so each step stays as long', async () => {
+		const tessa = standInCreature();
+		const token = standInScene().place(tessa, { x: 530, y: 600 });
+		token._source._movementHistory = [waypoint(300, 600, 1), waypoint(530, 600, 1)];
+
+		await startTransformation(tessa, { creature: beast(2) });
+
+		expect(token._source._movementHistory).toEqual([waypoint(250, 550, 2), waypoint(480, 550, 2)]);
+	});
+
+	it('keeps the centre of a place where the token had another size', async () => {
+		const tessa = standInCreature();
+		const token = standInScene().place(tessa, { x: 300, y: 500 });
+		token._source._movementHistory = [waypoint(200, 400, 3), waypoint(300, 500, 1)];
+
+		await startTransformation(tessa, { creature: tinyOwl() });
+
+		expect(token._source._movementHistory).toEqual([
+			waypoint(325, 525, 0.5),
+			waypoint(325, 525, 0.5),
+		]);
 	});
 });
 
