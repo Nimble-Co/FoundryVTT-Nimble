@@ -424,12 +424,6 @@ class NimbleBaseActor<
 
 	_populateBaseTags(): void {
 		const dispositions = foundry.utils.invertObject(CONST.TOKEN_DISPOSITIONS);
-		const systemData = this.system as unknown as BaseActorSystemData;
-
-		if (systemData.attributes.sizeCategory) {
-			this.tags.add(`size:${systemData.attributes.sizeCategory}`);
-		}
-
 		this.tags.add(
 			`disposition:${dispositions[this.prototypeToken.disposition]?.toLowerCase() ?? 'neutral'}`,
 		);
@@ -437,6 +431,10 @@ class NimbleBaseActor<
 
 	override prepareEmbeddedDocuments(): void {
 		super.prepareEmbeddedDocuments();
+
+		// Not with the base tags: an effect can change the size in its initial phase.
+		const { sizeCategory } = (this.system as unknown as BaseActorSystemData).attributes;
+		if (sizeCategory) this.tags.add(`size:${sizeCategory}`);
 
 		this._preparePropagatedItemData();
 	}

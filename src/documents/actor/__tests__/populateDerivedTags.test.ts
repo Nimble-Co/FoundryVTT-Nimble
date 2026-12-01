@@ -549,3 +549,31 @@ describe('_populateDerivedTags — self / target state tags', () => {
 		});
 	});
 });
+
+describe('the size tag', () => {
+	const core = Object.getPrototypeOf(NimbleBaseActor.prototype) as {
+		prepareEmbeddedDocuments?: () => void;
+	};
+	const original = core.prepareEmbeddedDocuments;
+
+	afterEach(() => {
+		core.prepareEmbeddedDocuments = original;
+	});
+
+	it('has the size that an effect gives in its initial phase', () => {
+		core.prepareEmbeddedDocuments = function (this: unknown) {
+			(this as ActorStub).system.attributes.sizeCategory = 'tiny';
+		};
+		const stub = Object.assign(makeStub(), {
+			prototypeToken: { disposition: 1 },
+			_preparePropagatedItemData: () => {},
+		});
+		stub.system.attributes.sizeCategory = 'medium';
+		const actor = Object.assign(Object.create(NimbleBaseActor.prototype), stub) as NimbleBaseActor;
+
+		actor._populateBaseTags();
+		actor.prepareEmbeddedDocuments();
+
+		expect([...stub.tags].filter((tag) => tag.startsWith('size:'))).toEqual(['size:tiny']);
+	});
+});
