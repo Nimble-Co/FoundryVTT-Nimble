@@ -13,6 +13,7 @@ import type {
 } from '#types/components/CharacterLevelCorrectionDialog.d.ts';
 import type { ContainableObject } from '#types/inventoryContainers.js';
 import type { ResolvedOptionSwapOffer, ResolvedSwappableOptionPool } from '#types/optionSwap.d.ts';
+import type { PreparedUse } from '#types/preparedUse.d.ts';
 import type { SkillKeyType } from '#types/skillKey.js';
 import type { ActionCostChange } from '#types/useOption.d.ts';
 import { getChargePoolRollData } from '#utils/chargePool/helpers.js';
@@ -2531,10 +2532,10 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		this.#dialogs.metaConfig.render(true);
 	}
 
-	override async activateItem(
+	override async prepareItemUse(
 		id: string,
 		options: Record<string, unknown> = {},
-	): Promise<ChatMessage | null> {
+	): Promise<PreparedUse | null> {
 		const item = this.items.get(id);
 		const paysActions = !options.skipActionDeduction && !options.free;
 		const force = options.force === true;
@@ -2558,7 +2559,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		})
 			? attacksMadeThisTurn(this)
 			: 0;
-		const result = await super.activateItem(id, {
+		const use = await super.prepareItemUse(id, {
 			...options,
 			...(rushed > 0 && options.rollMode === undefined
 				? { rollMode: -rushed, rushedAttack: rushed + 1 }
@@ -2571,7 +2572,24 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 					}
 				: {}),
 		});
+		if (!use) return null;
 
+		return {
+			finish: async () => {
+				const result = await use.finish();
+				await this.#spendAfterUse(item, result, options, paysActions);
+				return result;
+			},
+		};
+	}
+
+	/** What a use with a card takes from the turn: it counts as an attack, and it spends its actions. */
+	async #spendAfterUse(
+		item: Item.Implementation | undefined,
+		result: ChatMessage | null,
+		options: Record<string, unknown>,
+		paysActions: boolean,
+	): Promise<void> {
 		if (result && usesCountAsAttack(item, options)) await recordAttack(this);
 
 		if (result && item && paysActions) {
@@ -2596,8 +2614,6 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 				});
 			}
 		}
-
-		return result;
 	}
 
 	/** The actions a use costs after the action cost changes of the options chosen for it. */

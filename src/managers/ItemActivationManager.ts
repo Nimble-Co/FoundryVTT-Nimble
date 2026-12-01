@@ -196,6 +196,13 @@ const dependencies = {
 
 export const testDependencies = dependencies;
 
+/** What `choose` settles and the rolls need. */
+interface Choices {
+	dialogData: ItemActivationManager.DialogData;
+	/** Read before the weapon pick and the divided dice change the attack. */
+	targetDomain: Set<string> | undefined;
+}
+
 /**
  * Manages the activation of items (weapons, spells, abilities) including roll generation.
  *
@@ -212,6 +219,7 @@ export const testDependencies = dependencies;
  * @example
  * ```typescript
  * const manager = new ItemActivationManager(item, { fastForward: false });
+ * if (!(await manager.choose())) return;
  * const { rolls, activation } = await manager.getData();
  * // Use rolls for chat message, activation contains updated effect data
  * ```
@@ -220,6 +228,9 @@ class ItemActivationManager {
 	#item: NimbleBaseItem;
 
 	#options: ItemActivationManager.ActivationOptions;
+
+	/** The choices of this use, from `choose` until `getData` rolls with them. */
+	#choices: Choices | null = null;
 
 	/** The activation data from the item, potentially modified by upcasting. */
 	activationData: any;
@@ -452,19 +463,16 @@ class ItemActivationManager {
 
 	/**
 	 * Charge spends named in the activation dialog, held until the caller has
-	 * cleared the preUseItem gate. Deducting them during getData() would spend
-	 * the pool before the gate validates it, and the gate reads a variable
-	 * consumer's minimum against what is left: spending a pool to empty would
-	 * fail its own validation and lose the charges with no card.
+	 * spent the costs of the use. Those can still refuse the use after the
+	 * rolls, and a refused use must not lose the charges with no card.
 	 */
 	#deferredChargeSpends: Array<{ poolId: string; count: number }> = [];
 
 	#deferredVariableSpends: Array<{ poolId: string; count: number }> = [];
 
 	/**
-	 * Dice-pool faces named in the dialog, held for the same reason: the gate
-	 * refuses a use over its charge cost, and a refused use must not have eaten
-	 * the dice the player picked for it.
+	 * Dice-pool faces named in the dialog, held for the same reason: a refused
+	 * use must not have eaten the dice the player picked for it.
 	 */
 	#deferredPoolDice: Array<{ poolId: string; faceIndex: number }> = [];
 
@@ -515,19 +523,17 @@ class ItemActivationManager {
 	}
 
 	/**
-	 * Prepares and returns all data needed for item activation.
+	 * The first part of an activation: its refusals and its choices, with the dialog when one is
+	 * needed. It changes only this manager, so a use can stop after it.
 	 *
-	 * This is the main entry point for item activation. It:
-	 * 1. Determines if dialogs should be shown based on options and item type
-	 * 2. Displays appropriate dialogs (ItemActivationConfigDialog or SpellUpcastDialog)
-	 * 3. Applies upcast modifications for spells
-	 * 4. Creates rolls for all damage and healing effects
-	 * 5. Returns the rolls and updated activation data
-	 *
-	 * @returns Object containing `rolls` (array of Roll/DamageRoll), `activation` data,
-	 *          and `rollHidden` flag. Returns `{ activation: null, rolls: null }` if cancelled.
+	 * @returns False when the use is refused or cancelled.
 	 */
-	async getData() {
+	async choose(): Promise<boolean> {
+		this.#choices = await this.#makeChoices();
+		return this.#choices !== null;
+	}
+
+	async #makeChoices(): Promise<Choices | null> {
 		const options = this.#options;
 
 		if (this.#item.type === 'spell' && this.actor) {
@@ -537,7 +543,7 @@ class ItemActivationManager {
 			// a spell without a tier control cannot cast above the caster's ladder.
 			if (exceedsUnlockedSpellTier(this.actor, this.#item)) {
 				this.#warnAboveUnlockedTier();
-				return { activation: null, rolls: null };
+				return null;
 			}
 
 			this.spellCost = resolveSpellCost(this.actor, this.#item, {
@@ -552,7 +558,7 @@ class ItemActivationManager {
 			freeOfMana: this.free?.of.includes('mana'),
 		});
 		if (refuseResourceCosts(this.actor, this.resourceCosts)) {
-			return { activation: null, rolls: null };
+			return null;
 		}
 
 		this.useOptionGroups = useOptionGroupsOfItem(this.actor, this.#item);
@@ -576,7 +582,7 @@ class ItemActivationManager {
 				: undefined,
 		};
 
-		if (!this.#hasFittingWeapon()) return { activation: null, rolls: null };
+		if (!this.#hasFittingWeapon()) return null;
 
 		this.#diceDivision = diceDivisionOf(
 			this.actor as never,
@@ -593,7 +599,7 @@ class ItemActivationManager {
 		});
 
 		// If dialog is cancelled, don't roll
-		if (!dialogData) return { activation: null, rolls: null };
+		if (!dialogData) return null;
 		this.#pickWeapon(dialogData);
 
 		this.resourceCosts = await settleResourceCosts(
@@ -602,7 +608,7 @@ class ItemActivationManager {
 			dialogData.resourceAmounts,
 		);
 		if (refuseResourceCosts(this.actor, this.resourceCosts)) {
-			return { activation: null, rolls: null };
+			return null;
 		}
 
 		// An option that sets the spell's cost casts it at its own tier. A pinned tier still
@@ -697,7 +703,7 @@ class ItemActivationManager {
 					};
 					ui.notifications?.error(localize(messageKeys[error.refusal.code], error.refusal.data));
 					console.warn('Nimble | Upcast refused:', error.message);
-					return { activation: null, rolls: null };
+					return null;
 				}
 
 				const errorMessage = error instanceof Error ? error.message : 'Unknown error';
@@ -706,14 +712,14 @@ class ItemActivationManager {
 						error: errorMessage,
 					}),
 				);
-				return { activation: null, rolls: null };
+				return null;
 			}
 		}
 
 		// An option goes only with a cast at a tier the caster has unlocked, on every path.
 		if ((dialogData.useOptions?.length ?? 0) > 0 && this.#castsAboveUnlockedTier()) {
 			this.#warnAboveUnlockedTier();
-			return { activation: null, rolls: null };
+			return null;
 		}
 
 		this.freeUse = dialogData.freeUse === true && this.#offersFreeUse();
@@ -738,13 +744,28 @@ class ItemActivationManager {
 			this.castManaSpent,
 			this.activationData,
 		);
-		if (!chosenOptions) return { activation: null, rolls: null };
+		if (!chosenOptions) return null;
 		this.chosenOptions = chosenOptions;
 
 		// Resolve the first target's domain for targetCondition evaluation
 		const targetDomain = this.#getSoleTargetDomain();
 		this.#applyChosenWeapon();
 		this.#divideDice(dialogData);
+		return { dialogData, targetDomain };
+	}
+
+	/**
+	 * The second part of an activation: the rolls for its damage and healing effects, made with
+	 * the choices of `choose`. With no choices yet, it makes them first.
+	 *
+	 * @returns Object containing `rolls` (array of Roll/DamageRoll), `activation` data,
+	 *          and `rollHidden` flag. Returns `{ activation: null, rolls: null }` if cancelled.
+	 */
+	async getData() {
+		const choices = this.#choices ?? (await this.#makeChoices());
+		this.#choices = null;
+		if (!choices) return { activation: null, rolls: null };
+		const { dialogData, targetDomain } = choices;
 
 		const incomingAttackPlan = computeIncomingAttackPlan(
 			this.#getSoleTargetToken(),
@@ -760,7 +781,7 @@ class ItemActivationManager {
 			},
 		);
 
-		// Hold what the dialog spent until the caller clears the preUseItem gate.
+		// Hold what the dialog spent until the caller has spent the costs.
 		// The dialog already included the dice faces in rollFormula above. Settled
 		// before the rolls so the spend and the `@spent` the formulas resolve
 		// against are capped by one reading of the pools.
@@ -1242,8 +1263,7 @@ class ItemActivationManager {
 		}
 
 		// Pool nodes mutate actor state, so their application is deferred until
-		// the caller confirms the use is allowed (the preUseItem gate fires
-		// after getData). See applyDeferredPoolNodes().
+		// the caller has spent the costs. See applyDeferredPoolNodes().
 		//
 		// Enumerate from the FLAT list so no node can be missed: the tree
 		// reconstruction only re-parents children of damage/savingThrow nodes and
@@ -1431,8 +1451,8 @@ class ItemActivationManager {
 	}
 
 	/**
-	 * Collect what the dialog spent, to be applied once the caller has cleared
-	 * the preUseItem gate. See `#deferredChargeSpends` and `#deferredPoolDice`.
+	 * Collect what the dialog spent, to be applied once the caller has spent the
+	 * costs. See `#deferredChargeSpends` and `#deferredPoolDice`.
 	 */
 	#deferPoolSpends(dialogData: ItemActivationManager.DialogData): void {
 		// One activation, one readout: reset rather than append, so a manager
@@ -1473,10 +1493,10 @@ class ItemActivationManager {
 	/**
 	 * Apply the pool side effects collected during getData: the pool effect
 	 * nodes, and the dice and charges the activation dialog spent. All mutate
-	 * actor state, so they must not run until the caller has cleared the
-	 * preUseItem gate (which fires after getData); results are recorded on the
-	 * same node objects the activation data references, so the chat card still
-	 * renders them. Safe to call once per activation.
+	 * actor state, so they must not run until the caller has spent the costs;
+	 * results are recorded on the same node objects the activation data
+	 * references, so the chat card still renders them. Safe to call once per
+	 * activation.
 	 */
 	async applyDeferredPoolNodes(events: ActivationEvents | null = null): Promise<void> {
 		const nodes = this.#deferredPoolNodes;

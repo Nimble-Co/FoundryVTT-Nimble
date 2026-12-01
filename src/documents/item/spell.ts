@@ -1,16 +1,22 @@
 import { SYSTEM_ID } from '#system';
-import type { UseSpend } from '#types/costReceipt.d.ts';
+import type { UseCosts } from '#types/costReceipt.d.ts';
+import type { ResourceCost } from '#types/resourceCost.d.ts';
 import type { ResolvedSpellCost, SpellCostFailure } from '#types/spellCost.d.ts';
 import { CHAOS_INVOKED_FLAG, CHAOS_TICKED_FLAG, invokeChaos } from '#utils/chaos/invokeChaos.js';
 import type { ItemActivationManager } from '../../managers/ItemActivationManager.js';
 import type { NimbleSpellData } from '../../models/item/SpellDataModel.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
+import { askOnce } from '../../utils/cost/askOnce.js';
 import confirmUsingBeyond from '../../utils/cost/confirmUsingBeyond.js';
 import enrichDocumentHTML from '../../utils/documents/enrichDocumentHTML.js';
 import localize from '../../utils/localize.js';
 import confirmSpellOverdraft from '../../utils/spell/confirmSpellOverdraft.js';
 import { previewOverdraftDamage } from '../../utils/spell/spellCost.js';
-import { spendCastCosts } from '../../utils/spell/spendCastCosts.js';
+import {
+	approveCastCosts,
+	type CastStop,
+	spendCastCosts,
+} from '../../utils/spell/spendCastCosts.js';
 import { NimbleBaseItem } from './base.svelte.js';
 
 interface Caster {
@@ -40,6 +46,25 @@ async function castFreeCopy(spell: NimbleSpellItem, manager: ItemActivationManag
 			? { upcast: { manaToSpend: upcast.manaSpent, choiceIndex: upcast.choiceIndex } }
 			: {}),
 	});
+}
+
+/** Show why the cast is stopped. A caster who declined gets no notice. */
+function reportCastStop(spellName: string, { notice, failure }: CastStop): void {
+	if (notice) ui.notifications?.error(notice);
+	if (!failure) return;
+	const messageKeys: Record<SpellCostFailure['code'], string> = {
+		poolMissing: 'NIMBLE.charges.notifications.poolMissing',
+		insufficientCharges: 'NIMBLE.charges.notifications.insufficient',
+		insufficientMana: CONFIG.NIMBLE.spellNotifications.insufficientMana,
+	};
+	ui.notifications?.error(
+		localize(messageKeys[failure.code], {
+			item: spellName,
+			pool: failure.poolLabel,
+			required: String(failure.required),
+			available: String(failure.available),
+		}),
+	);
 }
 
 /** The Chaos Table rolls now: the cast invokes chaos and Feature Effects are on. */
@@ -77,47 +102,49 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 	 * The Spend or Sacrifice costs and the options turned on are checked and spent
 	 * in the same step.
 	 */
-	protected override async _spendForUse(manager: ItemActivationManager): Promise<UseSpend | null> {
-		if (!this.actor) return { receipts: [], taken: [], beyond: [] };
-		const actor = this.actor;
+	protected override _costsOfUse(manager: ItemActivationManager): UseCosts {
+		const { actor, name } = this;
+		if (!actor) {
+			return {
+				approve: async () => true,
+				spend: async () => ({ receipts: [], taken: [], beyond: [] }),
+			};
+		}
 		const spellCost: ResolvedSpellCost =
 			this.system.tier > 0 ? (manager.spellCost ?? { type: 'none' }) : { type: 'none' };
-		const payment = await spendCastCosts(actor, spellCost, {
-			confirmOverdraft: (available) =>
+		const request = {
+			confirmOverdraft: askOnce((available: number) =>
 				confirmSpellOverdraft({
-					spellName: this.name,
+					spellName: name,
 					cost: spellCost,
 					available,
 					damage: previewOverdraftDamage(actor, spellCost),
 				}),
+			),
 			costs: [...manager.resourceCosts, ...manager.chosenOptions.costs],
 			pools: manager.chosenOptions.pools,
-			confirmBeyond: (costs) => confirmUsingBeyond(actor, costs),
-		});
-		if (payment.paid) {
-			return {
-				receipts: [...(payment.receipt ? [payment.receipt] : []), ...(payment.receipts ?? [])],
-				taken: payment.taken ?? [],
-				beyond: payment.beyond ?? [],
-			};
-		}
-		if (payment.notice) ui.notifications?.error(payment.notice);
-		if (payment.failure) {
-			const messageKeys: Record<SpellCostFailure['code'], string> = {
-				poolMissing: 'NIMBLE.charges.notifications.poolMissing',
-				insufficientCharges: 'NIMBLE.charges.notifications.insufficient',
-				insufficientMana: CONFIG.NIMBLE.spellNotifications.insufficientMana,
-			};
-			ui.notifications?.error(
-				localize(messageKeys[payment.failure.code], {
-					item: this.name,
-					pool: payment.failure.poolLabel,
-					required: String(payment.failure.required),
-					available: String(payment.failure.available),
-				}),
-			);
-		}
-		return null;
+			confirmBeyond: askOnce((costs: ResourceCost[]) => confirmUsingBeyond(actor, costs)),
+		};
+
+		return {
+			approve: async () => {
+				const approval = await approveCastCosts(actor, spellCost, request);
+				if ('stop' in approval) reportCastStop(name, approval.stop);
+				return !('stop' in approval);
+			},
+			spend: async () => {
+				const payment = await spendCastCosts(actor, spellCost, request);
+				if (!payment.paid) {
+					reportCastStop(name, payment);
+					return null;
+				}
+				return {
+					receipts: [...(payment.receipt ? [payment.receipt] : []), ...(payment.receipts ?? [])],
+					taken: payment.taken ?? [],
+					beyond: payment.beyond ?? [],
+				};
+			},
+		};
 	}
 
 	/** A healing spell with no target picked heals no one: the caster picks the target. */

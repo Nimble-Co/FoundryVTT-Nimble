@@ -16,14 +16,12 @@ import {
 	type HeroicReactionKey,
 } from '../incomingReactions/heroicActions.js';
 import {
-	fixedAmountOf,
+	costsGoingBeyond,
 	fixedResourceCost,
-	goesBeyond,
 	RESOURCE_COST_KINDS,
 	resourceCostsOf,
 	returnResource,
 	spendResource,
-	usedBefore,
 } from './resourceCost.js';
 import {
 	actionCostOf,
@@ -252,8 +250,7 @@ async function spendResourceCosts(
 	costs: readonly ResourceCost[],
 	{ confirmBeyond = async () => false }: { confirmBeyond?: ConfirmBeyond } = {},
 ): Promise<ResourceCostsSpent | null> {
-	const used = usedBefore(costs, (cost) => fixedAmountOf(cost) ?? 0);
-	const beyond = costs.filter((cost, index) => goesBeyond(actor, cost, used[index]));
+	const beyond = costsGoingBeyond(actor, costs);
 	if (beyond.length > 0 && !(await confirmBeyond(beyond))) return null;
 
 	const receipt = receiptOf();

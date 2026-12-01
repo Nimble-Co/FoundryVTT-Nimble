@@ -7,6 +7,7 @@ import type { AbilityKeyType } from '#types/abilityKey.d.ts';
 import type { RollDialogType } from '#types/components/CheckRollDialog.d.ts';
 import type { ConditionRollMode } from '#types/conditionRollMode.d.ts';
 import type { MarkedActor } from '#types/marks.d.ts';
+import type { PreparedUse } from '#types/preparedUse.d.ts';
 import type { SaveKeyType } from '#types/saveKey.d.ts';
 import { STATUS_EFFECT_IDS } from '../../config/registerConditionsConfig.js';
 import { NimbleRoll } from '../../dice/NimbleRoll.js';
@@ -62,7 +63,7 @@ interface NimbleBaseItem extends Item {
 	rules: RulesManagerInterface;
 	identifier: string;
 	hasMacro?: boolean;
-	activate?(options?: Record<string, unknown>): Promise<ChatMessage | null>;
+	prepareUse?(options?: Record<string, unknown>): Promise<PreparedUse | null>;
 	prepareActorData?(): void;
 	isType<TypeName extends SystemItemTypes>(
 		type: TypeName,
@@ -967,7 +968,14 @@ class NimbleBaseActor<
 	/** ------------------------------------------------------ */
 	/**                  Roll Functions                        */
 	/** ------------------------------------------------------ */
+	/** Use an item of the actor: prepare the use, and finish it when it can go ahead. */
 	async activateItem(id: string, options: Record<string, any> = {}): Promise<ChatMessage | null> {
+		const use = await this.prepareItemUse(id, options);
+		return use ? use.finish() : null;
+	}
+
+	/** Prepare a use of an item, as `prepareUse` of the item does. */
+	async prepareItemUse(id: string, options: Record<string, any> = {}): Promise<PreparedUse | null> {
 		const item = this.items.get(id) as NimbleBaseItem;
 
 		if (!item) {
@@ -981,8 +989,8 @@ class NimbleBaseActor<
 			options.executeMacro ??= item?.hasMacro;
 		}
 
-		if (!item.activate) return null;
-		return item.activate(options);
+		if (!item.prepareUse) return null;
+		return item.prepareUse(options);
 	}
 
 	async rollAbilityCheckToChat(
