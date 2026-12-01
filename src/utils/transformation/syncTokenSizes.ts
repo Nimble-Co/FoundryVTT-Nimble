@@ -1,3 +1,4 @@
+import { keyedQueue } from '../keyedQueue.js';
 import { currentForm, type FormHolder } from './currentForm.js';
 import { nextTokenSize, type SizedToken } from './nextTokenSize.js';
 import { type PlacedToken, resizedPlace } from './resizedPlace.js';
@@ -16,6 +17,8 @@ interface SceneToken extends PlacedToken, SizedToken {
 }
 
 export interface ActorWithTokens {
+	/** The actor of an unlinked token has the id of its base actor. */
+	id: string | null;
 	getDependentTokens(options: { concreteOnly: true }): SceneToken[];
 }
 
@@ -24,11 +27,18 @@ interface SceneWrite {
 	movement: Record<string, object>;
 }
 
+const actors = keyedQueue();
+
 /**
  * Gives each token of the actor the size of its Form, or its own size back. It sets sizes, so it can
- * run again. As an undo, a change is not a move for core: it has no walls, no record and no undo.
+ * run again. A base actor and its tokens wait for each other.
  */
-export async function syncTokenSizes(actor: ActorWithTokens): Promise<void> {
+export function syncTokenSizes(actor: ActorWithTokens): Promise<void> {
+	return actors.run(String(actor.id), () => writeTokenSizes(actor));
+}
+
+/** As an undo, a change is not a move for core: it has no walls, no record and no undo. */
+async function writeTokenSizes(actor: ActorWithTokens): Promise<void> {
 	const writes = new Map<SizedScene, SceneWrite>();
 	for (const token of actor.getDependentTokens({ concreteOnly: true })) {
 		const next = nextTokenSize(token, token.actor && currentForm(token.actor));

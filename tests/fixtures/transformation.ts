@@ -128,6 +128,7 @@ export function standInCreature(options: StandInOptions = {}) {
 	let made = 0;
 
 	return {
+		id: name,
 		uuid: options.uuid ?? `Actor.${name}`,
 		type: options.type ?? 'character',
 		effects,

@@ -35,6 +35,7 @@ import { registerDiscardedCritTriggerHooks } from './hooks/discardedCritTriggers
 import registerEmptyPoolsAtEndHooks from './hooks/emptyPoolsAtEnd.js';
 import { registerFirstAttackHalveHooks } from './hooks/firstAttackHalve.js';
 import { registerFormInActorsSidebar } from './hooks/formInActorsSidebar.js';
+import { registerFormTokenSizes } from './hooks/formTokenSizes.js';
 import { registerFreeAssessHooks } from './hooks/freeAssessOnUse.js';
 import { registerHoldOnTargetHooks } from './hooks/holdOnTargetOnUse.js';
 import { hotbarDrop as onHotbarDrop } from './hooks/hotBarDrop.js';
@@ -197,6 +198,7 @@ registerEncounterEndTriggerHooks();
 registerMarkLifecycleHooks();
 registerTransformEntryPoints();
 registerFormInActorsSidebar();
+registerFormTokenSizes();
 registerBankedDamageReductionExpiryHooks();
 registerLastsUntilHooks();
 registerEmptyPoolsAtEndHooks();

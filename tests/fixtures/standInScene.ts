@@ -94,6 +94,7 @@ export function standInScene({ gridless = false } = {}) {
 			const updates = given as TokenUpdate[];
 			const { isUndo, movement } = options as UpdateOptions;
 			writes.push({ updates, options: options as UpdateOptions });
+			await new Promise((answered) => setTimeout(answered));
 			for (const { _id, flags, _movementHistory } of updates) {
 				const { _source: source } = tokens.get(_id)!;
 				changeSource(source, { flags });
