@@ -14,6 +14,7 @@ import type { CharacterActorLike, ChargeRecoveryGiven } from './types.js';
 const QUERY_NAME = `${SYSTEM_ID}.markedDeath`;
 
 interface UsedItem {
+	type?: string;
 	actor?: unknown;
 	rules?: unknown;
 	system?: { activation?: AttackActivation };
@@ -28,10 +29,11 @@ export function recoveryDomainOf(
 	attacker: unknown,
 	activation: AttackActivation | undefined,
 	targets: readonly TargetToken[] | undefined,
+	item: UsedItem | null,
 ): string[] {
 	const target = targets?.[0]?.actor;
 	const tags = [...getToggledTargetTags(attacker as never, target)];
-	const delivery = deliveryOfAttack(activation, attacker as { type?: string } | null);
+	const delivery = deliveryOfAttack(activation, attacker as { type?: string } | null, item);
 	if (target) tags.push(...countedMarkTags(attacker as never, delivery));
 	const unique = [...new Set(tags)];
 	return delivery ? [...unique, `attack:${delivery}`] : unique;
@@ -43,7 +45,7 @@ export function itemUseRecoveryDomain(
 	targets: readonly TargetToken[] | undefined,
 	activation?: AttackActivation,
 ): string[] {
-	return recoveryDomainOf(item.actor, activation ?? item.system?.activation, targets);
+	return recoveryDomainOf(item.actor, activation ?? item.system?.activation, targets, item);
 }
 
 /** The pools a use of this item spends from. */
@@ -66,7 +68,7 @@ export async function giveUnarmedHitRecovery(
 	roll: { isMiss?: boolean; isCritical?: boolean },
 	targets: readonly TargetToken[],
 ): Promise<Record<string, unknown>> {
-	const domain = recoveryDomainOf(actor, { targets: { attackType: 'reach' } }, targets);
+	const domain = recoveryDomainOf(actor, { targets: { attackType: 'reach' } }, targets, null);
 	const given: ChargeRecoveryGiven = [];
 	if (!roll.isMiss) {
 		const use = { domain };

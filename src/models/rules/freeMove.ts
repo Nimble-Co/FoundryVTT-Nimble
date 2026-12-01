@@ -406,8 +406,8 @@ interface UsedItem {
 /** The card is of a ranged attack made with a weapon: the weapon itself, or one an ability chose. */
 function isRangedWeaponAttack(card: ChatMessage, item: unknown, actor: Actor): boolean {
 	const { system, flags } = card as unknown as AttackCard;
-	if (deliveryOfAttack(system?.activation, actor) !== 'ranged') return false;
 	const used = item as UsedItem | null;
+	if (deliveryOfAttack(system?.activation, actor, used) !== 'ranged') return false;
 	if (used?.type === 'object' && used.system?.objectType === 'weapon') return true;
 	const weaponUuid = flags?.[SYSTEM_ID]?.weaponUuid;
 	return !!weaponUuid && weaponUuid !== UNARMED_STRIKE;

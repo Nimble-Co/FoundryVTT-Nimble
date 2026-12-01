@@ -10,36 +10,48 @@ describe('deliveryOfAttack', () => {
 	const area = { acquireTargetsFromTemplate: true, template: { shape: 'cone' } };
 
 	it('maps the two attack types to their delivery channels', () => {
-		expect(deliveryOfAttack(attack('reach'), hero)).toBe('melee');
-		expect(deliveryOfAttack(attack('range'), hero)).toBe('ranged');
-		expect(deliveryOfAttack(attack('range'), { type: 'npc' })).toBe('ranged');
+		expect(deliveryOfAttack(attack('reach'), hero, null)).toBe('melee');
+		expect(deliveryOfAttack(attack('range'), hero, null)).toBe('ranged');
+		expect(deliveryOfAttack(attack('range'), { type: 'npc' }, null)).toBe('ranged');
 	});
 
 	it('gives no delivery to a hero activation with no attack type', () => {
-		expect(deliveryOfAttack(attack(''), hero)).toBeNull();
-		expect(deliveryOfAttack(attack(undefined), hero)).toBeNull();
-		expect(deliveryOfAttack(null, null)).toBeNull();
-		expect(deliveryOfAttack(attack('melee'), hero)).toBeNull();
+		expect(deliveryOfAttack(attack(''), hero, null)).toBeNull();
+		expect(deliveryOfAttack(attack(undefined), hero, null)).toBeNull();
+		expect(deliveryOfAttack(null, null, null)).toBeNull();
+		expect(deliveryOfAttack(attack('melee'), hero, null)).toBeNull();
 	});
 
 	it('makes a monster attack with no attack type melee (Reach 1)', () => {
 		for (const type of ['npc', 'minion', 'soloMonster']) {
-			expect(deliveryOfAttack(attack(''), { type })).toBe('melee');
-			expect(deliveryOfAttack({}, { type })).toBe('melee');
+			expect(deliveryOfAttack(attack(''), { type }, null)).toBe('melee');
+			expect(deliveryOfAttack({}, { type }, null)).toBe('melee');
+		}
+	});
+
+	it('makes an attack with a monster ability and no attack type melee, whoever uses it', () => {
+		const ability = { type: 'monsterFeature' };
+		for (const type of ['character', 'npc', 'minion', 'soloMonster']) {
+			expect(deliveryOfAttack(attack(''), { type }, ability)).toBe('melee');
+			expect(deliveryOfAttack(attack('range'), { type }, ability)).toBe('ranged');
+			expect(deliveryOfAttack(attack('', area), { type }, ability)).toBeNull();
+		}
+		for (const type of ['feature', 'object', 'spell']) {
+			expect(deliveryOfAttack(attack(''), hero, { type })).toBeNull();
 		}
 	});
 
 	it('gives no delivery to a monster area attack with no attack type', () => {
-		expect(deliveryOfAttack(attack('', area), { type: 'soloMonster' })).toBeNull();
+		expect(deliveryOfAttack(attack('', area), { type: 'soloMonster' }, null)).toBeNull();
 	});
 
 	it('keeps the melee default when only a stale template shape is left', () => {
 		const stale = { acquireTargetsFromTemplate: false, template: { shape: 'cone' } };
-		expect(deliveryOfAttack(attack('', stale), { type: 'npc' })).toBe('melee');
+		expect(deliveryOfAttack(attack('', stale), { type: 'npc' }, null)).toBe('melee');
 	});
 
 	it('keeps the attack type of an area attack that has one', () => {
-		expect(deliveryOfAttack(attack('reach', area), { type: 'npc' })).toBe('melee');
+		expect(deliveryOfAttack(attack('reach', area), { type: 'npc' }, null)).toBe('melee');
 	});
 });
 

@@ -180,6 +180,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 				firstDecides: spell.activation?.targets?.singleTargetAttack === true,
 			}) as { actor?: unknown } | null
 		)?.actor as never,
+		spellItem,
 		spell.properties?.selected,
 	);
 	const conditionOptions = conditionRollModeOptions(conditionLines);

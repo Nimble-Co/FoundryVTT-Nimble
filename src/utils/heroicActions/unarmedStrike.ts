@@ -203,7 +203,11 @@ export async function rollUnarmedStrike(
 	const targets = Array.from(game.user?.targets ?? []) as Token.Implementation[];
 	const multiTarget = targets.length > 1 && !shared;
 	const target = soleTarget(targets, { firstDecides: shared });
-	const delivery = deliveryOfAttack({ targets: { attackType: UNARMED_STRIKE_ATTACK_TYPE } }, actor);
+	const delivery = deliveryOfAttack(
+		{ targets: { attackType: UNARMED_STRIKE_ATTACK_TYPE } },
+		actor,
+		null,
+	);
 	const incomingAttackPlan = computeIncomingAttackPlan(target, actor as OfferingActor, {
 		delivery,
 		source: 'weapon',

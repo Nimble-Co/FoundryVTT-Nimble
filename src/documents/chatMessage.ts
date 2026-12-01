@@ -17,9 +17,8 @@ import { inFlightSpendOffers, queueReactionWrite } from '#utils/chat/reactionWri
 import { collectInterposeOffers, spendLineCharges } from '#utils/combat/grantedActionOffers.js';
 import { appendTypedBonusDamage } from '#utils/damage/appendTypedBonusDamage.js';
 import {
-	type AttackActivation,
 	type AttackDelivery,
-	deliveryOfAttack,
+	deliveryOfCard,
 	matchesAttackDelivery,
 } from '#utils/damage/attackDelivery.js';
 import {
@@ -884,7 +883,7 @@ function areaMaximizeOf(
 		  }
 		| undefined;
 	if (!activation?.acquireTargetsFromTemplate || !activation.template?.shape) return undefined;
-	const delivery = deliveryOfAttack(activation, attacker);
+	const delivery = deliveryOfCard(system, attacker);
 	return (actor) => heldMaximizeOnAreaTarget(actor as never, attacker as never, delivery);
 }
 
@@ -2548,9 +2547,8 @@ class NimbleChatMessage extends ChatMessage {
 
 	/** How this card's attack is delivered. */
 	#attackDelivery(): AttackDelivery {
-		const systemData = this.system as unknown as ActivationCardSystemData;
-		return deliveryOfAttack(
-			systemData.activation as AttackActivation | undefined,
+		return deliveryOfCard(
+			this.system as unknown as ActivationCardSystemData,
 			(this.constructor as typeof ChatMessage).getSpeakerActor(this.speaker),
 		);
 	}

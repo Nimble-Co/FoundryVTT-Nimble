@@ -21,6 +21,7 @@ export function attackConditionLines(
 	roller: ConditionCreature | null | undefined,
 	activation: WindowActivation | null | undefined,
 	soleTarget: ConditionCreature | null | undefined,
+	item: { type?: string | null } | null | undefined,
 	properties: readonly string[] = [],
 ): ConditionRollMode[] {
 	const damage = flattenEffectsTree((activation?.effects ?? []) as EffectNode[]).find(
@@ -32,22 +33,23 @@ export function attackConditionLines(
 		kind: 'attack',
 		roller,
 		target: area ? null : soleTarget,
-		delivery: conditionDelivery(activation, properties, roller),
+		delivery: conditionDelivery(activation, properties, roller, item),
 	});
 }
 
 /**
  * Melee or ranged, for Prone. With no attack type, a spell's Range or Reach
- * property says it (Core:1407); with both or neither, the user's default does.
+ * property says it (Core:1407); with both or neither, the default of the user and item does.
  */
 export function conditionDelivery(
 	activation: AttackActivation | null | undefined,
 	properties: readonly string[],
 	user: { type?: string | null } | null | undefined,
+	item: { type?: string | null } | null | undefined,
 ): AttackDelivery {
-	const delivery = deliveryOfAttack(activation, null);
+	const delivery = deliveryOfAttack(activation, null, null);
 	if (delivery) return delivery;
 	const range = properties.includes('range');
 	if (range !== properties.includes('reach')) return range ? 'ranged' : 'melee';
-	return deliveryOfAttack(activation, user);
+	return deliveryOfAttack(activation, user, item);
 }

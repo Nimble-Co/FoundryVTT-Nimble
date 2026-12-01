@@ -52,20 +52,34 @@ interface AttackActivation {
 }
 
 /**
- * How an attack by `user` with this activation is delivered. A monster attack
- * with no attack type has Reach 1 (GM 979), so it is melee; a monster area
- * attack with none follows its own rules (Core 1403) and has no delivery.
+ * How an attack by `user` with this activation of `item` is delivered. A monster
+ * attack with no attack type has Reach 1 (GM 979), so it is melee; a monster area
+ * attack with none follows its own rules (Core 1403) and has no delivery. An
+ * attack with a monster ability is a monster attack, whoever uses it.
  */
 function deliveryOfAttack(
 	activation: AttackActivation | null | undefined,
 	user: { type?: string | null } | null | undefined,
+	item: { type?: string | null } | null | undefined,
 ): AttackDelivery {
 	const attackType = activation?.targets?.attackType;
 	if (attackType === 'reach') return 'melee';
 	if (attackType === 'range') return 'ranged';
-	if (attackType || !isMonsterActorType(user?.type)) return null;
+	const monsterAttack = item?.type === 'monsterFeature' || isMonsterActorType(user?.type);
+	if (attackType || !monsterAttack) return null;
 	const area = !!activation?.acquireTargetsFromTemplate && !!activation.template?.shape;
 	return area ? null : 'melee';
+}
+
+/** How the attack of a card by `user` is delivered. A feature card has the type of its item. */
+function deliveryOfCard(
+	card: { activation?: unknown; featureType?: unknown } | null | undefined,
+	user: { type?: string | null } | null | undefined,
+): AttackDelivery {
+	const { activation, featureType } = card ?? {};
+	return deliveryOfAttack(activation as AttackActivation | undefined, user, {
+		type: featureType as string | undefined,
+	});
 }
 
 /**
@@ -88,6 +102,7 @@ export {
 	matchesAttackSource,
 	ATTACK_DELIVERY_FILTERS,
 	deliveryOfAttack,
+	deliveryOfCard,
 	matchesAttackDelivery,
 };
 export type { AttackActivation, AttackDelivery, AttackDeliveryFilter };

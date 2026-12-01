@@ -145,7 +145,7 @@ export function meleeWeaponReachOf(actor: WeaponOwner | null | undefined): numbe
 	for (const item of actor?.items ?? []) {
 		if (item.type !== 'object' || item.system?.objectType !== 'weapon') continue;
 		if (item.system.equipped !== true) continue;
-		if (deliveryOfAttack(item.system.activation, actor) !== 'melee') continue;
+		if (deliveryOfAttack(item.system.activation, actor, item) !== 'melee') continue;
 		const properties = item.system.properties;
 		if (!properties?.selected?.includes('reach')) continue;
 		reach = Math.max(reach, properties.reach?.max || properties.reach?.min || 1);
@@ -171,7 +171,7 @@ export function weaponOptionsFor(
 		const damage = firstDamage(item);
 		const targets = item.system.activation?.targets;
 		const distance = weaponDistanceOf(item);
-		const delivery = deliveryOfAttack(item.system.activation, actor);
+		const delivery = deliveryOfAttack(item.system.activation, actor, item);
 		if (!damage?.formula || (attack !== 'any' && delivery !== attack)) continue;
 		options.push({
 			uuid: item.uuid ?? '',

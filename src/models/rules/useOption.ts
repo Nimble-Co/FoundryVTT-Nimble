@@ -425,7 +425,7 @@ class UseOptionRule extends ResourceCostRule<UseOptionRule.Schema> {
 	appliesToWeapon(item: OptionWeapon | null | undefined): boolean {
 		if (this.target !== 'meleeWeapon') return false;
 		if (item?.type !== 'object' || item.system?.objectType !== 'weapon') return false;
-		return deliveryOfAttack(item.system.activation, item.actor) === 'melee';
+		return deliveryOfAttack(item.system.activation, item.actor, item) === 'melee';
 	}
 
 	override tooltipInfo(): string {

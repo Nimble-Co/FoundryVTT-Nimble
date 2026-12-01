@@ -848,7 +848,7 @@ class ItemActivationManager {
 	}
 
 	#getAttackDelivery(): AttackDelivery {
-		return deliveryOfAttack(this.activationData, this.actor);
+		return deliveryOfAttack(this.activationData, this.actor, this.#item);
 	}
 
 	/**
@@ -2049,7 +2049,12 @@ class ItemActivationManager {
 			kind: 'attack',
 			roller: this.actor,
 			target: area ? null : (this.#getSoleTargetToken(targets)?.actor ?? null),
-			delivery: conditionDelivery(this.activationData, properties?.selected ?? [], this.actor),
+			delivery: conditionDelivery(
+				this.activationData,
+				properties?.selected ?? [],
+				this.actor,
+				this.#item,
+			),
 		}).filter((line) => line.on);
 	}
 

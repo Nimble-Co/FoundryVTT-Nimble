@@ -202,7 +202,9 @@ describe('Poppy, Giant Stinkbug :: Stink Cloud.', () => {
 		expect(activation.acquireTargetsFromTemplate).toBe(true);
 		expect(activation.template).toEqual({ length: 1, radius: 2, shape: 'emanation', width: 1 });
 		expect(activation.targets).toEqual({ count: 1, restrictions: '' });
-		expect(deliveryOfAttack(activation, { type: 'soloMonster' })).toBeNull();
+		expect(
+			deliveryOfAttack(activation, { type: 'soloMonster' }, { type: 'monsterFeature' }),
+		).toBeNull();
 	});
 
 	it('Stink Cloud is a marker until the end of the round', () => {

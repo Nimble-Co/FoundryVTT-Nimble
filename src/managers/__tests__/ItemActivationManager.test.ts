@@ -1880,40 +1880,48 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		});
 
 		it.each([
-			['npc', '1d6 + 5'],
-			['character', '1d6'],
-		])('a melee bonus on a %s attack with no attack type gives %s', async (type, formula) => {
-			mockActor.type = type;
-			(mockActor.system as Record<string, unknown>).damageBonuses = [
-				{ value: 5, damageType: 'piercing', delivery: 'melee', source: 'weapon' },
-			];
-			mockItem.type = 'monsterFeature';
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
-			const damageNode = {
-				id: 'damage-1',
-				type: 'damage',
-				damageType: 'piercing',
-				formula: '1d6',
-				canCrit: true,
-				canMiss: true,
-				parentContext: null,
-				parentNode: null,
-			} as EffectNode;
-			manager.activationData = { effects: [damageNode], targets: { attackType: '' } };
-			mockReconstructEffectsTree.mockReturnValue([damageNode]);
-			const mockRoll = {
-				evaluate: vi.fn().mockResolvedValue(undefined),
-				toJSON: vi.fn().mockReturnValue({ total: 5 }),
-			};
-			vi.mocked(DamageRoll).mockImplementation(createMockConstructorImplementation(mockRoll));
+			['npc', 'monsterFeature', '1d6 + 5'],
+			['minion', 'monsterFeature', '1d6 + 5'],
+			['soloMonster', 'monsterFeature', '1d6 + 5'],
+			['character', 'monsterFeature', '1d6 + 5'],
+			['npc', 'object', '1d6 + 5'],
+			['character', 'object', '1d6'],
+			['character', 'feature', '1d6'],
+		])(
+			'a melee bonus on a %s attack with a %s and no attack type gives %s',
+			async (user, itemType, formula) => {
+				mockActor.type = user;
+				(mockActor.system as Record<string, unknown>).damageBonuses = [
+					{ value: 5, damageType: 'piercing', delivery: 'melee', source: 'weapon' },
+				];
+				mockItem.type = itemType;
+				manager = new ItemActivationManager(
+					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+					{ fastForward: true },
+				);
+				const damageNode = {
+					id: 'damage-1',
+					type: 'damage',
+					damageType: 'piercing',
+					formula: '1d6',
+					canCrit: true,
+					canMiss: true,
+					parentContext: null,
+					parentNode: null,
+				} as EffectNode;
+				manager.activationData = { effects: [damageNode], targets: { attackType: '' } };
+				mockReconstructEffectsTree.mockReturnValue([damageNode]);
+				const mockRoll = {
+					evaluate: vi.fn().mockResolvedValue(undefined),
+					toJSON: vi.fn().mockReturnValue({ total: 5 }),
+				};
+				vi.mocked(DamageRoll).mockImplementation(createMockConstructorImplementation(mockRoll));
 
-			await manager.getData();
+				await manager.getData();
 
-			expect(DamageRoll).toHaveBeenCalledWith(formula, expect.anything(), expect.anything());
-		});
+				expect(DamageRoll).toHaveBeenCalledWith(formula, expect.anything(), expect.anything());
+			},
+		);
 
 		it('records each damage bonus as a named part on the roll options', async () => {
 			mockActor.type = 'npc';
