@@ -55,6 +55,30 @@ export const ESCAPE_SAVES = ['strength', 'dexterity', 'intelligence', 'will'] as
 /** The skills an Escape can allow, besides its saves: every skill, in the order of their names. */
 export const ESCAPE_SKILLS: readonly SkillKeyType[] = SKILL_KEYS;
 
+/** The name in a Form: the actor's own, the form's, or both. */
+export const FORM_NAMES = ['own', 'form', 'both'] as const;
+
+/** A part of the look in a Form: the actor's own or the form's. */
+export const FORM_PARTS = ['own', 'form'] as const;
+
+export type FormName = (typeof FORM_NAMES)[number];
+export type FormPart = (typeof FORM_PARTS)[number];
+
+export interface FormLook {
+	name: FormName;
+	/** The art, the token ring and the portrait. */
+	art: FormPart;
+	vision: FormPart;
+	light: FormPart;
+}
+
+export const DEFAULT_FORM_LOOK: Readonly<FormLook> = {
+	name: 'own',
+	art: 'form',
+	vision: 'own',
+	light: 'own',
+};
+
 export type LastsUntilKind = (typeof LASTS_UNTIL_KINDS)[number];
 export type TurnBoundary = (typeof TURN_BOUNDARIES)[number];
 export type Clock = (typeof CLOCKS)[number];

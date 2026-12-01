@@ -1,9 +1,12 @@
 import { rules } from '../item/common.js';
 import {
 	CLOCKS,
+	DEFAULT_FORM_LOOK,
 	ESCAPE_SAVES,
 	ESCAPE_SKILLS,
 	EVENT_SUBJECTS,
+	FORM_NAMES,
+	FORM_PARTS,
 	LASTS_UNTIL_EVENTS,
 	LASTS_UNTIL_KINDS,
 	TIME_UNITS,
@@ -91,6 +94,33 @@ const momentSchema = () =>
 		),
 	});
 
+const choice = <Choice extends string>(choices: readonly Choice[], initial: Choice) =>
+	new fields.StringField({
+		required: true,
+		nullable: false,
+		blank: false,
+		initial,
+		choices: [...choices],
+	});
+
+/** The Form that this effect is. The look copied from the creature is in the changes. */
+const formSchema = () =>
+	new fields.SchemaField(
+		{
+			creature: new fields.SchemaField({
+				uuid: new fields.StringField({ required: true, nullable: false, initial: '' }),
+				name: new fields.StringField({ required: true, nullable: false, initial: '' }),
+			}),
+			look: new fields.SchemaField({
+				name: choice(FORM_NAMES, DEFAULT_FORM_LOOK.name),
+				art: choice(FORM_PARTS, DEFAULT_FORM_LOOK.art),
+				vision: choice(FORM_PARTS, DEFAULT_FORM_LOOK.vision),
+				light: choice(FORM_PARTS, DEFAULT_FORM_LOOK.light),
+			}),
+		},
+		{ required: true, nullable: true, initial: null },
+	);
+
 const effectSchema = () => ({
 	lastsUntil: new fields.ArrayField(momentSchema(), {
 		required: true,
@@ -142,6 +172,7 @@ const effectSchema = () => ({
 	untilRemoved: new fields.BooleanField({ required: true, nullable: false, initial: false }),
 	/** The rule formulas of a copy read the holder each time, not the applier at apply time. */
 	readsHolder: new fields.BooleanField({ required: true, nullable: false, initial: false }),
+	form: formSchema(),
 });
 
 declare namespace NimbleEffectData {

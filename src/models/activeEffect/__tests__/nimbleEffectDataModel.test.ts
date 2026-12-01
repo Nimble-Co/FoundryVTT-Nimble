@@ -206,6 +206,20 @@ describe('Nimble effect data model', () => {
 		expect(stackFields.at.options).toMatchObject({ nullable: true, initial: null, min: 2 });
 		expect(stackFields.effectId.options).toMatchObject({ blank: true, initial: '' });
 	});
+
+	it('is a Form only when it has one, and then stores its creature and its look', () => {
+		const { form } = schema();
+
+		expect(form.options).toMatchObject({ nullable: true, initial: null });
+		expect(Object.keys(form.fields?.creature.fields ?? {})).toEqual(['uuid', 'name']);
+		const look = Object.entries(form.fields?.look.fields ?? {});
+		expect(look.map(([part, { options }]) => [part, options.initial, options.choices])).toEqual([
+			['name', 'own', ['own', 'form', 'both']],
+			['art', 'form', ['own', 'form']],
+			['vision', 'own', ['own', 'form']],
+			['light', 'own', ['own', 'form']],
+		]);
+	});
 });
 
 describe('Nimble effect registration', () => {

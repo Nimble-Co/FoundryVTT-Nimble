@@ -1,0 +1,191 @@
+/** A look as a test reads it: the plain data of an actor or of a token. */
+export type LookData = Record<string, unknown>;
+
+interface StandInChange {
+	key: string;
+	type: string;
+	value: unknown;
+}
+
+export interface StandInEffect {
+	id: string;
+	active: boolean;
+	system: { changes: StandInChange[]; form: unknown } & Record<string, unknown>;
+	[key: string]: unknown;
+}
+
+interface StandInOptions {
+	name?: string;
+	img?: string;
+	type?: string;
+	uuid?: string;
+	token?: LookData;
+}
+
+const TOKEN_LOOK: LookData = {
+	name: 'Tessa',
+	disposition: 1,
+	displayName: 20,
+	displayBars: 40,
+	texture: {
+		src: 'tokens/tessa.webp',
+		anchorX: 0.5,
+		anchorY: 0.5,
+		fit: 'contain',
+		scaleX: 1,
+		scaleY: 1,
+		tint: '#ffffff',
+		alphaThreshold: 0.75,
+	},
+	ring: {
+		enabled: true,
+		colors: { ring: '#ff0000', background: '#00ff00' },
+		effects: 1,
+		subject: { scale: 1, texture: 'tokens/tessa-subject.webp' },
+	},
+	sight: {
+		enabled: true,
+		range: 0,
+		angle: 360,
+		visionMode: 'basic',
+		color: null,
+		attenuation: 0.1,
+		brightness: 0,
+		saturation: 0,
+		contrast: 0,
+	},
+	detectionModes: {},
+	light: {
+		negative: false,
+		priority: 0,
+		alpha: 0.5,
+		angle: 360,
+		bright: 2,
+		color: '#ffaa00',
+		coloration: 1,
+		dim: 4,
+		attenuation: 0.5,
+		luminosity: 0.5,
+		saturation: 0,
+		contrast: 0,
+		shadows: 0,
+		animation: { type: 'torch', speed: 5, intensity: 5, reverse: false },
+		darkness: { min: 0, max: 1 },
+	},
+};
+
+/** Plain data over plain data, in depth. The shared mock of `mergeObject` copies only the top level. */
+function over(base: LookData, changes: LookData): LookData {
+	const merged = structuredClone(base);
+	for (const [key, value] of Object.entries(changes)) {
+		const current = merged[key];
+		merged[key] =
+			isData(current) && isData(value) ? over(current, value) : structuredClone(value as never);
+	}
+	return merged;
+}
+
+function isData(value: unknown): value is LookData {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** The database keeps a text change with no space at its ends. */
+function stored(value: unknown): unknown {
+	return typeof value === 'string' ? value.trim() : structuredClone(value);
+}
+
+/** Core reads `@` in a text value as a reference, and does not apply a change with an unknown one. */
+function applyTo(look: LookData, { key, type, value }: StandInChange): void {
+	if (typeof value === 'string' && value.includes('@')) return;
+	const path = key.split('.');
+	const last = path.pop() as string;
+	const target = path.reduce((data, part) => data[part] as LookData, look);
+	const given = Array.isArray(value) ? String(value) : value;
+	if (type === 'override') target[last] = given;
+	else if (type === 'add') target[last] = `${String(target[last])}${String(given)}`;
+	else throw new Error(`The stand-in has no change type ${type}`);
+}
+
+/** A creature that can transform, or that another one can turn into. */
+export function standInCreature(options: StandInOptions = {}) {
+	const name = options.name ?? 'Tessa';
+	const source = { name, img: options.img ?? 'portraits/tessa.webp' };
+	const token = over(TOKEN_LOOK, { name, ...options.token });
+	const effects: StandInEffect[] = [];
+	let made = 0;
+
+	return {
+		uuid: options.uuid ?? `Actor.${name}`,
+		type: options.type ?? 'character',
+		effects,
+		source,
+		token,
+		get name() {
+			return this.look().name as string;
+		},
+		get img() {
+			return this.look().img as string;
+		},
+		toObject: () => structuredClone(source),
+		getTokenDocument: async () => ({ toObject: () => structuredClone(token) }),
+		createEmbeddedDocuments: async (_type: string, data: object[]) => {
+			for (const entry of structuredClone(data) as StandInEffect[]) {
+				entry.id = `effect${++made}`;
+				entry.active = true;
+				for (const change of entry.system.changes) change.value = stored(change.value);
+				effects.push(entry);
+			}
+		},
+		deleteEmbeddedDocuments: async (_type: string, ids: string[]) => {
+			for (const id of ids) {
+				const index = effects.findIndex((effect) => effect.id === id);
+				if (index >= 0) effects.splice(index, 1);
+			}
+		},
+		/** What the sheet shows for this actor. */
+		look(): LookData {
+			const look = structuredClone(source) as LookData;
+			for (const change of changesOf(effects)) {
+				if (!change.key.startsWith('token.')) applyTo(look, change);
+			}
+			return look;
+		},
+		/** What the canvas shows for a token of this actor. */
+		tokenLook(own: LookData = {}): LookData {
+			const look = over(token, own);
+			for (const change of changesOf(effects)) {
+				if (change.key.startsWith('token.')) applyTo(look, { ...change, key: change.key.slice(6) });
+			}
+			return look;
+		},
+	};
+}
+
+function changesOf(effects: StandInEffect[]): StandInChange[] {
+	return effects.filter((effect) => effect.active).flatMap((effect) => effect.system.changes);
+}
+
+export type StandInCreature = ReturnType<typeof standInCreature>;
+
+/** An owl with its own art, ring, vision and light. */
+export function standInOwl(options: StandInOptions = {}) {
+	return standInCreature({
+		name: 'Owl',
+		img: 'portraits/owl.webp',
+		type: 'npc',
+		...options,
+		token: {
+			disposition: -1,
+			displayName: 0,
+			displayBars: 0,
+			texture: { src: 'tokens/owl.webp', scaleX: 0.5, scaleY: 0.5, tint: '#cccccc' },
+			ring: {
+				enabled: false,
+				colors: { ring: null, background: null },
+				effects: 4,
+				subject: { scale: 1.5, texture: null },
+			},
+			...options.token,
+		},
+	});
+}
