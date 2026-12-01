@@ -278,12 +278,15 @@ describe('Ctrl+Z after a size change of a Form', () => {
 	});
 
 	/** A token changes with the option of a Form, two spaces to the right of its last move. */
-	function changes(origin: object, destination: object | null, { viewed = true } = {}) {
-		const { parent, getCenterPoint, getSnappedPosition, _positionToGridOffset } =
-			standInScene().place(standInCreature());
+	function changes(
+		origin: object,
+		destination: object | null,
+		{ viewed = true, earlier = before }: { viewed?: boolean; earlier?: object } = {},
+	) {
+		const { parent, getCenterPoint, getSnappedPosition } = standInScene().place(standInCreature());
 		const layer = new (NimbleTokenLayer as unknown as new () => { history: object[] })();
 		layer.history = [
-			undoOf('t1', before),
+			undoOf('t1', earlier),
 			undoOf('t2', before),
 			{ type: 'create', data: [{ _id: 't1' }], options: {} },
 			{ type: 'update', data: [{ _id: 't1', hidden: true }], options: {} },
@@ -294,7 +297,6 @@ describe('Ctrl+Z after a size change of a Form', () => {
 			parent,
 			getCenterPoint,
 			getSnappedPosition,
-			_positionToGridOffset,
 			_source: destination ?? origin,
 		} as never) as unknown as {
 			_onUpdate(changed: object, options: object, userId: string): void;
@@ -314,6 +316,20 @@ describe('Ctrl+Z after a size change of a Form', () => {
 	afterEach(() => {
 		delete base._onUpdate;
 		vi.unstubAllGlobals();
+	});
+
+	it('goes back to a place on the grid, also when the token was at a corner of its space', () => {
+		const [undo] = changes(
+			{ x: 600, y: 500, ...tiny },
+			{ x: 600, y: 500, ...medium },
+			{
+				earlier: { x: 350, y: 550, ...tiny },
+			},
+		);
+
+		expect(undo).toMatchObject({
+			options: { movement: { t1: { waypoints: [{ x: 300, y: 500, ...medium }] } } },
+		});
 	});
 
 	it('does not give a token the size of a Form that ended, when the GM set another size', () => {

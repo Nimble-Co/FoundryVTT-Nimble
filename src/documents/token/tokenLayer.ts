@@ -1,5 +1,6 @@
-import { type MeasuredToken, resizedWaypoints } from '#utils/transformation/resizedWaypoints.js';
-import type { TokenPlace } from '#utils/transformation/tokenSize.js';
+import { type PlacedToken, resizedPlace } from '#utils/transformation/resizedPlace.js';
+import { resizedWaypoints } from '#utils/transformation/resizedWaypoints.js';
+import { type TokenPlace, tokenSizeOf } from '#utils/transformation/tokenSize.js';
 import { NimbleToken } from './token.js';
 
 interface DraggingLayer {
@@ -22,16 +23,18 @@ interface UndoEntry {
  */
 export class NimbleTokenLayer extends foundry.canvas.layers.TokenLayer {
 	/** A Form changed the size of a token: Ctrl+Z of an earlier move must keep the new size. */
-	resizeUndo(token: MeasuredToken & { id: string }, from: TokenPlace, to: TokenPlace): void {
-		const resized = <Place extends TokenPlace>(places: Place[]) =>
-			resizedWaypoints(token, places, from, to);
+	resizeUndo(token: PlacedToken & { id: string }, from: TokenPlace, to: TokenPlace): void {
 		for (const { data, options } of this.history as unknown as UndoEntry[]) {
 			const move = options?.movement?.[token.id];
 			if (!move) continue;
-			move.waypoints = resized(move.waypoints);
+			move.waypoints = move.waypoints.map((place) => ({
+				...place,
+				...resizedPlace(token, place, tokenSizeOf(to)),
+			}));
 			for (const change of data) {
 				if (change._id !== token.id || !change._movementHistory) continue;
-				change._movementHistory = resized(change._movementHistory);
+				const { _movementHistory: path } = change;
+				change._movementHistory = resizedWaypoints(token, path, from, to);
 			}
 		}
 	}
