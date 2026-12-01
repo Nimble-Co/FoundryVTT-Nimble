@@ -76,7 +76,7 @@ An intent is plain data that says what the user asks for, for example `{ kind: '
 
 `hero/heroIntent.ts` has the `HeroIntent` union. `hero/heroPerform.ts` has `createHeroPerform(actor)`, the dispatcher. It and the shared `performSheetIntent` it calls are the only places with side effects: actor methods, `actor.update`, dialogs, pool helpers and combat helpers. Its `switch` has a `never` check, so a new intent kind does not compile until `perform` handles it.
 
-The intents that both sheets act on in the same way (HP, temporary HP, name, portrait, delete, pool charges, a save, activate, open, the effect actions, a settings flag, currency) are `SheetIntent` in `shared/sheetIntent.ts`. `HeroIntent` and `MonsterIntent` include it, and each `perform` hands them to `performSheetIntent` (`shared/sheetPerform.ts`) before its own `switch`.
+The intents that both sheets act on in the same way (HP, temporary HP, name, portrait, delete, pool charges, a save, activate, open, the effect actions, a settings flag, currency, End transformation) are `SheetIntent` in `shared/sheetIntent.ts`. `HeroIntent` and `MonsterIntent` include it, and each `perform` hands them to `performSheetIntent` (`shared/sheetPerform.ts`) before its own `switch`.
 
 To add an intent:
 
@@ -107,7 +107,7 @@ Both Applications extend `shared/ActorSheetApplication.svelte.ts` (`ActorSheetV2
 
 ### Drops
 
-`ActorSheetApplication._onDrop` sends every Item drop on the sheet to the `dropItem()` of `HeroSheet`; other drops go to the core handler. An Inventory row and the Inventory list take their own drop and stop it, with the place of the drop (a container id, or empty for loose). `hero/heroDrop.ts` (`dropAction`) decides what the drop does: create the item through the shared drop route (`routeItemDrop`), store a carried object in a container, take it out, or show the row of a carried item. After the drop, `reveal({ tab, rowId, flash: true })` shows the row. There is no hand sorting.
+`ActorSheetApplication._onDrop` sends every Item drop on the sheet to the `dropItem()` of `HeroSheet`; other drops go to the core handler, whose `dropActorSheetData` hook opens the Transform window for a creature (`src/hooks/transformEntryPoints.ts`). An Inventory row and the Inventory list take their own drop and stop it, with the place of the drop (a container id, or empty for loose). `hero/heroDrop.ts` (`dropAction`) decides what the drop does: create the item through the shared drop route (`routeItemDrop`), store a carried object in a container, take it out, or show the row of a carried item. After the drop, `reveal({ tab, rowId, flash: true })` shows the row. There is no hand sorting.
 
 The file name is not `HeroSheet.svelte.ts`: TypeScript resolves `./HeroSheet.svelte` to a `.svelte.ts` file with the same name first, and then the root component import gets the class type.
 
@@ -126,7 +126,7 @@ The character sheet opens at 720 x 850. Below 560 px it changes to the narrow fo
 - `MonsterSheetApplication.svelte.ts` has the `MonsterSheet` class. It opens at 660 x 650; below 560 px it changes to the narrow form (a header with the HP, the rail without the portrait, and a strip of tabs). With the client setting "Open NPC sheets narrow" (`src/settings/actorSheetSettings.ts`) on, it opens 390 px wide.
 - The root logic (the width, the views of the tab that shows, Expand all) is in `monsterSheetState.svelte.ts`, not `MonsterSheet.svelte.ts`, for the reason in "Drops" above.
 
-Both sheets build the Effects tab from `shared/`: `effectLists.ts` (the lists, the count on the tab, the duration words), `effectsTab.ts` (the rows, their intents and the condition grid), `effectActions.ts` (End, Remove, a condition on or off) and `ConditionGrid.svelte`. `shared/documentLikes.ts` turns items, effects and conditions into their `*Like` types and registers the redraw hooks. A rule's `amount` is the one the rule applied in data preparation (`appliedAmount`, set by the speed bonus rule); the adapter does not work a formula out again. `shared/textEnricher.svelte.ts` enriches the notes and the open descriptions. `shared/SheetPortrait.svelte` is the portrait with its image offsets and scale.
+Both sheets build the Effects tab from `shared/`: `effectLists.ts` (the lists, the count on the tab, the duration words), `effectsTab.ts` (the rows, their intents and the condition grid), `effectActions.ts` (End, Remove, a condition on or off) and `ConditionGrid.svelte`. `shared/documentLikes.ts` turns items, effects and conditions into their `*Like` types and registers the redraw hooks. A rule's `amount` is the one the rule applied in data preparation (`appliedAmount`, set by the speed bonus rule); the adapter does not work a formula out again. `shared/formView.ts` gives both sheets the line with the form and End transformation. A Form can change the name and the portrait that an actor shows, so the edit fields use the stored ones (`ownName`). `shared/textEnricher.svelte.ts` enriches the notes and the open descriptions. `shared/SheetPortrait.svelte` is the portrait with its image offsets and scale.
 
 ## Parts and sections
 

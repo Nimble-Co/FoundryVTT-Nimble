@@ -72,6 +72,7 @@ export default defineConfigWithTheme<NimbleThemeConfig>({
 						{ text: 'Conditions', link: '/documentation/playing/conditions' },
 						{ text: 'How Long Effects Last', link: '/documentation/playing/how-long-effects-last' },
 						{ text: 'Concentration', link: '/documentation/playing/concentration' },
+						{ text: 'Transformations', link: '/documentation/playing/transformations' },
 						{ text: 'Rest & Recovery', link: '/documentation/playing/rest-and-recovery' },
 					],
 				},
