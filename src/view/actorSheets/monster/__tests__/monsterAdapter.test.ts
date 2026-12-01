@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { type MonsterDocument, monsterActorLike } from '../monsterAdapter.ts';
 
-function monsterDocument(system: Record<string, unknown>): MonsterDocument {
+function monsterDocument(
+	system: Record<string, unknown>,
+	parts: Record<string, unknown> = {},
+): MonsterDocument {
 	const source = {
 		id: 'ogre000000000001',
 		name: 'Ogre',
@@ -15,6 +18,9 @@ function monsterDocument(system: Record<string, unknown>): MonsterDocument {
 		},
 		flags: {},
 		items: [],
+		effects: [],
+		_source: { name: 'Ogre' },
+		...parts,
 	};
 	return { reactive: source, allApplicableEffects: () => [] } as unknown as MonsterDocument;
 }
@@ -27,6 +33,16 @@ describe('monsterActorLike', () => {
 		});
 
 		expect(monsterActorLike(monster).system.attributes.armor).toBe('heavy');
+	});
+
+	it('reads the current form, and the stored name next to the one it shows', () => {
+		const form = { creature: { uuid: 'Actor.owl', name: 'Owl' } };
+		const effects = [{ id: 'form', active: true, system: { form } }];
+		const owl = monsterActorLike(monsterDocument({}, { name: 'Ogre (Owl)', effects }));
+
+		expect(owl).toMatchObject({ name: 'Ogre (Owl)', ownName: 'Ogre' });
+		expect(owl.form?.name).toBe('Owl');
+		expect(monsterActorLike(monsterDocument({})).form).toBeNull();
 	});
 
 	it('gives no armor when the monster has none', () => {

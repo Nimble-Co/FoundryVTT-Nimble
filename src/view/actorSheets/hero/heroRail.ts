@@ -3,6 +3,7 @@ import { poolCountText } from '#utils/chargePool/poolHeading.js';
 import { getPendingActionsLocalizationKey } from '#utils/combat/pendingActionWording.js';
 import { signedNumber } from '#utils/signedNumber.ts';
 import type { PoolKind } from '../parts/types.ts';
+import { endFormView, lineWithForm } from '../shared/formView.ts';
 import { MOVEMENT_ICONS } from '../shared/movement.ts';
 import { portraitOf } from '../shared/portrait.ts';
 import { type RollModeView, rollModeView } from '../shared/rollModeView.ts';
@@ -153,6 +154,8 @@ export interface HeroRailView {
 		configureMovement: string;
 	};
 	name: string;
+	/** the stored name, for the name field */
+	ownName: string;
 	img: string;
 	/** offset in px and scale in percent, from the image settings */
 	portrait: { x: number; y: number; scale: number };
@@ -184,7 +187,8 @@ export interface HeroRailView {
 	rests: HeroRest[] | null;
 	/** null out of combat, and before you roll Initiative */
 	turn: HeroTurnView | null;
-	levelUp: { label: string; intent: HeroIntent | null; tooltip: string };
+	/** Level Up, or End transformation while transformed */
+	levelUpOrEnd: { label: string; icon: string; intent: HeroIntent | null; tooltip: string };
 	revertLevelUp: HeroAction | null;
 	levelCorrection: { label: string; tooltip: string; intent: HeroIntent } | null;
 	/** the Edit switch: its words, and the hint for each state */
@@ -487,17 +491,26 @@ function turn(context: HeroSheetContext): HeroTurnView | null {
 	};
 }
 
-function levelUp(actor: HeroActorLike, context: HeroSheetContext): HeroRailView['levelUp'] {
+function levelUpOrEnd(
+	actor: HeroActorLike,
+	context: HeroSheetContext,
+): HeroRailView['levelUpOrEnd'] {
+	const end = endFormView(actor.form, context.localize);
+	if (end) {
+		return { label: end.label, icon: end.icon, intent: end.intent, tooltip: end.hint };
+	}
 	const label = context.localize('NIMBLE.prompts.levelUp');
+	const icon = 'fa-solid fa-arrow-up-right-dots';
 	const characterClass = firstOfType(actor, 'class');
 	if (!characterClass) {
-		return { label, intent: null, tooltip: context.localize(`${RAIL}.levelUpNoClass`) };
+		return { label, icon, intent: null, tooltip: context.localize(`${RAIL}.levelUpNoClass`) };
 	}
 	if (Number(characterClass.system.classLevel ?? 1) >= MAX_LEVEL) {
-		return { label, intent: null, tooltip: context.localize(`${RAIL}.levelUpMax`) };
+		return { label, icon, intent: null, tooltip: context.localize(`${RAIL}.levelUpMax`) };
 	}
 	return {
 		label,
+		icon,
 		intent: { kind: 'levelUp' },
 		tooltip: context.localize(`${RAIL}.levelUpHint`),
 	};
@@ -528,9 +541,10 @@ export function heroRail(actor: HeroActorLike, context: HeroSheetContext): HeroR
 			configureMovement: localize('NIMBLE.prompts.configureMovement'),
 		},
 		name: actor.name,
+		ownName: actor.ownName,
 		img: actor.img,
 		portrait: portraitOf(actor.flags),
-		meta: meta(actor, context),
+		meta: lineWithForm(actor.form, meta(actor, context), context.format),
 		metaHint: context.format(`${RAIL}.metaSize`, {
 			size: context.localize(`NIMBLE.sizeCategories.${actor.system.attributes.sizeCategory}`),
 		}),
@@ -581,7 +595,7 @@ export function heroRail(actor: HeroActorLike, context: HeroSheetContext): HeroR
 					},
 				],
 		turn: turn(context),
-		levelUp: levelUp(actor, context),
+		levelUpOrEnd: levelUpOrEnd(actor, context),
 		revertLevelUp: actor.system.levelUpHistory.length
 			? { label: localize(`${RAIL}.revertLevelUp`), intent: { kind: 'revertLevelUp' } }
 			: null,

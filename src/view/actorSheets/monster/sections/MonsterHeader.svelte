@@ -1,7 +1,8 @@
 <!--
 @component
 The header of the narrow NPC sheet (below 560 px): the portrait tile at the left, the name and the line under it,
-the HP and Temp plates, and icon buttons: Create Feature (edit mode) and Expand all on the Abilities tab, and the Edit switch.
+the HP and Temp plates, and icon buttons: Create Feature (edit mode) and Expand all on the Abilities tab, End transformation while transformed,
+and the Edit switch.
 In edit mode the name is a field, the portrait tile has a change button, and an outline on the line under the name opens
 the monster window. It stays dark in both themes.
 -->
@@ -12,6 +13,7 @@ the monster window. It stays dark in both themes.
 	import EditSwitch from '../../shared/EditSwitch.svelte';
 	import SheetPortrait from '../../shared/SheetPortrait.svelte';
 	import { setEditing } from '../../shared/sheetUiState.ts';
+	import MonsterEndForm from './MonsterEndForm.svelte';
 	import MonsterHitPoints from './MonsterHitPoints.svelte';
 
 	let { view, ui, perform, expandAll, createFeature }: MonsterHeaderProps = $props();
@@ -35,7 +37,7 @@ the monster window. It stays dark in both themes.
 				<input
 					class="name-field"
 					type="text"
-					value={view.name}
+					value={view.ownName}
 					aria-label={view.text.name}
 					onchange={(event) => perform({ kind: 'rename', name: event.currentTarget.value })}
 				/>
@@ -72,6 +74,7 @@ the monster window. It stays dark in both themes.
 				{#if expandAll}
 					<ExpandAllButton compact allOpen={expandAll.allOpen} onclick={expandAll.onclick} />
 				{/if}
+				{#if view.endForm}<MonsterEndForm compact view={view.endForm} {perform} />{/if}
 				<EditSwitch compact {editing} {...view.edit} onclick={() => setEditing(ui, !ui.editing)} />
 			</span>
 		</div>

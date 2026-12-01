@@ -35,6 +35,40 @@ describe('monsterAbilitiesTab', () => {
 		]);
 	});
 
+	describe('End transformation', () => {
+		const endOf = (monster: ReturnType<typeof goblin>, editable = true) =>
+			monsterAbilitiesTab(monster, monsterContext({ editable })).groups.map(({ id, end }) => [
+				id,
+				end?.label,
+			]);
+
+		it('is the last card of the Actions while transformed', () => {
+			const transformed = goblin({ form: { name: 'Owl' } });
+
+			expect(endOf(transformed)).toEqual([
+				['feature', undefined],
+				['action', 'NIMBLE.transformation.end'],
+			]);
+			expect(endOf(goblin())).toEqual([
+				['feature', undefined],
+				['action', undefined],
+			]);
+			expect(endOf(transformed, false)).toEqual(endOf(goblin()));
+		});
+
+		it('is there for a monster with no Actions, and opens and closes with Expand all', () => {
+			const transformed = goblin({ form: { name: 'Owl' } });
+			transformed.items = [];
+
+			const view = monsterAbilitiesTab(transformed, monsterContext());
+
+			expect(view.groups).toMatchObject([
+				{ id: 'action', entries: [], end: { intent: { kind: 'endTransformation' } } },
+			]);
+			expect(view.cardIds).toEqual([view.groups[0].end?.id]);
+		});
+	});
+
 	it('gives the Bloodied and Last Stand groups their tone', () => {
 		const groups = monsterAbilitiesTab(soloMonster(), monsterContext()).groups;
 

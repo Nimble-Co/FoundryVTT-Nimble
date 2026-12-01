@@ -37,7 +37,7 @@ The rail stays dark in both themes.
 				<input
 					class="name-field"
 					type="text"
-					value={view.name}
+					value={view.ownName}
 					aria-label={view.text.name}
 					onchange={(event) => perform({ kind: 'rename', name: event.currentTarget.value })}
 				/>

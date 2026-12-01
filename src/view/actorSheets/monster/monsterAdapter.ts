@@ -3,6 +3,7 @@ import type { NimbleBaseActor } from '#documents/actor/base.svelte.js';
 import { SYSTEM_ID, systemHookName } from '#system';
 import { getPools, getPoolsForItem } from '#utils/chargePool/chargePoolSync.js';
 import localize from '#utils/localize.js';
+import { currentForm } from '#utils/transformation/currentForm.js';
 import prepareActorConditions from '#view/dataPreparationHelpers/prepareActorConditions.js';
 import {
 	buildCreditHtml,
@@ -60,7 +61,9 @@ export function monsterActorLike(actor: MonsterDocument): MonsterActorLike {
 	return {
 		id: source.id ?? '',
 		name: source.name ?? '',
+		ownName: source._source.name,
 		img: source.img ?? '',
+		form: currentForm(source),
 		type: source.type as MonsterType,
 		system: {
 			savingThrows: Object.fromEntries(

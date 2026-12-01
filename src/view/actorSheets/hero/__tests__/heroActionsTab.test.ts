@@ -19,6 +19,30 @@ const row = (groups: HeroRowGroup[], id: string) =>
 	groups.flatMap((entry) => entry.rows).find((entry) => entry.id === id);
 
 describe('heroActionsTab', () => {
+	describe('the form', () => {
+		it('has its own group first while transformed, with End transformation for free', () => {
+			const [form] = heroActionsTab(blankHero({ form: { name: 'Owl' } }), heroContext()).turnGroups;
+
+			expect(form.label).toBe('Owl');
+			expect(form.rows).toMatchObject([
+				{
+					name: 'NIMBLE.transformation.end',
+					summary: 'NIMBLE.transformation.endHint',
+					cost: { free: true },
+					use: { kind: 'act', intent: { kind: 'endTransformation' } },
+					edit: null,
+					drag: null,
+				},
+			]);
+		});
+
+		it('is not there in the normal form', () => {
+			const ids = heroActionsTab(blankHero(), heroContext()).turnGroups.map(({ id }) => id);
+
+			expect(ids).toEqual(['weapons', 'heroic']);
+		});
+	});
+
 	describe('weapons', () => {
 		it('shows the equipped weapons and Unarmed Strike, A to Z', () => {
 			const view = heroActionsTab(dicePoolHero(), dicePoolContext());

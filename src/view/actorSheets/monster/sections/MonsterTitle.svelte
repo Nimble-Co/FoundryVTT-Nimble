@@ -17,7 +17,7 @@ on the Abilities tab. In edit mode the name is a field, and an outline on the li
 			<input
 				class="name-field"
 				type="text"
-				value={view.name}
+				value={view.ownName}
 				aria-label={view.text.name}
 				onchange={(event) => perform({ kind: 'rename', name: event.currentTarget.value })}
 			/>

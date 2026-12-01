@@ -7586,9 +7586,11 @@
 		},
 		"transformation": {
 			"form": "{form} form",
+			"formLine": "{form} form, {line}",
 			"transform": "Transform",
 			"end": "End transformation",
 			"endHint": "Ends the transformation and restores your actor.",
+			"endFree": "Free. Ends the transformation and restores your actor.",
 			"title": "Transform {name}",
 			"info": "Level {level}, {size}",
 			"dragHere": "Drag a creature here",

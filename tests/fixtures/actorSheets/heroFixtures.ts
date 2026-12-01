@@ -55,7 +55,9 @@ export function blankHero(overrides?: DeepPartial<HeroActorLike>): HeroActorLike
 	const hero: HeroActorLike = {
 		id: 'blankHero00000001',
 		name: 'Blank Hero',
+		ownName: 'Blank Hero',
 		img: 'icons/svg/mystery-man.svg',
+		form: null,
 		system: {
 			abilities: {
 				strength: rolled(2),

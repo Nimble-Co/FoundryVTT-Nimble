@@ -49,6 +49,21 @@ describe('heroRail', () => {
 			expect(view.metaHint).toBe(`${RAIL}.metaSize {"size":"NIMBLE.sizeCategories.medium"}`);
 		});
 
+		it('starts with the form while transformed', () => {
+			const hero = blankHero();
+			const line = heroRail(hero, heroContext()).meta;
+
+			expect(heroRail({ ...hero, form: { name: 'Owl' } }, heroContext()).meta).toBe(
+				`NIMBLE.transformation.formLine ${JSON.stringify({ form: 'Owl', line })}`,
+			);
+		});
+
+		it('has the stored name in the name field, and shows the name of the form', () => {
+			const view = heroRail(blankHero({ name: 'Owl', ownName: 'Tessa' }), heroContext());
+
+			expect(view).toMatchObject({ name: 'Owl', ownName: 'Tessa' });
+		});
+
 		it('adds the subclass to the class', () => {
 			const hero = blankHero();
 			hero.items.push(heroItem({ type: 'subclass', name: 'Path of the Red Mist' }));
@@ -334,8 +349,9 @@ describe('heroRail', () => {
 
 	describe('rare actions', () => {
 		it('lets a hero with a class below level 20 level up', () => {
-			expect(heroRail(blankHero(), heroContext()).levelUp).toEqual({
+			expect(heroRail(blankHero(), heroContext()).levelUpOrEnd).toEqual({
 				label: 'NIMBLE.prompts.levelUp',
+				icon: 'fa-solid fa-arrow-up-right-dots',
 				intent: { kind: 'levelUp' },
 				tooltip: `${RAIL}.levelUpHint`,
 			});
@@ -344,15 +360,27 @@ describe('heroRail', () => {
 		it('turns Level Up off with no class or at level 20, and says why', () => {
 			const max = blankHero();
 			max.items[0].system.classLevel = 20;
-			expect(heroRail(max, heroContext()).levelUp).toEqual({
+			expect(heroRail(max, heroContext()).levelUpOrEnd).toEqual({
 				label: 'NIMBLE.prompts.levelUp',
+				icon: 'fa-solid fa-arrow-up-right-dots',
 				intent: null,
 				tooltip: `${RAIL}.levelUpMax`,
 			});
 
 			const noClass = blankHero({ items: [] });
-			expect(heroRail(noClass, heroContext()).levelUp.intent).toBeNull();
-			expect(heroRail(noClass, heroContext()).levelUp.tooltip).toBe(`${RAIL}.levelUpNoClass`);
+			expect(heroRail(noClass, heroContext()).levelUpOrEnd.intent).toBeNull();
+			expect(heroRail(noClass, heroContext()).levelUpOrEnd.tooltip).toBe(`${RAIL}.levelUpNoClass`);
+		});
+
+		it('has End transformation in the place of Level Up while transformed', () => {
+			const transformed = blankHero({ form: { name: 'Owl' } });
+
+			expect(heroRail(transformed, heroContext()).levelUpOrEnd).toEqual({
+				label: 'NIMBLE.transformation.end',
+				icon: 'fa-solid fa-arrow-rotate-left',
+				intent: { kind: 'endTransformation' },
+				tooltip: 'NIMBLE.transformation.endHint',
+			});
 		});
 
 		it('lets you revert a level up only with a history', () => {

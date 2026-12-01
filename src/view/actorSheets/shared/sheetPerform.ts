@@ -2,6 +2,7 @@ import { SYSTEM_ID } from '#system';
 import type { SaveKeyType } from '#types/saveKey.js';
 import { adjustPool } from '#utils/chargePool/chargePoolRecover.js';
 import { escapeEffect } from '#utils/lastsUntil/escapeEffect.js';
+import { endTransformation } from '#utils/transformation/endTransformation.js';
 import updateDocumentImage from '#view/handlers/updateDocumentImage.js';
 import { openEffect, removeEffect, setCondition } from './effectActions.ts';
 import type { SheetIntent } from './sheetIntent.ts';
@@ -66,6 +67,9 @@ export async function performSheetIntent(actor: SheetActor, intent: SheetIntent)
 			return;
 		case 'setCurrency':
 			await actor.update({ [`system.currency.${intent.coin}`]: intent.value });
+			return;
+		case 'endTransformation':
+			await endTransformation(document as never);
 			return;
 		default: {
 			const unknown: never = intent;

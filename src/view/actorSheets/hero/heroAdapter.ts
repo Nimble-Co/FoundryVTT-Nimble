@@ -22,6 +22,7 @@ import {
 import localize from '#utils/localize.js';
 import type { TransferItem } from '#utils/partyInventory/planItemTransfer.ts';
 import { getTargetedTokens, getTargetName } from '#utils/tokens/targeting.js';
+import { currentForm } from '#utils/transformation/currentForm.js';
 import prepareActorConditions from '#view/dataPreparationHelpers/prepareActorConditions.js';
 import { readPartyInventory } from '../../../documents/actor/partyInventoryHolder.js';
 import { PARTY_INVENTORY_HOOK } from '../../../settings/partyInventorySetting.js';
@@ -78,7 +79,9 @@ function actorLike(actor: NimbleCharacter): HeroActorLike {
 	return {
 		id: source.id ?? '',
 		name: source.name ?? '',
+		ownName: source._source.name,
 		img: source.img ?? '',
+		form: currentForm(source),
 		system: {
 			abilities: rolled(system.abilities),
 			savingThrows: rolled(system.savingThrows),
