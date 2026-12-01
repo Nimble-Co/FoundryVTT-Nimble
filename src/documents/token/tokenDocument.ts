@@ -209,6 +209,20 @@ export class NimbleTokenDocument extends TokenDocument {
 		return created ?? [];
 	}
 
+	/** When a module stops a move, core still writes the other changes. The stored size must stay too. */
+	protected override async _preUpdate(
+		changed: TokenDocument.UpdateData,
+		options: TokenDocument.Database.PreUpdateOptions,
+		user: User.Stored,
+		// biome-ignore lint/suspicious/noConfusingVoidType: Matching parent class signature
+	): Promise<boolean | void> {
+		const allowed = await super._preUpdate(changed, options, user);
+		if (allowed === false) return false;
+		const { movement } = options as { movement?: Record<string, object> };
+		const resizes = FORM_SIZE_OPTION in options && movement?.[this.id ?? ''];
+		return resizes && !('width' in changed) ? false : allowed;
+	}
+
 	protected override _onUpdate(
 		changed: TokenDocument.UpdateData,
 		options: TokenDocument.Database.OnUpdateOptions,

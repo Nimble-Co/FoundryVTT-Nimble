@@ -343,6 +343,50 @@ describe('Ctrl+Z after a size change of a Form', () => {
 	});
 });
 
+describe('a module that stops moves', () => {
+	const base = Object.getPrototypeOf(NimbleTokenDocument.prototype) as {
+		_preUpdate?: (changed: Record<string, unknown>) => Promise<void>;
+	};
+	const place = { x: 500, y: 500, width: 1, height: 1, depth: 1, shape: 4 };
+	const move = { movement: { t1: { waypoints: [place], method: 'undo' } } };
+	const sizeChange = { nimbleFormSize: true, ...move };
+	let stopped: boolean;
+
+	const update = (options: object) => {
+		const token = new NimbleTokenDocument({ id: 't1' } as never) as unknown as {
+			_preUpdate(changed: object, options: object, user: object): Promise<boolean | undefined>;
+		};
+		return token._preUpdate({ flags: { nimble: {} } }, options, {});
+	};
+
+	beforeEach(() => {
+		// Core writes the place that it accepts, or removes it and keeps all other changes.
+		base._preUpdate = async (changed) => {
+			if (!stopped) Object.assign(changed, place);
+		};
+	});
+
+	afterEach(() => {
+		delete base._preUpdate;
+	});
+
+	it('also keeps the size that the token stored', async () => {
+		stopped = true;
+
+		await expect(update(sizeChange)).resolves.toBe(false);
+	});
+
+	it.each([
+		['a size change that nothing stops', sizeChange, false],
+		['a change of only the stored size', { nimbleFormSize: true }, true],
+		['another move', move, true],
+	])('does not stop %s', async (_name, options, isStopped) => {
+		stopped = isStopped;
+
+		await expect(update(options)).resolves.not.toBe(false);
+	});
+});
+
 describe('NimbleTokenDocument.prepareData', () => {
 	const base = Object.getPrototypeOf(NimbleTokenDocument.prototype) as {
 		prepareData?: () => void;
