@@ -126,9 +126,13 @@ describe('NimbleCombatant.followToken', () => {
 		token.name = name;
 	}
 
-	/** Core fills in only an image and a name that are empty. */
-	function coreFills(this: Look & { token: ReturnType<typeof tokenOf> }) {
-		this.img ||= this.token.texture.src;
+	/** Core fills in only an image and a name that are empty, and no image for a video. */
+	function coreFills(
+		this: Look & { _videoSrc?: string | null; token: ReturnType<typeof tokenOf> },
+	) {
+		const { src } = this.token.texture;
+		this._videoSrc = src.endsWith('.webm') ? src : null;
+		this.img ||= this._videoSrc ? undefined : src;
 		this.name ||= this.token.name;
 	}
 
@@ -163,24 +167,48 @@ describe('NimbleCombatant.followToken', () => {
 
 		change(token, { img: 'tokens/owl.webp', name: 'Tessa (Owl)' });
 
-		expect(combatant.followToken()).toBe(true);
+		combatant.followToken();
+
 		expect(combatant).toMatchObject({ img: 'tokens/owl.webp', name: 'Tessa (Owl)' });
-		expect(combatant.followToken()).toBe(false);
 	});
 
-	it('leaves the image of a video to core, which makes a thumbnail', () => {
+	it('loads the actor of an unlinked token first, whose effects change the token', () => {
+		const token = tokenOf(tessa);
+		const owl = { img: 'tokens/owl.webp', name: 'Tessa (Owl)' };
 		const combatant = new NimbleCombatant(
-			{
-				_source: { img: null, name: null },
-				token: tokenOf({ img: 'tokens/owl.webm', name: 'Owl' }),
-			} as never,
+			{ _source: { img: null, name: null }, token } as never,
 			{},
 		);
+		Object.defineProperty(combatant, 'actor', {
+			get() {
+				change(token, owl);
+				return {};
+			},
+		});
 
-		combatant.prepareBaseData();
+		combatant.prepareDerivedData();
 
-		expect(combatant.img).toBeFalsy();
-		expect(combatant.name).toBe('Owl');
+		expect(combatant).toMatchObject(owl);
+	});
+
+	it.each([
+		['tokens/tessa.webp', 'tokens/owl.webm', { img: undefined, _videoSrc: 'tokens/owl.webm' }],
+		['tokens/tessa.webm', 'tokens/owl.webp', { img: 'tokens/owl.webp', _videoSrc: null }],
+		['tokens/tessa.webm', 'tokens/owl.webm', { img: undefined, _videoSrc: 'tokens/owl.webm' }],
+	])('gives core the video for its thumbnail, from %s to %s', (before, after, expected) => {
+		const token = tokenOf({ img: before, name: 'Tessa' });
+		const combatant = new NimbleCombatant(
+			{ _source: { img: null, name: null }, token } as never,
+			{},
+		);
+		combatant.prepareDerivedData();
+		Object.assign(combatant, { _thumb: 'the thumbnail of the art before' });
+
+		change(token, { img: after, name: 'Tessa' });
+
+		combatant.followToken();
+
+		expect(combatant).toMatchObject({ ...expected, _thumb: undefined });
 	});
 
 	it('does not store the image and the name that it only shows', () => {
@@ -197,7 +225,8 @@ describe('NimbleCombatant.followToken', () => {
 
 		change(token, { img: 'tokens/owl.webp', name: 'Tessa (Owl)' });
 
-		expect(combatant.followToken()).toBe(true);
+		combatant.followToken();
+
 		expect(combatant).toMatchObject({ img: 'tokens/owl.webp', name: 'Tessa (Owl)' });
 	});
 
@@ -206,7 +235,8 @@ describe('NimbleCombatant.followToken', () => {
 
 		change(token, { img: 'tokens/owl.webp', name: 'Owl' });
 
-		expect(combatant.followToken()).toBe(false);
+		combatant.followToken();
+
 		expect(combatant).toMatchObject({ img: 'tokens/boss.webp', name: 'The Boss' });
 	});
 });

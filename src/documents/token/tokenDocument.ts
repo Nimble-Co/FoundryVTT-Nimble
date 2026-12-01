@@ -6,7 +6,7 @@ import { isInStartedCombat } from '../../utils/movement/isInStartedCombat.js';
 import { currentForm, type FormHolder } from '../../utils/transformation/currentForm.js';
 import type { NimbleCombatant } from '../combatant/combatant.svelte.js';
 
-/** A combatant has another image or name, because its token has. */
+/** The token of a combatant has another image or name. */
 export const COMBATANT_LOOK_HOOK = systemHookName('combatantLookChanged');
 
 interface CombatantCreateData {
@@ -15,6 +15,12 @@ interface CombatantCreateData {
 	sceneId: string;
 	actorId: string;
 	hidden: boolean;
+}
+
+/** The changes of effects that a combat tracker shows. */
+interface ShownOverrides {
+	name?: string;
+	texture?: { src?: string };
 }
 
 interface StoredTokenActor {
@@ -78,20 +84,22 @@ export class NimbleTokenDocument extends TokenDocument {
 		return allowed;
 	}
 
-	/** After a change of the actor or of its effects, which can give the token another image or name. */
-	protected override _onRelatedUpdate(
-		...change: Parameters<TokenDocument['_onRelatedUpdate']>
+	/** Core calls this after effects can have changed the token, and changes `before` itself. */
+	protected override _renderActiveEffectChanges(
+		before: Parameters<TokenDocument['_renderActiveEffectChanges']>[0] & ShownOverrides,
 	): void {
-		super._onRelatedUpdate(...change);
+		const { overrides } = this as unknown as { overrides: ShownOverrides };
+		const changed =
+			before.name !== overrides.name || before.texture?.src !== overrides.texture?.src;
+		super._renderActiveEffectChanges(before);
+		if (!changed) return;
 		const combatants = [...(game.combats ?? [])].flatMap((combat) =>
 			[...combat.combatants].filter(
 				({ tokenId, sceneId }) => tokenId === this.id && sceneId === this.parent?.id,
 			),
-		);
-		const changed = (combatants as unknown as NimbleCombatant[]).filter((combatant) =>
-			combatant.followToken(),
-		);
-		if (!changed.length) return;
+		) as unknown as NimbleCombatant[];
+		if (!combatants.length) return;
+		for (const combatant of combatants) combatant.followToken();
 		void ui.combat?.render();
 		(Hooks.callAll as (event: string) => void)(COMBATANT_LOOK_HOOK);
 	}

@@ -461,59 +461,85 @@ describe('NimbleTokenDocument._preCreate token texture', () => {
 
 describe('NimbleTokenDocument and the combat trackers', () => {
 	type Globals = { game: { combats?: unknown }; ui: { combat?: unknown } };
+	interface Overrides {
+		name?: string;
+		texture?: { src?: string };
+		light?: { dim: number };
+	}
 	const globals = globalThis as unknown as Globals;
 	const base = Object.getPrototypeOf(NimbleTokenDocument.prototype) as {
-		_onRelatedUpdate?: () => void;
+		_renderActiveEffectChanges?: (prior: Overrides) => void;
 	};
-	const original = { update: base._onRelatedUpdate, combats: globals.game.combats, ui: globals.ui };
+	const original = {
+		update: base._renderActiveEffectChanges,
+		combats: globals.game.combats,
+		ui: globals.ui,
+	};
 	const changedLook = systemHookName('combatantLookChanged');
 	const render = vi.fn();
+	const owl: Overrides = { texture: { src: 'tokens/owl.webp' } };
 
-	function combatantOf(tokenId: string, sceneId: string, changed: boolean) {
-		return { tokenId, sceneId, followToken: vi.fn(() => changed) };
+	function combatantOf(tokenId: string, sceneId: string) {
+		return { tokenId, sceneId, followToken: vi.fn() };
 	}
 
-	function updateTokenWith(...combatants: ReturnType<typeof combatantOf>[]) {
+	function changeToken(
+		{ from, to }: { from: Overrides; to: Overrides },
+		...combatants: ReturnType<typeof combatantOf>[]
+	) {
 		globals.game.combats = combatants.map((combatant) => ({ combatants: [combatant] }));
 		vi.mocked(Hooks.callAll).mockClear();
-		const token = new NimbleTokenDocument({ id: 't1', parent: { id: 's1' } } as never);
-		(token as unknown as { _onRelatedUpdate(): void })._onRelatedUpdate();
+		const token = new NimbleTokenDocument({
+			id: 't1',
+			parent: { id: 's1' },
+			overrides: to,
+		} as never) as unknown as { _renderActiveEffectChanges(prior: Overrides): void };
+		token._renderActiveEffectChanges(structuredClone(from));
 		return vi.mocked(Hooks.callAll).mock.calls.map(([name]) => name as string);
 	}
 
 	beforeEach(() => {
-		base._onRelatedUpdate = vi.fn();
+		// Core merges the new values into the ones from before.
+		base._renderActiveEffectChanges = function (this: { overrides?: Overrides }, prior) {
+			Object.assign(prior, this.overrides);
+		};
 		globals.ui = { ...original.ui, combat: { render } };
 		render.mockClear();
 	});
 
 	afterEach(() => {
-		base._onRelatedUpdate = original.update;
+		base._renderActiveEffectChanges = original.update;
 		globals.game.combats = original.combats;
 		globals.ui = original.ui;
 	});
 
-	it('draws them again when its combatant has another look, in any combat', () => {
-		const here = combatantOf('t1', 's1', false);
-		const otherCombat = combatantOf('t1', 's1', true);
+	it.each([
+		['image', { from: {}, to: owl }],
+		['image back', { from: owl, to: {} }],
+		['name', { from: {}, to: { name: 'Tessa (Owl)' } }],
+	])('draws them again when its %s changes, in each combat', (_what, change) => {
+		const here = combatantOf('t1', 's1');
+		const otherCombat = combatantOf('t1', 's1');
 
-		expect(updateTokenWith(here, otherCombat)).toContain(changedLook);
+		expect(changeToken(change, here, otherCombat)).toContain(changedLook);
 
 		expect(here.followToken).toHaveBeenCalledOnce();
 		expect(otherCombat.followToken).toHaveBeenCalledOnce();
 		expect(render).toHaveBeenCalledOnce();
 	});
 
-	it('does not draw them again when the look is the same', () => {
-		expect(updateTokenWith(combatantOf('t1', 's1', false))).not.toContain(changedLook);
+	it('does not draw them again when effects change something else', () => {
+		const change = { from: owl, to: { ...owl, light: { dim: 4 } } };
+
+		expect(changeToken(change, combatantOf('t1', 's1'))).not.toContain(changedLook);
 		expect(render).not.toHaveBeenCalled();
 	});
 
 	it('leaves the combatants of other tokens', () => {
-		const other = combatantOf('t2', 's1', true);
-		const otherScene = combatantOf('t1', 's2', true);
+		const other = combatantOf('t2', 's1');
+		const otherScene = combatantOf('t1', 's2');
 
-		expect(updateTokenWith(other, otherScene)).not.toContain(changedLook);
+		expect(changeToken({ from: {}, to: owl }, other, otherScene)).not.toContain(changedLook);
 
 		expect(other.followToken).not.toHaveBeenCalled();
 		expect(otherScene.followToken).not.toHaveBeenCalled();
