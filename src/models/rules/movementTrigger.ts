@@ -2,6 +2,8 @@ import type { MovementTriggerOptions, TriggerCreature, TriggerGeometry } from '#
 import { meleeWeaponReachOf } from '#utils/damage/weaponAttack.js';
 import localize from '#utils/localize.js';
 import { isInStartedCombat } from '#utils/movement/isInStartedCombat.js';
+import type { FormHolder } from '#utils/transformation/currentForm.js';
+import { type UsableItem, unusableReason } from '#utils/transformation/unusableReason.js';
 import {
 	collectItemTriggerOffers,
 	spendLineCharges,
@@ -218,7 +220,7 @@ class MovementTriggerRule extends NimbleBaseRule<MovementTriggerRule.Schema> {
 
 	override async onMovementFinished(context: MovementFinishedContext): Promise<void> {
 		if (!this.isOnActor) return;
-		if (!this.test()) return;
+		if (!this.test() || this.#itemIsUnusable()) return;
 
 		const { record } = context;
 		if (!isInStartedCombat(context.token) || !isInStartedCombat(record.token)) return;
@@ -264,6 +266,13 @@ class MovementTriggerRule extends NimbleBaseRule<MovementTriggerRule.Schema> {
 		if (!item || item.actor !== this.actor) return [];
 		const actorUuid = observer.actor?.uuid ?? this.actor.uuid ?? '';
 		return collectItemTriggerOffers(item as never, actorUuid, 'onMovementTrigger');
+	}
+
+	/** The creature's own item of this rule cannot be used now, so the trigger makes no card. */
+	#itemIsUnusable(): boolean {
+		const { item } = this;
+		if (!item || item.actor !== this.actor) return false;
+		return !!unusableReason(this.actor as unknown as FormHolder, item as unknown as UsableItem);
 	}
 
 	/** The item the card offers to use: only an item of the creature with this rule. */
