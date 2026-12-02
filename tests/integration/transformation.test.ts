@@ -5,7 +5,7 @@
  * that a player uses. The API only makes documents, changes the data of a token and reads results.
  */
 
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import {
 	attackFeatureData,
 	clearTargets,
@@ -1136,5 +1136,164 @@ describe('the HP of unlinked tokens', () => {
 			[4, 10],
 			[10, 10],
 		]);
+	});
+});
+
+describe('Unusable features, spells and items', () => {
+	const WAND = 'wand-charges';
+	let hero: TestActor;
+	let wolf: TestActor;
+
+	/** The label of a group's box in the part "Features, spells and items". */
+	const group = (key: string) => text(`NIMBLE.transformation.keep.groups.${key}`);
+
+	function numbersOf(actor: TestActor) {
+		const { attributes } = actor.system as {
+			attributes: {
+				armor: { value: number } | string;
+				movement: { walk: number };
+				initiative: { defaultRollMode: number };
+			};
+		};
+		const tags = [...(actor as unknown as { tags: Set<string> }).tags];
+		return {
+			armor: typeof attributes.armor === 'string' ? attributes.armor : attributes.armor.value,
+			armorTags: tags.filter((tag) => /^(self:)?armor:/.test(tag)).sort(),
+			walk: attributes.movement.walk,
+			initiative: attributes.initiative.defaultRollMode,
+		};
+	}
+
+	function chargesOf(actor: TestActor) {
+		const wand = [...actor.items].find(({ name }) => name === 'Proof Wand') as unknown as {
+			flags: { nimble?: { chargePools?: Record<string, { current: number; max: number }> } };
+		};
+		const pool = wand.flags.nimble?.chargePools?.[WAND];
+		return pool && [pool.current, pool.max];
+	}
+
+	beforeAll(async () => {
+		await purgeTestDocuments(TEST_PREFIX);
+		await createViewedTestScene(`${TEST_PREFIX} Unusable`);
+		hero = await makeActor('Tessa', 'character', HERO_ART, {
+			system: { abilities: { dexterity: { baseValue: 2 } } },
+		});
+		wolf = await makeActor('Wolf', 'npc', WORG_ART, {
+			system: { attributes: { armor: 'medium', movement: { walk: 8 } } },
+		});
+		await importPackItem(
+			hero as unknown as Actor,
+			'nimble-ancestry-bonuses',
+			(e) => e.name === 'Lithe',
+		);
+		await hero.createEmbeddedDocuments('Item', [
+			{
+				name: 'Proof Plate',
+				type: 'object',
+				system: {
+					objectType: 'armor',
+					equipped: true,
+					rules: [
+						{
+							type: 'armorClass',
+							id: 'plate',
+							label: 'Proof Plate',
+							mode: 'add',
+							formula: '3',
+							predicate: {},
+							priority: 1,
+							disabled: false,
+						},
+					],
+				},
+			},
+			{
+				name: 'Proof Wand',
+				type: 'object',
+				system: {
+					objectType: 'weapon',
+					equipped: true,
+					rules: [
+						{
+							type: 'chargePool',
+							id: 'wand',
+							identifier: WAND,
+							label: 'Wand charges',
+							scope: 'item',
+							max: '3',
+							initial: 'max',
+							predicate: {},
+							priority: 1,
+							recoveries: [{ trigger: 'safeRest', mode: 'refresh', value: '1' }],
+						},
+					],
+				},
+			},
+		]);
+		await waitFor(() => chargesOf(hero)?.[1] === 3, 'the pool of the wand');
+		const wand = [...hero.items].find(({ name }) => name === 'Proof Wand') as unknown as Item;
+		await wand.update({ [`flags.nimble.chargePools.${WAND}.current`]: 1 });
+		await waitFor(() => chargesOf(hero)?.[0] === 1, 'a wand with 1 of 3 charges');
+	});
+
+	afterEach(async () => {
+		await openWindow()?.close();
+		if (isTransformed(hero)) await endTransformation(hero);
+	});
+
+	afterAll(async () => {
+		await purgeTestDocuments(TEST_PREFIX);
+	});
+
+	test('keeps the +3 of Unusable armor while the Form keeps the armor, and gives all back at the end', async () => {
+		const own = numbersOf(hero);
+		expect(own).toEqual({ armor: 5, armorTags: ['armor:equipped'], walk: 7, initiative: 1 });
+
+		await transform(hero, wolf, { switches: [group('armor')] });
+
+		expect(numbersOf(hero)).toEqual(own);
+
+		await endTransformation(hero);
+
+		expect(numbersOf(hero)).toEqual(own);
+	});
+
+	test('does not count Unusable armor when the armor comes from the creature', async () => {
+		await transform(hero, wolf, { boxes: [box('keepRow', 'armor')], switches: [group('armor')] });
+
+		expect(numbersOf(hero)).toMatchObject({
+			armor: 0,
+			armorTags: ['armor:unarmored', 'self:armor:medium'],
+		});
+
+		await endTransformation(hero);
+
+		expect(numbersOf(hero)).toMatchObject({ armor: 5, armorTags: ['armor:equipped'] });
+	});
+
+	test('turns off the advantage on Initiative of an Unusable Lithe, and keeps its Speed', async () => {
+		await transform(hero, wolf, { switches: [group('ancestry')] });
+
+		expect(numbersOf(hero)).toMatchObject({ walk: 7, initiative: 0 });
+
+		await endTransformation(hero);
+
+		expect(numbersOf(hero)).toMatchObject({ walk: 7, initiative: 1 });
+	});
+
+	test('keeps the missing charges of an Unusable item, and a rest in the Form restores them', async () => {
+		expect(chargesOf(hero)).toEqual([1, 3]);
+
+		await transform(hero, wolf, { switches: [group('weapons')] });
+		expect(chargesOf(hero)).toEqual([1, 3]);
+
+		await (hero as unknown as { triggerRest(o: object): Promise<unknown> }).triggerRest({
+			restType: 'safe',
+			skipChatCard: true,
+		});
+		await waitFor(() => chargesOf(hero)?.[0] === 3, 'the rest to restore the charges');
+
+		await endTransformation(hero);
+		expect(chargesOf(hero)).toEqual([3, 3]);
 	});
 });
