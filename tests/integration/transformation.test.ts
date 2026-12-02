@@ -427,7 +427,7 @@ describe('a transformation by hand', () => {
 	/** The effect of the Form, and the data that makes an item or an effect a part of it. */
 	function formOf(actor: TestActor) {
 		const effect = [...actor.effects].find(({ system }) => system.form)!;
-		return { effect, part: { flags: { nimble: { form: effect.id } } } };
+		return { effect, part: { flags: { [game.system.id]: { form: effect.id } } } };
 	}
 	const names = (documents: Iterable<{ name: string }>) =>
 		[...documents].map(({ name }) => name).filter((name) => name.startsWith(TEST_PREFIX));
@@ -453,6 +453,21 @@ describe('a transformation by hand', () => {
 		expect(dataOf(heroToken)).toEqual(before);
 	});
 
+	test('ends the Form when the item that gave it is deleted, as for other effects', async () => {
+		const before = dataOf(heroToken);
+		const [charm] = (await hero.createEmbeddedDocuments('Item', [
+			{ name: `${TEST_PREFIX} Charm`, type: 'object' },
+		])) as unknown as { uuid: string; delete(): Promise<unknown> }[];
+		await transform(hero, owl);
+		await formOf(hero).effect.update({ origin: charm.uuid });
+
+		await charm.delete();
+
+		await waitFor(() => !isTransformed(hero), 'the end of the Form');
+		await sized(heroToken, 1);
+		expect(dataOf(heroToken)).toEqual(before);
+	});
+
 	test('removes the items and effects of the Form, and keeps an item that the hero got in it', async () => {
 		await transform(hero, owl);
 		const { part } = formOf(hero);
@@ -472,7 +487,7 @@ describe('a transformation by hand', () => {
 	});
 
 	test('a part of a Form that is gone does nothing, and the next start removes it', async () => {
-		const gone = { flags: { nimble: { form: 'goneForm123456ab' } } };
+		const gone = { flags: { [game.system.id]: { form: 'goneForm123456ab' } } };
 		await hero.createEmbeddedDocuments('ActiveEffect', [
 			{ name: `${TEST_PREFIX} Pounce`, type: 'nimble', ...gone },
 		]);
