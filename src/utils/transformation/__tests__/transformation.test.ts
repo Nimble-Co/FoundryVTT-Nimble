@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { SYSTEM_ID } from '#system';
 import { placeOf, standInScene } from '../../../../tests/fixtures/standInScene.js';
 import {
 	type StandInCreature,
@@ -12,7 +13,7 @@ import { startTransformation } from '../startTransformation.js';
 import { transformationRefusal } from '../transformationRefusal.js';
 
 /** The data that makes an item or an effect a part of the Form with this effect id. */
-const partOf = (formId: string) => ({ flags: { nimble: { [FORM_PART_FLAG]: formId } } });
+const partOf = (formId: string) => ({ flags: { [SYSTEM_ID]: { [FORM_PART_FLAG]: formId } } });
 
 const names = (documents: Record<string, unknown>[]) => documents.map(({ name }) => name);
 
@@ -426,6 +427,21 @@ describe('an end that is not finished', () => {
 
 		expect([currentForm(tessa)?.name, names(tessa.items)]).toEqual(['Bat', ['Rope']]);
 		expect(placeOf(token)).toEqual({ x: 300, y: 500, width: 1, height: 1 });
+	});
+
+	it('writes nothing when a start is refused, also with a part that is left', async () => {
+		const tessa = standInCreature();
+		await startTransformation(tessa, { creature: standInOwl() });
+		await tessa.createEmbeddedDocuments('Item', [{ name: 'Bite', ...partOf('goneForm') }]);
+		const deletes = vi.spyOn(tessa, 'deleteEmbeddedDocuments');
+
+		const refusal = await startTransformation(tessa, { creature: standInOwl({ name: 'Bat' }) });
+
+		expect([refusal, deletes.mock.calls, names(tessa.items)]).toEqual([
+			'alreadyTransformed',
+			[],
+			['Bite'],
+		]);
 	});
 
 	it('leaves the parts of the Form that is on', async () => {

@@ -47,12 +47,12 @@ export function startTransformation(
 	{ creature, look: choices }: FormChoices,
 ): Promise<TransformationRefusal | null> {
 	return transformations.run(actor.uuid, async () => {
-		await finishEnds(actor);
 		const refusal = transformationRefusal(actor, creature);
 		if (refusal) return refusal;
 
 		const look = { ...DEFAULT_FORM_LOOK, ...choices };
 		const copy = await copyOf(creature);
+		await finishEnds(actor);
 		const form: FormData = {
 			creature: { uuid: creature.uuid, name: copy.name },
 			look,
