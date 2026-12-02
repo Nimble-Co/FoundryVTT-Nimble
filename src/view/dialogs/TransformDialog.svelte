@@ -315,6 +315,7 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 		font-size: 0.812rem;
 		font-weight: 500;
 	}
+	.numbers thead,
 	.numbers tr {
 		border: 0;
 		background: none;
@@ -323,25 +324,27 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 	.numbers td {
 		padding: 2px 4px 2px 0;
 		border: 0;
+		background: none;
 		text-align: left;
+		text-shadow: none;
 		vertical-align: middle;
+		color: var(--nimble-ui-ink);
 	}
 	.numbers thead th {
 		font-weight: 700;
 		white-space: nowrap;
 	}
-	.numbers thead th:nth-child(2),
-	.numbers thead th:nth-child(3) {
-		text-align: center;
-	}
 	.numbers tbody th {
-		width: 36%;
+		width: 30%;
 		font-weight: 500;
 	}
-	.numbers tbody td:nth-child(2),
-	.numbers tbody td:nth-child(3) {
-		width: 1%;
-		padding-inline: 6px;
+	.numbers :is(th, td):nth-child(2) {
+		width: 2.75rem;
+		text-align: center;
+	}
+	.numbers :is(th, td):nth-child(3) {
+		width: 4.75rem;
+		text-align: center;
 	}
 	.numbers .check {
 		justify-content: center;
