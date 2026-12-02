@@ -2,9 +2,11 @@ import { COIN_ABBREVIATION, COIN_DENOMINATIONS } from '#utils/coins.ts';
 import { quantityOf } from '../../../models/item/objectQuantity.ts';
 import { byName } from '../shared/rowOrder.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
+import type { UnusableGroup } from '../shared/unusableGroup.ts';
 import type { HeroIntent } from './heroIntent.ts';
 import { type HeroRowGroup, type HeroRowView, itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
+import { withoutUnusable } from './heroUnusable.ts';
 
 /** The Inventory groups in order. Shields go with the armor. */
 const GROUPS: { id: string; types: string[] }[] = [
@@ -50,6 +52,8 @@ export interface HeroInventoryTabView {
 	slots: { text: string; label: string; over: string | null } | null;
 	createObject: { label: string; intent: HeroIntent };
 	groups: HeroRowGroup[];
+	/** while transformed: the objects that the hero cannot use; never on the party inventory */
+	unusable: UnusableGroup<HeroRowView> | null;
 	/** the list has no objects */
 	empty: string | null;
 }
@@ -319,7 +323,7 @@ function currencyGive(
 	return { label: localize('NIMBLE.actorSheet.hero.inventory.moveCurrency'), move, give };
 }
 
-/** Groups by object type, A to Z; the objects in a container show under it. */
+/** Groups by object type, A to Z; the objects in a container show under it. Unusable objects are in their own group. */
 export function heroInventoryTab(
 	actor: HeroActorLike,
 	context: HeroSheetContext,
@@ -331,9 +335,12 @@ export function heroInventoryTab(
 		(item) => item.type === 'object',
 	);
 	const containers = byName(objects.filter(isContainer));
-	const containerIds = new Set(containers.map((container) => container.id));
+	// what an Unusable container holds is loose in the list, as the container is in the Unusable group
+	const nestingIds = new Set(
+		containers.filter((container) => !container.unusable).map((container) => container.id),
+	);
 	const storedBy = (id: string) => byName(objects.filter((item) => storedIn(item) === id));
-	const loose = objects.filter((item) => !containerIds.has(storedIn(item)));
+	const loose = objects.filter((item) => !nestingIds.has(storedIn(item)));
 
 	const groups = GROUPS.map(({ id, types }): HeroRowGroup => {
 		const inGroup = loose.filter((item) =>
@@ -346,9 +353,10 @@ export function heroInventoryTab(
 			label: localize(`NIMBLE.objectTypeHeadings.${id}`),
 			rows: byName(inGroup).flatMap((item) => {
 				const stored = isContainer(item) ? storedBy(item.id) : [];
+				const nested = nestingIds.has(item.id) ? stored : [];
 				return [
 					objectRow(actor, item, context, { containers, stored, indent: false, party }),
-					...stored.map((entry) =>
+					...nested.map((entry) =>
 						objectRow(actor, entry, context, { containers, stored: [], indent: true, party }),
 					),
 				];
@@ -390,7 +398,7 @@ export function heroInventoryTab(
 			label: localize('NIMBLE.actorSheet.hero.inventory.create'),
 			intent: { kind: 'createItem', itemType: 'object' },
 		},
-		groups,
+		...withoutUnusable(groups, 'objects', context),
 		empty: objects.length
 			? null
 			: localize(
