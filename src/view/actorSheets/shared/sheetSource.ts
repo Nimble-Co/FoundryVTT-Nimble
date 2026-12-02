@@ -28,6 +28,8 @@ export interface ItemLike {
 	type: string;
 	system: Record<string, unknown>;
 	rules: RuleLike[];
+	/** the actor cannot use it now; absent = usable */
+	unusable?: boolean;
 }
 
 export interface EffectLike {

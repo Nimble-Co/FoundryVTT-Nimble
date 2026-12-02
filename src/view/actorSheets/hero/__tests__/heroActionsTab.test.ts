@@ -244,6 +244,22 @@ describe('heroActionsTab', () => {
 			]);
 		});
 
+		it('Opportunity Attack leaves out an Unusable weapon, and Unarmed Strike when it is Unusable', () => {
+			const hero = dicePoolHero({
+				form: { name: 'Owl', canEnd: true, unarmedStrikeUnusable: true },
+			});
+			hero.items.push({ ...weaponItem('dagger', 'Dagger'), unusable: true });
+
+			const opportunity = row(
+				heroActionsTab(hero, dicePoolContext()).reactionGroups,
+				'heroic-opportunity',
+			);
+
+			expect(opportunity?.choice?.kind === 'options' && opportunity.choice.options).toEqual([
+				{ label: 'Greataxe', intent: { kind: 'opportunityAttack', weaponId: 'greataxe' } },
+			]);
+		});
+
 		it('marks a reaction used this round, and still lets you open it', () => {
 			const combat = heroTurn({ isTurn: false, reactionsSpent: ['defend'] });
 			const defend = row(

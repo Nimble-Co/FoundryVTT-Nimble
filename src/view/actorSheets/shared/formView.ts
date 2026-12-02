@@ -9,6 +9,8 @@ export interface FormLike {
 	canEnd: boolean;
 	/** The Speeds that are the creature's number, so the actor's own bonuses to them do not count. */
 	givenSpeeds?: readonly string[];
+	/** the Form keeps no Unarmed Strike; absent = usable */
+	unarmedStrikeUnusable?: boolean;
 }
 
 export interface EndFormView {

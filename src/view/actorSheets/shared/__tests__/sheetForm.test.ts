@@ -27,7 +27,23 @@ describe('the Form on a sheet', () => {
 
 		await startTransformation(tessa, { creature: owl() });
 
-		expect(formOnSheet(tessa)).toEqual({ name: 'Owl', canEnd: true, givenSpeeds: [] });
+		expect(formOnSheet(tessa)).toEqual({
+			name: 'Owl',
+			canEnd: true,
+			givenSpeeds: [],
+			unarmedStrikeUnusable: false,
+		});
+	});
+
+	it('says when the Form keeps no Unarmed Strike', async () => {
+		const tessa = hero();
+
+		await startTransformation(tessa, {
+			creature: owl(),
+			keep: { groups: { unarmedStrike: false } },
+		});
+
+		expect(formOnSheet(tessa)?.unarmedStrikeUnusable).toBe(true);
 	});
 
 	it("names each Speed that is the creature's number", async () => {
