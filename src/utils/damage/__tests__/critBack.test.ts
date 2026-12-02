@@ -103,6 +103,9 @@ describe('crit back', () => {
 		};
 
 		expect(attackRows(creature)).toEqual([{ id: 'a', name: 'Club' }]);
+
+		creature.effects = [];
+		expect(attackRows(creature).map((each) => each.name)).toEqual(['Club', 'Bite']);
 	});
 
 	it('makes the attack free, on the hero, and a crit', async () => {

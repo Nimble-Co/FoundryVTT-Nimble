@@ -125,6 +125,15 @@ describe('spendDicePool', () => {
 		expect(persistedFaces()).toEqual([2, 6, 3]);
 		expect(postedRolls).toEqual([]);
 		expect(warn).toHaveBeenCalledWith('Rage: Unusable while transformed');
+
+		setEffects(raw);
+		await spendDicePool({
+			actor,
+			pool: pool([2, 6, 3]),
+			consumer: consumer(),
+			selectedIndices: [0],
+		});
+		expect(persistedFaces()).toEqual([6, 3]);
 	});
 
 	it('removes the picked dice and rolls the effect with @n and @sum', async () => {

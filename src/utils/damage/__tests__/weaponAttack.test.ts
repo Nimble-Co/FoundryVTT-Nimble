@@ -133,6 +133,12 @@ describe('weaponOptionsFor Unarmed Strike', () => {
 		expect(inForm({ weapons: false })).toEqual(['Unarmed Strike']);
 		expect(inForm({ unarmedStrike: false })).toEqual(['Dagger', 'Longbow', 'Club']);
 		expect(inForm({})).toEqual(['Dagger', 'Longbow', 'Unarmed Strike', 'Club']);
+		expect(weaponOptionsFor({ ...hero, effects: [] }, 'any').map((each) => each.name)).toEqual([
+			'Dagger',
+			'Longbow',
+			'Unarmed Strike',
+			'Club',
+		]);
 	});
 });
 

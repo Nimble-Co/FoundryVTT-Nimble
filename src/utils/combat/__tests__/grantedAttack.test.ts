@@ -139,6 +139,14 @@ describe('the choices of a granted attack line', () => {
 		expect(names(grantedAttack.grantedAttackGroups(actor, line({ allowsCantrips: true })))).toEqual(
 			[[null, ['Longsword', 'Unarmed Strike']]],
 		);
+
+		setEffects(actor);
+		expect(names(grantedAttack.grantedAttackGroups(actor, line({ allowsCantrips: true })))).toEqual(
+			[
+				['Equipped', ['Longsword', 'Unarmed Strike']],
+				['Cantrips', ['Fire Bolt']],
+			],
+		);
 	});
 
 	it('has no choices when nothing fits', () => {
@@ -370,6 +378,10 @@ describe('an attack from a granted attack line', () => {
 		expect(ui.notifications?.warn).toHaveBeenCalledWith(
 			'Vicious Opportunist: Unusable while transformed',
 		);
+
+		granting.actor.effects = [];
+		await grantedAttack.makeGrantedAttack(actor, line(), sword.uuid);
+		expect(activateItem).toHaveBeenCalled();
 	});
 
 	it('does nothing for a choice the recipient no longer has', async () => {

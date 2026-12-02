@@ -84,17 +84,23 @@ describe('dicePoolSpendRequestRouter', () => {
 		const reveal = vi.fn();
 		const render = vi.fn();
 		const rage = { name: 'Rage', type: 'feature', system: { featureType: 'class' } };
-		fromUuidSync.mockReturnValue({
+		const hero = {
 			items: new Map([['item-tayg', rage]]),
-			effects: [wolfForm({ classFeatures: false })],
+			effects: [wolfForm({ classFeatures: false })] as unknown[],
 			sheet: { reveal, rendered: false, render },
-		});
+		};
+		fromUuidSync.mockReturnValue(hero);
 
 		fireRequest(payload());
 
 		expect(reveal).not.toHaveBeenCalled();
 		expect(render).not.toHaveBeenCalled();
 		expect(ui.notifications?.warn).toHaveBeenCalledWith('Rage: Unusable while transformed');
+
+		hero.effects = [];
+		findRequestedPool.mockReturnValueOnce({ label: 'Fury Dice', faces: [4] });
+		fireRequest(payload());
+		expect(reveal).toHaveBeenCalledTimes(1);
 	});
 
 	describe('the new character sheet', () => {

@@ -567,6 +567,12 @@ describe('createHeroPerform', () => {
 
 		expect(spendDicePool).not.toHaveBeenCalled();
 		expect(ui.notifications?.warn).toHaveBeenCalledWith('Rope: Unusable while transformed');
+
+		Object.assign(actor, { effects: [] });
+		getDicePools.mockReturnValueOnce([{ id: 'fury', label: 'Fury Dice', faces: [5] }]);
+		getDicePoolConsumers.mockReturnValueOnce([{ itemId: 'rope', ruleId: 'x' }]);
+		await perform({ kind: 'spendDice', itemId: 'rope', ruleId: 'x', poolId: 'fury', indices: [0] });
+		expect(spendDicePool).toHaveBeenCalledTimes(1);
 	});
 
 	describe('heroic actions', () => {

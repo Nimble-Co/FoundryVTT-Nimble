@@ -129,5 +129,12 @@ describe('the Defend window and a Form', () => {
 		expect(payDefendOption).not.toHaveBeenCalled();
 		expect(requestDefend).not.toHaveBeenCalled();
 		expect(ui.notifications.warn).toHaveBeenCalledWith('Infusion: Unusable while transformed');
+
+		playerChooses = () => {
+			reactor.actor.effects = [];
+			return { optionId: 'defend', ticks: [INFUSION] };
+		};
+		await openDefendWindow(card as never, reactor.actor as never);
+		expect(requestDefend).toHaveBeenCalledTimes(1);
 	});
 });

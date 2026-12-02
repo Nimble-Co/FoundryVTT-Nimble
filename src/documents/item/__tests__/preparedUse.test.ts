@@ -421,6 +421,10 @@ describe('a use of an Unusable item', () => {
 		expect(refusals()).toEqual(['Fire Bolt: Unusable while transformed']);
 		expect(dialog.opened).toEqual([]);
 		expect(manaOf(actor)).toBe(5);
+
+		setEffects(actor, ...actor.effects.filter((effect) => effect.id !== 'wolf'));
+		await (await spell(actor).prepareUse())?.finish();
+		expect(manaOf(actor)).toBe(3);
 	});
 
 	it('is refused when the Form starts while its window is open', async () => {

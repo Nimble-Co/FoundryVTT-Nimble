@@ -223,11 +223,19 @@ describe('OpportunityAttackPanel in a Form', () => {
 
 		expect(names).toEqual(['sword']);
 		expect(unarmed).toBe(false);
+
+		const after = panelFor({ ...actor, effects: [] });
+		expect(after.panel.meleeWeapons.map((item) => item.name)).toEqual(['sword', 'axe']);
+		expect(after.panel.showUnarmedStrike).toBe(true);
+		after.stop();
 	});
 
 	it('refuses Unarmed Strike with the reason, before its window opens', async () => {
 		const onUseReaction = vi.fn().mockResolvedValue(true);
-		const actor = { ...striker(), effects: [wolfForm({ unarmedStrike: false })] };
+		const actor: { effects: unknown[] } = {
+			...striker(),
+			effects: [wolfForm({ unarmedStrike: false })],
+		};
 		const { panel, stop } = panelFor(actor, onUseReaction);
 
 		await panel.handleUnarmedStrike();
@@ -238,6 +246,13 @@ describe('OpportunityAttackPanel in a Form', () => {
 		expect(ui.notifications.warn).toHaveBeenCalledWith(
 			'Unarmed Strike: Unusable while transformed',
 		);
+
+		dialogResult({ rollMode: -1 });
+		actor.effects = [];
+		const after = panelFor(actor, onUseReaction);
+		await after.panel.handleUnarmedStrike();
+		after.stop();
+		expect(onUseReaction).toHaveBeenCalledTimes(1);
 	});
 
 	it('refuses Unarmed Strike when a Form starts while its window is open', async () => {

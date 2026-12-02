@@ -372,6 +372,11 @@ describe('casting a spell with a Spell or Attack Option', () => {
 		expect(actor.update).not.toHaveBeenCalled();
 		expect(item._createActivationCard).not.toHaveBeenCalled();
 		expect(notices()).toEqual(['Stretch Time: Unusable while transformed']);
+
+		dialog.whileOpen = null;
+		(actor as { effects: unknown[] }).effects = [];
+		await item.activate();
+		expect(usesLeft(actor)).toBe(0);
 	});
 
 	it('does not count the option mana as mana spent on the spell', async () => {

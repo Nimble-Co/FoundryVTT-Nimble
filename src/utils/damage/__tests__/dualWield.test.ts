@@ -51,6 +51,9 @@ describe('the Dual wield tick', () => {
 		const tessa = { ...hero([sword, weapon('axe', '1d6')]), effects: [form] };
 
 		expect(dualWieldOfferFor(tessa, sword)).toBeNull();
+
+		tessa.effects = [];
+		expect(dualWieldOfferFor(tessa, sword)?.other?.name).toBe('axe');
 	});
 
 	it('is advantage with the same formula, whatever the names are', () => {

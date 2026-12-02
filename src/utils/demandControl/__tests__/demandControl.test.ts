@@ -132,6 +132,9 @@ describe('the window', () => {
 		});
 
 		expect(cantripsOf(actor)).toEqual([{ id: 'a', name: 'Ice Lance' }]);
+
+		Object.assign(actor, { effects: [] });
+		expect(cantripsOf(actor).map((each) => each.name)).toEqual(['Ice Lance', 'Heat Lash']);
 	});
 
 	it('needs what each option asks for', () => {

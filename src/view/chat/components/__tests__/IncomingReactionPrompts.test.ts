@@ -273,15 +273,14 @@ describe('IncomingReactionPrompts', () => {
 			useHeroicReactions,
 			combatants: { find: () => ({ id: 'combatant-protector' }) },
 		};
+		const aura = {
+			name: 'Aura of Refuge',
+			type: 'feature',
+			system: { featureType: 'class' },
+			actor: { effects: [wolfForm({ classFeatures: false })] as unknown[] },
+		};
 		g.fromUuidSync = vi.fn((uuid: string) =>
-			uuid === 'Item.aura'
-				? {
-						name: 'Aura of Refuge',
-						type: 'feature',
-						system: { featureType: 'class' },
-						actor: { effects: [wolfForm({ classFeatures: false })] },
-					}
-				: { name: 'Sir Brannon', isOwner: true },
+			uuid === 'Item.aura' ? aura : { name: 'Sir Brannon', isOwner: true },
 		);
 		try {
 			render(IncomingReactionPromptsTestHarness, {
@@ -297,6 +296,10 @@ describe('IncomingReactionPrompts', () => {
 			);
 			expect(useHeroicReactions).not.toHaveBeenCalled();
 			expect(requestIncomingAttackReaction).not.toHaveBeenCalled();
+
+			aura.actor.effects = [];
+			await useFeature(rollPlace(), /Interpose with Aura of Refuge/);
+			await vi.waitFor(() => expect(requestIncomingAttackReaction).toHaveBeenCalled());
 		} finally {
 			delete g.game.combat;
 		}

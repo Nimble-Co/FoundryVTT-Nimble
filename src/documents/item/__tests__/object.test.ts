@@ -409,6 +409,10 @@ describe('NimbleObjectItem.activate', () => {
 			expect(warn).toHaveBeenCalledWith(REFUSAL);
 			expect(confirmDialog()).not.toHaveBeenCalled();
 			expect(scroll.delete).not.toHaveBeenCalled();
+
+			Object.assign(scroll.actor, { effects: [] });
+			await scroll.activate();
+			expect(confirmDialog()).toHaveBeenCalled();
 		});
 
 		it('stays when a Form starts while its prompt is open', async () => {

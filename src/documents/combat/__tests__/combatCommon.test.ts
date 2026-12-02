@@ -116,19 +116,19 @@ describe('resolveMinionAttackSkipReason', () => {
 		).toBe('actionNotFound');
 	});
 
-	it('gives the reason when the selected action is Unusable', () => {
-		const actor = {
-			...createActor(),
-			effects: [wolfForm({ monsterAbilities: false })],
-		} as unknown as ActorWithActivateItem;
-
-		expect(
+	it('gives the reason when the selected action is Unusable, and none after the Form', () => {
+		const holder = { ...createActor(), effects: [wolfForm({ monsterAbilities: false })] };
+		const skipReason = () =>
 			resolveMinionAttackSkipReason({
 				selectedActionId: 'action-1',
 				currentActions: 2,
-				actor,
+				actor: holder as unknown as ActorWithActivateItem,
 				selectedAction: { ...createAction(), type: 'monsterFeature' },
-			}),
-		).toBe(UNUSABLE_REASON);
+			});
+
+		expect(skipReason()).toBe(UNUSABLE_REASON);
+
+		holder.effects = [];
+		expect(skipReason()).toBeNull();
 	});
 });

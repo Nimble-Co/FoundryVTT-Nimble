@@ -115,6 +115,10 @@ describe('rollUnarmedStrike', () => {
 			expect(ui.notifications?.warn).toHaveBeenCalledWith(REFUSAL);
 			expect(dialogMock).not.toHaveBeenCalled();
 			expect(ChatMessage.create).not.toHaveBeenCalled();
+
+			setEffects(actor);
+			await rollUnarmedStrike(actor);
+			expect(ChatMessage.create).toHaveBeenCalledTimes(1);
 		});
 
 		it('is refused when the Form starts while its window is open', async () => {
