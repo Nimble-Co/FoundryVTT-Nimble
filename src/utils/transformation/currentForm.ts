@@ -1,5 +1,5 @@
 import type { FormLook } from '../../models/activeEffect/nimbleEffectChoices.js';
-import type { FormPart } from './formPart.js';
+import { type FormPart, formIdOf } from './formPart.js';
 import type { TokenSize } from './tokenSize.js';
 
 /** The settings of a Form, as its effect stores them. */
@@ -33,6 +33,19 @@ const formOf = ({ system }: FormEffect) => (system as { form?: FormData | null }
 /** The effect of a Form that is off or that has expired. Core does not apply it, so the Form must end. */
 export function isOffForm(effect: FormEffect): boolean {
 	return !!formOf(effect) && (!!effect.disabled || !!effect.duration?.expired);
+}
+
+/**
+ * A part of a Form whose Form is not on, so it does nothing. It reads only the effect of its own Form,
+ * so the effect of a part never asks about itself.
+ */
+export function isWithoutItsForm(part: FormPart, actor: FormHolder | null | undefined): boolean {
+	const id = formIdOf(part);
+	if (!id) return false;
+	for (const effect of actor?.effects ?? []) {
+		if (effect.id === id) return !formOf(effect) || !effect.active;
+	}
+	return true;
 }
 
 /** The Form an actor is in now, or null in its normal form. */

@@ -1,3 +1,5 @@
+import { type FormHolder, isWithoutItsForm } from '../../utils/transformation/currentForm.js';
+import type { FormPart } from '../../utils/transformation/formPart.js';
 import { isReplacedForm } from '../../utils/transformation/isReplacedForm.js';
 import { rules } from '../item/common.js';
 import {
@@ -187,6 +189,22 @@ declare namespace NimbleEffectData {
 	interface DerivedData extends Record<string, unknown> {}
 }
 
+interface EffectHolder extends FormPart {
+	documentName?: string;
+	actor?: FormHolder | null;
+}
+
+interface PlacedEffect extends FormPart {
+	parent: EffectHolder | null;
+}
+
+/** The effect, or the item that has it, is a part of a Form that is not on. */
+function isLeftPart(effect: PlacedEffect): boolean {
+	const holder = effect.parent;
+	if (holder?.documentName !== 'Item') return isWithoutItsForm(effect, holder as FormHolder | null);
+	return isWithoutItsForm(effect, holder.actor) || isWithoutItsForm(holder, holder.actor);
+}
+
 class NimbleEffectData extends foundry.abstract.TypeDataModel<
 	NimbleEffectData.Schema,
 	ActiveEffect.Implementation,
@@ -203,8 +221,9 @@ class NimbleEffectData extends foundry.abstract.TypeDataModel<
 
 	/** Undefined leaves it to core, which suppresses an expired effect. */
 	get isSuppressed(): true | undefined {
-		const effect = this.parent as unknown as Parameters<typeof isReplacedForm>[0];
-		return (this.form && isReplacedForm(effect)) || undefined;
+		const effect = this.parent as unknown as Parameters<typeof isReplacedForm>[0] & PlacedEffect;
+		if (this.form) return isReplacedForm(effect) || undefined;
+		return isLeftPart(effect) || undefined;
 	}
 }
 

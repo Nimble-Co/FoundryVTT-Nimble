@@ -290,3 +290,45 @@ describe('the Form of a base actor, on its unlinked token', () => {
 		expect(isSuppressed('base', tokenActor(own), { form: null })).toBeUndefined();
 	});
 });
+
+describe('a part of a Form that is not on', () => {
+	const owl = (changes: object = {}) => ({
+		id: 'owl',
+		active: true,
+		system: { form: { creature: { name: 'Owl' } } },
+		...changes,
+	});
+	const partOf = (id: string) => ({ flags: { nimble: { form: id } } });
+	const actor = (...effects: object[]) => ({ documentName: 'Actor', effects });
+
+	/** An effect with these flags on `holder`. Undefined leaves it to core. */
+	function isSuppressed(holder: object, flags: object = {}) {
+		const effect = Object.create(NimbleEffectData.prototype);
+		Object.assign(effect, { form: null, parent: { ...flags, parent: holder } });
+		return (effect as { isSuppressed?: boolean }).isSuppressed;
+	}
+
+	it('applies while its Form is on', () => {
+		expect(isSuppressed(actor(owl()), partOf('owl'))).toBeUndefined();
+	});
+
+	it.each([
+		['is gone', actor()],
+		['is off', actor(owl({ active: false }))],
+		['is not a Form', actor(owl({ system: { form: null } }))],
+	])('does nothing when its Form %s', (_state, holder) => {
+		expect(isSuppressed(holder, partOf('owl'))).toBe(true);
+	});
+
+	it('does nothing when it is on an item of a Form that is gone', () => {
+		const bite = { documentName: 'Item', ...partOf('owl'), actor: actor() };
+
+		expect(isSuppressed(bite)).toBe(true);
+		expect(isSuppressed({ ...bite, actor: actor(owl()) })).toBeUndefined();
+	});
+
+	it('is not a part when it has no link to a Form', () => {
+		expect(isSuppressed(actor())).toBeUndefined();
+		expect(isSuppressed({ documentName: 'Item', actor: actor() })).toBeUndefined();
+	});
+});

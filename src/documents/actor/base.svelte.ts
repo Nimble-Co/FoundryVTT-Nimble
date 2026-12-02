@@ -42,6 +42,8 @@ import {
 	type AssignedToken,
 	assignOwnTokenSize,
 } from '../../utils/transformation/assignOwnTokenSize.js';
+import { type FormHolder, isWithoutItsForm } from '../../utils/transformation/currentForm.js';
+import type { FormPart } from '../../utils/transformation/formPart.js';
 import type { TokenSize } from '../../utils/transformation/tokenSize.js';
 import { resolveWouldDropToZero } from '../../utils/wounds/wouldDropToZero.js';
 import { woundSourceOfCard } from '../../utils/wounds/woundSource.js';
@@ -454,7 +456,10 @@ class NimbleBaseActor<
 
 	/** The rules of the actor's items, and of the Active Effects that change the actor now. */
 	protected prepareRules() {
-		const itemRules = this.items.contents.flatMap((i) => [...i.rules.values()]);
+		const form = this as unknown as FormHolder;
+		const itemRules = this.items.contents.flatMap((i) =>
+			isWithoutItsForm(i as unknown as FormPart, form) ? [] : [...i.rules.values()],
+		);
 		const effectRules = [...this.allApplicableEffects()].flatMap((effect) => {
 			const { rules, modifiesActor } = effect as NimbleActiveEffect;
 			return modifiesActor && rules ? [...rules.values()] : [];
