@@ -7683,6 +7683,17 @@
 				"extraDamage": "Deal the extra damage to {name}",
 				"extraExample": "For example, if the {creature} has {hp} HP left, {damage} damage deals {extra} to {name}."
 			},
+			"abilities": {
+				"heading": "From the {creature}",
+				"kinds": {
+					"features": "Features",
+					"actions": "Actions",
+					"bloodied": "Bloodied",
+					"lastStand": "Last Stand"
+				},
+				"actionCost": "Action cost for a hero",
+				"actionCostHint": "Only if the ability has no cost of its own."
+			},
 			"atEnd": {
 				"heading": "When the transformation ends",
 				"help": "Select which current values to keep. The rest go back to what they were before.",

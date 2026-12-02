@@ -1,5 +1,6 @@
 import { tick } from 'svelte';
 import type {
+	TransformAbilities,
 	TransformAtEnd,
 	TransformDialogProps,
 	TransformHpPart,
@@ -23,10 +24,13 @@ import { warnRefusal } from '#utils/transformation/warnRefusal.js';
 import {
 	DEFAULT_FORM_HP,
 	DEFAULT_FORM_LOOK,
+	FORM_ABILITY_KINDS,
 	FORM_MAX_HP_SOURCES,
 	FORM_NAMES,
 	FORM_NUMBER_ROWS,
 	FORM_PARTS,
+	type FormAbilities,
+	type FormAbilityKind,
 	type FormHpChoices,
 	type FormKeep,
 	type FormKeepAtEnd,
@@ -39,6 +43,7 @@ import {
 	KEEP_GROUPS,
 	KEPT_AT_END,
 	type KeepGroup,
+	LOOK_ONLY_ABILITIES,
 	LOOK_ONLY_NUMBERS,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
 import { formNumberTexts } from './formNumberTexts.js';
@@ -48,6 +53,7 @@ const NUMBERS = 'NIMBLE.transformation.numbers';
 const HP = 'NIMBLE.transformation.hp';
 const AT_END = 'NIMBLE.transformation.atEnd';
 const KEEP = 'NIMBLE.transformation.keep';
+const ABILITIES = 'NIMBLE.transformation.abilities';
 /** The extra damage in the example of "Deal the extra damage". */
 const EXAMPLE_EXTRA = 6;
 
@@ -86,6 +92,7 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 	let hp = $state<FormHpChoices>({ ...DEFAULT_FORM_HP });
 	let keptAtEnd = $state<FormKeepAtEnd>({ ...KEEP_ALL_AT_END });
 	let keepChoices = $state<FormKeep>({ groups: { ...KEEP_ALL.groups }, items: {} });
+	let abilities = $state<FormAbilities>({ ...LOOK_ONLY_ABILITIES });
 	let openGroups = $state<Partial<Record<KeepGroup, boolean>>>({});
 	let advanced = $state(false);
 
@@ -244,6 +251,28 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		}),
 	);
 
+	/** A hero as the creature gives no abilities, so there is no part. */
+	const abilitiesPart = $derived.by((): TransformAbilities | null => {
+		if (stats && !stats.armor) return null;
+		return {
+			heading: localize(`${ABILITIES}.heading`, { creature: form }),
+			boxes: FORM_ABILITY_KINDS.map((kind) => ({
+				kind,
+				label: localize(`${ABILITIES}.kinds.${kind}`),
+				on: abilities[kind],
+			})),
+			actionCost:
+				actor.type === 'character'
+					? {
+							label: localize(`${ABILITIES}.actionCost`),
+							hint: localize(`${ABILITIES}.actionCostHint`),
+							value: abilities.actionCost,
+							disabled: !abilities.actions,
+						}
+					: null,
+		};
+	});
+
 	const lookLines = $derived.by((): TransformLookLine[] => {
 		const names = {
 			own: own.name,
@@ -328,6 +357,9 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		get keep() {
 			return keepPart;
 		},
+		get abilities() {
+			return abilitiesPart;
+		},
 		get heroCreatureNote() {
 			return FORM_NUMBER_ROWS.some(locked)
 				? localize(`${NUMBERS}.heroCreature`, { creature: form })
@@ -338,7 +370,12 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 			const keepsAll =
 				KEEP_GROUPS.every((group) => keepChoices.groups[group]) &&
 				Object.keys(keepChoices.items).length === 0;
-			return keepsAll && FORM_NUMBER_ROWS.every((row) => choices[row] === LOOK_ONLY_NUMBERS[row])
+			const givesNone = FORM_ABILITY_KINDS.every(
+				(kind) => abilities[kind] === LOOK_ONLY_ABILITIES[kind],
+			);
+			return keepsAll &&
+				givesNone &&
+				FORM_NUMBER_ROWS.every((row) => choices[row] === LOOK_ONLY_NUMBERS[row])
 				? 'lookOnly'
 				: 'custom';
 		},
@@ -358,6 +395,14 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 			keptAtEnd = { ...keptAtEnd, [value]: kept };
 		},
 		keepGroup,
+		tickAbility(kind: FormAbilityKind, on: boolean) {
+			abilities = { ...abilities, [kind]: on };
+		},
+		/** A whole number of actions, 0 or more. */
+		setActionCost(cost: number) {
+			if (Number.isFinite(cost))
+				abilities = { ...abilities, actionCost: Math.max(0, Math.floor(cost)) };
+		},
 		/** A single tick, stored only where it differs from its group. Ticks that agree set the group. */
 		keepItem(group: KeepGroup, id: string, kept: boolean) {
 			const items = { ...keepChoices.items, [id]: kept };
@@ -400,6 +445,7 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 				hp: { ...hpChoices },
 				keepAtEnd: { ...keptAtEnd },
 				keep: $state.snapshot(keepChoices),
+				abilities: { ...abilities },
 			});
 		},
 	};

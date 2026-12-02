@@ -1,5 +1,7 @@
 import type { TransformableActor } from '#types/transformation.d.ts';
 import type {
+	FormAbilities,
+	FormAbilityKind,
 	FormHpChoices,
 	FormKeep,
 	FormKeepAtEnd,
@@ -16,6 +18,7 @@ export interface TransformChoice {
 	hp: FormHpChoices;
 	keepAtEnd: FormKeepAtEnd;
 	keep: FormKeep;
+	abilities: FormAbilities;
 }
 
 export interface TransformDialogProps {
@@ -91,4 +94,12 @@ export interface TransformKeepGroup {
 export interface TransformKeep {
 	help: string;
 	groups: TransformKeepGroup[];
+}
+
+/** The part with the creature's abilities: a box for each kind, and the action cost for a hero. */
+export interface TransformAbilities {
+	heading: string;
+	boxes: { kind: FormAbilityKind; label: string; on: boolean }[];
+	/** Only on a hero. Off while the Form gives no Actions. */
+	actionCost: { label: string; hint: string; value: number; disabled: boolean } | null;
 }

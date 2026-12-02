@@ -180,6 +180,13 @@ describe('the Transform window', () => {
 				},
 				items: {},
 			},
+			abilities: {
+				features: false,
+				actions: false,
+				bloodied: false,
+				lastStand: false,
+				actionCost: 1,
+			},
 		});
 	});
 
@@ -772,5 +779,92 @@ describe('the features, spells and items that the Transform window keeps', () =>
 		const { keep } = dialog.submitActivation.mock.calls[0][0];
 		expect(keep.groups).toMatchObject({ spells: false, unarmedStrike: false, armor: true });
 		expect(keep.items).toEqual({ [idOf(tessa, 'Leather')]: false });
+	});
+});
+
+/** The part with the creature's abilities, as a player reads it. */
+function abilitiesOf(state: ReturnType<typeof stateOf>['state']) {
+	const part = state.abilities;
+	if (!part) return null;
+	return {
+		heading: part.heading,
+		boxes: part.boxes.map(({ kind, label, on }) => [kind, label, on]),
+		actionCost: part.actionCost && [
+			part.actionCost.label,
+			part.actionCost.hint,
+			part.actionCost.value,
+			part.actionCost.disabled,
+		],
+	};
+}
+
+describe("the creature's abilities in the Transform window", () => {
+	it('gives no abilities in Look only, and has a box for each kind and the action cost', () => {
+		const { state } = stateOf(tessa(), numberedOwl());
+
+		expect(abilitiesOf(state)).toEqual({
+			heading: 'From the Owl',
+			boxes: [
+				['features', 'Features', false],
+				['actions', 'Actions', false],
+				['bloodied', 'Bloodied', false],
+				['lastStand', 'Last Stand', false],
+			],
+			actionCost: [
+				'Action cost for a hero',
+				'Only if the ability has no cost of its own.',
+				1,
+				true,
+			],
+		});
+		expect(state.preset).toBe('lookOnly');
+	});
+
+	it('is Custom with a ticked kind, and gives the kinds and the cost that the player chose', () => {
+		const { state, dialog } = stateOf(tessa(), numberedOwl());
+
+		state.tickAbility('features', true);
+		state.tickAbility('actions', true);
+		state.setActionCost(2);
+		state.transform();
+
+		expect(state.preset).toBe('custom');
+		expect(abilitiesOf(state)?.actionCost?.slice(2)).toEqual([2, false]);
+		expect(dialog.submitActivation.mock.calls[0][0].abilities).toEqual({
+			features: true,
+			actions: true,
+			bloodied: false,
+			lastStand: false,
+			actionCost: 2,
+		});
+	});
+
+	it('takes a whole cost of 0 or more', () => {
+		const { state } = stateOf(tessa(), numberedOwl());
+		state.tickAbility('actions', true);
+
+		state.setActionCost(-1);
+		expect(abilitiesOf(state)?.actionCost?.[2]).toBe(0);
+
+		state.setActionCost(2.7);
+		expect(abilitiesOf(state)?.actionCost?.[2]).toBe(2);
+	});
+
+	it('has no action cost for a monster, which spends no actions on them', () => {
+		const ogre = Object.assign(standInCreature({ name: 'Ogre', type: 'npc' }), {
+			system: { attributes: { sizeCategory: 'large', armor: 'heavy' }, details: { level: '3' } },
+		});
+		const { state } = stateOf(ogre, numberedOwl());
+
+		expect(abilitiesOf(state)?.actionCost).toBeNull();
+	});
+
+	it('has no abilities part when the creature is a hero, which gives none', () => {
+		const { state } = stateOf(tessa(), owl());
+
+		expect(state.abilities).toBeNull();
+		expect(state.heroCreatureNote).toBe(
+			'Owl is a hero. A hero gives only its look, size and speeds.',
+		);
 	});
 });

@@ -183,6 +183,13 @@ export const DEFAULT_FORM_ABILITIES: Readonly<FormAbilities> = {
 	actionCost: 1,
 };
 
+/** Look only gives none of the creature's abilities. */
+export const LOOK_ONLY_ABILITIES: Readonly<FormAbilities> = {
+	...DEFAULT_FORM_ABILITIES,
+	features: false,
+	actions: false,
+};
+
 /** From no armor to the most armor, so a step lower is the type before. */
 export const MONSTER_ARMOR_TYPES = ['none', 'medium', 'heavy'] as const;
 

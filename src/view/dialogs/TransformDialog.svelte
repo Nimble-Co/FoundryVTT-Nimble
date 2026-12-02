@@ -242,6 +242,39 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 				{/each}
 			</div>
 		</div>
+		{#if view.abilities}
+			{@const { heading, boxes, actionCost } = view.abilities}
+			<div class="settings">
+				<GroupHeading label={heading} flush />
+				<div class="kept abilities">
+					{#each boxes as { kind, label, on } (kind)}
+						<label class="check">
+							<input
+								type="checkbox"
+								checked={on}
+								onchange={(event) => view.tickAbility(kind, event.currentTarget.checked)}
+							/>
+							{label}
+						</label>
+					{/each}
+				</div>
+				{#if actionCost}
+					<SettingLine id="{uid}-cost" label={actionCost.label} hint={actionCost.hint}>
+						<input
+							id="{uid}-cost"
+							type="number"
+							class="value"
+							min="0"
+							step="1"
+							value={actionCost.value}
+							disabled={actionCost.disabled}
+							aria-describedby="{uid}-cost-hint"
+							onchange={(event) => view.setActionCost(event.currentTarget.valueAsNumber)}
+						/>
+					</SettingLine>
+				{/if}
+			</div>
+		{/if}
 		<div>
 			<GroupHeading label={localize(`${TEXT}.look.heading`)} flush />
 			{#each view.look as { part, label, value, options } (part)}
@@ -525,6 +558,10 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 		gap: 4px 12px;
 		font-size: 0.812rem;
 		font-weight: 500;
+	}
+	.abilities {
+		grid-template-rows: repeat(2, auto);
+		grid-auto-flow: column;
 	}
 	.line {
 		display: flex;
