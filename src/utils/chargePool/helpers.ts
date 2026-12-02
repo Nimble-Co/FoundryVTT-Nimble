@@ -7,6 +7,7 @@ import getDeterministicBonus from '../../dice/getDeterministicBonus.js';
 import { Predicate, type RawPredicate } from '../../etc/Predicate.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
 import { checkFormulaReferences, poolOwner, ruleOwner } from '../rolls/formulaReferences.js';
+import { unusableItemIds } from '../transformation/unusableItemIds.js';
 import type {
 	CharacterActorLike,
 	ChargeConsumerRuleLike,
@@ -516,9 +517,11 @@ function getChargePoolDefinitions(actor: CharacterActorLike): ChargePoolDefiniti
 function buildEffectiveChargePoolMap(actor: CharacterActorLike): ChargePoolMap {
 	const existingPools = getChargePoolMapFromActor(actor);
 	const definitions = getChargePoolDefinitions(actor);
+	const unusable = unusableItemIds(actor);
 	const nextPools: ChargePoolMap = {};
 
 	for (const definition of definitions) {
+		if (unusable.has(definition.sourceItemId)) continue;
 		const existingPool = existingPools[definition.id];
 		const defaultCurrent = definition.initial === 'zero' ? 0 : definition.max;
 		// A pool takes its initial value until it has been seeded. The marker is
@@ -553,6 +556,11 @@ function buildEffectiveChargePoolMap(actor: CharacterActorLike): ChargePoolMap {
 			spentByFeaturesOnly: definition.spentByFeaturesOnly,
 			recoveries: definition.recoveries,
 		};
+	}
+
+	// The pool of an Unusable item stays as it is, and its stored recoveries still apply on a rest.
+	for (const [id, pool] of Object.entries(existingPools)) {
+		if (!(id in nextPools) && unusable.has(pool.sourceItemId)) nextPools[id] = pool;
 	}
 
 	return nextPools;

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { wolfForm } from '../../../../tests/fixtures/transformation.js';
 import {
 	applyModifiersToDefinition,
 	areDicePoolMapsEqual,
@@ -1000,5 +1001,58 @@ describe('applyModifiersToDefinition minFace', () => {
 			{ type: 'modifyPool', poolType: 'dice', poolIdentifier: 'fury', dieSize: 'd6' },
 		]);
 		expect(result.minFace).toBeNull();
+	});
+});
+
+describe('the dice pool of an Unusable item', () => {
+	/** Rage with 2 of its 3 Fury Dice, and a boon that makes them d6. */
+	function berserker() {
+		const rage = {
+			...createMockItem(
+				'rage',
+				'Rage',
+				[
+					{
+						type: 'dicePool',
+						id: 'fury-rule',
+						identifier: 'fury',
+						scope: 'item',
+						dieSize: 'd4',
+						max: '3',
+						initial: 'zero',
+					},
+				],
+				{
+					nimble: {
+						dicePools: { fury: { identifier: 'fury', dieSize: 'd4', max: 3, faces: [3, 1] } },
+					},
+				},
+			),
+			type: 'feature',
+			system: { featureType: 'class' },
+		};
+		const boon = createMockItem('boon', 'Bigger Fury', [
+			{ type: 'modifyPool', id: 'mod', poolType: 'dice', poolIdentifier: 'fury', dieSize: 'd6' },
+		]);
+		return createMockActor([rage, boon]);
+	}
+
+	it('keeps its stored dice, die size and maximum while the item is Unusable', () => {
+		const actor = berserker();
+		(actor as unknown as { effects: object[] }).effects = [wolfForm({ classFeatures: false })];
+
+		expect(buildEffectiveDicePoolMap(actor).fury).toMatchObject({
+			dieSize: 'd4',
+			max: 3,
+			faces: [3, 1],
+		});
+	});
+
+	it('follows its rules again when the item is usable', () => {
+		expect(buildEffectiveDicePoolMap(berserker()).fury).toMatchObject({
+			dieSize: 'd6',
+			max: 3,
+			faces: [3, 1],
+		});
 	});
 });

@@ -3,6 +3,7 @@ import type { FormulaOwner } from '#types/formulaReferences.d.ts';
 import type { NimbleRollData } from '#types/rollData.d.ts';
 import getDeterministicBonus from '../../dice/getDeterministicBonus.js';
 import { checkFormulaReferences, ruleOwner } from '../rolls/formulaReferences.js';
+import { unusableItemIds } from '../transformation/unusableItemIds.js';
 import { DicePoolRuleConfig } from './dicePoolRuleConfig.js';
 import type {
 	CharacterActorLike,
@@ -575,11 +576,18 @@ function reconcileDicePoolState(
 function buildEffectiveDicePoolMap(actor: CharacterActorLike): DicePoolMap {
 	const existingPools = getDicePoolMapFromActor(actor);
 	const definitions = getDicePoolDefinitions(actor);
+	const unusable = unusableItemIds(actor);
 	const nextPools: DicePoolMap = {};
 
 	for (const definition of definitions) {
+		if (unusable.has(definition.sourceItemId)) continue;
 		const existingPool = existingPools[definition.id];
 		nextPools[definition.id] = reconcileDicePoolState(existingPool, definition);
+	}
+
+	// The pool of an Unusable item stays as it is, and its stored refills still apply on a rest.
+	for (const [id, pool] of Object.entries(existingPools)) {
+		if (!(id in nextPools) && unusable.has(pool.sourceItemId)) nextPools[id] = pool;
 	}
 
 	return nextPools;
