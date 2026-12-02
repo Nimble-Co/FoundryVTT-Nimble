@@ -18,6 +18,7 @@ import {
 } from '../utils/combat/combatTurnActions.js';
 import { isCombatantDead } from '../utils/combat/isCombatantDead.js';
 import resolveMinionAttackActionCost from '../utils/combat/resolveMinionAttackActionCost.js';
+import { groupAttackActions } from '../utils/minions/groupAttackActions.js';
 import {
 	createMinionGroupAttackSelectionState,
 	deriveDefaultMemberActionSelection,
@@ -451,20 +452,10 @@ function getActionDescriptionLabel(item: MonsterFeatureActionItemLike): string |
 	return null;
 }
 
-function getActorActionItems(actor: ActorWithActionItems | null): MonsterFeatureActionItemLike[] {
-	if (!actor?.items) return [];
-	const items = Array.isArray(actor.items) ? actor.items : actor.items.contents;
-	if (!Array.isArray(items)) return [];
-
-	return items.filter(
-		(item) => item?.type === 'monsterFeature' && item?.system?.subtype === 'action' && !!item.id,
-	);
-}
-
 function buildGroupAttackActionOptions(
 	actor: ActorWithActionItems | null,
 ): MinionGroupAttackOption[] {
-	const actionItems = getActorActionItems(actor);
+	const actionItems = groupAttackActions(actor);
 	return actionItems
 		.map((item) => {
 			const unsupportedReasons = getUnsupportedActionEffectTypes(item).map(
@@ -1471,7 +1462,7 @@ function buildSelectionWarnings(result: {
 							? localizeNcsw('warnings.reasons.actorCannotActivate')
 							: skippedMember.reason === 'activationFailed'
 								? localizeNcsw('warnings.reasons.activationFailed')
-								: skippedMember.reason;
+								: localizeByKey(skippedMember.reason);
 		warnings.push(
 			formatNcsw('warnings.memberReason', {
 				memberCombatantId: skippedMember.combatantId,
@@ -2250,16 +2241,21 @@ async function validateNonMinionAttackRoll(
 	};
 }
 
+/** False when the use was refused: no action is spent. */
 async function executeNonMinionAttackActivation(
 	validatedAttack: ValidatedNonMinionAttackRoll,
-): Promise<void> {
+): Promise<boolean> {
 	const activationOptions: Record<string, unknown> = { fastForward: true };
 	const selectedActionRollFormula = validatedAttack.selectedAction.rollFormula?.trim() ?? '';
 	if (selectedActionRollFormula.length > 0 && selectedActionRollFormula !== '-') {
 		activationOptions.rollFormula = selectedActionRollFormula;
 	}
 
-	await validatedAttack.actor.activateItem(validatedAttack.selectedActionId, activationOptions);
+	const card = await validatedAttack.actor.activateItem(
+		validatedAttack.selectedActionId,
+		activationOptions,
+	);
+	if (!card) return false;
 
 	await consumeCombatantAction({
 		combat: validatedAttack.combat,
@@ -2277,6 +2273,7 @@ async function executeNonMinionAttackActivation(
 		validatedAttack.member.actorType,
 		validatedAttack.selectedActionId,
 	);
+	return true;
 }
 
 async function maybeAdvanceTurnAfterNonMinionAttack(
@@ -2302,8 +2299,9 @@ async function executeNonMinionAttackRoll(
 	isExecutingAction = true;
 	scheduleActionBarRefresh('monster-attack-roll-start');
 	try {
-		await executeNonMinionAttackActivation(validatedAttack);
-		await maybeAdvanceTurnAfterNonMinionAttack(validatedAttack, endTurn);
+		if (await executeNonMinionAttackActivation(validatedAttack)) {
+			await maybeAdvanceTurnAfterNonMinionAttack(validatedAttack, endTurn);
+		}
 		scheduleActionBarRefresh('monster-attack-roll-end');
 	} catch (error) {
 		console.error('[Nimble][MinionGrouping][TokenUI] Monster attack roll failed', {

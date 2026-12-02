@@ -2,6 +2,8 @@ import { getCombatantImage } from '../../utils/combat/combatantImage.js';
 import resolveMinionAttackActionCost from '../../utils/combat/resolveMinionAttackActionCost.js';
 import { collectRedirectCandidates } from '../../utils/incomingReactions/incomingAttackModifiers.js';
 import { getTargetTokenUuid } from '../../utils/tokens/tokenTargetLookup.js';
+import type { FormHolder } from '../../utils/transformation/currentForm.js';
+import { type UsableItem, unusableReason } from '../../utils/transformation/unusableReason.js';
 import {
 	getCombatantBaseActionCurrent,
 	getCombatantManualSortValue as readCombatantManualSortValue,
@@ -211,7 +213,9 @@ export function resolveMinionAttackSkipReason(params: {
 		{ valid: params.actor !== null, reason: 'actorCannotActivate' },
 		{ valid: params.selectedAction !== null, reason: 'actionNotFound' },
 	];
-	return checks.find((check) => !check.valid)?.reason ?? null;
+	const skipped = checks.find((check) => !check.valid)?.reason ?? null;
+	if (skipped || !params.actor || !params.selectedAction) return skipped;
+	return unusableReason(params.actor as FormHolder, params.selectedAction as unknown as UsableItem);
 }
 
 export function createMinionGroupAttackResult(targetTokenIds: string[]): MinionGroupAttackResult {
