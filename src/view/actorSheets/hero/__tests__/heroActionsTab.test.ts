@@ -68,6 +68,7 @@ describe('heroActionsTab', () => {
 				['Talons', undefined, `1d4+2, ${REACH_1}`],
 				['NIMBLE.transformation.end', undefined, 'NIMBLE.transformation.endHint'],
 			]);
+			expect(row([form], 'sequence')?.cost).toEqual({ uses: [] });
 			expect(row([form], 'talons')).toMatchObject({
 				cost: { actions: 1 },
 				use: { kind: 'act', intent: { kind: 'activate', itemId: 'talons' } },

@@ -64,10 +64,16 @@ export function heroActionsTab(
 			['feature', 'object', 'monsterFeature'].includes(item.type) && placeOf(item) === 'reaction',
 	);
 	const monsterActions = monsterAbilitiesOf(actor, 'actions');
-	const abilityRow = ({ item, indent }: PlacedAbility) => ({
-		...row(item),
-		indent: indent || undefined,
-	});
+	// An attack sequence heads its actions; it costs nothing of its own.
+	const abilityRow = ({ item, indent }: PlacedAbility): HeroRowView => {
+		const shown = row(item);
+		const heading = item.system.subtype === 'attackSequence';
+		return {
+			...shown,
+			cost: heading ? { uses: shown.cost.uses } : shown.cost,
+			indent: indent || undefined,
+		};
+	};
 	const spells = combat ? actor.items.filter((item) => item.type === 'spell') : [];
 
 	const endForm = endFormView(actor.form, localize);
