@@ -22,6 +22,7 @@ import {
 import localize from '#utils/localize.js';
 import type { TransferItem } from '#utils/partyInventory/planItemTransfer.ts';
 import { getTargetedTokens, getTargetName } from '#utils/tokens/targeting.js';
+import { type FormEffect, isOffForm } from '#utils/transformation/currentForm.js';
 import prepareActorConditions from '#view/dataPreparationHelpers/prepareActorConditions.js';
 import { readPartyInventory } from '../../../documents/actor/partyInventoryHolder.js';
 import { PARTY_INVENTORY_HOOK } from '../../../settings/partyInventorySetting.js';
@@ -145,9 +146,9 @@ function actorLike(actor: NimbleCharacter): HeroActorLike {
 		},
 		items: source.items.map((item) => itemLike(item)),
 		// item effects live on their item, so `actor.effects` alone would leave them out
-		effects: [...actor.allApplicableEffects()].map((effect) =>
-			effectLike(effect as EffectDocument),
-		),
+		effects: [...actor.allApplicableEffects()]
+			.filter((effect) => !isOffForm(effect as unknown as FormEffect))
+			.map((effect) => effectLike(effect as EffectDocument)),
 	};
 }
 

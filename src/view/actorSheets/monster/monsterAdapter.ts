@@ -3,6 +3,7 @@ import type { NimbleBaseActor } from '#documents/actor/base.svelte.js';
 import { SYSTEM_ID, systemHookName } from '#system';
 import { getPools, getPoolsForItem } from '#utils/chargePool/chargePoolSync.js';
 import localize from '#utils/localize.js';
+import { type FormEffect, isOffForm } from '#utils/transformation/currentForm.js';
 import prepareActorConditions from '#view/dataPreparationHelpers/prepareActorConditions.js';
 import {
 	buildCreditHtml,
@@ -99,9 +100,9 @@ export function monsterActorLike(actor: MonsterDocument): MonsterActorLike {
 			sort: (item as unknown as { sort?: number }).sort ?? 0,
 		})),
 		// item effects live on their item, so `actor.effects` alone would leave them out
-		effects: [...actor.allApplicableEffects()].map((effect) =>
-			effectLike(effect as EffectDocument),
-		),
+		effects: [...actor.allApplicableEffects()]
+			.filter((effect) => !isOffForm(effect as unknown as FormEffect))
+			.map((effect) => effectLike(effect as EffectDocument)),
 	};
 }
 

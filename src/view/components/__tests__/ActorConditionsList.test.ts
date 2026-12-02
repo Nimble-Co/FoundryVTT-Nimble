@@ -167,6 +167,22 @@ describe('ActorConditionsList', () => {
 		expect(screen.getByText('Haste')).toBeInTheDocument();
 	});
 
+	it('leaves out a form whose effect is off, because it goes at once', () => {
+		const form = { creature: { uuid: 'Actor.owl', name: 'Owl' } };
+		const actor = createActor({
+			statuses: [],
+			effects: [
+				{ id: 'owl', name: 'Owl form', statuses: new Set(), disabled: true, system: { form } },
+				{ id: 'haste', name: 'Haste', statuses: new Set(), disabled: true, system: {} },
+			] as unknown as ActiveEffect[],
+		});
+
+		render(ActorConditionsList, { actor, mode: 'sheet', allowRemove: true });
+
+		expect(screen.queryByText('Owl form')).not.toBeInTheDocument();
+		expect(screen.getByText('Haste')).toBeInTheDocument();
+	});
+
 	it('allows removing temporary effects from sheet without confirmation', async () => {
 		const effectDelete = vi.fn().mockResolvedValue(undefined);
 		const actor = createActor({

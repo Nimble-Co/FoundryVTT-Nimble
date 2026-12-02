@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type MonsterDocument, monsterActorLike } from '../monsterAdapter.ts';
 
 function monsterDocument(
@@ -43,6 +43,32 @@ describe('monsterActorLike', () => {
 		expect(owl).toMatchObject({ name: 'Ogre (Owl)', ownName: 'Ogre' });
 		expect(owl.form?.name).toBe('Owl');
 		expect(monsterActorLike(monsterDocument({})).form).toBeNull();
+	});
+
+	it('leaves out a form whose effect is off, because it goes at once', () => {
+		vi.stubGlobal('fromUuidSync', () => null);
+		const effect = (id: string, changes: object) => ({
+			id,
+			name: id,
+			img: '',
+			statuses: new Set(),
+			origin: null,
+			parent: { documentName: 'Actor' },
+			duration: {},
+			getFlag: () => undefined,
+			active: false,
+			_source: {},
+			...changes,
+		});
+		const form = { creature: { uuid: 'Actor.owl', name: 'Owl' } };
+		const applied = [
+			effect('Owl form', { disabled: true, system: { form } }),
+			effect('Shield', { disabled: true, system: {} }),
+		];
+		const monster = { ...monsterDocument({}), allApplicableEffects: () => applied };
+
+		expect(monsterActorLike(monster as never).effects.map(({ name }) => name)).toEqual(['Shield']);
+		vi.unstubAllGlobals();
 	});
 
 	it.each([
