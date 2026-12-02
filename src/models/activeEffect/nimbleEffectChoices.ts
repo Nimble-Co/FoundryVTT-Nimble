@@ -170,6 +170,15 @@ export const FORM_ABILITY_KINDS = ['features', 'actions', 'bloodied', 'lastStand
 
 export type FormAbilityKind = (typeof FORM_ABILITY_KINDS)[number];
 
+/** The kind of each subtype of a monster ability. A missing subtype is a feature. */
+export const FORM_ABILITY_KIND_OF_SUBTYPE: Readonly<Partial<Record<string, FormAbilityKind>>> = {
+	feature: 'features',
+	action: 'actions',
+	attackSequence: 'actions',
+	bloodied: 'bloodied',
+	lastStand: 'lastStand',
+};
+
 export interface FormAbilities extends Record<FormAbilityKind, boolean> {
 	/** The actions that a hero spends on an Action with no cost of its own. */
 	actionCost: number;

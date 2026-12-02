@@ -1,3 +1,4 @@
+import { FORM_ABILITY_KIND_OF_SUBTYPE } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import { placeOf } from '../shared/placeOf.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
 import type { HeroActorLike } from './heroSource.ts';
@@ -8,9 +9,8 @@ export interface PlacedAbility {
 	indent: boolean;
 }
 
-const ACTION_SUBTYPES = new Set(['action', 'attackSequence']);
-
-const subtypeOf = (item: ItemLike) => String(item.system.subtype || 'feature');
+const isAction = (item: ItemLike) =>
+	FORM_ABILITY_KIND_OF_SUBTYPE[String(item.system.subtype || 'feature')] === 'actions';
 
 /** Each action comes after its attack sequence, in the order of the creature. */
 function placed(items: ItemLike[]): PlacedAbility[] {
@@ -42,7 +42,7 @@ export function monsterAbilitiesOf(
 		(item) =>
 			item.type === 'monsterFeature' &&
 			placeOf(item) !== 'reaction' &&
-			ACTION_SUBTYPES.has(subtypeOf(item)) === (tab === 'actions'),
+			isAction(item) === (tab === 'actions'),
 	);
 	const ofForm = (item: ItemLike) => !!item.formId && item.formId === actor.form?.id;
 	return {

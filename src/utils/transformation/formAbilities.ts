@@ -1,7 +1,7 @@
 import { SYSTEM_ID } from '#system';
-import type {
-	FormAbilities,
-	FormAbilityKind,
+import {
+	FORM_ABILITY_KIND_OF_SUBTYPE,
+	type FormAbilities,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
 import { FORM_PART_FLAG } from './formPart.js';
 
@@ -23,17 +23,11 @@ export interface AbilitySource {
 	flags?: Record<string, Record<string, unknown> | undefined> | null;
 }
 
-const KIND_OF_SUBTYPE: Partial<Record<string, FormAbilityKind>> = {
-	feature: 'features',
-	action: 'actions',
-	attackSequence: 'actions',
-	bloodied: 'bloodied',
-	lastStand: 'lastStand',
-};
-
 /** Only monster abilities come with a Form, never a class, a subclass or an object. */
 const kindOf = ({ type, system }: AbilitySource) =>
-	type === 'monsterFeature' ? (KIND_OF_SUBTYPE[system?.subtype || 'feature'] ?? null) : null;
+	type === 'monsterFeature'
+		? (FORM_ABILITY_KIND_OF_SUBTYPE[system?.subtype || 'feature'] ?? null)
+		: null;
 
 const hasNoCost = (cost: AbilityCost | null | undefined) => !cost?.type || cost.type === 'none';
 

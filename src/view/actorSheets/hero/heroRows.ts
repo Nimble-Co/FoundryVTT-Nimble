@@ -1,4 +1,5 @@
 import type { RowCostProps } from '#types/components/actorSheets/RowCost.d.ts';
+import { deliveryOfAttack } from '#utils/damage/attackDelivery.js';
 import type { RowUses, ViewOption } from '../parts/types.ts';
 import type { DragDescriptor } from '../shared/drag.ts';
 import {
@@ -283,12 +284,11 @@ export function rangeWords(item: ItemLike, context: HeroSheetContext): string {
 
 /** A monster attack with no attack type and no area has Reach 1, whoever uses it. */
 function isMonsterMelee(item: ItemLike): boolean {
-	const activation = activationOf(item) as {
-		acquireTargetsFromTemplate?: boolean;
-		template?: { shape?: string };
-	};
-	const area = !!activation.acquireTargetsFromTemplate && !!activation.template?.shape;
-	return item.type === 'monsterFeature' && !area && damageNodes(item).length > 0;
+	return (
+		item.type === 'monsterFeature' &&
+		deliveryOfAttack(activationOf(item), null, item) === 'melee' &&
+		damageNodes(item).length > 0
+	);
 }
 
 /** The trigger of a reaction ("When an ally is hit"), from the cost details. */
