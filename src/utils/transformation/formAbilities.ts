@@ -1,8 +1,6 @@
 import { SYSTEM_ID } from '#system';
-import {
-	FORM_ABILITY_KIND_OF_SUBTYPE,
-	type FormAbilities,
-} from '../../models/activeEffect/nimbleEffectChoices.js';
+import type { FormAbilities } from '../../models/activeEffect/nimbleEffectChoices.js';
+import { formAbilityKindOf } from './formAbilityKind.js';
 import { FORM_PART_FLAG } from './formPart.js';
 
 interface AbilityCost {
@@ -22,12 +20,6 @@ export interface AbilitySource {
 	effects?: { origin?: string | null }[] | null;
 	flags?: Record<string, Record<string, unknown> | undefined> | null;
 }
-
-/** Only monster abilities come with a Form, never a class, a subclass or an object. */
-const kindOf = ({ type, system }: AbilitySource) =>
-	type === 'monsterFeature'
-		? (FORM_ABILITY_KIND_OF_SUBTYPE[system?.subtype || 'feature'] ?? null)
-		: null;
 
 const hasNoCost = (cost: AbilityCost | null | undefined) => !cost?.type || cost.type === 'none';
 
@@ -50,7 +42,7 @@ export function formAbilities(
 	{ formId, actorUuid, hero }: CopyTarget,
 ): AbilitySource[] {
 	const given = [...sources].filter((source) => {
-		const kind = kindOf(source);
+		const kind = formAbilityKindOf(source);
 		return !!kind && choices[kind];
 	});
 	const newIds = new Map(given.map((source) => [source._id ?? '', foundry.utils.randomID()]));
