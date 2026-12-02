@@ -3,9 +3,11 @@ import {
 	DEFAULT_FORM_HP,
 	DEFAULT_FORM_LOOK,
 	type FormHpChoices,
+	type FormKeep,
 	type FormKeepAtEnd,
 	type FormLook,
 	type FormNumberChoices,
+	KEEP_ALL,
 	KEEP_ALL_AT_END,
 	LOOK_ONLY_NUMBERS,
 	NIMBLE_EFFECT_TYPE,
@@ -53,6 +55,8 @@ interface FormChoices {
 	hp?: Partial<FormHpChoices>;
 	/** Without them, each value keeps its current value at the end. */
 	keepAtEnd?: Partial<FormKeepAtEnd>;
+	/** Without them, every group is kept. */
+	keep?: { groups?: Partial<FormKeep['groups']>; items?: FormKeep['items'] };
 }
 
 /** The stored data, because a creature that is itself transformed has the look of its Form. */
@@ -96,6 +100,10 @@ export function startTransformation(
 			hp,
 			maxHp,
 			keepAtEnd,
+			keep: {
+				groups: { ...KEEP_ALL.groups, ...choices.keep?.groups },
+				items: { ...choices.keep?.items },
+			},
 		};
 		let made: string | null = null;
 		try {

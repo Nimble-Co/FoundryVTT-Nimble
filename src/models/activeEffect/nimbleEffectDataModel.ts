@@ -12,7 +12,9 @@ import {
 	FORM_NAMES,
 	FORM_NUMBER_CHOICES,
 	FORM_PARTS,
+	KEEP_ALL,
 	KEEP_ALL_AT_END,
+	KEEP_GROUPS,
 	KEPT_AT_END,
 	LASTS_UNTIL_EVENTS,
 	LASTS_UNTIL_KINDS,
@@ -210,6 +212,17 @@ const formSchema = () =>
 					]),
 				),
 			),
+			keep: new fields.SchemaField({
+				groups: new fields.SchemaField(
+					Object.fromEntries(
+						KEEP_GROUPS.map((group) => [
+							group,
+							new fields.BooleanField({ initial: KEEP_ALL.groups[group] }),
+						]),
+					),
+				),
+				items: new fields.TypedObjectField(new fields.BooleanField()),
+			}),
 		},
 		{ required: true, nullable: true, initial: null },
 	);

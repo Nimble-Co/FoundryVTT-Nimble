@@ -136,6 +136,35 @@ export const KEEP_ALL_AT_END: Readonly<FormKeepAtEnd> = {
 	pools: true,
 };
 
+/** The groups of things that a Form keeps or makes Unusable. Class and subclass items are in none. */
+export const KEEP_GROUPS = [
+	'classFeatures',
+	'spells',
+	'ancestry',
+	'boons',
+	'weapons',
+	'unarmedStrike',
+	'armor',
+	'otherItems',
+	'monsterAbilities',
+] as const;
+
+export type KeepGroup = (typeof KEEP_GROUPS)[number];
+
+export interface FormKeep {
+	groups: Record<KeepGroup, boolean>;
+	/** The single ticks of a manual Form, by item id. A tick wins over its group. */
+	items: Record<string, boolean>;
+}
+
+export const KEEP_ALL: Readonly<FormKeep> = {
+	groups: Object.fromEntries(KEEP_GROUPS.map((group) => [group, true])) as Record<
+		KeepGroup,
+		boolean
+	>,
+	items: {},
+};
+
 /** From no armor to the most armor, so a step lower is the type before. */
 export const MONSTER_ARMOR_TYPES = ['none', 'medium', 'heavy'] as const;
 

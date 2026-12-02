@@ -7676,6 +7676,9 @@
 					"pools": "Dice pools, such as Fury Dice"
 				}
 			},
+			"unusable": {
+				"reason": "Unusable while transformed"
+			},
 			"look": {
 				"heading": "Look",
 				"name": "Name",

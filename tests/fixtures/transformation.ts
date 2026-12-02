@@ -24,6 +24,7 @@ export interface StandInEffect {
 export interface StandInItem {
 	id: string;
 	name: string;
+	type: string;
 	[key: string]: unknown;
 }
 
@@ -195,8 +196,10 @@ export function standInCreature(options: StandInOptions = {}) {
 		/** As core: gives the new documents. */
 		createEmbeddedDocuments: async (type: EmbeddedType, data: object[]) => {
 			if (type === 'Item') {
+				// Core needs a type; a test that does not care gets an object.
 				const added = (structuredClone(data) as StandInItem[]).map((entry, index) => ({
 					...entry,
+					type: entry.type ?? 'object',
 					id: `item${items.length + index + 1}`,
 				}));
 				items.push(...added);

@@ -1,9 +1,11 @@
 import {
 	DEFAULT_FORM_HP,
 	type FormHpChoices,
+	type FormKeep,
 	type FormKeepAtEnd,
 	type FormLook,
 	type FormNumberChoices,
+	KEEP_ALL,
 	LOOK_ONLY_NUMBERS,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
 import type { CreatureStats } from './creatureStats.js';
@@ -22,6 +24,8 @@ export interface FormData {
 	hp?: FormHpChoices;
 	maxHp?: number | null;
 	keepAtEnd?: FormKeepAtEnd;
+	/** A Form from before the groups keeps all. */
+	keep?: FormKeep;
 }
 
 export interface FormEffect extends FormPart {
@@ -49,6 +53,7 @@ export interface CurrentForm {
 	endsAtZero: boolean;
 	/** The damage above the Form's HP goes on to the actor when the Form ends at 0 HP. */
 	extraDamage: boolean;
+	keep: FormKeep;
 }
 
 const formOf = ({ system }: { system?: object | null }) =>
@@ -109,6 +114,10 @@ export function currentForm(actor: FormHolder): CurrentForm | null {
 				maxHp,
 				endsAtZero: maxHp !== null && hp.endAtZero,
 				extraDamage: maxHp !== null && hp.endAtZero && hp.extraDamage,
+				keep: {
+					groups: { ...KEEP_ALL.groups, ...form.keep?.groups },
+					items: { ...form.keep?.items },
+				},
 			};
 		}
 	}
