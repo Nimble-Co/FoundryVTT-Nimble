@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SYSTEM_ID } from '#system';
+import { FORM_PART_FLAG } from '#utils/transformation/formPart.js';
 import activeEffectDataModels from '../activeEffectDataModels.js';
 import {
 	CLOCKS,
@@ -298,7 +300,7 @@ describe('a part of a Form that is not on', () => {
 		system: { form: { creature: { name: 'Owl' } } },
 		...changes,
 	});
-	const partOf = (id: string) => ({ flags: { nimble: { form: id } } });
+	const partOf = (id: string) => ({ flags: { [SYSTEM_ID]: { [FORM_PART_FLAG]: id } } });
 	const actor = (...effects: object[]) => ({ documentName: 'Actor', effects });
 
 	/** An effect with these flags on `holder`. Undefined leaves it to core. */

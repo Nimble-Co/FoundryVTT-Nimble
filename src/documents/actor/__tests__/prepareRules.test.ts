@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { SYSTEM_ID } from '#system';
+import { FORM_PART_FLAG } from '#utils/transformation/formPart.js';
 import { NimbleBaseActor } from '../base.svelte.js';
 
 interface RuleStub {
@@ -61,7 +63,10 @@ describe('prepareRules', () => {
 	});
 
 	it('skips the rules of an item of a Form that is not on', () => {
-		const bite = { rules: rulesOf(rule('bite')), flags: { nimble: { form: 'owl' } } };
+		const bite = {
+			rules: rulesOf(rule('bite')),
+			flags: { [SYSTEM_ID]: { [FORM_PART_FLAG]: 'owl' } },
+		};
 		const owl = { id: 'owl', active: true, system: { form: { creature: { name: 'Owl' } } } };
 
 		expect(prepareRules([bite], [], [owl])).toEqual(['bite']);

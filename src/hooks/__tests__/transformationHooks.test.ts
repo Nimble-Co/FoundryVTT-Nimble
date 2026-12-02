@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SYSTEM_ID } from '#system';
 import { CoreHooks } from '../../../tests/fixtures/coreHooks.js';
 import { placeOf, standInScene } from '../../../tests/fixtures/standInScene.js';
 import {
@@ -61,7 +62,7 @@ describe('a Form that starts, ends or changes by any path', () => {
 	async function withItems(actor: StandInCreature) {
 		const form = currentForm(actor)!.effectId;
 		await actor.createEmbeddedDocuments('Item', [
-			{ name: 'Bite', flags: { nimble: { [FORM_PART_FLAG]: form } } },
+			{ name: 'Bite', flags: { [SYSTEM_ID]: { [FORM_PART_FLAG]: form } } },
 			{ name: 'Rope' },
 		]);
 	}
