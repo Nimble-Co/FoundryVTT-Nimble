@@ -39,7 +39,13 @@ To turn back, click **End transformation**. It is free and it does not ask first
 - On the NPC sheet, it is above **Edit**. It is also the last card of the Actions.
 - On the token and in the menu of the sheet, it takes the place of **Transform**. With an old sheet, use one of these.
 
-You can also remove the form's effect. An actor has one form at a time, so end the form that it has before you start another.
+A form also ends when its effect goes:
+
+- You delete the effect on the sheet or the canvas panel, or you turn it off. An effect that is off cannot hold a form, so the system deletes it.
+- Its Lasts Until line or its time ends, with a GM online. The Events line has no **Undo**.
+- The system deletes it with its source, as for other effects, such as when you give away the item that gave it.
+
+An actor has one form at a time, so end the form that it has before you start another.
 
 ::: details More about forms
 - The effect of a form, such as "Owl form", has a copy of the creature's look. If you change or delete the creature, the form stays the same.
@@ -49,6 +55,12 @@ You can also remove the form's effect. An actor has one form at a time, so end t
 - The combat tracker shows the art of the token. A name or an image that a GM gave to a combatant stays in Foundry's combat list.
 - A form does not change the names and images on the cards that are already in chat. Transforming by hand posts nothing to chat, and it works the same with all Automation settings.
 - An actor in a compendium cannot transform. The Party Inventory cannot transform, and no actor can turn into it.
+:::
+
+::: details When a form ends
+- **Clear All** on the token removes conditions only, so the form stays.
+- A player can end their own form with no GM online, in each way except Lasts Until and the end of its time.
+- If the connection goes during an end, the end is finished when the world loads again, or before the actor transforms again. Until then, what is left of the form does nothing. When the world loads, a GM finishes these ends on all actors, and a player on their own actors.
 :::
 
 ::: details The size of a token in a form
