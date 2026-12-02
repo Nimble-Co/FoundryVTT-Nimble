@@ -29,6 +29,7 @@ import { collectOfferBonuses } from '#utils/damage/collectOfferBonuses.js';
 import { collectPrimaryDieBonuses } from '#utils/damage/collectPrimaryDieBonuses.js';
 import { markDualWieldUse } from '#utils/damage/dualWield.js';
 import { DEFAULT_MISS_THRESHOLD } from '#utils/damage/missThreshold.js';
+import { UNARMED_STRIKE } from '#utils/damage/unarmedStrikeId.js';
 import { UNARMED_STRIKE_ATTACK } from '#utils/damage/weaponAttack.js';
 import { attackHeldPlanOf } from '#utils/heldChange/attackHeldPlan.js';
 import { firstTargetActor } from '#utils/heldChange/heldChange.js';
@@ -44,6 +45,7 @@ import { withConditionSources } from '#utils/rolls/appliedConditionRollModes.js'
 import { attackRollModeOf, rollModeWith } from '#utils/rolls/attackRollMode.js';
 import { freeAttackNote } from '#utils/rolls/freeAttackNote.js';
 import { soleTarget } from '#utils/tokens/soleTarget.js';
+import { refuseUnusable } from '#utils/transformation/refuseUnusable.js';
 import { DamageRoll } from '../../dice/DamageRoll.js';
 import { rollConditionalDamage } from '../../managers/itemActivation/conditionalDamage.js';
 import {
@@ -133,6 +135,7 @@ export async function rollUnarmedStrike(
 	actor: NimbleCharacter,
 	options: RollUnarmedStrikeOptions = {},
 ): Promise<boolean> {
+	if (refuseUnusable(actor, UNARMED_STRIKE)) return false;
 	const origin = options.originUuid ? attackOriginOf({}, options.originUuid) : null;
 	const opportunityAttack = options.opportunityAttack === true;
 	const rollModeChange = attackRollModeOf(actor, origin, { opportunityAttack });
@@ -197,6 +200,8 @@ export async function rollUnarmedStrike(
 	const result = await dialog.promise;
 
 	if (!result) return false;
+	// A Form can start while the window is open.
+	if (refuseUnusable(actor, UNARMED_STRIKE)) return false;
 
 	const rollMode = result.rollMode ?? startRollMode;
 	const damageFormula = result.rollFormula || rollFormula;

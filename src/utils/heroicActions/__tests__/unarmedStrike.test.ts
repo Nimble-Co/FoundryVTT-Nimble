@@ -7,6 +7,7 @@ import {
 	setHeroicCombat,
 	targetToken,
 } from '../../../../tests/fixtures/heroicActions.js';
+import { NOTHING_KEPT, setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 
 const damageRollMock = vi.fn();
 const dialogMock = vi.fn();
@@ -99,6 +100,44 @@ describe('rollUnarmedStrike', () => {
 				}),
 			}),
 		);
+	});
+
+	describe('in a Form that does not keep Unarmed Strike', () => {
+		const REFUSAL = 'Unarmed Strike: Unusable while transformed';
+
+		it('is refused with the reason before its window opens, and posts nothing', async () => {
+			dialogResult({ rollMode: 0 });
+			const actor = createHeroicCharacter();
+			setEffects(actor, wolfForm({ unarmedStrike: false }));
+
+			expect(await rollUnarmedStrike(actor)).toBe(false);
+
+			expect(ui.notifications?.warn).toHaveBeenCalledWith(REFUSAL);
+			expect(dialogMock).not.toHaveBeenCalled();
+			expect(ChatMessage.create).not.toHaveBeenCalled();
+		});
+
+		it('is refused when the Form starts while its window is open', async () => {
+			const actor = createHeroicCharacter();
+			dialogMock.mockImplementation(function dialog() {
+				setEffects(actor, wolfForm({ unarmedStrike: false }));
+				return { render: vi.fn(), promise: Promise.resolve({ rollMode: 0 }) };
+			});
+
+			expect(await rollUnarmedStrike(actor)).toBe(false);
+
+			expect(ui.notifications?.warn).toHaveBeenCalledWith(REFUSAL);
+			expect(ChatMessage.create).not.toHaveBeenCalled();
+			expect(spendChosenChargesMock).not.toHaveBeenCalled();
+		});
+
+		it('goes on in a Form that keeps it, whatever the other groups', async () => {
+			dialogResult({ rollMode: 0 });
+			const actor = createHeroicCharacter();
+			setEffects(actor, wolfForm({ ...NOTHING_KEPT, unarmedStrike: true }));
+
+			expect(await rollUnarmedStrike(actor)).toBe(true);
+		});
 	});
 
 	it('rolls the bonuses ticked in its window, and spends their charges after the card', async () => {
