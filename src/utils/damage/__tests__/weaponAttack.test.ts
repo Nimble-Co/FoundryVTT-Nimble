@@ -125,6 +125,15 @@ describe('weaponOptionsFor Unarmed Strike', () => {
 	it('is a choice only for a hero', () => {
 		expect(weaponOptionsFor({ ...hero, type: 'npc' }, 'unarmed')).toEqual([]);
 	});
+
+	it('leaves out Unusable weapons, and Unarmed Strike by its own box', () => {
+		const inForm = (groups: Parameters<typeof wolfForm>[0]) =>
+			weaponOptionsFor({ ...hero, effects: [wolfForm(groups)] }, 'any').map((each) => each.name);
+
+		expect(inForm({ weapons: false })).toEqual(['Unarmed Strike']);
+		expect(inForm({ unarmedStrike: false })).toEqual(['Dagger', 'Longbow', 'Club']);
+		expect(inForm({})).toEqual(['Dagger', 'Longbow', 'Unarmed Strike', 'Club']);
+	});
 });
 
 describe('useWeaponDamage', () => {

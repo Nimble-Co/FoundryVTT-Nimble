@@ -2,7 +2,7 @@ import type { WeaponAttack } from '#types/weaponAttack.d.ts';
 import localize from '#utils/localize.js';
 import type { FormHolder } from '#utils/transformation/currentForm.js';
 import { equipmentCounts } from '#utils/transformation/equipmentCounts.js';
-import type { UsableItem } from '#utils/transformation/unusableReason.js';
+import { type UsableItem, unusableReason } from '#utils/transformation/unusableReason.js';
 import { firstDamageNode } from '#utils/treeManipulation/firstDamageNode.js';
 import { deliveryOfAttack } from './attackDelivery.js';
 import { getUnarmedDamageFormula } from './attackUtils.js';
@@ -156,7 +156,7 @@ export function meleeWeaponReachOf(actor: WeaponOwner | null | undefined): numbe
 
 /**
  * Every weapon this ability can attack with: the equipped ones, then a hero's Unarmed Strike for
- * a melee, any or unarmed ability, then the weapons that are not equipped.
+ * a melee, any or unarmed ability, then the weapons that are not equipped. Unusable ones are left out.
  */
 export function weaponOptionsFor(
 	actor: WeaponOwner | null | undefined,
@@ -164,11 +164,14 @@ export function weaponOptionsFor(
 ): WeaponOption[] {
 	if (!attack) return [];
 	const unarmed =
-		actor?.type === 'character' && attack !== 'ranged' ? [unarmedStrikeOption(actor)] : [];
+		actor?.type === 'character' && attack !== 'ranged' && !unusableReason(actor, UNARMED_STRIKE)
+			? [unarmedStrikeOption(actor)]
+			: [];
 	if (attack === 'unarmed') return unarmed;
 	const options: WeaponOption[] = [];
 	for (const item of actor?.items ?? []) {
 		if (item.type !== 'object' || item.system?.objectType !== 'weapon') continue;
+		if (actor && unusableReason(actor, item as UsableItem)) continue;
 		const damage = firstDamage(item);
 		const targets = item.system.activation?.targets;
 		const distance = weaponDistanceOf(item);

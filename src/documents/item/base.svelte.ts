@@ -450,7 +450,8 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		);
 		if (!(await manager.choose())) return null;
 		// A Form can start while the window is open.
-		if (refuseUnusable(this.actor, this as unknown as UsedThing)) return null;
+		if (refuseUnusable(this.actor, this as unknown as UsedThing, ...manager.weaponsUsed))
+			return null;
 		if (
 			options.confirmActions &&
 			!(await options.confirmActions(manager.chosenOptions.actionCostChanges))

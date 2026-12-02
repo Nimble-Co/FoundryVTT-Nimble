@@ -153,6 +153,7 @@ import {
 	noChosenUseOptions,
 } from '../utils/spell/spellUseOptions.js';
 import { soleTarget } from '../utils/tokens/soleTarget.js';
+import type { UsedThing } from '../utils/transformation/refuseUnusable.js';
 import { flattenEffectsTree } from '../utils/treeManipulation/flattenEffectsTree.js';
 import { reconstructEffectsTree } from '../utils/treeManipulation/reconstructEffectsTree.js';
 import { withWeaponEffects } from '../utils/treeManipulation/withWeaponEffects.js';
@@ -413,6 +414,16 @@ class ItemActivationManager {
 	/** The uuid of the weapon an ability attacks with, or the Unarmed Strike choice. */
 	get weaponUuid(): string | null {
 		return this.#chosenWeapon?.uuid ?? null;
+	}
+
+	/** What this use attacks with besides its item: the chosen weapon or Unarmed Strike, and a dual wield's other weapon. */
+	get weaponsUsed(): UsedThing[] {
+		const weaponOf = (uuid: string | null | undefined): UsedThing => {
+			if (!uuid) return null;
+			if (uuid === UNARMED_STRIKE) return UNARMED_STRIKE;
+			return (fromUuidSync(uuid as never) as UsedThing) ?? null;
+		};
+		return [this.weaponUuid, this.#choices?.dialogData.dualWield?.otherItemUuid].map(weaponOf);
 	}
 
 	/** The feature that caused this attack: the item it was made through, or the item itself. */
