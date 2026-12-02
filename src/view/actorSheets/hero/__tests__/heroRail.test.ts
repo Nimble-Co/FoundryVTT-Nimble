@@ -58,6 +58,15 @@ describe('heroRail', () => {
 			);
 		});
 
+		it('shows only the form when the hero has no class or ancestry', () => {
+			const hero = blankHero();
+			hero.items.length = 0;
+
+			expect(heroRail({ ...hero, form: { name: 'Owl', canEnd: true } }, heroContext()).meta).toBe(
+				`NIMBLE.transformation.form ${JSON.stringify({ form: 'Owl' })}`,
+			);
+		});
+
 		it('has the stored name in the name field, and shows the name of the form', () => {
 			const view = heroRail(blankHero({ name: 'Owl', ownName: 'Tessa' }), heroContext());
 

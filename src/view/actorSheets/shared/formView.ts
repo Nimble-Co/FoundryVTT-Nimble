@@ -32,5 +32,7 @@ export function endFormView(form: FormLike | null, localize: Localize): EndFormV
 
 /** The line under the name of the actor, which starts with its Form: "Owl form, Level 1 Tiny Beast". */
 export function lineWithForm(form: FormLike | null, line: string, format: Format): string {
-	return form ? format('NIMBLE.actorSheet.shared.formLine', { form: form.name, line }) : line;
+	if (!form) return line;
+	if (!line) return format('NIMBLE.transformation.form', { form: form.name });
+	return format('NIMBLE.actorSheet.shared.formLine', { form: form.name, line });
 }
