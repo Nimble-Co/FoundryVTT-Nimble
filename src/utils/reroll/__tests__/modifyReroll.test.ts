@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { cannotFailModifier, modifyRerollChanges } from '../modifyReroll.js';
 
 type RuleConfig = Record<string, unknown>;
@@ -51,12 +51,11 @@ afterEach(() => {
 describe('modifyRerollChanges', () => {
 	it('gives nothing for the rule of an Unusable item, and gives it again with no Form', () => {
 		const reroll = inspiration([modifier({ rollModeChange: 1 })]);
-		const actor = reroll.actor as typeof reroll.actor & { effects: object[] };
 
-		actor.effects = [wolfForm({ otherItems: false })];
+		setEffects(reroll.actor, wolfForm({ otherItems: false }));
 		expect(modifyRerollChanges(reroll, 'save')).toEqual([]);
 
-		actor.effects = [];
+		setEffects(reroll.actor);
 		expect(modifyRerollChanges(reroll, 'save')).toHaveLength(1);
 	});
 

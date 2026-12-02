@@ -357,3 +357,8 @@ export function wolfForm(
 		},
 	};
 }
+
+/** Gives a stand-in actor of a unit test these effects, such as a Form. With none, it is in no Form. */
+export function setEffects(actor: object, ...effects: object[]): void {
+	(actor as { effects: object[] }).effects = effects;
+}

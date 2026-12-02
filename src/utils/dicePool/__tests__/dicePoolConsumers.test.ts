@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { dicePoolConsumerSelectionCap, getDicePoolConsumers } from '../dicePoolConsumers.js';
 import type { CharacterActorLike, DicePoolRuleAny, DicePoolState } from '../types.js';
 
@@ -343,14 +343,12 @@ describe('modifyConsumer integration', () => {
 			createMockItem('tayg', 'That all you got?!', [taygConsumer()]),
 			booster,
 		]);
-		const transformed = actor as unknown as { effects: object[] };
-
-		transformed.effects = [wolfForm({ boons: false })];
+		setEffects(actor, wolfForm({ boons: false }));
 		expect(getDicePoolConsumers(actor, createFuryPool())[0].effectFormula).toBe(
 			'(@str + @dex) * @n',
 		);
 
-		transformed.effects = [];
+		setEffects(actor);
 		expect(getDicePoolConsumers(actor, createFuryPool())[0].effectFormula).toBe(
 			'(@str + @dex) * @n + (@sum)',
 		);

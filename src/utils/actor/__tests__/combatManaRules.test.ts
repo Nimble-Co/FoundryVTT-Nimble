@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import {
 	getActorCombatManaRules,
 	getCombatManaGrantForCombat,
@@ -71,12 +71,10 @@ describe('combatManaRules utilities', () => {
 			rules: [createRule()],
 			systemRules: [createRule({ id: 'stored' })],
 		});
-		const transformed = actor as unknown as { effects: object[] };
-
-		transformed.effects = [wolfForm({ otherItems: false })];
+		setEffects(actor, wolfForm({ otherItems: false }));
 		expect(getActorCombatManaRules(actor)).toEqual([]);
 
-		transformed.effects = [];
+		setEffects(actor);
 		expect(getActorCombatManaRules(actor)).toHaveLength(2);
 	});
 

@@ -4,6 +4,7 @@ import type { NimbleRollData } from '#types/rollData.d.ts';
 import getDeterministicBonus from '../../dice/getDeterministicBonus.js';
 import { checkFormulaReferences, ruleOwner } from '../rolls/formulaReferences.js';
 import { unusableItemIds } from '../transformation/unusableItemIds.js';
+import { withoutRefills } from '../transformation/withoutRefills.js';
 import { DicePoolRuleConfig } from './dicePoolRuleConfig.js';
 import type {
 	CharacterActorLike,
@@ -291,6 +292,7 @@ function getDicePoolMapFromActor(actor: CharacterActorLike): DicePoolMap {
 
 function getDicePoolModifiers(actor: CharacterActorLike): Map<string, ModifyPoolRuleLike[]> {
 	const modifiersByIdentifier = new Map<string, ModifyPoolRuleLike[]>();
+	const unusable = unusableItemIds(actor);
 
 	for (const item of actor.items.contents) {
 		const ruleBackedItem = item as RuleBackedItem;
@@ -308,7 +310,7 @@ function getDicePoolModifiers(actor: CharacterActorLike): Map<string, ModifyPool
 			if (poolIdentifier.length < 1) continue;
 
 			const existing = modifiersByIdentifier.get(poolIdentifier) ?? [];
-			existing.push(modifier);
+			existing.push(unusable.has(item.id ?? '') ? withoutRefills(modifier) : modifier);
 			modifiersByIdentifier.set(poolIdentifier, existing);
 		}
 	}

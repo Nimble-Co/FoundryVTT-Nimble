@@ -8,6 +8,7 @@ import { Predicate, type RawPredicate } from '../../etc/Predicate.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
 import { checkFormulaReferences, poolOwner, ruleOwner } from '../rolls/formulaReferences.js';
 import { unusableItemIds } from '../transformation/unusableItemIds.js';
+import { withoutRefills } from '../transformation/withoutRefills.js';
 import type {
 	CharacterActorLike,
 	ChargeConsumerRuleLike,
@@ -328,6 +329,7 @@ function resolveSignedFormulaToInteger(
 
 function getChargePoolModifiers(actor: CharacterActorLike): Map<string, ModifyPoolRuleLike[]> {
 	const modifiersByIdentifier = new Map<string, ModifyPoolRuleLike[]>();
+	const unusable = unusableItemIds(actor);
 
 	for (const item of actor.items.contents) {
 		const ruleBackedItem = item as RuleBackedItem;
@@ -345,7 +347,7 @@ function getChargePoolModifiers(actor: CharacterActorLike): Map<string, ModifyPo
 			if (poolIdentifier.length < 1) continue;
 
 			const existing = modifiersByIdentifier.get(poolIdentifier) ?? [];
-			existing.push(modifier);
+			existing.push(unusable.has(item.id ?? '') ? withoutRefills(modifier) : modifier);
 			modifiersByIdentifier.set(poolIdentifier, existing);
 		}
 	}

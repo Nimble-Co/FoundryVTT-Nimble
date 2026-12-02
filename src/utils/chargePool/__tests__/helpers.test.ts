@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ChargePoolRuleConfig } from '#utils/chargePool/chargePoolRuleConfig.js';
-import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import {
 	applyRecoveryTriggersToPools,
@@ -1126,14 +1126,9 @@ describe('the charge pool of an Unusable item', () => {
 		return createMockActor([staff]);
 	}
 
-	/** The actor in a Form that makes weapons Unusable. */
-	function transform(actor: MockActor) {
-		(actor as unknown as { effects: object[] }).effects = [wolfForm({ weapons: false })];
-	}
-
 	it('keeps its stored charges and maximum while the item is Unusable', () => {
 		const actor = heroWithStaff('5');
-		transform(actor);
+		setEffects(actor, wolfForm({ weapons: false }));
 
 		expect(buildEffectiveChargePoolMap(actor).charges).toMatchObject({ current: 1, max: 3 });
 	});
@@ -1152,18 +1147,50 @@ describe('the charge pool of an Unusable item', () => {
 
 		expect(buildEffectiveChargePoolMap(actor).charges).toBeUndefined();
 
-		transform(actor);
+		setEffects(actor, wolfForm({ weapons: false }));
 		expect(buildEffectiveChargePoolMap(actor).charges).toMatchObject({ current: 1, max: 3 });
 	});
 
 	it('gets its charges back on a rest in the Form', () => {
 		const actor = heroWithStaff('3');
-		transform(actor);
+		setEffects(actor, wolfForm({ weapons: false }));
 
 		const rested = applyRecoveryTriggersToPools(actor, buildEffectiveChargePoolMap(actor), [
 			'safeRest',
 		]);
 
 		expect(rested.charges).toMatchObject({ current: 3, max: 3 });
+	});
+
+	it('keeps the maximum that an Unusable item gives a usable pool, but adds none of its recoveries', () => {
+		const actor = createMockActor([
+			createMockItem('mana', 'Mana', [
+				{
+					type: 'chargePool',
+					id: 'mana-rule',
+					identifier: 'mana',
+					scope: 'item',
+					max: '3',
+				} as MockRule,
+			]),
+			{
+				...createMockItem('boon', 'Deep Well', [
+					{
+						type: 'modifyPool',
+						id: 'mod',
+						poolType: 'charge',
+						poolIdentifier: 'mana',
+						maxDelta: '+2',
+						addRefills: [{ trigger: 'encounterStart', mode: 'add', value: '1' }],
+					} as MockRule,
+				]),
+				type: 'boon',
+			} as MockItem,
+		]);
+
+		expect(buildEffectiveChargePoolMap(actor).mana.recoveries).toHaveLength(1);
+
+		setEffects(actor, wolfForm({ boons: false }));
+		expect(buildEffectiveChargePoolMap(actor).mana).toMatchObject({ max: 5, recoveries: [] });
 	});
 });
