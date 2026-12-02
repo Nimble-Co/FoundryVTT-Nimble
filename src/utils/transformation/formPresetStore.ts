@@ -1,4 +1,5 @@
 import { SYSTEM_ID } from '#system';
+import localize from '#utils/localize.js';
 import {
 	type FormSettings,
 	SHIPPED_FORM_PRESETS,
@@ -50,6 +51,11 @@ async function write(presets: SavedFormPreset[]): Promise<void> {
 export const formPresetStore = {
 	list: stored,
 	named: (name: string) => stored().find((preset) => sameName(preset.name, name)) ?? null,
+	/** The name of a preset that comes with the system, which no saved preset can have. */
+	isShippedName: (name: string) =>
+		Object.keys(SHIPPED_FORM_PRESETS).some((id) =>
+			sameName(localize(`NIMBLE.transformation.presets.${id}.name`), name),
+		),
 	/** A preset with the name of a saved one replaces it. */
 	async save(name: string, settings: FormSettings): Promise<void> {
 		const presets = stored();

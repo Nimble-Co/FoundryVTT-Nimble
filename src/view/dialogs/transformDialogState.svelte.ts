@@ -61,6 +61,17 @@ const ABILITIES = 'NIMBLE.transformation.abilities';
 const PRESETS = 'NIMBLE.transformation.presets';
 const SUMMARY = 'NIMBLE.transformation.summary';
 const SHIPPED = Object.keys(SHIPPED_FORM_PRESETS) as ShippedFormPreset[];
+/** The preset id of settings that agree with no preset. */
+const CUSTOM = 'custom';
+
+const isGM = () => game.user?.isGM === true;
+
+/** "None", "1 item" or "3 items" */
+function itemCount(count: number): string {
+	if (count === 0) return localize(`${NUMBERS}.none`);
+	if (count === 1) return localize(`${SUMMARY}.oneItem`);
+	return localize(`${SUMMARY}.items`, { count: String(count) });
+}
 /** The extra damage in the example of "Deal the extra damage". */
 const EXAMPLE_EXTRA = 6;
 
@@ -270,9 +281,11 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		}),
 	);
 
-	/** A hero as the creature gives no abilities, so there is no part. */
+	/** A hero has no monster armor, and as the creature it gives no abilities. */
+	const creatureIsHero = $derived(!!stats && !stats.armor);
+
 	const abilitiesPart = $derived.by((): TransformAbilities | null => {
-		if (stats && !stats.armor) return null;
+		if (creatureIsHero) return null;
 		return {
 			heading: localize(`${ABILITIES}.heading`, { creature: form }),
 			boxes: FORM_ABILITY_KINDS.map((kind) => ({
@@ -308,13 +321,12 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 
 	/** The chosen preset while the settings agree with it, else the first that agrees, else Custom. */
 	const preset = $derived.by((): string => {
-		if (Object.keys(keepChoices.items).length) return 'custom';
+		if (Object.keys(keepChoices.items).length) return CUSTOM;
 		const agrees = allPresets.filter((each) => matches(settings, each.settings));
-		return (agrees.find(({ id }) => id === chosen) ?? agrees[0])?.id ?? 'custom';
+		return (agrees.find(({ id }) => id === chosen) ?? agrees[0])?.id ?? CUSTOM;
 	});
 
 	const presetList = $derived.by((): TransformPreset[] => {
-		const isGM = game.user?.isGM === true;
 		const shipped = SHIPPED.map((id) => ({
 			id,
 			name: localize(`${PRESETS}.${id}.name`),
@@ -327,16 +339,16 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 			name,
 			description: localize(`${PRESETS}.saved`),
 			checked: preset === id,
-			deletable: isGM,
+			deletable: isGM(),
 		}));
 		const custom = {
-			id: 'custom',
+			id: CUSTOM,
 			name: localize(`${PRESETS}.custom.name`),
 			description: localize(`${PRESETS}.custom.description`),
 			checked: true,
 			deletable: false,
 		};
-		return [...shipped, ...own, ...(preset === 'custom' ? [custom] : [])];
+		return [...shipped, ...own, ...(preset === CUSTOM ? [custom] : [])];
 	});
 
 	/** The items that are Unusable with the ticks: a single tick wins over its group. */
@@ -352,21 +364,16 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 	const summary = $derived.by((): TransformSummary | null => {
 		if (!stored || !stats) return null;
 		const result = Object.fromEntries(numberLines.map(({ row, result }) => [row, result]));
-		const given = stats.armor
-			? (stored.items as { type: string; name: string; system?: { subtype?: string } }[]).filter(
+		// An attack sequence is a heading over its actions, so the summary names only the actions.
+		const given = creatureIsHero
+			? []
+			: (stored.items as { type: string; name: string; system?: { subtype?: string } }[]).filter(
 					(item) => {
 						const kind = formAbilityKindOf(item);
 						return !!kind && abilities[kind] && item.system?.subtype !== 'attackSequence';
 					},
-				)
-			: [];
+				);
 		const none = localize(`${NUMBERS}.none`);
-		const unusable =
-			unusableCount === 0
-				? none
-				: unusableCount === 1
-					? localize(`${SUMMARY}.oneItem`)
-					: localize(`${SUMMARY}.items`, { count: String(unusableCount) });
 		return {
 			heading: localize(`${SUMMARY}.heading`, { name: own.name, creature: form }),
 			lines: [
@@ -378,7 +385,7 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 					label: localize(`${SUMMARY}.abilities`),
 					value: given.map(({ name }) => name).join(', ') || none,
 				},
-				{ label: localize(`${SUMMARY}.unusable`), value: unusable },
+				{ label: localize(`${SUMMARY}.unusable`), value: itemCount(unusableCount) },
 			],
 		};
 	});
@@ -393,13 +400,10 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 	}
 
 	async function savePreset(): Promise<void> {
-		if (game.user?.isGM !== true) return;
+		if (!isGM()) return;
 		const name = await askPresetName();
 		if (!name) return;
-		const shippedName = SHIPPED.some(
-			(id) => localize(`${PRESETS}.${id}.name`).toLocaleLowerCase() === name.toLocaleLowerCase(),
-		);
-		if (shippedName) {
+		if (formPresetStore.isShippedName(name)) {
 			ui.notifications?.warn(localize(`${PRESETS}.shippedName`, { name }));
 			return;
 		}
@@ -419,7 +423,7 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 
 	async function deletePreset(id: string): Promise<void> {
 		const preset = saved.find((each) => each.id === id);
-		if (!preset || game.user?.isGM !== true) return;
+		if (!preset || !isGM()) return;
 		const confirmed = await foundry.applications.api.DialogV2.confirm({
 			window: { title: localize(`${PRESETS}.deleteTitle`) },
 			content: `<p>${foundry.utils.escapeHTML(localize(`${PRESETS}.deleteQuestion`, { name: preset.name }))}</p>`,
@@ -529,11 +533,14 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		get presets() {
 			return presetList;
 		},
+		get presetName() {
+			return presetList.find(({ checked }) => checked)?.name ?? '';
+		},
 		get summary() {
 			return summary;
 		},
 		get canSavePreset() {
-			return game.user?.isGM === true;
+			return isGM();
 		},
 		choosePreset(id: string) {
 			const next = allPresets.find((each) => each.id === id);

@@ -214,6 +214,12 @@ const KEEP_NONE = Object.fromEntries(KEEP_GROUPS.map((group) => [group, false]))
 	boolean
 >;
 
+const HIGHER_SAVES_AND_SPEEDS: Readonly<FormNumberChoices> = {
+	...LOOK_ONLY_NUMBERS,
+	saves: 'higher',
+	speeds: 'higher',
+};
+
 const SHARED_SETTINGS = {
 	look: DEFAULT_FORM_LOOK,
 	hp: DEFAULT_FORM_HP,
@@ -231,12 +237,12 @@ export const SHIPPED_FORM_PRESETS = {
 	},
 	extraAbilities: {
 		...SHARED_SETTINGS,
-		numbers: { ...LOOK_ONLY_NUMBERS, saves: 'higher', speeds: 'higher' },
+		numbers: HIGHER_SAVES_AND_SPEEDS,
 		keep: KEEP_ALL.groups,
 	},
 	keepHpAndArmor: {
 		...SHARED_SETTINGS,
-		numbers: { ...LOOK_ONLY_NUMBERS, saves: 'higher', speeds: 'higher' },
+		numbers: HIGHER_SAVES_AND_SPEEDS,
 		keep: KEEP_NONE,
 	},
 	fullCreature: {
