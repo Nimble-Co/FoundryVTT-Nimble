@@ -69,7 +69,7 @@ An actor has one form at a time, so end the form that it has before you start an
 
 ::: details HP in a form
 - When the actor does not keep its HP, the form has its own HP: the creature's maximum, or a custom number or formula such as `5 * @level`. The form starts with all of it, and the actor's own HP always comes back at the end.
-- **End the transformation at 0 HP** is on at first. Damage that would bring the form to 0 HP ends it, so a hero does not start Dying or get a Wound. HP set to 0 by hand also ends it.
+- **End the transformation at 0 HP** is on at first. Damage that would bring the form to 0 HP ends it, so a hero does not start Dying or get a Wound. Setting HP to 0 on the sheet also ends it. A change on the token's HP bar does not.
 - **Deal the extra damage** gives the actor only the damage above the form's HP, once. Resistances, armor and temp HP count only once. A hero with 30 of 40 HP is a Worg with 28 HP. 35 damage ends the form, and the hero has 23 HP. This damage can start Dying.
 - With **End the transformation at 0 HP** off, the normal Dying rules apply in the form. When the actor keeps its HP, 0 HP is its own, and the normal rules apply too.
 - Bloodied, Dying and Last Stand follow the HP at the start and at the end.
