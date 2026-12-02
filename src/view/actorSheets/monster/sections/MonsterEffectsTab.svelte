@@ -2,6 +2,7 @@
 @component
 The Effects tab of the NPC sheet: the active effects, the conditions on the monster and the passive effects,
 each group with its count, then all conditions. A toggle effect ends on a click; a row that removes something asks first.
+While transformed, the passive effects of Unusable abilities are in a closed group at the bottom.
 The arrow keys, Home and End move the focus in the condition grid.
 -->
 <script lang="ts">
@@ -10,9 +11,16 @@ The arrow keys, Home and End move the focus in the condition grid.
 	import ExpandAllButton from '../../parts/ExpandAllButton.svelte';
 	import GroupHeading from '../../parts/GroupHeading.svelte';
 	import Row from '../../parts/Row.svelte';
+	import UnusableGroup from '../../parts/UnusableGroup.svelte';
 	import type { EffectRowView } from '../../shared/effectsTab.ts';
 	import ConditionGrid from '../../shared/ConditionGrid.svelte';
-	import { askConfirm, closeConfirm, setOpenRows, toggleRow } from '../../shared/sheetUiState.ts';
+	import {
+		askConfirm,
+		closeConfirm,
+		setOpenRows,
+		toggleGroup,
+		toggleRow,
+	} from '../../shared/sheetUiState.ts';
 
 	let { view, ui, perform }: MonsterEffectsTabProps = $props();
 
@@ -36,51 +44,54 @@ The arrow keys, Home and End move the focus in the condition grid.
 		<ExpandAllButton {allOpen} onclick={() => setOpenRows(ui, allOpen ? [] : rowIds)} />
 	</div>
 {/if}
+{#snippet effectRow(row: EffectRowView)}
+	{@const asking = row.use?.kind === 'ask' && ui.confirm === `ask:${row.id}` ? row.use.ask : null}
+	<div data-row-id={row.id}>
+		<Row
+			id="{uid}-{row.id}"
+			name={row.name}
+			img={row.img}
+			tag={row.tag}
+			tagOn={row.tagOn}
+			summary={row.summary}
+			summaryIcon={row.summaryIcon}
+			description={row.description}
+			facts={row.facts}
+			state={row.state}
+			open={ui.openRows.includes(row.id)}
+			ontoggle={() => toggleRow(ui, row.id)}
+			onuse={row.use ? () => use(row) : undefined}
+			useLabel={row.use?.kind === 'ask' ? row.use.ask.label : row.use?.label}
+			useExpanded={row.use?.kind === 'ask' ? !!asking : undefined}
+			escapeButton={row.escape
+				? {
+						label: row.escape.label,
+						ariaLabel: row.escape.ariaLabel,
+						onclick: () => row.escape && perform(row.escape.intent),
+					}
+				: undefined}
+			onedit={row.edit ? () => row.edit && perform(row.edit) : undefined}
+			hasWindow={!!row.edit}
+		>
+			{#if asking}
+				<div class="ask">
+					<ConfirmBar
+						question={asking.question}
+						confirmLabel={asking.confirmLabel}
+						onconfirm={() => confirm(row)}
+						oncancel={() => closeConfirm(ui)}
+					/>
+				</div>
+			{/if}
+		</Row>
+	</div>
+{/snippet}
+
 {#each view.groups as group, index (group.id)}
 	<section class="group">
 		<GroupHeading label={group.label} note={group.note} noteTone="muted" flush={index === 0} />
 		{#each group.rows as row (row.id)}
-			{@const asking =
-				row.use?.kind === 'ask' && ui.confirm === `ask:${row.id}` ? row.use.ask : null}
-			<div data-row-id={row.id}>
-				<Row
-					id="{uid}-{row.id}"
-					name={row.name}
-					img={row.img}
-					tag={row.tag}
-					tagOn={row.tagOn}
-					summary={row.summary}
-					summaryIcon={row.summaryIcon}
-					description={row.description}
-					facts={row.facts}
-					state={row.state}
-					open={ui.openRows.includes(row.id)}
-					ontoggle={() => toggleRow(ui, row.id)}
-					onuse={row.use ? () => use(row) : undefined}
-					useLabel={row.use?.kind === 'ask' ? row.use.ask.label : row.use?.label}
-					useExpanded={row.use?.kind === 'ask' ? !!asking : undefined}
-					escapeButton={row.escape
-						? {
-								label: row.escape.label,
-								ariaLabel: row.escape.ariaLabel,
-								onclick: () => row.escape && perform(row.escape.intent),
-							}
-						: undefined}
-					onedit={row.edit ? () => row.edit && perform(row.edit) : undefined}
-					hasWindow={!!row.edit}
-				>
-					{#if asking}
-						<div class="ask">
-							<ConfirmBar
-								question={asking.question}
-								confirmLabel={asking.confirmLabel}
-								onconfirm={() => confirm(row)}
-								oncancel={() => closeConfirm(ui)}
-							/>
-						</div>
-					{/if}
-				</Row>
-			</div>
+			{@render effectRow(row)}
 		{/each}
 	</section>
 {/each}
@@ -99,6 +110,19 @@ The arrow keys, Home and End move the focus in the condition grid.
 		onpick={(condition) => perform(condition.intent)}
 		compact
 	/>
+{/if}
+{#if view.unusable}
+	{@const unusable = view.unusable}
+	<UnusableGroup
+		label={unusable.label}
+		note={unusable.note}
+		open={ui.openGroups.includes(unusable.id)}
+		ontoggle={() => toggleGroup(ui, unusable.id)}
+	>
+		{#each unusable.rows as row (row.id)}
+			{@render effectRow(row)}
+		{/each}
+	</UnusableGroup>
 {/if}
 
 <style>
