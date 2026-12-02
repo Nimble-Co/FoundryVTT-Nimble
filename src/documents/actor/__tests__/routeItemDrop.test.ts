@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SYSTEM_ID } from '#system';
 
 const openSpellScrollDialogMock = vi.fn();
 
@@ -19,6 +20,7 @@ type ItemFixture = {
 	name: string;
 	type: string;
 	system: Record<string, unknown>;
+	flags?: Record<string, Record<string, unknown>>;
 };
 
 function droppedItem(source: Partial<ItemFixture> & { type: string }) {
@@ -250,6 +252,28 @@ describe('routeItemDrop', () => {
 						containerId: '',
 						container: { enabled: true },
 					},
+				},
+			],
+			createResult: () => [],
+		});
+
+		const outcome = await drop(
+			actor,
+			droppedItem({ type: 'object', name: 'Torch', system: { objectSizeType: 'smallSized' } }),
+		);
+
+		expect(outcome).toEqual({ kind: 'refused' });
+	});
+
+	it('does not report a part of a Form with the same name as the stack that took the copy', async () => {
+		const actor = createActor('character', {
+			items: [
+				{
+					id: 'formTorch',
+					name: 'Torch',
+					type: 'object',
+					system: { objectSizeType: 'smallSized' },
+					flags: { [SYSTEM_ID]: { form: 'formEffect' } },
 				},
 			],
 			createResult: () => [],
