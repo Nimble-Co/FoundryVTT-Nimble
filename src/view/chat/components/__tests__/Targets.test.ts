@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/svelte';
 import { SYSTEM_ID } from '#system';
 import { cardToken } from '../../../../../tests/fixtures/cardToken.js';
+import { monsterArmorForm } from '../../../../../tests/fixtures/transformation.js';
 import { appliedDamageTip } from '../Targets.svelte.ts';
 import TargetsTestHarness from './Targets.testHarness.svelte';
 
@@ -130,6 +131,27 @@ describe('Targets', () => {
 				expect.stringContaining('wolf.webp'),
 			]);
 		});
+	});
+
+	it('shows the heavy monster armor that a Form gives a hero target, and no armor for its own', async () => {
+		const hero = createToken(GOBLIN_TOKEN, 'Tessa');
+		Object.assign(hero.actor, {
+			system: { attributes: { armor: { value: 0, components: [] } } },
+			effects: [monsterArmorForm('heavy')],
+		});
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async (uuid: string) => (uuid === GOBLIN_TOKEN ? hero : TOKENS[uuid])),
+		);
+		const { container } = render(TargetsTestHarness, {
+			props: { messageDocument: createMessage() },
+		});
+		await vi.waitFor(() => {
+			expect(container.querySelectorAll('.nimble-card').length).toBe(2);
+		});
+		const [heroRow, archerRow] = container.querySelectorAll('.nimble-card');
+		expect(heroRow.querySelector('.nimble-armor-icon')).not.toBeNull();
+		expect(archerRow.querySelector('.nimble-armor-icon')).toBeNull();
 	});
 
 	it('shows that a target takes no damage, for that target only and for every user', async () => {

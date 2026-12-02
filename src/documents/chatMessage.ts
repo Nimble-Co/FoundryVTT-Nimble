@@ -8,6 +8,7 @@ import type { DamageOutcomeNode, EffectNode, HealingNode } from '#types/effectTr
 import type { AreaMaximizeFor, HeldChange } from '#types/heldChange.d.ts';
 import type { MovementOffer, OfferCard } from '#types/movement.js';
 import { runningRule } from '#utils/actor/actorRules.js';
+import { type ArmoredActor, armorTypeOf } from '#utils/actor/armorTypeOf.js';
 import { sideTokenOf } from '#utils/actor/isEnemyAttacker.js';
 import { tempHpChoiceEvent } from '#utils/actor/tempHpChoice.js';
 import { givenByAnEffect } from '#utils/chat/applyEffectFromCard.js';
@@ -258,17 +259,13 @@ interface DamageApplicationPlan {
 }
 
 /**
- * Only monsters carry the medium/heavy armor that reduces incoming damage, and
- * they store it as a string. A hero's `attributes.armor` is a schema object
- * whose value feeds the Defend reaction — "Armor represents your hero's ability
- * to dodge or block damage when you use the Defend reaction" — so it never
- * reduces damage on its own and always reports 'none' here. Callers must treat
- * that as a deliberate answer for heroes, not an absent one.
+ * Only monster armor reduces incoming damage: a monster's own, or the creature's that a Form gives a
+ * hero. A hero's own armor feeds the Defend reaction ("Armor represents your hero's ability to dodge
+ * or block damage when you use the Defend reaction"), so it never reduces damage on its own and
+ * reports 'none' here.
  */
 function getActorArmorType(actor: Actor.Implementation): 'none' | 'medium' | 'heavy' {
-	const armor = foundry.utils.getProperty(actor, 'system.attributes.armor');
-	if (armor === 'medium' || armor === 'heavy') return armor;
-	return 'none';
+	return armorTypeOf(actor as unknown as ArmoredActor) ?? 'none';
 }
 
 const ARMOR_STEPS = ['none', 'medium', 'heavy'] as const;

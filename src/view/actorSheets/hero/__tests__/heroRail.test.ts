@@ -453,6 +453,16 @@ describe('heroRail', () => {
 			expect(view.speed.tooltip).not.toContain('Wings');
 		});
 
+		it('shows the monster armor of a Form, and the Defend number in its tooltip', () => {
+			const hero = blankHero({ system: { attributes: { armor: { value: 1, type: 'medium' } } } });
+			const { armor } = heroRail(hero, heroContext());
+
+			expect(armor.value).toBe('NIMBLE.armorTypes.medium');
+			expect(armor.tooltip).toBe(
+				`${RAIL}.formArmorTooltip {"armor":"NIMBLE.armorTypes.medium","value":"1"}`,
+			);
+		});
+
 		it('shows the walking speed when it is 0', () => {
 			const hero = blankHero({ system: { attributes: { movement: { walk: 0, fly: 6 } } } });
 

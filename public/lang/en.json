@@ -126,6 +126,7 @@
 				"rail": {
 					"armor": "Armor",
 					"armorTooltip": "Armor {value}",
+					"formArmorTooltip": "Armor: {armor}, from the form. Defend {value}",
 					"endTurnQuestion": "You have actions left. End your turn?",
 					"hp": {
 						"bloodied": "Bloodied: at half HP or less.",

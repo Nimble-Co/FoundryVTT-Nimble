@@ -6,6 +6,7 @@
 	} from '#documents/chatMessage.ts';
 
 	import { getContext } from 'svelte';
+	import { type ArmoredActor, armorTypeOf } from '#utils/actor/armorTypeOf.js';
 	import { lookOnCard } from '#utils/chat/cardLook.ts';
 	import { setDefendArmorApplies, undoDefend } from '#utils/defend/defendRequests.js';
 	import { isMovementOffersAutomationEnabled } from '../../../settings/automationSettings.js';
@@ -39,11 +40,11 @@
 		messageDocument.addTargetedTokensAsTargets();
 	}
 
+	/** Monster armor lowers the damage: a monster's own, or the creature's that a Form gives a hero. */
 	function getArmorIcon(token: TokenDocument.Implementation) {
-		const armor = token.actor?.system?.attributes.armor;
-		const armorIcon = npcArmorIcons[armor];
-
+		const armor = token.actor ? armorTypeOf(token.actor as unknown as ArmoredActor) : null;
 		if (armor !== 'heavy' && armor !== 'medium') return null;
+		const armorIcon = npcArmorIcons[armor];
 
 		return `
 		<i
@@ -261,9 +262,8 @@
 						</span>
 					{/if}
 
-					{#if token?.actor?.type !== 'character'}
-						{@html getArmorIcon(token)}
-					{:else if defend && defendControls}
+					{@html getArmorIcon(token)}
+					{#if defend && defendControls}
 						<span class="nimble-target-defend">
 							<button
 								class="nimble-button nimble-target-defend__armor"

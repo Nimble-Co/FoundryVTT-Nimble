@@ -264,3 +264,26 @@ export function standInOwl(options: StandInOptions = {}) {
 		},
 	});
 }
+
+/** The effect of a Form that is on and gives the creature's monster armor, as an actor holds it. */
+export function monsterArmorForm(armor: 'none' | 'medium' | 'heavy', { kept = false } = {}) {
+	return {
+		id: 'formEffect',
+		active: true,
+		system: {
+			changes: [],
+			form: {
+				creature: { uuid: 'Actor.Worg', name: 'Worg' },
+				look: {},
+				tokenSize: { width: 1, height: 1, depth: 1 },
+				numbers: { armor: kept ? 'keep' : 'form' },
+				stats: {
+					armor,
+					saves: null,
+					speeds: { walk: 6, fly: 0, swim: 0, climb: 0, burrow: 0 },
+					defenses: null,
+				},
+			},
+		},
+	};
+}

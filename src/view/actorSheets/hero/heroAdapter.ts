@@ -8,6 +8,7 @@ import {
 } from '#documents/combat/combatantSystem.js';
 import { SYSTEM_ID, systemHookName } from '#system';
 import { getActorDyingActionLimit, getActorMaxActionBonus } from '#utils/actor/actorHealthState.js';
+import { type ArmoredActor, armorTypeOf } from '#utils/actor/armorTypeOf.js';
 import { getPools as getChargePools } from '#utils/chargePool/chargePoolSync.js';
 import { registerCombatStateHooks } from '#utils/combat/combatState.js';
 import { getActiveCombatant } from '#utils/combat/combatTurnSync.js';
@@ -94,7 +95,10 @@ function actorLike(actor: NimbleCharacter): HeroActorLike {
 					max: attributes.wounds.max,
 					bonus: attributes.wounds.bonus ?? 0,
 				},
-				armor: { value: attributes.armor.value },
+				armor: {
+					value: attributes.armor.value,
+					type: armorTypeOf(source as unknown as ArmoredActor),
+				},
 				initiative: {
 					mod: attributes.initiative.mod ?? 0,
 					defaultRollMode: attributes.initiative.defaultRollMode ?? 0,

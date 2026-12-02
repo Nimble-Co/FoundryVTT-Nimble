@@ -16,6 +16,7 @@ import type { ResolvedOptionSwapOffer, ResolvedSwappableOptionPool } from '#type
 import type { PreparedUse } from '#types/preparedUse.d.ts';
 import type { SkillKeyType } from '#types/skillKey.js';
 import type { ActionCostChange } from '#types/useOption.d.ts';
+import { type ArmoredActor, armorTypeOf } from '#utils/actor/armorTypeOf.js';
 import { getChargePoolRollData } from '#utils/chargePool/helpers.js';
 import findMissingLevelSelections, {
 	type MissingLevelSelection,
@@ -490,7 +491,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			if ((item as unknown as NimbleObjectItem).system.objectType !== 'armor') return false;
 			return [...item.rules.values()].some((rule) => rule.type === 'armorClass' && !rule.disabled);
 		});
-		if (!hasEquippedArmor) {
+		if (!hasEquippedArmor && !armorTypeOf(this as unknown as ArmoredActor)) {
 			this.tags.add('self:armor:none');
 			this.tags.add('target:armor:none');
 		}

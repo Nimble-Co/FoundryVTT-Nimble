@@ -171,7 +171,7 @@ export interface HeroRailView {
 		dying: boolean;
 		tooltip: string;
 	};
-	armor: { label: string; value: number; tooltip: string };
+	armor: { label: string; value: number | string; tooltip: string };
 	/** the seal on the portrait: a click gives or ends it */
 	inspiration: { on: boolean; label: string; tooltip: string; intent: HeroIntent };
 	/** walking only; the Core tab shows each movement type */
@@ -516,6 +516,23 @@ function levelUpOrEnd(
 	};
 }
 
+/** A hero in monster armor shows that armor; its own number is then what it Defends with. */
+function armorView(
+	{ value, type }: HeroActorLike['system']['attributes']['armor'],
+	{ localize, format }: HeroSheetContext,
+): HeroRailView['armor'] {
+	const label = localize(`${RAIL}.armor`);
+	if (!type) {
+		return { label, value, tooltip: format(`${RAIL}.armorTooltip`, { value: String(value) }) };
+	}
+	const armor = localize(`NIMBLE.armorTypes.${type}`);
+	return {
+		label,
+		value: armor,
+		tooltip: format(`${RAIL}.formArmorTooltip`, { armor, value: String(value) }),
+	};
+}
+
 /** The rail of the character sheet (the header of the narrow form): who, vitals, turn, meters. */
 export function heroRail(actor: HeroActorLike, context: HeroSheetContext): HeroRailView {
 	const { localize, format } = context;
@@ -556,11 +573,7 @@ export function heroRail(actor: HeroActorLike, context: HeroSheetContext): HeroR
 			dying,
 			tooltip: localize(`${RAIL}.hp.${state ?? 'healthy'}`),
 		},
-		armor: {
-			label: localize(`${RAIL}.armor`),
-			value: armor.value,
-			tooltip: format(`${RAIL}.armorTooltip`, { value: String(armor.value) }),
-		},
+		armor: armorView(armor, context),
 		inspiration: {
 			on: inspired,
 			label: localize(`${RAIL}.inspiration.label`),
