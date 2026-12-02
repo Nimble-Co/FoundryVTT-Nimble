@@ -501,6 +501,9 @@ function levelUpOrEnd(
 	}
 	const label = context.localize('NIMBLE.prompts.levelUp');
 	const icon = 'fa-solid fa-arrow-up-right-dots';
+	if (actor.form?.endable === false) {
+		return { label, icon, intent: null, tooltip: context.localize(`${RAIL}.levelUpTransformed`) };
+	}
 	const characterClass = firstOfType(actor, 'class');
 	if (!characterClass) {
 		return { label, icon, intent: null, tooltip: context.localize(`${RAIL}.levelUpNoClass`) };

@@ -14,15 +14,22 @@ export type UsableItem = GroupedItem & Pick<FormPart, 'flags'> & { id?: string |
 
 export type ItemOrUnarmedStrike = UsableItem | typeof UNARMED_STRIKE;
 
+const identifierOf = ({ system }: UsableItem) =>
+	String((system as { identifier?: unknown } | null | undefined)?.identifier ?? '');
+
 /**
- * Class and subclass items always stay, and so do the Form's own items. Then a single tick decides, and
- * then the group.
+ * Class and subclass items always stay, and so do the Form's own items. Then a single tick decides, then
+ * Never keep and Always keep, and then the group.
  */
 function keeps({ effectId, keep }: CurrentForm, item: UsableItem): boolean {
 	const group = keepGroupOf(item);
 	if (!group || formIdOf(item) === effectId) return true;
 	const tick = item.id ? keep.items[item.id] : undefined;
-	return typeof tick === 'boolean' ? tick : keep.groups[group];
+	if (typeof tick === 'boolean') return tick;
+	const identifier = identifierOf(item);
+	if (identifier && keep.never.includes(identifier)) return false;
+	if (identifier && keep.always.includes(identifier)) return true;
+	return keep.groups[group];
 }
 
 /**

@@ -155,6 +155,10 @@ export interface FormKeep {
 	groups: Record<KeepGroup, boolean>;
 	/** The single ticks of a manual Form, by item id. A tick wins over its group. */
 	items: Record<string, boolean>;
+	/** The identifiers of the items that a Form from an item always keeps, also when they are gained later. */
+	always?: readonly string[];
+	/** The identifiers of the items that a Form from an item never keeps. It wins over Always keep. */
+	never?: readonly string[];
 }
 
 export const KEEP_ALL: Readonly<FormKeep> = {

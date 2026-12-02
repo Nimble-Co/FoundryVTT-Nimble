@@ -402,6 +402,17 @@ describe('heroRail', () => {
 			expect(levelUp.label).toBe('NIMBLE.prompts.levelUp');
 		});
 
+		it('greys Level Up with the reason when the Form has no End transformation', () => {
+			const transformed = blankHero({ form: { name: 'Owl', canEnd: false, endable: false } });
+
+			expect(heroRail(transformed, heroContext()).levelUpOrEnd).toEqual({
+				label: 'NIMBLE.prompts.levelUp',
+				icon: 'fa-solid fa-arrow-up-right-dots',
+				intent: null,
+				tooltip: `${RAIL}.levelUpTransformed`,
+			});
+		});
+
 		it('lets you revert a level up only with a history', () => {
 			expect(heroRail(blankHero(), heroContext()).revertLevelUp).toBeNull();
 			const leveled = blankHero({ system: { levelUpHistory: [{ level: 2 }] } });

@@ -20,10 +20,12 @@ interface TransformControl {
 	run(): Promise<void>;
 }
 
-/** Transform, or End transformation while transformed. Null when this user has neither. */
+/** Transform, or End transformation while transformed. Null when this user has neither, or the Form has no End. */
 export function transformControl(actor: ControlledActor): TransformControl | null {
 	if (!canTransformByHand(actor)) return null;
-	if (!currentForm(actor)) {
+	const form = currentForm(actor);
+	if (form && !form.endable) return null;
+	if (!form) {
 		return {
 			label: localize(TRANSFORM.label),
 			icon: TRANSFORM.icon,

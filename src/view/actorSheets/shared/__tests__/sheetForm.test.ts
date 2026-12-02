@@ -31,6 +31,7 @@ describe('the Form on a sheet', () => {
 			id: tessa.effects.find((effect) => effect.system.form)?.id,
 			name: 'Owl',
 			canEnd: true,
+			endable: true,
 			givenSpeeds: [],
 			unarmedStrikeUnusable: false,
 		});

@@ -141,6 +141,7 @@
 					"levelUpHint": "Level Up. This opens the Level Up window",
 					"levelUpMax": "You are at the highest level",
 					"levelUpNoClass": "Add a class to level up",
+					"levelUpTransformed": "You cannot level up while transformed. This form has no End transformation, so it ends only with its effect.",
 					"metaLevel": "Lv {level}",
 					"metaSize": "Size: {size}",
 					"metaSubclass": "{line} - {subclass}",

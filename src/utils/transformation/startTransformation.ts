@@ -26,6 +26,7 @@ import { type AbilitySource, formAbilities } from './formAbilities.js';
 import { type CreatureCopy, formChanges } from './formChanges.js';
 import { formMaxHp, type RollDataHolder } from './formMaxHp.js';
 import type { FormPart } from './formPart.js';
+import { formPartCopies } from './formPartCopies.js';
 import { FORM_PART_CREATE } from './formPartCreate.js';
 import { syncTokenSizes } from './syncTokenSizes.js';
 import { syncUnlinkedValues } from './syncUnlinkedValues.js';
@@ -65,9 +66,45 @@ interface FormChoices {
 	/** Without them, each value keeps its current value at the end. */
 	keepAtEnd?: Partial<FormKeepAtEnd>;
 	/** Without them, every group is kept. */
-	keep?: { groups?: Partial<FormKeep['groups']>; items?: FormKeep['items'] };
+	keep?: {
+		groups?: Partial<FormKeep['groups']>;
+		items?: FormKeep['items'];
+		always?: FormKeep['always'];
+		never?: FormKeep['never'];
+	};
 	/** Without them, the Form gives the creature's Features and Actions. */
 	abilities?: Partial<FormAbilities>;
+	/** False: the Form has no End transformation. */
+	endable?: boolean;
+	/** Items, as an item's effect stores them, that the actor has only in the Form. */
+	moreAbilities?: readonly AbilitySource[];
+	/** The data of an item's effect that is this Form: its name, image, origin, Lasts Until, rules and changes. */
+	effect?: FormEffectData;
+}
+
+/** The data of the effect that holds the Form, before the Form's own parts go in. */
+export interface FormEffectData extends Record<string, unknown> {
+	name?: string;
+	img?: string | null;
+	origin?: string | null;
+	system?: Record<string, unknown> & { changes?: object[] };
+}
+
+/** The item's effect, with the Form's changes after its own. Its settings for a Form are not copied. */
+function formEffectData(
+	effect: FormEffectData | undefined,
+	fallback: { name: string; img: string | null },
+	changes: object[],
+	form: FormData,
+): Record<string, unknown> {
+	const { transformation: _settings, form: _form, ...system } = effect?.system ?? {};
+	return {
+		...effect,
+		type: NIMBLE_EFFECT_TYPE,
+		name: effect?.name || fallback.name,
+		img: effect?.img || fallback.img,
+		system: { ...system, changes: [...((system.changes as object[]) ?? []), ...changes], form },
+	};
 }
 
 /** The stored data, because a creature that is itself transformed has the look of its Form. */
@@ -120,19 +157,22 @@ export function startTransformation(
 			keep: {
 				groups: { ...KEEP_ALL.groups, ...choices.keep?.groups },
 				items: { ...choices.keep?.items },
+				always: [...(choices.keep?.always ?? [])],
+				never: [...(choices.keep?.never ?? [])],
 			},
 			abilities,
+			endable: choices.endable !== false,
 		};
 		let made: string | null = null;
 		try {
 			const [effect] =
 				(await actor.createEmbeddedDocuments('ActiveEffect', [
-					{
-						type: NIMBLE_EFFECT_TYPE,
-						name: localize('NIMBLE.transformation.form', { form: copy.name }),
-						img: copy.img,
-						system: { changes: formChanges(copy, look, numbers, { hasMonsterArmor }), form },
-					},
+					formEffectData(
+						choices.effect,
+						{ name: localize('NIMBLE.transformation.form', { form: copy.name }), img: copy.img },
+						formChanges(copy, look, numbers, { hasMonsterArmor }),
+						form,
+					),
 				])) ?? [];
 			made = effect?.id ?? null;
 			if (made) {
@@ -144,11 +184,14 @@ export function startTransformation(
 				// No diff: the actor of a token shows the record of its base actor.
 				await actor.update(updates, { ...preparedMaxHpOption(), diff: false });
 				if (!actor.isToken) await syncUnlinkedValues(actor, record);
-				const copies = formAbilities(copy.abilities, abilities, {
-					formId: made,
-					actorUuid: actor.uuid,
-					hero: actor.type === 'character',
-				});
+				const target = { formId: made, actorUuid: actor.uuid };
+				const copies = [
+					...formAbilities(copy.abilities, abilities, {
+						...target,
+						hero: actor.type === 'character',
+					}),
+					...formPartCopies(choices.moreAbilities ?? [], target),
+				];
 				if (copies.length) await actor.createEmbeddedDocuments('Item', copies, FORM_PART_CREATE);
 			}
 			await syncTokenSizes(actor);

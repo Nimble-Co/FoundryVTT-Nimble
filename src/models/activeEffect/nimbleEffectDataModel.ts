@@ -136,6 +136,13 @@ const formNumbersSchema = () =>
 		defenses: choice(KEEP_OR_FORM, LOOK_ONLY_NUMBERS.defenses as 'keep'),
 	});
 
+const identifiersSchema = () =>
+	new fields.ArrayField(new fields.StringField({ required: true, nullable: false, blank: false }), {
+		required: true,
+		nullable: false,
+		initial: () => [],
+	});
+
 const nullableGroup = (group: Record<string, foundry.data.fields.DataField.Any>) =>
 	new fields.SchemaField(group, { required: true, nullable: true, initial: null });
 
@@ -225,6 +232,8 @@ const formSchema = () =>
 					),
 				),
 				items: new fields.TypedObjectField(new fields.BooleanField()),
+				always: identifiersSchema(),
+				never: identifiersSchema(),
 			}),
 			abilities: new fields.SchemaField({
 				...Object.fromEntries(
@@ -241,6 +250,8 @@ const formSchema = () =>
 					initial: DEFAULT_FORM_ABILITIES.actionCost,
 				}),
 			}),
+			/** False when the author left out End transformation. */
+			endable: new fields.BooleanField({ required: true, nullable: false, initial: true }),
 		},
 		{ required: true, nullable: true, initial: null },
 	);
