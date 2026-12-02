@@ -24,6 +24,7 @@ import { syncTokenSizes } from './syncTokenSizes.js';
 import { type TokenSize, tokenSizeOf } from './tokenSize.js';
 import { transformations } from './transformationQueue.js';
 import { type TransformationRefusal, transformationRefusal } from './transformationRefusal.js';
+import { syncUnlinkedValues } from './unlinkedTokenValues.js';
 import { valuesBeforeForm } from './valuesBeforeForm.js';
 
 export interface FormCreature {
@@ -108,11 +109,14 @@ export function startTransformation(
 				])) ?? [];
 			made = effect?.id ?? null;
 			if (made) {
+				const record = { ...before, formId: made };
 				const updates: Record<string, unknown> = {
-					[`flags.${SYSTEM_ID}.${BEFORE_FORM_FLAG}`]: { ...before, formId: made },
+					[`flags.${SYSTEM_ID}.${BEFORE_FORM_FLAG}`]: record,
 				};
 				if (maxHp !== null) updates['system.attributes.hp.value'] = maxHp;
-				await actor.update(updates, preparedMaxHpOption());
+				// No diff: the actor of a token shows the record of its base actor.
+				await actor.update(updates, { ...preparedMaxHpOption(), diff: false });
+				if (!actor.isToken) await syncUnlinkedValues(actor, record);
 			}
 			await syncTokenSizes(actor);
 		} catch (error) {

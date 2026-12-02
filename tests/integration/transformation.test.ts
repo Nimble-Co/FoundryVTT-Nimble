@@ -5,7 +5,7 @@
  * that a player uses. The API only makes documents, changes the data of a token and reads results.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import {
 	attackFeatureData,
 	clearTargets,
@@ -49,6 +49,7 @@ interface TestActor {
 	): Promise<{ use?(o?: object): unknown }[]>;
 	activateItem(id: string, options?: object): Promise<unknown>;
 	toggleStatusEffect(id: string, options?: object): Promise<unknown>;
+	delete(): Promise<unknown>;
 	applyDamage(damage: number): Promise<unknown>;
 	applyHealing(healing: number): Promise<unknown>;
 	setCurrentHP(value: number): Promise<unknown>;
@@ -962,5 +963,117 @@ describe('the HP of a transformation', () => {
 		await endTransformation(hero);
 		await waitFor(() => JSON.stringify(fury()) === '[4]', 'the Fury Dice from the start');
 		expect(fury()).toEqual([4]);
+	});
+});
+
+describe('the HP of unlinked tokens', () => {
+	let wolf: TestActor;
+	let worg: TestActor;
+	let scene: Scene;
+
+	const ownHp = () => box('keepRow', 'hp');
+
+	/** The HP that a token's actor shows. */
+	const hpOf = (actor: TestActor) => {
+		const { hp } = (actor.system as { attributes: { hp: { value: number; max: number } } })
+			.attributes;
+		return [hp.value, hp.max];
+	};
+
+	/** An unlinked token of the Wolf, with its own HP when `hp` is given. */
+	async function wolfToken(name: string, gx: number, hp?: number) {
+		const token = (await placeToken(scene, {
+			name: `${TEST_PREFIX} ${name}`,
+			actor: wolf as never,
+			gx,
+			gy: 5,
+			disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE,
+			actorLink: false,
+		})) as Token;
+		if (hp !== undefined) await actorOf(token).update({ 'system.attributes.hp.value': hp });
+		return actorOf(token);
+	}
+
+	beforeAll(async () => {
+		await purgeTestDocuments(TEST_PREFIX);
+		scene = await createViewedTestScene(`${TEST_PREFIX} Tokens`);
+		worg = await makeActor('Worg', 'npc', WORG_ART, {
+			system: { attributes: { hp: { value: 28, max: 28, temp: 0 } } },
+		});
+	});
+
+	beforeEach(async () => {
+		for (const token of [...scene.tokens]) await token.delete();
+		await wolf?.delete();
+		wolf = await makeActor('Wolf', 'npc', BEAR_ART, {
+			system: { attributes: { hp: { value: 10, max: 10, temp: 0 } } },
+		});
+	});
+
+	afterAll(async () => {
+		await openWindow()?.close();
+		await purgeTestDocuments(TEST_PREFIX);
+	});
+
+	test('gives a Form on a token the HP of the Form, and the token its own HP back', async () => {
+		const hurt = await wolfToken('Hurt Wolf', 5, 5);
+
+		await transform(hurt, worg, { boxes: [ownHp()] });
+		expect([hpOf(hurt), hpOf(wolf)]).toEqual([
+			[28, 28],
+			[10, 10],
+		]);
+
+		await hurt.applyDamage(35);
+		await waitFor(() => !isTransformed(hurt), 'the end at 0 HP');
+
+		expect([hpOf(hurt), hpOf(wolf)]).toEqual([
+			[5, 10],
+			[10, 10],
+		]);
+	});
+
+	test('gives each token of the base actor the HP of its Form, and then its own HP', async () => {
+		const hurt = await wolfToken('Hurt Wolf', 5, 5);
+		const fresh = await wolfToken('Fresh Wolf', 8);
+
+		await transform(wolf, worg, { boxes: [ownHp()] });
+		await waitFor(() => hpOf(hurt)[0] === 28, 'the HP of the Form on the hurt token');
+		expect([hpOf(wolf), hpOf(hurt), hpOf(fresh)]).toEqual([
+			[28, 28],
+			[28, 28],
+			[28, 28],
+		]);
+
+		await fresh.applyDamage(8);
+		await endTransformation(wolf);
+		await waitFor(() => hpOf(fresh)[0] === 10, 'the HP of the fresh token');
+
+		expect([hpOf(wolf), hpOf(hurt), hpOf(fresh)]).toEqual([
+			[10, 10],
+			[5, 10],
+			[10, 10],
+		]);
+	});
+
+	test("keeps the HP of a token that ended its base actor's Form alone", async () => {
+		const hurt = await wolfToken('Hurt Wolf', 5, 5);
+		const fresh = await wolfToken('Fresh Wolf', 8);
+		await transform(wolf, worg, { boxes: [ownHp()] });
+		await waitFor(() => hpOf(hurt)[0] === 28, 'the HP of the Form on the hurt token');
+
+		await hurt.applyDamage(30);
+		await waitFor(() => !isTransformed(hurt), 'the end at 0 HP of the hurt token');
+		expect([hpOf(hurt), isTransformed(wolf), hpOf(fresh)]).toEqual([[5, 10], true, [28, 28]]);
+
+		await hurt.update({ 'system.attributes.hp.value': 4 });
+		await endTransformation(wolf);
+		await waitFor(() => hpOf(fresh)[0] === 10, 'the HP of the fresh token');
+
+		expect([hpOf(wolf), hpOf(hurt), hpOf(fresh)]).toEqual([
+			[10, 10],
+			[4, 10],
+			[10, 10],
+		]);
 	});
 });

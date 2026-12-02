@@ -18,7 +18,7 @@ interface SizedScene {
 	updateEmbeddedDocuments(type: 'Token', updates: object[], options: object): Promise<unknown>;
 }
 
-interface SceneToken extends PlacedToken, SizedToken {
+export interface SceneToken extends PlacedToken, SizedToken {
 	id: string;
 	_source: SizedToken['_source'] & TokenPlace & { _movementHistory: TokenPlace[] };
 	parent: PlacedToken['parent'] & SizedScene;

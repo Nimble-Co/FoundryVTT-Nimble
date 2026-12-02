@@ -2,14 +2,24 @@ import { beforeFormOf } from './beforeForm.js';
 import { type FormHolder, isOffForm } from './currentForm.js';
 import { type FormPart, formIdOf } from './formPart.js';
 import { type GivingBackActor, giveBackBeforeForm } from './giveBackBeforeForm.js';
-import { type ActorWithTokens, syncTokenSizes } from './syncTokenSizes.js';
+import { type ActorWithTokens, type SceneToken, syncTokenSizes } from './syncTokenSizes.js';
+import { syncUnlinkedValues, type ValueToken } from './unlinkedTokenValues.js';
 
 export interface TransformedActor extends FormHolder, ActorWithTokens, GivingBackActor {
 	uuid: string;
 	flags?: object | null;
+	/** The actor of an unlinked token, whose own data is in the delta of its token. */
+	isToken?: boolean;
 	items: Iterable<FormPart>;
 	deleteEmbeddedDocuments(type: 'ActiveEffect' | 'Item', ids: string[]): Promise<unknown>;
+	getDependentTokens(options: { concreteOnly: true }): (SceneToken & ValueToken)[];
 }
+
+type TokenOfActor = { token?: { delta?: { _source: { flags?: object | null } } | null } | null };
+
+/** The data that the actor holds itself: for the actor of an unlinked token, its token's delta. */
+const ownData = (actor: TransformedActor) =>
+	actor.isToken ? ((actor as TokenOfActor).token?.delta?._source ?? {}) : actor;
 
 const idsOf = <Part extends FormPart>(documents: Iterable<Part>, accept: (part: Part) => boolean) =>
 	[...documents].flatMap((part) => (part.id && accept(part) ? [part.id] : []));
@@ -30,9 +40,16 @@ export async function finishEnds(actor: TransformedActor, endingId?: string | nu
 	};
 	const effectIds = idsOf(effects, isGoing);
 	const itemIds = idsOf(actor.items, isGoing);
-	const before = beforeFormOf(actor);
+	// The actor of a token also shows the record of its base actor, which it does not hold.
+	const before = beforeFormOf(ownData(actor));
+	const shown = actor.isToken ? beforeFormOf(actor) : null;
 	if (effectIds.length) await actor.deleteEmbeddedDocuments('ActiveEffect', effectIds);
 	if (itemIds.length) await actor.deleteEmbeddedDocuments('Item', itemIds);
-	if (before && !staying.has(before.formId)) await giveBackBeforeForm(actor, before);
+	if (before && !staying.has(before.formId)) {
+		await giveBackBeforeForm(actor, before);
+		if (!actor.isToken) await syncUnlinkedValues(actor, before);
+	} else if (!before && shown && ended.has(shown.formId)) {
+		await giveBackBeforeForm(actor, shown);
+	}
 	await syncTokenSizes(actor);
 }
