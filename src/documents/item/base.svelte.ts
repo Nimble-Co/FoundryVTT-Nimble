@@ -47,6 +47,7 @@ import { cardCostsOf } from '../../utils/cost/resourceCostWords.js';
 import { NO_DICE_SO_NICE_FLAGS } from '../../utils/rolls/showDiceAnimation.js';
 import { FORM_PART_PATH, formIdOf } from '../../utils/transformation/formPart.js';
 import { isFormPartCreate } from '../../utils/transformation/formPartCreate.js';
+import { refuseMissingFormCreature } from '../../utils/transformation/refuseMissingFormCreature.js';
 import { refuseUnusable } from '../../utils/transformation/refuseUnusable.js';
 
 /** What the activation card needs to know of the use beyond its data. */
@@ -445,6 +446,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 	): Promise<PreparedUse | null> {
 		if (refuseUnusable(this.actor, this)) return null;
 		if (options?.executeMacro) return this.#prepareMacro();
+		if (await refuseMissingFormCreature(this)) return null;
 
 		const manager = new ItemActivationManager(
 			this as unknown as ConstructorParameters<typeof ItemActivationManager>[0],

@@ -476,6 +476,53 @@ describe('a use of an Unusable item', () => {
 	});
 });
 
+describe('a use of an item whose effect is a transformation', () => {
+	/** Fire Bolt also puts Beastshift on its target, which turns it into `creatureUuid`. */
+	function shiftingSpell(actor: Hero, creatureUuid: string) {
+		const item = spell(actor, {
+			effects: [
+				{ ...DAMAGE },
+				{ id: 'apply', type: 'applyEffect', effectId: 'shift', recipient: 'targets' },
+			],
+		});
+		const creature = { uuid: creatureUuid, name: 'Owl', img: null };
+		item.effects = new Map([
+			['shift', { name: 'Beastshift', system: { transformation: { creature } } }],
+		]);
+		return item;
+	}
+
+	beforeEach(() => {
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async (uuid: string) => (uuid === 'Actor.Owl' ? { uuid, type: 'npc' } : null)),
+		);
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it('is refused with the reason before its window opens when the creature cannot be found', async () => {
+		const actor = hero({ mana: 5 });
+
+		expect(await shiftingSpell(actor, 'Actor.gone').prepareUse()).toBeNull();
+
+		expect(notices()).toEqual(['Fire Bolt: The creature cannot be found.']);
+		expect(dialog.opened).toEqual([]);
+		expect(manaOf(actor)).toBe(5);
+	});
+
+	it('goes on when the creature is there', async () => {
+		const actor = hero({ mana: 5 });
+
+		await (await shiftingSpell(actor, 'Actor.Owl').prepareUse())?.finish();
+
+		expect(notices()).toEqual([]);
+		expect(manaOf(actor)).toBe(3);
+	});
+});
+
 describe('a use that is stopped before its rolls', () => {
 	it('has a window that the player closed', async () => {
 		dialog.result = null;
