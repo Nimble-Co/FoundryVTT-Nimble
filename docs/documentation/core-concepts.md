@@ -74,10 +74,10 @@ An actor has one form at a time, so end the form that it has before you start an
 - Class and subclass items always stay, and so do the abilities of the form. An item that the actor gets during the form follows its group.
 - The rules and the always-on effects of an Unusable item are off. An Unusable Lithe, for example, gives no advantage on Initiative. Effects that were already on stay on, and so does Concentration.
 - A number that you keep stays the same, with the bonuses of Unusable items. A +3 armor still counts when you keep Armor. When the armor comes from the creature, Unusable armor and shields add nothing. Ability scores, skills, Wounds and Hit Dice always keep their bonuses.
-- Unusable armor, shields and weapons stay equipped. They count again when the form ends, with no click.
+- Unusable armor, shields and weapons stay equipped, and count again when the form ends.
 - The charges and dice of an Unusable item stay as they are, and so do the maximum and the die size that it gives a pool. Rests and other refills still restore them. The refills that it adds to another pool are off.
-- You cannot use an Unusable item, spell or Unarmed Strike from any place: the sheet, a macro, the hotbar, a chat card, a reaction, the Defend window or a feature that uses it for you. A warning tells why, and nothing is spent. Lists of weapons, cantrips and dice spends leave it out.
-- A chat card or a window from before the form checks again when you click it. When the form ends, it works again.
+- You cannot use an Unusable item, spell or Unarmed Strike from anywhere, such as the sheet, a macro, a chat card or the Defend window. A warning tells why, and nothing is spent. Weapon, cantrip and dice lists leave it out.
+- A card or a window from before the form checks again when you click it, and works again after the form.
 - You can still give, move or delete an Unusable item. The new owner gets a normal item.
 :::
 
