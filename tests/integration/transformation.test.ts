@@ -1049,6 +1049,33 @@ describe('the HP of unlinked tokens', () => {
 		expect(hpOf(wolf)).toEqual([4, 10]);
 	});
 
+	test('enters Last Stand in a Form only when the Form does not end at 0 HP', async () => {
+		const lastStand = () => wolf.statuses.has('lastStand');
+		await wolf.createEmbeddedDocuments('Item', [
+			{
+				name: `${TEST_PREFIX} Last Stand`,
+				type: 'monsterFeature',
+				system: { subtype: 'lastStand', lastStandHp: 6 },
+			},
+		] as never);
+
+		await transform(wolf, worg, { boxes: [ownHp()] });
+		await wolf.applyDamage(30);
+		await waitFor(() => !isTransformed(wolf), 'the end at 0 HP');
+		expect([hpOf(wolf), lastStand()]).toEqual([[10, 10], false]);
+
+		await transform(wolf, worg, {
+			boxes: [ownHp()],
+			switches: [text('NIMBLE.transformation.hp.endAtZero')],
+		});
+		await wolf.applyDamage(30);
+		await waitFor(lastStand, 'Last Stand in the Form');
+		expect(hpOf(wolf)).toEqual([6, 28]);
+
+		await endTransformation(wolf);
+		expect([hpOf(wolf), lastStand()]).toEqual([[10, 10], true]);
+	});
+
 	test('gives a Form on a token the HP of the Form, and the token its own HP back', async () => {
 		const hurt = await wolfToken('Hurt Wolf', 5, 5);
 
