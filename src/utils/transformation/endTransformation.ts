@@ -1,14 +1,13 @@
-import { currentForm, type FormHolder } from './currentForm.js';
-import { type ActorWithTokens, syncTokenSizes } from './syncTokenSizes.js';
-
-interface TransformedActor extends FormHolder, ActorWithTokens {
-	deleteEmbeddedDocuments(type: 'ActiveEffect', ids: string[]): Promise<unknown>;
-}
+import { currentForm } from './currentForm.js';
+import { finishEnds, type TransformedActor } from './finishEnds.js';
+import { transformations } from './transformationQueue.js';
 
 /** Ends the Form of an actor. Its look goes with the effect, and its tokens get their own size. */
-export async function endTransformation(actor: TransformedActor): Promise<void> {
-	const form = currentForm(actor);
-	if (!form) return;
-	await actor.deleteEmbeddedDocuments('ActiveEffect', [form.effectId]);
-	await syncTokenSizes(actor);
+export function endTransformation(actor: TransformedActor): Promise<void> {
+	return transformations.run(actor.uuid, () => finishEnds(actor, currentForm(actor)?.effectId));
+}
+
+/** Finishes each end that is left. */
+export function repairTransformation(actor: TransformedActor): Promise<void> {
+	return transformations.run(actor.uuid, () => finishEnds(actor));
 }

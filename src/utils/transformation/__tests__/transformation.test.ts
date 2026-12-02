@@ -1,9 +1,58 @@
-import { describe, expect, it } from 'vitest';
-import { standInCreature, standInOwl } from '../../../../tests/fixtures/transformation.js';
+import { describe, expect, it, vi } from 'vitest';
+import { placeOf, standInScene } from '../../../../tests/fixtures/standInScene.js';
+import {
+	type StandInCreature,
+	standInCreature,
+	standInOwl,
+} from '../../../../tests/fixtures/transformation.js';
 import { currentForm } from '../currentForm.js';
-import { endTransformation } from '../endTransformation.js';
+import { endTransformation, repairTransformation } from '../endTransformation.js';
+import { FORM_PART_FLAG } from '../formPart.js';
 import { startTransformation } from '../startTransformation.js';
 import { transformationRefusal } from '../transformationRefusal.js';
+
+/** The data that makes an item or an effect a part of the Form with this effect id. */
+const partOf = (formId: string) => ({ flags: { nimble: { [FORM_PART_FLAG]: formId } } });
+
+const names = (documents: Record<string, unknown>[]) => documents.map(({ name }) => name);
+
+/** A hero in the Form of a Tiny Owl with a Bite and a Pounce, and with a Rope and a blessing of her own. */
+async function tinyOwl() {
+	const tessa = standInCreature();
+	const scene = standInScene();
+	const token = scene.place(tessa, { x: 300, y: 500 });
+	await tessa.createEmbeddedDocuments('ActiveEffect', [
+		{ name: 'Blessed', system: { changes: [], form: null } },
+	]);
+	await tessa.createEmbeddedDocuments('Item', [{ name: 'Rope' }]);
+	const owl = standInOwl({ token: { width: 0.5, height: 0.5, depth: 0.5 } });
+	await startTransformation(tessa, { creature: owl });
+	const form = partOf(currentForm(tessa)!.effectId);
+	await tessa.createEmbeddedDocuments('ActiveEffect', [
+		{ name: 'Pounce', ...form, system: { changes: [], form: null } },
+	]);
+	await tessa.createEmbeddedDocuments('Item', [{ name: 'Bite', ...form }]);
+	return { tessa, scene, token };
+}
+
+type Scene = ReturnType<typeof standInScene>;
+
+/** The connection is lost after `count` writes: a later write changes nothing and fails. */
+function loseConnectionAfter(count: number, actor: StandInCreature, scene: Scene) {
+	const writes = { actor: actor.deleteEmbeddedDocuments, scene: scene.updateEmbeddedDocuments };
+	let done = 0;
+	const lost = <Write extends (...args: never[]) => Promise<unknown>>(write: Write) =>
+		(async (...args: Parameters<Write>) => {
+			if (done++ >= count) throw new Error('The connection is lost.');
+			return write(...args);
+		}) as Write;
+	actor.deleteEmbeddedDocuments = lost(writes.actor);
+	scene.updateEmbeddedDocuments = lost(writes.scene);
+	return function reconnect() {
+		actor.deleteEmbeddedDocuments = writes.actor;
+		scene.updateEmbeddedDocuments = writes.scene;
+	};
+}
 
 describe('start a Transformation', () => {
 	it('gives the portrait, the art and the ring of the creature', async () => {
@@ -26,6 +75,29 @@ describe('start a Transformation', () => {
 				subject: { scale: 1.5, texture: null },
 			},
 		});
+	});
+
+	it('puts everything back through the same end when a step fails', async () => {
+		const tessa = standInCreature();
+		const scene = standInScene();
+		const token = scene.place(tessa, { x: 300, y: 500 });
+		const write = scene.updateEmbeddedDocuments;
+		scene.updateEmbeddedDocuments = async () => {
+			scene.updateEmbeddedDocuments = write;
+			throw new Error('A module stopped the update.');
+		};
+		const owl = standInOwl({ token: { width: 0.5, height: 0.5, depth: 0.5 } });
+
+		await expect(startTransformation(tessa, { creature: owl })).rejects.toThrow('A module');
+
+		expect([tessa.effects, tessa.look()]).toEqual([
+			[],
+			{ name: 'Tessa', img: 'portraits/tessa.webp' },
+		]);
+		expect([placeOf(token), token._source.flags]).toEqual([
+			{ x: 300, y: 500, width: 1, height: 1 },
+			{},
+		]);
 	});
 });
 
@@ -237,12 +309,134 @@ describe('end a Transformation', () => {
 		expect(tessa.effects.map((effect) => effect.name)).toEqual(['Blessed']);
 	});
 
+	it('removes the effects and items of the Form, and leaves the others', async () => {
+		const tessa = standInCreature();
+		await startTransformation(tessa, { creature: standInOwl() });
+		const form = partOf(currentForm(tessa)!.effectId);
+		await tessa.createEmbeddedDocuments('ActiveEffect', [
+			{ name: 'Pounce', ...form, system: { changes: [], form: null } },
+			{ name: 'Blessed', system: { changes: [], form: null } },
+		]);
+		await tessa.createEmbeddedDocuments('Item', [
+			{ name: 'Bite', ...form },
+			{ name: 'Rope received in the Form' },
+		]);
+
+		await endTransformation(tessa);
+
+		expect(names(tessa.effects)).toEqual(['Blessed']);
+		expect(names(tessa.items)).toEqual(['Rope received in the Form']);
+	});
+
+	it('ends once, when two ends come together', async () => {
+		const { tessa, scene } = await tinyOwl();
+		const deletes = vi.spyOn(tessa, 'deleteEmbeddedDocuments');
+		scene.writes.length = 0;
+
+		await Promise.all([
+			endTransformation(tessa),
+			endTransformation(tessa),
+			repairTransformation(tessa),
+		]);
+
+		expect(deletes.mock.calls.map(([type]) => type)).toEqual(['ActiveEffect', 'Item']);
+		expect(scene.writes).toHaveLength(1);
+	});
+
+	it('changes nothing more when it runs again', async () => {
+		const { tessa, scene } = await tinyOwl();
+		await endTransformation(tessa);
+		const deletes = vi.spyOn(tessa, 'deleteEmbeddedDocuments');
+		scene.writes.length = 0;
+
+		await endTransformation(tessa);
+		await repairTransformation(tessa);
+
+		expect([deletes.mock.calls, scene.writes]).toEqual([[], []]);
+	});
+
 	it('changes nothing when the actor is not transformed', async () => {
 		const tessa = standInCreature();
 
 		await endTransformation(tessa);
 
 		expect(tessa.look()).toEqual({ name: 'Tessa', img: 'portraits/tessa.webp' });
+	});
+});
+
+describe('an end that is not finished', () => {
+	it.each([
+		['is off', { disabled: true }],
+		['has expired', { duration: { expired: true } }],
+	])('ends a Form whose effect %s, and removes the effect', async (_state, change) => {
+		const tessa = standInCreature();
+		await startTransformation(tessa, { creature: standInOwl() });
+		const form = currentForm(tessa)!.effectId;
+		await tessa.createEmbeddedDocuments('Item', [{ name: 'Bite', ...partOf(form) }]);
+		await tessa.updateEmbeddedDocuments('ActiveEffect', [{ _id: form, ...change }]);
+
+		await repairTransformation(tessa);
+
+		expect([tessa.effects, tessa.items]).toEqual([[], []]);
+	});
+
+	it('removes the parts of a Form whose effect is gone, and leaves the other items and effects', async () => {
+		const tessa = standInCreature();
+		await startTransformation(tessa, { creature: standInOwl() });
+		const form = currentForm(tessa)!.effectId;
+		await tessa.createEmbeddedDocuments('ActiveEffect', [
+			{ name: 'Pounce', ...partOf(form), system: { changes: [], form: null } },
+			{ name: 'Blessed', system: { changes: [], form: null } },
+		]);
+		await tessa.createEmbeddedDocuments('Item', [
+			{ name: 'Bite', ...partOf(form) },
+			{ name: 'Rope' },
+		]);
+		await tessa.deleteEmbeddedDocuments('ActiveEffect', [form]);
+
+		await repairTransformation(tessa);
+
+		expect(names(tessa.effects)).toEqual(['Blessed']);
+		expect(names(tessa.items)).toEqual(['Rope']);
+	});
+
+	it.each([
+		['the effects', 1],
+		['the items', 2],
+	])('finishes an end that stopped after the removal of %s', async (_write, count) => {
+		const { tessa, scene, token } = await tinyOwl();
+		const reconnect = loseConnectionAfter(count, tessa, scene);
+		await expect(endTransformation(tessa)).rejects.toThrow('The connection is lost.');
+		reconnect();
+
+		await repairTransformation(tessa);
+
+		expect([names(tessa.effects), names(tessa.items)]).toEqual([['Blessed'], ['Rope']]);
+		expect(placeOf(token)).toEqual({ x: 300, y: 500, width: 1, height: 1 });
+		expect(token._source.flags).toEqual({});
+	});
+
+	it('finishes an end that stopped before a new start', async () => {
+		const { tessa, scene, token } = await tinyOwl();
+		const reconnect = loseConnectionAfter(1, tessa, scene);
+		await expect(endTransformation(tessa)).rejects.toThrow('The connection is lost.');
+		reconnect();
+
+		await startTransformation(tessa, { creature: standInOwl({ name: 'Bat' }) });
+
+		expect([currentForm(tessa)?.name, names(tessa.items)]).toEqual(['Bat', ['Rope']]);
+		expect(placeOf(token)).toEqual({ x: 300, y: 500, width: 1, height: 1 });
+	});
+
+	it('leaves the parts of the Form that is on', async () => {
+		const tessa = standInCreature();
+		await startTransformation(tessa, { creature: standInOwl() });
+		const form = currentForm(tessa)!.effectId;
+		await tessa.createEmbeddedDocuments('Item', [{ name: 'Bite', ...partOf(form) }]);
+
+		await repairTransformation(tessa);
+
+		expect([currentForm(tessa)?.name, names(tessa.items)]).toEqual(['Owl', ['Bite']]);
 	});
 });
 

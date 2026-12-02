@@ -3,12 +3,14 @@ import {
 	type FormLook,
 	NIMBLE_EFFECT_TYPE,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
-import { keyedQueue } from '../keyedQueue.js';
 import localize from '../localize.js';
-import type { FormData, FormHolder } from './currentForm.js';
+import type { FormData } from './currentForm.js';
+import { finishEnds, type TransformedActor } from './finishEnds.js';
 import { type CreatureCopy, formChanges } from './formChanges.js';
-import { type ActorWithTokens, syncTokenSizes } from './syncTokenSizes.js';
+import type { FormPart } from './formPart.js';
+import { syncTokenSizes } from './syncTokenSizes.js';
 import { type TokenSize, tokenSizeOf } from './tokenSize.js';
+import { transformations } from './transformationQueue.js';
 import { type TransformationRefusal, transformationRefusal } from './transformationRefusal.js';
 
 export interface FormCreature {
@@ -22,18 +24,15 @@ export interface FormCreature {
 	getTokenDocument(): Promise<{ toObject(): TokenSize & Record<string, unknown> }>;
 }
 
-export interface TransformingActor extends FormHolder, ActorWithTokens {
-	uuid: string;
+export interface TransformingActor extends TransformedActor {
 	type: string;
-	createEmbeddedDocuments(type: 'ActiveEffect', data: object[]): Promise<unknown>;
+	createEmbeddedDocuments(type: 'ActiveEffect', data: object[]): Promise<FormPart[] | undefined>;
 }
 
 interface FormChoices {
 	creature: FormCreature;
 	look?: Partial<FormLook>;
 }
-
-const starts = keyedQueue();
 
 /** The stored data, because a creature that is itself transformed has the look of its Form. */
 async function copyOf(creature: FormCreature): Promise<CreatureCopy> {
@@ -47,7 +46,8 @@ export function startTransformation(
 	actor: TransformingActor,
 	{ creature, look: choices }: FormChoices,
 ): Promise<TransformationRefusal | null> {
-	return starts.run(actor.uuid, async () => {
+	return transformations.run(actor.uuid, async () => {
+		await finishEnds(actor);
 		const refusal = transformationRefusal(actor, creature);
 		if (refusal) return refusal;
 
@@ -58,15 +58,23 @@ export function startTransformation(
 			look,
 			tokenSize: tokenSizeOf(copy.token),
 		};
-		await actor.createEmbeddedDocuments('ActiveEffect', [
-			{
-				type: NIMBLE_EFFECT_TYPE,
-				name: localize('NIMBLE.transformation.form', { form: copy.name }),
-				img: copy.img,
-				system: { changes: formChanges(copy, look), form },
-			},
-		]);
-		await syncTokenSizes(actor);
+		let made: string | null = null;
+		try {
+			const [effect] =
+				(await actor.createEmbeddedDocuments('ActiveEffect', [
+					{
+						type: NIMBLE_EFFECT_TYPE,
+						name: localize('NIMBLE.transformation.form', { form: copy.name }),
+						img: copy.img,
+						system: { changes: formChanges(copy, look), form },
+					},
+				])) ?? [];
+			made = effect?.id ?? null;
+			await syncTokenSizes(actor);
+		} catch (error) {
+			await finishEnds(actor, made);
+			throw error;
+		}
 		return null;
 	});
 }

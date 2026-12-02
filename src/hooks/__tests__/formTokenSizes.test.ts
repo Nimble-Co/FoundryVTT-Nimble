@@ -72,8 +72,9 @@ describe('a Form that starts, ends or changes by any path', () => {
 		scene.place(tessa);
 		const create = tessa.createEmbeddedDocuments;
 		tessa.createEmbeddedDocuments = async (type, data) => {
-			await create(type, data);
+			const made = await create(type, data);
 			hooks.call('createActiveEffect', { ...tessa.effects[0], parent: tessa }, {}, 'me');
+			return made;
 		};
 
 		await startTransformation(tessa, { creature: standInOwl({ token: { width: 2, height: 2 } }) });

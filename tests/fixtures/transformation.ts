@@ -13,9 +13,19 @@ interface StandInChange {
 export interface StandInEffect {
 	id: string;
 	active: boolean;
+	disabled?: boolean;
+	duration?: { expired?: boolean };
 	system: { changes: StandInChange[]; form: unknown } & Record<string, unknown>;
 	[key: string]: unknown;
 }
+
+export interface StandInItem {
+	id: string;
+	name: string;
+	[key: string]: unknown;
+}
+
+type EmbeddedType = 'ActiveEffect' | 'Item';
 
 interface StandInOptions {
 	name?: string;
@@ -124,6 +134,7 @@ export function standInCreature(options: StandInOptions = {}) {
 	const tokens: StandInToken[] = [];
 	const token = over(TOKEN_LOOK, { name, ...options.token });
 	const effects: StandInEffect[] = [];
+	const items: StandInItem[] = [];
 	let made = 0;
 
 	return {
@@ -131,6 +142,7 @@ export function standInCreature(options: StandInOptions = {}) {
 		uuid: options.uuid ?? `Actor.${name}`,
 		type: options.type ?? 'character',
 		effects,
+		items,
 		source,
 		token,
 		tokens,
@@ -145,18 +157,42 @@ export function standInCreature(options: StandInOptions = {}) {
 		toObject: () => structuredClone(source),
 		/** Core gives a token the usual shape of the scene that the user views. */
 		getTokenDocument: async () => ({ toObject: () => ({ ...structuredClone(token), shape: 4 }) }),
-		createEmbeddedDocuments: async (_type: string, data: object[]) => {
-			for (const entry of structuredClone(data) as StandInEffect[]) {
+		/** As core: gives the new documents. */
+		createEmbeddedDocuments: async (type: EmbeddedType, data: object[]) => {
+			if (type === 'Item') {
+				const added = (structuredClone(data) as StandInItem[]).map((entry, index) => ({
+					...entry,
+					id: `item${items.length + index + 1}`,
+				}));
+				items.push(...added);
+				return added;
+			}
+			const created = structuredClone(data) as StandInEffect[];
+			for (const entry of created) {
 				entry.id = `effect${++made}`;
-				entry.active = true;
+				entry.active = !entry.disabled && !entry.duration?.expired;
 				for (const change of entry.system.changes) change.value = stored(change.value);
 				effects.push(entry);
 			}
+			return created;
 		},
-		deleteEmbeddedDocuments: async (_type: string, ids: string[]) => {
+		/** The Off switch, or core's expiry. */
+		updateEmbeddedDocuments: async (
+			_type: 'ActiveEffect',
+			updates: ({ _id: string } & Partial<StandInEffect>)[],
+		) => {
+			for (const { _id, ...changes } of structuredClone(updates)) {
+				const effect = effects.find((each) => each.id === _id);
+				if (!effect) continue;
+				Object.assign(effect, changes);
+				effect.active = !effect.disabled && !effect.duration?.expired;
+			}
+		},
+		deleteEmbeddedDocuments: async (type: EmbeddedType, ids: string[]) => {
+			const documents: { id: string }[] = type === 'Item' ? items : effects;
 			for (const id of ids) {
-				const index = effects.findIndex((effect) => effect.id === id);
-				if (index >= 0) effects.splice(index, 1);
+				const index = documents.findIndex((document) => document.id === id);
+				if (index >= 0) documents.splice(index, 1);
 			}
 		},
 		/** What the sheet shows for this actor. */
