@@ -36,15 +36,27 @@ interface TestActor {
 	name: string;
 	img: string;
 	sheet: SheetApp;
-	effects: { size: number };
+	effects: { size: number } & Iterable<TestEffect>;
+	items: Iterable<{ name: string }>;
 	system: object;
 	overrides: object;
 	toObject(source?: boolean): Record<string, unknown>;
 	update(changes: object): Promise<unknown>;
-	createEmbeddedDocuments(type: 'Item', data: object[]): Promise<{ use?(o?: object): unknown }[]>;
+	createEmbeddedDocuments(
+		type: 'Item' | 'ActiveEffect',
+		data: object[],
+	): Promise<{ use?(o?: object): unknown }[]>;
 	activateItem(id: string, options?: object): Promise<unknown>;
 	toggleStatusEffect(id: string, options?: object): Promise<unknown>;
 	reset(): void;
+}
+
+interface TestEffect {
+	id: string;
+	name: string;
+	active: boolean;
+	system: { form?: object | null };
+	update(changes: object): Promise<unknown>;
 }
 
 interface Place {
@@ -91,10 +103,22 @@ function click(root: HTMLElement, label: string) {
 	button.click();
 }
 
+const isTransformed = (actor: TestActor) => [...actor.effects].some(({ system }) => system.form);
+
+/** While a token animates, core puts the values from between the start and the end on it. */
+const stillTokens = () =>
+	waitFor(
+		() =>
+			canvas.tokens!.placeables.every(
+				(token) =>
+					!(token as unknown as { animationContexts: Map<string, unknown> }).animationContexts.size,
+			),
+		'the animations of the tokens',
+	);
+
 /** Drops the creature on the sheet of the actor, then clicks Transform. */
 async function transform(actor: TestActor, creature: TestActor, name?: string) {
 	await waitFor(() => !openWindow(), 'the last Transform window to close');
-	const effects = actor.effects.size;
 	await actor.sheet.render({ force: true });
 	await waitFor(() => !!actor.sheet.element, 'the sheet');
 	const dataTransfer = new DataTransfer();
@@ -109,17 +133,19 @@ async function transform(actor: TestActor, creature: TestActor, name?: string) {
 		click(window, name);
 	}
 	click(window, text('NIMBLE.transformation.transform'));
-	await waitFor(() => actor.effects.size === effects + 1, 'the Form');
+	await waitFor(() => isTransformed(actor), 'the Form');
+	await stillTokens();
 }
 
 /** Clicks End transformation on the sheet. */
 async function endTransformation(actor: TestActor) {
-	const effects = actor.effects.size;
+	const form = [...actor.effects].find(({ active, system }) => active && system.form)?.id;
 	await actor.sheet.render({ force: true });
 	const label = text('NIMBLE.transformation.end');
 	await waitFor(() => actor.sheet.element.textContent!.includes(label), label);
 	click(actor.sheet.element, label);
-	await waitFor(() => actor.effects.size === effects - 1, 'the end of the Form');
+	await waitFor(() => ![...actor.effects].some(({ id }) => id === form), 'the end of the Form');
+	await stillTokens();
 	await actor.sheet.close();
 }
 
@@ -132,8 +158,10 @@ function placeOf({ _source: { x, y, width, height } }: Token): Place {
 const tiny = ({ x, y }: Place): Place => ({ x: x + 25, y: y + 25, width: 0.5, height: 0.5 });
 
 /** Waits for the size that the Form or its end gives. */
-const sized = (token: Token, width: number) =>
-	waitFor(() => token._source.width === width, `a token of ${width} spaces`);
+const sized = async (token: Token, width: number) => {
+	await waitFor(() => token._source.width === width, `a token of ${width} spaces`);
+	await stillTokens();
+};
 
 /** The stored and the prepared data of an actor and its token. */
 function dataOf(token: Token) {
@@ -394,5 +422,69 @@ describe('a transformation by hand', () => {
 		await sized(made, 1);
 		expect(placeOf(made)).toEqual({ x: 300, y: 300, width: 1, height: 1 });
 		await made.delete();
+	});
+
+	/** The effect of the Form, and the data that makes an item or an effect a part of it. */
+	function formOf(actor: TestActor) {
+		const effect = [...actor.effects].find(({ system }) => system.form)!;
+		return { effect, part: { flags: { nimble: { form: effect.id } } } };
+	}
+	const names = (documents: Iterable<{ name: string }>) =>
+		[...documents].map(({ name }) => name).filter((name) => name.startsWith(TEST_PREFIX));
+
+	/** Core keeps an effect with no time from expiring. */
+	test.each([
+		['turns its effect off', {}, { disabled: true }],
+		[
+			'makes its effect expire',
+			{ duration: { expiry: 'turnStart' } },
+			{ duration: { expired: true } },
+		],
+	])('ends the Form, and deletes its effect, when the user %s', async (_way, timed, changes) => {
+		const before = dataOf(heroToken);
+		await transform(hero, owl);
+		await sized(heroToken, 0.5);
+		await formOf(hero).effect.update(timed);
+
+		await formOf(hero).effect.update(changes);
+
+		await waitFor(() => !isTransformed(hero), 'the effect to go');
+		await sized(heroToken, 1);
+		expect(dataOf(heroToken)).toEqual(before);
+	});
+
+	test('removes the items and effects of the Form, and keeps an item that the hero got in it', async () => {
+		await transform(hero, owl);
+		const { part } = formOf(hero);
+		await hero.createEmbeddedDocuments('Item', [
+			{ name: `${TEST_PREFIX} Bite`, type: 'feature', ...part },
+			{ name: `${TEST_PREFIX} Rope`, type: 'object' },
+		]);
+		await hero.createEmbeddedDocuments('ActiveEffect', [
+			{ name: `${TEST_PREFIX} Pounce`, type: 'nimble', ...part },
+		]);
+		expect([...hero.effects].find(({ name }) => name.endsWith('Pounce'))?.active).toBe(true);
+
+		await endTransformation(hero);
+
+		await waitFor(() => names(hero.items).length === 1, 'the Bite to go');
+		expect([names(hero.items), names(hero.effects)]).toEqual([[`${TEST_PREFIX} Rope`], []]);
+	});
+
+	test('a part of a Form that is gone does nothing, and the next start removes it', async () => {
+		const gone = { flags: { nimble: { form: 'goneForm123456ab' } } };
+		await hero.createEmbeddedDocuments('ActiveEffect', [
+			{ name: `${TEST_PREFIX} Pounce`, type: 'nimble', ...gone },
+		]);
+		const pounce = [...hero.effects].find(({ name }) => name.endsWith('Pounce'))!;
+		expect(pounce.active).toBe(false);
+
+		await transform(hero, owl);
+
+		await waitFor(
+			() => !names(hero.effects).some((name) => name.endsWith('Pounce')),
+			'the Pounce to go',
+		);
+		await endTransformation(hero);
 	});
 });
