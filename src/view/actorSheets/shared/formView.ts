@@ -3,6 +3,8 @@ import type { Format, Localize } from './sheetSource.ts';
 
 /** The Form that the actor is in, as a sheet reads it. */
 export interface FormLike {
+	/** the id of the Form's effect: each Form has its own */
+	id: string;
 	/** the creature that the actor turned into */
 	name: string;
 	/** this user can end it */

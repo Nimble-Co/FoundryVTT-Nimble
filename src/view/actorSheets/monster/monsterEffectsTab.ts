@@ -9,6 +9,7 @@ export function monsterEffectsTab(
 	return effectsTab({
 		effects: actor.effects,
 		items: actor.items,
+		form: actor.form,
 		conditions: context.conditions,
 		conditionLabels: context.labels.conditions,
 		localize: context.localize,

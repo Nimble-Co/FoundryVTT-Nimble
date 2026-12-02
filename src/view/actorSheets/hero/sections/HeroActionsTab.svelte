@@ -8,16 +8,13 @@ While transformed, what the hero cannot use is in a closed group under both colu
 	import type { HeroActionsTabProps } from '#types/components/actorSheets/HeroActionsTab.d.ts';
 	import ExpandAllButton from '../../parts/ExpandAllButton.svelte';
 	import { setOpenRows } from '../../shared/sheetUiState.ts';
+	import { tabRowIds } from '../../shared/tabRowIds.ts';
 	import HeroRowGroupList from './HeroRowGroupList.svelte';
 	import HeroUnusableGroup from './HeroUnusableGroup.svelte';
 
 	let { view, ui, perform, columns }: HeroActionsTabProps = $props();
 
-	const rowIds = $derived(
-		[...view.turnGroups, ...view.reactionGroups].flatMap((group) =>
-			group.rows.map((row) => row.id),
-		),
-	);
+	const rowIds = $derived(tabRowIds([...view.turnGroups, ...view.reactionGroups], view.unusable));
 	const allOpen = $derived(rowIds.length > 0 && rowIds.every((id) => ui.openRows.includes(id)));
 	const lists = $derived(
 		columns === 1 && view.reactionsFirst

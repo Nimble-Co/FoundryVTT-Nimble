@@ -2,11 +2,11 @@ import { type EndFormView, endFormView } from '../shared/formView.ts';
 import { placeOf } from '../shared/placeOf.ts';
 import { byName } from '../shared/rowOrder.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
-import type { UnusableGroup } from '../shared/unusableGroup.ts';
+import { type UnusableGroupView, unusableGroup } from '../shared/unusableGroup.ts';
 import { assessRow, moveRow, reactionRows, unarmedStrikeRow } from './heroicRows.ts';
 import { type HeroRowGroup, type HeroRowView, isEquipped, isWeapon, itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
-import { withoutUnusable } from './heroUnusable.ts';
+import { splitUnusable } from './heroUnusable.ts';
 
 const ACTIONS = 'NIMBLE.actorSheet.hero.actions';
 
@@ -18,7 +18,7 @@ export interface HeroActionsTabView {
 	/** in combat when it is not your turn: one column shows the reactions first */
 	reactionsFirst: boolean;
 	/** while transformed: what the hero cannot use, under both columns */
-	unusable: UnusableGroup<HeroRowView> | null;
+	unusable: UnusableGroupView<HeroRowView> | null;
 }
 
 const isReactionSpell = (spell: ItemLike) => placeOf(spell) === 'reaction';
@@ -109,16 +109,13 @@ export function heroActionsTab(
 			]),
 		},
 	];
-	const { groups, unusable } = withoutUnusable(
-		[...turnGroups, ...reactionGroups],
-		'actions',
-		context,
-	);
+	const turn = splitUnusable(turnGroups);
+	const reactions = splitUnusable(reactionGroups);
 
 	return {
-		turnGroups: groups.filter((group) => group.id !== 'reactions'),
-		reactionGroups: groups.filter((group) => group.id === 'reactions'),
+		turnGroups: turn.groups,
+		reactionGroups: reactions.groups,
 		reactionsFirst: !!combat && !combat.isTurn,
-		unusable,
+		unusable: unusableGroup([...turn.rows, ...reactions.rows], 'actions', actor.form, context),
 	};
 }

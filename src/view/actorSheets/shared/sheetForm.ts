@@ -22,6 +22,7 @@ export function sheetForm(actor: SheetActor, speeds: Speeds = {}): FormLike | nu
 	const form = currentForm(actor);
 	return (
 		form && {
+			id: form.effectId,
 			name: form.name,
 			canEnd: canTransformByHand(actor),
 			givenSpeeds: givenSpeeds(form, speeds),

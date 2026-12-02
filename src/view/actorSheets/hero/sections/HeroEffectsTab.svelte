@@ -11,12 +11,13 @@ Any owner can turn a condition on or off. The arrow keys, Home and End move the 
 	import GroupHeading from '../../parts/GroupHeading.svelte';
 	import ConditionGrid from '../../shared/ConditionGrid.svelte';
 	import { setOpenRows } from '../../shared/sheetUiState.ts';
+	import { tabRowIds } from '../../shared/tabRowIds.ts';
 	import HeroRowGroupList from './HeroRowGroupList.svelte';
 	import HeroUnusableGroup from './HeroUnusableGroup.svelte';
 
 	let { view, ui, perform }: HeroEffectsTabProps = $props();
 
-	const rowIds = $derived(view.groups.flatMap((group) => group.rows.map((row) => row.id)));
+	const rowIds = $derived(tabRowIds(view.groups, view.unusable));
 	const allOpen = $derived(rowIds.length > 0 && rowIds.every((id) => ui.openRows.includes(id)));
 </script>
 

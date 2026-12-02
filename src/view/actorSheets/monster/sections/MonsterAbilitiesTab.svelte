@@ -12,7 +12,7 @@ with no roll and no drag.
 	import AbilityCard from '../../parts/AbilityCard.svelte';
 	import GroupHeading from '../../parts/GroupHeading.svelte';
 	import UnusableGroup from '../../parts/UnusableGroup.svelte';
-	import { isCardOpen, toggleCard, toggleGroup } from '../../shared/sheetUiState.ts';
+	import { isCardOpen, toggleCard } from '../../shared/sheetUiState.ts';
 	import { abilityDrag } from './abilityDrag.svelte.ts';
 	import MonsterAbilityEntry from './MonsterAbilityEntry.svelte';
 
@@ -67,16 +67,10 @@ with no roll and no drag.
 	<p class="empty">{view.empty}</p>
 {/if}
 {#if view.unusable}
-	{@const unusable = view.unusable}
 	<div class="bottom">
-		<UnusableGroup
-			label={unusable.label}
-			note={unusable.note}
-			open={ui.openGroups.includes(unusable.id)}
-			ontoggle={() => toggleGroup(ui, unusable.id)}
-		>
+		<UnusableGroup group={view.unusable} {ui}>
 			<div class="columns">
-				{#each unusable.rows as entry (entry.id)}
+				{#each view.unusable.rows as entry (entry.id)}
 					<div class="entry" data-row-id={entry.id}>
 						<MonsterAbilityEntry {entry} {ui} {perform} {uid} />
 					</div>

@@ -1,6 +1,4 @@
-import { type UnusableGroup, type UnusableNoun, unusableGroup } from '../shared/unusableGroup.ts';
 import type { HeroRowGroup, HeroRowView } from './heroRows.ts';
-import type { HeroSheetContext } from './heroSource.ts';
 
 /** You can read it, edit it, move it or delete it, but not use it. Its charges still show. */
 function unusableRow(row: HeroRowView): HeroRowView {
@@ -17,14 +15,13 @@ function unusableRow(row: HeroRowView): HeroRowView {
 }
 
 /**
- * Takes the rows of Unusable things out of the groups, in the order of the tab, for the tab's Unusable group.
- * A group or subgroup that has only Unusable rows goes, unless it has a hint.
+ * Splits the rows of Unusable things off the groups, in the order of the tab, for the tab's Unusable group.
+ * A group or subgroup that had only Unusable rows goes, unless it has a hint.
  */
-export function withoutUnusable(
-	groups: HeroRowGroup[],
-	noun: UnusableNoun,
-	context: HeroSheetContext,
-): { groups: HeroRowGroup[]; unusable: UnusableGroup<HeroRowView> | null } {
+export function splitUnusable(groups: HeroRowGroup[]): {
+	groups: HeroRowGroup[];
+	rows: HeroRowView[];
+} {
 	const unusable: HeroRowView[] = [];
 	const usable = (rows: HeroRowView[]) =>
 		rows.filter((row) => {
@@ -40,5 +37,5 @@ export function withoutUnusable(
 		if (hadRows && !rows.length && !subgroups?.length && !group.hint) return [];
 		return [{ ...group, rows, ...(subgroups ? { subgroups } : {}) }];
 	});
-	return { groups: kept, unusable: unusableGroup(unusable, noun, context) };
+	return { groups: kept, rows: unusable };
 }

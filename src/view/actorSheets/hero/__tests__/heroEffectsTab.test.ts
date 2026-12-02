@@ -257,7 +257,7 @@ describe('heroEffectsTab', () => {
 
 	describe('while transformed', () => {
 		const transformed = () => {
-			const hero = effectsHero({ form: { name: 'Owl', canEnd: true } });
+			const hero = effectsHero({ form: { id: 'owlForm', name: 'Owl', canEnd: true } });
 			hero.items = hero.items.map((item) =>
 				['leather', 'rage'].includes(item.id) ? { ...item, unusable: true } : item,
 			);
@@ -273,7 +273,7 @@ describe('heroEffectsTab', () => {
 				[`${FX}.passive`, '1', ['Old Blessing']],
 			]);
 			expect(view.unusable).toMatchObject({
-				id: 'unusable-effects',
+				id: 'unusable-effects-owlForm',
 				note: 'NIMBLE.actorSheet.shared.unusable.one.effects',
 			});
 			expect(view.unusable?.rows).toMatchObject([

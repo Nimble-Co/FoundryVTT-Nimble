@@ -28,6 +28,7 @@ describe('the Form on a sheet', () => {
 		await startTransformation(tessa, { creature: owl() });
 
 		expect(formOnSheet(tessa)).toEqual({
+			id: tessa.effects.find((effect) => effect.system.form)?.id,
 			name: 'Owl',
 			canEnd: true,
 			givenSpeeds: [],

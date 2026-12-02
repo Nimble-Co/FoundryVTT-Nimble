@@ -14,18 +14,13 @@ The arrow keys, Home and End move the focus in the condition grid.
 	import UnusableGroup from '../../parts/UnusableGroup.svelte';
 	import type { EffectRowView } from '../../shared/effectsTab.ts';
 	import ConditionGrid from '../../shared/ConditionGrid.svelte';
-	import {
-		askConfirm,
-		closeConfirm,
-		setOpenRows,
-		toggleGroup,
-		toggleRow,
-	} from '../../shared/sheetUiState.ts';
+	import { askConfirm, closeConfirm, setOpenRows, toggleRow } from '../../shared/sheetUiState.ts';
+	import { tabRowIds } from '../../shared/tabRowIds.ts';
 
 	let { view, ui, perform }: MonsterEffectsTabProps = $props();
 
 	const uid = $props.id();
-	const rowIds = $derived(view.groups.flatMap((group) => group.rows.map((row) => row.id)));
+	const rowIds = $derived(tabRowIds(view.groups, view.unusable));
 	const allOpen = $derived(rowIds.length > 0 && rowIds.every((id) => ui.openRows.includes(id)));
 
 	function use(row: EffectRowView) {
@@ -112,14 +107,8 @@ The arrow keys, Home and End move the focus in the condition grid.
 	/>
 {/if}
 {#if view.unusable}
-	{@const unusable = view.unusable}
-	<UnusableGroup
-		label={unusable.label}
-		note={unusable.note}
-		open={ui.openGroups.includes(unusable.id)}
-		ontoggle={() => toggleGroup(ui, unusable.id)}
-	>
-		{#each unusable.rows as row (row.id)}
+	<UnusableGroup group={view.unusable} {ui}>
+		{#each view.unusable.rows as row (row.id)}
 			{@render effectRow(row)}
 		{/each}
 	</UnusableGroup>

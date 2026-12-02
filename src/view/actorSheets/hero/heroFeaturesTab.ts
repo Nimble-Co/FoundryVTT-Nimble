@@ -3,11 +3,11 @@ import formatGroupName from '#utils/formatGroupName.ts';
 import { placeOf } from '../shared/placeOf.ts';
 import { byName } from '../shared/rowOrder.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
-import type { UnusableGroup } from '../shared/unusableGroup.ts';
+import { type UnusableGroupView, unusableGroup } from '../shared/unusableGroup.ts';
 import type { HeroIntent } from './heroIntent.ts';
 import { type HeroRowGroup, type HeroRowView, itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
-import { withoutUnusable } from './heroUnusable.ts';
+import { splitUnusable } from './heroUnusable.ts';
 
 const FEAT = 'NIMBLE.actorSheet.hero.features';
 
@@ -17,7 +17,7 @@ const CARD_TYPES = new Set(['class', 'subclass', 'ancestry', 'background']);
 export interface HeroFeaturesTabView {
 	groups: HeroRowGroup[];
 	/** while transformed: the features that the hero cannot use */
-	unusable: UnusableGroup<HeroRowView> | null;
+	unusable: UnusableGroupView<HeroRowView> | null;
 	/** shown in edit mode */
 	createFeature: { label: string; intent: HeroIntent };
 	empty: string | null;
@@ -144,8 +144,10 @@ export function heroFeaturesTab(
 			groups.push(group(type, localize(`NIMBLE.featureTypeHeadings.${type}`), items));
 	}
 
+	const split = splitUnusable(groups);
 	return {
-		...withoutUnusable(groups, 'features', context),
+		groups: split.groups,
+		unusable: unusableGroup(split.rows, 'features', actor.form, context),
 		createFeature: {
 			label: localize(`${FEAT}.create`),
 			intent: { kind: 'createItem', itemType: 'feature' },

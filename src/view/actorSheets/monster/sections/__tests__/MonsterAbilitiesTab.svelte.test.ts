@@ -265,6 +265,12 @@ describe('MonsterAbilitiesTab', () => {
 			expect(perform).toHaveBeenCalledWith({ kind: 'openItem', itemId: 'stab000000000001' });
 		});
 
+		it('closes the Unusable cards too with Collapse all', () => {
+			const view = monsterAbilitiesTab(transformed(), monsterContext());
+
+			expect(view.cardIds).toContain('stab000000000001');
+		});
+
 		it('does not say "no abilities" when every ability is Unusable', () => {
 			const monster = goblin({ form: { name: 'Wolf', canEnd: false } });
 			monster.items = monster.items.map((item) => ({ ...item, unusable: true }));

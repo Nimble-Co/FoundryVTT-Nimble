@@ -1,12 +1,13 @@
+import type { FormLike } from './formView.ts';
 import type { Format, Localize } from './sheetSource.ts';
 
 /** What a tab counts in its Unusable group: "9 features". */
 export type UnusableNoun = 'features' | 'spells' | 'objects' | 'actions' | 'effects' | 'abilities';
 
-/** The group at the bottom of a tab with what the actor cannot use while transformed. It starts closed. */
-export interface UnusableGroup<Row> {
-	/** the open state of the group, one per tab */
-	id: `unusable-${UnusableNoun}`;
+/** The group at the bottom of a tab with what the actor cannot use while transformed. */
+export interface UnusableGroupView<Row> {
+	/** the key of its open state: one per tab and Form, so each new Form starts with it closed */
+	id: string;
 	label: string;
 	/** the number, with the noun of the tab */
 	note: string;
@@ -19,11 +20,12 @@ const COUNT = 'NIMBLE.actorSheet.shared.unusable';
 export function unusableGroup<Row>(
 	rows: Row[],
 	noun: UnusableNoun,
+	form: FormLike | null,
 	text: { localize: Localize; format: Format },
-): UnusableGroup<Row> | null {
+): UnusableGroupView<Row> | null {
 	if (!rows.length) return null;
 	return {
-		id: `unusable-${noun}`,
+		id: `unusable-${noun}-${form?.id ?? ''}`,
 		label: text.localize('NIMBLE.transformation.unusable.reason'),
 		note:
 			rows.length === 1

@@ -2,11 +2,11 @@ import { COIN_ABBREVIATION, COIN_DENOMINATIONS } from '#utils/coins.ts';
 import { quantityOf } from '../../../models/item/objectQuantity.ts';
 import { byName } from '../shared/rowOrder.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
-import type { UnusableGroup } from '../shared/unusableGroup.ts';
+import { type UnusableGroupView, unusableGroup } from '../shared/unusableGroup.ts';
 import type { HeroIntent } from './heroIntent.ts';
 import { type HeroRowGroup, type HeroRowView, itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
-import { withoutUnusable } from './heroUnusable.ts';
+import { splitUnusable } from './heroUnusable.ts';
 
 /** The Inventory groups in order. Shields go with the armor. */
 const GROUPS: { id: string; types: string[] }[] = [
@@ -53,7 +53,7 @@ export interface HeroInventoryTabView {
 	createObject: { label: string; intent: HeroIntent };
 	groups: HeroRowGroup[];
 	/** while transformed: the objects that the hero cannot use; never on the party inventory */
-	unusable: UnusableGroup<HeroRowView> | null;
+	unusable: UnusableGroupView<HeroRowView> | null;
 	/** the list has no objects */
 	empty: string | null;
 }
@@ -367,6 +367,7 @@ export function heroInventoryTab(
 	const { usedSlots, totalSlots } = actor.system.inventory;
 	const slotData = { used: String(usedSlots), total: String(totalSlots) };
 	const currency = party ? context.party.currency : actor.system.currency;
+	const split = splitUnusable(groups);
 	return {
 		party,
 		listsLabel: localize('NIMBLE.actorSheet.hero.tabs.inventory'),
@@ -398,7 +399,8 @@ export function heroInventoryTab(
 			label: localize('NIMBLE.actorSheet.hero.inventory.create'),
 			intent: { kind: 'createItem', itemType: 'object' },
 		},
-		...withoutUnusable(groups, 'objects', context),
+		groups: split.groups,
+		unusable: unusableGroup(split.rows, 'objects', actor.form, context),
 		empty: objects.length
 			? null
 			: localize(

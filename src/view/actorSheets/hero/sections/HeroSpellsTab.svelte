@@ -9,13 +9,14 @@ In edit mode the bar has Create Spell. The switch saves its choice on the charac
 	import ExpandAllButton from '../../parts/ExpandAllButton.svelte';
 	import ViewSwitch from '../../parts/ViewSwitch.svelte';
 	import { setOpenRows } from '../../shared/sheetUiState.ts';
+	import { tabRowIds } from '../../shared/tabRowIds.ts';
 	import type { SpellsBy } from '../heroSource.ts';
 	import HeroRowGroupList from './HeroRowGroupList.svelte';
 	import HeroUnusableGroup from './HeroUnusableGroup.svelte';
 
 	let { view, ui, perform }: HeroSpellsTabProps = $props();
 
-	const rowIds = $derived(view.groups.flatMap((group) => group.rows.map((row) => row.id)));
+	const rowIds = $derived(tabRowIds(view.groups, view.unusable));
 	const allOpen = $derived(rowIds.length > 0 && rowIds.every((id) => ui.openRows.includes(id)));
 </script>
 

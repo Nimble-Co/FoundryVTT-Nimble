@@ -3,7 +3,7 @@ import type { DragDescriptor } from '../shared/drag.ts';
 import { type EndFormView, endFormView } from '../shared/formView.ts';
 import { activationOf, isMonsterFeature, rawDescriptionOf } from '../shared/itemFields.ts';
 import { plainText } from '../shared/plainText.ts';
-import { type UnusableGroup, unusableGroup } from '../shared/unusableGroup.ts';
+import { type UnusableGroupView, unusableGroup } from '../shared/unusableGroup.ts';
 import type { MonsterIntent } from './monsterIntent.ts';
 import type { ReorderEntry } from './monsterReorder.ts';
 import type { MonsterActorLike, MonsterItemLike, MonsterSheetContext } from './monsterSource.ts';
@@ -95,8 +95,8 @@ export interface MonsterAbilitiesTabView {
 	/** the line when the monster has no abilities */
 	empty: string;
 	/** while transformed: the abilities that the monster cannot use, which you can still read, edit and delete */
-	unusable: UnusableGroup<MonsterAbilityEntry> | null;
-	/** the ids of the cards with text, for Expand all */
+	unusable: UnusableGroupView<MonsterAbilityEntry> | null;
+	/** the ids of the cards with text, for Expand all, the Unusable ones too */
 	cardIds: string[];
 	/** edit mode; null: the user cannot change the monster */
 	createFeature: { label: string; intent: MonsterIntent } | null;
@@ -235,6 +235,8 @@ function entryOf(
 	};
 }
 
+const hasText = (entry: MonsterAbilityEntry) => entry.kind === 'card' && !!entry.description;
+
 /** Not in an attack sequence, not sorted by a drag, and not used. */
 function unusableEntry(entry: MonsterAbilityEntry): MonsterAbilityEntry {
 	return entry.kind === 'card' ? { ...entry, drag: null, use: null } : { ...entry, drag: null };
@@ -280,14 +282,15 @@ export function monsterAbilitiesTab(
 	}).filter((group) => group.entries.length > 0 || group.end);
 	return {
 		groups,
-		unusable: unusableGroup(unusable, 'abilities', context),
+		unusable: unusableGroup(unusable, 'abilities', actor.form, context),
 		empty: context.localize(`${ABILITIES}.empty`),
-		cardIds: groups.flatMap((group) => [
-			...group.entries
-				.filter((entry) => entry.kind === 'card' && entry.description)
-				.map((entry) => entry.id),
-			...(group.end ? [group.end.id] : []),
-		]),
+		cardIds: [
+			...groups.flatMap((group) => [
+				...group.entries.filter(hasText).map((entry) => entry.id),
+				...(group.end ? [group.end.id] : []),
+			]),
+			...unusable.filter(hasText).map((entry) => entry.id),
+		],
 		createFeature: context.editable
 			? {
 					label: context.localize('NIMBLE.npcSheet.createFeature'),

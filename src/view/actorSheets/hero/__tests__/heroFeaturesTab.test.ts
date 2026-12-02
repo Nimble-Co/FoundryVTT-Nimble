@@ -111,7 +111,7 @@ describe('heroFeaturesTab', () => {
 			'backgroundSoldier',
 		];
 		const transformed = () => {
-			const hero = featureHero({ form: { name: 'Owl', canEnd: true } });
+			const hero = featureHero({ form: { id: 'owlForm', name: 'Owl', canEnd: true } });
 			hero.items = hero.items.map((item) =>
 				UNUSABLE.includes(item.id) ? { ...item, unusable: true } : item,
 			);
@@ -130,7 +130,7 @@ describe('heroFeaturesTab', () => {
 				['NIMBLE.featureTypeHeadings.boon', ['Boon of Luck']],
 			]);
 			expect(view.unusable).toMatchObject({
-				id: 'unusable-features',
+				id: 'unusable-features-owlForm',
 				label: 'NIMBLE.transformation.unusable.reason',
 				note: 'NIMBLE.actorSheet.shared.unusable.many.features {"count":"7"}',
 			});

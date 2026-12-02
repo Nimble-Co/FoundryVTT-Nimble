@@ -7,17 +7,13 @@ While transformed, the Unusable features are in a closed group at the bottom. In
 	import type { HeroFeaturesTabProps } from '#types/components/actorSheets/HeroFeaturesTab.d.ts';
 	import ExpandAllButton from '../../parts/ExpandAllButton.svelte';
 	import { setOpenRows } from '../../shared/sheetUiState.ts';
+	import { tabRowIds } from '../../shared/tabRowIds.ts';
 	import HeroRowGroupList from './HeroRowGroupList.svelte';
 	import HeroUnusableGroup from './HeroUnusableGroup.svelte';
 
 	let { view, ui, perform }: HeroFeaturesTabProps = $props();
 
-	const rowIds = $derived(
-		view.groups.flatMap((group) => [
-			...group.rows.map((row) => row.id),
-			...(group.subgroups ?? []).flatMap((sub) => sub.rows.map((row) => row.id)),
-		]),
-	);
+	const rowIds = $derived(tabRowIds(view.groups, view.unusable));
 	const allOpen = $derived(rowIds.length > 0 && rowIds.every((id) => ui.openRows.includes(id)));
 </script>
 
