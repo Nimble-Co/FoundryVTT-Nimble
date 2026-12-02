@@ -35,7 +35,7 @@ If the box in the window is empty, drag a creature into it. Then click **Transfo
 
 The **Keep** boxes under **Advanced** choose which numbers stay the actor's own: HP, armor, saves, speeds, size, and resistances and immunities. The others come from the creature.
 
-Under **Features, spells and items**, a group that you untick is **Unusable** while the actor is transformed. Under **From the** creature, tick the abilities of the creature that the actor gets.
+Under **Features, spells and items**, a group that you untick is **Unusable** while the actor is transformed. Under the creature's name, such as **From the Owl**, tick the abilities that the actor gets.
 
 To turn back, click **End transformation**. It is free and it does not ask first:
 
