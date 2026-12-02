@@ -76,6 +76,8 @@ An actor has one form at a time, so end the form that it has before you start an
 - A number that you keep stays the same, with the bonuses of Unusable items. A +3 armor still counts when you keep Armor. When the armor comes from the creature, Unusable armor and shields add nothing. Ability scores, skills, Wounds and Hit Dice always keep their bonuses.
 - Unusable armor, shields and weapons stay equipped. They count again when the form ends, with no click.
 - The charges and dice of an Unusable item stay as they are, and so do the maximum and the die size that it gives a pool. Rests and other refills still restore them. The refills that it adds to another pool are off.
+- You cannot use an Unusable item, spell or Unarmed Strike from any place: the sheet, a macro, the hotbar, a chat card, a reaction, the Defend window or a feature that uses it for you. A warning tells why, and nothing is spent. Lists of weapons, cantrips and dice spends leave it out.
+- A chat card or a window from before the form checks again when you click it. When the form ends, it works again.
 - You can still give, move or delete an Unusable item. The new owner gets a normal item.
 :::
 
