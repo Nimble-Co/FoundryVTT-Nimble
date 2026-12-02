@@ -1,6 +1,6 @@
 import type { WeaponAttack } from '#types/weaponAttack.d.ts';
 import localize from '#utils/localize.js';
-import type { FormEffect } from '#utils/transformation/currentForm.js';
+import type { FormHolder } from '#utils/transformation/currentForm.js';
 import { equipmentCounts } from '#utils/transformation/equipmentCounts.js';
 import type { UsableItem } from '#utils/transformation/unusableReason.js';
 import { firstDamageNode } from '#utils/treeManipulation/firstDamageNode.js';
@@ -120,11 +120,10 @@ export function halfRangeTag(activation: RangedActivation | null | undefined): s
 	return localize('NIMBLE.npcSheet.range', { distance: String(distance) });
 }
 
-interface WeaponOwner {
+interface WeaponOwner extends FormHolder {
 	type?: string | null;
 	system?: unknown;
 	items?: Iterable<WeaponItem>;
-	effects?: Iterable<FormEffect>;
 }
 
 /** The hero's Unarmed Strike as a weapon choice. Its damage bonuses come with the attack roll. */

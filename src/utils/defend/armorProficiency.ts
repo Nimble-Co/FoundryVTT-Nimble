@@ -1,4 +1,4 @@
-import type { FormEffect } from '../transformation/currentForm.js';
+import type { FormHolder } from '../transformation/currentForm.js';
 import { equipmentCounts } from '../transformation/equipmentCounts.js';
 import type { UsableItem } from '../transformation/unusableReason.js';
 
@@ -7,9 +7,8 @@ interface ArmorObject {
 	system?: { objectType?: string; armorType?: string; equipped?: boolean };
 }
 
-interface ArmorWearer {
+interface ArmorWearer extends FormHolder {
 	type?: string;
-	effects?: Iterable<FormEffect>;
 	items?: Iterable<ArmorObject> | { contents?: ArmorObject[] };
 	system?: { proficiencies?: { armor?: Set<string> | string[] } };
 }

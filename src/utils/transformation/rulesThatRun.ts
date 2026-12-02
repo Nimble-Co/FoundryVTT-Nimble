@@ -1,5 +1,5 @@
 import type { FormNumberRow } from '../../models/activeEffect/nimbleEffectChoices.js';
-import { currentForm, type FormEffect, isWithoutItsForm } from './currentForm.js';
+import { currentForm, type FormHolder, isWithoutItsForm } from './currentForm.js';
 import { type UsableItem, unusableReason } from './unusableReason.js';
 
 /** The number that each rule type adds to. A number that the Form keeps, or compares, keeps its rules. */
@@ -21,11 +21,11 @@ const POOL_RULES = new Set(['chargePool', 'dicePool', 'poolMaxBonus', 'modifyPoo
  * keeps only the rules of a number that the Form keeps, and its pool rules.
  */
 export function rulesThatRun<Rule extends { type?: string }>(
-	actor: { effects?: Iterable<FormEffect> } | null | undefined,
+	actor: FormHolder | null | undefined,
 	item: UsableItem,
 	rules: Iterable<Rule>,
 ): Rule[] {
-	const holder = { effects: actor?.effects ?? [] };
+	const holder = actor ?? {};
 	if (isWithoutItsForm(item, holder)) return [];
 	const all = [...rules];
 	const form = currentForm(holder);

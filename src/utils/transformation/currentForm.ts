@@ -35,8 +35,9 @@ export interface FormEffect extends FormPart {
 	system: object;
 }
 
+/** An actor, or a stand-in for one. A stand-in with no effects is in no Form. */
 export interface FormHolder {
-	effects: Iterable<FormEffect>;
+	effects?: Iterable<FormEffect>;
 }
 
 export interface CurrentForm {
@@ -101,7 +102,7 @@ export function isEffectWithoutItsForm(
 
 /** The Form an actor is in now, or null in its normal form. */
 export function currentForm(actor: FormHolder): CurrentForm | null {
-	for (const effect of actor.effects) {
+	for (const effect of actor.effects ?? []) {
 		const { id, active } = effect;
 		const form = formOf(effect);
 		if (id && active && form) {

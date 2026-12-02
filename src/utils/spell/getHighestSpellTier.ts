@@ -1,6 +1,6 @@
 import { Predicate } from '../../etc/Predicate.js';
 import { isPlainObject } from '../isPlainObject.js';
-import type { FormEffect } from '../transformation/currentForm.js';
+import type { FormHolder } from '../transformation/currentForm.js';
 import { rulesThatRun } from '../transformation/rulesThatRun.js';
 import type { UsableItem } from '../transformation/unusableReason.js';
 
@@ -24,9 +24,8 @@ interface RuleBackedItemLike extends UsableItem {
 	rules?: Map<string, GrantRuleLike>;
 }
 
-interface SpellTierActorLike {
+interface SpellTierActorLike extends FormHolder {
 	items?: { contents?: RuleBackedItemLike[] };
-	effects?: Iterable<FormEffect>;
 }
 
 /**
