@@ -1232,7 +1232,7 @@ describe('Unusable features, spells and items', () => {
 		]);
 		await waitFor(() => chargesOf(hero)?.[1] === 3, 'the pool of the wand');
 		const wand = [...hero.items].find(({ name }) => name === 'Proof Wand') as unknown as Item;
-		await wand.update({ [`flags.nimble.chargePools.${WAND}.current`]: 1 });
+		await wand.update({ [`flags.nimble.chargePools.${WAND}.current`]: 1 } as Item.UpdateData);
 		await waitFor(() => chargesOf(hero)?.[0] === 1, 'a wand with 1 of 3 charges');
 	});
 
