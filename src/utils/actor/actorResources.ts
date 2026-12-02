@@ -1,4 +1,6 @@
 import type { ActorResourceData } from '#types/combat.js';
+import type { FormHolder } from '../transformation/currentForm.js';
+import { type UsableItem, unusableReason } from '../transformation/unusableReason.js';
 
 function toFiniteNumber(value: unknown): number | null {
 	if (typeof value !== 'number' || Number.isNaN(value)) return null;
@@ -21,13 +23,16 @@ export function getActorHpMaxValue(actor: Actor.Implementation | null | undefine
 
 /**
  * Last Stand HP buffer is configured on the actor's embedded `monsterFeature`
- * item with `subtype: 'lastStand'`. Returns null when no such item exists or
- * the buffer is 0 (mechanic disabled).
+ * item with `subtype: 'lastStand'`. Returns null when no such item exists, the
+ * buffer is 0 (mechanic disabled), or the actor cannot use it in its Form.
  */
 export function getActorLastStandHp(actor: Actor.Implementation | null | undefined): number | null {
 	if (!actor) return null;
 
-	type LastStandItemView = { type?: string; system?: { subtype?: string; lastStandHp?: number } };
+	type LastStandItemView = UsableItem & {
+		type?: string;
+		system?: { subtype?: string; lastStandHp?: number };
+	};
 	const items = (
 		actor as unknown as { items?: LastStandItemView[] | { contents?: LastStandItemView[] } }
 	).items;
@@ -36,6 +41,7 @@ export function getActorLastStandHp(actor: Actor.Implementation | null | undefin
 	for (const item of list) {
 		if (item?.type !== 'monsterFeature') continue;
 		if (item?.system?.subtype !== 'lastStand') continue;
+		if (unusableReason(actor as unknown as FormHolder, item)) continue;
 		const value = toFiniteNumber(item.system?.lastStandHp);
 		if (value === null || value <= 0) continue;
 		return value;
