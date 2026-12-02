@@ -14,6 +14,7 @@ import type {
 	DefendWay,
 	WholeRoundDefend,
 } from '#types/defend.d.ts';
+import { isEffectParent } from '../../models/rules/_ruleParent.js';
 import { useCostParts } from '../../view/chat/components/incomingReactionCost.js';
 import { spendInterpose } from '../../view/chat/components/spendInterpose.ts';
 import DefendDialog from '../../view/dialogs/DefendDialog.svelte';
@@ -33,6 +34,8 @@ import { requestIncomingAttackReaction } from '../incomingReactions/incomingAtta
 import resolveHeroicReactionActionCost from '../incomingReactions/resolveHeroicReactionActionCost.js';
 import showReactionConfirmation from '../incomingReactions/showReactionConfirmation.js';
 import localize from '../localize.js';
+import { refuseUnusable, type UsedThing } from '../transformation/refuseUnusable.js';
+import { refuseUnusableSource } from '../transformation/refuseUnusableSource.js';
 import { offerDefendOptionAttacks } from './defendOptionAttack.js';
 import {
 	cardRerollFor,
@@ -598,6 +601,10 @@ export async function openDefendWindow(
 		? reactor.interposes.find((each) => each.id === option.interposeEntryId)
 		: null;
 	if (option.interposeEntryId && !entry) return false;
+	// A Form can start while the window is open.
+	const items = [row.pick, ...tickPicks].map((pick) => pick?.rule.parentDocument);
+	const usedItems = items.filter((parent) => parent && !isEffectParent(parent)) as UsedThing[];
+	if (refuseUnusable(actor, ...usedItems) || refuseUnusableSource(entry?.itemUuid)) return false;
 	const defendedToken = entry ? entry.tokenUuid || null : reactor.targetTokenUuid;
 	const combatant = combatantOf(combat, actor, defendedToken);
 	const paysDefend = option.defend && (row.way === 'action' || row.way === 'extra');
