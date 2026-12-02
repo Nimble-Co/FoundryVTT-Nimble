@@ -48,7 +48,13 @@ import {
 	type AssignedToken,
 	assignOwnTokenSize,
 } from '../../utils/transformation/assignOwnTokenSize.js';
-import { type FormHolder, isWithoutItsForm } from '../../utils/transformation/currentForm.js';
+import {
+	currentForm,
+	type FormHolder,
+	isWithoutItsForm,
+} from '../../utils/transformation/currentForm.js';
+import { endTransformation } from '../../utils/transformation/endTransformation.js';
+import type { TransformedActor } from '../../utils/transformation/finishEnds.js';
 import type { FormPart } from '../../utils/transformation/formPart.js';
 import type { TokenSize } from '../../utils/transformation/tokenSize.js';
 import { resolveWouldDropToZero } from '../../utils/wounds/wouldDropToZero.js';
@@ -107,6 +113,17 @@ interface HpSnapshot {
 	value: number;
 	max: number;
 	temp: number;
+}
+
+/** The HP before damage or a change by hand that would bring them from above 0 to 0. */
+interface ZeroHpDrop {
+	value: number;
+	max: number;
+	temp: number;
+	nextTemp: number;
+	/** Null for a change by hand. */
+	damageAmount: number | null;
+	cardId: string | null;
 }
 
 interface HpTrackingOptions {
@@ -743,9 +760,17 @@ class NimbleBaseActor<
 		const cardId = currentDamageCard();
 		const damageAmount = Math.floor(Math.abs(Number(damage)));
 		if (!Number.isFinite(damageAmount) || damageAmount <= 0) return;
+		await this.#takeDamage(damageAmount, cardId, { useTemp: true });
+	}
 
+	/** The extra damage after the end of a Form does not use temp HP: the Form's damage used them. */
+	async #takeDamage(
+		damageAmount: number,
+		cardId: string | null,
+		{ useTemp }: { useTemp: boolean },
+	): Promise<void> {
 		const { value, max, temp } = this.#getCurrentHpSnapshot();
-		const absorbedByTemp = Math.min(temp, damageAmount);
+		const absorbedByTemp = useTemp ? Math.min(temp, damageAmount) : 0;
 		const nextTemp = temp - absorbedByTemp;
 		const remainingDamage = damageAmount - absorbedByTemp;
 		const nextHp = Math.max(value - remainingDamage, 0);
@@ -804,15 +829,17 @@ class NimbleBaseActor<
 		else await this.update(updates as Actor.UpdateData);
 	}
 
-	/** HP would fall from above 0 to 0. A prevented drop writes nothing and grants no Wound. */
-	async #crossToZeroHp(input: {
-		value: number;
-		max: number;
-		temp: number;
-		nextTemp: number;
-		damageAmount: number | null;
-		cardId: string | null;
-	}): Promise<void> {
+	/**
+	 * HP would fall from above 0 to 0. A prevented drop writes nothing and grants no Wound. A Form that
+	 * ends at 0 HP ends first, so the actor does not drop.
+	 */
+	async #crossToZeroHp(input: ZeroHpDrop): Promise<void> {
+		const form = currentForm(this as unknown as FormHolder);
+		if (form?.endsAtZero) {
+			await this.#endFormAtZeroHp(input, form.extraDamage);
+			return;
+		}
+
 		const source = woundSourceOfCard(input.cardId);
 		const drop = await resolveWouldDropToZero({
 			actor: this,
@@ -835,6 +862,22 @@ class NimbleBaseActor<
 		if (drop.response === 'land') await giveWounds(this, 1, { cause: 'dropToZero', source });
 		else if (drop.woundInstead > 0)
 			await giveWounds(this, drop.woundInstead, { cause: 'direct', source });
+	}
+
+	/**
+	 * The damage ends the Form and gives the actor its own HP back. With `extraDamage`, only the damage
+	 * above the Form's HP then goes on to the actor, once, after the temp HP that it already used.
+	 */
+	async #endFormAtZeroHp(input: ZeroHpDrop, extraDamage: boolean): Promise<void> {
+		const updates: Record<string, unknown> = {};
+		if (input.nextTemp !== input.temp) updates['system.attributes.hp.temp'] = input.nextTemp;
+		if (input.damageAmount !== null) updates[`flags.${SYSTEM_ID}.damageTaken`] = input.damageAmount;
+		await this.#writeHp(updates, input.cardId);
+		await endTransformation(this as unknown as TransformedActor);
+
+		const usedTemp = input.temp - input.nextTemp;
+		const extra = (input.damageAmount ?? 0) - usedTemp - input.value;
+		if (extraDamage && extra > 0) await this.#takeDamage(extra, input.cardId, { useTemp: false });
 	}
 
 	async setMaxHP(value: number): Promise<void> {

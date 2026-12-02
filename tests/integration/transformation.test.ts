@@ -10,6 +10,7 @@ import {
 	attackFeatureData,
 	clearTargets,
 	createViewedTestScene,
+	importPackItem,
 	messageFromFlow,
 	messageNode,
 	placeToken,
@@ -48,6 +49,10 @@ interface TestActor {
 	): Promise<{ use?(o?: object): unknown }[]>;
 	activateItem(id: string, options?: object): Promise<unknown>;
 	toggleStatusEffect(id: string, options?: object): Promise<unknown>;
+	applyDamage(damage: number): Promise<unknown>;
+	applyHealing(healing: number): Promise<unknown>;
+	setCurrentHP(value: number): Promise<unknown>;
+	statuses: Set<string>;
 	reset(): void;
 }
 
@@ -122,14 +127,33 @@ const box = (kind: 'keepRow' | 'higherRow', row: string) =>
 		row: text(`NIMBLE.transformation.numbers.rows.${row}`),
 	});
 
+/** Clicks the control of the label with this text: a switch of the HP part, or a box. */
+async function clickLabel(root: HTMLElement, label: string) {
+	const find = () =>
+		[...root.querySelectorAll('label')].find((each) => each.textContent?.trim() === label);
+	await waitFor(() => !!find(), label);
+	const found = find()!;
+	const input = found.htmlFor
+		? document.getElementById(found.htmlFor)
+		: found.querySelector('input');
+	if (!input) throw new Error(`no control for "${label}"`);
+	input.click();
+}
+
 /**
  * Drops the creature on the sheet of the actor, then clicks Transform. Under Advanced, it first
- * clicks the name of the Form and each box in the Numbers part.
+ * clicks the name of the Form, each box in the Numbers part, each switch of the HP part and each
+ * box of the part "When the transformation ends".
  */
 async function transform(
 	actor: TestActor,
 	creature: TestActor,
-	{ name, boxes = [] }: { name?: string; boxes?: string[] } = {},
+	{
+		name,
+		boxes = [],
+		switches = [],
+		atEnd = [],
+	}: { name?: string; boxes?: string[]; switches?: string[]; atEnd?: string[] } = {},
 ) {
 	await waitFor(() => !openWindow(), 'the last Transform window to close');
 	await actor.sheet.render({ force: true });
@@ -140,7 +164,9 @@ async function transform(
 	target.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer }));
 	await waitFor(() => !!openWindow()?.element?.querySelector('button'), 'the Transform window');
 	const window = openWindow()!.element;
-	if (name || boxes.length) click(window, text('NIMBLE.transformation.advanced'));
+	if (name || boxes.length || switches.length || atEnd.length) {
+		click(window, text('NIMBLE.transformation.advanced'));
+	}
 	if (name) {
 		await waitFor(() => window.textContent!.includes(name), `the name ${name}`);
 		click(window, name);
@@ -149,6 +175,7 @@ async function transform(
 		await waitFor(() => !!window.querySelector(`input[aria-label="${label}"]`), label);
 		window.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!.click();
 	}
+	for (const label of [...switches, ...atEnd]) await clickLabel(window, label);
 	click(window, text('NIMBLE.transformation.transform'));
 	await waitFor(() => isTransformed(actor), 'the Form');
 	await stillTokens();
@@ -707,4 +734,233 @@ describe('the numbers of a transformation', () => {
 			expect(numbersOf(monster)).toEqual(own);
 		},
 	);
+});
+
+describe('the HP of a transformation', () => {
+	let hero: TestActor;
+	let worg: TestActor;
+
+	interface Hp {
+		value: number;
+		max: number;
+		temp: number;
+	}
+
+	/** The HP that the sheet shows, the Wounds, and the statuses Bloodied and Dying. */
+	function healthOf(actor: TestActor) {
+		const { hp, wounds } = (actor.system as { attributes: { hp: Hp; wounds: { value: number } } })
+			.attributes;
+		return {
+			hp: [hp.value, hp.max, hp.temp],
+			wounds: wounds.value,
+			bloodied: actor.statuses.has('bloodied'),
+			dying: actor.statuses.has('dying'),
+		};
+	}
+
+	/** Waits for the GM's sync of Bloodied and Dying. */
+	const synced = (actor: TestActor, state: { bloodied: boolean; dying: boolean }) =>
+		waitFor(
+			() =>
+				actor.statuses.has('bloodied') === state.bloodied &&
+				actor.statuses.has('dying') === state.dying,
+			`Bloodied ${state.bloodied} and Dying ${state.dying}`,
+		);
+
+	const ownHp = () => box('keepRow', 'hp');
+	const extraDamage = () =>
+		game.i18n.format('NIMBLE.transformation.hp.extraDamage', { name: hero.name });
+	const endAtZero = () => text('NIMBLE.transformation.hp.endAtZero');
+	const keepAtEnd = (value: string) => text(`NIMBLE.transformation.atEnd.values.${value}`);
+
+	/**
+	 * Ends a Form that a test left, then gives the hero 30 of 40 HP, no temp HP and no Wounds. The GM's
+	 * sync then sets Bloodied and Dying.
+	 */
+	async function heal(hp = 30, temp = 0) {
+		const form = [...hero.effects].find(({ system }) => system.form);
+		if (form) {
+			await (form as unknown as { delete(): Promise<unknown> }).delete();
+			await waitFor(() => !isTransformed(hero), 'the end of the last Form');
+		}
+		await waitFor(
+			() =>
+				!(hero.toObject().flags as Record<string, Record<string, unknown>>)?.[game.system.id]
+					?.beforeForm,
+			'the values from before the last Form',
+		);
+		await hero.update({
+			'system.attributes.hp.value': hp,
+			'system.attributes.hp.temp': temp,
+			'system.attributes.wounds.value': 0,
+		});
+		await synced(hero, { bloodied: hp <= 20, dying: false });
+	}
+
+	beforeAll(async () => {
+		await purgeTestDocuments(TEST_PREFIX);
+		const scene = await createViewedTestScene(`${TEST_PREFIX} HP`);
+		hero = await makeActor('Kira', 'character', HERO_ART, {
+			system: { attributes: { hp: { value: 30, max: 40, temp: 0 } } },
+		});
+		worg = await makeActor('Worg', 'npc', WORG_ART, {
+			system: { attributes: { hp: { value: 28, max: 28, temp: 0 } } },
+		});
+		await placeToken(scene, {
+			name: `${TEST_PREFIX} Kira`,
+			actor: hero as never,
+			gx: 5,
+			gy: 5,
+			disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY,
+			actorLink: true,
+		});
+	});
+
+	afterAll(async () => {
+		await openWindow()?.close();
+		await purgeTestDocuments(TEST_PREFIX);
+	});
+
+	test("ends the Form at 0 HP, and deals only the damage above the Form's HP to the hero", async () => {
+		await heal();
+		await transform(hero, worg, { boxes: [ownHp()], switches: [extraDamage()] });
+		expect(healthOf(hero).hp).toEqual([28, 28, 0]);
+
+		await hero.applyDamage(35);
+		await waitFor(() => !isTransformed(hero), 'the end at 0 HP');
+		await waitFor(() => healthOf(hero).hp[0] === 23, 'the extra damage');
+
+		expect(healthOf(hero)).toEqual({ hp: [23, 40, 0], wounds: 0, bloodied: false, dying: false });
+	});
+
+	test('gives the hero all of its own HP back when the extra damage is off', async () => {
+		await heal();
+		await transform(hero, worg, { boxes: [ownHp()] });
+
+		await hero.applyDamage(35);
+		await waitFor(() => !isTransformed(hero), 'the end at 0 HP');
+
+		expect(healthOf(hero)).toEqual({ hp: [30, 40, 0], wounds: 0, bloodied: false, dying: false });
+	});
+
+	test('uses the temp HP first, and the extra damage does not use them again', async () => {
+		await heal(30, 5);
+		await transform(hero, worg, {
+			boxes: [ownHp()],
+			switches: [extraDamage()],
+			atEnd: [keepAtEnd('tempHp')],
+		});
+
+		await hero.applyDamage(40);
+		await waitFor(() => !isTransformed(hero), 'the end at 0 HP');
+		await waitFor(() => healthOf(hero).hp[0] === 23, 'the extra damage');
+
+		expect(healthOf(hero).hp).toEqual([23, 40, 5]);
+	});
+
+	test('the extra damage can start Dying, with the Wound of the drop', async () => {
+		await heal(5);
+		await transform(hero, worg, { boxes: [ownHp()], switches: [extraDamage()] });
+
+		await hero.applyDamage(40);
+		await waitFor(() => !isTransformed(hero), 'the end at 0 HP');
+		await synced(hero, { bloodied: false, dying: true });
+
+		expect(healthOf(hero)).toEqual({ hp: [0, 40, 0], wounds: 1, bloodied: false, dying: true });
+	});
+
+	test('follows the normal Dying rules in the Form when it does not end at 0 HP', async () => {
+		await heal();
+		await transform(hero, worg, { boxes: [ownHp()], switches: [endAtZero()] });
+
+		await hero.applyDamage(28);
+		await synced(hero, { bloodied: false, dying: true });
+
+		expect(isTransformed(hero)).toBe(true);
+		expect(healthOf(hero)).toEqual({ hp: [0, 28, 0], wounds: 1, bloodied: false, dying: true });
+
+		await endTransformation(hero);
+		await synced(hero, { bloodied: false, dying: false });
+
+		expect(healthOf(hero)).toEqual({ hp: [30, 40, 0], wounds: 1, bloodied: false, dying: false });
+	});
+
+	test('Bloodied follows the HP at the start and at the end', async () => {
+		await heal(15);
+		expect(healthOf(hero).bloodied).toBe(true);
+
+		await transform(hero, worg, { boxes: [ownHp()] });
+		await synced(hero, { bloodied: false, dying: false });
+
+		await hero.setCurrentHP(14);
+		await synced(hero, { bloodied: true, dying: false });
+
+		await endTransformation(hero);
+		await synced(hero, { bloodied: true, dying: false });
+		expect(healthOf(hero).hp).toEqual([15, 40, 0]);
+
+		await heal(25);
+		await transform(hero, worg, { boxes: [ownHp()] });
+		await hero.setCurrentHP(10);
+		await synced(hero, { bloodied: true, dying: false });
+
+		await endTransformation(hero);
+		await synced(hero, { bloodied: false, dying: false });
+		expect(healthOf(hero).hp).toEqual([25, 40, 0]);
+	});
+
+	test("ends the Form when its HP is set to 0 by hand, and gives the hero's own HP back", async () => {
+		await heal();
+		await transform(hero, worg, { boxes: [ownHp()], switches: [extraDamage()] });
+
+		await hero.setCurrentHP(0);
+		await waitFor(() => !isTransformed(hero), 'the end at 0 HP');
+
+		expect(healthOf(hero)).toEqual({ hp: [30, 40, 0], wounds: 0, bloodied: false, dying: false });
+	});
+
+	test('keeps healing and a rest of the hero when it keeps its HP, or gives the HP back', async () => {
+		await heal();
+		await transform(hero, worg);
+		await hero.applyHealing(5);
+		await endTransformation(hero);
+		expect(healthOf(hero).hp).toEqual([35, 40, 0]);
+
+		await heal();
+		await transform(hero, worg, { atEnd: [keepAtEnd('hp')] });
+		await hero.applyHealing(5);
+		await endTransformation(hero);
+		expect(healthOf(hero).hp).toEqual([30, 40, 0]);
+	});
+
+	test('keeps the Fury Dice by default, and gives back the Fury Dice from the start', async () => {
+		await heal();
+		const rage = await importPackItem(
+			hero as unknown as Actor,
+			'nimble-class-features',
+			(entry) => entry.name === 'Rage',
+		);
+		const rules = (rage.toObject() as { system: { rules: Record<string, unknown>[] } }).system
+			.rules;
+		for (const rule of rules) if (rule.type === 'dicePool') rule.max = '4';
+		await rage.update({ 'system.rules': rules } as Item.UpdateData);
+		const path = `flags.${game.system.id}.dicePools.fury.faces`;
+		const fury = () => foundry.utils.getProperty(rage, path);
+		const roll = async (faces: number[]) => {
+			await rage.update({ [path]: faces });
+			await waitFor(() => JSON.stringify(fury()) === JSON.stringify(faces), `Fury Dice ${faces}`);
+		};
+		await roll([4, 2]);
+
+		await transform(hero, worg);
+		await roll([4]);
+		await endTransformation(hero);
+		expect(fury()).toEqual([4]);
+
+		await transform(hero, worg, { atEnd: [keepAtEnd('pools')] });
+		await roll([1]);
+		await endTransformation(hero);
+		await waitFor(() => JSON.stringify(fury()) === '[4]', 'the Fury Dice from the start');
+		expect(fury()).toEqual([4]);
+	});
 });
