@@ -7693,7 +7693,8 @@
 				}
 			},
 			"unusable": {
-				"reason": "Unusable while transformed"
+				"reason": "Unusable while transformed",
+				"formEnded": "Part of a form that has ended"
 			},
 			"look": {
 				"heading": "Look",

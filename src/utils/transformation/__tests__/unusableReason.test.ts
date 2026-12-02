@@ -10,7 +10,7 @@ import { currentForm } from '../currentForm.js';
 import { endTransformation } from '../endTransformation.js';
 import { FORM_PART_FLAG } from '../formPart.js';
 import { startTransformation } from '../startTransformation.js';
-import { UNUSABLE_REASON, unusableReason } from '../unusableReason.js';
+import { FORM_ENDED_REASON, UNUSABLE_REASON, unusableReason } from '../unusableReason.js';
 
 /** A hero with one item of each kind. */
 async function hero() {
@@ -140,6 +140,19 @@ describe('Unusable', () => {
 
 		expect(unusableReason(tessa, item(tessa, 'Bite'))).toBeNull();
 		expect(unusableReason(tessa, item(tessa, 'Scroll of Frost'))).toBe(UNUSABLE_REASON);
+	});
+
+	it('is a part of a Form that is not on, with its own reason', async () => {
+		const tessa = await hero();
+		await tessa.createEmbeddedDocuments('Item', [
+			{
+				name: 'Bite',
+				type: 'monsterFeature',
+				flags: { [SYSTEM_ID]: { [FORM_PART_FLAG]: 'gone' } },
+			},
+		]);
+
+		expect(unusableReason(tessa, item(tessa, 'Bite'))).toBe(FORM_ENDED_REASON);
 	});
 
 	it('is Unarmed Strike when its group is not kept', async () => {
