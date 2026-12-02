@@ -123,6 +123,8 @@ interface ZeroHpDrop {
 	nextTemp: number;
 	/** Null for a change by hand. */
 	damageAmount: number | null;
+	/** What `@damageTaken` reads; more than `damageAmount` for the extra damage after a Form. */
+	taken: number | null;
 	cardId: string | null;
 }
 
@@ -763,11 +765,14 @@ class NimbleBaseActor<
 		await this.#takeDamage(damageAmount, cardId, { useTemp: true });
 	}
 
-	/** The extra damage after the end of a Form does not use temp HP: the Form's damage used them. */
+	/**
+	 * The extra damage after the end of a Form does not use temp HP, because the Form's damage used
+	 * them. Its damage taken is the whole damage.
+	 */
 	async #takeDamage(
 		damageAmount: number,
 		cardId: string | null,
-		{ useTemp }: { useTemp: boolean },
+		{ useTemp, taken = damageAmount }: { useTemp: boolean; taken?: number },
 	): Promise<void> {
 		const { value, max, temp } = this.#getCurrentHpSnapshot();
 		const absorbedByTemp = useTemp ? Math.min(temp, damageAmount) : 0;
@@ -776,7 +781,7 @@ class NimbleBaseActor<
 		const nextHp = Math.max(value - remainingDamage, 0);
 
 		if (nextHp === 0 && value > 0 && remainingDamage > 0) {
-			await this.#crossToZeroHp({ value, max, temp, nextTemp, damageAmount, cardId });
+			await this.#crossToZeroHp({ value, max, temp, nextTemp, damageAmount, taken, cardId });
 			return;
 		}
 
@@ -784,7 +789,7 @@ class NimbleBaseActor<
 		if (nextTemp !== temp) updates['system.attributes.hp.temp'] = nextTemp;
 		if (nextHp !== value) updates['system.attributes.hp.value'] = nextHp;
 		if (Object.keys(updates).length > 0) {
-			updates[`flags.${SYSTEM_ID}.damageTaken`] = damageAmount;
+			updates[`flags.${SYSTEM_ID}.damageTaken`] = taken;
 			await this.#writeHp(updates, cardId);
 		}
 		if (value === 0 && this.type === 'character') await this.#woundWhileDying(cardId);
@@ -815,6 +820,7 @@ class NimbleBaseActor<
 				temp: hpData.temp,
 				nextTemp: hpData.temp,
 				damageAmount: null,
+				taken: null,
 				cardId: null,
 			});
 			return;
@@ -856,7 +862,7 @@ class NimbleBaseActor<
 		const updates: Record<string, unknown> = {};
 		if (input.nextTemp !== input.temp) updates['system.attributes.hp.temp'] = input.nextTemp;
 		if (hp !== input.value) updates['system.attributes.hp.value'] = hp;
-		if (input.damageAmount !== null) updates[`flags.${SYSTEM_ID}.damageTaken`] = input.damageAmount;
+		if (input.taken !== null) updates[`flags.${SYSTEM_ID}.damageTaken`] = input.taken;
 		await this.#writeHp(updates, input.cardId);
 
 		if (drop.response === 'land') await giveWounds(this, 1, { cause: 'dropToZero', source });
@@ -871,13 +877,14 @@ class NimbleBaseActor<
 	async #endFormAtZeroHp(input: ZeroHpDrop, extraDamage: boolean): Promise<void> {
 		const updates: Record<string, unknown> = {};
 		if (input.nextTemp !== input.temp) updates['system.attributes.hp.temp'] = input.nextTemp;
-		if (input.damageAmount !== null) updates[`flags.${SYSTEM_ID}.damageTaken`] = input.damageAmount;
+		if (input.taken !== null) updates[`flags.${SYSTEM_ID}.damageTaken`] = input.taken;
 		await this.#writeHp(updates, input.cardId);
 		await endTransformation(this as unknown as TransformedActor);
 
 		const usedTemp = input.temp - input.nextTemp;
 		const extra = (input.damageAmount ?? 0) - usedTemp - input.value;
-		if (extraDamage && extra > 0) await this.#takeDamage(extra, input.cardId, { useTemp: false });
+		if (extraDamage && extra > 0)
+			await this.#takeDamage(extra, input.cardId, { useTemp: false, taken: input.taken ?? extra });
 	}
 
 	async setMaxHP(value: number): Promise<void> {
