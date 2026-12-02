@@ -3,6 +3,7 @@ import {
 	blankHero,
 	featureHero,
 	heroContext,
+	monsterAbility,
 } from '../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
 import { heroFeaturesTab } from '../heroFeaturesTab.ts';
 
@@ -97,6 +98,36 @@ describe('heroFeaturesTab', () => {
 		expect(view.createFeature).toEqual({
 			label: `${FEAT}.create`,
 			intent: { kind: 'createItem', itemType: 'feature' },
+		});
+	});
+
+	describe('monster abilities', () => {
+		it("puts the Form's Features first, in a group with the name of the form", () => {
+			const owlForm = { formId: 'owlForm' };
+			const hero = featureHero({ form: { id: 'owlForm', name: 'Owl', canEnd: true } });
+			hero.items = [
+				...hero.items,
+				monsterAbility('keenSight', 'Keen Sight', 'feature', owlForm),
+				monsterAbility('lastHoot', 'Last Hoot', 'lastStand', owlForm),
+				monsterAbility('talons', 'Talons', 'action', owlForm),
+			];
+
+			const [first] = heroFeaturesTab(hero, heroContext()).groups;
+
+			expect([first?.id, first?.label, first?.rows.map(({ name }) => name)]).toEqual([
+				'form',
+				'Owl',
+				['Keen Sight', 'Last Hoot'],
+			]);
+		});
+
+		it('puts monster abilities that are not a part of the Form in a group of their own, last', () => {
+			const hero = featureHero();
+			hero.items = [...hero.items, monsterAbility('gills', 'Gills', 'feature')];
+
+			const view = heroFeaturesTab(hero, heroContext());
+
+			expect(layout(view).at(-1)).toEqual(['NIMBLE.featureTypeHeadings.monsterFeature', ['Gills']]);
 		});
 	});
 

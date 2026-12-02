@@ -41,6 +41,13 @@ describe('itemLike', () => {
 		expect(itemLike(inForm as unknown as Item).unusable).toBe(true);
 		expect(itemLike(inNoForm as unknown as Item).unusable).toBe(false);
 	});
+
+	it('names the Form that an item is a part of', () => {
+		const talons = { ...itemWith([]), flags: { nimble: { form: 'wolf' } } } as unknown as Item;
+
+		expect(itemLike(talons).formId).toBe('wolf');
+		expect(itemLike(itemWith([])).formId).toBeUndefined();
+	});
 });
 
 describe('effectLike', () => {

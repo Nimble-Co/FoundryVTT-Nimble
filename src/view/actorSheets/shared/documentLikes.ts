@@ -7,6 +7,7 @@ import { poolsLostOnEnd } from '#utils/dicePool/poolsEmptiedAtEnd.js';
 import { deriveDurationDetails, expandDurationLabel, NO_END_LABEL } from '#utils/formatDuration.js';
 import localize from '#utils/localize.js';
 import type { FormHolder } from '#utils/transformation/currentForm.js';
+import { formIdOf } from '#utils/transformation/formPart.js';
 import { unusableReason } from '#utils/transformation/unusableReason.js';
 import {
 	effectLastsUntil,
@@ -70,6 +71,7 @@ export function itemLike(item: Item): ItemLike {
 		system: item.system as unknown as AnyRecord,
 		rules: rules ? [...rules.values()].map(ruleLike) : [],
 		unusable: !!unusableReason((item.actor ?? {}) as FormHolder, item),
+		formId: formIdOf(item) ?? undefined,
 	};
 }
 

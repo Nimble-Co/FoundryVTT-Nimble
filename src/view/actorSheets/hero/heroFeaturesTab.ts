@@ -5,6 +5,7 @@ import { byName } from '../shared/rowOrder.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
 import { type UnusableGroupView, unusableGroup } from '../shared/unusableGroup.ts';
 import type { HeroIntent } from './heroIntent.ts';
+import { monsterAbilitiesOf, type PlacedAbility } from './heroMonsterAbilities.ts';
 import { type HeroRowGroup, type HeroRowView, itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
 import { splitUnusable } from './heroUnusable.ts';
@@ -110,7 +111,17 @@ export function heroFeaturesTab(
 		rows: rows(items),
 	});
 
+	const monster = monsterAbilitiesOf(actor, 'features');
+	const abilityRows = (placed: PlacedAbility[]) =>
+		placed.map(({ item, indent }) => ({
+			...featureRow(actor, item, context),
+			indent: indent || undefined,
+		}));
+
 	const groups: HeroRowGroup[] = [];
+	if (monster.form.length) {
+		groups.push({ id: 'form', label: actor.form?.name ?? '', rows: abilityRows(monster.form) });
+	}
 	if (classes.length) {
 		groups.push({
 			...group('class', localize('NIMBLE.featureTypes.class'), [...classes, ...classFeatures]),
@@ -142,6 +153,13 @@ export function heroFeaturesTab(
 		const items = ofType(type);
 		if (items.length)
 			groups.push(group(type, localize(`NIMBLE.featureTypeHeadings.${type}`), items));
+	}
+	if (monster.others.length) {
+		groups.push({
+			id: 'monsterFeature',
+			label: localize('NIMBLE.featureTypeHeadings.monsterFeature'),
+			rows: abilityRows(monster.others),
+		});
 	}
 
 	const split = splitUnusable(groups);

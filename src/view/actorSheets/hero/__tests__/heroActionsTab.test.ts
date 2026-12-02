@@ -6,12 +6,14 @@ import {
 	heroContext,
 	heroTurn,
 	manaCaster,
+	monsterAbility,
 	weaponItem,
 } from '../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
 import { heroActionsTab } from '../heroActionsTab.ts';
 import type { HeroRowGroup, HeroRowView } from '../heroRows.ts';
 
 const ACTIONS = 'NIMBLE.actorSheet.hero.actions';
+const REACH_1 = 'NIMBLE.actorSheet.shared.reach {"distance":"1"}';
 
 const group = (groups: HeroRowGroup[], id: string) => groups.find((entry) => entry.id === id);
 const names = (rows: HeroRowView[] | undefined) => rows?.map((row) => row.name);
@@ -37,6 +39,52 @@ describe('heroActionsTab', () => {
 					drag: null,
 				},
 			]);
+		});
+
+		it("lists the Form's Actions before End transformation, each action under its attack sequence", () => {
+			const owlForm = { formId: 'owlForm' };
+			const hero = blankHero({ form: { id: 'owlForm', name: 'Owl', canEnd: true } });
+			hero.items = [
+				monsterAbility('sequence', 'Attack Sequence', 'attackSequence', owlForm),
+				monsterAbility('beak', 'Beak', 'action', {
+					...owlForm,
+					parentItemId: 'sequence',
+					cost: { type: 'action', quantity: 1 },
+					damage: ['1d6', 'piercing'],
+				}),
+				monsterAbility('talons', 'Talons', 'action', {
+					...owlForm,
+					cost: { type: 'action', quantity: 1 },
+					damage: ['1d4+2', 'slashing'],
+				}),
+				monsterAbility('keenSight', 'Keen Sight', 'feature', owlForm),
+			];
+
+			const [form] = heroActionsTab(hero, heroContext()).turnGroups;
+
+			expect(form.rows.map(({ name, indent, summary }) => [name, indent, summary])).toEqual([
+				['Attack Sequence', undefined, undefined],
+				['Beak', true, `1d6, ${REACH_1}`],
+				['Talons', undefined, `1d4+2, ${REACH_1}`],
+				['NIMBLE.transformation.end', undefined, 'NIMBLE.transformation.endHint'],
+			]);
+			expect(row([form], 'talons')).toMatchObject({
+				cost: { actions: 1 },
+				use: { kind: 'act', intent: { kind: 'activate', itemId: 'talons' } },
+			});
+		});
+
+		it('puts other monster actions with the features that act, and a monster reaction with the reactions', () => {
+			const hero = blankHero();
+			hero.items = [
+				monsterAbility('gore', 'Gore', 'action', { cost: { type: 'action', quantity: 1 } }),
+				monsterAbility('snap', 'Snap', 'action', { cost: { isReaction: true } }),
+			];
+
+			const view = heroActionsTab(hero, heroContext());
+
+			expect(names(group(view.turnGroups, 'features')?.rows)).toEqual(['Gore']);
+			expect(names(group(view.reactionGroups, 'reactions')?.rows)).toContain('Snap');
 		});
 
 		it.each([

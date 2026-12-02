@@ -278,7 +278,17 @@ export function rangeWords(item: ItemLike, context: HeroSheetContext): string {
 	if (targets.attackType === 'reach') {
 		return words('reach', targets.distance || spanEnd(properties.reach));
 	}
-	return '';
+	return isMonsterMelee(item) ? words('reach', 1) : '';
+}
+
+/** A monster attack with no attack type and no area has Reach 1, whoever uses it. */
+function isMonsterMelee(item: ItemLike): boolean {
+	const activation = activationOf(item) as {
+		acquireTargetsFromTemplate?: boolean;
+		template?: { shape?: string };
+	};
+	const area = !!activation.acquireTargetsFromTemplate && !!activation.template?.shape;
+	return item.type === 'monsterFeature' && !area && damageNodes(item).length > 0;
 }
 
 /** The trigger of a reaction ("When an ally is hit"), from the cost details. */
@@ -403,6 +413,7 @@ export function itemRow(
 	const state = itemStateOf(context, item);
 	const spell = item.type === 'spell';
 	const weapon = isWeapon(item);
+	const attack = weapon || item.type === 'monsterFeature';
 	const name = item.name;
 	const tier = spellTier(item);
 	const manaCost = spell && hasMana(actor, context) ? tier : 0;
@@ -425,7 +436,7 @@ export function itemRow(
 					...damageWords(item, context),
 					concentration ? localize(`${SHARED}.concentration`) : '',
 				]
-			: [when, weapon ? formula : '', range, ...(weapon ? weaponPropertyWords(item, context) : [])]
+			: [when, attack ? formula : '', range, ...(weapon ? weaponPropertyWords(item, context) : [])]
 	).filter(Boolean);
 
 	const gate = state.gate;
@@ -442,7 +453,7 @@ export function itemRow(
 		};
 	}
 
-	const factsOnly = weapon || (spell && lead.length > 0);
+	const factsOnly = weapon || ((spell || attack) && lead.length > 0);
 	const summary = reason || rowLine(lead, factsOnly ? '' : firstSentence(description, name));
 
 	const facts: [string, string][] = [];

@@ -1732,7 +1732,8 @@
 			"ancestryBonus": "Ancestry Bonus",
 			"background": "Background",
 			"boon": "Boons",
-			"feature": "Class Features"
+			"feature": "Class Features",
+			"monsterFeature": "Monster Abilities"
 		},
 		"healingTypes": {
 			"healing": "Healing",

@@ -4,6 +4,7 @@ import { byName } from '../shared/rowOrder.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
 import { type UnusableGroupView, unusableGroup } from '../shared/unusableGroup.ts';
 import { assessRow, moveRow, reactionRows, unarmedStrikeRow } from './heroicRows.ts';
+import { monsterAbilitiesOf, type PlacedAbility } from './heroMonsterAbilities.ts';
 import { type HeroRowGroup, type HeroRowView, isEquipped, isWeapon, itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
 import { splitUnusable } from './heroUnusable.ts';
@@ -59,8 +60,14 @@ export function heroActionsTab(
 		(item) => item.type === 'feature' && placeOf(item) === 'action',
 	);
 	const reactionItems = actor.items.filter(
-		(item) => (item.type === 'feature' || item.type === 'object') && placeOf(item) === 'reaction',
+		(item) =>
+			['feature', 'object', 'monsterFeature'].includes(item.type) && placeOf(item) === 'reaction',
 	);
+	const monsterActions = monsterAbilitiesOf(actor, 'actions');
+	const abilityRow = ({ item, indent }: PlacedAbility) => ({
+		...row(item),
+		indent: indent || undefined,
+	});
 	const spells = combat ? actor.items.filter((item) => item.type === 'spell') : [];
 
 	const endForm = endFormView(actor.form, localize);
@@ -69,7 +76,7 @@ export function heroActionsTab(
 		{
 			id: 'form',
 			label: actor.form?.name ?? '',
-			rows: endForm ? [endFormRow(endForm)] : [],
+			rows: [...monsterActions.form.map(abilityRow), ...(endForm ? [endFormRow(endForm)] : [])],
 		},
 		{
 			id: 'weapons',
@@ -83,7 +90,7 @@ export function heroActionsTab(
 		{
 			id: 'features',
 			label: localize(`${ACTIONS}.groups.features`),
-			rows: byName(actionFeatures.map(row)),
+			rows: [...byName(actionFeatures.map(row)), ...monsterActions.others.map(abilityRow)],
 		},
 		{
 			id: 'spells',
