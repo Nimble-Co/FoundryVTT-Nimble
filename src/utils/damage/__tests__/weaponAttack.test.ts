@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { UNARMED_STRIKE } from '../unarmedStrikeId.js';
 import {
 	halfRangeTag,
@@ -71,20 +72,15 @@ describe('weaponOptionsFor', () => {
 describe('meleeWeaponReachOf', () => {
 	const pike = () =>
 		weapon('Pike', 'reach', { properties: { selected: ['reach'], reach: { min: 2, max: 2 } } });
-	/** A Form that makes weapons Unusable, or keeps them. */
-	const wolf = (weapons: boolean) => ({
-		id: 'wolf',
-		active: true,
-		system: { form: { creature: { name: 'Wolf' }, keep: { groups: { weapons } } } },
-	});
-
 	it('is the Reach of an equipped melee weapon', () => {
 		expect(meleeWeaponReachOf({ items: [pike()], effects: [] })).toBe(2);
 	});
 
 	it('does not count an Unusable weapon, and counts it again when it is kept', () => {
-		expect(meleeWeaponReachOf({ items: [pike()], effects: [wolf(false)] })).toBe(1);
-		expect(meleeWeaponReachOf({ items: [pike()], effects: [wolf(true)] })).toBe(2);
+		expect(meleeWeaponReachOf({ items: [pike()], effects: [wolfForm({ weapons: false })] })).toBe(
+			1,
+		);
+		expect(meleeWeaponReachOf({ items: [pike()], effects: [wolfForm({ weapons: true })] })).toBe(2);
 	});
 });
 

@@ -73,7 +73,10 @@ export function isOffForm(effect: FormEffect): boolean {
  * A part of a Form whose Form is not on, so it does nothing. It reads only the effect of its own Form,
  * so the effect of a part never asks about itself.
  */
-export function isWithoutItsForm(part: FormPart, actor: FormHolder | null | undefined): boolean {
+export function isWithoutItsForm(
+	part: Pick<FormPart, 'flags'>,
+	actor: FormHolder | null | undefined,
+): boolean {
 	const id = formIdOf(part);
 	if (!id) return false;
 	for (const effect of actor?.effects ?? []) {

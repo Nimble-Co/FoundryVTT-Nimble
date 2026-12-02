@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import { FORM_PART_FLAG } from '#utils/transformation/formPart.js';
+import { NOTHING_KEPT, wolfForm } from '../../../../tests/fixtures/transformation.js';
+import type { FormNumberChoices } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import { NimbleBaseActor } from '../base.svelte.js';
 
 interface RuleStub {
@@ -79,38 +81,17 @@ describe('prepareRules', () => {
 	});
 
 	describe('in a Form', () => {
-		/** The effect of a Form that keeps the actor's numbers in `numbers`, and no group of items. */
-		const formKeeping = (numbers: Record<string, string>) => ({
-			id: 'wolf',
-			active: true,
-			system: {
-				form: {
-					creature: { name: 'Wolf' },
-					numbers: {
-						hp: 'form',
-						armor: 'form',
-						saves: 'form',
-						speeds: 'form',
-						defenses: 'form',
-						...numbers,
-					},
-					keep: {
-						groups: {
-							classFeatures: false,
-							spells: false,
-							ancestry: false,
-							boons: false,
-							weapons: false,
-							unarmedStrike: false,
-							armor: false,
-							otherItems: false,
-							monsterAbilities: false,
-						},
-						items: {},
-					},
-				},
-			},
-		});
+		const ALL_FROM_FORM = {
+			hp: 'form',
+			armor: 'form',
+			saves: 'form',
+			speeds: 'form',
+			defenses: 'form',
+		} as const;
+
+		/** A Form that keeps no group of items, and the actor's numbers in `numbers` only. */
+		const formKeeping = (numbers: Partial<FormNumberChoices>) =>
+			wolfForm(NOTHING_KEPT, { ...ALL_FROM_FORM, ...numbers });
 
 		const plusThreeArmor = {
 			id: 'chainmail',
@@ -156,7 +137,13 @@ describe('prepareRules', () => {
 					ruleOfType('conditionImmunity'),
 				),
 			};
-			const all = { hp: 'keep', armor: 'keep', saves: 'keep', speeds: 'keep', defenses: 'keep' };
+			const all = {
+				hp: 'keep',
+				armor: 'keep',
+				saves: 'keep',
+				speeds: 'keep',
+				defenses: 'keep',
+			} as const;
 
 			expect(prepareRules([item], [], [formKeeping(all)])).toEqual([
 				'maxHpBonus',
@@ -202,8 +189,7 @@ describe('prepareRules', () => {
 				system: {},
 				rules: rulesOf(ruleOfType('maxWounds')),
 			};
-			const form = formKeeping({});
-			form.system.form.keep.groups.boons = true;
+			const form = wolfForm({ ...NOTHING_KEPT, boons: true }, ALL_FROM_FORM);
 
 			expect(prepareRules([tough, mage], [], [form])).toEqual(['skillBonus', 'maxWounds']);
 		});

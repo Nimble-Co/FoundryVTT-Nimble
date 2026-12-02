@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import { FORM_PART_FLAG } from '#utils/transformation/formPart.js';
+import { wolfForm } from '../../../../tests/fixtures/transformation.js';
 import activeEffectDataModels from '../activeEffectDataModels.js';
 import {
 	CLOCKS,
@@ -336,11 +337,6 @@ describe('a part of a Form that is not on', () => {
 });
 
 describe('an effect of an Unusable item', () => {
-	const wolf = (armor: boolean) => ({
-		id: 'wolf',
-		active: true,
-		system: { form: { creature: { name: 'Wolf' }, keep: { groups: { armor } } } },
-	});
 	const chainmail = (...effects: object[]) => ({
 		id: 'chainmail',
 		documentName: 'Item',
@@ -357,19 +353,21 @@ describe('an effect of an Unusable item', () => {
 	}
 
 	it('is off while the item is Unusable, when it is always on', () => {
-		expect(isSuppressed(chainmail(wolf(false)), true)).toBe(true);
+		expect(isSuppressed(chainmail(wolfForm({ armor: false })), true)).toBe(true);
 	});
 
 	it('applies again when the item is kept, or when there is no Form', () => {
-		expect(isSuppressed(chainmail(wolf(true)), true)).toBeUndefined();
+		expect(isSuppressed(chainmail(wolfForm({ armor: true })), true)).toBeUndefined();
 		expect(isSuppressed(chainmail(), true)).toBeUndefined();
 	});
 
 	it('is not changed when it is not always on, as an effect that a use applies', () => {
-		expect(isSuppressed(chainmail(wolf(false)), false)).toBeUndefined();
+		expect(isSuppressed(chainmail(wolfForm({ armor: false })), false)).toBeUndefined();
 	});
 
 	it('is not changed on the actor, where effects that were already applied stay on', () => {
-		expect(isSuppressed({ documentName: 'Actor', effects: [wolf(false)] }, true)).toBeUndefined();
+		expect(
+			isSuppressed({ documentName: 'Actor', effects: [wolfForm({ armor: false })] }, true),
+		).toBeUndefined();
 	});
 });

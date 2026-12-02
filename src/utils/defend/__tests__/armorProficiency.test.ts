@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { wearsArmorWithoutProficiency } from '../armorProficiency.js';
 
 function armor(objectType: string, armorType = '', equipped = true) {
@@ -38,20 +39,19 @@ describe('wearsArmorWithoutProficiency', () => {
 	});
 
 	it('does not check Unusable armor, unless the Form keeps the armor', () => {
-		const wolf = (armor: 'keep' | 'form') => ({
-			id: 'wolf',
-			active: true,
-			system: {
-				form: {
-					creature: { name: 'Wolf' },
-					numbers: { armor },
-					keep: { groups: { armor: false } },
-				},
-			},
-		});
 		const plate = { ...hero([armor('armor', 'plate')], []) };
 
-		expect(wearsArmorWithoutProficiency({ ...plate, effects: [wolf('form')] })).toBe(false);
-		expect(wearsArmorWithoutProficiency({ ...plate, effects: [wolf('keep')] })).toBe(true);
+		expect(
+			wearsArmorWithoutProficiency({
+				...plate,
+				effects: [wolfForm({ armor: false }, { armor: 'form' })],
+			}),
+		).toBe(false);
+		expect(
+			wearsArmorWithoutProficiency({
+				...plate,
+				effects: [wolfForm({ armor: false }, { armor: 'keep' })],
+			}),
+		).toBe(true);
 	});
 });

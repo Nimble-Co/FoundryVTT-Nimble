@@ -1,3 +1,8 @@
+import {
+	type FormNumberChoices,
+	KEEP_GROUPS,
+	type KeepGroup,
+} from '../../src/models/activeEffect/nimbleEffectChoices.js';
 import { applyFormMaxHp } from '../../src/utils/transformation/applyFormMaxHp.js';
 import { applyFormNumbers } from '../../src/utils/transformation/applyFormNumbers.js';
 import type { TokenSize } from '../../src/utils/transformation/tokenSize.js';
@@ -321,6 +326,33 @@ export function monsterArmorForm(armor: 'none' | 'medium' | 'heavy', { kept = fa
 					speeds: { walk: 6, fly: 0, swim: 0, climb: 0, burrow: 0 },
 					defenses: null,
 				},
+			},
+		},
+	};
+}
+
+/** Keep boxes with no group ticked. */
+export const NOTHING_KEPT = Object.fromEntries(
+	KEEP_GROUPS.map((group) => [group, false]),
+) as Record<KeepGroup, boolean>;
+
+/**
+ * The effect of a Wolf Form that is on, as an actor holds it. It keeps the groups and numbers that are given;
+ * the other groups are kept, and the other numbers are as Look only.
+ */
+export function wolfForm(
+	groups: Partial<Record<KeepGroup, boolean>> = {},
+	numbers: Partial<FormNumberChoices> = {},
+) {
+	return {
+		id: 'wolf',
+		active: true,
+		system: {
+			changes: [],
+			form: {
+				creature: { uuid: 'Actor.Wolf', name: 'Wolf' },
+				numbers,
+				keep: { groups: { ...groups }, items: {} as Record<string, boolean> },
 			},
 		},
 	};

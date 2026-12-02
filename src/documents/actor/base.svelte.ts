@@ -51,10 +51,9 @@ import {
 import { currentForm, type FormHolder } from '../../utils/transformation/currentForm.js';
 import { endTransformation } from '../../utils/transformation/endTransformation.js';
 import type { TransformedActor } from '../../utils/transformation/finishEnds.js';
-import type { FormPart } from '../../utils/transformation/formPart.js';
-import type { GroupedItem } from '../../utils/transformation/keepGroupOf.js';
 import { rulesThatRun } from '../../utils/transformation/rulesThatRun.js';
 import type { TokenSize } from '../../utils/transformation/tokenSize.js';
+import type { UsableItem } from '../../utils/transformation/unusableReason.js';
 import { resolveWouldDropToZero } from '../../utils/wounds/wouldDropToZero.js';
 import { woundSourceOfCard } from '../../utils/wounds/woundSource.js';
 import GenericDialog from '../dialogs/GenericDialog.svelte.js';
@@ -480,7 +479,7 @@ class NimbleBaseActor<
 	protected prepareRules() {
 		const holder = this as unknown as FormHolder;
 		const itemRules = this.items.contents.flatMap((i) =>
-			rulesThatRun(holder, i as unknown as FormPart & GroupedItem, i.rules.values()),
+			rulesThatRun(holder, i as unknown as UsableItem, i.rules.values()),
 		);
 		const effectRules = [...this.allApplicableEffects()].flatMap((effect) => {
 			const { rules, modifiesActor } = effect as NimbleActiveEffect;

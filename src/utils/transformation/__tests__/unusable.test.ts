@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SYSTEM_ID } from '#system';
-import { standInCreature, standInOwl } from '../../../../tests/fixtures/transformation.js';
+import {
+	NOTHING_KEPT,
+	standInCreature,
+	standInOwl,
+} from '../../../../tests/fixtures/transformation.js';
 import { UNARMED_STRIKE } from '../../damage/unarmedStrikeId.js';
 import { currentForm } from '../currentForm.js';
 import { endTransformation } from '../endTransformation.js';
@@ -9,18 +13,6 @@ import { startTransformation } from '../startTransformation.js';
 import { unusableReason } from '../unusableReason.js';
 
 const UNUSABLE = 'NIMBLE.transformation.unusable.reason';
-
-const NOTHING_KEPT = {
-	classFeatures: false,
-	spells: false,
-	ancestry: false,
-	boons: false,
-	weapons: false,
-	unarmedStrike: false,
-	armor: false,
-	otherItems: false,
-	monsterAbilities: false,
-};
 
 /** A hero with one item of each kind. */
 async function hero() {
