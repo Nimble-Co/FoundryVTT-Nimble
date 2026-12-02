@@ -90,7 +90,7 @@ that asks in a ConfirmBar before Delete. A heading line gets its pen in edit mod
 		descriptionHtml={entry.descriptionHtml}
 		nested={entry.nested}
 		bind:open={() => isCardOpen(ui, entry.id), () => toggleCard(ui, entry.id)}
-		onuse={editing ? undefined : () => perform(entry.use.intent)}
+		onuse={editing || !entry.use ? undefined : () => entry.use && perform(entry.use.intent)}
 		onedit={() => perform(entry.edit.intent)}
 		fields={editing ? cardFields : undefined}
 		children={ask}
