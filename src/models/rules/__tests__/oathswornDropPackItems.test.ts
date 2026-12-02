@@ -266,7 +266,7 @@ describe('Glorious Reprieve', () => {
 			system: { attributes: { hp: { value: 8, max: 10, temp: 0 }, wounds: { value: 5, max: 6 } } },
 		} as never);
 		const update = vi.fn(async () => undefined);
-		Object.assign(hero, { update, rules: [] });
+		Object.assign(hero, { update, rules: [], effects: [] });
 		Object.defineProperty(hero, 'isOwner', { value: true, configurable: true });
 		addDropRules(hero as unknown as { rules: unknown[] }, reprieve);
 

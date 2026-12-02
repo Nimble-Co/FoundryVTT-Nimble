@@ -17,9 +17,6 @@ export const uiMock = {
 
 export const globalFoundryMocks = {
 	Actor: class Actor {
-		/** As core: every actor has its effects. */
-		effects: any[] = [];
-
 		constructor(data?: any, _context?: any) {
 			if (data) Object.assign(this, data);
 		}

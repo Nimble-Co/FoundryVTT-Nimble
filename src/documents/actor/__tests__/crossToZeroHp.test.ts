@@ -18,7 +18,7 @@ function hero(hp: { value: number; max?: number; temp?: number } = { value: 8 })
 		system: { attributes: { hp: { max: 10, temp: 0, ...hp } } },
 	} as never);
 	actor.rules = [];
-	return Object.assign(actor, { update: vi.fn(async () => undefined) });
+	return Object.assign(actor, { effects: [], update: vi.fn(async () => undefined) });
 }
 
 function prevent(extra: Record<string, unknown> = {}) {
