@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SYSTEM_ID } from '#system';
+import { NOTHING_KEPT, wolfForm } from '../../../../tests/fixtures/transformation.js';
 
 import { NimbleBaseItem } from '../base.svelte.js';
 import { NimbleObjectItem } from '../object.js';
@@ -390,6 +391,49 @@ describe('NimbleObjectItem.activate', () => {
 			});
 
 			expect(await scroll.prepareUse()).toBeNull();
+		});
+	});
+
+	describe('a scroll that is Unusable', () => {
+		const inWolfForm = (scroll: ReturnType<typeof createScroll>) =>
+			Object.assign(scroll.actor, { effects: [wolfForm(NOTHING_KEPT)] });
+		const REFUSAL = 'Scroll of Fireball: Unusable while transformed';
+
+		it('is refused before its prompt, and the scroll stays', async () => {
+			const scroll = createScroll({ actorSpellSchools: [SCHOOL] });
+			inWolfForm(scroll);
+			const warn = vi.spyOn(ui.notifications as never as { warn: () => void }, 'warn');
+
+			expect(await scroll.activate()).toBeNull();
+
+			expect(warn).toHaveBeenCalledWith(REFUSAL);
+			expect(confirmDialog()).not.toHaveBeenCalled();
+			expect(scroll.delete).not.toHaveBeenCalled();
+		});
+
+		it('stays when a Form starts while its prompt is open', async () => {
+			const scroll = createScroll({ actorSpellSchools: [SCHOOL] });
+			confirmDialog().mockImplementation(async () => {
+				inWolfForm(scroll);
+				return true;
+			});
+
+			expect(await scroll.activate()).toBeNull();
+
+			expect(baseActivate).not.toHaveBeenCalled();
+			expect(scroll.delete).not.toHaveBeenCalled();
+		});
+
+		it("stays when a Form starts while the spell's window is open", async () => {
+			const scroll = createScroll({ actorSpellSchools: [SCHOOL] });
+			vi.spyOn(NimbleBaseItem.prototype, 'prepareUse').mockImplementation(async () => {
+				inWolfForm(scroll);
+				return null;
+			});
+
+			expect(await scroll.activate()).toBeNull();
+
+			expect(scroll.delete).not.toHaveBeenCalled();
 		});
 	});
 
