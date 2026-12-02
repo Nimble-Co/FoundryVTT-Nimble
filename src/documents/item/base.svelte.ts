@@ -45,6 +45,8 @@ import { emptyPoolNotice, spendPoolUses } from '../../utils/cost/poolUses.js';
 import { applyBeyondConsequence, costsGoingBeyond } from '../../utils/cost/resourceCost.js';
 import { cardCostsOf } from '../../utils/cost/resourceCostWords.js';
 import { NO_DICE_SO_NICE_FLAGS } from '../../utils/rolls/showDiceAnimation.js';
+import { FORM_PART_FLAG, formIdOf } from '../../utils/transformation/formPart.js';
+import { isFormPartCreate } from '../../utils/transformation/formPartCreate.js';
 import { refuseUnusable } from '../../utils/transformation/refuseUnusable.js';
 
 /** What the activation card needs to know of the use beyond its data. */
@@ -765,6 +767,20 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 	/** ------------------------------------------------------ */
 	/**                    Document CRUD                       */
 	/** ------------------------------------------------------ */
+	/** Only the module makes a part of a Form. Any other copy of one, such as a gift or a drop, is a normal item. */
+	protected override async _preCreate(
+		data: Item.CreateData,
+		options: Item.Database.PreCreateOptions,
+		user: User.Stored,
+	) {
+		if (formIdOf(this) && !isFormPartCreate(options)) {
+			this.updateSource({
+				[`flags.${SYSTEM_ID}.${FORM_PART_FLAG}`]: new foundry.data.operators.ForcedDeletion(),
+			} as never);
+		}
+		return super._preCreate(data, options, user);
+	}
+
 	static override async createDocuments(
 		data: Array<Item | Item.CreateData> | undefined,
 		operation?: Item.Database.CreateDocumentsOperation,
@@ -790,8 +806,8 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 
 		const outputSources = items.map((i) => i._source);
 
-		// Process rules
-		for await (const item of [...items]) {
+		// A part of a Form grants nothing: it would stay after the Form.
+		for await (const item of isFormPartCreate(operation) ? [] : [...items]) {
 			(item as { prepareActorData?(): void })?.prepareActorData?.();
 			const itemSource = item._source;
 			const rules = [...item.rules.values()];
