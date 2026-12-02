@@ -453,6 +453,24 @@ describe('heroRail', () => {
 			expect(view.speed.tooltip).not.toContain('Wings');
 		});
 
+		it('shows no bonus of the hero on a Speed that its Form gives', () => {
+			const hero = blankHero({
+				form: { name: 'Owl', canEnd: true, givenSpeeds: ['walk', 'fly'] },
+				system: { attributes: { movement: { walk: 2, fly: 10 } } },
+				items: [
+					heroItem({
+						type: 'feature',
+						name: 'Lithe',
+						rules: [{ id: 'r', type: 'speedBonus', active: true, amount: 1, fields: {} }],
+					}),
+				],
+			});
+			const view = heroRail(hero, heroContext());
+
+			expect([view.speed.value, view.speed.note]).toEqual([2, null]);
+			expect(view.speed.tooltip).not.toContain('Lithe');
+		});
+
 		it('shows the monster armor of a Form, and the Defend number in its tooltip', () => {
 			const hero = blankHero({ system: { attributes: { armor: { value: 1, type: 'medium' } } } });
 			const { armor } = heroRail(hero, heroContext());

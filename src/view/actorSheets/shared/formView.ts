@@ -7,6 +7,8 @@ export interface FormLike {
 	name: string;
 	/** this user can end it */
 	canEnd: boolean;
+	/** The Speeds that are the creature's number, so the actor's own bonuses to them do not count. */
+	givenSpeeds?: readonly string[];
 }
 
 export interface EndFormView {

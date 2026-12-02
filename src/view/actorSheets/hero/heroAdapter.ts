@@ -83,7 +83,7 @@ function actorLike(actor: NimbleCharacter): HeroActorLike {
 		name: source.name ?? '',
 		ownName: source._source.name,
 		img: source.img ?? '',
-		form: sheetForm(source),
+		form: sheetForm(source, source.system.attributes.movement),
 		system: {
 			abilities: rolled(system.abilities),
 			savingThrows: rolled(system.savingThrows),
