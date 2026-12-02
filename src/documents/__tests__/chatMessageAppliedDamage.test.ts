@@ -339,6 +339,54 @@ describe('applied damage on an activation card', () => {
 		expect(actor.system.attributes.hp).toMatchObject({ value: 10, temp: 3 });
 	});
 
+	describe('when the damage ends a Form at 0 HP', () => {
+		function formTarget(extraDamage: boolean) {
+			const actor = Object.assign(createTarget({ hp: 6, temp: 0 }), {
+				flags: { [SYSTEM_ID]: { beforeForm: { formId: 'form', hp: 25, tempHp: 4 } } },
+			});
+			const form = {
+				id: 'form',
+				active: true,
+				system: {
+					form: {
+						creature: { uuid: 'Actor.worg', name: 'Worg' },
+						numbers: { hp: 'form' },
+						maxHp: 10,
+						hp: { max: 'creature', formula: '', endAtZero: true, extraDamage },
+					},
+				},
+			};
+			(actor.effects as unknown[]).push(form);
+			actor.applyDamage.mockImplementation(async (amount: number) => {
+				const hp = actor.system.attributes.hp;
+				const extra = Math.max(0, amount - hp.value);
+				(actor.effects as unknown[]).splice((actor.effects as unknown[]).indexOf(form), 1);
+				hp.value = 25 - (extraDamage ? extra : 0);
+				hp.temp = 4;
+			});
+			return actor;
+		}
+
+		it.each([
+			[false, 25],
+			[true, 23],
+		])(
+			'undo gives back the HP the end of the Form gave (extra damage: %s)',
+			async (extra, after) => {
+				const actor = formTarget(extra);
+				globals().fromUuidSync.mockReturnValue({ name: 'Wolf', actor });
+				const card = rememberUpdates(createCard([TOKEN], 8));
+
+				await card.applyAllDamage();
+				expect(actor.system.attributes.hp.value).toBe(after);
+
+				await card.undoAppliedDamage();
+
+				expect(actor.system.attributes.hp).toMatchObject({ value: 25, temp: 4 });
+			},
+		);
+	});
+
 	it('undo restores the targets it can find, and names the ones whose token is gone', async () => {
 		const actor = createTarget({ hp: 30 });
 		const gone = createTarget({ hp: 30 });

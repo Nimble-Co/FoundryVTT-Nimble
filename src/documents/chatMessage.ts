@@ -64,6 +64,7 @@ import { reconcileMovementOffers, withEventOffers } from '#utils/movement/moveme
 import { SKIP_DICE_SO_NICE, showDiceAnimation } from '#utils/rolls/showDiceAnimation.js';
 import { asksSave, requestSaves } from '#utils/saveRequest/saveRequests.js';
 import isTokenDefeated from '#utils/tokens/isTokenDefeated.js';
+import { hpForUndo } from '#utils/transformation/hpForUndo.js';
 import { getRelevantNodes } from '#view/dataPreparationHelpers/effectTree/getRelevantNodes.ts';
 import { DamageRoll } from '../dice/DamageRoll.js';
 import {
@@ -1844,6 +1845,9 @@ class NimbleChatMessage extends ChatMessage {
 			const target = entry.application;
 			const previousHp = hpOf(entry.actor);
 			const previousTempHp = tempHpOf(entry.actor);
+			const undoTo = recordApplied
+				? hpForUndo(entry.actor, { hp: previousHp, tempHp: previousTempHp })
+				: null;
 			if (target) {
 				hurt.push({
 					actor: target.actor as unknown as (typeof hurt)[number]['actor'],
@@ -1894,14 +1898,15 @@ class NimbleChatMessage extends ChatMessage {
 				}
 			}
 
-			if (recordApplied) {
+			if (undoTo) {
+				const { hp, tempHp } = undoTo();
 				records.push({
 					uuid: entry.uuid,
 					tokenName: entry.tokenName,
 					amount: target?.adjustedDamage ?? 0,
-					previousHp,
+					previousHp: hp,
 					newHp: hpOf(entry.actor),
-					previousTempHp,
+					previousTempHp: tempHp,
 					newTempHp: tempHpOf(entry.actor),
 				});
 			}
