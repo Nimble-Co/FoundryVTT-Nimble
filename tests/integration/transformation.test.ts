@@ -10,11 +10,13 @@ import {
 	attackFeatureData,
 	clearTargets,
 	createViewedTestScene,
+	getRuleAutomationEnabled,
 	importPackItem,
 	messageFromFlow,
 	messageNode,
 	placeToken,
 	purgeTestDocuments,
+	setRuleAutomationEnabled,
 	targetToken,
 	waitFor,
 } from './liveHelpers.ts';
@@ -920,6 +922,24 @@ describe('the HP of a transformation', () => {
 		expect(healthOf(hero)).toEqual({ hp: [30, 40, 0], wounds: 0, bloodied: false, dying: false });
 	});
 
+	test("keeps 0 HP as the hero's own when it keeps its HP, also when a Lasts Until line ends the Form", async () => {
+		const automation = getRuleAutomationEnabled();
+		if (!automation) await setRuleAutomationEnabled(true);
+		await heal();
+		await transform(hero, worg);
+		const form = [...hero.effects].find(({ system }) => system.form)!;
+		await form.update({
+			'system.lastsUntil': [{ kind: 'event', who: 'holder', event: 'zeroHp' }],
+		});
+
+		await hero.applyDamage(30);
+		await waitFor(() => !isTransformed(hero), 'the end of the Lasts Until line');
+		await synced(hero, { bloodied: false, dying: true });
+
+		expect(healthOf(hero)).toEqual({ hp: [0, 40, 0], wounds: 1, bloodied: false, dying: true });
+		if (!automation) await setRuleAutomationEnabled(false);
+	});
+
 	test('keeps healing and a rest of the hero when it keeps its HP, or gives the HP back', async () => {
 		await heal();
 		await transform(hero, worg);
@@ -1013,6 +1033,20 @@ describe('the HP of unlinked tokens', () => {
 	afterAll(async () => {
 		await openWindow()?.close();
 		await purgeTestDocuments(TEST_PREFIX);
+	});
+
+	test("Bloodied follows the HP of a monster's Form at the start and at the end", async () => {
+		const bloodied = () => wolf.statuses.has('bloodied');
+		await wolf.update({ 'system.attributes.hp.value': 4 });
+		await waitFor(bloodied, 'Bloodied on the Wolf');
+
+		await transform(wolf, worg, { boxes: [ownHp()] });
+		await waitFor(() => !bloodied(), 'no Bloodied in the Form');
+		expect(hpOf(wolf)).toEqual([28, 28]);
+
+		await endTransformation(wolf);
+		await waitFor(bloodied, 'Bloodied at the end');
+		expect(hpOf(wolf)).toEqual([4, 10]);
 	});
 
 	test('gives a Form on a token the HP of the Form, and the token its own HP back', async () => {
