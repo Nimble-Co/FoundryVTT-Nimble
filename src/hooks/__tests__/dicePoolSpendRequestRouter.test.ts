@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { systemHookName } from '#system';
 import { pendingSpendRequests } from '#utils/dicePool/pendingSpendRequests.js';
 import type { DicePoolSpendRequestPayload } from '#utils/dicePool/types.js';
+import { wolfForm } from '../../../tests/fixtures/transformation.js';
 import registerDicePoolSpendRequestRouter from '../dicePoolSpendRequestRouter.js';
 
 const findRequestedPool = vi.hoisted(() => vi.fn());
@@ -77,6 +78,23 @@ describe('dicePoolSpendRequestRouter', () => {
 
 		expect(pendingSpendRequests.take('Actor.test-actor')).not.toBeNull();
 		expect(pendingSpendRequests.take('Actor.test-actor')).toBeNull();
+	});
+
+	it('refuses a spend for an Unusable item with the reason, and opens nothing', () => {
+		const reveal = vi.fn();
+		const render = vi.fn();
+		const rage = { name: 'Rage', type: 'feature', system: { featureType: 'class' } };
+		fromUuidSync.mockReturnValue({
+			items: new Map([['item-tayg', rage]]),
+			effects: [wolfForm({ classFeatures: false })],
+			sheet: { reveal, rendered: false, render },
+		});
+
+		fireRequest(payload());
+
+		expect(reveal).not.toHaveBeenCalled();
+		expect(render).not.toHaveBeenCalled();
+		expect(ui.notifications?.warn).toHaveBeenCalledWith('Rage: Unusable while transformed');
 	});
 
 	describe('the new character sheet', () => {
