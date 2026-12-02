@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { SYSTEM_ID } from '#system';
 
 import { resetHeroicGlobals } from '../../../../../tests/fixtures/heroicActions.js';
+import { wolfForm } from '../../../../../tests/fixtures/transformation.js';
 import type { NimbleCharacter } from '../../../../documents/actor/character.js';
 
 const fireAttackEventsMock = vi.fn();
@@ -198,5 +199,60 @@ describe('OpportunityAttackPanel unarmed strike', () => {
 			expect.any(String),
 			{ rollMode: 0 },
 		);
+	});
+});
+
+describe('OpportunityAttackPanel in a Form', () => {
+	const weapon = (id: string) => ({
+		id,
+		name: id,
+		type: 'object',
+		system: { objectType: 'weapon', equipped: true, properties: { selected: [] } },
+	});
+
+	it('leaves out an Unusable weapon, and Unarmed Strike when it is Unusable', () => {
+		const form = wolfForm({ weapons: false, unarmedStrike: false });
+		form.system.form.keep.items.sword = true;
+		const items = [weapon('sword'), weapon('axe')];
+		const actor = { ...striker(), effects: [form], items, reactive: { items } };
+		const { panel, stop } = panelFor(actor);
+
+		const names = panel.meleeWeapons.map((item) => item.name);
+		const unarmed = panel.showUnarmedStrike;
+		stop();
+
+		expect(names).toEqual(['sword']);
+		expect(unarmed).toBe(false);
+	});
+
+	it('refuses Unarmed Strike with the reason, before its window opens', async () => {
+		const onUseReaction = vi.fn().mockResolvedValue(true);
+		const actor = { ...striker(), effects: [wolfForm({ unarmedStrike: false })] };
+		const { panel, stop } = panelFor(actor, onUseReaction);
+
+		await panel.handleUnarmedStrike();
+		stop();
+
+		expect(dialogMock).not.toHaveBeenCalled();
+		expect(onUseReaction).not.toHaveBeenCalled();
+		expect(ui.notifications.warn).toHaveBeenCalledWith(
+			'Unarmed Strike: Unusable while transformed',
+		);
+	});
+
+	it('refuses Unarmed Strike when a Form starts while its window is open', async () => {
+		const onUseReaction = vi.fn().mockResolvedValue(true);
+		const actor: Record<string, unknown> = { ...striker(), effects: [] };
+		dialogMock.mockImplementation(function dialog() {
+			actor.effects = [wolfForm({ unarmedStrike: false })];
+			return { render: vi.fn(), promise: Promise.resolve({ rollMode: -1 }) };
+		});
+		const { panel, stop } = panelFor(actor, onUseReaction);
+
+		await panel.handleUnarmedStrike();
+		stop();
+
+		expect(onUseReaction).not.toHaveBeenCalled();
+		expect(ChatMessage.create).not.toHaveBeenCalled();
 	});
 });

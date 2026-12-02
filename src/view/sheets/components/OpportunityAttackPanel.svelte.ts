@@ -1,9 +1,12 @@
 import { SYSTEM_ID, systemHookName } from '#system';
 import { spendLineCharges } from '#utils/combat/grantedActionOffers.js';
 import { opportunityAttackLines } from '#utils/combat/opportunityAttackLines.js';
+import { UNARMED_STRIKE } from '#utils/damage/unarmedStrikeId.js';
 import { fireAttackEvents } from '#utils/lastsUntil/lastsUntilEvents.js';
 import { withConditionSources } from '#utils/rolls/appliedConditionRollModes.js';
 import { attackRollModeOf, rollModeWith } from '#utils/rolls/attackRollMode.js';
+import { refuseUnusable } from '#utils/transformation/refuseUnusable.js';
+import { type UsableItem, unusableReason } from '#utils/transformation/unusableReason.js';
 import { DamageRoll } from '../../../dice/DamageRoll.js';
 import type { NimbleCharacter } from '../../../documents/actor/character.js';
 import ItemActivationConfigDialog from '../../../documents/dialogs/ItemActivationConfigDialog.svelte.js';
@@ -78,6 +81,7 @@ export function createOpportunityAttackPanelState(
 			const system = getSystemData(item);
 			if (system.objectType !== 'weapon') return false;
 			if (!system.equipped) return false;
+			if (unusableReason(getActor(), item as unknown as UsableItem)) return false;
 
 			// Check if it's a melee weapon (has reach property or no range property)
 			const props = system.properties?.selected ?? [];
@@ -90,7 +94,7 @@ export function createOpportunityAttackPanelState(
 		return weaponItems;
 	});
 
-	const showUnarmedStrike = $derived(true);
+	const showUnarmedStrike = $derived(!unusableReason(getActor(), UNARMED_STRIKE));
 
 	function getWeaponDamage(item: Item): string {
 		const system = getSystemData(item);
@@ -164,6 +168,7 @@ export function createOpportunityAttackPanelState(
 	}
 
 	async function handleUnarmedStrike(): Promise<void> {
+		if (refuseUnusable(getActor(), UNARMED_STRIKE)) return;
 		// Check if we need confirmation before proceeding
 		const { confirmed, force } = await checkAndConfirmReaction();
 		if (!confirmed) return;
@@ -203,7 +208,7 @@ export function createOpportunityAttackPanelState(
 		await dialog.render(true);
 		const result = await dialog.promise;
 
-		if (!result) return;
+		if (!result || refuseUnusable(getActor(), UNARMED_STRIKE)) return;
 
 		const reactionUsed = await getOnUseReaction()(force ? { force: true } : undefined);
 		if (!reactionUsed) return;
