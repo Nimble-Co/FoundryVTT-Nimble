@@ -10,9 +10,7 @@ import { currentForm } from '../currentForm.js';
 import { endTransformation } from '../endTransformation.js';
 import { FORM_PART_FLAG } from '../formPart.js';
 import { startTransformation } from '../startTransformation.js';
-import { unusableReason } from '../unusableReason.js';
-
-const UNUSABLE = 'NIMBLE.transformation.unusable.reason';
+import { UNUSABLE_REASON, unusableReason } from '../unusableReason.js';
 
 /** A hero with one item of each kind. */
 async function hero() {
@@ -63,7 +61,7 @@ describe('Unusable', () => {
 		});
 
 		expect(unusable(tessa)).toEqual(['Heat Lash', 'Dagger']);
-		expect(unusableReason(tessa, item(tessa, 'Heat Lash'))).toBe(UNUSABLE);
+		expect(unusableReason(tessa, item(tessa, 'Heat Lash'))).toBe(UNUSABLE_REASON);
 	});
 
 	it('is never a class or a subclass', async () => {
@@ -141,7 +139,7 @@ describe('Unusable', () => {
 		]);
 
 		expect(unusableReason(tessa, item(tessa, 'Bite'))).toBeNull();
-		expect(unusableReason(tessa, item(tessa, 'Scroll of Frost'))).toBe(UNUSABLE);
+		expect(unusableReason(tessa, item(tessa, 'Scroll of Frost'))).toBe(UNUSABLE_REASON);
 	});
 
 	it('is Unarmed Strike when its group is not kept', async () => {
@@ -152,7 +150,7 @@ describe('Unusable', () => {
 			keep: { groups: { unarmedStrike: false } },
 		});
 
-		expect(unusableReason(tessa, UNARMED_STRIKE)).toBe(UNUSABLE);
+		expect(unusableReason(tessa, UNARMED_STRIKE)).toBe(UNUSABLE_REASON);
 		expect(unusable(tessa)).toEqual([]);
 	});
 

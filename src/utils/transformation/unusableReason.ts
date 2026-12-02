@@ -8,7 +8,7 @@ export const UNUSABLE_REASON = 'NIMBLE.transformation.unusable.reason';
 /** An item as Unusable reads it. */
 export type UsableItem = GroupedItem & Pick<FormPart, 'flags'> & { id?: string | null };
 
-export type UsableThing = UsableItem | typeof UNARMED_STRIKE;
+export type ItemOrUnarmedStrike = UsableItem | typeof UNARMED_STRIKE;
 
 /**
  * Class and subclass items always stay, and so do the Form's own items. Then a single tick decides, and
@@ -25,7 +25,7 @@ function keeps({ effectId, keep }: CurrentForm, item: UsableItem): boolean {
  * Null when the actor can use the item, or Unarmed Strike, now. Else the language key of the reason.
  * It reads the current Form; nothing is stored on the item.
  */
-export function unusableReason(actor: FormHolder, thing: UsableThing): string | null {
+export function unusableReason(actor: FormHolder, thing: ItemOrUnarmedStrike): string | null {
 	const form = currentForm(actor);
 	if (!form) return null;
 	const kept = thing === UNARMED_STRIKE ? form.keep.groups.unarmedStrike : keeps(form, thing);
