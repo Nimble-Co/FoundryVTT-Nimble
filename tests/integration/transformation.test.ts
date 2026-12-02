@@ -530,7 +530,7 @@ describe('the numbers of a transformation', () => {
 	function numbersOf(actor: TestActor) {
 		const { attributes, savingThrows } = actor.system as {
 			attributes: {
-				armor: { value: number };
+				armor: { value: number } | string;
 				movement: Record<string, number>;
 				damageResistances: string[];
 				damageImmunities: string[];
@@ -540,7 +540,10 @@ describe('the numbers of a transformation', () => {
 		};
 		const tags = (actor as unknown as { tags: Set<string> }).tags;
 		return {
-			armor: [attributes.armor.value, [...tags].filter((tag) => tag.startsWith('self:armor:'))],
+			armor: [
+				typeof attributes.armor === 'string' ? attributes.armor : attributes.armor.value,
+				[...tags].filter((tag) => tag.startsWith('self:armor:')),
+			],
 			saves: Object.fromEntries(
 				Object.entries(savingThrows).map(([key, { mod, defaultRollMode }]) => [
 					key,
@@ -662,4 +665,46 @@ describe('the numbers of a transformation', () => {
 		await sized(heroToken, 1);
 		expect(dataOf(heroToken)).toEqual(before);
 	});
+
+	test('keeps a Speed that the hero got during the form', async () => {
+		await transform(hero, hawk, { boxes: [box('keepRow', 'speeds')] });
+
+		await hero.update({ 'system.attributes.movement.walk': 8 });
+		expect(numbersOf(hero).speeds).toMatchObject({ walk: 2, fly: 10 });
+
+		await endTransformation(hero);
+		expect(numbersOf(hero).speeds).toMatchObject({ walk: 8, fly: 0 });
+		await hero.update({ 'system.attributes.movement.walk': 6 });
+	});
+
+	test.each(['npc', 'minion', 'soloMonster'])(
+		"gives a monster of type %s the creature's numbers, then its own again",
+		async (type) => {
+			const monster = await makeActor(`Ogre ${type}`, type, BEAR_ART, {
+				system: {
+					attributes: { armor: 'heavy', movement: { walk: 6 } },
+					savingThrows: { strength: { bonus: 3 } },
+				},
+			});
+			const own = numbersOf(monster);
+			expect(own).toMatchObject({
+				armor: ['heavy', ['self:armor:heavy']],
+				saves: { strength: [3, 0] },
+			});
+
+			await transform(monster, hawk, {
+				boxes: ['armor', 'saves', 'speeds', 'defenses'].map((row) => box('keepRow', row)),
+			});
+
+			expect(numbersOf(monster)).toMatchObject({
+				armor: ['medium', ['self:armor:medium']],
+				saves: { strength: [0, 0], dexterity: [0, 1], intelligence: [1, 0], will: [0, -1] },
+				speeds: { walk: 2, fly: 10 },
+				defenses: [[], ['poison'], ['cold']],
+			});
+
+			await endTransformation(monster);
+			expect(numbersOf(monster)).toEqual(own);
+		},
+	);
 });

@@ -193,6 +193,27 @@ describe('the numbers of a Form', () => {
 		expect(hero.numbers()).toEqual(before);
 	});
 
+	it('keeps a change that the actor got during the Form', async () => {
+		const hero = tessa();
+		await startTransformation(hero, { creature: owl(), numbers: NEITHER });
+		const { attributes } = hero.source.system;
+
+		(attributes.movement as { walk: number }).walk = 8;
+		(attributes.damageResistances as string[]).push('cold');
+
+		expect(numbersOf(hero.numbers())).toMatchObject({
+			speeds: { walk: 2 },
+			defenses: [[], ['poison'], ['cold']],
+		});
+
+		await endTransformation(hero);
+
+		expect(numbersOf(hero.numbers())).toMatchObject({
+			speeds: { walk: 8 },
+			defenses: [['fire', 'cold'], [], []],
+		});
+	});
+
 	it('keeps the numbers of a Form that was made before there were numbers', async () => {
 		const hero = tessa();
 		const before = hero.numbers();
