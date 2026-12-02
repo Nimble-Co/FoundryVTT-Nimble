@@ -183,11 +183,13 @@ class NimbleBaseActor<
 	#subscribe: ReturnType<typeof createSubscriber>;
 	#lastHpSnapshot: HpSnapshot | null = null;
 
-	tags: Set<string> = new Set();
+	/** Made by `prepareBaseData`. A field value would replace the tags of the first preparation. */
+	declare tags: Set<string>;
 
 	// *************************************************
 	constructor(data: Actor.CreateData<ActorType>, context?: Actor.ConstructionContext) {
 		super(data, context);
+		this.tags ??= new Set();
 		this.#lastHpSnapshot = this.#getCurrentHpSnapshot();
 
 		this.#subscribe = createSubscriber((update) => {
