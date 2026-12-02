@@ -116,8 +116,21 @@ const stillTokens = () =>
 		'the animations of the tokens',
 	);
 
-/** Drops the creature on the sheet of the actor, then clicks Transform. */
-async function transform(actor: TestActor, creature: TestActor, name?: string) {
+/** The label of a box in the Numbers part, such as "Keep: Armor". */
+const box = (kind: 'keepRow' | 'higherRow', row: string) =>
+	game.i18n.format(`NIMBLE.transformation.numbers.${kind}`, {
+		row: text(`NIMBLE.transformation.numbers.rows.${row}`),
+	});
+
+/**
+ * Drops the creature on the sheet of the actor, then clicks Transform. Under Advanced, it first
+ * clicks the name of the Form and each box in the Numbers part.
+ */
+async function transform(
+	actor: TestActor,
+	creature: TestActor,
+	{ name, boxes = [] }: { name?: string; boxes?: string[] } = {},
+) {
 	await waitFor(() => !openWindow(), 'the last Transform window to close');
 	await actor.sheet.render({ force: true });
 	await waitFor(() => !!actor.sheet.element, 'the sheet');
@@ -127,10 +140,14 @@ async function transform(actor: TestActor, creature: TestActor, name?: string) {
 	target.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer }));
 	await waitFor(() => !!openWindow()?.element?.querySelector('button'), 'the Transform window');
 	const window = openWindow()!.element;
+	if (name || boxes.length) click(window, text('NIMBLE.transformation.advanced'));
 	if (name) {
-		click(window, text('NIMBLE.transformation.advanced'));
 		await waitFor(() => window.textContent!.includes(name), `the name ${name}`);
 		click(window, name);
+	}
+	for (const label of boxes) {
+		await waitFor(() => !!window.querySelector(`input[aria-label="${label}"]`), label);
+		window.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!.click();
 	}
 	click(window, text('NIMBLE.transformation.transform'));
 	await waitFor(() => isTransformed(actor), 'the Form');
@@ -248,7 +265,7 @@ describe('a transformation by hand', () => {
 		];
 		const own = stored();
 
-		await transform(actor, owl, `${name} (${owl.name})`);
+		await transform(actor, owl, { name: `${name} (${owl.name})` });
 
 		expect(actor.name).toBe(`${name} (${owl.name})`);
 		expect(worgToken.name).toBe(`${before.token.name} (${owl.name})`);
@@ -282,7 +299,7 @@ describe('a transformation by hand', () => {
 		};
 		const own = look();
 
-		await transform(actorOf(worgToken), owl, owl.name);
+		await transform(actorOf(worgToken), owl, { name: owl.name });
 		expect(look()).toEqual([owl.name, OWL_ART]);
 
 		await endTransformation(actorOf(worgToken));
@@ -315,7 +332,7 @@ describe('a transformation by hand', () => {
 		await waitFor(() => !!targetOf(first)[0], 'the target of the first card');
 		expect(targetOf(first)).toEqual(own);
 
-		await transform(hero, owl, `${hero.name} (${owl.name})`);
+		await transform(hero, owl, { name: `${hero.name} (${owl.name})` });
 		const form = [hero.name, OWL_ART];
 		const second = await attackHero();
 		await waitFor(() => !!targetOf(second)[0], 'the target of the second card');
@@ -501,5 +518,148 @@ describe('a transformation by hand', () => {
 			'the Pounce to go',
 		);
 		await endTransformation(hero);
+	});
+});
+
+describe('the numbers of a transformation', () => {
+	let hero: TestActor;
+	let hawk: TestActor;
+	let heroToken: Token;
+
+	/** The numbers that the sheet, damage and Defend read. */
+	function numbersOf(actor: TestActor) {
+		const { attributes, savingThrows } = actor.system as {
+			attributes: {
+				armor: { value: number };
+				movement: Record<string, number>;
+				damageResistances: string[];
+				damageImmunities: string[];
+				damageVulnerabilities: string[];
+			};
+			savingThrows: Record<string, { mod: number; defaultRollMode: number }>;
+		};
+		const tags = (actor as unknown as { tags: Set<string> }).tags;
+		return {
+			armor: [attributes.armor.value, [...tags].filter((tag) => tag.startsWith('self:armor:'))],
+			saves: Object.fromEntries(
+				Object.entries(savingThrows).map(([key, { mod, defaultRollMode }]) => [
+					key,
+					[mod, defaultRollMode],
+				]),
+			),
+			speeds: { ...attributes.movement },
+			defenses: [
+				[...attributes.damageResistances],
+				[...attributes.damageImmunities],
+				[...attributes.damageVulnerabilities],
+			],
+		};
+	}
+
+	beforeAll(async () => {
+		await purgeTestDocuments(TEST_PREFIX);
+		const scene = await createViewedTestScene(`${TEST_PREFIX} Numbers`);
+		hero = await makeActor('Tessa', 'character', HERO_ART, {
+			system: {
+				abilities: { dexterity: { baseValue: 2 }, will: { baseValue: 3 } },
+				savingThrows: { intelligence: { defaultRollMode: -1 } },
+				attributes: { damageResistances: ['fire'] },
+			},
+		});
+		hawk = await makeActor('Hawk', 'npc', OWL_ART, {
+			system: {
+				attributes: {
+					sizeCategory: 'tiny',
+					armor: 'medium',
+					movement: { walk: 2, fly: 10 },
+					damageImmunities: ['poison'],
+					damageVulnerabilities: ['cold'],
+				},
+				savingThrows: {
+					dexterity: { defaultRollMode: 1 },
+					intelligence: { bonus: 1 },
+					will: { defaultRollMode: -1 },
+				},
+			},
+			prototypeToken: { texture: { src: OWL_ART }, width: 0.5, height: 0.5, depth: 0.5 },
+		});
+		heroToken = (await placeToken(scene, {
+			name: `${TEST_PREFIX} Tessa`,
+			actor: hero as never,
+			gx: 5,
+			gy: 5,
+			disposition: CONST.TOKEN_DISPOSITIONS.NEUTRAL,
+			actorLink: true,
+		})) as Token;
+		await heroToken.update({ texture: { src: HERO_ART } });
+		hero.reset();
+	});
+
+	afterAll(async () => {
+		await openWindow()?.close();
+		await purgeTestDocuments(TEST_PREFIX);
+	});
+
+	test('keeps every number with Look only, and gives all data back at the end', async () => {
+		const before = dataOf(heroToken);
+		const own = numbersOf(hero);
+		expect(own).toMatchObject({
+			armor: [2, ['self:armor:none']],
+			saves: { dexterity: [2, 0], intelligence: [0, -1], will: [3, 0] },
+			speeds: { walk: 6, fly: 0 },
+			defenses: [['fire'], [], []],
+		});
+
+		await transform(hero, hawk);
+
+		expect(numbersOf(hero)).toEqual(own);
+
+		await endTransformation(hero);
+		await sized(heroToken, 1);
+		expect(dataOf(heroToken)).toEqual(before);
+	});
+
+	test('uses the higher save and Speed of each kind with Use higher', async () => {
+		await transform(hero, hawk, {
+			boxes: [box('higherRow', 'saves'), box('higherRow', 'speeds')],
+		});
+
+		expect(numbersOf(hero)).toMatchObject({
+			armor: [2, ['self:armor:none']],
+			saves: {
+				strength: [0, 0],
+				dexterity: [2, 1],
+				intelligence: [1, 0],
+				will: [3, 0],
+			},
+			speeds: { walk: 6, fly: 10, swim: 0, climb: 0, burrow: 0 },
+			defenses: [['fire'], [], []],
+		});
+
+		await endTransformation(hero);
+	});
+
+	test("uses the creature's numbers with neither box, and gives the hero its monster armor", async () => {
+		const before = dataOf(heroToken);
+
+		await transform(hero, hawk, {
+			boxes: ['armor', 'saves', 'speeds', 'defenses'].map((row) => box('keepRow', row)),
+		});
+
+		expect(numbersOf(hero)).toEqual({
+			armor: [0, ['self:armor:medium']],
+			saves: {
+				strength: [0, 0],
+				dexterity: [0, 1],
+				intelligence: [1, 0],
+				will: [0, -1],
+			},
+			speeds: { walk: 2, fly: 10, swim: 0, climb: 0, burrow: 0 },
+			defenses: [[], ['poison'], ['cold']],
+		});
+
+		await endTransformation(hero);
+		await sized(heroToken, 1);
+		expect(dataOf(heroToken)).toEqual(before);
 	});
 });
