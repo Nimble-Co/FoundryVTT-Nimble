@@ -4,6 +4,7 @@ import {
 	resetHeroicGlobals,
 	setHeroicCombat,
 } from '../../../../tests/fixtures/heroicActions.js';
+import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 
 const rollUnarmedStrikeMock = vi.fn(async () => true);
 const strikeUnarmedMock = vi.fn(async () => true);
@@ -65,8 +66,13 @@ beforeEach(() => {
 	restore = resetHeroicGlobals();
 	rollUnarmedStrikeMock.mockClear();
 	strikeUnarmedMock.mockClear();
+	// The granting feature is not found, as for a feature that was deleted.
+	vi.stubGlobal('fromUuidSync', () => null);
 });
-afterEach(() => restore());
+afterEach(() => {
+	vi.unstubAllGlobals();
+	restore();
+});
 
 describe('the choices of a granted attack line', () => {
 	it('lists the equipped weapons, then Unarmed Strike, in one group with no heading', () => {
@@ -124,6 +130,15 @@ describe('the choices of a granted attack line', () => {
 		expect(
 			names(grantedAttack.grantedAttackGroups(actor, line({ weaponKind: 'unarmed' }))),
 		).toEqual([[null, ['Unarmed Strike']]]);
+	});
+
+	it('leaves out the Unusable cantrips of the recipient', () => {
+		const { actor } = hero([weapon('Longsword'), spell('Fire Bolt', 0)]);
+		setEffects(actor, wolfForm({ spells: false }));
+
+		expect(names(grantedAttack.grantedAttackGroups(actor, line({ allowsCantrips: true })))).toEqual(
+			[[null, ['Longsword', 'Unarmed Strike']]],
+		);
 	});
 
 	it('has no choices when nothing fits', () => {
@@ -335,6 +350,26 @@ describe('an attack from a granted attack line', () => {
 				free: true,
 			});
 		});
+	});
+
+	it('is refused with the reason when the granting feature is Unusable now', async () => {
+		const sword = weapon('Longsword');
+		const { actor, activateItem } = hero([sword]);
+		const granting = {
+			uuid: 'Item.granting',
+			name: 'Vicious Opportunist',
+			type: 'feature',
+			system: { featureType: 'class' },
+			actor: { effects: [wolfForm({ classFeatures: false })] },
+		};
+		vi.stubGlobal('fromUuidSync', (uuid: string) => (uuid === granting.uuid ? granting : null));
+
+		expect(await grantedAttack.makeGrantedAttack(actor, line(), sword.uuid)).toBe(false);
+
+		expect(activateItem).not.toHaveBeenCalled();
+		expect(ui.notifications?.warn).toHaveBeenCalledWith(
+			'Vicious Opportunist: Unusable while transformed',
+		);
 	});
 
 	it('does nothing for a choice the recipient no longer has', async () => {

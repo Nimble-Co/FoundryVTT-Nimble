@@ -11,6 +11,9 @@ import { identifierOf } from '../documents/itemIdentifier.js';
 import { getPrimaryActiveGmId } from '../getPrimaryActiveGmId.js';
 import localize from '../localize.js';
 import { areAllies } from '../movement/alliesWithin.js';
+import type { FormHolder } from '../transformation/currentForm.js';
+import { rulesThatRun } from '../transformation/rulesThatRun.js';
+import type { UsableItem } from '../transformation/unusableReason.js';
 
 /**
  * Foundry system socket channel. Must be `system.<id>` so the request reaches the GM's
@@ -127,13 +130,14 @@ interface OfferTargetToken {
 	actor?: { uuid?: string } | null;
 }
 
+/** The grant rules of an item for these triggers. An Unusable item gives none. */
 function grantRulesOf(
 	item: OfferGrantingItem,
 	...triggers: GrantedActivationTrigger[]
 ): GrantActivationRuleLike[] {
 	const rules =
 		item.rules && typeof item.rules.values === 'function' ? [...item.rules.values()] : [];
-	return rules.filter(
+	return rulesThatRun(item.actor as FormHolder | null, item as UsableItem, rules).filter(
 		(rule) =>
 			rule?.type === GRANT_ACTIVATION_RULE_TYPE &&
 			triggers.includes(rule.trigger ?? 'onActivation') &&
