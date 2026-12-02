@@ -3,6 +3,8 @@ import type { RuleOf } from '#types/ruleTypes.d.ts';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
 import { ruleLabel, rulesOfType } from '../actor/actorRules.js';
 import localize from '../localize.js';
+import type { FormHolder } from '../transformation/currentForm.js';
+import { type UsableItem, unusableReason } from '../transformation/unusableReason.js';
 import { flattenEffectsTree } from '../treeManipulation/flattenEffectsTree.js';
 
 const SENT_FLAG = 'critBackSent';
@@ -14,7 +16,7 @@ interface AttackingItem {
 	activate?(options: object): Promise<unknown>;
 }
 
-interface Creature {
+interface Creature extends FormHolder {
 	uuid?: string | null;
 	name?: string | null;
 	items?: Iterable<AttackingItem>;
@@ -42,10 +44,14 @@ function critBackRule(
 /** The attacks of a creature: each item with a damage node. */
 export function attackRows(creature: Creature) {
 	return [...(creature.items ?? [])]
-		.filter((item) =>
-			(
-				flattenEffectsTree((item.system?.activation?.effects ?? []) as never) as { type?: string }[]
-			).some((node) => node.type === 'damage'),
+		.filter(
+			(item) =>
+				!unusableReason(creature, item as UsableItem) &&
+				(
+					flattenEffectsTree((item.system?.activation?.effects ?? []) as never) as {
+						type?: string;
+					}[]
+				).some((node) => node.type === 'damage'),
 		)
 		.map((item) => ({ id: item.id ?? '', name: item.name ?? '' }));
 }
