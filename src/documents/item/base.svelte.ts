@@ -45,7 +45,7 @@ import { emptyPoolNotice, spendPoolUses } from '../../utils/cost/poolUses.js';
 import { applyBeyondConsequence, costsGoingBeyond } from '../../utils/cost/resourceCost.js';
 import { cardCostsOf } from '../../utils/cost/resourceCostWords.js';
 import { NO_DICE_SO_NICE_FLAGS } from '../../utils/rolls/showDiceAnimation.js';
-import { FORM_PART_FLAG, formIdOf } from '../../utils/transformation/formPart.js';
+import { FORM_PART_PATH, formIdOf } from '../../utils/transformation/formPart.js';
 import { isFormPartCreate } from '../../utils/transformation/formPartCreate.js';
 import { refuseUnusable } from '../../utils/transformation/refuseUnusable.js';
 
@@ -775,7 +775,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 	) {
 		if (formIdOf(this) && !isFormPartCreate(options)) {
 			this.updateSource({
-				[`flags.${SYSTEM_ID}.${FORM_PART_FLAG}`]: new foundry.data.operators.ForcedDeletion(),
+				[FORM_PART_PATH]: new foundry.data.operators.ForcedDeletion(),
 			} as never);
 		}
 		return super._preCreate(data, options, user);
