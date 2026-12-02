@@ -2,9 +2,11 @@ import { type EndFormView, endFormView } from '../shared/formView.ts';
 import { placeOf } from '../shared/placeOf.ts';
 import { byName } from '../shared/rowOrder.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
+import type { UnusableGroup } from '../shared/unusableGroup.ts';
 import { assessRow, moveRow, reactionRows, unarmedStrikeRow } from './heroicRows.ts';
 import { type HeroRowGroup, type HeroRowView, isEquipped, isWeapon, itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
+import { withoutUnusable } from './heroUnusable.ts';
 
 const ACTIONS = 'NIMBLE.actorSheet.hero.actions';
 
@@ -15,6 +17,8 @@ export interface HeroActionsTabView {
 	reactionGroups: HeroRowGroup[];
 	/** in combat when it is not your turn: one column shows the reactions first */
 	reactionsFirst: boolean;
+	/** while transformed: what the hero cannot use, under both columns */
+	unusable: UnusableGroup<HeroRowView> | null;
 }
 
 const isReactionSpell = (spell: ItemLike) => placeOf(spell) === 'reaction';
@@ -41,7 +45,7 @@ function endFormRow({ id, label, hint, icon, intent }: EndFormView): HeroRowView
 	};
 }
 
-/** The form's own group while transformed, then equipped weapons, Unarmed Strike, the features that act, spells in combat, the heroic actions and the reactions. */
+/** The form's own group while transformed, then equipped weapons, Unarmed Strike, the features that act, spells in combat, the heroic actions and the reactions. Unusable things are in their own group. */
 export function heroActionsTab(
 	actor: HeroActorLike,
 	context: HeroSheetContext,
@@ -50,6 +54,7 @@ export function heroActionsTab(
 	const row = (item: ItemLike) => itemRow(actor, item, context);
 	const weapons = actor.items.filter(isWeapon);
 	const equipped = weapons.filter(isEquipped);
+	const usableWeapons = weapons.filter((item) => !item.unusable);
 	const actionFeatures = actor.items.filter(
 		(item) => item.type === 'feature' && placeOf(item) === 'action',
 	);
@@ -69,8 +74,11 @@ export function heroActionsTab(
 		{
 			id: 'weapons',
 			label: localize(`${ACTIONS}.groups.weapons`),
-			hint: weapons.length && !equipped.length ? localize(`${ACTIONS}.equipHint`) : undefined,
-			rows: byName([...equipped.map(row), unarmedStrikeRow(context)]),
+			hint:
+				usableWeapons.length && !usableWeapons.some(isEquipped)
+					? localize(`${ACTIONS}.equipHint`)
+					: undefined,
+			rows: byName([...equipped.map(row), unarmedStrikeRow(actor, context)]),
 		},
 		{
 			id: 'features',
@@ -88,22 +96,29 @@ export function heroActionsTab(
 			rows: byName([assessRow(actor, context), moveRow(actor, context)]),
 		},
 	].filter((group) => group.id === 'weapons' || group.id === 'heroic' || group.rows.length);
+	const reactionGroups: HeroRowGroup[] = [
+		{
+			id: 'reactions',
+			label: localize(`${ACTIONS}.groups.reactions`),
+			note: reactionsNote(context),
+			now: !!combat && !combat.isTurn,
+			rows: byName([
+				...reactionRows(actor, context),
+				...reactionItems.map(row),
+				...spells.filter(isReactionSpell).map(row),
+			]),
+		},
+	];
+	const { groups, unusable } = withoutUnusable(
+		[...turnGroups, ...reactionGroups],
+		'actions',
+		context,
+	);
 
 	return {
-		turnGroups,
-		reactionGroups: [
-			{
-				id: 'reactions',
-				label: localize(`${ACTIONS}.groups.reactions`),
-				note: reactionsNote(context),
-				now: !!combat && !combat.isTurn,
-				rows: byName([
-					...reactionRows(actor, context),
-					...reactionItems.map(row),
-					...spells.filter(isReactionSpell).map(row),
-				]),
-			},
-		],
+		turnGroups: groups.filter((group) => group.id !== 'reactions'),
+		reactionGroups: groups.filter((group) => group.id === 'reactions'),
 		reactionsFirst: !!combat && !combat.isTurn,
+		unusable,
 	};
 }

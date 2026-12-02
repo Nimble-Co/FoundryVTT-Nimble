@@ -53,12 +53,13 @@ function heroicRow(
 	};
 }
 
-export function unarmedStrikeRow(context: HeroSheetContext): HeroRowView {
+export function unarmedStrikeRow(actor: HeroActorLike, context: HeroSheetContext): HeroRowView {
 	const { localize, format } = context;
 	const definition = builtIn('unarmedStrike');
 	const name = localize(definition.labelKey);
 	const reach = format(`${SHARED}.reach`, { distance: '1' });
 	return heroicRow('unarmedStrike', 'action', context, {
+		unusable: actor.form?.unarmedStrikeUnusable || undefined,
 		name,
 		icon: definition.icon,
 		summary: [context.unarmedDamage, reach].join(', '),

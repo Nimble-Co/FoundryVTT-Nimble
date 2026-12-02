@@ -300,4 +300,69 @@ describe('heroActionsTab', () => {
 
 		expect(rows.filter((entry) => entry.use?.kind === 'blocked')).toEqual([]);
 	});
+
+	describe('while transformed', () => {
+		const transformed = () => {
+			const hero = dicePoolHero({
+				form: { name: 'Owl', canEnd: true, unarmedStrikeUnusable: true },
+			});
+			hero.items = hero.items.map((item) =>
+				['greataxe', 'rage', 'thatAllYouGot'].includes(item.id)
+					? { ...item, unusable: true }
+					: item,
+			);
+			return hero;
+		};
+
+		it('moves the Unusable things, Unarmed Strike too, to a group at the bottom with no use', () => {
+			const view = heroActionsTab(transformed(), dicePoolContext());
+
+			expect(view.turnGroups.map((entry) => [entry.id, names(entry.rows)])).toEqual([
+				['form', ['NIMBLE.transformation.end']],
+				['weapons', []],
+				['features', ['Blood Frenzy', 'Bloodlust']],
+				[
+					'heroic',
+					[
+						'NIMBLE.ui.heroicActions.actions.assess.label',
+						'NIMBLE.ui.heroicActions.actions.move.label',
+					],
+				],
+			]);
+			// the Javelin is not equipped: the hint says how to attack with it
+			expect(group(view.turnGroups, 'weapons')?.hint).toBe(`${ACTIONS}.equipHint`);
+			expect(view.reactionGroups[0].rows.map((entry) => entry.id)).toEqual([
+				'heroic-defend',
+				'heroic-help',
+				'heroic-interpose',
+				'heroic-opportunity',
+			]);
+			expect(view.unusable?.note).toBe(
+				'NIMBLE.actorSheet.shared.unusable.many.actions {"count":"4"}',
+			);
+			expect(view.unusable?.rows.map((entry) => [entry.name, entry.use])).toEqual([
+				['Greataxe', null],
+				['NIMBLE.ui.heroicActions.unarmedStrike', null],
+				['Rage', null],
+				['That all you got?!', null],
+			]);
+		});
+
+		it('has no Weapons group when no weapon and no Unarmed Strike is usable', () => {
+			const hero = transformed();
+			hero.items = hero.items.filter((item) => item.id !== 'javelin');
+
+			expect(group(heroActionsTab(hero, dicePoolContext()).turnGroups, 'weapons')).toBe(undefined);
+		});
+
+		it('has no group after the Form, and the Weapons group is back', () => {
+			const view = heroActionsTab(dicePoolHero(), dicePoolContext());
+
+			expect(view.unusable).toBe(null);
+			expect(names(group(view.turnGroups, 'weapons')?.rows)).toEqual([
+				'Greataxe',
+				'NIMBLE.ui.heroicActions.unarmedStrike',
+			]);
+		});
+	});
 });
