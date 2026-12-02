@@ -85,7 +85,7 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 	let numbers = $state<FormNumberChoices>({ ...LOOK_ONLY_NUMBERS });
 	let hp = $state<FormHpChoices>({ ...DEFAULT_FORM_HP });
 	let keptAtEnd = $state<FormKeepAtEnd>({ ...KEEP_ALL_AT_END });
-	let keep = $state<FormKeep>({ groups: { ...KEEP_ALL.groups }, items: {} });
+	let keepChoices = $state<FormKeep>({ groups: { ...KEEP_ALL.groups }, items: {} });
 	let openGroups = $state<Partial<Record<KeepGroup, boolean>>>({});
 	let advanced = $state(false);
 
@@ -228,14 +228,14 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 				const items = (byGroup.get(group) ?? []).map(({ id, name }) => ({
 					id,
 					name,
-					kept: keep.items[id] ?? keep.groups[group],
+					kept: keepChoices.items[id] ?? keepChoices.groups[group],
 				}));
 				const kept = items.filter((item) => item.kept).length;
 				return {
 					group,
 					label: localize(`${KEEP}.groups.${group}`),
 					count: group === 'unarmedStrike' ? null : items.length,
-					kept: items.length ? kept === items.length : keep.groups[group],
+					kept: items.length ? kept === items.length : keepChoices.groups[group],
 					mixed: kept > 0 && kept < items.length,
 					open: !!openGroups[group],
 					items,
@@ -266,6 +266,13 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 	/** Core keeps a window on the screen only when it is placed, not when its content grows. */
 	function keepOnScreen(): void {
 		void tick().then(() => getProps().dialog.setPosition?.({}));
+	}
+
+	/** The box of a group sets all its items, so their single ticks go. */
+	function keepGroup(group: KeepGroup, kept: boolean) {
+		const items = { ...keepChoices.items };
+		for (const { id } of byGroup.get(group) ?? []) delete items[id];
+		keepChoices = { groups: { ...keepChoices.groups, [group]: kept }, items };
 	}
 
 	async function drop(event: DragEvent): Promise<void> {
@@ -326,9 +333,12 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 				? localize(`${NUMBERS}.heroCreature`, { creature: form })
 				: '';
 		},
-		/** Look only, or Custom when a box differs from it. */
+		/** Look only, or Custom when a box differs from it. Look only keeps every group and item. */
 		get preset(): 'lookOnly' | 'custom' {
-			return FORM_NUMBER_ROWS.every((row) => choices[row] === LOOK_ONLY_NUMBERS[row])
+			const keepsAll =
+				KEEP_GROUPS.every((group) => keepChoices.groups[group]) &&
+				Object.keys(keepChoices.items).length === 0;
+			return keepsAll && FORM_NUMBER_ROWS.every((row) => choices[row] === LOOK_ONLY_NUMBERS[row])
 				? 'lookOnly'
 				: 'custom';
 		},
@@ -347,20 +357,19 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		keepAtEnd(value: keyof FormKeepAtEnd, kept: boolean) {
 			keptAtEnd = { ...keptAtEnd, [value]: kept };
 		},
-		/** The box of a group sets all its items, so their single ticks go. */
-		keepGroup(group: KeepGroup, kept: boolean) {
-			const items = { ...keep.items };
-			for (const { id } of byGroup.get(group) ?? []) delete items[id];
-			keep = { groups: { ...keep.groups, [group]: kept }, items };
-		},
-		/** A single tick, stored only where it differs from its group. */
+		keepGroup,
+		/** A single tick, stored only where it differs from its group. Ticks that agree set the group. */
 		keepItem(group: KeepGroup, id: string, kept: boolean) {
-			const items = { ...keep.items };
-			if (kept === keep.groups[group]) delete items[id];
-			else items[id] = kept;
-			keep = { ...keep, items };
+			const items = { ...keepChoices.items, [id]: kept };
+			const ids = (byGroup.get(group) ?? []).map((item) => item.id);
+			if (ids.every((each) => (items[each] ?? keepChoices.groups[group]) === kept)) {
+				keepGroup(group, kept);
+				return;
+			}
+			if (kept === keepChoices.groups[group]) delete items[id];
+			keepChoices = { ...keepChoices, items };
 		},
-		openGroup(group: KeepGroup) {
+		toggleGroup(group: KeepGroup) {
 			openGroups = { ...openGroups, [group]: !openGroups[group] };
 		},
 		toggleAdvanced() {
@@ -390,7 +399,7 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 				numbers: { ...choices },
 				hp: { ...hpChoices },
 				keepAtEnd: { ...keptAtEnd },
-				keep: $state.snapshot(keep),
+				keep: $state.snapshot(keepChoices),
 			});
 		},
 	};

@@ -215,11 +215,11 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 						{#if count !== null}
 							<button
 								type="button"
-								class="nimble-u-reset-button open"
+								class="nimble-u-reset-button show-items"
 								aria-expanded={open}
 								aria-label={localize(`${TEXT}.keep.itemsOf`, { group: label })}
 								data-tooltip={localize(`${TEXT}.keep.itemsOf`, { group: label })}
-								onclick={() => view.openGroup(group)}
+								onclick={() => view.toggleGroup(group)}
 							>
 								{count}<i class="fa-solid fa-chevron-{open ? 'up' : 'down'}"></i>
 							</button>
@@ -493,7 +493,7 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 	.group .check {
 		min-width: 0;
 	}
-	.open {
+	.show-items {
 		flex: none;
 		display: flex;
 		align-items: center;
@@ -504,10 +504,10 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 		font-variant-numeric: tabular-nums;
 		color: var(--nimble-ui-ink);
 	}
-	.open:hover {
+	.show-items:hover {
 		background: var(--nimble-ui-hover);
 	}
-	.open i {
+	.show-items i {
 		font-size: 0.688rem;
 		color: var(--nimble-ui-ink-dim);
 	}

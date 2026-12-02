@@ -700,7 +700,7 @@ describe('the features, spells and items that the Transform window keeps', () =>
 	it('opens a group to list its items, and closes it again', async () => {
 		const { state } = stateOf(await heroWithItems(), owl());
 
-		state.openGroup('ancestry');
+		state.toggleGroup('ancestry');
 		const ancestry = state.keep.groups.find(({ group }) => group === 'ancestry')!;
 
 		expect(ancestry.open).toBe(true);
@@ -710,8 +710,36 @@ describe('the features, spells and items that the Transform window keeps', () =>
 			['Sage', true],
 		]);
 
-		state.openGroup('ancestry');
+		state.toggleGroup('ancestry');
 		expect(state.keep.groups.find(({ group }) => group === 'ancestry')!.open).toBe(false);
+	});
+
+	it('is Look only while it keeps every group and item, and Custom with one Unusable', async () => {
+		const tessa = await heroWithItems();
+		const { state } = stateOf(tessa, owl());
+
+		state.keepItem('ancestry', idOf(tessa, 'Lithe'), false);
+		expect(state.preset).toBe('custom');
+
+		state.keepItem('ancestry', idOf(tessa, 'Lithe'), true);
+		expect(state.preset).toBe('lookOnly');
+
+		state.keepGroup('unarmedStrike', false);
+		expect(state.preset).toBe('custom');
+	});
+
+	it('sets the group when single ticks make all its items the same', async () => {
+		const tessa = await heroWithItems();
+		const { state, dialog } = stateOf(tessa, owl());
+
+		state.keepGroup('ancestry', false);
+		for (const name of ['Elf', 'Lithe', 'Sage'])
+			state.keepItem('ancestry', idOf(tessa, name), true);
+		state.transform();
+
+		const { keep } = dialog.submitActivation.mock.calls[0][0];
+		expect(keep.groups.ancestry).toBe(true);
+		expect(keep.items).toEqual({});
 	});
 
 	it('shows a group with single ticks as mixed, and its box sets all items again', async () => {
@@ -737,12 +765,12 @@ describe('the features, spells and items that the Transform window keeps', () =>
 
 		state.keepGroup('spells', false);
 		state.keepGroup('unarmedStrike', false);
-		state.keepItem('weapons', idOf(tessa, 'Dagger'), false);
+		state.keepItem('armor', idOf(tessa, 'Leather'), false);
 		state.keepItem('ancestry', idOf(tessa, 'Lithe'), true);
 		state.transform();
 
 		const { keep } = dialog.submitActivation.mock.calls[0][0];
-		expect(keep.groups).toMatchObject({ spells: false, unarmedStrike: false, weapons: true });
-		expect(keep.items).toEqual({ [idOf(tessa, 'Dagger')]: false });
+		expect(keep.groups).toMatchObject({ spells: false, unarmedStrike: false, armor: true });
+		expect(keep.items).toEqual({ [idOf(tessa, 'Leather')]: false });
 	});
 });
