@@ -97,7 +97,7 @@ describe('prepareRules', () => {
 			id: 'chainmail',
 			type: 'object',
 			system: { objectType: 'armor' },
-			rules: rulesOf(ruleOfType('armorClass'), ruleOfType('skillBonus')),
+			rules: rulesOf(ruleOfType('armorClass'), ruleOfType('damageBonus')),
 		};
 
 		const lithe = {
@@ -112,7 +112,7 @@ describe('prepareRules', () => {
 				'armorClass',
 			]);
 			expect(prepareRules([plusThreeArmor], [], [formKeeping({})])).toEqual([]);
-			expect(prepareRules([plusThreeArmor], [])).toEqual(['armorClass', 'skillBonus']);
+			expect(prepareRules([plusThreeArmor], [])).toEqual(['armorClass', 'damageBonus']);
 		});
 
 		it('turns off the Initiative advantage of an Unusable Lithe and keeps its Speed with Keep or Use higher', () => {
@@ -154,6 +154,30 @@ describe('prepareRules', () => {
 			]);
 		});
 
+		it("keeps the rules of the numbers that are always the actor's own", () => {
+			const boon = {
+				id: 'boon',
+				type: 'boon',
+				system: {},
+				rules: rulesOf(
+					ruleOfType('abilityBonus'),
+					ruleOfType('skillBonus'),
+					ruleOfType('maxWounds'),
+					ruleOfType('maxHitDice'),
+					ruleOfType('incrementHitDice'),
+					ruleOfType('initiativeBonus'),
+				),
+			};
+
+			expect(prepareRules([boon], [], [formKeeping({})])).toEqual([
+				'abilityBonus',
+				'skillBonus',
+				'maxWounds',
+				'maxHitDice',
+				'incrementHitDice',
+			]);
+		});
+
 		it('keeps the rules that shape the pools of an Unusable item, so no charge is lost', () => {
 			const staff = {
 				id: 'staff',
@@ -181,17 +205,17 @@ describe('prepareRules', () => {
 				id: 'tough',
 				type: 'boon',
 				system: {},
-				rules: rulesOf(ruleOfType('skillBonus')),
+				rules: rulesOf(ruleOfType('damageBonus')),
 			};
 			const mage = {
 				id: 'mage',
 				type: 'class',
 				system: {},
-				rules: rulesOf(ruleOfType('maxWounds')),
+				rules: rulesOf(ruleOfType('actionCost')),
 			};
 			const form = wolfForm({ ...NOTHING_KEPT, boons: true }, ALL_FROM_FORM);
 
-			expect(prepareRules([tough, mage], [], [form])).toEqual(['skillBonus', 'maxWounds']);
+			expect(prepareRules([tough, mage], [], [form])).toEqual(['damageBonus', 'actionCost']);
 		});
 	});
 });
