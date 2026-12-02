@@ -6,9 +6,11 @@ import {
 	standInCreature,
 } from '../../../../tests/fixtures/transformation.js';
 import { currentForm } from '../currentForm.js';
-import { endTransformation } from '../endTransformation.js';
+import { endTransformation, repairTransformation } from '../endTransformation.js';
 import { formIdOf } from '../formPart.js';
+import { rulesThatRun } from '../rulesThatRun.js';
 import { startTransformation } from '../startTransformation.js';
+import { FORM_ENDED_REASON, unusableReason } from '../unusableReason.js';
 
 interface AbilityData {
 	parentItemId?: string;
@@ -160,6 +162,30 @@ describe("the creature's abilities", () => {
 		await endTransformation(tessa);
 
 		expect(namesOf(tessa.items)).toEqual(['Rope']);
+	});
+
+	it('leaves abilities that do nothing when an end stops after the effect, and the repair removes them', async () => {
+		const tessa = standInCreature();
+		await startTransformation(tessa, { creature: worg() });
+		const remove = tessa.deleteEmbeddedDocuments;
+		tessa.deleteEmbeddedDocuments = async (type, ids) => {
+			if (type === 'Item') throw new Error('The connection is lost.');
+			return remove(type, ids);
+		};
+
+		await expect(endTransformation(tessa)).rejects.toThrow('connection');
+
+		const left = tessa.items as FormItem[];
+		expect(namesOf(left)).toEqual(['Frenzy', 'Attack Sequence', 'Ravage', 'Howl']);
+		for (const item of left) {
+			expect(unusableReason(tessa, item)).toBe(FORM_ENDED_REASON);
+			expect(rulesThatRun(tessa, item, [{ type: 'speedBonus' }])).toEqual([]);
+		}
+
+		tessa.deleteEmbeddedDocuments = remove;
+		await repairTransformation(tessa);
+
+		expect(tessa.items).toEqual([]);
 	});
 
 	it('stores which abilities the Form gives', async () => {
