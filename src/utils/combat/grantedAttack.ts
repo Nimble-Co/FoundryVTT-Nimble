@@ -9,7 +9,7 @@ import { attackWithReaction } from '../heroicActions/reactions.js';
 import { rollUnarmedStrike, strikeUnarmed } from '../heroicActions/unarmedStrike.js';
 import localize from '../localize.js';
 import type { FormHolder } from '../transformation/currentForm.js';
-import { refuseUnusable } from '../transformation/refuseUnusable.js';
+import { refuseUnusableSource } from '../transformation/refuseUnusableSource.js';
 import { type UsableItem, unusableReason } from '../transformation/unusableReason.js';
 import { type GrantedAttackKind, grantedAttackKind } from './grantedAttackKind.js';
 
@@ -43,9 +43,6 @@ interface RecipientItem {
 	type?: string;
 	system?: unknown;
 }
-
-/** The feature that gave a line, on the actor that has it. */
-type GrantingFeature = UsableItem & { name?: string | null; actor?: FormHolder | null };
 
 interface Recipient extends FormHolder {
 	type?: string | null;
@@ -151,8 +148,7 @@ export async function makeGrantedAttack(
 	choice: string,
 ): Promise<boolean> {
 	// A line from before a Form checks its feature again.
-	const granting = fromUuidSync(line.sourceItemUuid as never) as GrantingFeature | null;
-	if (granting && refuseUnusable(granting.actor, granting)) return false;
+	if (refuseUnusableSource(line.sourceItemUuid)) return false;
 	const kind = grantedAttackKind(line);
 	if (kind === 'reaction') {
 		return attackWithReaction(actor as NimbleCharacter, () => attack(actor, line, choice, kind));
