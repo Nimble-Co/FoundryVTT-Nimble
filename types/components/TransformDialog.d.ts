@@ -103,3 +103,19 @@ export interface TransformAbilities {
 	/** Only on a hero. Off while the Form gives no Actions. */
 	actionCost: { label: string; hint: string; value: number; disabled: boolean } | null;
 }
+
+/** A preset in the list: one that comes with the system, one that a GM saved, or Custom. */
+export interface TransformPreset {
+	id: string;
+	name: string;
+	description: string;
+	checked: boolean;
+	/** Only a GM can delete, and only a saved preset. */
+	deletable: boolean;
+}
+
+/** The short result of the settings, as the Form will have it. */
+export interface TransformSummary {
+	heading: string;
+	lines: { label: string; value: string }[];
+}

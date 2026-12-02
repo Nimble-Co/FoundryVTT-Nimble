@@ -21,9 +21,11 @@ function owl(options: Parameters<typeof standInOwl>[0] = {}) {
 	});
 }
 
-function stateOf(actor: object = hero(), creature?: object) {
+/** The window, with Look only chosen as the tests of each part expect. `null` keeps the preset that it opens with. */
+function stateOf(actor: object = hero(), creature?: object, preset: string | null = 'lookOnly') {
 	const dialog = { submitActivation: vi.fn(), close: vi.fn(), setPosition: vi.fn() };
 	const state = createTransformDialogState(() => ({ actor, creature, dialog }) as Props);
+	if (preset) state.choosePreset(preset);
 	return { state, dialog };
 }
 
@@ -295,8 +297,12 @@ function tessa() {
 }
 
 /** A Tiny owl with 8 HP and no armor: Walk 2, Fly 10, advantage on DEX saves, immune to poison. */
-function numberedOwl(defenses = { immunities: ['poison'], vulnerabilities: ['cold'] }) {
+function numberedOwl(
+	defenses = { immunities: ['poison'], vulnerabilities: ['cold'] },
+	items: object[] = [],
+) {
 	return owl({
+		items: items as never,
 		system: {
 			attributes: {
 				hp: { value: 8, max: 8, temp: 0 },
@@ -627,41 +633,41 @@ describe('what the Transform window keeps at the end', () => {
 	});
 });
 
-describe('the features, spells and items that the Transform window keeps', () => {
-	/** A hero with one item of each kind, and a part of an old Form. */
-	async function heroWithItems(extra: object[] = []) {
-		const tessa = hero();
-		await tessa.createEmbeddedDocuments('Item', [
-			{ name: 'Mage', type: 'class', system: {} },
-			{ name: 'Elementalist', type: 'subclass', system: {} },
-			{ name: 'Fire Blast', type: 'feature', system: { featureType: 'class' } },
-			{ name: 'Heat Lash', type: 'spell', system: {} },
-			{ name: 'Elf', type: 'ancestry', system: {} },
-			{ name: 'Lithe', type: 'feature', system: { featureType: 'ancestry' } },
-			{ name: 'Sage', type: 'background', system: {} },
-			{ name: 'Tough', type: 'boon', system: {} },
-			{ name: 'Dagger', type: 'object', system: { objectType: 'weapon' } },
-			{ name: 'Leather', type: 'object', system: { objectType: 'armor' } },
-			{ name: 'Buckler', type: 'object', system: { objectType: 'shield' } },
-			{ name: 'Rope', type: 'object', system: { objectType: 'misc' } },
-			{ name: 'Potion', type: 'object', system: { objectType: 'consumable' } },
-			{
-				name: 'Bite',
-				type: 'monsterFeature',
-				flags: { [SYSTEM_ID]: { [FORM_PART_FLAG]: 'oldForm' } },
-			},
-			...extra,
-		]);
-		return tessa;
-	}
+/** A hero with one item of each kind, and a part of an old Form. */
+async function heroWithItems(extra: object[] = []) {
+	const tessa = hero();
+	await tessa.createEmbeddedDocuments('Item', [
+		{ name: 'Mage', type: 'class', system: {} },
+		{ name: 'Elementalist', type: 'subclass', system: {} },
+		{ name: 'Fire Blast', type: 'feature', system: { featureType: 'class' } },
+		{ name: 'Heat Lash', type: 'spell', system: {} },
+		{ name: 'Elf', type: 'ancestry', system: {} },
+		{ name: 'Lithe', type: 'feature', system: { featureType: 'ancestry' } },
+		{ name: 'Sage', type: 'background', system: {} },
+		{ name: 'Tough', type: 'boon', system: {} },
+		{ name: 'Dagger', type: 'object', system: { objectType: 'weapon' } },
+		{ name: 'Leather', type: 'object', system: { objectType: 'armor' } },
+		{ name: 'Buckler', type: 'object', system: { objectType: 'shield' } },
+		{ name: 'Rope', type: 'object', system: { objectType: 'misc' } },
+		{ name: 'Potion', type: 'object', system: { objectType: 'consumable' } },
+		{
+			name: 'Bite',
+			type: 'monsterFeature',
+			flags: { [SYSTEM_ID]: { [FORM_PART_FLAG]: 'oldForm' } },
+		},
+		...extra,
+	]);
+	return tessa;
+}
 
+const idOf = (actor: Awaited<ReturnType<typeof heroWithItems>>, name: string) =>
+	actor.items.find((item) => item.name === name)!.id;
+
+describe('the features, spells and items that the Transform window keeps', () => {
 	type State = ReturnType<typeof stateOf>['state'];
 
 	const groupsOf = (state: State) =>
 		state.keep.groups.map(({ label, count, kept, mixed }) => [label, count, kept, mixed]);
-
-	const idOf = (actor: Awaited<ReturnType<typeof heroWithItems>>, name: string) =>
-		actor.items.find((item) => item.name === name)!.id;
 
 	it('lists the groups of a hero with the number of items, all kept', async () => {
 		const { state } = stateOf(await heroWithItems(), owl());
@@ -866,5 +872,331 @@ describe("the creature's abilities in the Transform window", () => {
 		expect(state.heroCreatureNote).toBe(
 			'Owl is a hero. A hero gives only its look, size and speeds.',
 		);
+	});
+});
+
+/** The owl, with a feature, an attack sequence with an action, and a Bloodied ability. */
+function owlWithAbilities() {
+	const ability = (_id: string, name: string, subtype: string, parentItemId = '') => ({
+		_id,
+		name,
+		type: 'monsterFeature',
+		system: { subtype, parentItemId },
+	});
+	return numberedOwl(undefined, [
+		ability('keen', 'Keen Sight', 'feature'),
+		ability('sequence', 'After each turn, choose 1:', 'attackSequence'),
+		ability('talons', 'Talons', 'action', 'sequence'),
+		ability('frenzy', 'Frenzy', 'bloodied'),
+	]);
+}
+
+const presetsOf = (state: ReturnType<typeof stateOf>['state']) =>
+	state.presets.map(({ id, name, checked }) => [id, name, checked]);
+
+const summaryOf = (state: ReturnType<typeof stateOf>['state']) =>
+	state.summary &&
+	Object.fromEntries(state.summary.lines.map(({ label, value }) => [label, value]));
+
+describe('the presets of the Transform window', () => {
+	it('opens with Keep HP and armor, and a text under each preset', () => {
+		const { state } = stateOf(tessa(), numberedOwl(), null);
+
+		expect(
+			state.presets.map(({ id, name, description, checked }) => [id, name, description, checked]),
+		).toEqual([
+			['lookOnly', 'Look only', 'The art, portrait and size change.', false],
+			[
+				'extraAbilities',
+				'Extra abilities',
+				"Keep everything from your actor. Adds the creature's abilities, and uses its saves and speeds if they are higher.",
+				false,
+			],
+			[
+				'keepHpAndArmor',
+				'Keep HP and armor',
+				"Use the creature's abilities, and the higher saves and speeds. Your features, spells and items are unusable.",
+				true,
+			],
+			[
+				'fullCreature',
+				'Full creature',
+				"Use the creature's HP, armor, saves, speeds and abilities. Your features, spells and items are unusable.",
+				false,
+			],
+		]);
+		expect(state.preset).toBe('keepHpAndArmor');
+	});
+
+	it('gives the settings of each preset', async () => {
+		const tessa = await heroWithItems();
+		const { state, dialog } = stateOf(tessa, owlWithAbilities(), null);
+		const submitted = (id: string) => {
+			state.choosePreset(id);
+			state.transform();
+			const { numbers, keep, abilities, hp } = dialog.submitActivation.mock.lastCall![0];
+			return { numbers, groups: Object.values(keep.groups), items: keep.items, abilities, hp };
+		};
+		const keepAll = Array(9).fill(true);
+		const keepNone = Array(9).fill(false);
+		const kinds = {
+			features: true,
+			actions: true,
+			bloodied: false,
+			lastStand: false,
+			actionCost: 1,
+		};
+
+		expect(submitted('lookOnly')).toMatchObject({
+			numbers: {
+				hp: 'keep',
+				armor: 'keep',
+				saves: 'keep',
+				speeds: 'keep',
+				size: 'form',
+				defenses: 'keep',
+			},
+			groups: keepAll,
+			abilities: { ...kinds, features: false, actions: false },
+		});
+		expect(submitted('extraAbilities')).toMatchObject({
+			numbers: {
+				hp: 'keep',
+				armor: 'keep',
+				saves: 'higher',
+				speeds: 'higher',
+				size: 'form',
+				defenses: 'keep',
+			},
+			groups: keepAll,
+			abilities: kinds,
+		});
+		expect(submitted('keepHpAndArmor')).toMatchObject({
+			numbers: {
+				hp: 'keep',
+				armor: 'keep',
+				saves: 'higher',
+				speeds: 'higher',
+				size: 'form',
+				defenses: 'keep',
+			},
+			groups: keepNone,
+			items: {},
+			abilities: kinds,
+		});
+		expect(submitted('fullCreature')).toMatchObject({
+			numbers: {
+				hp: 'form',
+				armor: 'form',
+				saves: 'form',
+				speeds: 'form',
+				size: 'form',
+				defenses: 'form',
+			},
+			groups: keepNone,
+			abilities: kinds,
+			hp: { max: 'creature', endAtZero: true, extraDamage: false },
+		});
+	});
+
+	it('is Custom after a change in Advanced, and a preset sets every box again', async () => {
+		const tessa = await heroWithItems();
+		const { state } = stateOf(tessa, owlWithAbilities(), null);
+
+		state.keepItem('spells', idOf(tessa, 'Heat Lash'), true);
+
+		expect(state.preset).toBe('custom');
+		expect(presetsOf(state).at(-1)).toEqual(['custom', 'Custom', true]);
+
+		state.choosePreset('keepHpAndArmor');
+
+		expect(state.preset).toBe('keepHpAndArmor');
+		expect(presetsOf(state).map(([id]) => id)).not.toContain('custom');
+	});
+
+	it('sums up the result as the Form will have it', async () => {
+		const hero = Object.assign(await heroWithItems(), { system: tessa().system });
+		const { state } = stateOf(hero, owlWithAbilities(), null);
+
+		expect(state.summary?.heading).toBe('Tessa as the Owl');
+		expect(summaryOf(state)).toEqual({
+			HP: '25 / 35',
+			Armor: '5',
+			Speeds: 'Walk 7, Fly 10',
+			Size: 'Tiny',
+			Abilities: 'Keen Sight, Talons',
+			Unusable: '11 items',
+		});
+
+		state.choosePreset('lookOnly');
+
+		expect(summaryOf(state)).toMatchObject({
+			Speeds: 'Walk 7',
+			Abilities: 'None',
+			Unusable: 'None',
+		});
+
+		state.keepItem('spells', idOf(hero, 'Heat Lash'), false);
+		state.tickAbility('bloodied', true);
+
+		expect(summaryOf(state)).toMatchObject({ Abilities: 'Frenzy', Unusable: '1 item' });
+	});
+
+	it('has no summary before a creature is in its box', () => {
+		const { state } = stateOf(tessa(), undefined, null);
+
+		expect(state.summary).toBeNull();
+	});
+
+	it('gives no abilities and locks the rows that a hero as the creature cannot give', () => {
+		const { state } = stateOf(tessa(), owl(), null);
+		state.choosePreset('fullCreature');
+
+		expect(summaryOf(state)).toMatchObject({ Armor: '5', Abilities: 'None' });
+		expect(state.heroCreatureNote).not.toBe('');
+		expect(state.preset).toBe('fullCreature');
+	});
+});
+
+/** A world setting that the tests can read and write. */
+function worldPresets(isGM: boolean, presets: object[] = []) {
+	const store = { value: presets };
+	const real = { settings: game.settings, user: game.user };
+	Object.assign(game, {
+		settings: {
+			get: vi.fn(() => store.value),
+			set: vi.fn(async (_scope: string, _key: string, value: object[]) => {
+				store.value = value;
+			}),
+		},
+		user: { ...game.user, isGM },
+	});
+	return {
+		store,
+		restore: () => Object.assign(game, real),
+	};
+}
+
+const dialogs = () =>
+	foundry.applications.api.DialogV2 as unknown as {
+		input?: ReturnType<typeof vi.fn>;
+		confirm?: ReturnType<typeof vi.fn>;
+	};
+
+const savedPreset = (id: string, name: string, saves: string) => ({
+	id,
+	name,
+	settings: { numbers: { saves } },
+});
+
+describe('the presets that a GM saves for the world', () => {
+	let world: ReturnType<typeof worldPresets>;
+
+	afterEach(() => {
+		world?.restore();
+		delete dialogs().input;
+		delete dialogs().confirm;
+	});
+
+	it('lets only a GM save a preset, and every user choose a saved one', () => {
+		world = worldPresets(false, [savedPreset('swift', 'Swift', 'form')]);
+		const { state, dialog } = stateOf(tessa(), numberedOwl(), null);
+
+		expect(state.canSavePreset).toBe(false);
+		expect(state.presets.at(-1)).toMatchObject({
+			id: 'swift',
+			name: 'Swift',
+			checked: false,
+			deletable: false,
+		});
+
+		state.choosePreset('swift');
+		state.transform();
+
+		expect(state.preset).toBe('swift');
+		expect(dialog.submitActivation.mock.lastCall![0].numbers.saves).toBe('form');
+	});
+
+	it('saves the settings under a name, and shows the saved preset as chosen', async () => {
+		world = worldPresets(true);
+		dialogs().input = vi.fn(async () => ({ name: ' Swift ' }));
+		const { state } = stateOf(tessa(), numberedOwl(), null);
+		state.tick('saves', 'keep', false);
+
+		expect(state.canSavePreset).toBe(true);
+		await state.savePreset();
+
+		expect(world.store.value).toEqual([
+			{
+				id: expect.any(String),
+				name: 'Swift',
+				settings: expect.objectContaining({ numbers: expect.objectContaining({ saves: 'form' }) }),
+			},
+		]);
+		expect(state.presets.at(-1)).toMatchObject({ name: 'Swift', checked: true, deletable: true });
+		expect(state.preset).not.toBe('custom');
+	});
+
+	it('asks before it replaces a saved preset with the same name', async () => {
+		world = worldPresets(true, [savedPreset('swift', 'Swift', 'form')]);
+		dialogs().input = vi.fn(async () => ({ name: 'swift' }));
+		dialogs().confirm = vi.fn(async () => false);
+		const { state } = stateOf(tessa(), numberedOwl(), null);
+
+		await state.savePreset();
+
+		expect(dialogs().confirm).toHaveBeenCalledOnce();
+		expect(world.store.value).toEqual([savedPreset('swift', 'Swift', 'form')]);
+
+		dialogs().confirm = vi.fn(async () => true);
+		await state.savePreset();
+
+		expect(world.store.value).toEqual([
+			{
+				id: 'swift',
+				name: 'swift',
+				settings: expect.objectContaining({
+					numbers: expect.objectContaining({ saves: 'higher' }),
+				}),
+			},
+		]);
+	});
+
+	it('never replaces a preset that comes with the system', async () => {
+		world = worldPresets(true);
+		dialogs().input = vi.fn(async () => ({ name: 'full creature' }));
+		const { state } = stateOf(tessa(), numberedOwl(), null);
+
+		await state.savePreset();
+
+		expect(world.store.value).toEqual([]);
+		expect(warn).toHaveBeenCalledWith(
+			'"full creature" is the name of a preset that comes with Nimble. Choose another name.',
+		);
+	});
+
+	it('lets a GM delete a saved preset after a question', async () => {
+		world = worldPresets(true, [savedPreset('swift', 'Swift', 'form')]);
+		dialogs().confirm = vi.fn(async () => true);
+		const { state } = stateOf(tessa(), numberedOwl(), null);
+
+		await state.deletePreset('swift');
+
+		expect(world.store.value).toEqual([]);
+		expect(state.presets.map(({ id }) => id)).not.toContain('swift');
+	});
+
+	it('does not change a Form that is on when its preset changes later', async () => {
+		world = worldPresets(true, [savedPreset('swift', 'Swift', 'form')]);
+		dialogs().confirm = vi.fn(async () => true);
+		const { state, dialog } = stateOf(tessa(), numberedOwl(), null);
+		state.choosePreset('swift');
+		state.transform();
+		const given = structuredClone(dialog.submitActivation.mock.lastCall![0].numbers);
+
+		await state.deletePreset('swift');
+
+		expect(dialog.submitActivation.mock.lastCall![0].numbers).toEqual(given);
+		expect(given.saves).toBe('form');
 	});
 });

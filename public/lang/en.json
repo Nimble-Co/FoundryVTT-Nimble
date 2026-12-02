@@ -7624,9 +7624,44 @@
 					"name": "Look only",
 					"description": "The art, portrait and size change."
 				},
+				"extraAbilities": {
+					"name": "Extra abilities",
+					"description": "Keep everything from your actor. Adds the creature's abilities, and uses its saves and speeds if they are higher."
+				},
+				"keepHpAndArmor": {
+					"name": "Keep HP and armor",
+					"description": "Use the creature's abilities, and the higher saves and speeds. Your features, spells and items are unusable."
+				},
+				"fullCreature": {
+					"name": "Full creature",
+					"description": "Use the creature's HP, armor, saves, speeds and abilities. Your features, spells and items are unusable."
+				},
 				"custom": {
-					"name": "Custom"
-				}
+					"name": "Custom",
+					"description": "The settings under Advanced."
+				},
+				"saved": "Saved for this world.",
+				"saveAsPreset": "Save as preset",
+				"saveTitle": "Save as preset",
+				"nameLabel": "Name of the preset",
+				"save": "Save",
+				"shippedName": "\"{name}\" is the name of a preset that comes with Nimble. Choose another name.",
+				"replaceTitle": "Replace the preset",
+				"replace": "A preset with the name \"{name}\" is saved for this world. Replace it with these settings?",
+				"delete": "Delete the preset {name}",
+				"deleteTitle": "Delete the preset",
+				"deleteQuestion": "Delete the preset \"{name}\" for this world? A Form that uses it does not change."
+			},
+			"summary": {
+				"heading": "{name} as the {creature}",
+				"hp": "HP",
+				"armor": "Armor",
+				"speeds": "Speeds",
+				"size": "Size",
+				"abilities": "Abilities",
+				"unusable": "Unusable",
+				"oneItem": "1 item",
+				"items": "{count} items"
 			},
 			"advanced": "Advanced",
 			"numbers": {

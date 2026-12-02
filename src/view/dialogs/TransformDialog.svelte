@@ -73,21 +73,65 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 		</div>
 	</div>
 
-	{#if view.advanced || view.preset === 'custom'}
-		<p class="preset">
-			{localize(`${TEXT}.preset`)} <b>{localize(`${TEXT}.presets.${view.preset}.name`)}</b>
-		</p>
-	{:else}
-		<div>
-			<GroupHeading label={localize(`${TEXT}.whatChanges`)} flush />
-			<label class="choice">
-				<input type="radio" name="{actor.uuid}-preset" checked />
-				<span class="who">
-					<b>{localize(`${TEXT}.presets.lookOnly.name`)}</b>
-					<small>{localize(`${TEXT}.presets.lookOnly.description`)}</small>
-				</span>
-			</label>
+	{#if view.advanced}
+		<div class="preset-line">
+			<p class="preset">
+				{localize(`${TEXT}.preset`)}
+				<b>{view.presets.find(({ checked }) => checked)?.name}</b>
+			</p>
+			{#if view.canSavePreset}
+				<button
+					type="button"
+					class="nimble-u-reset-button save"
+					onclick={() => void view.savePreset()}
+				>
+					<i class="fa-solid fa-floppy-disk"></i>{localize(`${TEXT}.presets.saveAsPreset`)}
+				</button>
+			{/if}
 		</div>
+	{:else}
+		<div role="radiogroup" aria-label={localize(`${TEXT}.whatChanges`)}>
+			<GroupHeading label={localize(`${TEXT}.whatChanges`)} flush />
+			{#each view.presets as { id, name, description, checked, deletable } (id)}
+				<div class="preset-row">
+					<label class="choice">
+						<input
+							type="radio"
+							name="{uid}-preset"
+							value={id}
+							{checked}
+							onchange={() => view.choosePreset(id)}
+						/>
+						<span class="who">
+							<b>{name}</b>
+							<small>{description}</small>
+						</span>
+					</label>
+					{#if deletable}
+						<button
+							type="button"
+							class="nimble-u-reset-button delete"
+							aria-label={localize(`${TEXT}.presets.delete`, { name })}
+							data-tooltip={localize(`${TEXT}.presets.delete`, { name })}
+							onclick={() => void view.deletePreset(id)}><i class="fa-solid fa-trash"></i></button
+						>
+					{/if}
+				</div>
+			{/each}
+		</div>
+		{#if view.summary}
+			<div>
+				<GroupHeading label={view.summary.heading} flush />
+				<dl class="summary">
+					{#each view.summary.lines as { label, value } (label)}
+						<div>
+							<dt>{label}</dt>
+							<dd>{value}</dd>
+						</div>
+					{/each}
+				</dl>
+			</div>
+		{/if}
 	{/if}
 
 	<button
@@ -381,15 +425,28 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 		color: var(--nimble-ui-ink);
 		background: var(--nimble-ui-hover);
 	}
+	.preset-row {
+		display: flex;
+		align-items: flex-start;
+		gap: 4px;
+	}
 	.choice {
+		flex: 1;
+		min-width: 0;
 		display: flex;
 		align-items: flex-start;
 		gap: 8px;
 		padding: 6px;
 		border-radius: 4px;
-		background: color-mix(in srgb, var(--nimble-crimson) 15%, transparent);
 		font-size: 0.844rem;
 		color: var(--nimble-ui-ink);
+		cursor: pointer;
+	}
+	.choice:hover {
+		background: var(--nimble-ui-hover);
+	}
+	.choice:has(input:checked) {
+		background: color-mix(in srgb, var(--nimble-crimson) 15%, transparent);
 	}
 	.choice input {
 		appearance: none;
@@ -401,8 +458,16 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 		margin: 1px 0 0;
 		border: 0;
 		border-radius: 50%;
+		background: transparent;
+		box-shadow: inset 0 0 0 1.5px var(--nimble-ui-ink-dim);
+	}
+	.choice input:checked {
 		background: var(--nimble-crimson);
 		box-shadow: none;
+	}
+	.choice input:focus-visible {
+		outline: 2px solid var(--nimble-crimson);
+		outline-offset: 2px;
 	}
 	.choice input::before {
 		content: none;
@@ -414,6 +479,67 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 		height: 5px;
 		border-radius: 50%;
 		background: var(--nimble-ui-fill-ink);
+		opacity: 0;
+	}
+	.choice input:checked::after {
+		opacity: 1;
+	}
+	.delete {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		margin-top: 4px;
+		border-radius: 4px;
+		font-size: 0.75rem;
+		color: var(--nimble-ui-ink-dim);
+	}
+	.delete:hover,
+	.save:hover {
+		background: var(--nimble-ui-hover);
+	}
+	.summary {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px 14px;
+		margin: 0;
+		padding: 6px 8px;
+		border-radius: 4px;
+		background: var(--nimble-ui-hover);
+		font-size: 0.812rem;
+	}
+	.summary div {
+		display: flex;
+		gap: 4px;
+	}
+	.summary dt {
+		font-weight: 500;
+		color: var(--nimble-ui-ink-dim);
+	}
+	.summary dd {
+		margin: 0;
+		font-weight: 700;
+		color: var(--nimble-ui-ink);
+	}
+	.preset-line {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	.save {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 28px;
+		padding: 0 8px;
+		border: 1px solid var(--nimble-ui-ring);
+		border-radius: 4px;
+		font-size: 0.781rem;
+		font-weight: 600;
+		color: var(--nimble-ui-ink);
 	}
 	.preset {
 		margin: 0;
