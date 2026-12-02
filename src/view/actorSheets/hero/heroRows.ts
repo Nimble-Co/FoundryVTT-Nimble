@@ -128,6 +128,8 @@ export interface HeroRowView {
 	equip?: { on: boolean; intent: HeroIntent };
 	/** a stored object, under its container */
 	indent?: boolean;
+	/** the actor cannot use it while transformed: the row goes in the tab's Unusable group */
+	unusable?: boolean;
 	/** edit mode: where the object is */
 	storeIn?: HeroStoreIn;
 	/** a drop of an item on the row stores it in this container; empty = loose */
@@ -483,6 +485,7 @@ export function itemRow(
 		choice: diceStep(item, state, context),
 		edit: { kind: 'openItem', itemId: item.id },
 		drag: { kind: 'item', uuid: item.uuid },
+		unusable: item.unusable || undefined,
 		remove: {
 			label: format(`${SHARED}.deleteName`, { name }),
 			question: format(`${SHARED}.deleteQuestion`, { name }),

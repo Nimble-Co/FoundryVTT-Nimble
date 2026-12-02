@@ -3,9 +3,11 @@ import formatGroupName from '#utils/formatGroupName.ts';
 import { placeOf } from '../shared/placeOf.ts';
 import { byName } from '../shared/rowOrder.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
+import type { UnusableGroup } from '../shared/unusableGroup.ts';
 import type { HeroIntent } from './heroIntent.ts';
 import { type HeroRowGroup, type HeroRowView, itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
+import { withoutUnusable } from './heroUnusable.ts';
 
 const FEAT = 'NIMBLE.actorSheet.hero.features';
 
@@ -14,6 +16,8 @@ const CARD_TYPES = new Set(['class', 'subclass', 'ancestry', 'background']);
 
 export interface HeroFeaturesTabView {
 	groups: HeroRowGroup[];
+	/** while transformed: the features that the hero cannot use */
+	unusable: UnusableGroup<HeroRowView> | null;
 	/** shown in edit mode */
 	createFeature: { label: string; intent: HeroIntent };
 	empty: string | null;
@@ -62,7 +66,8 @@ function featureRow(actor: HeroActorLike, item: ItemLike, context: HeroSheetCont
 /**
  * The Features groups: a class holds its class features, its subclass and
  * each selection group under a subheading; an ancestry holds its bonuses. With no card to nest
- * under, those stand as groups of their own. In each group: by level, then A to Z.
+ * under, those stand as groups of their own. In each group: by level, then A to Z. While transformed,
+ * the Unusable features are in their own group.
  */
 export function heroFeaturesTab(
 	actor: HeroActorLike,
@@ -140,7 +145,7 @@ export function heroFeaturesTab(
 	}
 
 	return {
-		groups,
+		...withoutUnusable(groups, 'features', context),
 		createFeature: {
 			label: localize(`${FEAT}.create`),
 			intent: { kind: 'createItem', itemType: 'feature' },

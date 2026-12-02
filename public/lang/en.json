@@ -406,6 +406,24 @@
 						"from": "From",
 						"lasts": "Lasts"
 					}
+				},
+				"unusable": {
+					"one": {
+						"features": "1 feature",
+						"spells": "1 spell",
+						"objects": "1 object",
+						"actions": "1 action",
+						"effects": "1 effect",
+						"abilities": "1 ability"
+					},
+					"many": {
+						"features": "{count} features",
+						"spells": "{count} spells",
+						"objects": "{count} objects",
+						"actions": "{count} actions",
+						"effects": "{count} effects",
+						"abilities": "{count} abilities"
+					}
 				}
 			},
 			"monster": {

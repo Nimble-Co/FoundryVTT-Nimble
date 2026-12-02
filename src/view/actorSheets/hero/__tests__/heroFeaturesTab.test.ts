@@ -99,4 +99,72 @@ describe('heroFeaturesTab', () => {
 			intent: { kind: 'createItem', itemType: 'feature' },
 		});
 	});
+
+	describe('while transformed', () => {
+		const UNUSABLE = [
+			'rage',
+			'quickTempered',
+			'deathlessRage',
+			'mightyEndurance',
+			'ancestryDragonborn',
+			'bonusBreath',
+			'backgroundSoldier',
+		];
+		const transformed = () => {
+			const hero = featureHero({ form: { name: 'Owl', canEnd: true } });
+			hero.items = hero.items.map((item) =>
+				UNUSABLE.includes(item.id) ? { ...item, unusable: true } : item,
+			);
+			return hero;
+		};
+
+		it('moves the Unusable features to a group at the bottom, in the order of the tab, with their number', () => {
+			const view = heroFeaturesTab(transformed(), heroContext());
+
+			expect(layout(view)).toEqual([
+				[
+					'NIMBLE.featureTypes.class',
+					['Berserker', 'Intensifying Fury'],
+					['Path of the Red Mist', ['Path of the Red Mist', 'Bloodlust']],
+				],
+				['NIMBLE.featureTypeHeadings.boon', ['Boon of Luck']],
+			]);
+			expect(view.unusable).toMatchObject({
+				id: 'unusable-features',
+				label: 'NIMBLE.transformation.unusable.reason',
+				note: 'NIMBLE.actorSheet.shared.unusable.many.features {"count":"7"}',
+			});
+			expect(view.unusable?.rows.map((row) => row.name)).toEqual([
+				'Rage',
+				'Quick Tempered',
+				'Deathless Rage',
+				'Mighty Endurance',
+				'Dragonborn',
+				'Draconic Breath',
+				'Soldier',
+			]);
+		});
+
+		it('shows an Unusable feature with no use, and you can still open its window', () => {
+			const rage = heroFeaturesTab(transformed(), heroContext()).unusable?.rows[0];
+
+			expect(rage).toMatchObject({
+				use: null,
+				choice: null,
+				edit: { kind: 'openItem', itemId: 'rage' },
+			});
+		});
+
+		it('has no group after the Form, and the features are back in their groups', () => {
+			const view = heroFeaturesTab(featureHero(), heroContext());
+
+			expect(view.unusable).toBe(null);
+			expect(layout(view).map(([label]) => label)).toEqual([
+				'NIMBLE.featureTypes.class',
+				'NIMBLE.featureTypeHeadings.ancestry',
+				'NIMBLE.featureTypeHeadings.background',
+				'NIMBLE.featureTypeHeadings.boon',
+			]);
+		});
+	});
 });
