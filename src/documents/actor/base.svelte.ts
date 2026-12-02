@@ -39,6 +39,10 @@ import { initiativeCardData } from '../../utils/rolls/initiativeCard.js';
 import toMessageMode from '../../utils/rolls/toMessageMode.js';
 import { ADJACENCY_QUALIFIER } from '../../utils/tokens/tokenAdjacency.js';
 import {
+	applyFormNumbers,
+	type NumberedActor,
+} from '../../utils/transformation/applyFormNumbers.js';
+import {
 	type AssignedToken,
 	assignOwnTokenSize,
 } from '../../utils/transformation/assignOwnTokenSize.js';
@@ -413,6 +417,7 @@ class NimbleBaseActor<
 		this.applyActiveEffects(AFTER_RULES_PHASE as never);
 
 		this._onAfterPrepareData();
+		applyFormNumbers(this as unknown as NumberedActor);
 	}
 
 	/** Subclass hook, before core data preparation. Reset memoized state here. */

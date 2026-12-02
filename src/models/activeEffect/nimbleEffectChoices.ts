@@ -79,6 +79,40 @@ export const DEFAULT_FORM_LOOK: Readonly<FormLook> = {
 	light: 'own',
 };
 
+/** A number in a Form: the actor's own, the higher of the two, or the creature's. */
+export const FORM_NUMBER_CHOICES = ['keep', 'higher', 'form'] as const;
+
+export type FormNumberChoice = (typeof FORM_NUMBER_CHOICES)[number];
+
+/** The rows of numbers, in the order of the window. `defenses` are resistances and immunities. */
+export const FORM_NUMBER_ROWS = ['armor', 'saves', 'speeds', 'size', 'defenses'] as const;
+
+export type FormNumberRow = (typeof FORM_NUMBER_ROWS)[number];
+
+/** The rows that can use the higher of the two numbers. */
+export const HIGHER_NUMBER_ROWS: readonly FormNumberRow[] = ['saves', 'speeds'];
+
+export type FormNumbers = Record<FormNumberRow, FormNumberChoice>;
+
+/** Look only: every number is the actor's own, except the size. */
+export const LOOK_ONLY_NUMBERS: Readonly<FormNumbers> = {
+	armor: 'keep',
+	saves: 'keep',
+	speeds: 'keep',
+	size: 'form',
+	defenses: 'keep',
+};
+
+export const MONSTER_ARMOR_TYPES = ['none', 'medium', 'heavy'] as const;
+
+export type MonsterArmorType = (typeof MONSTER_ARMOR_TYPES)[number];
+
+export const SAVE_KEYS = ['strength', 'dexterity', 'intelligence', 'will'] as const;
+
+export const SPEED_TYPES = ['walk', 'fly', 'swim', 'climb', 'burrow'] as const;
+
+export type SpeedType = (typeof SPEED_TYPES)[number];
+
 export type LastsUntilKind = (typeof LASTS_UNTIL_KINDS)[number];
 export type TurnBoundary = (typeof TURN_BOUNDARIES)[number];
 export type Clock = (typeof CLOCKS)[number];

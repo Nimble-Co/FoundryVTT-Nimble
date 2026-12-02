@@ -1,4 +1,5 @@
-import type { FormLook } from '../../models/activeEffect/nimbleEffectChoices.js';
+import type { FormLook, FormNumbers } from '../../models/activeEffect/nimbleEffectChoices.js';
+import type { CreatureStats } from './creatureStats.js';
 import type { TokenSize } from './tokenSize.js';
 
 interface FormChange {
@@ -16,6 +17,7 @@ export interface CreatureCopy {
 	img: string | null;
 	size: string;
 	token: TokenSize & TokenData;
+	stats: CreatureStats;
 }
 
 interface SightData {
@@ -72,13 +74,44 @@ function visionChanges({ sight, detectionModes }: TokenData): FormChange[] {
 	];
 }
 
-/** The effect changes that give an actor and its tokens the size and the look of the creature. */
-export function formChanges(
-	{ name, img, size, token }: CreatureCopy,
-	look: FormLook,
+/**
+ * The numbers that the stored data holds. The size must be in the first phase for the `self:size` tag.
+ * Only an actor that stores its armor as a text gets the creature's armor here: hero armor is another
+ * kind of data, so the Form's last step gives a hero its monster armor.
+ */
+function numberChanges(
+	{ size, stats }: CreatureCopy,
+	numbers: FormNumbers,
+	armorIsText: boolean,
 ): FormChange[] {
+	const { armor, defenses } = stats;
 	return [
-		change('system.attributes.sizeCategory', 'override', size),
+		...(numbers.size === 'form'
+			? [change('system.attributes.sizeCategory', 'override', size)]
+			: []),
+		...(numbers.armor === 'form' && armor && armorIsText
+			? [change('system.attributes.armor', 'override', armor)]
+			: []),
+		...(numbers.defenses === 'form' && defenses
+			? [
+					change('system.attributes.damageResistances', 'override', defenses.resistances),
+					change('system.attributes.damageImmunities', 'override', defenses.immunities),
+					change('system.attributes.damageVulnerabilities', 'override', defenses.vulnerabilities),
+				]
+			: []),
+	];
+}
+
+/** The effect changes that give an actor and its tokens the numbers, size and look of the creature. */
+export function formChanges(
+	copy: CreatureCopy,
+	look: FormLook,
+	numbers: FormNumbers,
+	{ armorIsText }: { armorIsText: boolean },
+): FormChange[] {
+	const { name, img, token } = copy;
+	return [
+		...numberChanges(copy, numbers, armorIsText),
 		...nameChanges(name, look.name),
 		...(look.art === 'form'
 			? [

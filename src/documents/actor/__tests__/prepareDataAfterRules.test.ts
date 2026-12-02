@@ -47,6 +47,7 @@ function makeActor(movement: Partial<Movement>, changes: Change[], formulaBonus:
 		system: {
 			attributes: { movement: { walk: 6, fly: 0, climb: 0, swim: 0, burrow: 0, ...movement } },
 		},
+		effects: [],
 		rules: [] as { afterPrepareData(): void }[],
 		reset: vi.fn(),
 		getRollData: () => ({ level: 3, attributes: actor.system.attributes }),

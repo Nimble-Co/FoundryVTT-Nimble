@@ -1,3 +1,4 @@
+import { applyFormNumbers } from '../../src/utils/transformation/applyFormNumbers.js';
 import type { TokenSize } from '../../src/utils/transformation/tokenSize.js';
 import type { StandInToken } from './standInScene.js';
 
@@ -34,6 +35,8 @@ interface StandInOptions {
 	uuid?: string;
 	size?: string;
 	token?: LookData;
+	/** More of the prepared data of the actor, such as its armor, saves and speeds. */
+	system?: LookData;
 }
 
 const TOKEN_LOOK: TokenSize & LookData = {
@@ -117,7 +120,7 @@ function applyTo(look: LookData, { key, type, value }: StandInChange): void {
 	const path = key.split('.');
 	const last = path.pop() as string;
 	const target = path.reduce((data, part) => data[part] as LookData, look);
-	const given = Array.isArray(value) ? String(value) : value;
+	const given = Array.isArray(value) && !Array.isArray(target[last]) ? String(value) : value;
 	if (type === 'override') target[last] = given;
 	else if (type === 'add') target[last] = `${String(target[last])}${String(given)}`;
 	else throw new Error(`The stand-in has no change type ${type}`);
@@ -129,7 +132,12 @@ export function standInCreature(options: StandInOptions = {}) {
 	const source = {
 		name,
 		img: options.img ?? 'portraits/tessa.webp',
-		system: { attributes: { sizeCategory: options.size ?? 'medium' } },
+		system: over(
+			{ attributes: { sizeCategory: options.size ?? 'medium' } },
+			options.system ?? {},
+		) as {
+			attributes: LookData & { sizeCategory: string };
+		} & LookData,
 	};
 	const tokens: StandInToken[] = [];
 	const token = over(TOKEN_LOOK, { name, ...options.token });
@@ -210,6 +218,12 @@ export function standInCreature(options: StandInOptions = {}) {
 				if (!change.key.startsWith('token.')) applyTo(shown, change);
 			}
 			return shown;
+		},
+		/** The numbers that the sheet shows: the actor's own, the Form's changes, then its last step. */
+		numbers(): LookData {
+			const prepared = { type: this.type, system: this.shown().system as never, effects };
+			applyFormNumbers(prepared);
+			return prepared.system;
 		},
 		/** What the canvas shows for a token of this actor. */
 		tokenLook(own: LookData = {}): LookData {

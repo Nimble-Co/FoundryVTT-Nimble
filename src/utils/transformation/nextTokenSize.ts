@@ -18,7 +18,7 @@ interface NextTokenSize {
 	stored: StoredTokenSize | null;
 }
 
-/** The size that a token gets and what it then stores, or null when it is right. */
+/** The size that a token gets and what it then stores, or null when it is right. A Form that keeps the size gives none. */
 export function nextTokenSize(
 	token: SizedToken,
 	form: CurrentForm | null,
@@ -26,14 +26,15 @@ export function nextTokenSize(
 ): NextTokenSize | null {
 	const { _source: current, baseActor } = token;
 	const stored = storedTokenSize(token);
-	if (!stored && !form) return null;
-	if (stored && form && sameTokenSize(stored.given, form.tokenSize)) return null;
+	const given = form?.tokenSize ?? null;
+	if (!stored && !given) return null;
+	if (stored && given && sameTokenSize(stored.given, given)) return null;
 
 	const own =
 		stored && ownTokenSize(current, stored, baseActor?.prototypeToken.toObject() ?? current);
-	if (!form) return own && { size: own, stored: null };
+	if (!given) return own && { size: own, stored: null };
 	return {
-		size: form.tokenSize,
-		stored: { own: own ?? (isNew ? null : tokenSizeOf(current)), given: form.tokenSize },
+		size: given,
+		stored: { own: own ?? (isNew ? null : tokenSizeOf(current)), given },
 	};
 }

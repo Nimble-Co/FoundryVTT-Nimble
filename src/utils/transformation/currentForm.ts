@@ -1,4 +1,9 @@
-import type { FormLook } from '../../models/activeEffect/nimbleEffectChoices.js';
+import {
+	type FormLook,
+	type FormNumbers,
+	LOOK_ONLY_NUMBERS,
+} from '../../models/activeEffect/nimbleEffectChoices.js';
+import type { CreatureStats } from './creatureStats.js';
 import { type FormPart, formIdOf } from './formPart.js';
 import type { TokenSize } from './tokenSize.js';
 
@@ -8,6 +13,9 @@ export interface FormData {
 	look: FormLook;
 	/** The size of the creature's token. */
 	tokenSize: TokenSize;
+	/** A Form from before there were numbers has neither, and keeps the numbers of Look only. */
+	numbers?: FormNumbers;
+	stats?: CreatureStats | null;
 }
 
 export interface FormEffect extends FormPart {
@@ -25,7 +33,10 @@ export interface CurrentForm {
 	effectId: string;
 	/** The name of the creature that the actor turned into. */
 	name: string;
-	tokenSize: TokenSize;
+	/** Null when the Form keeps the size of the actor. */
+	tokenSize: TokenSize | null;
+	numbers: FormNumbers;
+	stats: CreatureStats | null;
 }
 
 const formOf = ({ system }: { system?: object | null }) =>
@@ -74,7 +85,14 @@ export function currentForm(actor: FormHolder): CurrentForm | null {
 		const { id, active } = effect;
 		const form = formOf(effect);
 		if (id && active && form) {
-			return { effectId: id, name: form.creature.name, tokenSize: form.tokenSize };
+			const numbers = { ...LOOK_ONLY_NUMBERS, ...form.numbers };
+			return {
+				effectId: id,
+				name: form.creature.name,
+				tokenSize: numbers.size === 'keep' ? null : form.tokenSize,
+				numbers,
+				stats: form.stats ?? null,
+			};
 		}
 	}
 	return null;

@@ -1,9 +1,13 @@
 import {
 	DEFAULT_FORM_LOOK,
 	type FormLook,
+	type FormNumbers,
+	LOOK_ONLY_NUMBERS,
 	NIMBLE_EFFECT_TYPE,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
+import { monsterArmorOf } from '../actor/monsterArmorOf.js';
 import localize from '../localize.js';
+import { type CreatureSystem, creatureStats } from './creatureStats.js';
 import type { FormData } from './currentForm.js';
 import { finishEnds, type TransformedActor } from './finishEnds.js';
 import { type CreatureCopy, formChanges } from './formChanges.js';
@@ -19,44 +23,57 @@ export interface FormCreature {
 	toObject(): {
 		name: string;
 		img?: string | null;
-		system: { attributes: { sizeCategory: string } };
+		system: CreatureSystem & { attributes: { sizeCategory: string } };
 	};
 	getTokenDocument(): Promise<{ toObject(): TokenSize & Record<string, unknown> }>;
 }
 
 export interface TransformingActor extends TransformedActor {
 	type: string;
+	toObject(): { system: { attributes: Record<string, unknown> } };
 	createEmbeddedDocuments(type: 'ActiveEffect', data: object[]): Promise<FormPart[] | undefined>;
 }
 
 interface FormChoices {
 	creature: FormCreature;
 	look?: Partial<FormLook>;
+	/** Without them, a Form keeps the numbers of Look only. */
+	numbers?: Partial<FormNumbers>;
 }
 
 /** The stored data, because a creature that is itself transformed has the look of its Form. */
 async function copyOf(creature: FormCreature): Promise<CreatureCopy> {
 	const { name, img, system } = creature.toObject();
 	const token = (await creature.getTokenDocument()).toObject();
-	return { name, img: img ?? null, size: system.attributes.sizeCategory, token };
+	return {
+		name,
+		img: img ?? null,
+		size: system.attributes.sizeCategory,
+		token,
+		stats: creatureStats(system),
+	};
 }
 
 /** Turns `actor` into `creature`. Gives the reason when it cannot, and then changes nothing. */
 export function startTransformation(
 	actor: TransformingActor,
-	{ creature, look: choices }: FormChoices,
+	{ creature, look: lookChoices, numbers: numberChoices }: FormChoices,
 ): Promise<TransformationRefusal | null> {
 	return transformations.run(actor.uuid, async () => {
 		const refusal = transformationRefusal(actor, creature);
 		if (refusal) return refusal;
 
-		const look = { ...DEFAULT_FORM_LOOK, ...choices };
+		const look = { ...DEFAULT_FORM_LOOK, ...lookChoices };
+		const numbers = { ...LOOK_ONLY_NUMBERS, ...numberChoices };
 		const copy = await copyOf(creature);
+		const armorIsText = !!monsterArmorOf(actor.toObject().system.attributes.armor);
 		await finishEnds(actor);
 		const form: FormData = {
 			creature: { uuid: creature.uuid, name: copy.name },
 			look,
 			tokenSize: tokenSizeOf(copy.token),
+			numbers,
+			stats: copy.stats,
 		};
 		let made: string | null = null;
 		try {
@@ -66,7 +83,7 @@ export function startTransformation(
 						type: NIMBLE_EFFECT_TYPE,
 						name: localize('NIMBLE.transformation.form', { form: copy.name }),
 						img: copy.img,
-						system: { changes: formChanges(copy, look), form },
+						system: { changes: formChanges(copy, look, numbers, { armorIsText }), form },
 					},
 				])) ?? [];
 			made = effect?.id ?? null;

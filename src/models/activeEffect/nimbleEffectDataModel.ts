@@ -8,9 +8,14 @@ import {
 	ESCAPE_SKILLS,
 	EVENT_SUBJECTS,
 	FORM_NAMES,
+	FORM_NUMBER_CHOICES,
 	FORM_PARTS,
 	LASTS_UNTIL_EVENTS,
 	LASTS_UNTIL_KINDS,
+	LOOK_ONLY_NUMBERS,
+	MONSTER_ARMOR_TYPES,
+	SAVE_KEYS,
+	SPEED_TYPES,
 	TIME_UNITS,
 	TURN_BOUNDARIES,
 	TURN_SPANS,
@@ -99,6 +104,61 @@ const momentSchema = () =>
 		),
 	});
 
+const KEEP_OR_FORM = ['keep', 'form'] as const;
+
+const numberSchema = (initial: number) =>
+	new fields.NumberField({ required: true, nullable: false, integer: true, initial });
+
+const damageTypesSchema = () =>
+	new fields.ArrayField(new fields.StringField({ required: true, nullable: false, blank: false }), {
+		required: true,
+		nullable: false,
+		initial: () => [],
+	});
+
+/** Keep, Use higher or neither for each number. Without them, a Form keeps the numbers of Look only. */
+const formNumbersSchema = () =>
+	new fields.SchemaField({
+		armor: choice(KEEP_OR_FORM, LOOK_ONLY_NUMBERS.armor as 'keep'),
+		saves: choice(FORM_NUMBER_CHOICES, LOOK_ONLY_NUMBERS.saves),
+		speeds: choice(FORM_NUMBER_CHOICES, LOOK_ONLY_NUMBERS.speeds),
+		size: choice(KEEP_OR_FORM, LOOK_ONLY_NUMBERS.size as 'form'),
+		defenses: choice(KEEP_OR_FORM, LOOK_ONLY_NUMBERS.defenses as 'keep'),
+	});
+
+const nullableGroup = (group: Record<string, foundry.data.fields.DataField.Any>) =>
+	new fields.SchemaField(group, { required: true, nullable: true, initial: null });
+
+/**
+ * The creature's numbers when the Form began. A hero as the creature gives no armor, saves or
+ * resistances, so those are null.
+ */
+const creatureStatsSchema = () =>
+	nullableGroup({
+		armor: new fields.StringField({
+			required: true,
+			nullable: true,
+			initial: null,
+			choices: [...MONSTER_ARMOR_TYPES],
+		}),
+		saves: nullableGroup(
+			Object.fromEntries(
+				SAVE_KEYS.map((save) => [
+					save,
+					new fields.SchemaField({ mod: numberSchema(0), rollMode: numberSchema(0) }),
+				]),
+			),
+		),
+		speeds: new fields.SchemaField(
+			Object.fromEntries(SPEED_TYPES.map((type) => [type, numberSchema(0)])),
+		),
+		defenses: nullableGroup({
+			resistances: damageTypesSchema(),
+			immunities: damageTypesSchema(),
+			vulnerabilities: damageTypesSchema(),
+		}),
+	});
+
 /**
  * The Form that this effect is. The look and the size category copied from the creature are in the
  * changes. Core does not apply a token size from a change, so that size is here.
@@ -121,6 +181,8 @@ const formSchema = () =>
 				height: new fields.NumberField({ required: true, nullable: false, initial: 1 }),
 				depth: new fields.NumberField({ required: true, nullable: false, initial: 1 }),
 			}),
+			numbers: formNumbersSchema(),
+			stats: creatureStatsSchema(),
 		},
 		{ required: true, nullable: true, initial: null },
 	);
