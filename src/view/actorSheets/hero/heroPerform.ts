@@ -22,7 +22,7 @@ import { useChatReaction, useOpportunityAttack } from '#utils/heroicActions/reac
 import { strikeUnarmed } from '#utils/heroicActions/unarmedStrike.js';
 import localize from '#utils/localize.js';
 import { requestPartyCurrency } from '#utils/partyInventory/requestItemTransfer.ts';
-import { refuseUnusable, type UsedThing } from '#utils/transformation/refuseUnusable.js';
+import { refuseUnusableItem } from '#utils/transformation/refuseUnusableItem.js';
 import { openPdfExportDialog } from '#view/dialogs/openPdfExportDialog.ts';
 import { setPartyItemQuantity } from '../../../documents/actor/partyInventoryHolder.ts';
 import { AUTO_ADD_CHARACTER_TO_COMBAT_ON_INITIATIVE_ROLL_SETTING_KEY } from '../../../settings/initiativeSettings.js';
@@ -145,8 +145,7 @@ async function spendDice(
 	intent: Extract<HeroIntent, { kind: 'spendDice' }>,
 ): Promise<void> {
 	const document = actor as unknown as Actor.Implementation;
-	const item = actor.items.get(intent.itemId) as UsedThing | undefined;
-	if (refuseUnusable(actor, item ?? null)) return;
+	if (refuseUnusableItem(actor, intent.itemId)) return;
 	const pool = getDicePools(document).find((entry) => entry.id === intent.poolId);
 	if (!pool) return;
 	const consumer = getDicePoolConsumers(document, pool).find(

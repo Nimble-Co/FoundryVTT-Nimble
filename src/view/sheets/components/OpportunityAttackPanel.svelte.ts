@@ -6,7 +6,7 @@ import { fireAttackEvents } from '#utils/lastsUntil/lastsUntilEvents.js';
 import { withConditionSources } from '#utils/rolls/appliedConditionRollModes.js';
 import { attackRollModeOf, rollModeWith } from '#utils/rolls/attackRollMode.js';
 import { refuseUnusable } from '#utils/transformation/refuseUnusable.js';
-import { type UsableItem, unusableReason } from '#utils/transformation/unusableReason.js';
+import { unusableReason } from '#utils/transformation/unusableReason.js';
 import { DamageRoll } from '../../../dice/DamageRoll.js';
 import type { NimbleCharacter } from '../../../documents/actor/character.js';
 import ItemActivationConfigDialog from '../../../documents/dialogs/ItemActivationConfigDialog.svelte.js';
@@ -81,7 +81,7 @@ export function createOpportunityAttackPanelState(
 			const system = getSystemData(item);
 			if (system.objectType !== 'weapon') return false;
 			if (!system.equipped) return false;
-			if (unusableReason(getActor(), item as unknown as UsableItem)) return false;
+			if (unusableReason(getActor(), item)) return false;
 
 			// Check if it's a melee weapon (has reach property or no range property)
 			const props = system.properties?.selected ?? [];

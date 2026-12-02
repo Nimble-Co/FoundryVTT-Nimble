@@ -7,7 +7,6 @@ import {
 } from '../documents/itemSourceRules.js';
 import { checkFormulaReferences, ruleOwner } from '../rolls/formulaReferences.js';
 import { rulesThatRun } from '../transformation/rulesThatRun.js';
-import type { UsableItem } from '../transformation/unusableReason.js';
 
 interface CombatManaRuleLike {
 	id?: string;
@@ -205,7 +204,7 @@ export function getActorCombatManaRules(actor: Actor | null | undefined): Combat
 			}
 		}
 
-		rules.push(...rulesThatRun(typedActor, itemWithRules as UsableItem, found));
+		rules.push(...rulesThatRun(typedActor, itemWithRules, found));
 	}
 
 	return rules;

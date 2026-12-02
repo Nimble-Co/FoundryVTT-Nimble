@@ -2,7 +2,7 @@ import type { WeaponAttack } from '#types/weaponAttack.d.ts';
 import localize from '#utils/localize.js';
 import type { FormHolder } from '#utils/transformation/currentForm.js';
 import { equipmentCounts } from '#utils/transformation/equipmentCounts.js';
-import { type UsableItem, unusableReason } from '#utils/transformation/unusableReason.js';
+import { unusableReason } from '#utils/transformation/unusableReason.js';
 import { firstDamageNode } from '#utils/treeManipulation/firstDamageNode.js';
 import { deliveryOfAttack } from './attackDelivery.js';
 import { getUnarmedDamageFormula } from './attackUtils.js';
@@ -145,7 +145,7 @@ export function meleeWeaponReachOf(actor: WeaponOwner | null | undefined): numbe
 	let reach: number = UNARMED_STRIKE_ATTACK.distance;
 	for (const item of actor?.items ?? []) {
 		if (item.type !== 'object' || item.system?.objectType !== 'weapon') continue;
-		if (item.system.equipped !== true || !equipmentCounts(actor, item as UsableItem)) continue;
+		if (item.system.equipped !== true || !equipmentCounts(actor, item)) continue;
 		if (deliveryOfAttack(item.system.activation, actor, item) !== 'melee') continue;
 		const properties = item.system.properties;
 		if (!properties?.selected?.includes('reach')) continue;
@@ -171,7 +171,7 @@ export function weaponOptionsFor(
 	const options: WeaponOption[] = [];
 	for (const item of actor?.items ?? []) {
 		if (item.type !== 'object' || item.system?.objectType !== 'weapon') continue;
-		if (actor && unusableReason(actor, item as UsableItem)) continue;
+		if (actor && unusableReason(actor, item)) continue;
 		const damage = firstDamage(item);
 		const targets = item.system.activation?.targets;
 		const distance = weaponDistanceOf(item);

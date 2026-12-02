@@ -153,7 +153,7 @@ import {
 	noChosenUseOptions,
 } from '../utils/spell/spellUseOptions.js';
 import { soleTarget } from '../utils/tokens/soleTarget.js';
-import type { UsedThing } from '../utils/transformation/refuseUnusable.js';
+import type { UsedItemOrStrike } from '../utils/transformation/refuseUnusable.js';
 import { flattenEffectsTree } from '../utils/treeManipulation/flattenEffectsTree.js';
 import { reconstructEffectsTree } from '../utils/treeManipulation/reconstructEffectsTree.js';
 import { withWeaponEffects } from '../utils/treeManipulation/withWeaponEffects.js';
@@ -420,12 +420,7 @@ class ItemActivationManager {
 	 * What this use uses besides its item: the chosen weapon or Unarmed Strike, a dual wield's other
 	 * weapon, and the items of the chosen Spell or Attack Options.
 	 */
-	get alsoUsed(): UsedThing[] {
-		const thingOf = (uuid: string | null | undefined): UsedThing => {
-			if (!uuid) return null;
-			if (uuid === UNARMED_STRIKE) return UNARMED_STRIKE;
-			return (fromUuidSync(uuid as never) as UsedThing) ?? null;
-		};
+	get alsoUsed(): UsedItemOrStrike[] {
 		const chosen = new Set(this.#choices?.dialogData.useOptions?.map((option) => option.key));
 		const optionItems = this.useOptionGroups
 			.flatMap((group) => group.options)
@@ -435,7 +430,13 @@ class ItemActivationManager {
 			this.weaponUuid,
 			this.#choices?.dialogData.dualWield?.otherItemUuid,
 			...optionItems,
-		].map(thingOf);
+		].map((uuid) => this.#itemOrStrikeAt(uuid));
+	}
+
+	#itemOrStrikeAt(uuid: string | null | undefined): UsedItemOrStrike {
+		if (!uuid) return null;
+		if (uuid === UNARMED_STRIKE) return UNARMED_STRIKE;
+		return (fromUuidSync(uuid as never) as UsedItemOrStrike) ?? null;
 	}
 
 	/** The feature that caused this attack: the item it was made through, or the item itself. */

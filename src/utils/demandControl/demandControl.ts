@@ -10,7 +10,7 @@ import localize from '#utils/localize.js';
 import { currentRoundId } from '../combat/perTurnUse.js';
 import { countsAsAttack, recordAttack } from '../combat/rushedAttacks.js';
 import type { FormHolder } from '../transformation/currentForm.js';
-import { type UsableItem, unusableReason } from '../transformation/unusableReason.js';
+import { unusableReason } from '../transformation/unusableReason.js';
 import { OPTION_SET_OPTIONS } from './optionSets.js';
 
 export const AFFLICTIONS: readonly ControlAffliction[] = ['charged', 'smoldering', 'slowed'];
@@ -129,9 +129,7 @@ export function cantripsOf(actor: ControlActor) {
 	return [...(actor.items ?? [])]
 		.filter(
 			(item) =>
-				item.type === 'spell' &&
-				(item.system?.tier ?? 0) === 0 &&
-				!unusableReason(actor, item as UsableItem),
+				item.type === 'spell' && (item.system?.tier ?? 0) === 0 && !unusableReason(actor, item),
 		)
 		.map((item) => ({ id: item.id ?? '', name: item.name ?? '' }));
 }

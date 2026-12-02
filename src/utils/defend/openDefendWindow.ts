@@ -34,7 +34,7 @@ import { requestIncomingAttackReaction } from '../incomingReactions/incomingAtta
 import resolveHeroicReactionActionCost from '../incomingReactions/resolveHeroicReactionActionCost.js';
 import showReactionConfirmation from '../incomingReactions/showReactionConfirmation.js';
 import localize from '../localize.js';
-import { refuseUnusable, type UsedThing } from '../transformation/refuseUnusable.js';
+import { refuseUnusable, type UsedItemOrStrike } from '../transformation/refuseUnusable.js';
 import { refuseUnusableSource } from '../transformation/refuseUnusableSource.js';
 import { offerDefendOptionAttacks } from './defendOptionAttack.js';
 import {
@@ -603,7 +603,9 @@ export async function openDefendWindow(
 	if (option.interposeEntryId && !entry) return false;
 	// A Form can start while the window is open.
 	const items = [row.pick, ...tickPicks].map((pick) => pick?.rule.parentDocument);
-	const usedItems = items.filter((parent) => parent && !isEffectParent(parent)) as UsedThing[];
+	const usedItems = items.filter(
+		(parent) => parent && !isEffectParent(parent),
+	) as UsedItemOrStrike[];
 	if (refuseUnusable(actor, ...usedItems) || refuseUnusableSource(entry?.itemUuid)) return false;
 	const defendedToken = entry ? entry.tokenUuid || null : reactor.targetTokenUuid;
 	const combatant = combatantOf(combat, actor, defendedToken);

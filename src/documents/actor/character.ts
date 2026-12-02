@@ -70,7 +70,7 @@ import getRollFormula from '../../utils/rolls/getRollFormula.js';
 import toMessageMode from '../../utils/rolls/toMessageMode.js';
 import type { FormHolder } from '../../utils/transformation/currentForm.js';
 import { equipmentCounts } from '../../utils/transformation/equipmentCounts.js';
-import { refuseUnusable, type UsedThing } from '../../utils/transformation/refuseUnusable.js';
+import { refuseUnusable } from '../../utils/transformation/refuseUnusable.js';
 import { type UsableItem, unusableReason } from '../../utils/transformation/unusableReason.js';
 import CharacterArmorProficienciesConfigDialog from '../../view/dialogs/CharacterArmorProficienciesConfigDialog.svelte';
 import CharacterLanguageProficienciesConfigDialog from '../../view/dialogs/CharacterLanguageProficienciesConfigDialog.svelte';
@@ -465,7 +465,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 
 		// A rule can then ask whether the character has a feature.
 		const holder = this as unknown as FormHolder;
-		const usable = (item: unknown) => !unusableReason(holder, item as UsableItem);
+		const usable = (item: UsableItem) => !unusableReason(holder, item);
 		for (const item of this.items) {
 			if (item.isType('feature') && item.identifier && usable(item)) {
 				this.tags.add(`feature:${item.identifier}`);
@@ -480,7 +480,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			this.tags.add(`background:${this.background.identifier}`);
 		}
 
-		const counts = (item: unknown) => equipmentCounts(holder, item as UsableItem);
+		const counts = (item: UsableItem) => equipmentCounts(holder, item);
 
 		// Add armor status tag - only count items that actually provide armor (have armorClass rules)
 		const hasArmor = this.items.some((item) => {
@@ -2548,7 +2548,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		options: Record<string, unknown> = {},
 	): Promise<PreparedUse | null> {
 		const item = this.items.get(id);
-		if (item && refuseUnusable(this, item as unknown as UsedThing)) return null;
+		if (item && refuseUnusable(this, item)) return null;
 		const paysActions = !options.skipActionDeduction && !options.free;
 		const force = options.force === true;
 		// Read before the use: the use can end an effect that changes the cost.

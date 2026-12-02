@@ -1,5 +1,5 @@
 import { rulesThatRun } from '../transformation/rulesThatRun.js';
-import { type UsableItem, unusableReason } from '../transformation/unusableReason.js';
+import { unusableReason } from '../transformation/unusableReason.js';
 import { DicePoolRuleConfig } from './dicePoolRuleConfig.js';
 import { isCharacterActor, normalizeIdentifier, resolveFormulaToInteger } from './helpers.js';
 import type {
@@ -88,7 +88,7 @@ function getConsumerModifiers(
 		const rules = ruleBackedItem.rules;
 		if (!rules) continue;
 
-		for (const rawRule of rulesThatRun(actor, item as UsableItem, rules.values())) {
+		for (const rawRule of rulesThatRun(actor, item, rules.values())) {
 			const rule = rawRule as {
 				type?: string;
 				disabled?: boolean;
@@ -170,7 +170,7 @@ function getDicePoolConsumers(
 		const ruleBackedItem = item as RuleBackedItem;
 		const rules = ruleBackedItem.rules;
 		if (!rules) continue;
-		if (!options.includeUnusable && unusableReason(characterActor, item as UsableItem)) continue;
+		if (!options.includeUnusable && unusableReason(characterActor, item)) continue;
 
 		for (const [ruleId, rawRule] of rules.entries()) {
 			const rule = rawRule as DicePoolRuleAny;

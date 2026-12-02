@@ -2,8 +2,11 @@ import type { KeepGroup } from '../../models/activeEffect/nimbleEffectChoices.js
 
 export interface GroupedItem {
 	type?: string;
-	system?: { featureType?: string; objectType?: string } | null;
+	/** Any system data: a feature reads `featureType`, an object `objectType`. */
+	system?: object | null;
 }
+
+type GroupFields = { featureType?: string; objectType?: string } | null | undefined;
 
 const FEATURE_GROUPS: Record<string, KeepGroup> = {
 	ancestry: 'ancestry',
@@ -27,7 +30,8 @@ const TYPE_GROUPS: Record<string, KeepGroup> = {
 };
 
 /** The group of an item in "Features, spells and items", or null for a class or subclass, which always stays. */
-export function keepGroupOf({ type, system }: GroupedItem): KeepGroup | null {
+export function keepGroupOf({ type, system: data }: GroupedItem): KeepGroup | null {
+	const system = data as GroupFields;
 	if (type === 'class' || type === 'subclass') return null;
 	if (type === 'feature') return FEATURE_GROUPS[system?.featureType ?? ''] ?? 'classFeatures';
 	if (type === 'object') return OBJECT_GROUPS[system?.objectType ?? ''] ?? 'otherItems';

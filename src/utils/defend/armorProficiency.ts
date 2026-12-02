@@ -1,6 +1,5 @@
 import type { FormHolder } from '../transformation/currentForm.js';
 import { equipmentCounts } from '../transformation/equipmentCounts.js';
-import type { UsableItem } from '../transformation/unusableReason.js';
 
 interface ArmorObject {
 	type?: string;
@@ -35,7 +34,7 @@ export function wearsArmorWithoutProficiency(actor: ArmorWearer | null | undefin
 		[];
 	for (const item of items) {
 		if (item.type !== 'object' || item.system?.equipped !== true) continue;
-		if (!equipmentCounts(actor, item as UsableItem)) continue;
+		if (!equipmentCounts(actor, item)) continue;
 		const armorType = armorTypeOf(item);
 		if (armorType && !known.has(armorType)) return true;
 	}

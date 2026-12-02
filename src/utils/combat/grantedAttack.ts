@@ -10,7 +10,7 @@ import { rollUnarmedStrike, strikeUnarmed } from '../heroicActions/unarmedStrike
 import localize from '../localize.js';
 import type { FormHolder } from '../transformation/currentForm.js';
 import { refuseUnusableSource } from '../transformation/refuseUnusableSource.js';
-import { type UsableItem, unusableReason } from '../transformation/unusableReason.js';
+import { unusableReason } from '../transformation/unusableReason.js';
 import { type GrantedAttackKind, grantedAttackKind } from './grantedAttackKind.js';
 
 /** What a granted attack line says about the attack it gives. */
@@ -41,7 +41,7 @@ interface RecipientItem {
 	uuid?: string;
 	name?: string;
 	type?: string;
-	system?: unknown;
+	system?: object | null;
 }
 
 interface Recipient extends FormHolder {
@@ -65,7 +65,7 @@ export function grantedAttackGroups(
 ): GrantedAttackGroup[] {
 	const cantrips = line.allowsCantrips
 		? [...(actor.items ?? [])]
-				.filter((item) => isCantrip(item) && !unusableReason(actor, item as UsableItem))
+				.filter((item) => isCantrip(item) && !unusableReason(actor, item))
 				.map((spell) => ({ value: spell.uuid ?? '', name: spell.name ?? '' }))
 		: [];
 	const equipped = weaponOptionsFor(actor as never, line.weaponKind).filter(

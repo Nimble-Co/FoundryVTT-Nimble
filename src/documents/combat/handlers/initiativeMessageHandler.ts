@@ -2,7 +2,6 @@ import { InitiativeMessageRule } from '../../../models/rules/initiativeMessage.j
 import { isChatNotificationsAutomationEnabled } from '../../../settings/automationSettings.js';
 import { getRulesFromCompendiumSource } from '../../../utils/documents/itemSourceRules.js';
 import { rulesThatRun } from '../../../utils/transformation/rulesThatRun.js';
-import type { UsableItem } from '../../../utils/transformation/unusableReason.js';
 
 type ItemLike = {
 	uuid?: string;
@@ -45,7 +44,7 @@ export default async function initiativeMessageHandler(
 
 	for (const item of actor.items ?? []) {
 		const sources = getInitiativeMessageRuleSources(item);
-		for (const ruleSource of rulesThatRun(actor, item as UsableItem, sources)) {
+		for (const ruleSource of rulesThatRun(actor, item, sources)) {
 			const rule = new InitiativeMessageRule(
 				ruleSource as ConstructorParameters<typeof InitiativeMessageRule>[0],
 				{ parent: item as unknown as foundry.abstract.DataModel.Any },
