@@ -1,3 +1,4 @@
+import { applyFormMaxHp } from '../../src/utils/transformation/applyFormMaxHp.js';
 import { applyFormNumbers } from '../../src/utils/transformation/applyFormNumbers.js';
 import type { TokenSize } from '../../src/utils/transformation/tokenSize.js';
 import type { StandInToken } from './standInScene.js';
@@ -37,6 +38,7 @@ interface StandInOptions {
 	token?: LookData;
 	/** More of the prepared data of the actor, such as its armor, saves and speeds. */
 	system?: LookData;
+	flags?: LookData;
 }
 
 const TOKEN_LOOK: TokenSize & LookData = {
@@ -109,6 +111,22 @@ function isData(value: unknown): value is LookData {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** As core: a key with dots is a path, and a `ForcedDeletion` removes the value at its path. */
+function write(data: LookData, changes: LookData): void {
+	for (const [key, value] of Object.entries(changes)) {
+		const path = key.split('.');
+		const last = path.pop() as string;
+		let target = data;
+		for (const part of path) {
+			if (!isData(target[part])) target[part] = {};
+			target = target[part] as LookData;
+		}
+		if (value instanceof foundry.data.operators.ForcedDeletion) delete target[last];
+		else if (isData(value) && isData(target[last])) write(target[last] as LookData, value);
+		else target[last] = structuredClone(value);
+	}
+}
+
 /** The database keeps a text change with no space at its ends. */
 function stored(value: unknown): unknown {
 	return typeof value === 'string' ? value.trim() : structuredClone(value);
@@ -138,6 +156,7 @@ export function standInCreature(options: StandInOptions = {}) {
 		) as {
 			attributes: LookData & { sizeCategory: string };
 		} & LookData,
+		flags: structuredClone(options.flags ?? {}) as LookData,
 	};
 	const tokens: StandInToken[] = [];
 	const token = over(TOKEN_LOOK, { name, ...options.token });
@@ -163,6 +182,14 @@ export function standInCreature(options: StandInOptions = {}) {
 			return this.look().img as string;
 		},
 		toObject: () => structuredClone(source),
+		get flags() {
+			return source.flags;
+		},
+		getRollData: () => ({ level: (source.system.details as LookData | undefined)?.level ?? 1 }),
+		/** As core: the changes are paths in the stored data. */
+		update: async (changes: LookData) => {
+			write(source as unknown as LookData, changes);
+		},
 		/** Core gives a token the usual shape of the scene that the user views. */
 		getTokenDocument: async () => ({ toObject: () => ({ ...structuredClone(token), shape: 4 }) }),
 		/** As core: gives the new documents. */
@@ -184,11 +211,18 @@ export function standInCreature(options: StandInOptions = {}) {
 			}
 			return created;
 		},
-		/** The Off switch, or core's expiry. */
+		/** The Off switch, or core's expiry. An item takes changes at their paths. */
 		updateEmbeddedDocuments: async (
-			_type: 'ActiveEffect',
+			type: EmbeddedType,
 			updates: ({ _id: string } & Partial<StandInEffect>)[],
 		) => {
+			if (type === 'Item') {
+				for (const { _id, ...changes } of updates) {
+					const item = items.find((each) => each.id === _id);
+					if (item) write(item, changes);
+				}
+				return;
+			}
 			for (const { _id, ...changes } of structuredClone(updates)) {
 				const effect = effects.find((each) => each.id === _id);
 				if (!effect) continue;
@@ -222,6 +256,7 @@ export function standInCreature(options: StandInOptions = {}) {
 		/** The numbers that the sheet shows: the actor's own, the Form's changes, then its last step. */
 		numbers(): LookData {
 			const prepared = { type: this.type, system: this.shown().system as never, effects };
+			applyFormMaxHp(prepared);
 			applyFormNumbers(prepared);
 			return prepared.system;
 		},

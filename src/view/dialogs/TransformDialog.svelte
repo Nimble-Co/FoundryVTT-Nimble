@@ -1,12 +1,14 @@
 <!--
 @component
-The Transform window: the actor, the creature that it turns into, what changes, and the Numbers and Look choices under Advanced.
+The Transform window: the actor, the creature that it turns into, what changes, and under Advanced the Numbers, the
+HP of the Form, the Look, and what stays at the end.
 -->
 <script lang="ts">
 	import type { TransformDialogProps } from '#types/components/TransformDialog.d.ts';
 	import localize from '#utils/localize.js';
 	import { TRANSFORM } from '#utils/transformation/transformControls.js';
 	import GroupHeading from '#view/actorSheets/parts/GroupHeading.svelte';
+	import SettingLine from '#view/actorSheets/parts/SettingLine.svelte';
 	import ViewSwitch from '#view/actorSheets/parts/ViewSwitch.svelte';
 	import RollWindow from './components/RollWindow.svelte';
 	import { createTransformDialogState } from './transformDialogState.svelte.js';
@@ -16,6 +18,7 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 	const TEXT = 'NIMBLE.transformation';
 	const NUMBERS = `${TEXT}.numbers`;
 	const view = createTransformDialogState(() => ({ actor, creature, dialog }));
+	const uid = $props.id();
 	let dragOver = $state(false);
 </script>
 
@@ -147,6 +150,53 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 				<p class="help note">{view.heroCreatureNote}</p>
 			{/if}
 		</div>
+		{#if view.hpPart}
+			{@const { heading, max, custom, endAtZero, extraDamage } = view.hpPart}
+			<div class="settings">
+				<GroupHeading label={heading} flush />
+				<SettingLine label={max.label}>
+					<ViewSwitch
+						label={max.label}
+						value={max.value}
+						options={max.options}
+						onchange={(next) => view.chooseMaxHp(next as typeof max.value)}
+					/>
+				</SettingLine>
+				{#if custom}
+					<SettingLine id="{uid}-formula" label={custom.label} hint={custom.hint}>
+						<input
+							id="{uid}-formula"
+							type="text"
+							class="value wide"
+							value={custom.formula}
+							aria-describedby="{uid}-formula-hint"
+							oninput={(event) => view.setFormula(event.currentTarget.value)}
+						/>
+					</SettingLine>
+				{/if}
+				<SettingLine id="{uid}-end" label={endAtZero.label} hint={endAtZero.hint}>
+					<input
+						id="{uid}-end"
+						type="checkbox"
+						role="switch"
+						checked={endAtZero.on}
+						aria-describedby="{uid}-end-hint"
+						onchange={(event) => view.setEndAtZero(event.currentTarget.checked)}
+					/>
+				</SettingLine>
+				<SettingLine id="{uid}-extra" label={extraDamage.label} hint={extraDamage.hint}>
+					<input
+						id="{uid}-extra"
+						type="checkbox"
+						role="switch"
+						checked={extraDamage.on}
+						disabled={extraDamage.disabled}
+						aria-describedby="{uid}-extra-hint"
+						onchange={(event) => view.setExtraDamage(event.currentTarget.checked)}
+					/>
+				</SettingLine>
+			</div>
+		{/if}
 		<div>
 			<GroupHeading label={localize(`${TEXT}.look.heading`)} flush />
 			{#each view.look as { part, label, value, options } (part)}
@@ -155,6 +205,22 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 					<ViewSwitch {label} {value} {options} onchange={(next) => view.choose(part, next)} />
 				</div>
 			{/each}
+		</div>
+		<div>
+			<GroupHeading label={localize(`${TEXT}.atEnd.heading`)} flush />
+			<p class="help">{view.atEnd.help}</p>
+			<div class="kept">
+				{#each view.atEnd.boxes as { value, label, kept } (value)}
+					<label class="check">
+						<input
+							type="checkbox"
+							checked={kept}
+							onchange={(event) => view.keepAtEnd(value, event.currentTarget.checked)}
+						/>
+						{label}
+					</label>
+				{/each}
+			</div>
 		</div>
 	{/if}
 </RollWindow>
@@ -359,6 +425,16 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 	.result {
 		line-height: 1.3;
 		color: var(--nimble-ui-ink);
+	}
+	.settings :global(.line) {
+		padding-inline: 0;
+	}
+	.kept {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 4px 12px;
+		font-size: 0.812rem;
+		font-weight: 500;
 	}
 	.line {
 		display: flex;

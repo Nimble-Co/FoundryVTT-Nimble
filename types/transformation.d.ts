@@ -8,7 +8,7 @@ export interface TransformableActor extends FormCreature, TransformingActor {
 	/** a hero */
 	levels?: { character: number };
 	system: NumberedSystem & {
-		attributes: { sizeCategory: string };
+		attributes: { sizeCategory: string; hp?: { value: number; max: number } };
 		/** a monster */
 		details?: { level?: string };
 	};

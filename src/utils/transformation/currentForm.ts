@@ -1,4 +1,7 @@
 import {
+	DEFAULT_FORM_HP,
+	type FormHpChoices,
+	type FormKeepAtEnd,
 	type FormLook,
 	type FormNumberChoices,
 	LOOK_ONLY_NUMBERS,
@@ -16,6 +19,10 @@ export interface FormData {
 	/** A Form from before there were numbers has neither, and keeps the numbers of Look only. */
 	numbers?: FormNumberChoices;
 	stats?: CreatureStats | null;
+	hp?: FormHpChoices;
+	/** The maximum HP of the Form when it began, or null when the actor keeps its HP. */
+	maxHp?: number | null;
+	keepAtEnd?: FormKeepAtEnd;
 }
 
 export interface FormEffect extends FormPart {
@@ -37,6 +44,12 @@ export interface CurrentForm {
 	tokenSize: TokenSize | null;
 	numbers: FormNumberChoices;
 	stats: CreatureStats | null;
+	/** Null when the actor keeps its HP. */
+	maxHp: number | null;
+	/** The Form ends when its own HP would fall to 0, before the actor can start Dying. */
+	endsAtZero: boolean;
+	/** The damage above the Form's HP goes on to the actor when the Form ends at 0 HP. */
+	extraDamage: boolean;
 }
 
 const formOf = ({ system }: { system?: object | null }) =>
@@ -86,12 +99,17 @@ export function currentForm(actor: FormHolder): CurrentForm | null {
 		const form = formOf(effect);
 		if (id && active && form) {
 			const numbers = { ...LOOK_ONLY_NUMBERS, ...form.numbers };
+			const maxHp = numbers.hp === 'keep' ? null : (form.maxHp ?? null);
+			const hp = { ...DEFAULT_FORM_HP, ...form.hp };
 			return {
 				effectId: id,
 				name: form.creature.name,
 				tokenSize: numbers.size === 'keep' ? null : form.tokenSize,
 				numbers,
 				stats: form.stats ?? null,
+				maxHp,
+				endsAtZero: maxHp !== null && hp.endAtZero,
+				extraDamage: maxHp !== null && hp.endAtZero && hp.extraDamage,
 			};
 		}
 	}

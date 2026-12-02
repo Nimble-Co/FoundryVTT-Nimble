@@ -154,7 +154,16 @@ describe('the Transform window', () => {
 		expect(dialog.submitActivation).toHaveBeenCalledExactlyOnceWith({
 			creature,
 			look: { name: 'own', art: 'form', vision: 'own', light: 'own' },
-			numbers: { armor: 'keep', saves: 'keep', speeds: 'keep', size: 'form', defenses: 'keep' },
+			numbers: {
+				hp: 'keep',
+				armor: 'keep',
+				saves: 'keep',
+				speeds: 'keep',
+				size: 'form',
+				defenses: 'keep',
+			},
+			hp: { max: 'creature', formula: '', endAtZero: true, extraDamage: false },
+			keepAtEnd: { hp: true, tempHp: true, wounds: true, pools: true },
 		});
 	});
 
@@ -236,13 +245,16 @@ describe('the Transform window', () => {
 
 const save = (mod: number, defaultRollMode = 0) => ({ mod, defaultRollMode });
 
-/** A hero with Leather and a Shield (5), Speed 7, and a resistance to fire. */
+/** A hero of level 5 with 25 of 35 HP, Leather and a Shield (5), Speed 7, and a resistance to fire. */
 function tessa() {
 	return Object.assign(standInCreature(), {
+		type: 'character',
 		levels: { character: 5 },
+		getRollData: () => ({ level: 5 }),
 		system: {
 			attributes: {
 				sizeCategory: 'medium',
+				hp: { value: 25, max: 35, temp: 0 },
 				armor: { value: 5, components: [] },
 				movement: { walk: 7, fly: 0, swim: 0, climb: 0, burrow: 0 },
 				damageResistances: ['fire'],
@@ -259,11 +271,12 @@ function tessa() {
 	});
 }
 
-/** A Tiny owl with no armor: Walk 2, Fly 10, advantage on DEX saves, immune to poison. */
+/** A Tiny owl with 8 HP and no armor: Walk 2, Fly 10, advantage on DEX saves, immune to poison. */
 function numberedOwl(defenses = { immunities: ['poison'], vulnerabilities: ['cold'] }) {
 	return owl({
 		system: {
 			attributes: {
+				hp: { value: 8, max: 8, temp: 0 },
 				armor: 'none',
 				movement: { walk: 2, fly: 10, swim: 0, climb: 0, burrow: 0 },
 				damageResistances: [],
@@ -291,6 +304,7 @@ describe('the Numbers of the Transform window', () => {
 		const { state } = stateOf(tessa(), numberedOwl());
 
 		expect(state.numbers.map(({ label }) => label)).toEqual([
+			'HP',
 			'Armor',
 			'Saves',
 			'Speeds',
@@ -298,6 +312,7 @@ describe('the Numbers of the Transform window', () => {
 			'Resistances and immunities',
 		]);
 		expect(boxesOf(state)).toEqual({
+			hp: [true, undefined],
 			armor: [true, undefined],
 			saves: [true, false],
 			speeds: [true, false],
@@ -305,6 +320,7 @@ describe('the Numbers of the Transform window', () => {
 			defenses: [true, undefined],
 		});
 		expect(resultOf(state)).toEqual({
+			hp: '25 / 35',
 			armor: '5',
 			saves: 'STR +0, DEX +2, INT +0 with disadvantage, WIL +3',
 			speeds: 'Walk 7',
@@ -339,12 +355,13 @@ describe('the Numbers of the Transform window', () => {
 	it("shows the creature's numbers when neither box is ticked", () => {
 		const { state } = stateOf(tessa(), numberedOwl());
 
-		for (const row of ['armor', 'saves', 'speeds', 'defenses'] as const) {
+		for (const row of ['hp', 'armor', 'saves', 'speeds', 'defenses'] as const) {
 			state.tick(row, 'keep', false);
 		}
 
 		expect(boxesOf(state)).toMatchObject({ armor: [false, undefined], saves: [false, false] });
 		expect(resultOf(state)).toEqual({
+			hp: '8 / 8',
 			armor: 'None',
 			saves: 'STR +0, DEX +0 with advantage, INT +1, WIL +0 with disadvantage',
 			speeds: 'Walk 2, Fly 10',
@@ -370,6 +387,7 @@ describe('the Numbers of the Transform window', () => {
 		state.transform();
 
 		expect(dialog.submitActivation.mock.calls[0][0].numbers).toEqual({
+			hp: 'keep',
 			armor: 'form',
 			saves: 'keep',
 			speeds: 'higher',
@@ -398,6 +416,7 @@ describe('the Numbers of the Transform window', () => {
 		expect(
 			state.numbers.filter(({ locked }) => locked).map(({ row, keep }) => [row, keep]),
 		).toEqual([
+			['hp', true],
 			['armor', true],
 			['saves', true],
 			['defenses', true],
@@ -421,5 +440,166 @@ describe('the Numbers of the Transform window', () => {
 
 		expect(state.heroCreatureNote).toBe('');
 		expect(state.numbers.some(({ locked }) => locked)).toBe(false);
+	});
+});
+
+/** The settings of the HP part, as a player reads them. */
+function hpPartOf(state: ReturnType<typeof stateOf>['state']) {
+	const part = state.hpPart;
+	if (!part) return null;
+	return {
+		heading: part.heading,
+		max: [part.max.value, part.max.options.map(({ label }) => label)],
+		custom: part.custom && [part.custom.formula, part.custom.hint],
+		endAtZero: [part.endAtZero.on, part.endAtZero.hint],
+		extraDamage: [part.extraDamage.on, part.extraDamage.disabled, part.extraDamage.label],
+	};
+}
+
+describe('the HP of the Transform window', () => {
+	it("keeps the actor's HP, and has no HP part until Keep is not ticked", () => {
+		const { state } = stateOf(tessa(), numberedOwl());
+
+		expect(state.hpPart).toBeNull();
+
+		state.tick('hp', 'keep', false);
+
+		expect(resultOf(state).hp).toBe('8 / 8');
+		expect(hpPartOf(state)).toEqual({
+			heading: 'HP as the Owl',
+			max: ['creature', ["The Owl's (8)", 'Custom']],
+			custom: null,
+			endAtZero: [true, 'Tessa goes back to 25 / 35 HP.'],
+			extraDamage: [false, false, 'Deal the extra damage to Tessa'],
+		});
+		expect(state.hpPart?.extraDamage.hint).toBe(
+			'For example, if the Owl has 8 HP left, 14 damage deals 6 to Tessa.',
+		);
+	});
+
+	it('says that the extra damage comes off when both switches are on, and allows it only at 0 HP', () => {
+		const { state } = stateOf(tessa(), numberedOwl());
+		state.tick('hp', 'keep', false);
+
+		state.setExtraDamage(true);
+
+		expect(hpPartOf(state)?.endAtZero).toEqual([
+			true,
+			'Tessa goes back to 25 / 35 HP, minus the extra damage.',
+		]);
+
+		state.setEndAtZero(false);
+
+		expect(hpPartOf(state)?.extraDamage).toEqual([false, true, 'Deal the extra damage to Tessa']);
+	});
+
+	it('takes a custom number or formula, and cannot transform with no maximum', () => {
+		const { state, dialog } = stateOf(tessa(), numberedOwl());
+		state.tick('hp', 'keep', false);
+
+		state.chooseMaxHp('custom');
+
+		expect(hpPartOf(state)?.custom).toEqual(['', 'A number or a formula, such as 5 * @level.']);
+		expect(resultOf(state).hp).toBe('');
+		expect(state.disabledReason).toBe('Give the form a maximum HP of 1 or more.');
+
+		state.setFormula('5 * @level');
+
+		expect(hpPartOf(state)?.custom).toEqual([
+			'5 * @level',
+			'A number or a formula. This formula gives 25.',
+		]);
+		expect(resultOf(state).hp).toBe('25 / 25');
+		expect(state.disabledReason).toBe('');
+
+		state.setExtraDamage(true);
+		state.transform();
+
+		expect(dialog.submitActivation.mock.calls[0][0]).toMatchObject({
+			numbers: { hp: 'form' },
+			hp: { max: 'custom', formula: '5 * @level', endAtZero: true, extraDamage: true },
+		});
+	});
+
+	it('gives no extra damage when the form does not end at 0 HP', () => {
+		const { state, dialog } = stateOf(tessa(), numberedOwl());
+		state.tick('hp', 'keep', false);
+		state.setExtraDamage(true);
+		state.setEndAtZero(false);
+
+		state.transform();
+
+		expect(dialog.submitActivation.mock.calls[0][0].hp).toMatchObject({
+			endAtZero: false,
+			extraDamage: false,
+		});
+	});
+});
+
+/** The boxes of the part "When the transformation ends", as label and tick. */
+const atEndOf = (state: ReturnType<typeof stateOf>['state']) =>
+	state.atEnd.boxes.map(({ label, kept }) => [label, kept]);
+
+describe('what the Transform window keeps at the end', () => {
+	it('keeps every current value by default, with HP when the actor keeps its HP', () => {
+		const { state } = stateOf(tessa(), numberedOwl());
+
+		expect(state.atEnd.help).toBe(
+			'Select which current values to keep. The rest go back to what they were before.',
+		);
+		expect(atEndOf(state)).toEqual([
+			['HP', true],
+			['Temp HP', true],
+			['Wounds', true],
+			['Dice pools, such as Fury Dice', true],
+		]);
+	});
+
+	it('has no HP box when the form has its own HP, because that HP always comes back', () => {
+		const { state } = stateOf(tessa(), numberedOwl());
+
+		state.tick('hp', 'keep', false);
+
+		expect(state.atEnd.help).toBe(
+			'Select which current values to keep. The rest go back to what they were before. Your own HP always comes back.',
+		);
+		expect(atEndOf(state).map(([label]) => label)).toEqual([
+			'Temp HP',
+			'Wounds',
+			'Dice pools, such as Fury Dice',
+		]);
+	});
+
+	it('has no Wounds and dice pools for a monster, which has neither', () => {
+		const ogre = Object.assign(standInCreature({ name: 'Ogre', type: 'npc' }), {
+			system: { attributes: { sizeCategory: 'large', armor: 'heavy' }, details: { level: '3' } },
+		});
+		const { state } = stateOf(ogre, numberedOwl());
+
+		expect(atEndOf(state)).toEqual([
+			['HP', true],
+			['Temp HP', true],
+		]);
+	});
+
+	it('gives the values that go back', () => {
+		const { state, dialog } = stateOf(tessa(), numberedOwl());
+
+		state.keepAtEnd('tempHp', false);
+		state.keepAtEnd('pools', false);
+		state.transform();
+
+		expect(atEndOf(state)).toEqual([
+			['HP', true],
+			['Temp HP', false],
+			['Wounds', true],
+			['Dice pools, such as Fury Dice', false],
+		]);
+		expect(dialog.submitActivation.mock.calls[0][0].keepAtEnd).toEqual({
+			hp: true,
+			tempHp: false,
+			wounds: true,
+			pools: false,
+		});
 	});
 });

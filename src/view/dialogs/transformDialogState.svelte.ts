@@ -1,6 +1,8 @@
 import { tick } from 'svelte';
 import type {
+	TransformAtEnd,
 	TransformDialogProps,
+	TransformHpPart,
 	TransformLookLine,
 	TransformNumberLine,
 } from '#types/components/TransformDialog.d.ts';
@@ -9,24 +11,35 @@ import { droppedData } from '#utils/documents/droppedData.js';
 import localize from '#utils/localize.js';
 import { actorNumbers } from '#utils/transformation/actorNumbers.js';
 import { creatureStats } from '#utils/transformation/creatureStats.js';
+import { formMaxHp } from '#utils/transformation/formMaxHp.js';
 import { resolveFormNumbers } from '#utils/transformation/resolveFormNumbers.js';
 import { transformationRefusal } from '#utils/transformation/transformationRefusal.js';
 import { warnRefusal } from '#utils/transformation/warnRefusal.js';
 import {
+	DEFAULT_FORM_HP,
 	DEFAULT_FORM_LOOK,
+	FORM_MAX_HP,
 	FORM_NAMES,
 	FORM_NUMBER_ROWS,
 	FORM_PARTS,
+	type FormHpChoices,
+	type FormKeepAtEnd,
 	type FormLook,
 	type FormNumberChoices,
 	type FormNumberRow,
 	HIGHER_NUMBER_ROWS,
+	KEEP_ALL_AT_END,
+	KEPT_AT_END,
 	LOOK_ONLY_NUMBERS,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
 import { formNumberTexts } from './formNumberTexts.js';
 
 const LOOK = 'NIMBLE.transformation.look';
 const NUMBERS = 'NIMBLE.transformation.numbers';
+const HP = 'NIMBLE.transformation.hp';
+const AT_END = 'NIMBLE.transformation.atEnd';
+/** The extra damage in the example of "Deal the extra damage". */
+const EXAMPLE_EXTRA = 6;
 
 /** "Level 5, Medium" */
 function infoOf({ levels, system }: TransformableActor, size: string): string {
@@ -40,6 +53,8 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 	let creature = $state.raw<TransformableActor | null>(getProps().creature ?? null);
 	let look = $state<FormLook>({ ...DEFAULT_FORM_LOOK });
 	let numbers = $state<FormNumberChoices>({ ...LOOK_ONLY_NUMBERS });
+	let hp = $state<FormHpChoices>({ ...DEFAULT_FORM_HP });
+	let keptAtEnd = $state<FormKeepAtEnd>({ ...KEEP_ALL_AT_END });
 	let advanced = $state(false);
 
 	const actor = $derived(getProps().actor);
@@ -74,6 +89,13 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		) as FormNumberChoices,
 	);
 
+	/** The actor's own HP, and the maximum HP of the Form when it does not keep them. */
+	const ownHp = $derived(actor.system.attributes.hp ?? null);
+	const maxHp = $derived(stats && choices.hp === 'form' ? formMaxHp(actor, stats.hp, hp) : null);
+	const hpResult = $derived(
+		choices.hp === 'keep' ? ownHp : maxHp === null ? null : { value: maxHp, max: maxHp },
+	);
+
 	const numberLines = $derived.by((): TransformNumberLine[] => {
 		const size = choices.size === 'form' && stored ? stored.system : actor.system;
 		const results =
@@ -81,6 +103,7 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 			formNumberTexts(
 				resolveFormNumbers(actorNumbers(actor.system), stats, choices),
 				size.attributes.sizeCategory,
+				hpResult,
 			);
 		return FORM_NUMBER_ROWS.map((row) => ({
 			row,
@@ -90,6 +113,75 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 			locked: locked(row),
 			result: results?.[row] ?? '',
 		}));
+	});
+
+	const hpPart = $derived.by((): TransformHpPart | null => {
+		if (!stats || choices.hp === 'keep') return null;
+		const extraDamage = hp.endAtZero && hp.extraDamage;
+		const goesBack = {
+			name: own.name,
+			value: String(ownHp?.value ?? 0),
+			max: String(ownHp?.max ?? 0),
+		};
+		const example = maxHp ?? stats.hp ?? 0;
+		return {
+			heading: localize(`${HP}.heading`, { creature: form }),
+			max: {
+				label: localize(`${HP}.max`),
+				value: hp.max,
+				options: FORM_MAX_HP.map((value) => ({
+					value,
+					label:
+						value === 'custom'
+							? localize(`${HP}.custom`)
+							: localize(`${HP}.creatureMax`, { creature: form, hp: String(stats.hp ?? 0) }),
+				})),
+			},
+			custom:
+				hp.max === 'custom'
+					? {
+							label: localize(`${HP}.customMax`),
+							formula: hp.formula,
+							hint:
+								maxHp === null
+									? localize(`${HP}.formulaHelp`)
+									: localize(`${HP}.formulaGives`, { hp: String(maxHp) }),
+						}
+					: null,
+			endAtZero: {
+				label: localize(`${HP}.endAtZero`),
+				hint: localize(`${HP}.${extraDamage ? 'goesBackMinus' : 'goesBack'}`, goesBack),
+				on: hp.endAtZero,
+			},
+			extraDamage: {
+				label: localize(`${HP}.extraDamage`, { name: own.name }),
+				hint: localize(`${HP}.extraExample`, {
+					creature: form,
+					hp: String(example),
+					damage: String(example + EXAMPLE_EXTRA),
+					extra: String(EXAMPLE_EXTRA),
+					name: own.name,
+				}),
+				on: extraDamage,
+				disabled: !hp.endAtZero,
+			},
+		};
+	});
+
+	const atEnd = $derived.by((): TransformAtEnd => {
+		const ownHpBack = choices.hp === 'form';
+		const hero = actor.type === 'character';
+		const shown = KEPT_AT_END.filter((value) =>
+			value === 'hp' ? !ownHpBack : value === 'tempHp' || hero,
+		);
+		return {
+			help: localize(`${AT_END}.${ownHpBack ? 'helpOwnHp' : 'help'}`),
+			boxes: shown.map((value) => ({
+				value,
+				label: localize(`${AT_END}.values.${value}`),
+				kept: keptAtEnd[value],
+			})),
+		};
 	});
 
 	const lookLines = $derived.by((): TransformLookLine[] => {
@@ -142,7 +234,8 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 			return shown;
 		},
 		get disabledReason() {
-			return creature ? '' : localize('NIMBLE.transformation.noCreature');
+			if (!creature) return localize('NIMBLE.transformation.noCreature');
+			return hpPart && maxHp === null ? localize(`${HP}.noMax`) : '';
 		},
 		get advanced() {
 			return advanced;
@@ -159,6 +252,12 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		get resultHeading() {
 			return localize(`${NUMBERS}.result`, { creature: form });
 		},
+		get hpPart() {
+			return hpPart;
+		},
+		get atEnd() {
+			return atEnd;
+		},
 		get heroCreatureNote() {
 			return FORM_NUMBER_ROWS.some(locked)
 				? localize(`${NUMBERS}.heroCreature`, { creature: form })
@@ -169,6 +268,21 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 			return FORM_NUMBER_ROWS.every((row) => choices[row] === LOOK_ONLY_NUMBERS[row])
 				? 'lookOnly'
 				: 'custom';
+		},
+		chooseMaxHp(value: FormHpChoices['max']) {
+			hp = { ...hp, max: value };
+		},
+		setFormula(formula: string) {
+			hp = { ...hp, formula };
+		},
+		setEndAtZero(on: boolean) {
+			hp = { ...hp, endAtZero: on };
+		},
+		setExtraDamage(on: boolean) {
+			hp = { ...hp, extraDamage: on };
+		},
+		keepAtEnd(value: keyof FormKeepAtEnd, kept: boolean) {
+			keptAtEnd = { ...keptAtEnd, [value]: kept };
 		},
 		toggleAdvanced() {
 			advanced = !advanced;
@@ -191,10 +305,13 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		},
 		transform() {
 			if (!creature) return;
+			if (hpPart && maxHp === null) return;
 			void getProps().dialog.submitActivation({
 				creature,
 				look: $state.snapshot(look),
 				numbers: { ...choices },
+				hp: { ...hp, extraDamage: hp.endAtZero && hp.extraDamage },
+				keepAtEnd: { ...keptAtEnd },
 			});
 		},
 	};

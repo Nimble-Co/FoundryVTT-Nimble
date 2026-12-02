@@ -39,6 +39,7 @@ import getRollFormula from '../../utils/rolls/getRollFormula.js';
 import { initiativeCardData } from '../../utils/rolls/initiativeCard.js';
 import toMessageMode from '../../utils/rolls/toMessageMode.js';
 import { ADJACENCY_QUALIFIER } from '../../utils/tokens/tokenAdjacency.js';
+import { applyFormMaxHp, type HpActor } from '../../utils/transformation/applyFormMaxHp.js';
 import {
 	applyFormNumbers,
 	type NumberedActor,
@@ -480,6 +481,7 @@ class NimbleBaseActor<
 		// Derived values that domain tags depend on (e.g. character hp.max) must be
 		// final before _populateDerivedTags() runs.
 		this._prepareEarlyDerivedData();
+		applyFormMaxHp(this as unknown as HpActor);
 
 		// Populate derived tags before rules run so predicates can evaluate against them
 		this._populateDerivedTags();

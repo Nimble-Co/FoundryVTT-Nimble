@@ -3,13 +3,16 @@ import { isReplacedForm } from '../../utils/transformation/isReplacedForm.js';
 import { rules } from '../item/common.js';
 import {
 	CLOCKS,
+	DEFAULT_FORM_HP,
 	DEFAULT_FORM_LOOK,
 	ESCAPE_SAVES,
 	ESCAPE_SKILLS,
 	EVENT_SUBJECTS,
+	FORM_MAX_HP,
 	FORM_NAMES,
 	FORM_NUMBER_CHOICES,
 	FORM_PARTS,
+	KEPT_AT_END,
 	LASTS_UNTIL_EVENTS,
 	LASTS_UNTIL_KINDS,
 	LOOK_ONLY_NUMBERS,
@@ -119,6 +122,7 @@ const damageTypesSchema = () =>
 /** Keep, Use higher or neither for each number. Without them, a Form keeps the numbers of Look only. */
 const formNumbersSchema = () =>
 	new fields.SchemaField({
+		hp: choice(KEEP_OR_FORM, LOOK_ONLY_NUMBERS.hp as 'keep'),
 		armor: choice(KEEP_OR_FORM, LOOK_ONLY_NUMBERS.armor as 'keep'),
 		saves: choice(FORM_NUMBER_CHOICES, LOOK_ONLY_NUMBERS.saves),
 		speeds: choice(FORM_NUMBER_CHOICES, LOOK_ONLY_NUMBERS.speeds),
@@ -135,6 +139,7 @@ const nullableGroup = (group: Record<string, foundry.data.fields.DataField.Any>)
  */
 const creatureStatsSchema = () =>
 	nullableGroup({
+		hp: new fields.NumberField({ required: true, nullable: true, integer: true, initial: null }),
 		armor: new fields.StringField({
 			required: true,
 			nullable: true,
@@ -183,6 +188,24 @@ const formSchema = () =>
 			}),
 			numbers: formNumbersSchema(),
 			stats: creatureStatsSchema(),
+			hp: new fields.SchemaField({
+				max: choice(FORM_MAX_HP, DEFAULT_FORM_HP.max),
+				formula: new fields.StringField({ required: true, nullable: false, initial: '' }),
+				endAtZero: new fields.BooleanField({ initial: DEFAULT_FORM_HP.endAtZero }),
+				extraDamage: new fields.BooleanField({ initial: DEFAULT_FORM_HP.extraDamage }),
+			}),
+			/** The maximum HP of the Form when it began, or null when the actor keeps its HP. */
+			maxHp: new fields.NumberField({
+				required: true,
+				nullable: true,
+				integer: true,
+				initial: null,
+			}),
+			keepAtEnd: new fields.SchemaField(
+				Object.fromEntries(
+					KEPT_AT_END.map((value) => [value, new fields.BooleanField({ initial: true })]),
+				),
+			),
 		},
 		{ required: true, nullable: true, initial: null },
 	);

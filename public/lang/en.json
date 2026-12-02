@@ -7619,6 +7619,7 @@
 				"higherRow": "Use higher: {row}",
 				"result": "As the {creature}",
 				"rows": {
+					"hp": "HP",
 					"armor": "Armor",
 					"saves": "Saves",
 					"speeds": "Speeds",
@@ -7643,10 +7644,37 @@
 					"burrow": "Burrow"
 				},
 				"speed": "{speed} {value}",
+				"hpResult": "{value} / {max}",
 				"resist": "Resist {types}",
 				"immune": "Immune {types}",
 				"vulnerable": "Vulnerable {types}",
 				"none": "None"
+			},
+			"hp": {
+				"heading": "HP as the {creature}",
+				"max": "Maximum HP",
+				"creatureMax": "The {creature}'s ({hp})",
+				"custom": "Custom",
+				"customMax": "Custom maximum HP",
+				"formulaGives": "A number or a formula. This formula gives {hp}.",
+				"formulaHelp": "A number or a formula, such as 5 * @level.",
+				"noMax": "Give the form a maximum HP of 1 or more.",
+				"endAtZero": "End the transformation at 0 HP",
+				"goesBack": "{name} goes back to {value} / {max} HP.",
+				"goesBackMinus": "{name} goes back to {value} / {max} HP, minus the extra damage.",
+				"extraDamage": "Deal the extra damage to {name}",
+				"extraExample": "For example, if the {creature} has {hp} HP left, {damage} damage deals {extra} to {name}."
+			},
+			"atEnd": {
+				"heading": "When the transformation ends",
+				"help": "Select which current values to keep. The rest go back to what they were before.",
+				"helpOwnHp": "Select which current values to keep. The rest go back to what they were before. Your own HP always comes back.",
+				"values": {
+					"hp": "HP",
+					"tempHp": "Temp HP",
+					"wounds": "Wounds",
+					"pools": "Dice pools, such as Fury Dice"
+				}
 			},
 			"look": {
 				"heading": "Look",

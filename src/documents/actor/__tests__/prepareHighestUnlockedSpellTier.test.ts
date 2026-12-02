@@ -50,6 +50,7 @@ function makeStub(storedTier: number | null, items: GrantItem[]): ActorStub {
 			inventory: { bonusSlots: 0, totalSlots: 0, usedSlots: 0, containerCapacityUsage: {} },
 		},
 		items: { contents: items },
+		effects: [],
 		classes: {},
 		rules: [],
 		tags: new Set<string>(),

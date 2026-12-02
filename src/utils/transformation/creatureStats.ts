@@ -24,6 +24,8 @@ export interface FormDefenses {
 
 /** The numbers that a creature gives a Form. A hero gives only its speeds, so the rest is null. */
 export interface CreatureStats {
+	/** The maximum HP. */
+	hp: number | null;
 	armor: MonsterArmorType | null;
 	saves: FormSaves | null;
 	speeds: FormSpeeds;
@@ -37,6 +39,7 @@ interface StoredSave {
 
 export interface CreatureSystem {
 	attributes: {
+		hp?: { value?: number; max?: number; temp?: number };
 		armor?: unknown;
 		movement?: Partial<FormSpeeds>;
 		damageResistances?: string[];
@@ -65,8 +68,9 @@ export function creatureStats({ attributes, savingThrows }: CreatureSystem): Cre
 		SPEED_TYPES.map((type) => [type, attributes.movement?.[type] ?? 0]),
 	) as FormSpeeds;
 	const armor = monsterArmorOf(attributes.armor);
-	if (!armor) return { armor: null, saves: null, speeds, defenses: null };
+	if (!armor) return { hp: null, armor: null, saves: null, speeds, defenses: null };
 	return {
+		hp: attributes.hp?.max ?? 0,
 		armor,
 		saves: savesOf(savingThrows),
 		speeds,

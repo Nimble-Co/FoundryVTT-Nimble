@@ -55,12 +55,14 @@ function defensesText({ resistances, immunities, vulnerabilities }: FormDefenses
 	return parts.length > 0 ? parts.join('; ') : localize(`${TEXT}.none`);
 }
 
-/** The text of each number that an actor in a Form has, for the result column. */
+/** The text of each number that an actor in a Form has, for the result column. No HP is empty. */
 export function formNumberTexts(
 	{ armor, saves, speeds, defenses }: ActorNumbers,
 	size: string,
+	hp: { value: number; max: number } | null,
 ): Record<FormNumberRow, string> {
 	return {
+		hp: hp ? localize(`${TEXT}.hpResult`, { value: String(hp.value), max: String(hp.max) }) : '',
 		armor: armorText(armor),
 		saves: savesText(saves),
 		speeds: speedsText(speeds),

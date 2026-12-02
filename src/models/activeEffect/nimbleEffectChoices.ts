@@ -87,7 +87,7 @@ export const FORM_NUMBER_CHOICES = ['keep', 'higher', 'form'] as const;
 export type FormNumberChoice = (typeof FORM_NUMBER_CHOICES)[number];
 
 /** The rows of numbers, in the order of the window. `defenses` are resistances and immunities. */
-export const FORM_NUMBER_ROWS = ['armor', 'saves', 'speeds', 'size', 'defenses'] as const;
+export const FORM_NUMBER_ROWS = ['hp', 'armor', 'saves', 'speeds', 'size', 'defenses'] as const;
 
 export type FormNumberRow = (typeof FORM_NUMBER_ROWS)[number];
 
@@ -98,11 +98,42 @@ export type FormNumberChoices = Record<FormNumberRow, FormNumberChoice>;
 
 /** Look only: every number is the actor's own, except the size. */
 export const LOOK_ONLY_NUMBERS: Readonly<FormNumberChoices> = {
+	hp: 'keep',
 	armor: 'keep',
 	saves: 'keep',
 	speeds: 'keep',
 	size: 'form',
 	defenses: 'keep',
+};
+
+/** The maximum HP of a Form whose HP is not kept: the creature's, or a custom number or formula. */
+export const FORM_MAX_HP = ['creature', 'custom'] as const;
+
+export interface FormHpChoices {
+	max: (typeof FORM_MAX_HP)[number];
+	formula: string;
+	endAtZero: boolean;
+	/** Only with `endAtZero`: the damage above the Form's HP goes on to the actor. */
+	extraDamage: boolean;
+}
+
+export const DEFAULT_FORM_HP: Readonly<FormHpChoices> = {
+	max: 'creature',
+	formula: '',
+	endAtZero: true,
+	extraDamage: false,
+};
+
+/** The values that each keep their current value at the end of a Form, or go back. */
+export const KEPT_AT_END = ['hp', 'tempHp', 'wounds', 'pools'] as const;
+
+export type FormKeepAtEnd = Record<(typeof KEPT_AT_END)[number], boolean>;
+
+export const KEEP_ALL_AT_END: Readonly<FormKeepAtEnd> = {
+	hp: true,
+	tempHp: true,
+	wounds: true,
+	pools: true,
 };
 
 /** From no armor to the most armor, so a step lower is the type before. */
