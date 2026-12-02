@@ -4,11 +4,13 @@ import { isReplacedForm } from '../../utils/transformation/isReplacedForm.js';
 import { rules } from '../item/common.js';
 import {
 	CLOCKS,
+	DEFAULT_FORM_ABILITIES,
 	DEFAULT_FORM_HP,
 	DEFAULT_FORM_LOOK,
 	ESCAPE_SAVES,
 	ESCAPE_SKILLS,
 	EVENT_SUBJECTS,
+	FORM_ABILITY_KINDS,
 	FORM_MAX_HP_SOURCES,
 	FORM_NAMES,
 	FORM_NUMBER_CHOICES,
@@ -223,6 +225,21 @@ const formSchema = () =>
 					),
 				),
 				items: new fields.TypedObjectField(new fields.BooleanField()),
+			}),
+			abilities: new fields.SchemaField({
+				...Object.fromEntries(
+					FORM_ABILITY_KINDS.map((kind) => [
+						kind,
+						new fields.BooleanField({ initial: DEFAULT_FORM_ABILITIES[kind] }),
+					]),
+				),
+				actionCost: new fields.NumberField({
+					required: true,
+					nullable: false,
+					integer: true,
+					min: 0,
+					initial: DEFAULT_FORM_ABILITIES.actionCost,
+				}),
 			}),
 		},
 		{ required: true, nullable: true, initial: null },

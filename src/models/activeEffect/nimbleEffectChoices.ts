@@ -165,6 +165,24 @@ export const KEEP_ALL: Readonly<FormKeep> = {
 	items: {},
 };
 
+/** The kinds of the creature's abilities that a Form can give. Actions include the attack sequence. */
+export const FORM_ABILITY_KINDS = ['features', 'actions', 'bloodied', 'lastStand'] as const;
+
+export type FormAbilityKind = (typeof FORM_ABILITY_KINDS)[number];
+
+export interface FormAbilities extends Record<FormAbilityKind, boolean> {
+	/** The actions that a hero spends on an Action with no cost of its own. */
+	actionCost: number;
+}
+
+export const DEFAULT_FORM_ABILITIES: Readonly<FormAbilities> = {
+	features: true,
+	actions: true,
+	bloodied: false,
+	lastStand: false,
+	actionCost: 1,
+};
+
 /** From no armor to the most armor, so a step lower is the type before. */
 export const MONSTER_ARMOR_TYPES = ['none', 'medium', 'heavy'] as const;
 

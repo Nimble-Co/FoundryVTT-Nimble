@@ -223,6 +223,21 @@ describe('Nimble effect data model', () => {
 			['light', 'own', ['own', 'form']],
 		]);
 	});
+
+	it("stores the creature's abilities that a Form gives, with Features and Actions by default", () => {
+		const abilities = schema().form.fields?.abilities.fields ?? {};
+
+		expect(Object.entries(abilities).map(([kind, { options }]) => [kind, options.initial])).toEqual(
+			[
+				['features', true],
+				['actions', true],
+				['bloodied', false],
+				['lastStand', false],
+				['actionCost', 1],
+			],
+		);
+		expect(abilities.actionCost?.options).toMatchObject({ integer: true, min: 0 });
+	});
 });
 
 describe('Nimble effect registration', () => {

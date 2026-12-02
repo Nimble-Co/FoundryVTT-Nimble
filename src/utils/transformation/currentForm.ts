@@ -1,5 +1,6 @@
 import {
 	DEFAULT_FORM_HP,
+	type FormAbilities,
 	type FormHpChoices,
 	type FormKeep,
 	type FormKeepAtEnd,
@@ -26,6 +27,8 @@ export interface FormData {
 	keepAtEnd?: FormKeepAtEnd;
 	/** A Form from before the groups keeps all. */
 	keep?: FormKeep;
+	/** The creature's abilities that the Form gave. A Form from before them gave none. */
+	abilities?: FormAbilities;
 }
 
 export interface FormEffect extends FormPart {

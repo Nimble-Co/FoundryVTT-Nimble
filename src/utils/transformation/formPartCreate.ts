@@ -1,0 +1,10 @@
+/**
+ * The create options of the parts of a Form that the module makes. Only such a create keeps the link to
+ * the Form, and it never stacks or grants items.
+ */
+export const FORM_PART_CREATE = { keepId: true, nimble: { formPart: true } } as const;
+
+/** The item is made as a part of a Form, by the module. */
+export function isFormPartCreate(options: unknown): boolean {
+	return (options as { nimble?: { formPart?: unknown } } | null)?.nimble?.formPart === true;
+}

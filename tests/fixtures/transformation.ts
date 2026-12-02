@@ -45,6 +45,8 @@ interface StandInOptions {
 	/** More of the prepared data of the actor, such as its armor, saves and speeds. */
 	system?: LookData;
 	flags?: LookData;
+	/** The stored data of its items, such as the abilities of a monster. */
+	items?: (LookData & { type: string })[];
 }
 
 const TOKEN_LOOK: TokenSize & LookData = {
@@ -163,6 +165,7 @@ export function standInCreature(options: StandInOptions = {}) {
 			attributes: LookData & { sizeCategory: string };
 		} & LookData,
 		flags: structuredClone(options.flags ?? {}) as LookData,
+		items: structuredClone(options.items ?? []),
 	};
 	const tokens: StandInToken[] = [];
 	const token = over(TOKEN_LOOK, { name, ...options.token });
@@ -199,13 +202,17 @@ export function standInCreature(options: StandInOptions = {}) {
 		/** Core gives a token the usual shape of the scene that the user views. */
 		getTokenDocument: async () => ({ toObject: () => ({ ...structuredClone(token), shape: 4 }) }),
 		/** As core: gives the new documents. */
-		createEmbeddedDocuments: async (type: EmbeddedType, data: object[]) => {
+		createEmbeddedDocuments: async (
+			type: EmbeddedType,
+			data: object[],
+			options: { keepId?: boolean } = {},
+		) => {
 			if (type === 'Item') {
 				// Core needs a type; a test that does not care gets an object.
-				const added = (structuredClone(data) as StandInItem[]).map((entry, index) => ({
+				const added = (structuredClone(data) as StandInItem[]).map(({ _id, ...entry }, index) => ({
 					...entry,
 					type: entry.type ?? 'object',
-					id: `item${items.length + index + 1}`,
+					id: options.keepId && typeof _id === 'string' ? _id : `item${items.length + index + 1}`,
 				}));
 				items.push(...added);
 				return added;
