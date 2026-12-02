@@ -1,4 +1,5 @@
 import { isEffectWithoutItsForm } from '../../utils/transformation/currentForm.js';
+import { isEffectOfUnusableItem } from '../../utils/transformation/isEffectOfUnusableItem.js';
 import { isReplacedForm } from '../../utils/transformation/isReplacedForm.js';
 import { rules } from '../item/common.js';
 import {
@@ -307,9 +308,10 @@ class NimbleEffectData extends foundry.abstract.TypeDataModel<
 	/** Undefined leaves it to core, which suppresses an expired effect. */
 	get isSuppressed(): true | undefined {
 		const effect = this.parent as unknown as Parameters<typeof isReplacedForm>[0] &
-			Parameters<typeof isEffectWithoutItsForm>[0];
+			Parameters<typeof isEffectWithoutItsForm>[0] &
+			Parameters<typeof isEffectOfUnusableItem>[0];
 		if (this.form) return isReplacedForm(effect) || undefined;
-		return isEffectWithoutItsForm(effect) || undefined;
+		return isEffectWithoutItsForm(effect) || isEffectOfUnusableItem(effect) || undefined;
 	}
 }
 
