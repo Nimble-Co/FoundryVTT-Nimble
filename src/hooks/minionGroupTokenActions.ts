@@ -18,7 +18,6 @@ import {
 } from '../utils/combat/combatTurnActions.js';
 import { isCombatantDead } from '../utils/combat/isCombatantDead.js';
 import resolveMinionAttackActionCost from '../utils/combat/resolveMinionAttackActionCost.js';
-import { groupAttackActions } from '../utils/minions/groupAttackActions.js';
 import {
 	createMinionGroupAttackSelectionState,
 	deriveDefaultMemberActionSelection,
@@ -29,6 +28,8 @@ import {
 } from '../utils/minions/minionGroupAttackSession.js';
 import { isMinionCombatant } from '../utils/minions/minionGrouping.js';
 import { tokenHoverIn, tokenHoverOut } from '../utils/tokens/tokenHoverHighlight.js';
+import type { FormHolder } from '../utils/transformation/currentForm.js';
+import { unusableReason } from '../utils/transformation/unusableReason.js';
 
 const NCSW_PANEL_ID = 'nimble-minion-group-attack-panel';
 const MINION_GROUP_TOKEN_UI_DEBUG_ENABLED_KEY = 'NIMBLE_ENABLE_GROUP_TOKEN_UI_LOGS';
@@ -452,10 +453,25 @@ function getActionDescriptionLabel(item: MonsterFeatureActionItemLike): string |
 	return null;
 }
 
+/** The monster actions that the actor can use now. */
+function getActorActionItems(actor: ActorWithActionItems | null): MonsterFeatureActionItemLike[] {
+	if (!actor?.items) return [];
+	const items = Array.isArray(actor.items) ? actor.items : actor.items.contents;
+	if (!Array.isArray(items)) return [];
+
+	return items.filter(
+		(item) =>
+			item?.type === 'monsterFeature' &&
+			item?.system?.subtype === 'action' &&
+			!!item.id &&
+			!unusableReason(actor as FormHolder, item),
+	);
+}
+
 function buildGroupAttackActionOptions(
 	actor: ActorWithActionItems | null,
 ): MinionGroupAttackOption[] {
-	const actionItems = groupAttackActions(actor);
+	const actionItems = getActorActionItems(actor);
 	return actionItems
 		.map((item) => {
 			const unsupportedReasons = getUnsupportedActionEffectTypes(item).map(
