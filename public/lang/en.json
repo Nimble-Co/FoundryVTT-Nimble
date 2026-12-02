@@ -2514,7 +2514,7 @@
 				},
 				"bonusOnAttackDelivery": {
 					"label": "Attack delivery",
-					"hint": "Restrict this consumer to melee or ranged attacks. Applies to both an auto-bonus pool and a card offer. Leave empty (or pick \"any\") for no restriction. Beware: an activation with no attack type set counts as neither melee nor ranged, so most spells and utility features are excluded by any restriction here, with nothing shown to explain why."
+					"hint": "Restrict this consumer to melee or ranged attacks. Applies to both an auto-bonus pool and a card offer. Leave empty (or pick \"any\") for no restriction. Beware: an activation with no attack type set counts as neither melee nor ranged, unless it is a monster ability, so most spells and utility features are excluded by any restriction here, with nothing shown to explain why."
 				}
 			},
 			"chargePool": {

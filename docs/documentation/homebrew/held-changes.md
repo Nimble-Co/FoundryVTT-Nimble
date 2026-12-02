@@ -17,7 +17,7 @@ With **Feature Effects** off, each held change is a tick box in the roll window,
 ![The roll window of Grug's Battleaxe: True Strike, +1 advantage, this roll spends it](/images/documentation/held-roll-window.png)
 
 ::: details More about held changes
-- With **Melee attacks only** on, only a melee attack uses the change. A monster attack with no attack type is melee, but a monster area attack with none is neither melee nor ranged. A hero attack with no attack type is neither.
+- With **Melee attacks only** on, only a melee attack uses the change. A monster attack with no attack type is melee, but a monster area attack with none is neither melee nor ranged. A hero's monster ability is a monster attack too. Any other hero attack with no attack type is neither.
 - With **Only attacks by the creature that applied it** on, a change held for the next attack against the holder works only for an attack by the creature that applied the effect. Advance! works this way.
 - An area attack uses only the attacker's own changes, not the changes on a target. The one exception is **every die at its highest number** on a target. That target alone takes the highest total of the area roll, and the change is used up when the damage is applied.
 - **Ranged attacks only** is the opposite of **Melee attacks only**.
