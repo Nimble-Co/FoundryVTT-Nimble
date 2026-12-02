@@ -10,6 +10,10 @@ export class CoreHooks {
 		return this.#id++;
 	}
 
+	once(name: string, handler: Handler): number {
+		return this.on(name, handler);
+	}
+
 	call(name: string, ...args: unknown[]): unknown {
 		return this.handlers.get(name)?.(...(args as never[]));
 	}

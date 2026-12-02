@@ -12,7 +12,7 @@ import {
 	standInCreature,
 	standInOwl,
 } from '../../../../tests/fixtures/transformation.js';
-import { registerFormTokenSizes } from '../../../hooks/formTokenSizes.js';
+import { registerTransformationHooks } from '../../../hooks/transformationHooks.js';
 import { AUTOMATION_SETTING_KEYS } from '../../../settings/automationSettings.js';
 import { endTransformation } from '../../../utils/transformation/endTransformation.js';
 import { startTransformation } from '../../../utils/transformation/startTransformation.js';
@@ -582,7 +582,7 @@ describe('NimbleTokenDocument._onDeltaMaterialized', () => {
 			if (changedBy) {
 				const hooks = new CoreHooks();
 				vi.stubGlobal('Hooks', hooks);
-				registerFormTokenSizes();
+				registerTransformationHooks();
 				hooks.call('createActiveEffect', { ...tessa.effects[0], parent: tessa }, {}, changedBy);
 			}
 			// Core loads the actor in the same step, after the hooks of the change.
