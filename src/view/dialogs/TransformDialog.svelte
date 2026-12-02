@@ -11,6 +11,7 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 	import SettingLine from '#view/actorSheets/parts/SettingLine.svelte';
 	import ViewSwitch from '#view/actorSheets/parts/ViewSwitch.svelte';
 	import RollWindow from './components/RollWindow.svelte';
+	import TransformPresets from './components/TransformPresets.svelte';
 	import { createTransformDialogState } from './transformDialogState.svelte.js';
 
 	let { actor, creature, dialog }: TransformDialogProps = $props();
@@ -77,7 +78,7 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 		<div class="preset-line">
 			<p class="preset">
 				{localize(`${TEXT}.preset`)}
-				<b>{view.presets.find(({ checked }) => checked)?.name}</b>
+				<b>{view.presetName}</b>
 			</p>
 			{#if view.canSavePreset}
 				<button
@@ -90,45 +91,13 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 			{/if}
 		</div>
 	{:else}
-		<div role="radiogroup" aria-label={localize(`${TEXT}.whatChanges`)}>
-			<GroupHeading label={localize(`${TEXT}.whatChanges`)} flush />
-			{#each view.presets as { id, name, description, checked, deletable } (id)}
-				<div class="preset-row">
-					<label class="choice">
-						<input
-							type="radio"
-							name="{uid}-preset"
-							value={id}
-							{checked}
-							onchange={() => view.choosePreset(id)}
-						/>
-						<span class="who">
-							<b>{name}</b>
-							<small>{description}</small>
-						</span>
-					</label>
-					{#if deletable}
-						<button
-							type="button"
-							class="nimble-u-reset-button delete"
-							aria-label={localize(`${TEXT}.presets.delete`, { name })}
-							data-tooltip={localize(`${TEXT}.presets.delete`, { name })}
-							onclick={() => void view.deletePreset(id)}><i class="fa-solid fa-trash"></i></button
-						>
-					{/if}
-				</div>
-			{/each}
-		</div>
-		{#if view.summary}
-			<div>
-				<GroupHeading label={view.summary.heading} flush />
-				<p class="summary">
-					{#each view.summary.lines as { label, value } (label)}
-						<span><span class="label">{label}</span> <span class="value">{value}</span></span>
-					{/each}
-				</p>
-			</div>
-		{/if}
+		<TransformPresets
+			presets={view.presets}
+			summary={view.summary}
+			note={view.heroCreatureNote}
+			onchoose={view.choosePreset}
+			ondelete={(id) => void view.deletePreset(id)}
+		/>
 	{/if}
 
 	<button
@@ -422,101 +391,8 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 		color: var(--nimble-ui-ink);
 		background: var(--nimble-ui-hover);
 	}
-	.preset-row {
-		display: flex;
-		align-items: flex-start;
-		gap: 4px;
-	}
-	.choice {
-		flex: 1;
-		min-width: 0;
-		display: flex;
-		align-items: flex-start;
-		gap: 8px;
-		padding: 6px;
-		border-radius: 4px;
-		font-size: 0.844rem;
-		color: var(--nimble-ui-ink);
-		cursor: pointer;
-	}
-	.choice:hover {
-		background: var(--nimble-ui-hover);
-	}
-	.choice:has(input:checked) {
-		background: color-mix(in srgb, var(--nimble-crimson) 15%, transparent);
-	}
-	.choice input {
-		appearance: none;
-		flex: none;
-		display: grid;
-		place-items: center;
-		width: 13px;
-		height: 13px;
-		margin: 1px 0 0;
-		border: 0;
-		border-radius: 50%;
-		background: transparent;
-		box-shadow: inset 0 0 0 1.5px var(--nimble-ui-ink-dim);
-	}
-	.choice input:checked {
-		background: var(--nimble-crimson);
-		box-shadow: none;
-	}
-	.choice input:focus-visible {
-		outline: 2px solid var(--nimble-crimson);
-		outline-offset: 2px;
-	}
-	.choice input::before {
-		content: none;
-	}
-	.choice input::after {
-		content: '';
-		position: static;
-		width: 5px;
-		height: 5px;
-		border-radius: 50%;
-		background: var(--nimble-ui-fill-ink);
-		opacity: 0;
-	}
-	.choice input:checked::after {
-		opacity: 1;
-	}
-	.delete {
-		flex: none;
-		display: grid;
-		place-items: center;
-		width: 28px;
-		height: 28px;
-		margin-top: 4px;
-		border-radius: 4px;
-		font-size: 0.75rem;
-		color: var(--nimble-ui-ink-dim);
-	}
-	.delete:hover,
 	.save:hover {
 		background: var(--nimble-ui-hover);
-	}
-	.summary {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 2px 14px;
-		margin: 0;
-		padding: 6px 8px;
-		border-radius: 4px;
-		background: var(--nimble-ui-hover);
-		font-size: 0.812rem;
-	}
-	.summary > span {
-		display: flex;
-		gap: 4px;
-	}
-	.summary .label {
-		font-weight: 500;
-		color: var(--nimble-ui-ink-dim);
-	}
-	.summary .value {
-		font-weight: 700;
-		color: var(--nimble-ui-ink);
 	}
 	.preset-line {
 		display: flex;

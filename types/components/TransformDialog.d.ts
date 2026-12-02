@@ -119,3 +119,12 @@ export interface TransformSummary {
 	heading: string;
 	lines: { label: string; value: string }[];
 }
+
+export interface TransformPresetsProps {
+	presets: TransformPreset[];
+	summary: TransformSummary | null;
+	/** Why some settings do nothing, as with a hero as the creature. Empty when there is no reason. */
+	note: string;
+	onchoose(id: string): void;
+	ondelete(id: string): void;
+}
