@@ -72,7 +72,7 @@ function createActor(faces: number[]) {
 	const actor = {
 		type: 'character',
 		items: { contents: [item], get: (id: string) => (id === item.id ? item : undefined) },
-		effects: { find: () => undefined, filter: () => [] },
+		effects: [],
 		createEmbeddedDocuments: vi.fn(async () => []),
 		getRollData: () => ({}),
 		update: vi.fn(async () => undefined),
