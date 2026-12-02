@@ -2,7 +2,7 @@ import type { WeaponAttack } from '#types/weaponAttack.d.ts';
 import localize from '#utils/localize.js';
 import type { FormHolder } from '#utils/transformation/currentForm.js';
 import { equipmentCounts } from '#utils/transformation/equipmentCounts.js';
-import { unusableReason } from '#utils/transformation/unusableReason.js';
+import { type ItemOrUnarmedStrike, unusableReason } from '#utils/transformation/unusableReason.js';
 import { firstDamageNode } from '#utils/treeManipulation/firstDamageNode.js';
 import { deliveryOfAttack } from './attackDelivery.js';
 import { getUnarmedDamageFormula } from './attackUtils.js';
@@ -156,22 +156,26 @@ export function meleeWeaponReachOf(actor: WeaponOwner | null | undefined): numbe
 
 /**
  * Every weapon this ability can attack with: the equipped ones, then a hero's Unarmed Strike for
- * a melee, any or unarmed ability, then the weapons that are not equipped. Unusable ones are left out.
+ * a melee, any or unarmed ability, then the weapons that are not equipped. Unusable ones are left
+ * out unless `includeUnusable` asks for them.
  */
 export function weaponOptionsFor(
 	actor: WeaponOwner | null | undefined,
 	attack: WeaponAttack,
+	{ includeUnusable = false } = {},
 ): WeaponOption[] {
 	if (!attack) return [];
+	const isUnusable = (itemOrStrike: ItemOrUnarmedStrike) =>
+		!includeUnusable && !!actor && !!unusableReason(actor, itemOrStrike);
 	const unarmed =
-		actor?.type === 'character' && attack !== 'ranged' && !unusableReason(actor, UNARMED_STRIKE)
+		actor?.type === 'character' && attack !== 'ranged' && !isUnusable(UNARMED_STRIKE)
 			? [unarmedStrikeOption(actor)]
 			: [];
 	if (attack === 'unarmed') return unarmed;
 	const options: WeaponOption[] = [];
 	for (const item of actor?.items ?? []) {
 		if (item.type !== 'object' || item.system?.objectType !== 'weapon') continue;
-		if (actor && unusableReason(actor, item)) continue;
+		if (isUnusable(item)) continue;
 		const damage = firstDamage(item);
 		const targets = item.system.activation?.targets;
 		const distance = weaponDistanceOf(item);

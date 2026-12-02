@@ -248,6 +248,25 @@ function findItems(actor: Hero) {
 	);
 }
 
+describe('a feature attack in a Form that leaves it no weapon', () => {
+	it('is refused with the Unusable reason, and works again after the Form', async () => {
+		const actor = hero();
+		longbow(actor);
+		findItems(actor);
+		const item = incendiaryShot(actor);
+		setEffects(actor, wolfForm({ weapons: false }));
+		vi.mocked(ui.notifications!.warn).mockClear();
+
+		expect(await item.activate()).toBeNull();
+		expect(ui.notifications!.warn).toHaveBeenCalledWith('Longbow: Unusable while transformed');
+		expect(dialog.opened).toBeNull();
+
+		setEffects(actor);
+		await item.activate();
+		expect(dialog.opened).not.toBeNull();
+	});
+});
+
 describe('a feature attack whose weapon becomes Unusable while its window is open', () => {
 	it('is refused with the reason, and posts nothing', async () => {
 		const actor = hero();

@@ -153,7 +153,7 @@ import {
 	noChosenUseOptions,
 } from '../utils/spell/spellUseOptions.js';
 import { soleTarget } from '../utils/tokens/soleTarget.js';
-import type { UsedItemOrStrike } from '../utils/transformation/refuseUnusable.js';
+import { refuseUnusable, type UsedItemOrStrike } from '../utils/transformation/refuseUnusable.js';
 import { flattenEffectsTree } from '../utils/treeManipulation/flattenEffectsTree.js';
 import { reconstructEffectsTree } from '../utils/treeManipulation/reconstructEffectsTree.js';
 import { withWeaponEffects } from '../utils/treeManipulation/withWeaponEffects.js';
@@ -361,6 +361,8 @@ class ItemActivationManager {
 		if (!attack) return true;
 		this.#weaponOptions = weaponOptionsFor(this.actor, attack);
 		if (this.#weaponOptions.length > 0) return true;
+		const [unusable] = weaponOptionsFor(this.actor, attack, { includeUnusable: true });
+		if (unusable && refuseUnusable(this.actor, this.#itemOrStrikeAt(unusable.uuid))) return false;
 		ui.notifications?.warn(
 			localize('NIMBLE.rollWindow.noWeaponFor', { item: this.#item.name ?? '' }),
 		);
