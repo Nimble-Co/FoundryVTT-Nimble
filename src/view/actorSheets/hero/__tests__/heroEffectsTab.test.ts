@@ -254,4 +254,38 @@ describe('heroEffectsTab', () => {
 		expect(view.conditions.options.map((option) => option.id)).toEqual(['dazed']);
 		expect(view.conditions.other.options.map((option) => option.id)).toEqual(['charged', 'marked']);
 	});
+
+	describe('while transformed', () => {
+		const transformed = () => {
+			const hero = effectsHero({ form: { name: 'Owl', canEnd: true } });
+			hero.items = hero.items.map((item) =>
+				['leather', 'rage'].includes(item.id) ? { ...item, unusable: true } : item,
+			);
+			return hero;
+		};
+
+		it('moves the passive effect of an Unusable item to a group at the bottom; an applied effect stays', () => {
+			const view = heroEffectsTab(transformed(), effectsContext());
+
+			expect(layout(view)).toEqual([
+				[`${FX}.active`, '2', ['Bless', 'Rage']],
+				['NIMBLE.actorSheet.hero.effects.conditionsOn', '1', ['Dazed']],
+				[`${FX}.passive`, '1', ['Old Blessing']],
+			]);
+			expect(view.unusable).toMatchObject({
+				id: 'unusable-effects',
+				note: 'NIMBLE.actorSheet.shared.unusable.one.effects',
+			});
+			expect(view.unusable?.rows).toMatchObject([
+				{ name: 'Armor', use: null, edit: { kind: 'openItem', itemId: 'leather' } },
+			]);
+		});
+
+		it('has no group after the Form', () => {
+			const view = heroEffectsTab(effectsHero(), effectsContext());
+
+			expect(view.unusable).toBe(null);
+			expect(layout(view)[2]).toEqual([`${FX}.passive`, '2', ['Armor', 'Old Blessing']]);
+		});
+	});
 });

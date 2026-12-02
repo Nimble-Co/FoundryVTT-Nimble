@@ -1,6 +1,7 @@
 import { effectLists, sourceItem } from './effectLists.ts';
 import { firstSentence, plainText } from './plainText.ts';
 import type { ConditionLike, EffectLike, Format, ItemLike, Localize } from './sheetSource.ts';
+import { type UnusableGroup, unusableGroup } from './unusableGroup.ts';
 
 const FX = 'NIMBLE.actorSheet.shared.effects';
 
@@ -77,6 +78,8 @@ export interface EffectsTabView {
 	groups: EffectRowGroup[];
 	/** the one line when no group has a row */
 	empty: string | null;
+	/** while transformed: the passive effects of Unusable items, which are off */
+	unusable: UnusableGroup<EffectRowView> | null;
 	/** the conditions that a user sets by hand; `other` are the ones that do nothing on their own */
 	conditions: {
 		label: string;
@@ -267,10 +270,14 @@ export function shownGroups<G extends { rows: unknown[] }>(
 	return { groups: shown, empty: shown.length ? null : localize(`${FX}.noEffects`) };
 }
 
-/** Active effects, the conditions on the actor and the passive effects; under them, every condition. */
+/**
+ * Active effects, the conditions on the actor and the passive effects; under them, every condition. The
+ * passive effects of Unusable items are in their own group.
+ */
 export function effectsTab(input: EffectsTabInput): EffectsTabView {
 	const { localize } = input;
 	const lists = effectLists(input.effects, input.conditions, input.conditionLabels);
+	const ofUnusable = (effect: EffectLike) => sourceItem(input.items, effect)?.unusable === true;
 	const group = (
 		id: EffectRowGroup['id'],
 		label: string,
@@ -299,11 +306,15 @@ export function effectsTab(input: EffectsTabInput): EffectsTabView {
 		group(
 			'passive',
 			localize(`${FX}.passive`),
-			lists.passive.map((effect) => effectRow(effect, input, true)),
+			lists.passive
+				.filter((effect) => !ofUnusable(effect))
+				.map((effect) => effectRow(effect, input, true)),
 		),
 	];
+	const unusable = lists.passive.filter(ofUnusable).map((effect) => effectRow(effect, input, true));
 	return {
 		...(input.keepEmpty ? { groups, empty: null } : shownGroups(groups, localize)),
+		unusable: unusableGroup(unusable, 'effects', input),
 		conditions: {
 			label: localize(`${FX}.allConditions`),
 			options: toggles.filter((toggle) => !OTHER_CONDITIONS.has(toggle.id)),
