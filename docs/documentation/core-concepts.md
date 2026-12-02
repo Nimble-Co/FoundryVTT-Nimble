@@ -23,7 +23,7 @@ Everything in the **Nimble Monsters** pack is an NPC or a minion; everything in 
 
 ### Transformations
 
-Any of these actors can turn into another creature and later turn back. The creature it turns into is its form. The sheet, items, HP and effects stay the same. Only the look and the size change.
+Any of these actors can turn into another creature and later turn back. The creature it turns into is its form. The sheet, items, HP and effects stay the same. Only the look, the size and the numbers that you choose change.
 
 You can transform an actor that you own. No GM needs to be online, and the creature can be one whose sheet you cannot open. Start in one of three ways:
 
@@ -32,6 +32,8 @@ You can transform an actor that you own. No GM needs to be online, and the creat
 - Open the menu of the sheet, then click **Transform**.
 
 If the box in the window is empty, drag a creature into it. Then click **Transform**. **Look only** gives the actor the art, portrait and size of the creature. Under **Advanced**, you choose whose name, art and portrait, vision and light the actor has. The name can also be both, such as "Tessa (Owl)".
+
+Under **Advanced**, the **Numbers** part has a **Keep** box for armor, saves, speeds, size, and resistances and immunities. Saves and speeds also have **Use higher**. With no box ticked, the actor uses the creature's number. The last column shows what the actor gets. When a box differs from Look only, the preset reads **Custom**. Ability scores, skills, mana, Wounds, class and level are always the actor's own.
 
 To turn back, click **End transformation**. It is free and it does not ask first:
 
@@ -51,6 +53,16 @@ An actor has one form at a time, so end the form that it has before you start an
 - The combat tracker shows the art of the token. A name or an image that a GM gave to a combatant stays in Foundry's combat list.
 - A form does not change the names and images on the cards that are already in chat. Transforming by hand posts nothing to chat, and it works the same with all Automation settings.
 - An actor in a compendium cannot transform. The Party Inventory cannot transform, and no actor can turn into it.
+:::
+
+::: details Numbers in a form
+- **Use higher** compares the actor's full number, with all its bonuses. It compares each Speed on its own, so a hero with Speed 7 that turns into an owl keeps Walk 7 and gets Fly 10. For each save, it takes the higher bonus and the better of advantage, normal and disadvantage.
+- A number that you keep stays exactly as it was.
+- When the actor uses the creature's save or Speed, its own bonuses to that number do not count.
+- A hero that does not keep its armor gets the monster's armor: None, Medium or Heavy. It lowers damage as it does on a monster, and the sheet shows it. The hero can still Defend, from 0 plus the armor bonuses that are on.
+- A monster that does not keep its armor gets the armor of the creature.
+- A hero as the creature gives only its look, size and speeds. The actor then keeps its armor, saves, and resistances and immunities, and the window says why.
+- When the form ends, every number goes back. A bonus that the actor got during the form stays.
 :::
 
 ::: details When a form ends
