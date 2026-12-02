@@ -23,6 +23,7 @@ import { raiseMoments } from '#utils/lastsUntil/raiseMoments.js';
 import localize from '#utils/localize.js';
 import { givesMove, offersWithAppliedRecord } from '#utils/movement/movementOffers.js';
 import { queueMovementOfferWrite } from '#utils/movement/queueMovementOfferWrite.js';
+import type { TransformationRefusal } from '#utils/transformation/transformationRefusal.js';
 import { statusOf } from '#utils/treeManipulation/conditionsToItemEffects.js';
 import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.js';
 import { APPLIED_EFFECTS_FLAG, appliedRecord } from './appliedEffectsFlag.js';
@@ -188,6 +189,21 @@ export function givenByAnEffect(card: EffectCard, healingNodeId: string): boolea
 	);
 }
 
+/** A line that says which targets did not transform, and why. */
+function formRefusedEvent(
+	reason: TransformationRefusal,
+	names: readonly string[],
+	at = Date.now(),
+): CardEvent {
+	return {
+		id: `formRefused.${reason}.${at}`,
+		kind: 'formRefused',
+		icon: 'fa-solid fa-paw',
+		text: { key: `NIMBLE.chat.applyEffect.notOn.${reason}`, data: { names: names.join(', ') } },
+		at,
+	};
+}
+
 function warnTempHpKept(name: string, refused: { temp: number; amount: number }): void {
 	ui.notifications?.warn(
 		localize('NIMBLE.healingTypes.tempHealingNotGranted', {
@@ -203,9 +219,10 @@ const appliedPath = (nodeId: string) => `flags.${SYSTEM_ID}.${APPLIED_EFFECTS_FL
 /** What the record keeps of an application: not the "At N stacks" effect, the copies it replaced, or a temp HP refusal. */
 function recordEntry(applied: AppliedEffect): AppliedEffect {
 	const {
-		tempHpRefused: _refused,
+		tempHpRefused: _tempHpRefused,
 		stackReached: _reached,
 		replaced: _replaced,
+		refused: _formRefused,
 		...entry
 	} = applied;
 	return entry;
@@ -243,9 +260,10 @@ export function recordAppliedEffects(
 	nodeId: string,
 	applied: readonly AppliedEffect[],
 ): Promise<void> {
-	if (applied.length < 1) return Promise.resolve();
+	const taken = applied.filter((entry) => !entry.refused);
+	if (taken.length < 1) return Promise.resolve();
 	return records.run(recordKey(card, nodeId), async () => {
-		const record = [...(appliedEffects(card, nodeId) ?? []), ...applied.map(recordEntry)];
+		const record = [...(appliedEffects(card, nodeId) ?? []), ...taken.map(recordEntry)];
 		await writeRecord(card, nodeId, record);
 	});
 }
@@ -274,9 +292,13 @@ export async function applyEffectFromCard(
 	const applied: AppliedEffect[] = [];
 	const taken: AppliedEffect[] = [];
 	const lines: CardEvent[] = [];
+	const refused = new Map<TransformationRefusal, string[]>();
 	results.forEach((result, index) => {
 		if (result.status === 'rejected') console.error(result.reason);
-		else if (result.value) {
+		else if (result.value?.refused) {
+			const names = refused.get(result.value.refused) ?? [];
+			refused.set(result.value.refused, [...names, result.value.actorName]);
+		} else if (result.value) {
 			const { tempHpRefused } = result.value;
 			const entry = recordEntry(result.value);
 			const holder = recipients[index] as { uuid?: string | null; name?: string | null };
@@ -293,13 +315,18 @@ export async function applyEffectFromCard(
 			taken.push(result.value);
 		}
 	});
+	lines.push(...[...refused].map(([reason, names]) => formRefusedEvent(reason, names)));
 	if (lines.length && !(await addCardEvents(card as never, lines))) {
 		for (const line of lines) {
+			if (line.kind === 'formRefused') {
+				ui.notifications?.warn(localize(line.text.key, line.text.data as Record<string, string>));
+			}
 			if (line.action?.kind !== 'tempHpChoice') continue;
 			warnTempHpKept(line.action.holderName, { temp: line.action.had, amount: line.action.amount });
 		}
 	}
 	if (!applied.length) {
+		if (refused.size) return [];
 		if (options.recipients) return [];
 		const name = applyEffectSource(card, node)?.name ?? '';
 		ui.notifications?.info(localize('NIMBLE.chat.applyEffect.noneTook', { name }));

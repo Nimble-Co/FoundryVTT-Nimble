@@ -1,6 +1,14 @@
 import { SYSTEM_ID } from '#system';
 import type { ApplyEffectNode } from '#types/effectTree.js';
-import { applyEffectFromCard, applyEffectSource } from '#utils/chat/applyEffectFromCard.js';
+import {
+	applyEffectFromCard,
+	applyEffectSource,
+	recordAppliedEffects,
+} from '#utils/chat/applyEffectFromCard.js';
+import * as cardEvents from '#utils/chat/cardEvents.js';
+import { currentForm } from '#utils/transformation/currentForm.js';
+import { startTransformation } from '#utils/transformation/startTransformation.js';
+import { standInCreature, standInOwl } from '../../../../tests/fixtures/transformation.js';
 
 const heldRoll = {
 	id: 'held1',
@@ -653,5 +661,141 @@ describe('applyEffectFromCard for a step that gives a move', () => {
 		expect(host.update).toHaveBeenCalledWith({
 			[`flags.${SYSTEM_ID}.appliedEffects.node1`]: [entry],
 		});
+	});
+});
+
+describe('applyEffectFromCard with an effect that is a transformation', () => {
+	const addEvents = vi.spyOn(cardEvents, 'addCardEvents').mockResolvedValue(true);
+	const owl = standInOwl();
+	const transformation = {
+		creature: { uuid: owl.uuid, name: 'Owl', img: 'portraits/owl.webp' },
+		look: { name: 'own', art: 'form', vision: 'own', light: 'own' },
+		numbers: {
+			hp: 'keep',
+			armor: 'keep',
+			saves: 'higher',
+			speeds: 'higher',
+			size: 'form',
+			defenses: 'keep',
+		},
+		keep: { spells: false },
+		always: [],
+		never: [],
+		moreAbilities: [],
+		endable: true,
+	};
+	const beastshift = (creatureUuid = owl.uuid) => ({
+		name: 'Beastshift',
+		toObject: () => ({
+			_id: 'fx',
+			name: 'Beastshift',
+			img: 'icons/beastshift.webp',
+			statuses: [],
+			system: {
+				lastsUntil: [],
+				rules: [],
+				changes: [],
+				transformation: {
+					...transformation,
+					creature: { ...transformation.creature, uuid: creatureUuid },
+				},
+			},
+		}),
+	});
+	const owned = <T extends object>(actor: T) => Object.assign(actor, { isOwner: true });
+
+	function cardFor(effect: ReturnType<typeof beastshift>, targets: object[]) {
+		const shifter = {
+			uuid: 'Actor.druid.Item.shift',
+			actor: { uuid: 'Actor.druid', type: 'character', getRollData: () => ({}) },
+			effects: { get: (id: string) => (id === 'fx' ? effect : undefined) },
+		};
+		const tokens = targets.map((_, index) => `Scene.s.Token.t${index}`);
+		vi.stubGlobal(
+			'fromUuidSync',
+			vi.fn((uuid: string) => {
+				if (uuid === shifter.uuid) return shifter;
+				const index = tokens.indexOf(uuid);
+				return index >= 0 ? { actor: targets[index] } : null;
+			}),
+		);
+		return {
+			id: 'card1',
+			flags: { [SYSTEM_ID]: { itemUuid: shifter.uuid } },
+			system: { targets: tokens },
+			update: vi.fn(async () => undefined),
+		};
+	}
+
+	beforeEach(() => {
+		addEvents.mockClear();
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async (uuid: string) => (uuid === owl.uuid ? owl : null)),
+		);
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it("turns each target into the creature, as the item's effect with its settings", async () => {
+		const tessa = owned(standInCreature({ name: 'Tessa' }));
+		const card = cardFor(beastshift(), [tessa]);
+
+		const applied = await applyEffectFromCard(card, applyNode());
+
+		expect(currentForm(tessa)).toMatchObject({
+			name: 'Owl',
+			numbers: { saves: 'higher', speeds: 'higher' },
+			keep: { groups: { spells: false, weapons: true } },
+		});
+		expect(tessa.effects[0]).toMatchObject({
+			name: 'Beastshift',
+			origin: 'Actor.druid.Item.shift',
+		});
+		expect(applied).toEqual([expect.objectContaining({ actorName: 'Tessa', form: 'Owl' })]);
+	});
+
+	it('goes on the other targets, and says on the card that one is already transformed', async () => {
+		const tessa = owned(standInCreature({ name: 'Tessa' }));
+		const worg = owned(standInCreature({ name: 'Worg', type: 'npc' }));
+		await startTransformation(worg, { creature: standInOwl() });
+		const card = cardFor(beastshift(), [worg, tessa]);
+
+		const applied = await applyEffectFromCard(card, applyNode());
+
+		expect(applied.map(({ actorName }) => actorName)).toEqual(['Tessa']);
+		expect(addEvents).toHaveBeenCalledWith(card, [
+			expect.objectContaining({
+				kind: 'formRefused',
+				text: { key: 'NIMBLE.chat.applyEffect.notOn.alreadyTransformed', data: { names: 'Worg' } },
+			}),
+		]);
+	});
+
+	it('changes nothing and says why when the creature cannot be found', async () => {
+		const tessa = owned(standInCreature({ name: 'Tessa' }));
+		const card = cardFor(beastshift('Actor.gone'), [tessa]);
+
+		const applied = await applyEffectFromCard(card, applyNode());
+
+		expect(applied).toEqual([]);
+		expect(currentForm(tessa)).toBeNull();
+		expect(addEvents).toHaveBeenCalledWith(card, [
+			expect.objectContaining({
+				text: { key: 'NIMBLE.chat.applyEffect.notOn.creatureNotFound', data: { names: 'Tessa' } },
+			}),
+		]);
+	});
+
+	it('a rule that applies the effect records no target that did not transform', async () => {
+		const card = cardFor(beastshift(), []);
+
+		await recordAppliedEffects(card, 'node1', [
+			{ effectUuid: '', actorName: 'Worg', refused: 'alreadyTransformed' },
+		]);
+
+		expect(card.update).not.toHaveBeenCalled();
 	});
 });

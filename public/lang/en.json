@@ -617,6 +617,13 @@
 				"applyToTargets": "Apply to Targets",
 				"applyToYou": "Apply to You",
 				"on": "On {names}",
+				"nowA": "On {names}, now a {form}",
+				"nowAn": "On {names}, now an {form}",
+				"notOn": {
+					"alreadyTransformed": "Not on {names}: already transformed",
+					"creatureNotFound": "Not on {names}: the creature cannot be found",
+					"notACreature": "Not on {names}: not a creature"
+				},
 				"withStacks": "{name} ({count} stacks)",
 				"goesOnFailers": "Goes on each creature that fails the save",
 				"goesOnSavers": "Goes on each creature that makes the save",

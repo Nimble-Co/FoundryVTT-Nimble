@@ -213,6 +213,24 @@ export interface FormSettings {
 	abilities: FormAbilities;
 }
 
+/** An item that Always keep or Never keep names. It matches the actor's items by identifier. */
+export interface KeptItem {
+	identifier: string;
+	name: string;
+	img: string | null;
+	uuid: string;
+}
+
+/** The settings of a transformation effect on an item: a Form with all its settings, and no preset link. */
+export interface ItemTransformation extends FormSettings {
+	creature: { uuid: string; name: string; img: string | null } | null;
+	always: KeptItem[];
+	never: KeptItem[];
+	/** Item data that the Form adds. */
+	moreAbilities: ({ type: string } & Record<string, unknown>)[];
+	endable: boolean;
+}
+
 const KEEP_NONE = Object.fromEntries(KEEP_GROUPS.map((group) => [group, false])) as Record<
 	KeepGroup,
 	boolean

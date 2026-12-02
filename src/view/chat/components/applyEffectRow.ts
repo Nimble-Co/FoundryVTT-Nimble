@@ -33,7 +33,7 @@ export interface ApplyEffectRowView {
 	uuid?: string | null;
 	img: string;
 	lasts: string;
-	/** after the click: "On Goblin, Kobold", and "Raging stays on Hero" for a holder that kept it */
+	/** after the click: "On Goblin, Kobold", "On Tessa, now an Owl" for a Form, and "Raging stays on Hero" for a holder that kept it */
 	appliedLines: (string | LinkedPart[])[];
 	button: StepButton | null;
 	/** a line in place of the button */
@@ -66,22 +66,28 @@ export function applyEffectRow(input: ApplyEffectRowInput): ApplyEffectRowView {
 		entry.actorName && (entry.stacks ?? 1) > 1
 			? format(`${WORDS}.withStacks`, { name: entry.actorName, count: String(entry.stacks) })
 			: entry.actorName;
-	const namesOf = (stays: boolean) =>
-		applied
-			.filter((entry) => !!entry.stays === stays)
-			.map(nameOf)
-			.filter(Boolean)
-			.join(', ');
-	const on = namesOf(false);
-	const stays = namesOf(true);
-	if (on || stays) {
+	const namesOf = (entries: readonly AppliedEffect[]) =>
+		entries.map(nameOf).filter(Boolean).join(', ');
+	const forms = Map.groupBy(
+		applied.filter((entry) => !entry.stays),
+		(entry) => entry.form ?? '',
+	);
+	const onLines = [...forms].flatMap(([form, entries]) => {
+		const names = namesOf(entries);
+		if (!names) return [];
+		if (!form) return [format(`${WORDS}.on`, { names })];
+		const article = /^[aeiou]/i.test(form) ? 'nowAn' : 'nowA';
+		return [format(`${WORDS}.${article}`, { names, form })];
+	});
+	const stays = namesOf(applied.filter((entry) => entry.stays));
+	if (onLines.length || stays) {
 		return {
 			name: source.name,
 			uuid: source.uuid ?? null,
 			img: source.img,
 			lasts,
 			appliedLines: [
-				...(on ? [format(`${WORDS}.on`, { names: on })] : []),
+				...onLines,
 				...(stays
 					? [
 							linkedParts(`${WORDS}.stays`, {

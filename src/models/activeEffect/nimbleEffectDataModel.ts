@@ -177,6 +177,106 @@ const creatureStatsSchema = () =>
 		}),
 	});
 
+const formLookSchema = () =>
+	new fields.SchemaField({
+		name: choice(FORM_NAMES, DEFAULT_FORM_LOOK.name),
+		art: choice(FORM_PARTS, DEFAULT_FORM_LOOK.art),
+		vision: choice(FORM_PARTS, DEFAULT_FORM_LOOK.vision),
+		light: choice(FORM_PARTS, DEFAULT_FORM_LOOK.light),
+	});
+
+const formHpSchema = () =>
+	new fields.SchemaField({
+		max: choice(FORM_MAX_HP_SOURCES, DEFAULT_FORM_HP.max),
+		formula: new fields.StringField({ required: true, nullable: false, initial: '' }),
+		endAtZero: new fields.BooleanField({ initial: DEFAULT_FORM_HP.endAtZero }),
+		extraDamage: new fields.BooleanField({ initial: DEFAULT_FORM_HP.extraDamage }),
+	});
+
+const keepAtEndSchema = () =>
+	new fields.SchemaField(
+		Object.fromEntries(
+			KEPT_AT_END.map((value) => [
+				value,
+				new fields.BooleanField({ initial: KEEP_ALL_AT_END[value] }),
+			]),
+		),
+	);
+
+const keepGroupsSchema = () =>
+	new fields.SchemaField(
+		Object.fromEntries(
+			KEEP_GROUPS.map((group) => [
+				group,
+				new fields.BooleanField({ initial: KEEP_ALL.groups[group] }),
+			]),
+		),
+	);
+
+const formAbilitiesSchema = () =>
+	new fields.SchemaField({
+		...Object.fromEntries(
+			FORM_ABILITY_KINDS.map((kind) => [
+				kind,
+				new fields.BooleanField({ initial: DEFAULT_FORM_ABILITIES[kind] }),
+			]),
+		),
+		actionCost: new fields.NumberField({
+			required: true,
+			nullable: false,
+			integer: true,
+			min: 0,
+			initial: DEFAULT_FORM_ABILITIES.actionCost,
+		}),
+	});
+
+const endableSchema = () =>
+	new fields.BooleanField({ required: true, nullable: false, initial: true });
+
+const text = () => new fields.StringField({ required: true, nullable: false, initial: '' });
+
+/** An item that Always keep or Never keep names. It matches the actor's items by identifier. */
+const keptItemSchema = () =>
+	new fields.SchemaField({
+		identifier: new fields.StringField({ required: true, nullable: false, blank: false }),
+		name: text(),
+		img: new fields.StringField({ required: true, nullable: true, initial: null }),
+		uuid: text(),
+	});
+
+/**
+ * The settings of a transformation effect on an item. The effect that goes on the creature is a
+ * Form made from them. Null: the effect is not a transformation.
+ */
+const transformationSchema = () =>
+	new fields.SchemaField(
+		{
+			creature: new fields.SchemaField(
+				{
+					uuid: text(),
+					name: text(),
+					img: new fields.StringField({ required: true, nullable: true, initial: null }),
+				},
+				{ required: true, nullable: true, initial: null },
+			),
+			look: formLookSchema(),
+			numbers: formNumbersSchema(),
+			hp: formHpSchema(),
+			keepAtEnd: keepAtEndSchema(),
+			keep: keepGroupsSchema(),
+			always: new fields.ArrayField(keptItemSchema(), { required: true, initial: () => [] }),
+			never: new fields.ArrayField(keptItemSchema(), { required: true, initial: () => [] }),
+			abilities: formAbilitiesSchema(),
+			/** Item data that the Form adds. */
+			moreAbilities: new fields.ArrayField(new fields.ObjectField(), {
+				required: true,
+				initial: () => [],
+			}),
+			endable: endableSchema(),
+		},
+		{ required: true, nullable: true, initial: null },
+	);
+
 /**
  * The Form that this effect is. The look and the size category copied from the creature are in the
  * changes. Core does not apply a token size from a change, so that size is here.
@@ -188,12 +288,7 @@ const formSchema = () =>
 				uuid: new fields.StringField({ required: true, nullable: false, initial: '' }),
 				name: new fields.StringField({ required: true, nullable: false, initial: '' }),
 			}),
-			look: new fields.SchemaField({
-				name: choice(FORM_NAMES, DEFAULT_FORM_LOOK.name),
-				art: choice(FORM_PARTS, DEFAULT_FORM_LOOK.art),
-				vision: choice(FORM_PARTS, DEFAULT_FORM_LOOK.vision),
-				light: choice(FORM_PARTS, DEFAULT_FORM_LOOK.light),
-			}),
+			look: formLookSchema(),
 			tokenSize: new fields.SchemaField({
 				width: new fields.NumberField({ required: true, nullable: false, initial: 1 }),
 				height: new fields.NumberField({ required: true, nullable: false, initial: 1 }),
@@ -201,12 +296,7 @@ const formSchema = () =>
 			}),
 			numbers: formNumbersSchema(),
 			stats: creatureStatsSchema(),
-			hp: new fields.SchemaField({
-				max: choice(FORM_MAX_HP_SOURCES, DEFAULT_FORM_HP.max),
-				formula: new fields.StringField({ required: true, nullable: false, initial: '' }),
-				endAtZero: new fields.BooleanField({ initial: DEFAULT_FORM_HP.endAtZero }),
-				extraDamage: new fields.BooleanField({ initial: DEFAULT_FORM_HP.extraDamage }),
-			}),
+			hp: formHpSchema(),
 			/** The maximum HP of the Form when it began, or null when the actor keeps its HP. */
 			maxHp: new fields.NumberField({
 				required: true,
@@ -214,44 +304,16 @@ const formSchema = () =>
 				integer: true,
 				initial: null,
 			}),
-			keepAtEnd: new fields.SchemaField(
-				Object.fromEntries(
-					KEPT_AT_END.map((value) => [
-						value,
-						new fields.BooleanField({ initial: KEEP_ALL_AT_END[value] }),
-					]),
-				),
-			),
+			keepAtEnd: keepAtEndSchema(),
 			keep: new fields.SchemaField({
-				groups: new fields.SchemaField(
-					Object.fromEntries(
-						KEEP_GROUPS.map((group) => [
-							group,
-							new fields.BooleanField({ initial: KEEP_ALL.groups[group] }),
-						]),
-					),
-				),
+				groups: keepGroupsSchema(),
 				items: new fields.TypedObjectField(new fields.BooleanField()),
 				always: identifiersSchema(),
 				never: identifiersSchema(),
 			}),
-			abilities: new fields.SchemaField({
-				...Object.fromEntries(
-					FORM_ABILITY_KINDS.map((kind) => [
-						kind,
-						new fields.BooleanField({ initial: DEFAULT_FORM_ABILITIES[kind] }),
-					]),
-				),
-				actionCost: new fields.NumberField({
-					required: true,
-					nullable: false,
-					integer: true,
-					min: 0,
-					initial: DEFAULT_FORM_ABILITIES.actionCost,
-				}),
-			}),
+			abilities: formAbilitiesSchema(),
 			/** False when the author left out End transformation. */
-			endable: new fields.BooleanField({ required: true, nullable: false, initial: true }),
+			endable: endableSchema(),
 		},
 		{ required: true, nullable: true, initial: null },
 	);
@@ -308,6 +370,7 @@ const effectSchema = () => ({
 	/** The rule formulas of a copy read the holder each time, not the applier at apply time. */
 	readsHolder: new fields.BooleanField({ required: true, nullable: false, initial: false }),
 	form: formSchema(),
+	transformation: transformationSchema(),
 });
 
 declare namespace NimbleEffectData {

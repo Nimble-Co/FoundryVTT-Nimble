@@ -80,6 +80,8 @@ interface FormChoices {
 	moreAbilities?: readonly AbilitySource[];
 	/** The data of an item's effect that is this Form: its name, image, origin, Lasts Until, rules and changes. */
 	effect?: FormEffectData;
+	/** The create options of the Form's effect. */
+	options?: Record<string, unknown>;
 }
 
 /** The data of the effect that holds the Form, before the Form's own parts go in. */
@@ -166,14 +168,18 @@ export function startTransformation(
 		let made: string | null = null;
 		try {
 			const [effect] =
-				(await actor.createEmbeddedDocuments('ActiveEffect', [
-					formEffectData(
-						choices.effect,
-						{ name: localize('NIMBLE.transformation.form', { form: copy.name }), img: copy.img },
-						formChanges(copy, look, numbers, { hasMonsterArmor }),
-						form,
-					),
-				])) ?? [];
+				(await actor.createEmbeddedDocuments(
+					'ActiveEffect',
+					[
+						formEffectData(
+							choices.effect,
+							{ name: localize('NIMBLE.transformation.form', { form: copy.name }), img: copy.img },
+							formChanges(copy, look, numbers, { hasMonsterArmor }),
+							form,
+						),
+					],
+					choices.options,
+				)) ?? [];
 			made = effect?.id ?? null;
 			if (made) {
 				const record = { ...before, formId: made };
