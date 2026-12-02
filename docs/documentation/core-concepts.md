@@ -31,7 +31,18 @@ You can transform an actor that you own. No GM needs to be online, and the creat
 - Right-click the actor's token, then click the paw.
 - Open the menu of the sheet, then click **Transform**.
 
-If the box in the window is empty, drag a creature into it. Then click **Transform**. **Look only** gives the actor the art, portrait and size of the creature. Under **Advanced**, you choose whose name, art and portrait, vision and light the actor has. The name can also be both, such as "Tessa (Owl)".
+If the box in the window is empty, drag a creature into it. Choose a preset, then click **Transform**. Every preset changes the art, portrait and size:
+
+| Preset | What else changes |
+|---|---|
+| Look only | Nothing. |
+| Extra abilities | The actor gets the creature's abilities, and uses its saves and speeds when they are higher. |
+| Keep HP and armor | As Extra abilities, and the actor's features, spells and items are Unusable. The window opens with this one. |
+| Full creature | The actor also uses the creature's HP, armor, and resistances and immunities. The form ends at 0 HP. |
+
+Under the presets, the window shows the HP, armor, Speeds, size and abilities that the actor gets, and how many of its items are Unusable.
+
+Under **Advanced**, you choose whose name, art and portrait, vision and light the actor has. The name can also be both, such as "Tessa (Owl)". When the settings differ from every preset, the preset reads **Custom**. A GM can click **Save as preset** to keep the settings for the world, and every user can then choose that preset.
 
 The **Keep** boxes under **Advanced** choose which numbers stay the actor's own: HP, armor, saves, speeds, size, and resistances and immunities. The others come from the creature.
 
@@ -59,7 +70,7 @@ An actor has one form at a time, so end the form that it has before you start an
 
 ::: details Numbers in a form
 - Ability scores, skills, mana, Wounds, class and level are always the actor's own.
-- When a box differs from Look only, the preset reads **Custom**.
+- A saved preset with the name of another saved preset replaces it, after a question. The presets that come with the system cannot be replaced. A GM deletes a saved preset with its trash button. A form keeps its own copy of the settings, so a later change to its preset does not change it.
 - Saves and speeds also have **Use higher**. It compares the actor's full number, with all its bonuses, and each Speed on its own, so a hero with Speed 7 that turns into an owl keeps Walk 7 and gets Fly 10. For each save, it takes the higher bonus and the better of advantage, normal and disadvantage.
 - A number that you keep stays exactly as it was. Vulnerabilities go with resistances and immunities.
 - When the actor uses the creature's save or Speed, its own bonuses to that number do not count.
