@@ -120,6 +120,28 @@ describe("the creature's abilities", () => {
 		expect(copy?.effects.map(({ origin }) => origin)).toEqual([`Actor.Tessa.Item.${copy?.id}`]);
 	});
 
+	it("links an effect to the copy of another of the creature's abilities", async () => {
+		const tessa = standInCreature();
+		const howl = {
+			...ability('worgHowl', 'Howl', 'action'),
+			effects: [{ _id: 'howlEffect', name: 'Pack', origin: 'Actor.Worg.Item.worgFrenzy' }],
+		};
+
+		await startTransformation(tessa, {
+			creature: standInCreature({
+				name: 'Worg',
+				type: 'npc',
+				system: { attributes: { armor: 'medium' } },
+				items: [ability('worgFrenzy', 'Frenzy', 'feature'), howl],
+			}),
+		});
+
+		const copies = formItems(tessa) as (FormItem & { effects: { origin: string }[] })[];
+		const frenzy = copies.find((item) => item.name === 'Frenzy');
+		const copy = copies.find((item) => item.name === 'Howl');
+		expect(copy?.effects.map(({ origin }) => origin)).toEqual([`Actor.Tessa.Item.${frenzy?.id}`]);
+	});
+
 	it('gives a hero an action cost for each Action with no cost, and an Action keeps a cost of its own', async () => {
 		const tessa = standInCreature();
 

@@ -42,7 +42,7 @@ interface CopyTarget {
 
 /**
  * Copies of the creature's abilities that a Form gives, as parts of that Form. Each copy has a new id.
- * An action keeps its link to the copy of its attack sequence, and an effect its link to its own item.
+ * An action keeps its link to the copy of its attack sequence, and an effect its link to the copy of its item.
  */
 export function formAbilities(
 	sources: Iterable<AbilitySource>,
@@ -54,6 +54,11 @@ export function formAbilities(
 		return !!kind && choices[kind];
 	});
 	const newIds = new Map(given.map((source) => [source._id ?? '', foundry.utils.randomID()]));
+	const origin = (old?: string | null) => {
+		const oldId = old?.match(/Item\.([^.]+)$/)?.[1];
+		const newId = oldId && newIds.get(oldId);
+		return newId ? `${actorUuid}.Item.${newId}` : old;
+	};
 	return given.map((source) => {
 		const copy = structuredClone(source);
 		const id = newIds.get(source._id ?? '') as string;
@@ -66,8 +71,6 @@ export function formAbilities(
 				cost: { ...cost, type: 'action', quantity: choices.actionCost },
 			};
 		}
-		const origin = (old?: string | null) =>
-			old && source._id && old.endsWith(`Item.${source._id}`) ? `${actorUuid}.Item.${id}` : old;
 		return {
 			...copy,
 			_id: id,
