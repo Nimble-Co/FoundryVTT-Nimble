@@ -1,9 +1,14 @@
 import type { TransformableActor } from '#types/transformation.d.ts';
-import type { FormLook } from '../../src/models/activeEffect/nimbleEffectChoices.ts';
+import type {
+	FormLook,
+	FormNumberRow,
+	FormNumbers,
+} from '../../src/models/activeEffect/nimbleEffectChoices.ts';
 
 export interface TransformChoice {
 	creature: TransformableActor;
 	look: FormLook;
+	numbers: FormNumbers;
 }
 
 export interface TransformDialogProps {
@@ -23,4 +28,17 @@ export interface TransformLookLine {
 	label: string;
 	value: string;
 	options: { value: string; label: string }[];
+}
+
+/** One row of Numbers: its boxes, and the number that the actor gets. */
+export interface TransformNumberLine {
+	row: FormNumberRow;
+	label: string;
+	keep: boolean;
+	/** Only saves and speeds have Use higher. */
+	higher?: boolean;
+	/** A hero as the creature gives no armor, saves or resistances, so these rows stay Keep. */
+	locked: boolean;
+	/** Empty until there is a creature. */
+	result: string;
 }

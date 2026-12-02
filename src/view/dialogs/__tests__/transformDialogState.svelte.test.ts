@@ -154,6 +154,7 @@ describe('the Transform window', () => {
 		expect(dialog.submitActivation).toHaveBeenCalledExactlyOnceWith({
 			creature,
 			look: { name: 'own', art: 'form', vision: 'own', light: 'own' },
+			numbers: { armor: 'keep', saves: 'keep', speeds: 'keep', size: 'form', defenses: 'keep' },
 		});
 	});
 
@@ -230,5 +231,195 @@ describe('the Transform window', () => {
 			img: 'portraits/owl.webp',
 			info: 'Level 1/4, Tiny',
 		});
+	});
+});
+
+const save = (mod: number, defaultRollMode = 0) => ({ mod, defaultRollMode });
+
+/** A hero with Leather and a Shield (5), Speed 7, and a resistance to fire. */
+function tessa() {
+	return Object.assign(standInCreature(), {
+		levels: { character: 5 },
+		system: {
+			attributes: {
+				sizeCategory: 'medium',
+				armor: { value: 5, components: [] },
+				movement: { walk: 7, fly: 0, swim: 0, climb: 0, burrow: 0 },
+				damageResistances: ['fire'],
+				damageImmunities: [],
+				damageVulnerabilities: [],
+			},
+			savingThrows: {
+				strength: save(0),
+				dexterity: save(2),
+				intelligence: save(0, -1),
+				will: save(3),
+			},
+		},
+	});
+}
+
+/** A Tiny owl with no armor: Walk 2, Fly 10, advantage on DEX saves, immune to poison. */
+function numberedOwl(defenses = { immunities: ['poison'], vulnerabilities: ['cold'] }) {
+	return owl({
+		system: {
+			attributes: {
+				armor: 'none',
+				movement: { walk: 2, fly: 10, swim: 0, climb: 0, burrow: 0 },
+				damageResistances: [],
+				damageImmunities: defenses.immunities,
+				damageVulnerabilities: defenses.vulnerabilities,
+			},
+			savingThrows: {
+				strength: { bonus: 0 },
+				dexterity: { bonus: 0, defaultRollMode: 1 },
+				intelligence: { bonus: 1 },
+				will: { bonus: 0, defaultRollMode: -1 },
+			},
+		},
+	});
+}
+
+const resultOf = (state: ReturnType<typeof stateOf>['state']) =>
+	Object.fromEntries(state.numbers.map(({ row, result }) => [row, result]));
+
+const boxesOf = (state: ReturnType<typeof stateOf>['state']) =>
+	Object.fromEntries(state.numbers.map(({ row, keep, higher }) => [row, [keep, higher]]));
+
+describe('the Numbers of the Transform window', () => {
+	it('keeps every number except the size, as Look only does, and shows each result', () => {
+		const { state } = stateOf(tessa(), numberedOwl());
+
+		expect(state.numbers.map(({ label }) => label)).toEqual([
+			'Armor',
+			'Saves',
+			'Speeds',
+			'Size',
+			'Resistances and immunities',
+		]);
+		expect(boxesOf(state)).toEqual({
+			armor: [true, undefined],
+			saves: [true, false],
+			speeds: [true, false],
+			size: [false, undefined],
+			defenses: [true, undefined],
+		});
+		expect(resultOf(state)).toEqual({
+			armor: '5',
+			saves: 'STR +0, DEX +2, INT +0 with disadvantage, WIL +3',
+			speeds: 'Walk 7',
+			size: 'Tiny',
+			defenses: 'Resist Fire',
+		});
+		expect(state.numbersHelp).toBe(
+			'Select what to keep from your actor. The rest comes from the Owl.',
+		);
+		expect(state.resultHeading).toBe('As the Owl');
+		expect(state.preset).toBe('lookOnly');
+	});
+
+	it('ticks only one box in a row, and shows the higher numbers with Use higher', () => {
+		const { state } = stateOf(tessa(), numberedOwl());
+
+		state.tick('saves', 'higher', true);
+		state.tick('speeds', 'higher', true);
+
+		expect(boxesOf(state)).toMatchObject({ saves: [false, true], speeds: [false, true] });
+		expect(resultOf(state)).toMatchObject({
+			saves: 'STR +0, DEX +2 with advantage, INT +1, WIL +3',
+			speeds: 'Walk 7, Fly 10',
+		});
+		expect(state.preset).toBe('custom');
+
+		state.tick('saves', 'keep', true);
+
+		expect(boxesOf(state).saves).toEqual([true, false]);
+	});
+
+	it("shows the creature's numbers when neither box is ticked", () => {
+		const { state } = stateOf(tessa(), numberedOwl());
+
+		for (const row of ['armor', 'saves', 'speeds', 'defenses'] as const) {
+			state.tick(row, 'keep', false);
+		}
+
+		expect(boxesOf(state)).toMatchObject({ armor: [false, undefined], saves: [false, false] });
+		expect(resultOf(state)).toEqual({
+			armor: 'None',
+			saves: 'STR +0, DEX +0 with advantage, INT +1, WIL +0 with disadvantage',
+			speeds: 'Walk 2, Fly 10',
+			size: 'Tiny',
+			defenses: 'Immune Poison; Vulnerable Cold',
+		});
+	});
+
+	it('shows None for a creature with no resistances and immunities, and the own size when it is kept', () => {
+		const { state } = stateOf(tessa(), numberedOwl({ immunities: [], vulnerabilities: [] }));
+
+		state.tick('defenses', 'keep', false);
+		state.tick('size', 'keep', true);
+
+		expect(resultOf(state)).toMatchObject({ defenses: 'None', size: 'Medium' });
+	});
+
+	it('gives the numbers that the player chose', () => {
+		const { state, dialog } = stateOf(tessa(), numberedOwl());
+
+		state.tick('armor', 'keep', false);
+		state.tick('speeds', 'higher', true);
+		state.transform();
+
+		expect(dialog.submitActivation.mock.calls[0][0].numbers).toEqual({
+			armor: 'form',
+			saves: 'keep',
+			speeds: 'higher',
+			size: 'form',
+			defenses: 'keep',
+		});
+	});
+
+	it('keeps the armor, saves and resistances of an actor that turns into a hero, and says why', () => {
+		const ogre = Object.assign(standInCreature({ name: 'Ogre', type: 'npc' }), {
+			system: {
+				attributes: { sizeCategory: 'large', armor: 'heavy' },
+				details: { level: '3' },
+			},
+		});
+		const creature = Object.assign(
+			standInCreature({
+				system: { attributes: { armor: { value: 5 }, movement: { walk: 7 } } },
+			}),
+			{ levels: { character: 5 }, system: { attributes: { sizeCategory: 'medium' } } },
+		);
+		const { state, dialog } = stateOf(ogre, creature);
+		state.tick('armor', 'keep', false);
+		state.tick('speeds', 'keep', false);
+
+		expect(
+			state.numbers.filter(({ locked }) => locked).map(({ row, keep }) => [row, keep]),
+		).toEqual([
+			['armor', true],
+			['saves', true],
+			['defenses', true],
+		]);
+		expect(state.heroCreatureNote).toBe(
+			'Tessa is a hero. A hero gives only its look, size and speeds.',
+		);
+		expect(resultOf(state)).toMatchObject({ armor: 'Heavy', speeds: 'Walk 7' });
+
+		state.transform();
+
+		expect(dialog.submitActivation.mock.calls[0][0].numbers).toMatchObject({
+			armor: 'keep',
+			saves: 'keep',
+			defenses: 'keep',
+		});
+	});
+
+	it('says nothing about a hero when the creature is a monster', () => {
+		const { state } = stateOf(tessa(), numberedOwl());
+
+		expect(state.heroCreatureNote).toBe('');
+		expect(state.numbers.some(({ locked }) => locked)).toBe(false);
 	});
 });

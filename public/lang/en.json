@@ -7604,9 +7604,50 @@
 				"lookOnly": {
 					"name": "Look only",
 					"description": "The art, portrait and size change."
+				},
+				"custom": {
+					"name": "Custom"
 				}
 			},
 			"advanced": "Advanced",
+			"numbers": {
+				"heading": "Numbers",
+				"help": "Select what to keep from your actor. The rest comes from the {creature}.",
+				"keep": "Keep",
+				"higher": "Use higher",
+				"keepRow": "Keep: {row}",
+				"higherRow": "Use higher: {row}",
+				"result": "As the {creature}",
+				"rows": {
+					"armor": "Armor",
+					"saves": "Saves",
+					"speeds": "Speeds",
+					"size": "Size",
+					"defenses": "Resistances and immunities"
+				},
+				"heroCreature": "{creature} is a hero. A hero gives only its look, size and speeds.",
+				"saveNames": {
+					"strength": "STR",
+					"dexterity": "DEX",
+					"intelligence": "INT",
+					"will": "WIL"
+				},
+				"save": "{save} {mod}",
+				"saveAdvantage": "{save} {mod} with advantage",
+				"saveDisadvantage": "{save} {mod} with disadvantage",
+				"speedNames": {
+					"walk": "Walk",
+					"fly": "Fly",
+					"swim": "Swim",
+					"climb": "Climb",
+					"burrow": "Burrow"
+				},
+				"speed": "{speed} {value}",
+				"resist": "Resist {types}",
+				"immune": "Immune {types}",
+				"vulnerable": "Vulnerable {types}",
+				"none": "None"
+			},
 			"look": {
 				"heading": "Look",
 				"name": "Name",

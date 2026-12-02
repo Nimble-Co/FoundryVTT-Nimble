@@ -1,3 +1,4 @@
+import type { NumberedSystem } from '#utils/transformation/actorNumbers.ts';
 import type { FormCreature, TransformingActor } from '#utils/transformation/startTransformation.ts';
 
 /** An actor that can transform, or that another actor can turn into, as the Transform window shows it. */
@@ -6,7 +7,7 @@ export interface TransformableActor extends FormCreature, TransformingActor {
 	img?: string;
 	/** a hero */
 	levels?: { character: number };
-	system: {
+	system: NumberedSystem & {
 		attributes: { sizeCategory: string };
 		/** a monster */
 		details?: { level?: string };

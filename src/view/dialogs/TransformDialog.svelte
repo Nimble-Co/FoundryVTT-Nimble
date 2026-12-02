@@ -1,6 +1,6 @@
 <!--
 @component
-The Transform window: the actor, the creature that it turns into, what changes, and the Look choices under Advanced.
+The Transform window: the actor, the creature that it turns into, what changes, and the Numbers and Look choices under Advanced.
 -->
 <script lang="ts">
 	import type { TransformDialogProps } from '#types/components/TransformDialog.d.ts';
@@ -14,6 +14,7 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 	let { actor, creature, dialog }: TransformDialogProps = $props();
 
 	const TEXT = 'NIMBLE.transformation';
+	const NUMBERS = `${TEXT}.numbers`;
 	const view = createTransformDialogState(() => ({ actor, creature, dialog }));
 	let dragOver = $state(false);
 </script>
@@ -69,9 +70,9 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 		</div>
 	</div>
 
-	{#if view.advanced}
+	{#if view.advanced || view.preset === 'custom'}
 		<p class="preset">
-			{localize(`${TEXT}.preset`)} <b>{localize(`${TEXT}.presets.lookOnly.name`)}</b>
+			{localize(`${TEXT}.preset`)} <b>{localize(`${TEXT}.presets.${view.preset}.name`)}</b>
 		</p>
 	{:else}
 		<div>
@@ -97,6 +98,54 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 	</button>
 
 	{#if view.advanced}
+		<div>
+			<GroupHeading label={localize(`${NUMBERS}.heading`)} flush />
+			<p class="help">{view.numbersHelp}</p>
+			<table class="numbers">
+				<thead>
+					<tr>
+						<td></td>
+						<th scope="col">{localize(`${NUMBERS}.keep`)}</th>
+						<th scope="col">{localize(`${NUMBERS}.higher`)}</th>
+						<th scope="col">{view.resultHeading}</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each view.numbers as { row, label, keep, higher, locked, result } (row)}
+						<tr>
+							<th scope="row">{label}</th>
+							<td>
+								<label class="check" class:locked>
+									<input
+										type="checkbox"
+										checked={keep}
+										disabled={locked}
+										aria-label={localize(`${NUMBERS}.keepRow`, { row: label })}
+										onchange={(event) => view.tick(row, 'keep', event.currentTarget.checked)}
+									/>
+								</label>
+							</td>
+							<td>
+								{#if higher !== undefined}
+									<label class="check">
+										<input
+											type="checkbox"
+											checked={higher}
+											aria-label={localize(`${NUMBERS}.higherRow`, { row: label })}
+											onchange={(event) => view.tick(row, 'higher', event.currentTarget.checked)}
+										/>
+									</label>
+								{/if}
+							</td>
+							<td class="result">{result}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+			{#if view.heroCreatureNote}
+				<p class="help note">{view.heroCreatureNote}</p>
+			{/if}
+		</div>
 		<div>
 			<GroupHeading label={localize(`${TEXT}.look.heading`)} flush />
 			{#each view.look as { part, label, value, options } (part)}
@@ -244,6 +293,68 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 		width: 10px;
 		font-size: 0.688rem;
 		color: var(--nimble-ui-ink-dim);
+	}
+	.help {
+		margin: 0 0 4px;
+		font-size: 0.812rem;
+		font-weight: 500;
+		line-height: 1.4;
+		color: var(--nimble-ui-ink);
+	}
+	.note {
+		margin: 4px 0 0;
+		color: var(--nimble-ui-ink-muted);
+	}
+	.numbers {
+		width: 100%;
+		margin: 0;
+		border: 0;
+		border-collapse: collapse;
+		background: none;
+		font-size: 0.812rem;
+		font-weight: 500;
+	}
+	.numbers tr {
+		border: 0;
+		background: none;
+	}
+	.numbers th,
+	.numbers td {
+		padding: 2px 4px 2px 0;
+		border: 0;
+		text-align: left;
+		vertical-align: middle;
+	}
+	.numbers thead th {
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	.numbers thead th:nth-child(2),
+	.numbers thead th:nth-child(3) {
+		text-align: center;
+	}
+	.numbers tbody th {
+		width: 36%;
+		font-weight: 500;
+	}
+	.numbers tbody td:nth-child(2),
+	.numbers tbody td:nth-child(3) {
+		width: 1%;
+		padding-inline: 6px;
+	}
+	.numbers .check {
+		justify-content: center;
+	}
+	.numbers .locked {
+		cursor: default;
+		opacity: 0.55;
+	}
+	.numbers .locked input {
+		cursor: default;
+	}
+	.result {
+		line-height: 1.3;
+		color: var(--nimble-ui-ink);
 	}
 	.line {
 		display: flex;
