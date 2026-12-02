@@ -1,5 +1,8 @@
 import { createSubscriber } from 'svelte/reactivity';
 import { RulesManager } from '#managers/RulesManager.js';
+import { SYSTEM_ID } from '#system';
+import { formOfOrigin } from '#utils/transformation/formOfOrigin.js';
+import { FORM_PART_FLAG, formIdOf } from '#utils/transformation/formPart.js';
 import {
 	type EffectSource,
 	isUnclaimedBaseEffect,
@@ -140,6 +143,12 @@ class NimbleActiveEffect extends ActiveEffect {
 		if (allowed === false) return false;
 
 		const source = this._source as EffectSource;
+		const formId = formIdOf(this) ? null : formOfOrigin(this.parent, this._source.origin);
+		if (formId) {
+			this.updateSource({
+				[`flags.${SYSTEM_ID}.${FORM_PART_FLAG}`]: formId,
+			} as ActiveEffect.UpdateData);
+		}
 		if (!isUnclaimedBaseEffect(source)) return allowed;
 
 		this.updateSource({

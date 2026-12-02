@@ -139,6 +139,36 @@ describe('NimbleActiveEffect._preCreate', () => {
 		expect(effect.updateSource).not.toHaveBeenCalled();
 	});
 
+	describe('an effect from a part of a Form', () => {
+		const tessa = {
+			uuid: 'Actor.tessa',
+			items: new Map([
+				['bite', { flags: { [SYSTEM_ID]: { form: 'owlForm' } } }],
+				['rope', { flags: {} }],
+			]),
+		};
+		const onTessa = (origin: string) =>
+			Object.assign(pendingEffect({ type: NIMBLE_EFFECT_TYPE, origin }), { parent: tessa });
+
+		it('ends with the Form when the part puts it on its own creature', async () => {
+			const effect = onTessa('Actor.tessa.Item.bite');
+
+			await effect._preCreate({}, {}, {});
+
+			expect(effect.updateSource).toHaveBeenCalledWith({ [`flags.${SYSTEM_ID}.form`]: 'owlForm' });
+		});
+
+		it('stays when it comes from another creature, or from an item of no Form', async () => {
+			for (const origin of ['Actor.bram.Item.bite', 'Actor.tessa.Item.rope', 'Actor.tessa']) {
+				const effect = onTessa(origin);
+
+				await effect._preCreate({}, {}, {});
+
+				expect(effect.updateSource).not.toHaveBeenCalled();
+			}
+		});
+	});
+
 	it('does nothing when core refuses the creation', async () => {
 		corePreCreate.mockResolvedValue(false);
 		const effect = pendingEffect({ type: 'base' });
