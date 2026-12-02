@@ -92,6 +92,8 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 	/** The actor's own HP, and the maximum HP of the Form when it does not keep them. */
 	const ownHp = $derived(actor.system.attributes.hp ?? null);
 	const maxHp = $derived(stats && choices.hp === 'form' ? formMaxHp(actor, stats.hp, hp) : null);
+	/** The extra damage goes on only when the Form ends at 0 HP. */
+	const hpChoices = $derived({ ...hp, extraDamage: hp.endAtZero && hp.extraDamage });
 	const hpResult = $derived(
 		choices.hp === 'keep' ? ownHp : maxHp === null ? null : { value: maxHp, max: maxHp },
 	);
@@ -117,7 +119,6 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 
 	const hpPart = $derived.by((): TransformHpPart | null => {
 		if (!stats || choices.hp === 'keep') return null;
-		const extraDamage = hp.endAtZero && hp.extraDamage;
 		const goesBack = {
 			name: own.name,
 			value: String(ownHp?.value ?? 0),
@@ -150,7 +151,7 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 					: null,
 			endAtZero: {
 				label: localize(`${HP}.endAtZero`),
-				hint: localize(`${HP}.${extraDamage ? 'goesBackMinus' : 'goesBack'}`, goesBack),
+				hint: localize(`${HP}.${hpChoices.extraDamage ? 'goesBackMinus' : 'goesBack'}`, goesBack),
 				on: hp.endAtZero,
 			},
 			extraDamage: {
@@ -162,11 +163,13 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 					extra: String(EXAMPLE_EXTRA),
 					name: own.name,
 				}),
-				on: extraDamage,
+				on: hpChoices.extraDamage,
 				disabled: !hp.endAtZero,
 			},
 		};
 	});
+
+	const noMax = $derived(!!hpPart && maxHp === null);
 
 	const atEnd = $derived.by((): TransformAtEnd => {
 		const ownHpBack = choices.hp === 'form';
@@ -235,7 +238,7 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		},
 		get disabledReason() {
 			if (!creature) return localize('NIMBLE.transformation.noCreature');
-			return hpPart && maxHp === null ? localize(`${HP}.noMax`) : '';
+			return noMax ? localize(`${HP}.noMax`) : '';
 		},
 		get advanced() {
 			return advanced;
@@ -304,13 +307,12 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 			void getProps().dialog.close();
 		},
 		transform() {
-			if (!creature) return;
-			if (hpPart && maxHp === null) return;
+			if (!creature || noMax) return;
 			void getProps().dialog.submitActivation({
 				creature,
 				look: $state.snapshot(look),
 				numbers: { ...choices },
-				hp: { ...hp, extraDamage: hp.endAtZero && hp.extraDamage },
+				hp: { ...hpChoices },
 				keepAtEnd: { ...keptAtEnd },
 			});
 		},
