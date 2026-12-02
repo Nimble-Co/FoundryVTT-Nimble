@@ -38,6 +38,11 @@ describe('which items are attacks', () => {
 		expect(countsAsAttack(item('spell', '', [{ type: 'condition' }]))).toBe(false);
 	});
 
+	it('counts a monster ability with no attack type that does damage, which is melee with Reach 1', () => {
+		expect(countsAsAttack(item('monsterFeature', '', [{ type: 'damage' }]))).toBe(true);
+		expect(countsAsAttack(item('monsterFeature', '', [{ type: 'condition' }]))).toBe(false);
+	});
+
 	it('does not count a use that is part of another use, such as a free copy', () => {
 		expect(usesCountAsAttack(damageSpell, { countsAsAttack: false })).toBe(false);
 		expect(usesCountAsAttack(damageSpell, {})).toBe(true);

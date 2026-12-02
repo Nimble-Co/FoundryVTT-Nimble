@@ -7,6 +7,7 @@ import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { ResourceCostRule } from '../../../models/rules/resourceCost.js';
 import { NimbleCharacter } from '../../actor/character.js';
 import { NimbleFeatureItem } from '../feature.js';
+import { NimbleMonsterFeatureItem } from '../monsterFeature.js';
 import { NimbleSpellItem } from '../spell.js';
 
 type Globals = Record<string, any>;
@@ -143,6 +144,23 @@ function feature(actor: Hero) {
 			activation: {
 				effects: [{ ...DAMAGE }],
 				targets: { count: 1, attackType: 'reach', distance: 1 },
+			},
+			properties: { selected: [] },
+		},
+	});
+}
+
+/** An attack of a monster ability with no attack type, as a Form gives it to a hero: it costs 1 action. */
+function talons(actor: Hero) {
+	return itemOf(NimbleMonsterFeatureItem.prototype, actor, {
+		name: 'Talons',
+		type: 'monsterFeature',
+		system: {
+			subtype: 'action',
+			activation: {
+				cost: { type: 'action', quantity: 1, details: '', isReaction: false },
+				effects: [{ ...DAMAGE, formula: '1d4+@level' }],
+				targets: { count: 1 },
 			},
 			properties: { selected: [] },
 		},
@@ -676,6 +694,17 @@ describe('a prepared use of a hero in combat', () => {
 
 		expect(combatant.system.actions.base.current).toBe(3);
 		expect(combatant.attacks.count).toBe(0);
+	});
+
+	it("of a Form's monster ability spends the action that its row shows, and counts one attack", async () => {
+		const { actor, combatant, prepare } = fighter();
+		const ability = talons(actor);
+		actor.items.get = () => ability;
+
+		await (await prepare())?.finish();
+
+		expect(combatant.system.actions.base.current).toBe(2);
+		expect(combatant.attacks.count).toBe(1);
 	});
 
 	it('asks for missing actions before the window, and a no stops it there', async () => {
