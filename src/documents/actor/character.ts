@@ -70,6 +70,7 @@ import getRollFormula from '../../utils/rolls/getRollFormula.js';
 import toMessageMode from '../../utils/rolls/toMessageMode.js';
 import type { FormHolder } from '../../utils/transformation/currentForm.js';
 import { equipmentCounts } from '../../utils/transformation/equipmentCounts.js';
+import { refuseUnusable, type UsedThing } from '../../utils/transformation/refuseUnusable.js';
 import { type UsableItem, unusableReason } from '../../utils/transformation/unusableReason.js';
 import CharacterArmorProficienciesConfigDialog from '../../view/dialogs/CharacterArmorProficienciesConfigDialog.svelte';
 import CharacterLanguageProficienciesConfigDialog from '../../view/dialogs/CharacterLanguageProficienciesConfigDialog.svelte';
@@ -2547,6 +2548,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		options: Record<string, unknown> = {},
 	): Promise<PreparedUse | null> {
 		const item = this.items.get(id);
+		if (item && refuseUnusable(this, item as unknown as UsedThing)) return null;
 		const paysActions = !options.skipActionDeduction && !options.free;
 		const force = options.force === true;
 		// Read before the use: the use can end an effect that changes the cost.

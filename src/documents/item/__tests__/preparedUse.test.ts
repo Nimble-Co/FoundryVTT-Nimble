@@ -2,6 +2,7 @@ import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
 import { heldRollEffect } from '../../../../tests/fixtures/heldRollEffect.js';
+import { NOTHING_KEPT, setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { ResourceCostRule } from '../../../models/rules/resourceCost.js';
 import { NimbleCharacter } from '../../actor/character.js';
@@ -271,10 +272,13 @@ class FakeDamageRoll {
 const dialog = {
 	result: { rollMode: 0 } as Record<string, unknown> | null,
 	opened: [] as Array<Record<string, unknown>>,
+	/** Runs while the window is open, before the player closes it. */
+	whileOpen: null as (() => void) | null,
 };
 
 function FakeDialog(_actor: unknown, _item: unknown, _title: string, data: object) {
 	dialog.opened.push(data as Record<string, unknown>);
+	dialog.whileOpen?.();
 	return { render: async () => undefined, promise: Promise.resolve(dialog.result) };
 }
 
@@ -300,6 +304,7 @@ beforeEach(() => {
 	rolls.length = 0;
 	dialog.result = { rollMode: 0 };
 	dialog.opened = [];
+	dialog.whileOpen = null;
 	Object.assign(testDependencies, {
 		SpellUpcastDialog: FakeDialog,
 		ItemActivationConfigDialog: FakeDialog,
@@ -400,6 +405,52 @@ describe('a prepared use', () => {
 		expect(await use?.finish()).toBeNull();
 		expect(actor).toHaveProperty('macroRuns', 1);
 		expect(makeCard).not.toHaveBeenCalled();
+	});
+});
+
+describe('a use of an Unusable item', () => {
+	const inWolfForm = (actor: Hero) => setEffects(actor, ...actor.effects, wolfForm(NOTHING_KEPT));
+	const refusals = () => notices().filter((text) => text.endsWith(': Unusable while transformed'));
+
+	it('is refused with the reason before its window opens, and spends nothing', async () => {
+		const actor = hero({ mana: 5 });
+		inWolfForm(actor);
+
+		expect(await spell(actor).prepareUse()).toBeNull();
+
+		expect(refusals()).toEqual(['Fire Bolt: Unusable while transformed']);
+		expect(dialog.opened).toEqual([]);
+		expect(manaOf(actor)).toBe(5);
+	});
+
+	it('is refused when the Form starts while its window is open', async () => {
+		const actor = hero({ mana: 5 });
+		dialog.whileOpen = () => inWolfForm(actor);
+
+		expect(await spell(actor).prepareUse()).toBeNull();
+
+		expect(dialog.opened).toHaveLength(1);
+		expect(refusals()).toHaveLength(1);
+		expect(manaOf(actor)).toBe(5);
+	});
+
+	it('of a macro is refused too', async () => {
+		const actor = hero();
+		const { item } = macroFeature(actor, 'actor.macroRuns = 1;');
+		inWolfForm(actor);
+
+		expect(await item.prepareUse({ executeMacro: true })).toBeNull();
+		expect(refusals()).toHaveLength(1);
+	});
+
+	it('goes on when the Form keeps its group', async () => {
+		const actor = hero({ mana: 5 });
+		setEffects(actor, ...actor.effects, wolfForm({ ...NOTHING_KEPT, spells: true }));
+
+		await (await spell(actor).prepareUse())?.finish();
+
+		expect(refusals()).toEqual([]);
+		expect(manaOf(actor)).toBe(3);
 	});
 });
 
@@ -631,6 +682,17 @@ describe('a prepared use of a hero in combat', () => {
 
 		expect(confirm()).toHaveBeenCalledTimes(1);
 		expect(dialog.opened).toEqual([]);
+	});
+
+	it('of an Unusable item is refused before it asks for missing actions', async () => {
+		const { actor, combatant, prepare } = fighter({ actions: 1 });
+		setEffects(actor, ...actor.effects, wolfForm(NOTHING_KEPT));
+
+		expect(await prepare()).toBeNull();
+
+		expect(confirm()).not.toHaveBeenCalled();
+		expect(notices()).toEqual(['Fire Bolt: Unusable while transformed']);
+		expect(combatant.system.actions.base.current).toBe(1);
 	});
 
 	it('keeps the Rushed Attack disadvantage it had when it was prepared', async () => {

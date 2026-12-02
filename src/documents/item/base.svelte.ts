@@ -45,6 +45,7 @@ import { emptyPoolNotice, spendPoolUses } from '../../utils/cost/poolUses.js';
 import { applyBeyondConsequence, costsGoingBeyond } from '../../utils/cost/resourceCost.js';
 import { cardCostsOf } from '../../utils/cost/resourceCostWords.js';
 import { NO_DICE_SO_NICE_FLAGS } from '../../utils/rolls/showDiceAnimation.js';
+import { refuseUnusable, type UsedThing } from '../../utils/transformation/refuseUnusable.js';
 
 /** What the activation card needs to know of the use beyond its data. */
 interface UseCardOptions {
@@ -440,6 +441,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 	async prepareUse(
 		options: ItemActivationManager.ActivationOptions = {},
 	): Promise<PreparedUse | null> {
+		if (refuseUnusable(this.actor, this as unknown as UsedThing)) return null;
 		if (options?.executeMacro) return this.#prepareMacro();
 
 		const manager = new ItemActivationManager(
@@ -447,6 +449,8 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			options,
 		);
 		if (!(await manager.choose())) return null;
+		// A Form can start while the window is open.
+		if (refuseUnusable(this.actor, this as unknown as UsedThing)) return null;
 		if (
 			options.confirmActions &&
 			!(await options.confirmActions(manager.chosenOptions.actionCostChanges))

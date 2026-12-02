@@ -7694,7 +7694,8 @@
 			},
 			"unusable": {
 				"reason": "Unusable while transformed",
-				"formEnded": "Part of a form that has ended"
+				"formEnded": "Part of a form that has ended",
+				"refused": "{name}: {reason}"
 			},
 			"look": {
 				"heading": "Look",
