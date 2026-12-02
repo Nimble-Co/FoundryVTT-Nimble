@@ -21,9 +21,10 @@ export interface ValuedActor {
 type StoredPools = Record<string, { faces?: number[] } | null | undefined>;
 
 const poolsOf = ({ flags }: Flagged) =>
-	((flags as Record<string, Record<string, unknown> | undefined> | null | undefined)?.[
-		DicePoolRuleConfig.flagScope
-	]?.[DicePoolRuleConfig.flagKey] ?? {}) as StoredPools;
+	(foundry.utils.getProperty(
+		flags ?? {},
+		`${DicePoolRuleConfig.flagScope}.${DicePoolRuleConfig.flagKey}`,
+	) ?? {}) as StoredPools;
 
 const facesOf = (pools: StoredPools, item: string | null): PoolFaces[] =>
 	Object.entries(pools).flatMap(([id, pool]) =>

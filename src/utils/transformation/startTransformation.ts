@@ -10,6 +10,7 @@ import {
 	LOOK_ONLY_NUMBERS,
 	NIMBLE_EFFECT_TYPE,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
+import { ACTOR_HP_PATHS } from '../actor/actorHpChangePaths.js';
 import { monsterArmorOf } from '../actor/monsterArmorOf.js';
 import { preparedMaxHpOption } from '../actor/preparedMaxHpOption.js';
 import localize from '../localize.js';
@@ -21,10 +22,10 @@ import { type CreatureCopy, formChanges } from './formChanges.js';
 import { formMaxHp, type RollDataHolder } from './formMaxHp.js';
 import type { FormPart } from './formPart.js';
 import { syncTokenSizes } from './syncTokenSizes.js';
+import { syncUnlinkedValues } from './syncUnlinkedValues.js';
 import { type TokenSize, tokenSizeOf } from './tokenSize.js';
 import { transformations } from './transformationQueue.js';
 import { type TransformationRefusal, transformationRefusal } from './transformationRefusal.js';
-import { syncUnlinkedValues } from './unlinkedTokenValues.js';
 import { valuesBeforeForm } from './valuesBeforeForm.js';
 
 export interface FormCreature {
@@ -113,7 +114,7 @@ export function startTransformation(
 				const updates: Record<string, unknown> = {
 					[`flags.${SYSTEM_ID}.${BEFORE_FORM_FLAG}`]: record,
 				};
-				if (maxHp !== null) updates['system.attributes.hp.value'] = maxHp;
+				if (maxHp !== null) updates[ACTOR_HP_PATHS.value] = maxHp;
 				// No diff: the actor of a token shows the record of its base actor.
 				await actor.update(updates, { ...preparedMaxHpOption(), diff: false });
 				if (!actor.isToken) await syncUnlinkedValues(actor, record);

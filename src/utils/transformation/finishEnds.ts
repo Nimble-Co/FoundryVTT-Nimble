@@ -3,7 +3,7 @@ import { type FormHolder, isOffForm } from './currentForm.js';
 import { type FormPart, formIdOf } from './formPart.js';
 import { type GivingBackActor, giveBackBeforeForm } from './giveBackBeforeForm.js';
 import { type ActorWithTokens, type SceneToken, syncTokenSizes } from './syncTokenSizes.js';
-import { syncUnlinkedValues, type ValueToken } from './unlinkedTokenValues.js';
+import { syncUnlinkedValues, type ValueToken } from './syncUnlinkedValues.js';
 
 export interface TransformedActor extends FormHolder, ActorWithTokens, GivingBackActor {
 	uuid: string;

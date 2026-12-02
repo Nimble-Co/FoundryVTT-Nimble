@@ -18,7 +18,7 @@ import { warnRefusal } from '#utils/transformation/warnRefusal.js';
 import {
 	DEFAULT_FORM_HP,
 	DEFAULT_FORM_LOOK,
-	FORM_MAX_HP,
+	FORM_MAX_HP_SOURCES,
 	FORM_NAMES,
 	FORM_NUMBER_ROWS,
 	FORM_PARTS,
@@ -129,7 +129,7 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 			max: {
 				label: localize(`${HP}.max`),
 				value: hp.max,
-				options: FORM_MAX_HP.map((value) => ({
+				options: FORM_MAX_HP_SOURCES.map((value) => ({
 					value,
 					label:
 						value === 'custom'

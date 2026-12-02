@@ -1,6 +1,5 @@
 import { SYSTEM_ID } from '#system';
 
-/** The key of the option under the system's scope. */
 export const PREPARED_MAX_HP_KEY = 'preparedMaxHp';
 
 /**

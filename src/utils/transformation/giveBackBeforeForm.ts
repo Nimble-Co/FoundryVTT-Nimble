@@ -1,4 +1,5 @@
 import { SYSTEM_ID } from '#system';
+import { ACTOR_HP_PATHS, ACTOR_WOUNDS_PATHS } from '../actor/actorHpChangePaths.js';
 import { preparedMaxHpOption } from '../actor/preparedMaxHpOption.js';
 import { DicePoolRuleConfig } from '../dicePool/dicePoolRuleConfig.js';
 import { BEFORE_FORM_FLAG, type BeforeForm } from './beforeForm.js';
@@ -37,15 +38,15 @@ export async function giveBackBeforeForm(
 	}
 
 	const { flags } = actor.toObject();
-	const scope = (flags as Record<string, object | undefined> | null | undefined)?.[SYSTEM_ID];
+	const scope = foundry.utils.getProperty(flags ?? {}, SYSTEM_ID) as object | undefined;
 	const onlyRecord = Object.keys(scope ?? {}).every((key) => key === BEFORE_FORM_FLAG);
 	const updates: Record<string, unknown> = {
 		[onlyRecord ? `flags.${SYSTEM_ID}` : `flags.${SYSTEM_ID}.${BEFORE_FORM_FLAG}`]:
 			new foundry.data.operators.ForcedDeletion(),
 	};
-	if (hp !== undefined) updates['system.attributes.hp.value'] = hp;
-	if (tempHp !== undefined) updates['system.attributes.hp.temp'] = tempHp;
-	if (wounds !== undefined) updates['system.attributes.wounds.value'] = wounds;
+	if (hp !== undefined) updates[ACTOR_HP_PATHS.value] = hp;
+	if (tempHp !== undefined) updates[ACTOR_HP_PATHS.temp] = tempHp;
+	if (wounds !== undefined) updates[ACTOR_WOUNDS_PATHS.value] = wounds;
 	for (const { item, id, faces } of pools) {
 		if (!item && hasPool(flags, id)) updates[path(id)] = faces;
 	}

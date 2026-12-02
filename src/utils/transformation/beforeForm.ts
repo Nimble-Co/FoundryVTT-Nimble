@@ -15,7 +15,6 @@ export interface PoolFaces {
  * not here. It stays on the actor, because the Form's effect can be the first thing that goes.
  */
 export interface BeforeForm {
-	/** The id of the Form's effect. */
 	formId: string;
 	hp?: number;
 	tempHp?: number;
@@ -29,9 +28,9 @@ export interface BeforeFormHolder {
 
 /** What goes back at the end of the actor's Form, or null. */
 export function beforeFormOf({ flags }: BeforeFormHolder): BeforeForm | null {
-	const scope = (flags as Record<string, Record<string, unknown> | undefined> | null | undefined)?.[
-		SYSTEM_ID
-	];
-	const stored = scope?.[BEFORE_FORM_FLAG] as BeforeForm | null | undefined;
+	const stored = foundry.utils.getProperty(flags ?? {}, `${SYSTEM_ID}.${BEFORE_FORM_FLAG}`) as
+		| BeforeForm
+		| null
+		| undefined;
 	return stored?.formId ? stored : null;
 }

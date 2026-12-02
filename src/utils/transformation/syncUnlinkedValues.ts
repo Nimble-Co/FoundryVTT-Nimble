@@ -1,13 +1,14 @@
 import { SYSTEM_ID } from '#system';
+import { ACTOR_HP_PATHS, ACTOR_WOUNDS_PATHS } from '../actor/actorHpChangePaths.js';
 import { preparedMaxHpOption } from '../actor/preparedMaxHpOption.js';
 import { BEFORE_FORM_FLAG, type BeforeForm, beforeFormOf } from './beforeForm.js';
 import { currentForm, type FormHolder } from './currentForm.js';
 
 /** The values that a token can hold as its own, and their paths. Dice pools stay on the base actor. */
 const PATHS = {
-	hp: 'system.attributes.hp.value',
-	tempHp: 'system.attributes.hp.temp',
-	wounds: 'system.attributes.wounds.value',
+	hp: ACTOR_HP_PATHS.value,
+	tempHp: ACTOR_HP_PATHS.temp,
+	wounds: ACTOR_WOUNDS_PATHS.value,
 } as const;
 
 type TokenValue = keyof typeof PATHS;

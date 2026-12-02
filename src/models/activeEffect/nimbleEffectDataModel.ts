@@ -8,10 +8,11 @@ import {
 	ESCAPE_SAVES,
 	ESCAPE_SKILLS,
 	EVENT_SUBJECTS,
-	FORM_MAX_HP,
+	FORM_MAX_HP_SOURCES,
 	FORM_NAMES,
 	FORM_NUMBER_CHOICES,
 	FORM_PARTS,
+	KEEP_ALL_AT_END,
 	KEPT_AT_END,
 	LASTS_UNTIL_EVENTS,
 	LASTS_UNTIL_KINDS,
@@ -189,7 +190,7 @@ const formSchema = () =>
 			numbers: formNumbersSchema(),
 			stats: creatureStatsSchema(),
 			hp: new fields.SchemaField({
-				max: choice(FORM_MAX_HP, DEFAULT_FORM_HP.max),
+				max: choice(FORM_MAX_HP_SOURCES, DEFAULT_FORM_HP.max),
 				formula: new fields.StringField({ required: true, nullable: false, initial: '' }),
 				endAtZero: new fields.BooleanField({ initial: DEFAULT_FORM_HP.endAtZero }),
 				extraDamage: new fields.BooleanField({ initial: DEFAULT_FORM_HP.extraDamage }),
@@ -203,7 +204,10 @@ const formSchema = () =>
 			}),
 			keepAtEnd: new fields.SchemaField(
 				Object.fromEntries(
-					KEPT_AT_END.map((value) => [value, new fields.BooleanField({ initial: true })]),
+					KEPT_AT_END.map((value) => [
+						value,
+						new fields.BooleanField({ initial: KEEP_ALL_AT_END[value] }),
+					]),
 				),
 			),
 		},

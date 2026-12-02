@@ -107,10 +107,10 @@ export const LOOK_ONLY_NUMBERS: Readonly<FormNumberChoices> = {
 };
 
 /** The maximum HP of a Form whose HP is not kept: the creature's, or a custom number or formula. */
-export const FORM_MAX_HP = ['creature', 'custom'] as const;
+export const FORM_MAX_HP_SOURCES = ['creature', 'custom'] as const;
 
 export interface FormHpChoices {
-	max: (typeof FORM_MAX_HP)[number];
+	max: (typeof FORM_MAX_HP_SOURCES)[number];
 	formula: string;
 	endAtZero: boolean;
 	/** Only with `endAtZero`: the damage above the Form's HP goes on to the actor. */

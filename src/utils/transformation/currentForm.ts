@@ -20,7 +20,6 @@ export interface FormData {
 	numbers?: FormNumberChoices;
 	stats?: CreatureStats | null;
 	hp?: FormHpChoices;
-	/** The maximum HP of the Form when it began, or null when the actor keeps its HP. */
 	maxHp?: number | null;
 	keepAtEnd?: FormKeepAtEnd;
 }
