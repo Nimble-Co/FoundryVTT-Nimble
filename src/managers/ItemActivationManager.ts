@@ -416,14 +416,26 @@ class ItemActivationManager {
 		return this.#chosenWeapon?.uuid ?? null;
 	}
 
-	/** What this use attacks with besides its item: the chosen weapon or Unarmed Strike, and a dual wield's other weapon. */
-	get weaponsUsed(): UsedThing[] {
-		const weaponOf = (uuid: string | null | undefined): UsedThing => {
+	/**
+	 * What this use uses besides its item: the chosen weapon or Unarmed Strike, a dual wield's other
+	 * weapon, and the items of the chosen Spell or Attack Options.
+	 */
+	get alsoUsed(): UsedThing[] {
+		const thingOf = (uuid: string | null | undefined): UsedThing => {
 			if (!uuid) return null;
 			if (uuid === UNARMED_STRIKE) return UNARMED_STRIKE;
 			return (fromUuidSync(uuid as never) as UsedThing) ?? null;
 		};
-		return [this.weaponUuid, this.#choices?.dialogData.dualWield?.otherItemUuid].map(weaponOf);
+		const chosen = new Set(this.#choices?.dialogData.useOptions?.map((option) => option.key));
+		const optionItems = this.useOptionGroups
+			.flatMap((group) => group.options)
+			.filter((option) => chosen.has(option.key))
+			.map((option) => option.itemUuid);
+		return [
+			this.weaponUuid,
+			this.#choices?.dialogData.dualWield?.otherItemUuid,
+			...optionItems,
+		].map(thingOf);
 	}
 
 	/** The feature that caused this attack: the item it was made through, or the item itself. */

@@ -230,12 +230,14 @@ beforeEach(() => {
 	globals.CONST.CHAT_MESSAGE_STYLES = { OTHER: 0 };
 	globals.CONFIG.sounds = { dice: 'dice' };
 	vi.mocked(ui.notifications!.error).mockClear();
+	vi.stubGlobal('fromUuidSync', () => null);
 });
 
 afterEach(() => {
 	globals.game.settings = saved.settings;
 	testDependencies.ItemActivationConfigDialog = saved.ItemActivationConfigDialog as never;
 	testDependencies.DamageRoll = saved.DamageRoll as never;
+	vi.unstubAllGlobals();
 });
 
 describe('the options the activation dialog of a weapon offers', () => {

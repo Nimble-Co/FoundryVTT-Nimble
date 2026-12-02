@@ -84,7 +84,7 @@ describe('useItemForFree', () => {
 	it('says so when the use is refused, as for an Unusable item', async () => {
 		const { useItemForFree } = await load();
 		const actor = actorWith([{ id: 'b', identifier: 'rage' }]);
-		actor.activateItem.mockResolvedValue(null);
+		actor.activateItem.mockResolvedValue(null as never);
 
 		expect(await useItemForFree(actor, 'rage', free)).toBe(false);
 	});

@@ -1,5 +1,6 @@
 import type { UseOption, UseOptionGroup } from '#types/useOption.d.ts';
 import { rulesOfType } from '#utils/actor/actorRules.js';
+import { isEffectParent } from '../../models/rules/_ruleParent.js';
 import type { UseOptionRule } from '../../models/rules/useOption.js';
 import {
 	buildEffectiveChargePoolMap,
@@ -18,9 +19,11 @@ function manaSetOf(value: unknown): number | null {
 function useOptionOfRule(actor: Actor | null | undefined, rule: UseOptionRule): UseOption {
 	const key = rule.key;
 	const pool = String(rule.chargePoolIdentifier ?? '').trim();
+	const parent = rule.parentDocument;
 	return {
 		key,
 		name: rule.resourceCost.source ?? '',
+		...(isEffectParent(parent) || !parent?.uuid ? {} : { itemUuid: parent.uuid }),
 		cost: { ...rule.resourceCost, id: key },
 		chargePoolIdentifier: pool,
 		actionCostChange: rule.actionCostChange,
