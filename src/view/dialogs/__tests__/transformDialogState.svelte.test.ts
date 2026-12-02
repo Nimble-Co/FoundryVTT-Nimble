@@ -1145,7 +1145,12 @@ describe('the presets that a GM saves for the world', () => {
 
 		await state.savePreset();
 
-		expect(dialogs().confirm).toHaveBeenCalledOnce();
+		expect(dialogs().confirm).toHaveBeenCalledWith(
+			expect.objectContaining({
+				content:
+					'<p>A preset with the name &quot;Swift&quot; is saved for this world. Replace it with these settings?</p>',
+			}),
+		);
 		expect(world.store.value).toEqual([savedPreset('swift', 'Swift', 'form')]);
 
 		dialogs().confirm = vi.fn(async () => true);

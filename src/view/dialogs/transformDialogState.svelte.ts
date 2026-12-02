@@ -403,10 +403,11 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 			ui.notifications?.warn(localize(`${PRESETS}.shippedName`, { name }));
 			return;
 		}
-		if (formPresetStore.named(name)) {
+		const used = formPresetStore.named(name);
+		if (used) {
 			const replace = await foundry.applications.api.DialogV2.confirm({
 				window: { title: localize(`${PRESETS}.replaceTitle`) },
-				content: `<p>${foundry.utils.escapeHTML(localize(`${PRESETS}.replace`, { name }))}</p>`,
+				content: `<p>${foundry.utils.escapeHTML(localize(`${PRESETS}.replace`, { name: used.name }))}</p>`,
 				rejectClose: false,
 			} as never);
 			if (replace !== true) return;
