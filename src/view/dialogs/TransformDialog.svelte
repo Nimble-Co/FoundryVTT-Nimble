@@ -1,7 +1,7 @@
 <!--
 @component
 The Transform window: the actor, the creature that it turns into, what changes, and under Advanced the Numbers, the
-HP of the Form, the Look, and what stays at the end.
+HP of the Form, the features, spells and items that stay, the Look, and what stays at the end.
 -->
 <script lang="ts">
 	import type { TransformDialogProps } from '#types/components/TransformDialog.d.ts';
@@ -197,6 +197,51 @@ HP of the Form, the Look, and what stays at the end.
 				</SettingLine>
 			</div>
 		{/if}
+		<div>
+			<GroupHeading label={localize(`${TEXT}.keep.heading`)} flush />
+			<p class="help">{view.keep.help}</p>
+			<div class="groups">
+				{#each view.keep.groups as { group, label, count, kept, mixed, open, items } (group)}
+					<div class="group">
+						<label class="check">
+							<input
+								type="checkbox"
+								checked={kept}
+								indeterminate={mixed}
+								onchange={(event) => view.keepGroup(group, event.currentTarget.checked)}
+							/>
+							{label}
+						</label>
+						{#if count !== null}
+							<button
+								type="button"
+								class="nimble-u-reset-button open"
+								aria-expanded={open}
+								aria-label={localize(`${TEXT}.keep.itemsOf`, { group: label })}
+								data-tooltip={localize(`${TEXT}.keep.itemsOf`, { group: label })}
+								onclick={() => view.openGroup(group)}
+							>
+								{count}<i class="fa-solid fa-chevron-{open ? 'up' : 'down'}"></i>
+							</button>
+						{/if}
+					</div>
+					{#if open && items.length}
+						<div class="items" role="group" aria-label={label}>
+							{#each items as item (item.id)}
+								<label class="check">
+									<input
+										type="checkbox"
+										checked={item.kept}
+										onchange={(event) => view.keepItem(group, item.id, event.currentTarget.checked)}
+									/>
+									{item.name}
+								</label>
+							{/each}
+						</div>
+					{/if}
+				{/each}
+			</div>
+		</div>
 		<div>
 			<GroupHeading label={localize(`${TEXT}.look.heading`)} flush />
 			{#each view.look as { part, label, value, options } (part)}
@@ -428,6 +473,51 @@ HP of the Form, the Look, and what stays at the end.
 	}
 	.settings :global(.line) {
 		padding-inline: 0;
+	}
+	.groups {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-auto-flow: row dense;
+		gap: 4px 12px;
+		font-size: 0.812rem;
+		font-weight: 500;
+	}
+	.group {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 4px;
+		min-width: 0;
+		min-height: 24px;
+	}
+	.group .check {
+		min-width: 0;
+	}
+	.open {
+		flex: none;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 24px;
+		padding: 0 4px;
+		border-radius: 4px;
+		font-variant-numeric: tabular-nums;
+		color: var(--nimble-ui-ink);
+	}
+	.open:hover {
+		background: var(--nimble-ui-hover);
+	}
+	.open i {
+		font-size: 0.688rem;
+		color: var(--nimble-ui-ink-dim);
+	}
+	.items {
+		grid-column: 1 / -1;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 4px 12px;
+		padding: 4px 0 4px 20px;
+		border-left: 2px solid var(--nimble-ui-ring);
 	}
 	.kept {
 		display: grid;

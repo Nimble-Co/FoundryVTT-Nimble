@@ -7676,6 +7676,22 @@
 					"pools": "Dice pools, such as Fury Dice"
 				}
 			},
+			"keep": {
+				"heading": "Features, spells and items",
+				"help": "Select what to keep from your actor. The rest is unusable while transformed. The numbers you keep do not change.",
+				"itemsOf": "Items of {group}",
+				"groups": {
+					"classFeatures": "Class features",
+					"spells": "Spells",
+					"ancestry": "Ancestry and background",
+					"boons": "Boons",
+					"weapons": "Weapons",
+					"unarmedStrike": "Unarmed Strike",
+					"armor": "Armor and shields",
+					"otherItems": "Other items",
+					"monsterAbilities": "Monster abilities"
+				}
+			},
 			"unusable": {
 				"reason": "Unusable while transformed"
 			},

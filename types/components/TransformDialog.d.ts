@@ -1,10 +1,12 @@
 import type { TransformableActor } from '#types/transformation.d.ts';
 import type {
 	FormHpChoices,
+	FormKeep,
 	FormKeepAtEnd,
 	FormLook,
 	FormNumberRow,
 	FormNumberChoices,
+	KeepGroup,
 } from '../../src/models/activeEffect/nimbleEffectChoices.ts';
 
 export interface TransformChoice {
@@ -13,6 +15,7 @@ export interface TransformChoice {
 	numbers: FormNumberChoices;
 	hp: FormHpChoices;
 	keepAtEnd: FormKeepAtEnd;
+	keep: FormKeep;
 }
 
 export interface TransformDialogProps {
@@ -69,4 +72,23 @@ export interface TransformHpPart {
 export interface TransformAtEnd {
 	help: string;
 	boxes: { value: keyof FormKeepAtEnd; label: string; kept: boolean }[];
+}
+
+/** A group of "Features, spells and items": its box, and its items when it is open. */
+export interface TransformKeepGroup {
+	group: KeepGroup;
+	label: string;
+	/** Null for Unarmed Strike, which is not an item. */
+	count: number | null;
+	kept: boolean;
+	/** Some of its items are kept and some are not. */
+	mixed: boolean;
+	open: boolean;
+	items: { id: string; name: string; kept: boolean }[];
+}
+
+/** The part "Features, spells and items". */
+export interface TransformKeep {
+	help: string;
+	groups: TransformKeepGroup[];
 }

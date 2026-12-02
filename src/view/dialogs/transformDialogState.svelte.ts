@@ -3,6 +3,8 @@ import type {
 	TransformAtEnd,
 	TransformDialogProps,
 	TransformHpPart,
+	TransformKeep,
+	TransformKeepGroup,
 	TransformLookLine,
 	TransformNumberLine,
 } from '#types/components/TransformDialog.d.ts';
@@ -12,8 +14,11 @@ import localize from '#utils/localize.js';
 import { actorNumbers } from '#utils/transformation/actorNumbers.js';
 import { creatureStats } from '#utils/transformation/creatureStats.js';
 import { formMaxHp } from '#utils/transformation/formMaxHp.js';
+import { formIdOf } from '#utils/transformation/formPart.js';
+import { keepGroupOf } from '#utils/transformation/keepGroupOf.js';
 import { resolveFormNumbers } from '#utils/transformation/resolveFormNumbers.js';
 import { transformationRefusal } from '#utils/transformation/transformationRefusal.js';
+import type { UsableItem } from '#utils/transformation/unusableReason.js';
 import { warnRefusal } from '#utils/transformation/warnRefusal.js';
 import {
 	DEFAULT_FORM_HP,
@@ -23,13 +28,17 @@ import {
 	FORM_NUMBER_ROWS,
 	FORM_PARTS,
 	type FormHpChoices,
+	type FormKeep,
 	type FormKeepAtEnd,
 	type FormLook,
 	type FormNumberChoices,
 	type FormNumberRow,
 	HIGHER_NUMBER_ROWS,
+	KEEP_ALL,
 	KEEP_ALL_AT_END,
+	KEEP_GROUPS,
 	KEPT_AT_END,
+	type KeepGroup,
 	LOOK_ONLY_NUMBERS,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
 import { formNumberTexts } from './formNumberTexts.js';
@@ -38,8 +47,29 @@ const LOOK = 'NIMBLE.transformation.look';
 const NUMBERS = 'NIMBLE.transformation.numbers';
 const HP = 'NIMBLE.transformation.hp';
 const AT_END = 'NIMBLE.transformation.atEnd';
+const KEEP = 'NIMBLE.transformation.keep';
 /** The extra damage in the example of "Deal the extra damage". */
 const EXAMPLE_EXTRA = 6;
+
+type OwnItem = UsableItem & { id: string; name: string };
+
+/** The actor's items by group. Class and subclass items always stay, and the parts of a Form end with it. */
+function itemsByGroup(items: Iterable<unknown>): Map<KeepGroup, OwnItem[]> {
+	const byGroup = new Map<KeepGroup, OwnItem[]>();
+	for (const item of items as Iterable<OwnItem>) {
+		const group = keepGroupOf(item);
+		if (!group || formIdOf(item)) continue;
+		byGroup.set(group, [...(byGroup.get(group) ?? []), item]);
+	}
+	return byGroup;
+}
+
+/** A hero has every hero group, and monster abilities only with some. A monster has its abilities first. */
+function shownGroups(hero: boolean, byGroup: Map<KeepGroup, OwnItem[]>): KeepGroup[] {
+	const others = KEEP_GROUPS.filter((group) => group !== 'monsterAbilities');
+	if (hero) return byGroup.has('monsterAbilities') ? [...others, 'monsterAbilities'] : others;
+	return ['monsterAbilities', ...others.filter((group) => byGroup.has(group))];
+}
 
 /** "Level 5, Medium" */
 function infoOf({ levels, system }: TransformableActor, size: string): string {
@@ -55,6 +85,8 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 	let numbers = $state<FormNumberChoices>({ ...LOOK_ONLY_NUMBERS });
 	let hp = $state<FormHpChoices>({ ...DEFAULT_FORM_HP });
 	let keptAtEnd = $state<FormKeepAtEnd>({ ...KEEP_ALL_AT_END });
+	let keep = $state<FormKeep>({ groups: { ...KEEP_ALL.groups }, items: {} });
+	let openGroups = $state<Partial<Record<KeepGroup, boolean>>>({});
 	let advanced = $state(false);
 
 	const actor = $derived(getProps().actor);
@@ -187,6 +219,31 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		};
 	});
 
+	const byGroup = $derived(itemsByGroup(actor.items));
+
+	const keepPart = $derived.by(
+		(): TransformKeep => ({
+			help: localize(`${KEEP}.help`),
+			groups: shownGroups(actor.type === 'character', byGroup).map((group): TransformKeepGroup => {
+				const items = (byGroup.get(group) ?? []).map(({ id, name }) => ({
+					id,
+					name,
+					kept: keep.items[id] ?? keep.groups[group],
+				}));
+				const kept = items.filter((item) => item.kept).length;
+				return {
+					group,
+					label: localize(`${KEEP}.groups.${group}`),
+					count: group === 'unarmedStrike' ? null : items.length,
+					kept: items.length ? kept === items.length : keep.groups[group],
+					mixed: kept > 0 && kept < items.length,
+					open: !!openGroups[group],
+					items,
+				};
+			}),
+		}),
+	);
+
 	const lookLines = $derived.by((): TransformLookLine[] => {
 		const names = {
 			own: own.name,
@@ -261,6 +318,9 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		get atEnd() {
 			return atEnd;
 		},
+		get keep() {
+			return keepPart;
+		},
 		get heroCreatureNote() {
 			return FORM_NUMBER_ROWS.some(locked)
 				? localize(`${NUMBERS}.heroCreature`, { creature: form })
@@ -286,6 +346,22 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		},
 		keepAtEnd(value: keyof FormKeepAtEnd, kept: boolean) {
 			keptAtEnd = { ...keptAtEnd, [value]: kept };
+		},
+		/** The box of a group sets all its items, so their single ticks go. */
+		keepGroup(group: KeepGroup, kept: boolean) {
+			const items = { ...keep.items };
+			for (const { id } of byGroup.get(group) ?? []) delete items[id];
+			keep = { groups: { ...keep.groups, [group]: kept }, items };
+		},
+		/** A single tick, stored only where it differs from its group. */
+		keepItem(group: KeepGroup, id: string, kept: boolean) {
+			const items = { ...keep.items };
+			if (kept === keep.groups[group]) delete items[id];
+			else items[id] = kept;
+			keep = { ...keep, items };
+		},
+		openGroup(group: KeepGroup) {
+			openGroups = { ...openGroups, [group]: !openGroups[group] };
 		},
 		toggleAdvanced() {
 			advanced = !advanced;
@@ -314,6 +390,7 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 				numbers: { ...choices },
 				hp: { ...hpChoices },
 				keepAtEnd: { ...keptAtEnd },
+				keep: $state.snapshot(keep),
 			});
 		},
 	};

@@ -1,6 +1,8 @@
 import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SYSTEM_ID } from '#system';
 import { standInCreature, standInOwl } from '../../../../tests/fixtures/transformation.js';
+import { FORM_PART_FLAG } from '../../../utils/transformation/formPart.js';
 import { startTransformation } from '../../../utils/transformation/startTransformation.js';
 import { createTransformDialogState } from '../transformDialogState.svelte.js';
 
@@ -164,6 +166,20 @@ describe('the Transform window', () => {
 			},
 			hp: { max: 'creature', formula: '', endAtZero: true, extraDamage: false },
 			keepAtEnd: { hp: true, tempHp: true, wounds: true, pools: true },
+			keep: {
+				groups: {
+					classFeatures: true,
+					spells: true,
+					ancestry: true,
+					boons: true,
+					weapons: true,
+					unarmedStrike: true,
+					armor: true,
+					otherItems: true,
+					monsterAbilities: true,
+				},
+				items: {},
+			},
 		});
 	});
 
@@ -601,5 +617,132 @@ describe('what the Transform window keeps at the end', () => {
 			wounds: true,
 			pools: false,
 		});
+	});
+});
+
+describe('the features, spells and items that the Transform window keeps', () => {
+	/** A hero with one item of each kind, and a part of an old Form. */
+	async function heroWithItems(extra: object[] = []) {
+		const tessa = hero();
+		await tessa.createEmbeddedDocuments('Item', [
+			{ name: 'Mage', type: 'class', system: {} },
+			{ name: 'Elementalist', type: 'subclass', system: {} },
+			{ name: 'Fire Blast', type: 'feature', system: { featureType: 'class' } },
+			{ name: 'Heat Lash', type: 'spell', system: {} },
+			{ name: 'Elf', type: 'ancestry', system: {} },
+			{ name: 'Lithe', type: 'feature', system: { featureType: 'ancestry' } },
+			{ name: 'Sage', type: 'background', system: {} },
+			{ name: 'Tough', type: 'boon', system: {} },
+			{ name: 'Dagger', type: 'object', system: { objectType: 'weapon' } },
+			{ name: 'Leather', type: 'object', system: { objectType: 'armor' } },
+			{ name: 'Buckler', type: 'object', system: { objectType: 'shield' } },
+			{ name: 'Rope', type: 'object', system: { objectType: 'misc' } },
+			{ name: 'Potion', type: 'object', system: { objectType: 'consumable' } },
+			{
+				name: 'Bite',
+				type: 'monsterFeature',
+				flags: { [SYSTEM_ID]: { [FORM_PART_FLAG]: 'oldForm' } },
+			},
+			...extra,
+		]);
+		return tessa;
+	}
+
+	type State = ReturnType<typeof stateOf>['state'];
+
+	const groupsOf = (state: State) =>
+		state.keep.groups.map(({ label, count, kept, mixed }) => [label, count, kept, mixed]);
+
+	const idOf = (actor: Awaited<ReturnType<typeof heroWithItems>>, name: string) =>
+		actor.items.find((item) => item.name === name)!.id;
+
+	it('lists the groups of a hero with the number of items, all kept', async () => {
+		const { state } = stateOf(await heroWithItems(), owl());
+
+		expect(state.keep.help).toBe(
+			'Select what to keep from your actor. The rest is unusable while transformed. The numbers you keep do not change.',
+		);
+		expect(groupsOf(state)).toEqual([
+			['Class features', 1, true, false],
+			['Spells', 1, true, false],
+			['Ancestry and background', 3, true, false],
+			['Boons', 1, true, false],
+			['Weapons', 1, true, false],
+			['Unarmed Strike', null, true, false],
+			['Armor and shields', 2, true, false],
+			['Other items', 2, true, false],
+		]);
+	});
+
+	it('adds the monster abilities of a hero that has some', async () => {
+		const tessa = await heroWithItems([{ name: 'Claws', type: 'monsterFeature', system: {} }]);
+		const { state } = stateOf(tessa, owl());
+
+		expect(state.keep.groups.at(-1)).toMatchObject({ label: 'Monster abilities', count: 1 });
+	});
+
+	it("lists a monster's abilities first, then only the groups that it has items in", async () => {
+		const ogre = Object.assign(standInCreature({ name: 'Ogre', type: 'npc' }), {
+			system: { attributes: { sizeCategory: 'large' }, details: { level: '3' } },
+		});
+		await ogre.createEmbeddedDocuments('Item', [
+			{ name: 'Club Smash', type: 'monsterFeature', system: {} },
+			{ name: 'Club', type: 'object', system: { objectType: 'weapon' } },
+		]);
+		const { state } = stateOf(ogre, owl());
+
+		expect(groupsOf(state)).toEqual([
+			['Monster abilities', 1, true, false],
+			['Weapons', 1, true, false],
+		]);
+	});
+
+	it('opens a group to list its items, and closes it again', async () => {
+		const { state } = stateOf(await heroWithItems(), owl());
+
+		state.openGroup('ancestry');
+		const ancestry = state.keep.groups.find(({ group }) => group === 'ancestry')!;
+
+		expect(ancestry.open).toBe(true);
+		expect(ancestry.items.map(({ name, kept }) => [name, kept])).toEqual([
+			['Elf', true],
+			['Lithe', true],
+			['Sage', true],
+		]);
+
+		state.openGroup('ancestry');
+		expect(state.keep.groups.find(({ group }) => group === 'ancestry')!.open).toBe(false);
+	});
+
+	it('shows a group with single ticks as mixed, and its box sets all items again', async () => {
+		const tessa = await heroWithItems();
+		const { state } = stateOf(tessa, owl());
+		const ancestry = () => state.keep.groups.find(({ group }) => group === 'ancestry')!;
+
+		state.keepGroup('ancestry', false);
+		state.keepItem('ancestry', idOf(tessa, 'Lithe'), true);
+
+		expect(ancestry()).toMatchObject({ kept: false, mixed: true });
+		expect(ancestry().items.map(({ kept }) => kept)).toEqual([false, true, false]);
+
+		state.keepGroup('ancestry', true);
+
+		expect(ancestry()).toMatchObject({ kept: true, mixed: false });
+		expect(ancestry().items.map(({ kept }) => kept)).toEqual([true, true, true]);
+	});
+
+	it('gives the groups and the single ticks that the player chose', async () => {
+		const tessa = await heroWithItems();
+		const { state, dialog } = stateOf(tessa, owl());
+
+		state.keepGroup('spells', false);
+		state.keepGroup('unarmedStrike', false);
+		state.keepItem('weapons', idOf(tessa, 'Dagger'), false);
+		state.keepItem('ancestry', idOf(tessa, 'Lithe'), true);
+		state.transform();
+
+		const { keep } = dialog.submitActivation.mock.calls[0][0];
+		expect(keep.groups).toMatchObject({ spells: false, unarmedStrike: false, weapons: true });
+		expect(keep.items).toEqual({ [idOf(tessa, 'Dagger')]: false });
 	});
 });
