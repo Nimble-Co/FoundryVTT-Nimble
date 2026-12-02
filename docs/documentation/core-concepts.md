@@ -23,7 +23,7 @@ Everything in the **Nimble Monsters** pack is an NPC or a minion; everything in 
 
 ### Transformations
 
-Any of these actors can turn into another creature and later turn back. The creature it turns into is its form. The sheet, items, HP and effects stay the same. Only the look, the size and the numbers that you choose change.
+Any of these actors can turn into another creature and later turn back. The creature it turns into is its form. The sheet, items and effects stay the same. Only the look, the size and the numbers that you choose change.
 
 You can transform an actor that you own. No GM needs to be online, and the creature can be one whose sheet you cannot open. Start in one of three ways:
 
@@ -33,7 +33,7 @@ You can transform an actor that you own. No GM needs to be online, and the creat
 
 If the box in the window is empty, drag a creature into it. Then click **Transform**. **Look only** gives the actor the art, portrait and size of the creature. Under **Advanced**, you choose whose name, art and portrait, vision and light the actor has. The name can also be both, such as "Tessa (Owl)".
 
-The **Keep** boxes under **Advanced** choose which numbers stay the actor's own: armor, saves, speeds, size, and resistances and immunities. The others come from the creature.
+The **Keep** boxes under **Advanced** choose which numbers stay the actor's own: HP, armor, saves, speeds, size, and resistances and immunities. The others come from the creature.
 
 To turn back, click **End transformation**. It is free and it does not ask first:
 
@@ -65,6 +65,22 @@ An actor has one form at a time, so end the form that it has before you start an
 - A monster that does not keep its armor gets the armor of the creature.
 - A hero as the creature gives only its look, size and speeds. The actor then keeps its armor, saves, and resistances and immunities, and the window says why.
 - When the form ends, every number goes back. A bonus that the actor got during the form stays.
+:::
+
+::: details HP in a form
+- When the actor does not keep its HP, the form has its own HP: the creature's maximum, or a custom number or formula such as `5 * @level`. The form starts with all of it, and the actor's own HP always comes back at the end.
+- **End the transformation at 0 HP** is on at first. Damage that would bring the form to 0 HP ends it, so a hero does not start Dying or get a Wound. HP set to 0 by hand also ends it.
+- **Deal the extra damage** gives the actor only the damage above the form's HP, once. Resistances, armor and temp HP count only once. A hero with 30 of 40 HP is a Worg with 28 HP. 35 damage ends the form, and the hero has 23 HP. This damage can start Dying.
+- With **End the transformation at 0 HP** off, the normal Dying rules apply in the form. When the actor keeps its HP, 0 HP is its own, and the normal rules apply too.
+- Bloodied, Dying and Last Stand follow the HP at the start and at the end.
+- Healing, a rest or a change by hand in a form with its own HP changes the form's HP, not the actor's.
+- An unlinked token with its own HP gets the form's HP when its actor transforms, and its own HP back at the end.
+:::
+
+::: details What stays at the end
+- **When the transformation ends** has a box for HP (only when the actor keeps its HP), temp HP, Wounds and dice pools, such as Fury Dice. A ticked value keeps what it is at the end. An unticked value goes back to what it was at the start. All are ticked at first.
+- Only the dice pools that the actor had at the start go back. Charges always stay.
+- What happened in play stays: conditions, other effects, items, spent mana, Hit Dice, charges, actions and gold.
 :::
 
 ::: details When a form ends
