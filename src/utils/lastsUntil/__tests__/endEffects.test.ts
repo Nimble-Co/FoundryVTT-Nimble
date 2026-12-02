@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import type { CardEvent, EndedEffectRow } from '#types/cardEvent.d.ts';
 import { EFFECT_RECREATED_OPTION } from '#utils/actor/applyConditionToActor.js';
+import { everyActor } from '#utils/actor/everyActor.js';
 import { END_LINES_OPTION } from '#utils/dicePool/emptyPoolLine.js';
-import { effectsEndingAt, endEffects, everyActor, undoEndedEffect } from '../endEffects.js';
+import { effectsEndingAt, endEffects, undoEndedEffect } from '../endEffects.js';
 import type { LastsUntilCheck, Moment } from '../momentReached.js';
 
 const moment = (text: string, key?: string) => ({

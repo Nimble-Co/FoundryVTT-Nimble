@@ -12,21 +12,21 @@ const idsOf = <Part extends FormPart>(documents: Iterable<Part>, accept: (part: 
 	[...documents].flatMap((part) => (part.id && accept(part) ? [part.id] : []));
 
 /**
- * Ends the Form with the effect `ending`, each Form whose effect is off, and the parts of each Form
- * whose effect is gone. It reads what goes before the first write. Then it removes the effects, with
- * the Form's own, and the items, and then it gives the tokens their size. It can run again.
+ * Ends the Form with the effect `endingId`, each Form whose effect is off, and the parts of each Form
+ * whose effect is gone. It reads what goes before the first write. It removes the effects first, with
+ * the Form's own, then the items, then it gives the tokens their size. It can run again.
  */
-export async function finishEnds(actor: TransformedActor, ending?: string | null): Promise<void> {
-	const all = [...actor.effects];
-	const ended = new Set(idsOf(all, (effect) => effect.id === ending || isOffForm(effect)));
-	const staying = new Set(idsOf(all, (effect) => !ended.has(effect.id ?? '')));
-	const goes = (part: FormPart) => {
-		const form = formIdOf(part);
-		return ended.has(part.id ?? '') || (!!form && !staying.has(form));
+export async function finishEnds(actor: TransformedActor, endingId?: string | null): Promise<void> {
+	const effects = [...actor.effects];
+	const ended = new Set(idsOf(effects, (effect) => effect.id === endingId || isOffForm(effect)));
+	const staying = new Set(idsOf(effects, (effect) => !ended.has(effect.id ?? '')));
+	const isGoing = (part: FormPart) => {
+		const formId = formIdOf(part);
+		return ended.has(part.id ?? '') || (!!formId && !staying.has(formId));
 	};
-	const effects = idsOf(all, goes);
-	const items = idsOf(actor.items, goes);
-	if (effects.length) await actor.deleteEmbeddedDocuments('ActiveEffect', effects);
-	if (items.length) await actor.deleteEmbeddedDocuments('Item', items);
+	const effectIds = idsOf(effects, isGoing);
+	const itemIds = idsOf(actor.items, isGoing);
+	if (effectIds.length) await actor.deleteEmbeddedDocuments('ActiveEffect', effectIds);
+	if (itemIds.length) await actor.deleteEmbeddedDocuments('Item', itemIds);
 	await syncTokenSizes(actor);
 }

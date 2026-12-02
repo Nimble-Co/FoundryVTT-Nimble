@@ -7,7 +7,7 @@ export function endTransformation(actor: TransformedActor): Promise<void> {
 	return transformations.run(actor.uuid, () => finishEnds(actor, currentForm(actor)?.effectId));
 }
 
-/** Finishes each end that is left. */
+/** Finishes each end that is left, and gives the tokens the size of the Form that is on. */
 export function repairTransformation(actor: TransformedActor): Promise<void> {
 	return transformations.run(actor.uuid, () => finishEnds(actor));
 }

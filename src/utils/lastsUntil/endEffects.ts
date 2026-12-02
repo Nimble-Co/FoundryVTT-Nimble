@@ -1,6 +1,7 @@
 import { SYSTEM_ID } from '#system';
 import type { EndedEffectRow } from '#types/cardEvent.d.ts';
 import { EFFECT_RECREATED_OPTION } from '#utils/actor/applyConditionToActor.js';
+import { everyActor } from '#utils/actor/everyActor.js';
 import { END_LINES_OPTION, emptyPoolEvents } from '#utils/dicePool/emptyPoolLine.js';
 import { keyedQueue } from '#utils/keyedQueue.js';
 import { effectEndsAt } from '#utils/lastsUntil/effectEndsAt.js';
@@ -23,24 +24,6 @@ const QUERY_NAME = `${SYSTEM_ID}.endTimedEffects`;
 
 const queue = keyedQueue();
 const ending = new Set<string>();
-
-/** Every actor of the world: the world actors and the actors of unlinked tokens. */
-export function* everyActor(): Generator<Actor> {
-	const seen = new Set<Actor>();
-	for (const actor of (game.actors ?? []) as Iterable<Actor>) {
-		seen.add(actor);
-		yield actor;
-	}
-	for (const scene of (game.scenes ?? []) as Iterable<Scene>) {
-		for (const token of scene.tokens as Iterable<TokenDocument>) {
-			if (token.actorLink) continue;
-			const actor = token.actor as Actor | null;
-			if (!actor || seen.has(actor)) continue;
-			seen.add(actor);
-			yield actor;
-		}
-	}
-}
 
 /** The effects on actors that end at `check`. */
 export function effectsEndingAt(check: LastsUntilCheck, combat?: Combat | null): ActiveEffect[] {

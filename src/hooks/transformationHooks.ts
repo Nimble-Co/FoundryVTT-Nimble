@@ -1,10 +1,11 @@
-import { everyActor } from '#utils/lastsUntil/endEffects.js';
+import { everyActor } from '#utils/actor/everyActor.js';
+import { holdsForm } from '#utils/transformation/currentForm.js';
 import { repairTransformation } from '#utils/transformation/endTransformation.js';
 import type { TransformedActor } from '#utils/transformation/finishEnds.js';
 import { changedByOthers } from '#utils/transformation/syncTokenSizes.js';
 
 interface ChangedEffect {
-	system: { form?: object | null };
+	system: object;
 	parent: TransformedActor | { getDependentTokens?: undefined } | null;
 }
 
@@ -25,8 +26,9 @@ function actorsToRepair(): Iterable<Actor> {
  * When the world is ready, each client finishes the ends that stopped on the actors it can change.
  */
 export function registerTransformationHooks(): void {
-	const onChange = ({ system, parent: actor }: ChangedEffect, userId: string) => {
-		if (!system.form || !actor?.getDependentTokens) return;
+	const onChange = (effect: ChangedEffect, userId: string) => {
+		const actor = effect.parent;
+		if (!holdsForm(effect) || !actor?.getDependentTokens) return;
 		if (userId !== game.user?.id) {
 			const id = String(actor.id);
 			changedByOthers.add(id);

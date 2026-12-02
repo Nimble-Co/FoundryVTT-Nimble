@@ -28,11 +28,17 @@ export interface CurrentForm {
 	tokenSize: TokenSize;
 }
 
-const formOf = ({ system }: FormEffect) => (system as { form?: FormData | null }).form ?? null;
+const formOf = ({ system }: { system?: object | null }) =>
+	(system as { form?: FormData | null } | null | undefined)?.form ?? null;
+
+/** The effect, or its stored data, holds a Form. */
+export function holdsForm(effect: { system?: object | null }): boolean {
+	return !!formOf(effect);
+}
 
 /** The effect of a Form that is off or that has expired. Core does not apply it, so the Form must end. */
 export function isOffForm(effect: FormEffect): boolean {
-	return !!formOf(effect) && (!!effect.disabled || !!effect.duration?.expired);
+	return holdsForm(effect) && (!!effect.disabled || !!effect.duration?.expired);
 }
 
 /**
@@ -43,9 +49,23 @@ export function isWithoutItsForm(part: FormPart, actor: FormHolder | null | unde
 	const id = formIdOf(part);
 	if (!id) return false;
 	for (const effect of actor?.effects ?? []) {
-		if (effect.id === id) return !formOf(effect) || !effect.active;
+		if (effect.id === id) return !holdsForm(effect) || !effect.active;
 	}
 	return true;
+}
+
+interface EffectHolder extends FormPart {
+	documentName?: string;
+	actor?: FormHolder | null;
+}
+
+/** The effect, or the item that has it, is a part of a Form that is not on. */
+export function isEffectWithoutItsForm(
+	effect: FormPart & { parent: EffectHolder | null },
+): boolean {
+	const holder = effect.parent;
+	if (holder?.documentName !== 'Item') return isWithoutItsForm(effect, holder as FormHolder | null);
+	return isWithoutItsForm(effect, holder.actor) || isWithoutItsForm(holder, holder.actor);
 }
 
 /** The Form an actor is in now, or null in its normal form. */

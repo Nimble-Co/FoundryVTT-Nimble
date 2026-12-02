@@ -1,7 +1,8 @@
 import { SYSTEM_ID } from '#system';
+import { everyActor } from '#utils/actor/everyActor.js';
 import { keyedQueue } from '#utils/keyedQueue.js';
 import { turnsSeenAfter } from '#utils/lastsUntil/effectEndsAt.js';
-import { effectsEndingAt, endEffects, everyActor } from '#utils/lastsUntil/endEffects.js';
+import { effectsEndingAt, endEffects } from '#utils/lastsUntil/endEffects.js';
 import type { EndCheck, EndMoment } from '#utils/lastsUntil/endLines.js';
 import type { LastsUntilCheck } from '#utils/lastsUntil/momentReached.js';
 import { type WaitOptions, waitEndEffects } from '#utils/lastsUntil/waitEndEffects.js';

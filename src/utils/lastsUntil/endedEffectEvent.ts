@@ -6,6 +6,7 @@ import type {
 	WaitingEndAction,
 } from '#types/cardEvent.d.ts';
 import { cardEventLink, effectUuidOn } from '#utils/chat/cardEventLink.ts';
+import { holdsForm } from '#utils/transformation/currentForm.js';
 
 const SOURCE = 'NIMBLE.chat.events.cause.source';
 const REASON_AND_SOURCE = 'NIMBLE.chat.events.cause.reasonAndSource';
@@ -34,12 +35,8 @@ function endCause(
 	return undefined;
 }
 
-/** Nobody brings back half of a Form, so the end of a Form has no Undo. */
-const isForm = ({ system }: EndedEffectRow['effect']) =>
-	!!(system as { form?: unknown } | undefined)?.form;
-
 /**
- * The line for an ended effect, with Undo. Its cause is the Lasts Until moment that ended it, or
+ * The line for an ended effect, with Undo, except for a Form. Its cause is the Lasts Until moment that ended it, or
  * else `reason`, when the heading does not say why; then the source.
  */
 export function endedEffectEvent(
@@ -61,7 +58,8 @@ export function endedEffectEvent(
 			},
 		},
 		...(cause ? { cause } : {}),
-		...(isForm(row.effect) ? {} : { action: { kind: 'undoEnd', row } as const }),
+		// Nobody brings back half of a Form.
+		...(holdsForm(row.effect) ? {} : { action: { kind: 'undoEnd', row } as const }),
 		at,
 	};
 }
