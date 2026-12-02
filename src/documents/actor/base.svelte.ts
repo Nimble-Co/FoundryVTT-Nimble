@@ -211,9 +211,8 @@ class NimbleBaseActor<
 		this.#lastHpSnapshot = this.#getCurrentHpSnapshot();
 
 		this.#subscribe = createSubscriber((update) => {
-			const updateActorHook = Hooks.on('updateActor', (triggeringDocument, _, { diff }) => {
-				if (diff === false) return;
-
+			// A write with `diff: false` changes the actor too, as at the start of a Form.
+			const updateActorHook = Hooks.on('updateActor', (triggeringDocument) => {
 				if (triggeringDocument._id === this.id) {
 					update();
 				}
