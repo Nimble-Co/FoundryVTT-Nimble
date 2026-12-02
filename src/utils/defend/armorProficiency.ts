@@ -1,3 +1,7 @@
+import type { FormEffect } from '../transformation/currentForm.js';
+import { equipmentCounts } from '../transformation/equipmentCounts.js';
+import type { UsableItem } from '../transformation/unusableReason.js';
+
 interface ArmorObject {
 	type?: string;
 	system?: { objectType?: string; armorType?: string; equipped?: boolean };
@@ -5,6 +9,7 @@ interface ArmorObject {
 
 interface ArmorWearer {
 	type?: string;
+	effects?: Iterable<FormEffect>;
 	items?: Iterable<ArmorObject> | { contents?: ArmorObject[] };
 	system?: { proficiencies?: { armor?: Set<string> | string[] } };
 }
@@ -31,6 +36,7 @@ export function wearsArmorWithoutProficiency(actor: ArmorWearer | null | undefin
 		[];
 	for (const item of items) {
 		if (item.type !== 'object' || item.system?.equipped !== true) continue;
+		if (!equipmentCounts(actor, item as UsableItem)) continue;
 		const armorType = armorTypeOf(item);
 		if (armorType && !known.has(armorType)) return true;
 	}

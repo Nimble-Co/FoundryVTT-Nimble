@@ -455,7 +455,11 @@ describe('_populateDerivedTags — self / target state tags', () => {
 			identifier: string;
 		}
 
-		function runCharacterPopulate(items: ItemStub[], effects: object[] = []): Set<string> {
+		function runCharacterPopulate(
+			items: ItemStub[],
+			effects: object[] = [],
+			origins: { ancestry?: object; background?: object } = {},
+		): Set<string> {
 			const stub = {
 				...makeStub(),
 				effects,
@@ -463,6 +467,7 @@ describe('_populateDerivedTags — self / target state tags', () => {
 				classes: {},
 				ancestry: undefined,
 				background: undefined,
+				...origins,
 				items,
 			};
 
@@ -519,6 +524,77 @@ describe('_populateDerivedTags — self / target state tags', () => {
 			const stowed = runCharacterPopulate([shieldItem(false) as unknown as ItemStub]);
 			expect(stowed.has('self:shield')).toBe(false);
 			expect(stowed.has('self:noShield')).toBe(true);
+		});
+
+		describe('in a Form that makes items Unusable', () => {
+			/** A Form with monster armor that keeps no item of `groups`. */
+			function formKeeping(groups: object, { armorKept = false } = {}) {
+				const form = monsterArmorForm('medium', { kept: armorKept });
+				return {
+					...form,
+					system: { ...form.system, form: { ...form.system.form, keep: { groups } } },
+				};
+			}
+
+			const chainmail = () => ({ ...armorItem(false), type: 'object' }) as unknown as ItemStub;
+			const shield = () => ({ ...shieldItem(true), type: 'object' }) as unknown as ItemStub;
+
+			it('does not count Unusable armor or an Unusable shield', () => {
+				const tags = runCharacterPopulate([chainmail(), shield()], [formKeeping({ armor: false })]);
+
+				expect(tags.has('armor:unarmored')).toBe(true);
+				expect(tags.has('self:noShield')).toBe(true);
+			});
+
+			it('counts them while the Form keeps the armor number, and when they are kept', () => {
+				const keptNumber = runCharacterPopulate(
+					[chainmail(), shield()],
+					[formKeeping({ armor: false }, { armorKept: true })],
+				);
+				const keptGroup = runCharacterPopulate(
+					[chainmail(), shield()],
+					[formKeeping({ armor: true })],
+				);
+
+				for (const tags of [keptNumber, keptGroup]) {
+					expect(tags.has('armor:equipped')).toBe(true);
+					expect(tags.has('self:shield')).toBe(true);
+				}
+			});
+
+			it('gives no feature tag for an Unusable feature', () => {
+				const lithe = {
+					...makeItemStub('feature', 'lithe'),
+					type: 'feature',
+					system: { featureType: 'ancestry' },
+				};
+				const rage = {
+					...makeItemStub('feature', 'rage'),
+					type: 'feature',
+					system: { featureType: 'class' },
+				};
+
+				const tags = runCharacterPopulate([lithe, rage], [formKeeping({ ancestry: false })]);
+
+				expect(tags.has('feature:lithe')).toBe(false);
+				expect(tags.has('feature:rage')).toBe(true);
+			});
+
+			it('gives no ancestry or background tag while they are Unusable', () => {
+				const origins = {
+					ancestry: { type: 'ancestry', identifier: 'elf', system: {} },
+					background: { type: 'background', identifier: 'sage', system: {} },
+				};
+
+				const unusable = runCharacterPopulate([], [formKeeping({ ancestry: false })], origins);
+				const kept = runCharacterPopulate([], [formKeeping({ ancestry: true })], origins);
+
+				expect([unusable.has('ancestry:elf'), unusable.has('background:sage')]).toEqual([
+					false,
+					false,
+				]);
+				expect([kept.has('ancestry:elf'), kept.has('background:sage')]).toEqual([true, true]);
+			});
 		});
 
 		it('adds subclass:<identifier> for each subclass item', () => {

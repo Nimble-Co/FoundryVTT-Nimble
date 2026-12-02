@@ -86,10 +86,10 @@ import type { DiceShare } from '../utils/damage/evenDiceShares.js';
 import { withDiceCountsWorkedOut } from '../utils/damage/firstDiceOf.js';
 import { DEFAULT_MISS_THRESHOLD } from '../utils/damage/missThreshold.js';
 import { normalizeDamageRollFormula } from '../utils/damage/normalizeDamageRollFormula.js';
+import { UNARMED_STRIKE } from '../utils/damage/unarmedStrikeId.js';
 import {
 	attackDistanceWith,
 	halfRangeOf,
-	UNARMED_STRIKE,
 	useWeaponDamage,
 	type WeaponOption,
 	weaponAttackOf,

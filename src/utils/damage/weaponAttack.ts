@@ -1,14 +1,15 @@
 import type { WeaponAttack } from '#types/weaponAttack.d.ts';
 import localize from '#utils/localize.js';
+import type { FormEffect } from '#utils/transformation/currentForm.js';
+import { equipmentCounts } from '#utils/transformation/equipmentCounts.js';
+import type { UsableItem } from '#utils/transformation/unusableReason.js';
 import { firstDamageNode } from '#utils/treeManipulation/firstDamageNode.js';
 import { deliveryOfAttack } from './attackDelivery.js';
 import { getUnarmedDamageFormula } from './attackUtils.js';
+import { UNARMED_STRIKE } from './unarmedStrikeId.js';
 
 /** Which weapons an ability attacks with. Empty: the ability has its own damage. */
 export const WEAPON_ATTACKS = ['', 'any', 'melee', 'ranged', 'unarmed'] as const;
-
-/** The weapon choice that is the hero's Unarmed Strike, in place of a weapon uuid. */
-export const UNARMED_STRIKE = 'unarmedStrike';
 
 /** An Unarmed Strike is a melee attack at Reach 1 with bludgeoning damage. */
 export const UNARMED_STRIKE_ATTACK = {
@@ -123,6 +124,7 @@ interface WeaponOwner {
 	type?: string | null;
 	system?: unknown;
 	items?: Iterable<WeaponItem>;
+	effects?: Iterable<FormEffect>;
 }
 
 /** The hero's Unarmed Strike as a weapon choice. Its damage bonuses come with the attack roll. */
@@ -144,7 +146,7 @@ export function meleeWeaponReachOf(actor: WeaponOwner | null | undefined): numbe
 	let reach: number = UNARMED_STRIKE_ATTACK.distance;
 	for (const item of actor?.items ?? []) {
 		if (item.type !== 'object' || item.system?.objectType !== 'weapon') continue;
-		if (item.system.equipped !== true) continue;
+		if (item.system.equipped !== true || !equipmentCounts(actor, item as UsableItem)) continue;
 		if (deliveryOfAttack(item.system.activation, actor, item) !== 'melee') continue;
 		const properties = item.system.properties;
 		if (!properties?.selected?.includes('reach')) continue;

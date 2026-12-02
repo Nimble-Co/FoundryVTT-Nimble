@@ -1,6 +1,6 @@
 import type { Ricochet, RicochetWeapon } from '../../models/rules/ricochet.js';
 import { rulesOfType } from '../actor/actorRules.js';
-import { UNARMED_STRIKE } from './weaponAttack.js';
+import { UNARMED_STRIKE } from './unarmedStrikeId.js';
 
 export interface RicochetCardFlags {
 	itemUuid?: string;

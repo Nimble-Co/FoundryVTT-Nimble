@@ -9,7 +9,7 @@ export interface FormPart {
 }
 
 /** The id of the Form's effect that this item or effect is a part of, or null. */
-export function formIdOf({ flags }: FormPart): string | null {
+export function formIdOf({ flags }: Pick<FormPart, 'flags'>): string | null {
 	const id = flags?.[SYSTEM_ID]?.[FORM_PART_FLAG];
 	return typeof id === 'string' ? id : null;
 }

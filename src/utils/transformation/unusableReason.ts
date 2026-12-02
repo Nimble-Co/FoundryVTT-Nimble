@@ -1,19 +1,20 @@
+import { UNARMED_STRIKE } from '../damage/unarmedStrikeId.js';
 import { type CurrentForm, currentForm, type FormHolder } from './currentForm.js';
 import { type FormPart, formIdOf } from './formPart.js';
 import { type GroupedItem, keepGroupOf } from './keepGroupOf.js';
 
-/** Unarmed Strike is not an item, so it has its own value. */
-export const UNARMED_STRIKE = 'unarmedStrike';
-
 export const UNUSABLE_REASON = 'NIMBLE.transformation.unusable.reason';
 
-export type UsableThing = (FormPart & GroupedItem) | typeof UNARMED_STRIKE;
+/** An item as Unusable reads it. */
+export type UsableItem = GroupedItem & Pick<FormPart, 'flags'> & { id?: string | null };
+
+export type UsableThing = UsableItem | typeof UNARMED_STRIKE;
 
 /**
  * Class and subclass items always stay, and so do the Form's own items. Then a single tick decides, and
  * then the group.
  */
-function keeps({ effectId, keep }: CurrentForm, item: FormPart & GroupedItem): boolean {
+function keeps({ effectId, keep }: CurrentForm, item: UsableItem): boolean {
 	const group = keepGroupOf(item);
 	if (!group || formIdOf(item) === effectId) return true;
 	const tick = item.id ? keep.items[item.id] : undefined;

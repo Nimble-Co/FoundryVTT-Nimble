@@ -36,4 +36,22 @@ describe('wearsArmorWithoutProficiency', () => {
 	it('does not read body armor tagged as a shield as the shield type', () => {
 		expect(wearsArmorWithoutProficiency(hero([armor('armor', 'shield')], ['mail']))).toBe(false);
 	});
+
+	it('does not check Unusable armor, unless the Form keeps the armor', () => {
+		const wolf = (armor: 'keep' | 'form') => ({
+			id: 'wolf',
+			active: true,
+			system: {
+				form: {
+					creature: { name: 'Wolf' },
+					numbers: { armor },
+					keep: { groups: { armor: false } },
+				},
+			},
+		});
+		const plate = { ...hero([armor('armor', 'plate')], []) };
+
+		expect(wearsArmorWithoutProficiency({ ...plate, effects: [wolf('form')] })).toBe(false);
+		expect(wearsArmorWithoutProficiency({ ...plate, effects: [wolf('keep')] })).toBe(true);
+	});
 });

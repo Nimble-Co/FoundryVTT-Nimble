@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import { standInCreature, standInOwl } from '../../../../tests/fixtures/transformation.js';
+import { UNARMED_STRIKE } from '../../damage/unarmedStrikeId.js';
 import { currentForm } from '../currentForm.js';
 import { endTransformation } from '../endTransformation.js';
 import { FORM_PART_FLAG } from '../formPart.js';
 import { startTransformation } from '../startTransformation.js';
-import { UNARMED_STRIKE, unusableReason } from '../unusableReason.js';
+import { unusableReason } from '../unusableReason.js';
 
 const UNUSABLE = 'NIMBLE.transformation.unusable.reason';
 
