@@ -127,10 +127,11 @@ The Transform window: the actor, the creature that it turns into, what changes, 
 							</td>
 							<td>
 								{#if higher !== undefined}
-									<label class="check">
+									<label class="check" class:locked>
 										<input
 											type="checkbox"
 											checked={higher}
+											disabled={locked}
 											aria-label={localize(`${NUMBERS}.higherRow`, { row: label })}
 											onchange={(event) => view.tick(row, 'higher', event.currentTarget.checked)}
 										/>
