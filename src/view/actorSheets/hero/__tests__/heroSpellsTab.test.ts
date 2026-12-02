@@ -65,4 +65,43 @@ describe('heroSpellsTab', () => {
 		expect(view.empty).toBe(`${SPELLS}.none`);
 		expect(view.createSpell.intent).toEqual({ kind: 'createItem', itemType: 'spell' });
 	});
+
+	describe('while transformed', () => {
+		const transformed = (...unusable: string[]) => {
+			const hero = manaCaster({ form: { name: 'Owl', canEnd: true } });
+			hero.items = hero.items.map((item) =>
+				unusable.includes(item.id) ? { ...item, unusable: true } : item,
+			);
+			return hero;
+		};
+
+		it('moves the Unusable spells to a group at the bottom, with no cast', () => {
+			const view = heroSpellsTab(transformed('ignite', 'frostShield', 'iceLance'), heroContext());
+
+			expect(layout(view)).toEqual([
+				['NIMBLE.spells.tierHeadings.tier0', ['Chillcraft', 'Flame Dart']],
+			]);
+			expect(view.unusable?.note).toBe(
+				'NIMBLE.actorSheet.shared.unusable.many.spells {"count":"3"}',
+			);
+			expect(view.unusable?.rows.map((row) => [row.name, row.use])).toEqual([
+				['Ice Lance', null],
+				['Frost Shield', null],
+				['Ignite', null],
+			]);
+		});
+
+		it('says "1 spell" for one', () => {
+			expect(heroSpellsTab(transformed('flameDart'), heroContext()).unusable?.note).toBe(
+				'NIMBLE.actorSheet.shared.unusable.one.spells',
+			);
+		});
+
+		it('has no group after the Form', () => {
+			const view = heroSpellsTab(manaCaster(), heroContext());
+
+			expect(view.unusable).toBe(null);
+			expect(view.groups.flatMap((group) => group.rows)).toHaveLength(5);
+		});
+	});
 });
