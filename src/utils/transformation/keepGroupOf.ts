@@ -1,7 +1,7 @@
 import type { KeepGroup } from '../../models/activeEffect/nimbleEffectChoices.js';
 
 export interface GroupedItem {
-	type: string;
+	type?: string;
 	system?: { featureType?: string; objectType?: string } | null;
 }
 
@@ -31,5 +31,5 @@ export function keepGroupOf({ type, system }: GroupedItem): KeepGroup | null {
 	if (type === 'class' || type === 'subclass') return null;
 	if (type === 'feature') return FEATURE_GROUPS[system?.featureType ?? ''] ?? 'classFeatures';
 	if (type === 'object') return OBJECT_GROUPS[system?.objectType ?? ''] ?? 'otherItems';
-	return TYPE_GROUPS[type] ?? 'otherItems';
+	return TYPE_GROUPS[type ?? ''] ?? 'otherItems';
 }

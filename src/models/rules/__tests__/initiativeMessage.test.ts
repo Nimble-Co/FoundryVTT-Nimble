@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { wolfForm } from '../../../../tests/fixtures/transformation.js';
 import initiativeMessageHandler, {
 	getInitiativeMessageRuleSources,
 } from '../../../documents/combat/handlers/initiativeMessageHandler.js';
@@ -152,7 +153,7 @@ describe('initiativeMessageHandler', () => {
 	let chatCreate: ReturnType<typeof vi.fn>;
 	let hadEscapeHTML: boolean;
 
-	function createCombatant() {
+	function createCombatant(effects: object[] = []) {
 		const item = {
 			system: {
 				rules: [
@@ -166,7 +167,7 @@ describe('initiativeMessageHandler', () => {
 				],
 			},
 		};
-		const actor = { isOwner: true, items: [item] };
+		const actor = { isOwner: true, items: [item], effects };
 		return {
 			type: 'character',
 			initiative: null,
@@ -196,6 +197,12 @@ describe('initiativeMessageHandler', () => {
 		await initiativeMessageHandler(createCombatant());
 
 		expect(chatCreate).toHaveBeenCalledTimes(1);
+	});
+
+	it('posts no reminder for an Unusable item', async () => {
+		await initiativeMessageHandler(createCombatant([wolfForm({ otherItems: false })]));
+
+		expect(chatCreate).not.toHaveBeenCalled();
 	});
 
 	it('posts no reminder when the chat notifications automation toggle is off', async () => {

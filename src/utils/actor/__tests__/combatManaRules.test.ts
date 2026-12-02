@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { wolfForm } from '../../../../tests/fixtures/transformation.js';
 import {
 	getActorCombatManaRules,
 	getCombatManaGrantForCombat,
@@ -63,6 +64,20 @@ describe('combatManaRules utilities', () => {
 	it('collects combatMana rules from embedded items', () => {
 		const actor = createActor({ rules: [createRule()] });
 		expect(getActorCombatManaRules(actor)).toHaveLength(1);
+	});
+
+	it('collects no rule of an Unusable item, and collects it again with no Form', () => {
+		const actor = createActor({
+			rules: [createRule()],
+			systemRules: [createRule({ id: 'stored' })],
+		});
+		const transformed = actor as unknown as { effects: object[] };
+
+		transformed.effects = [wolfForm({ otherItems: false })];
+		expect(getActorCombatManaRules(actor)).toEqual([]);
+
+		transformed.effects = [];
+		expect(getActorCombatManaRules(actor)).toHaveLength(2);
 	});
 
 	it('filters initiative combat mana rules', () => {

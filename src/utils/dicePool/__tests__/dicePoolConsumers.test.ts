@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { dicePoolConsumerSelectionCap, getDicePoolConsumers } from '../dicePoolConsumers.js';
 import type { CharacterActorLike, DicePoolRuleAny, DicePoolState } from '../types.js';
 
@@ -334,6 +335,25 @@ describe('modifyConsumer integration', () => {
 
 		const result = getDicePoolConsumers(actor, createFuryPool());
 		expect(result[0].effectFormula).toBe('@dexterity * @n');
+	});
+
+	it('does not apply the modifier of an Unusable item, and applies it again with no Form', () => {
+		const booster = { ...createMockItem('booster', 'Booster Boon', [modifier()]), type: 'boon' };
+		const actor = createMockActor([
+			createMockItem('tayg', 'That all you got?!', [taygConsumer()]),
+			booster,
+		]);
+		const transformed = actor as unknown as { effects: object[] };
+
+		transformed.effects = [wolfForm({ boons: false })];
+		expect(getDicePoolConsumers(actor, createFuryPool())[0].effectFormula).toBe(
+			'(@str + @dex) * @n',
+		);
+
+		transformed.effects = [];
+		expect(getDicePoolConsumers(actor, createFuryPool())[0].effectFormula).toBe(
+			'(@str + @dex) * @n + (@sum)',
+		);
 	});
 
 	it('modifies every consumer on the pool when the filter is blank', () => {
