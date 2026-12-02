@@ -38,9 +38,7 @@ If the box in the window is empty, drag a creature into it. Choose a preset, the
 | Look only | Nothing. |
 | Extra abilities | The actor gets the creature's abilities, and uses its saves and speeds when they are higher. |
 | Keep HP and armor | As Extra abilities, and the actor's features, spells and items are Unusable. The window opens with this one. |
-| Full creature | The actor also uses the creature's HP, armor, and resistances and immunities. The form ends at 0 HP. |
-
-Under the presets, the window shows the HP, armor, Speeds, size and abilities that the actor gets, and how many of its items are Unusable.
+| Full creature | The actor uses the creature's HP, armor, saves, speeds, and resistances and immunities, and gets its abilities. Its features, spells and items are Unusable. The form ends at 0 HP. |
 
 Under **Advanced**, you choose whose name, art and portrait, vision and light the actor has. The name can also be both, such as "Tessa (Owl)". When the settings differ from every preset, the preset reads **Custom**. A GM can click **Save as preset** to keep the settings for the world, and every user can then choose that preset.
 
@@ -59,6 +57,7 @@ A form also ends when you delete its effect on the sheet or the canvas panel, wh
 An actor has one form at a time, so end the form that it has before you start another.
 
 ::: details More about forms
+- Under the presets, the window shows the HP, armor, Speeds, size and abilities that the actor gets, and how many of its items are Unusable.
 - The effect of a form, such as "Owl form", has a copy of the creature's look. If you change or delete the creature, the form stays the same.
 - A token that is not linked to its actor can transform alone. If you transform its actor from the Actors sidebar, all of that actor's unlinked tokens change, except a token that has its own form.
 - The disposition and the bars of a token never change, and neither does when its name shows. In edit mode, you still change the actor's own name and portrait.
