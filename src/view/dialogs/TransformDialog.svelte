@@ -122,14 +122,11 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 		{#if view.summary}
 			<div>
 				<GroupHeading label={view.summary.heading} flush />
-				<dl class="summary">
+				<p class="summary">
 					{#each view.summary.lines as { label, value } (label)}
-						<div>
-							<dt>{label}</dt>
-							<dd>{value}</dd>
-						</div>
+						<span><span class="label">{label}</span> <span class="value">{value}</span></span>
 					{/each}
-				</dl>
+				</p>
 			</div>
 		{/if}
 	{/if}
@@ -509,16 +506,15 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 		background: var(--nimble-ui-hover);
 		font-size: 0.812rem;
 	}
-	.summary div {
+	.summary > span {
 		display: flex;
 		gap: 4px;
 	}
-	.summary dt {
+	.summary .label {
 		font-weight: 500;
 		color: var(--nimble-ui-ink-dim);
 	}
-	.summary dd {
-		margin: 0;
+	.summary .value {
 		font-weight: 700;
 		color: var(--nimble-ui-ink);
 	}
