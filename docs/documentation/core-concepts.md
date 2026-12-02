@@ -35,7 +35,7 @@ If the box in the window is empty, drag a creature into it. Then click **Transfo
 
 The **Keep** boxes under **Advanced** choose which numbers stay the actor's own: HP, armor, saves, speeds, size, and resistances and immunities. The others come from the creature.
 
-**Features, spells and items** has a box for each group: class features, spells, ancestry and background, boons, weapons, Unarmed Strike, armor and shields, and other items. A monster has a box for its own abilities. Click the number next to a group to tick single items. A group or an item that you do not keep is **Unusable** while the actor is transformed.
+Under **Features, spells and items**, a group that you untick is **Unusable** while the actor is transformed.
 
 To turn back, click **End transformation**. It is free and it does not ask first:
 
@@ -70,11 +70,12 @@ An actor has one form at a time, so end the form that it has before you start an
 :::
 
 ::: details Unusable features, spells and items
+- The groups are class features, spells, ancestry and background, boons, weapons, Unarmed Strike, armor and shields, and other items. A monster has a box for its own abilities. Click the number next to a group to tick single items.
 - Class and subclass items always stay, and so do the abilities of the form. An item that the actor gets during the form follows its group.
 - The rules and the always-on effects of an Unusable item are off. An Unusable Lithe, for example, gives no advantage on Initiative. Effects that were already on stay on, and so does Concentration.
-- A number that you keep stays the same, with the bonuses of Unusable items. A +3 armor still counts when you keep Armor. When the armor comes from the creature, Unusable armor and shields add nothing.
+- A number that you keep stays the same, with the bonuses of Unusable items. A +3 armor still counts when you keep Armor. When the armor comes from the creature, Unusable armor and shields add nothing. Ability scores, skills, Wounds and Hit Dice always keep their bonuses.
 - Unusable armor, shields and weapons stay equipped. They count again when the form ends, with no click.
-- The charges and dice of an Unusable item stay as they are, and rests still restore them.
+- The charges and dice of an Unusable item stay as they are, and so do the maximum and the die size that it gives a pool. Rests and other refills still restore them. The refills that it adds to another pool are off.
 - You can still give, move or delete an Unusable item. The new owner gets a normal item.
 :::
 
