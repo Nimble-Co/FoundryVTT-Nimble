@@ -255,7 +255,10 @@ function findOfferSource(
 		: null;
 
 	for (const pool of getDicePools(actor)) {
-		const consumer = getDicePoolConsumers(actor, pool, { includeCardOffers: true }).find(
+		const consumer = getDicePoolConsumers(actor, pool, {
+			includeCardOffers: true,
+			includeUnusable: true,
+		}).find(
 			(candidate) => candidate.ruleId === entry.ruleId && (!itemId || candidate.itemId === itemId),
 		);
 		if (consumer) return { actor, pool, consumer };

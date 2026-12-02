@@ -354,6 +354,25 @@ describe('modifyConsumer integration', () => {
 		);
 	});
 
+	it('lists no consumer of an Unusable item, except to give back dice that it spent before', () => {
+		const tayg = {
+			...createMockItem('tayg', 'That all you got?!', [taygConsumer()]),
+			type: 'boon',
+		};
+		const actor = createMockActor([tayg]);
+		setEffects(actor, wolfForm({ boons: false }));
+
+		expect(getDicePoolConsumers(actor, createFuryPool())).toEqual([]);
+		expect(
+			getDicePoolConsumers(actor, createFuryPool(), { includeUnusable: true }).map(
+				(each) => each.ruleId,
+			),
+		).toEqual(['tayg-consumer']);
+
+		setEffects(actor);
+		expect(getDicePoolConsumers(actor, createFuryPool())).toHaveLength(1);
+	});
+
 	it('modifies every consumer on the pool when the filter is blank', () => {
 		const actor = createMockActor([
 			createMockItem('tayg', 'That all you got?!', [taygConsumer()]),

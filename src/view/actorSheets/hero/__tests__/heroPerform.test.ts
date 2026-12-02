@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NimbleCharacter } from '#documents/actor/character.js';
+import { wolfForm } from '../../../../../tests/fixtures/transformation.js';
 import type { HeroIntent } from '../heroIntent.ts';
 
 const adjustPool = vi.fn();
@@ -115,6 +116,7 @@ const torch = {
 };
 const rope = {
 	id: 'rope',
+	name: 'Rope',
 	type: 'object',
 	system: { containerId: 'backpack', objectSizeType: 'stackable' },
 };
@@ -553,6 +555,18 @@ describe('createHeroPerform', () => {
 				selectedIndices: [1],
 			});
 		});
+	});
+
+	it('gives the reason, and spends no dice, for the consumer of an Unusable item', async () => {
+		Object.assign(actor, { effects: [wolfForm({ otherItems: false })] });
+		spendDicePool.mockClear();
+		getDicePools.mockReturnValueOnce([{ id: 'fury', label: 'Fury Dice', faces: [5] }]);
+		getDicePoolConsumers.mockReturnValueOnce([{ itemId: 'rope', ruleId: 'x' }]);
+
+		await perform({ kind: 'spendDice', itemId: 'rope', ruleId: 'x', poolId: 'fury', indices: [0] });
+
+		expect(spendDicePool).not.toHaveBeenCalled();
+		expect(ui.notifications?.warn).toHaveBeenCalledWith('Rope: Unusable while transformed');
 	});
 
 	describe('heroic actions', () => {

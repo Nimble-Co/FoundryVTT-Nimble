@@ -1,5 +1,5 @@
 import { rulesThatRun } from '../transformation/rulesThatRun.js';
-import type { UsableItem } from '../transformation/unusableReason.js';
+import { type UsableItem, unusableReason } from '../transformation/unusableReason.js';
 import { DicePoolRuleConfig } from './dicePoolRuleConfig.js';
 import { isCharacterActor, normalizeIdentifier, resolveFormulaToInteger } from './helpers.js';
 import type {
@@ -154,7 +154,8 @@ function applyConsumerModifiers(
 function getDicePoolConsumers(
 	actor: Actor | null | undefined,
 	pool: DicePoolState,
-	options: { includeCardOffers?: boolean } = {},
+	/** `includeUnusable` finds the consumers of Unusable items too, only to give back dice they spent before. */
+	options: { includeCardOffers?: boolean; includeUnusable?: boolean } = {},
 ): DicePoolConsumer[] {
 	if (!isCharacterActor(actor)) return [];
 
@@ -169,6 +170,7 @@ function getDicePoolConsumers(
 		const ruleBackedItem = item as RuleBackedItem;
 		const rules = ruleBackedItem.rules;
 		if (!rules) continue;
+		if (!options.includeUnusable && unusableReason(characterActor, item as UsableItem)) continue;
 
 		for (const [ruleId, rawRule] of rules.entries()) {
 			const rule = rawRule as DicePoolRuleAny;
