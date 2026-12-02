@@ -1,15 +1,7 @@
-import {
-	type FormNumberChoice,
-	SAVE_KEYS,
-	SPEED_TYPES,
-} from '../../models/activeEffect/nimbleEffectChoices.js';
-import type { SaveNumber } from './creatureStats.js';
+import { SAVE_KEYS } from '../../models/activeEffect/nimbleEffectChoices.js';
+import { actorNumbers, type NumberedSystem } from './actorNumbers.js';
 import { currentForm, type FormHolder } from './currentForm.js';
-
-interface PreparedSave {
-	mod: number;
-	defaultRollMode: number;
-}
+import { resolveFormNumbers } from './resolveFormNumbers.js';
 
 interface HeroArmor {
 	value: number;
@@ -17,23 +9,7 @@ interface HeroArmor {
 }
 
 export interface NumberedActor extends FormHolder {
-	system: {
-		attributes: { armor?: unknown; movement?: Partial<Record<string, number>> };
-		savingThrows?: Partial<Record<string, PreparedSave>>;
-	};
-}
-
-function chosen(own: number, theirs: number, choice: FormNumberChoice): number {
-	if (choice === 'form') return theirs;
-	return choice === 'higher' ? Math.max(own, theirs) : own;
-}
-
-/** Use higher takes the higher number and the better roll, each on its own. */
-function formSave(own: SaveNumber, theirs: SaveNumber, choice: FormNumberChoice): SaveNumber {
-	return {
-		mod: chosen(own.mod, theirs.mod, choice),
-		rollMode: chosen(own.rollMode, theirs.rollMode, choice),
-	};
+	system: NumberedSystem;
 }
 
 const isHeroArmor = (armor: unknown): armor is HeroArmor =>
@@ -53,26 +29,17 @@ function defendFromZero(armor: HeroArmor): void {
  */
 export function applyFormNumbers(actor: NumberedActor): void {
 	const form = currentForm(actor);
-	const stats = form?.stats;
-	if (!form || !stats) return;
-	const { numbers } = form;
+	if (!form?.stats) return;
 	const { attributes, savingThrows } = actor.system;
+	const next = resolveFormNumbers(actorNumbers(actor.system), form.stats, form.numbers);
 	for (const key of SAVE_KEYS) {
-		const own = savingThrows?.[key];
-		if (!own || !stats.saves) continue;
-		const next = formSave(
-			{ mod: own.mod, rollMode: own.defaultRollMode },
-			stats.saves[key],
-			numbers.saves,
-		);
-		own.mod = next.mod;
-		own.defaultRollMode = next.rollMode;
+		const save = savingThrows?.[key];
+		if (!save) continue;
+		save.mod = next.saves[key].mod;
+		save.defaultRollMode = next.saves[key].rollMode;
 	}
-	const { movement } = attributes;
-	for (const type of SPEED_TYPES) {
-		if (movement) movement[type] = chosen(movement[type] ?? 0, stats.speeds[type], numbers.speeds);
-	}
-	if (numbers.armor === 'form' && stats.armor && isHeroArmor(attributes.armor)) {
+	if (attributes.movement) Object.assign(attributes.movement, next.speeds);
+	if (next.armor.kind === 'monster' && isHeroArmor(attributes.armor)) {
 		defendFromZero(attributes.armor);
 	}
 }
