@@ -523,8 +523,12 @@ function buildEffectiveChargePoolMap(actor: CharacterActorLike): ChargePoolMap {
 	const nextPools: ChargePoolMap = {};
 
 	for (const definition of definitions) {
-		if (unusable.has(definition.sourceItemId)) continue;
 		const existingPool = existingPools[definition.id];
+		if (unusable.has(definition.sourceItemId)) {
+			// An item pool stores no label, so the rule gives it.
+			if (existingPool) nextPools[definition.id] = { ...existingPool, label: definition.label };
+			continue;
+		}
 		const defaultCurrent = definition.initial === 'zero' ? 0 : definition.max;
 		// A pool takes its initial value until it has been seeded. The marker is
 		// stored rather than derived from the maximum, so a maximum that falls to

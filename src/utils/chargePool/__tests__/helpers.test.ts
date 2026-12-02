@@ -1098,7 +1098,7 @@ describe('the charge pool of an Unusable item', () => {
 	const refresh = { trigger: 'safeRest', mode: 'refresh', value: '1' };
 
 	/** A staff whose pool rule now gives `max`, with 1 of its 3 stored charges left. */
-	function heroWithStaff(max: string) {
+	function heroWithStaff(max: string, label?: string) {
 		const staff = {
 			...createMockItem(
 				'staff',
@@ -1108,6 +1108,7 @@ describe('the charge pool of an Unusable item', () => {
 						type: 'chargePool',
 						id: 'charges-rule',
 						identifier: 'charges',
+						label,
 						scope: 'item',
 						max,
 						initial: 'max',
@@ -1131,6 +1132,13 @@ describe('the charge pool of an Unusable item', () => {
 		setEffects(actor, wolfForm({ weapons: false }));
 
 		expect(buildEffectiveChargePoolMap(actor).charges).toMatchObject({ current: 1, max: 3 });
+	});
+
+	it('keeps the label that its rule gives while the item is Unusable', () => {
+		const actor = heroWithStaff('3', 'Staff charges');
+		setEffects(actor, wolfForm({ weapons: false }));
+
+		expect(buildEffectiveChargePoolMap(actor).charges.label).toBe('Staff charges');
 	});
 
 	it('follows its rule again when the item is usable', () => {

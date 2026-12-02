@@ -582,8 +582,12 @@ function buildEffectiveDicePoolMap(actor: CharacterActorLike): DicePoolMap {
 	const nextPools: DicePoolMap = {};
 
 	for (const definition of definitions) {
-		if (unusable.has(definition.sourceItemId)) continue;
 		const existingPool = existingPools[definition.id];
+		if (unusable.has(definition.sourceItemId)) {
+			// An item pool stores no label, so the rule gives it.
+			if (existingPool) nextPools[definition.id] = { ...existingPool, label: definition.label };
+			continue;
+		}
 		nextPools[definition.id] = reconcileDicePoolState(existingPool, definition);
 	}
 

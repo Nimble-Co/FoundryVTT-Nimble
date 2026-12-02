@@ -1016,6 +1016,7 @@ describe('the dice pool of an Unusable item', () => {
 						type: 'dicePool',
 						id: 'fury-rule',
 						identifier: 'fury',
+						label: 'Fury Dice',
 						scope: 'item',
 						dieSize: 'd4',
 						max: '3',
@@ -1046,6 +1047,13 @@ describe('the dice pool of an Unusable item', () => {
 			max: 3,
 			faces: [3, 1],
 		});
+	});
+
+	it('keeps the label that its rule gives while the item is Unusable', () => {
+		const actor = berserker();
+		setEffects(actor, wolfForm({ classFeatures: false }));
+
+		expect(buildEffectiveDicePoolMap(actor).fury.label).toBe('Fury Dice');
 	});
 
 	it('follows its rules again when the item is usable', () => {
