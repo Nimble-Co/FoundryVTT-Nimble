@@ -81,6 +81,14 @@ describe('useItemForFree', () => {
 		expect(actor.activateItem).not.toHaveBeenCalled();
 	});
 
+	it('says so when the use is refused, as for an Unusable item', async () => {
+		const { useItemForFree } = await load();
+		const actor = actorWith([{ id: 'b', identifier: 'rage' }]);
+		actor.activateItem.mockResolvedValue(null);
+
+		expect(await useItemForFree(actor, 'rage', free)).toBe(false);
+	});
+
 	it('on another client, asks the active GM to make the use', async () => {
 		const { useItemForFree } = await load();
 		isActiveGM.mockReturnValue(false);

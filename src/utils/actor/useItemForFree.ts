@@ -32,8 +32,7 @@ async function useHere(
 ): Promise<boolean> {
 	const item = [...actor.items].find((each) => identifierOf(each) === itemIdentifier);
 	if (!item?.id) return false;
-	await actor.activateItem(item.id, { fastForward: free.upcast !== true, free });
-	return true;
+	return Boolean(await actor.activateItem(item.id, { fastForward: free.upcast !== true, free }));
 }
 
 /** A player who owns the actor uses it here, so the card is theirs and has their targets. */
