@@ -1,0 +1,425 @@
+import { flushSync } from 'svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+	type ItemTransformation,
+	SHIPPED_FORM_PRESETS,
+} from '../../../../models/activeEffect/nimbleEffectChoices.js';
+import { createEffectFormTabState, type FormTabEffect } from '../effectFormTabState.svelte.ts';
+
+type TabState = ReturnType<typeof createEffectFormTabState>;
+
+/** Sets a dotted path as `Document#update` does. */
+function setPath(target: Record<string, unknown>, path: string, value: unknown) {
+	const keys = path.split('.');
+	const last = keys.pop() as string;
+	let at = target;
+	for (const key of keys) at = at[key] as Record<string, unknown>;
+	at[last] = value;
+}
+
+/** An effect on an item that saves each update in its data. */
+function effectOf(transformation: ItemTransformation | null = null) {
+	const effect = $state({
+		parent: { documentName: 'Item' },
+		system: { transformation, form: null } as Record<string, unknown>,
+	});
+	const update = vi.fn(async (data: Record<string, unknown>) => {
+		for (const [path, value] of Object.entries(data)) {
+			setPath(effect as unknown as Record<string, unknown>, path, structuredClone(value));
+		}
+	});
+	const document: FormTabEffect = {
+		parent: effect.parent,
+		get reactive() {
+			return effect;
+		},
+		update,
+	};
+	return { document, update, data: effect };
+}
+
+let cleanup: (() => void) | null = null;
+
+function tabOf(transformation: ItemTransformation | null = null, editable = true) {
+	const { document, update, data } = effectOf(transformation);
+	let state!: TabState;
+	cleanup = $effect.root(() => {
+		state = createEffectFormTabState(
+			() => document,
+			() => editable,
+		);
+	});
+	return { state, update, data };
+}
+
+/** A transformation as the switch writes it. */
+function transformation(): ItemTransformation {
+	return structuredClone({
+		...SHIPPED_FORM_PRESETS.keepHpAndArmor,
+		creature: null,
+		always: [],
+		never: [],
+		moreAbilities: [],
+		endable: true,
+	}) as ItemTransformation;
+}
+
+/** A drop of a document, as a browser gives it. */
+function dropOf(type: string, uuid = 'Item.Torch') {
+	return {
+		preventDefault: vi.fn(),
+		stopPropagation: vi.fn(),
+		dataTransfer: { getData: () => JSON.stringify({ type, uuid }) },
+	} as unknown as DragEvent;
+}
+
+function itemNamed(name: string, identifier: string) {
+	return {
+		uuid: `Item.${name}`,
+		name,
+		img: `icons/${identifier}.webp`,
+		system: { identifier },
+		toObject: () => ({
+			_id: 'abc',
+			_stats: { createdTime: 1 },
+			folder: 'f1',
+			sort: 100,
+			ownership: { default: 0 },
+			name,
+			type: 'feature',
+			img: `icons/${identifier}.webp`,
+			system: { identifier },
+		}),
+	};
+}
+
+const warn = vi.fn();
+
+beforeEach(() => {
+	warn.mockReset();
+	vi.stubGlobal('ui', { notifications: { warn } });
+});
+
+afterEach(() => {
+	cleanup?.();
+	cleanup = null;
+	vi.unstubAllGlobals();
+});
+
+describe('the Form tab', () => {
+	it('is off for an effect that is not a transformation', () => {
+		const { state } = tabOf();
+
+		expect(state.on).toBe(false);
+		expect(state.parts).toBeNull();
+	});
+
+	it('writes the settings of the first preset, with no creature, when the switch goes on', async () => {
+		const { state, update } = tabOf();
+
+		state.setOn(true);
+
+		expect(update).toHaveBeenCalledExactlyOnceWith({
+			'system.transformation': {
+				...SHIPPED_FORM_PRESETS.keepHpAndArmor,
+				creature: null,
+				always: [],
+				never: [],
+				moreAbilities: [],
+				endable: true,
+			},
+		});
+		await Promise.resolve();
+		flushSync();
+		expect(state.on).toBe(true);
+		expect(state.preset).toBe('keepHpAndArmor');
+		expect(state.presetName).toBe('Keep HP and armor');
+	});
+
+	it('writes null when the switch goes off', () => {
+		const { state, update } = tabOf(transformation());
+
+		state.setOn(false);
+
+		expect(update).toHaveBeenCalledExactlyOnceWith({ 'system.transformation': null });
+	});
+
+	it('writes all the settings of the preset that the author chooses', () => {
+		const { state, update } = tabOf(transformation());
+
+		state.choosePreset('fullCreature');
+
+		const full = SHIPPED_FORM_PRESETS.fullCreature;
+		expect(update).toHaveBeenCalledExactlyOnceWith({
+			'system.transformation.look': full.look,
+			'system.transformation.numbers': full.numbers,
+			'system.transformation.hp': full.hp,
+			'system.transformation.keepAtEnd': full.keepAtEnd,
+			'system.transformation.keep': full.keep,
+			'system.transformation.abilities': full.abilities,
+		});
+	});
+
+	it('shows Custom after a change that agrees with no preset', async () => {
+		const { state } = tabOf(transformation());
+		expect(state.presets.map(({ id }) => id)).not.toContain('custom');
+
+		state.controls.keepGroup('spells', true);
+		await Promise.resolve();
+		flushSync();
+
+		expect(state.preset).toBe('custom');
+		expect(state.presets.at(-1)).toMatchObject({ id: 'custom', name: 'Custom', checked: true });
+	});
+
+	it('lists the presets that a GM saved for the world, with no delete', () => {
+		const real = game.settings;
+		Object.assign(game, {
+			settings: {
+				get: () => [{ id: 'p1', name: 'Wild', settings: SHIPPED_FORM_PRESETS.lookOnly }],
+			},
+		});
+		const { state } = tabOf(transformation());
+		Object.assign(game, { settings: real });
+
+		expect(state.presets.find(({ id }) => id === 'p1')).toEqual({
+			id: 'p1',
+			name: 'Wild',
+			description: 'Saved for this world.',
+			checked: false,
+			deletable: false,
+		});
+		expect(state.presets.some(({ deletable }) => deletable)).toBe(false);
+	});
+
+	it('says "the actor" in the preset texts and the help texts', () => {
+		const { state } = tabOf(transformation());
+
+		expect(state.presets.find(({ id }) => id === 'keepHpAndArmor')?.description).toBe(
+			"Use the creature's abilities, and the higher saves and speeds. The actor's features, spells and items are unusable.",
+		);
+		expect(state.parts?.numbersHelp).toBe(
+			'Select what to keep from the actor. The rest comes from the creature.',
+		);
+		expect(state.parts?.keep.help).toBe(
+			'Select what to keep from the actor. The rest is unusable while transformed. The numbers you keep do not change.',
+		);
+		expect(state.parts?.abilities).toMatchObject({
+			heading: 'Abilities from the creature',
+			help: 'Select what to add.',
+		});
+		expect(JSON.stringify([state.presets, state.parts])).not.toMatch(/\byour\b/i);
+	});
+
+	it('says "the actor" in the HP part and at the end, with no numbers of an actor', () => {
+		const full = structuredClone(SHIPPED_FORM_PRESETS.fullCreature);
+		const stored: ItemTransformation = {
+			...transformation(),
+			...full,
+			hp: { ...full.hp, extraDamage: true },
+		};
+		const { state } = tabOf(stored);
+
+		expect(state.parts?.hpPart).toMatchObject({
+			heading: 'HP as the creature',
+			max: { options: [{ label: "The creature's" }, { label: 'Custom' }] },
+			endAtZero: { hint: 'The actor goes back to its own HP, minus the extra damage.' },
+			extraDamage: {
+				label: 'Deal the extra damage to the actor',
+				hint: "The damage above the creature's HP goes on to the actor.",
+			},
+		});
+		expect(state.parts?.atEnd.help).toBe(
+			"Select which current values to keep. The rest go back to what they were before. The actor's own HP always comes back.",
+		);
+		expect(JSON.stringify(state.parts)).not.toMatch(/\byour\b/i);
+	});
+
+	it('shows the hero groups with no item count, and no result', () => {
+		const { state } = tabOf(transformation());
+
+		expect(state.parts?.keep.groups.map(({ group }) => group)).not.toContain('monsterAbilities');
+		expect(state.parts?.keep.groups.every(({ count }) => count === null)).toBe(true);
+		expect(state.parts?.numbers.every(({ result }) => result === '')).toBe(true);
+		expect(state.parts?.look[0].options.map(({ label }) => label)).toEqual([
+			"Actor's",
+			"Creature's",
+			'Both',
+		]);
+		expect(state.parts?.abilities?.actionCost).not.toBeNull();
+	});
+
+	it('saves each setting on its own path', () => {
+		const { state, update } = tabOf(transformation());
+
+		state.controls.tick('saves', 'keep', true);
+		state.controls.choose('art', 'own');
+		state.controls.setActionCost(2.7);
+
+		expect(update.mock.calls.map(([data]) => data)).toEqual([
+			{ 'system.transformation.numbers.saves': 'keep' },
+			{ 'system.transformation.look.art': 'own' },
+			{ 'system.transformation.abilities.actionCost': 2 },
+		]);
+	});
+
+	it('writes endable false when Add End transformation goes off', () => {
+		const { state, update } = tabOf(transformation());
+
+		state.setEndable(false);
+
+		expect(update).toHaveBeenCalledExactlyOnceWith({ 'system.transformation.endable': false });
+	});
+
+	it('changes nothing for a user who cannot edit the effect', () => {
+		const { state, update } = tabOf(transformation(), false);
+
+		state.setOn(false);
+		state.choosePreset('lookOnly');
+		state.controls.keepGroup('spells', true);
+
+		expect(update).not.toHaveBeenCalled();
+	});
+});
+
+describe('the creature of the Form tab', () => {
+	const owl = {
+		uuid: 'Actor.Owl',
+		type: 'npc',
+		name: 'Owl',
+		img: 'portraits/owl.webp',
+		system: { attributes: { sizeCategory: 'tiny' }, details: { level: '1/4' } },
+	};
+
+	it('stores the dropped creature, and shows its level and size', async () => {
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async () => owl),
+		);
+		const { state, update } = tabOf(transformation());
+
+		await state.dropCreature(dropOf('Actor', 'Actor.Owl'));
+
+		expect(update).toHaveBeenCalledExactlyOnceWith({
+			'system.transformation.creature': {
+				uuid: 'Actor.Owl',
+				name: 'Owl',
+				img: 'portraits/owl.webp',
+			},
+		});
+		flushSync();
+		await vi.waitFor(() => expect(state.creature?.info).toBe('Level 1/4, Tiny'));
+		expect(state.creature).toMatchObject({ name: 'Owl', missing: false });
+	});
+
+	it('refuses the Party Inventory as the creature', async () => {
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async () => ({ ...owl, type: 'partyInventory' })),
+		);
+		const { state, update } = tabOf(transformation());
+
+		await state.dropCreature(dropOf('Actor', 'Actor.Party'));
+
+		expect(update).not.toHaveBeenCalled();
+		expect(warn).toHaveBeenCalledExactlyOnceWith('The Party Inventory is not a creature.');
+	});
+
+	it('says so when the stored creature cannot be found', async () => {
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async () => null),
+		);
+		const stored = transformation();
+		stored.creature = { uuid: 'Actor.Gone', name: 'Owl', img: null };
+		const { state } = tabOf(stored);
+
+		flushSync();
+		await vi.waitFor(() => expect(state.creature?.missing).toBe(true));
+		expect(state.creature?.name).toBe('Owl');
+	});
+
+	it('takes the creature out with the remove button', () => {
+		const stored = transformation();
+		stored.creature = { uuid: 'Actor.Owl', name: 'Owl', img: null };
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async () => owl),
+		);
+		const { state, update } = tabOf(stored);
+
+		state.clearCreature();
+
+		expect(update).toHaveBeenCalledExactlyOnceWith({ 'system.transformation.creature': null });
+	});
+});
+
+describe('Always keep, Never keep and More abilities', () => {
+	it('takes an item out of Never keep when it is dropped in Always keep', async () => {
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async () => itemNamed('Torch', 'torch')),
+		);
+		const stored = transformation();
+		stored.never = [{ identifier: 'torch', name: 'Torch', img: null, uuid: 'Item.Old' }];
+		const { state, update } = tabOf(stored);
+
+		await state.dropKept('always', dropOf('Item'));
+
+		expect(update).toHaveBeenCalledExactlyOnceWith({
+			'system.transformation.always': [
+				{ identifier: 'torch', name: 'Torch', img: 'icons/torch.webp', uuid: 'Item.Torch' },
+			],
+			'system.transformation.never': [],
+		});
+	});
+
+	it('refuses an item with no identifier', async () => {
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async () => itemNamed('Odd Rock', '')),
+		);
+		const { state, update } = tabOf(transformation());
+
+		await state.dropKept('never', dropOf('Item'));
+
+		expect(update).not.toHaveBeenCalled();
+		expect(warn).toHaveBeenCalledExactlyOnceWith(
+			'Odd Rock has no identifier, so the transformation cannot find it on the actor.',
+		);
+	});
+
+	it('stores the data of a More abilities item without its id, stats, folder, sort and ownership', async () => {
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async () => itemNamed('Talons', 'talons')),
+		);
+		const { state, update } = tabOf(transformation());
+
+		await state.dropMoreAbility(dropOf('Item'));
+
+		expect(update).toHaveBeenCalledExactlyOnceWith({
+			'system.transformation.moreAbilities': [
+				{
+					name: 'Talons',
+					type: 'feature',
+					img: 'icons/talons.webp',
+					system: { identifier: 'talons' },
+				},
+			],
+		});
+		flushSync();
+		expect(state.moreAbilities).toEqual([{ name: 'Talons', img: 'icons/talons.webp' }]);
+	});
+
+	it('takes no actor in an item list', async () => {
+		vi.stubGlobal('fromUuid', vi.fn());
+		const { state, update } = tabOf(transformation());
+
+		await state.dropKept('always', dropOf('Actor'));
+		await state.dropMoreAbility(dropOf('Actor'));
+
+		expect(fromUuid).not.toHaveBeenCalled();
+		expect(update).not.toHaveBeenCalled();
+	});
+});

@@ -5119,7 +5119,8 @@
 				"details": "Details",
 				"lastsUntil": "Lasts Until",
 				"changes": "Changes",
-				"rules": "Rules"
+				"rules": "Rules",
+				"form": "Form"
 			},
 			"changeImage": "Change the effect image",
 			"namePlaceholder": "Effect name",
@@ -7783,6 +7784,49 @@
 				"notACreature": "The Party Inventory is not a creature.",
 				"alreadyTransformed": "{name} is already transformed. End that transformation first.",
 				"creatureNotFound": "The creature cannot be found."
+			},
+			"formTab": {
+				"isTransformation": "This effect is a transformation",
+				"isTransformationHint": "The actor stays transformed until this effect ends.",
+				"creatureHeading": "Creature",
+				"whichCreature": "Which creature?",
+				"whichCreatureHint": "Always the creature below.",
+				"creatureMissing": "This creature cannot be found. Drag a creature here to replace it.",
+				"endable": "Add End transformation",
+				"endableHint": "A free feature that ends the transformation at any time.",
+				"change": "Change",
+				"changePreset": "Change the preset",
+				"actor": "the actor",
+				"creature": "creature",
+				"look": {
+					"own": "Actor's",
+					"form": "Creature's",
+					"both": "Both"
+				},
+				"presets": {
+					"lookOnly": "The art, portrait and size change.",
+					"extraAbilities": "Keep everything from the actor. Adds the creature's abilities, and uses its saves and speeds if they are higher.",
+					"keepHpAndArmor": "Use the creature's abilities, and the higher saves and speeds. The actor's features, spells and items are unusable.",
+					"fullCreature": "Use the creature's HP, armor, saves, speeds and abilities. The actor's features, spells and items are unusable."
+				},
+				"numbersHelp": "Select what to keep from the actor. The rest comes from the creature.",
+				"keepHelp": "Select what to keep from the actor. The rest is unusable while transformed. The numbers you keep do not change.",
+				"atEndHelpOwnHp": "Select which current values to keep. The rest go back to what they were before. The actor's own HP always comes back.",
+				"hp": {
+					"creatureMax": "The creature's",
+					"goesBack": "The actor goes back to its own HP.",
+					"goesBackMinus": "The actor goes back to its own HP, minus the extra damage.",
+					"extraHint": "The damage above the creature's HP goes on to the actor."
+				},
+				"abilitiesHeading": "Abilities from the creature",
+				"abilitiesHelp": "Select what to add.",
+				"alwaysKeep": "Always keep",
+				"neverKeep": "Never keep",
+				"dragItems": "Drag items here",
+				"removeItem": "Remove {name}",
+				"noIdentifier": "{name} has no identifier, so the transformation cannot find it on the actor.",
+				"moreAbilities": "More abilities",
+				"moreAbilitiesHelp": "Add items that the actor has only while transformed."
 			}
 		},
 		"weapons": {

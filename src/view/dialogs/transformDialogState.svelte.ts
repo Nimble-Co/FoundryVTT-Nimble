@@ -1,14 +1,6 @@
 import { tick } from 'svelte';
 import type {
-	TransformAbilities,
-	TransformAtEnd,
 	TransformDialogProps,
-	TransformHpPart,
-	TransformKeep,
-	TransformKeepGroup,
-	TransformLookLine,
-	TransformNumberLine,
-	TransformPreset,
 	TransformSummary,
 } from '#types/components/TransformDialog.d.ts';
 import type { TransformableActor } from '#types/transformation.d.ts';
@@ -26,13 +18,8 @@ import { transformationRefusal } from '#utils/transformation/transformationRefus
 import type { UsableItem } from '#utils/transformation/unusableReason.js';
 import { warnRefusal } from '#utils/transformation/warnRefusal.js';
 import {
-	DEFAULT_FORM_LOOK,
 	FIRST_FORM_PRESET,
-	FORM_ABILITY_KINDS,
-	FORM_MAX_HP_SOURCES,
-	FORM_NAMES,
 	FORM_NUMBER_ROWS,
-	FORM_PARTS,
 	type FormAbilities,
 	type FormAbilityKind,
 	type FormHpChoices,
@@ -42,27 +29,20 @@ import {
 	type FormNumberChoices,
 	type FormNumberRow,
 	type FormSettings,
-	HIGHER_NUMBER_ROWS,
 	KEEP_GROUPS,
-	KEPT_AT_END,
 	type KeepGroup,
 	SHIPPED_FORM_PRESETS,
-	type ShippedFormPreset,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
 import { askPresetName } from './askPresetName.js';
 import { formNumberTexts } from './formNumberTexts.js';
+import { formPresetChoice } from './formPresetChoice.js';
+import { formSettingsLines } from './formSettingsLines.js';
 
 const LOOK = 'NIMBLE.transformation.look';
 const NUMBERS = 'NIMBLE.transformation.numbers';
 const HP = 'NIMBLE.transformation.hp';
-const AT_END = 'NIMBLE.transformation.atEnd';
-const KEEP = 'NIMBLE.transformation.keep';
-const ABILITIES = 'NIMBLE.transformation.abilities';
 const PRESETS = 'NIMBLE.transformation.presets';
 const SUMMARY = 'NIMBLE.transformation.summary';
-const SHIPPED = Object.keys(SHIPPED_FORM_PRESETS) as ShippedFormPreset[];
-/** The preset id of settings that agree with no preset. */
-const CUSTOM = 'custom';
 
 const isGM = () => game.user?.isGM === true;
 
@@ -72,9 +52,6 @@ function itemCount(count: number): string {
 	if (count === 1) return localize(`${SUMMARY}.oneItem`);
 	return localize(`${SUMMARY}.items`, { count: String(count) });
 }
-/** The extra damage in the example of "Deal the extra damage". */
-const EXAMPLE_EXTRA = 6;
-
 type OwnItem = UsableItem & { id: string; name: string };
 
 /** The actor's items by group. Class and subclass items always stay, and the parts of a Form end with it. */
@@ -93,14 +70,6 @@ function shownGroups(hero: boolean, byGroup: Map<KeepGroup, OwnItem[]>): KeepGro
 	const others = KEEP_GROUPS.filter((group) => group !== 'monsterAbilities');
 	if (hero) return byGroup.has('monsterAbilities') ? [...others, 'monsterAbilities'] : others;
 	return ['monsterAbilities', ...others.filter((group) => byGroup.has(group))];
-}
-
-/** The settings agree with a preset in every value. */
-function matches(settings: FormSettings, preset: FormSettings): boolean {
-	return (Object.keys(preset) as (keyof FormSettings)[]).every((part) => {
-		const own = settings[part] as Record<string, unknown>;
-		return Object.entries(preset[part]).every(([key, value]) => own[key] === value);
-	});
 }
 
 /** "Level 5, Medium" */
@@ -167,143 +136,67 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		choices.hp === 'keep' ? ownHp : maxHp === null ? null : { value: maxHp, max: maxHp },
 	);
 
-	const numberLines = $derived.by((): TransformNumberLine[] => {
+	const results = $derived.by(() => {
+		if (!stats) return null;
 		const size = choices.size === 'form' && stored ? stored.system : actor.system;
-		const results =
-			stats &&
-			formNumberTexts(
-				resolveFormNumbers(actorNumbers(actor.system), stats, choices),
-				size.attributes.sizeCategory,
-				hpResult,
-			);
-		return FORM_NUMBER_ROWS.map((row) => ({
-			row,
-			label: localize(`${NUMBERS}.rows.${row}`),
-			keep: choices[row] === 'keep',
-			higher: HIGHER_NUMBER_ROWS.includes(row) ? choices[row] === 'higher' : undefined,
-			locked: locked(row),
-			result: results?.[row] ?? '',
-		}));
-	});
-
-	const hpPart = $derived.by((): TransformHpPart | null => {
-		if (!stats || choices.hp === 'keep') return null;
-		const goesBack = {
-			name: own.name,
-			value: String(ownHp?.value ?? 0),
-			max: String(ownHp?.max ?? 0),
-		};
-		const example = maxHp ?? stats.hp ?? 0;
-		return {
-			heading: localize(`${HP}.heading`, { creature: form }),
-			max: {
-				label: localize(`${HP}.max`),
-				value: hp.max,
-				options: FORM_MAX_HP_SOURCES.map((value) => ({
-					value,
-					label:
-						value === 'custom'
-							? localize(`${HP}.custom`)
-							: localize(`${HP}.creatureMax`, { creature: form, hp: String(stats.hp ?? 0) }),
-				})),
-			},
-			custom:
-				hp.max === 'custom'
-					? {
-							label: localize(`${HP}.customMax`),
-							formula: hp.formula,
-							hint:
-								maxHp === null
-									? localize(`${HP}.formulaHelp`)
-									: localize(`${HP}.formulaGives`, { hp: String(maxHp) }),
-						}
-					: null,
-			endAtZero: {
-				label: localize(`${HP}.endAtZero`),
-				hint: localize(`${HP}.${hpChoices.extraDamage ? 'goesBackMinus' : 'goesBack'}`, goesBack),
-				on: hp.endAtZero,
-			},
-			extraDamage: {
-				label: localize(`${HP}.extraDamage`, { name: own.name }),
-				hint: localize(`${HP}.extraExample`, {
-					creature: form,
-					hp: String(example),
-					damage: String(example + EXAMPLE_EXTRA),
-					extra: String(EXAMPLE_EXTRA),
-					name: own.name,
-				}),
-				on: hpChoices.extraDamage,
-				disabled: !hp.endAtZero,
-			},
-		};
-	});
-
-	const noMax = $derived(!!hpPart && maxHp === null);
-
-	const atEnd = $derived.by((): TransformAtEnd => {
-		const ownHpBack = choices.hp === 'form';
-		const hero = actor.type === 'character';
-		const shown = KEPT_AT_END.filter((value) =>
-			value === 'hp' ? !ownHpBack : value === 'tempHp' || hero,
+		return formNumberTexts(
+			resolveFormNumbers(actorNumbers(actor.system), stats, choices),
+			size.attributes.sizeCategory,
+			hpResult,
 		);
-		return {
-			help: localize(`${AT_END}.${ownHpBack ? 'helpOwnHp' : 'help'}`),
-			boxes: shown.map((value) => ({
-				value,
-				label: localize(`${AT_END}.values.${value}`),
-				kept: keptAtEnd[value],
-			})),
-		};
 	});
 
 	const byGroup = $derived(itemsByGroup(actor.items));
 
-	const keepPart = $derived.by(
-		(): TransformKeep => ({
-			help: localize(`${KEEP}.help`),
-			groups: shownGroups(actor.type === 'character', byGroup).map((group): TransformKeepGroup => {
-				const items = (byGroup.get(group) ?? []).map(({ id, name }) => ({
-					id,
-					name,
-					kept: keepChoices.items[id] ?? keepChoices.groups[group],
-				}));
-				const kept = items.filter((item) => item.kept).length;
-				return {
-					group,
-					label: localize(`${KEEP}.groups.${group}`),
-					count: group === 'unarmedStrike' ? null : items.length,
-					kept: items.length ? kept === items.length : keepChoices.groups[group],
-					mixed: kept > 0 && kept < items.length,
-					open: !!openGroups[group],
-					items,
-				};
-			}),
-		}),
-	);
-
 	/** A hero has no monster armor, and as the creature it gives no abilities. */
 	const creatureIsHero = $derived(!!stats && !stats.armor);
 
-	const abilitiesPart = $derived.by((): TransformAbilities | null => {
-		if (creatureIsHero) return null;
-		return {
-			heading: localize(`${ABILITIES}.heading`, { creature: form }),
-			boxes: FORM_ABILITY_KINDS.map((kind) => ({
-				kind,
-				label: localize(`${ABILITIES}.kinds.${kind}`),
-				on: abilities[kind],
-			})),
-			actionCost:
-				actor.type === 'character'
-					? {
-							label: localize(`${ABILITIES}.actionCost`),
-							hint: localize(`${ABILITIES}.actionCostHint`),
-							value: abilities.actionCost,
-							disabled: !abilities.actions,
-						}
-					: null,
-		};
+	const lines = $derived.by(() => {
+		const names = { own: own.name, form };
+		const hero = actor.type === 'character';
+		return formSettingsLines({
+			look,
+			numbers: choices,
+			hp,
+			keepAtEnd: keptAtEnd,
+			abilities,
+			names,
+			lookLabels: {
+				names: { ...names, both: localize(`${LOOK}.both`, { name: own.name, form }) },
+				parts: {
+					own: localize(`${LOOK}.of`, { name: own.name }),
+					form: localize(`${LOOK}.of`, { name: form }),
+				},
+			},
+			hero,
+			creatureIsHero,
+			keep: {
+				groups: keepChoices.groups,
+				shown: shownGroups(hero, byGroup),
+				items: new Map(
+					[...byGroup].map(([group, items]) => [
+						group,
+						items.map(({ id, name }) => ({
+							id,
+							name,
+							kept: keepChoices.items[id] ?? keepChoices.groups[group],
+						})),
+					]),
+				),
+				open: openGroups,
+			},
+			known: {
+				creatureHp: stats?.hp ?? null,
+				hasCreature: !!stats,
+				ownHp,
+				maxHp,
+				results,
+				locked,
+			},
+		});
 	});
+
+	const noMax = $derived(!!lines.hpPart && maxHp === null);
 
 	const settings = $derived<FormSettings>({
 		look,
@@ -314,42 +207,18 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		abilities,
 	});
 
-	const allPresets = $derived([
-		...SHIPPED.map((id) => ({ id, settings: SHIPPED_FORM_PRESETS[id] as FormSettings })),
-		...saved,
-	]);
-
-	/** The chosen preset while the settings agree with it, else the first that agrees, else Custom. */
-	const preset = $derived.by((): string => {
-		if (Object.keys(keepChoices.items).length) return CUSTOM;
-		const agrees = allPresets.filter((each) => matches(settings, each.settings));
-		return (agrees.find(({ id }) => id === chosen) ?? agrees[0])?.id ?? CUSTOM;
-	});
-
-	const presetList = $derived.by((): TransformPreset[] => {
-		const shipped = SHIPPED.map((id) => ({
-			id,
-			name: localize(`${PRESETS}.${id}.name`),
-			description: localize(`${PRESETS}.${id}.description`),
-			checked: preset === id,
-			deletable: false,
-		}));
-		const own = saved.map(({ id, name }) => ({
-			id,
-			name,
-			description: localize(`${PRESETS}.saved`),
-			checked: preset === id,
-			deletable: isGM(),
-		}));
-		const custom = {
-			id: CUSTOM,
-			name: localize(`${PRESETS}.custom.name`),
-			description: localize(`${PRESETS}.custom.description`),
-			checked: true,
-			deletable: false,
-		};
-		return [...shipped, ...own, ...(preset === CUSTOM ? [custom] : [])];
-	});
+	const presetChoice = $derived(
+		formPresetChoice({
+			settings,
+			chosen,
+			saved,
+			custom: Object.keys(keepChoices.items).length > 0,
+			descriptionOf: (id) => localize(`${PRESETS}.${id}.description`),
+			canDelete: isGM(),
+		}),
+	);
+	const preset = $derived(presetChoice.preset);
+	const presetList = $derived(presetChoice.list);
 
 	/** The items that are Unusable with the ticks: a single tick wins over its group. */
 	const unusableCount = $derived(
@@ -363,7 +232,7 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 
 	const summary = $derived.by((): TransformSummary | null => {
 		if (!stored || !stats) return null;
-		const result = Object.fromEntries(numberLines.map(({ row, result }) => [row, result]));
+		const result = Object.fromEntries(lines.numbers.map(({ row, result }) => [row, result]));
 		// An attack sequence is a heading over its actions, so the summary names only the actions.
 		const given = creatureIsHero
 			? []
@@ -434,25 +303,6 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		saved = formPresetStore.list();
 	}
 
-	const lookLines = $derived.by((): TransformLookLine[] => {
-		const names = {
-			own: own.name,
-			form,
-			both: localize(`${LOOK}.both`, { name: own.name, form }),
-		};
-		const whose = FORM_PARTS.map((value) => ({
-			value,
-			label: localize(`${LOOK}.of`, { name: names[value] }),
-		}));
-		return (Object.keys(DEFAULT_FORM_LOOK) as (keyof FormLook)[]).map((part) => ({
-			part,
-			label: localize(`${LOOK}.${part}`),
-			value: look[part],
-			options:
-				part === 'name' ? FORM_NAMES.map((value) => ({ value, label: names[value] })) : whose,
-		}));
-	});
-
 	/** Core keeps a window on the screen only when it is placed, not when its content grows. */
 	function keepOnScreen(): void {
 		void tick().then(() => getProps().dialog.setPosition?.({}));
@@ -497,34 +347,36 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		get advanced() {
 			return advanced;
 		},
+		/** The Advanced parts. */
+		get parts() {
+			return lines;
+		},
 		get look() {
-			return lookLines;
+			return lines.look;
 		},
 		get numbers() {
-			return numberLines;
+			return lines.numbers;
 		},
 		get numbersHelp() {
-			return localize(`${NUMBERS}.help`, { creature: form });
+			return lines.numbersHelp;
 		},
 		get resultHeading() {
-			return localize(`${NUMBERS}.result`, { creature: form });
+			return lines.resultHeading;
 		},
 		get hpPart() {
-			return hpPart;
+			return lines.hpPart;
 		},
 		get atEnd() {
-			return atEnd;
+			return lines.atEnd;
 		},
 		get keep() {
-			return keepPart;
+			return lines.keep;
 		},
 		get abilities() {
-			return abilitiesPart;
+			return lines.abilities;
 		},
 		get heroCreatureNote() {
-			return FORM_NUMBER_ROWS.some(locked)
-				? localize(`${NUMBERS}.heroCreature`, { creature: form })
-				: '';
+			return lines.heroCreatureNote;
 		},
 		/** The id of the preset that the settings agree with, or `custom`. */
 		get preset() {
@@ -543,10 +395,10 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 			return isGM();
 		},
 		choosePreset(id: string) {
-			const next = allPresets.find((each) => each.id === id);
+			const next = presetChoice.settingsOf(id);
 			if (!next) return;
 			chosen = id;
-			applySettings(next.settings);
+			applySettings(next);
 			keepOnScreen();
 		},
 		savePreset,

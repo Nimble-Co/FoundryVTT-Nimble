@@ -10,6 +10,11 @@ export interface EffectTabProps {
 	effect: NimbleActiveEffect;
 }
 
+export interface EffectFormTabProps extends EffectTabProps {
+	/** False for a user who cannot change the effect, or an effect in a locked compendium. */
+	editable: boolean;
+}
+
 /** One core change of an effect, as `system.changes` keeps it. */
 export interface EffectChange {
 	key: string;
