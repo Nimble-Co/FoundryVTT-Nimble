@@ -54,6 +54,7 @@ describe("the Form's HP", () => {
 		await endTransformation(tessa);
 
 		expect(hpOf(tessa)).toEqual({ value: 25, max: 35, temp: 0 });
+		expect(tessa.toObject().flags).toEqual({});
 	});
 
 	it('gives the HP back only once', async () => {

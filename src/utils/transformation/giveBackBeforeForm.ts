@@ -18,8 +18,9 @@ const hasPool = (flags: object | null | undefined, id: string) =>
 	);
 
 /**
- * Sets each value of the record back, then removes the record in the same write. Each value is set,
- * not added, so it can run again. A dice pool goes back only when it is still there.
+ * Sets each value of the record back, then removes the record in the same write, with the system's
+ * flags when they hold only the record, so the stored data is as before. Each value is set, not
+ * added, so it can run again. A dice pool goes back only when it is still there.
  */
 export async function giveBackBeforeForm(
 	actor: GivingBackActor,
@@ -36,8 +37,11 @@ export async function giveBackBeforeForm(
 	}
 
 	const { flags } = actor.toObject();
+	const scope = (flags as Record<string, object | undefined> | null | undefined)?.[SYSTEM_ID];
+	const onlyRecord = Object.keys(scope ?? {}).every((key) => key === BEFORE_FORM_FLAG);
 	const updates: Record<string, unknown> = {
-		[`flags.${SYSTEM_ID}.${BEFORE_FORM_FLAG}`]: new foundry.data.operators.ForcedDeletion(),
+		[onlyRecord ? `flags.${SYSTEM_ID}` : `flags.${SYSTEM_ID}.${BEFORE_FORM_FLAG}`]:
+			new foundry.data.operators.ForcedDeletion(),
 	};
 	if (hp !== undefined) updates['system.attributes.hp.value'] = hp;
 	if (tempHp !== undefined) updates['system.attributes.hp.temp'] = tempHp;
