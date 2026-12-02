@@ -203,7 +203,7 @@ describe('createHeroPerform', () => {
 
 	it('ends the transformation', async () => {
 		const form = { id: 'owlForm', active: true, system: { form: { creature: { name: 'Owl' } } } };
-		Object.assign(actor, { effects: [form], getDependentTokens: () => [] });
+		Object.assign(actor, { effects: [form], items: [], getDependentTokens: () => [] });
 
 		await perform({ kind: 'endTransformation' });
 
