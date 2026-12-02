@@ -1,6 +1,6 @@
 import {
 	type FormLook,
-	type FormNumbers,
+	type FormNumberChoices,
 	LOOK_ONLY_NUMBERS,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
 import type { CreatureStats } from './creatureStats.js';
@@ -14,7 +14,7 @@ export interface FormData {
 	/** The size of the creature's token. */
 	tokenSize: TokenSize;
 	/** A Form from before there were numbers has neither, and keeps the numbers of Look only. */
-	numbers?: FormNumbers;
+	numbers?: FormNumberChoices;
 	stats?: CreatureStats | null;
 }
 
@@ -35,7 +35,7 @@ export interface CurrentForm {
 	name: string;
 	/** Null when the Form keeps the size of the actor. */
 	tokenSize: TokenSize | null;
-	numbers: FormNumbers;
+	numbers: FormNumberChoices;
 	stats: CreatureStats | null;
 }
 

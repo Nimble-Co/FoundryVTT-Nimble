@@ -11,7 +11,7 @@ export interface ArmoredActor extends FormHolder {
  * Null for a hero's own armor, which counts only when the hero Defends. Damage, the Defend window,
  * tags and the sheets all read this answer.
  */
-export function armorTypeOf(actor: ArmoredActor): MonsterArmorType | null {
+export function actorArmorType(actor: ArmoredActor): MonsterArmorType | null {
 	const own = monsterArmorOf(actor.system.attributes.armor);
 	if (own) return own;
 	const form = currentForm(actor);

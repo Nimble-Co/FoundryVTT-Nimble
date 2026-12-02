@@ -6,7 +6,7 @@
 	} from '#documents/chatMessage.ts';
 
 	import { getContext } from 'svelte';
-	import { type ArmoredActor, armorTypeOf } from '#utils/actor/armorTypeOf.js';
+	import { type ArmoredActor, actorArmorType } from '#utils/actor/actorArmorType.js';
 	import { lookOnCard } from '#utils/chat/cardLook.ts';
 	import { setDefendArmorApplies, undoDefend } from '#utils/defend/defendRequests.js';
 	import { isMovementOffersAutomationEnabled } from '../../../settings/automationSettings.js';
@@ -42,7 +42,7 @@
 
 	/** Monster armor lowers the damage: a monster's own, or the creature's that a Form gives a hero. */
 	function getArmorIcon(token: TokenDocument.Implementation) {
-		const armor = token.actor ? armorTypeOf(token.actor as unknown as ArmoredActor) : null;
+		const armor = token.actor ? actorArmorType(token.actor as unknown as ArmoredActor) : null;
 		if (armor !== 'heavy' && armor !== 'medium') return null;
 		const armorIcon = npcArmorIcons[armor];
 

@@ -1,6 +1,6 @@
 import {
 	type FormNumberChoice,
-	type FormNumbers,
+	type FormNumberChoices,
 	type MonsterArmorType,
 	SAVE_KEYS,
 	SPEED_TYPES,
@@ -20,7 +20,7 @@ export interface ActorNumbers {
 	defenses: FormDefenses;
 }
 
-function chosen(own: number, theirs: number, choice: FormNumberChoice): number {
+function pickNumber(own: number, theirs: number, choice: FormNumberChoice): number {
 	if (choice === 'form') return theirs;
 	return choice === 'higher' ? Math.max(own, theirs) : own;
 }
@@ -33,7 +33,7 @@ function chosen(own: number, theirs: number, choice: FormNumberChoice): number {
 export function resolveFormNumbers(
 	own: ActorNumbers,
 	stats: CreatureStats,
-	numbers: FormNumbers,
+	numbers: FormNumberChoices,
 ): ActorNumbers {
 	const { saves } = stats;
 	return {
@@ -44,8 +44,8 @@ export function resolveFormNumbers(
 					SAVE_KEYS.map((key) => [
 						key,
 						{
-							mod: chosen(own.saves[key].mod, saves[key].mod, numbers.saves),
-							rollMode: chosen(own.saves[key].rollMode, saves[key].rollMode, numbers.saves),
+							mod: pickNumber(own.saves[key].mod, saves[key].mod, numbers.saves),
+							rollMode: pickNumber(own.saves[key].rollMode, saves[key].rollMode, numbers.saves),
 						},
 					]),
 				) as FormSaves)
@@ -53,7 +53,7 @@ export function resolveFormNumbers(
 		speeds: Object.fromEntries(
 			SPEED_TYPES.map((type) => [
 				type,
-				chosen(own.speeds[type], stats.speeds[type], numbers.speeds),
+				pickNumber(own.speeds[type], stats.speeds[type], numbers.speeds),
 			]),
 		) as FormSpeeds,
 		defenses: numbers.defenses === 'form' && stats.defenses ? stats.defenses : own.defenses,

@@ -7,8 +7,8 @@ import {
 	isCombatantDying,
 } from '#documents/combat/combatantSystem.js';
 import { SYSTEM_ID, systemHookName } from '#system';
+import { type ArmoredActor, actorArmorType } from '#utils/actor/actorArmorType.js';
 import { getActorDyingActionLimit, getActorMaxActionBonus } from '#utils/actor/actorHealthState.js';
-import { type ArmoredActor, armorTypeOf } from '#utils/actor/armorTypeOf.js';
 import { getPools as getChargePools } from '#utils/chargePool/chargePoolSync.js';
 import { registerCombatStateHooks } from '#utils/combat/combatState.js';
 import { getActiveCombatant } from '#utils/combat/combatTurnSync.js';
@@ -97,7 +97,7 @@ function actorLike(actor: NimbleCharacter): HeroActorLike {
 				},
 				armor: {
 					value: attributes.armor.value,
-					type: armorTypeOf(source as unknown as ArmoredActor),
+					type: actorArmorType(source as unknown as ArmoredActor),
 				},
 				initiative: {
 					mod: attributes.initiative.mod ?? 0,

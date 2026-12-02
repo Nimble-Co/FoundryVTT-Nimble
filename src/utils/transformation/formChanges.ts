@@ -1,4 +1,4 @@
-import type { FormLook, FormNumbers } from '../../models/activeEffect/nimbleEffectChoices.js';
+import type { FormLook, FormNumberChoices } from '../../models/activeEffect/nimbleEffectChoices.js';
 import type { CreatureStats } from './creatureStats.js';
 import type { TokenSize } from './tokenSize.js';
 
@@ -81,15 +81,15 @@ function visionChanges({ sight, detectionModes }: TokenData): FormChange[] {
  */
 function numberChanges(
 	{ size, stats }: CreatureCopy,
-	numbers: FormNumbers,
-	armorIsText: boolean,
+	numbers: FormNumberChoices,
+	hasMonsterArmor: boolean,
 ): FormChange[] {
 	const { armor, defenses } = stats;
 	return [
 		...(numbers.size === 'form'
 			? [change('system.attributes.sizeCategory', 'override', size)]
 			: []),
-		...(numbers.armor === 'form' && armor && armorIsText
+		...(numbers.armor === 'form' && armor && hasMonsterArmor
 			? [change('system.attributes.armor', 'override', armor)]
 			: []),
 		...(numbers.defenses === 'form' && defenses
@@ -106,12 +106,12 @@ function numberChanges(
 export function formChanges(
 	copy: CreatureCopy,
 	look: FormLook,
-	numbers: FormNumbers,
-	{ armorIsText }: { armorIsText: boolean },
+	numbers: FormNumberChoices,
+	{ hasMonsterArmor }: { hasMonsterArmor: boolean },
 ): FormChange[] {
 	const { name, img, token } = copy;
 	return [
-		...numberChanges(copy, numbers, armorIsText),
+		...numberChanges(copy, numbers, hasMonsterArmor),
 		...nameChanges(name, look.name),
 		...(look.art === 'form'
 			? [

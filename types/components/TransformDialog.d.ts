@@ -2,13 +2,13 @@ import type { TransformableActor } from '#types/transformation.d.ts';
 import type {
 	FormLook,
 	FormNumberRow,
-	FormNumbers,
+	FormNumberChoices,
 } from '../../src/models/activeEffect/nimbleEffectChoices.ts';
 
 export interface TransformChoice {
 	creature: TransformableActor;
 	look: FormLook;
-	numbers: FormNumbers;
+	numbers: FormNumberChoices;
 }
 
 export interface TransformDialogProps {

@@ -7,7 +7,7 @@ import {
 } from '../damage/attackDelivery.js';
 import { identifierOf } from '../documents/itemIdentifier.js';
 import localize from '../localize.js';
-import { type ArmoredActor, armorTypeOf } from './armorTypeOf.js';
+import { type ArmoredActor, actorArmorType } from './actorArmorType.js';
 import { countedMarkTags, getToggledTargetTags } from './toggledEffects.js';
 
 /**
@@ -100,7 +100,7 @@ function doublesDamage(
 	const entry = rule.doubleFor?.find((each) => sources.includes(each.source));
 	if (!entry) return false;
 	if (!entry.onlyNoArmor) return true;
-	const armor = targetActor ? armorTypeOf(targetActor as unknown as ArmoredActor) : null;
+	const armor = targetActor ? actorArmorType(targetActor as unknown as ArmoredActor) : null;
 	return armor !== 'medium' && armor !== 'heavy';
 }
 

@@ -18,8 +18,8 @@ import {
 	FORM_NUMBER_ROWS,
 	FORM_PARTS,
 	type FormLook,
+	type FormNumberChoices,
 	type FormNumberRow,
-	type FormNumbers,
 	HIGHER_NUMBER_ROWS,
 	LOOK_ONLY_NUMBERS,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
@@ -27,9 +27,6 @@ import { formNumberTexts } from './formNumberTexts.js';
 
 const LOOK = 'NIMBLE.transformation.look';
 const NUMBERS = 'NIMBLE.transformation.numbers';
-
-/** The rows that a hero as the creature cannot give. */
-const NOT_FROM_A_HERO: readonly FormNumberRow[] = ['armor', 'saves', 'defenses'];
 
 /** "Level 5, Medium" */
 function infoOf({ levels, system }: TransformableActor, size: string): string {
@@ -42,7 +39,7 @@ function infoOf({ levels, system }: TransformableActor, size: string): string {
 export function createTransformDialogState(getProps: () => TransformDialogProps) {
 	let creature = $state.raw<TransformableActor | null>(getProps().creature ?? null);
 	let look = $state<FormLook>({ ...DEFAULT_FORM_LOOK });
-	let numbers = $state<FormNumbers>({ ...LOOK_ONLY_NUMBERS });
+	let numbers = $state<FormNumberChoices>({ ...LOOK_ONLY_NUMBERS });
 	let advanced = $state(false);
 
 	const actor = $derived(getProps().actor);
@@ -66,27 +63,30 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 	const form = $derived(shown?.name ?? localize('NIMBLE.transformation.creature'));
 
 	const stats = $derived(stored ? creatureStats(stored.system) : null);
-	const heroCreature = $derived(!!stats && !stats.armor);
-	const locked = (row: FormNumberRow) => heroCreature && NOT_FROM_A_HERO.includes(row);
-	const chosen = $derived(
+	/** A row stays Keep when the creature gives no number for it, as a hero gives no armor or saves. */
+	const locked = (row: FormNumberRow) => {
+		const given: Partial<Record<FormNumberRow, unknown>> | null = stats;
+		return given?.[row] === null;
+	};
+	const choices = $derived(
 		Object.fromEntries(
 			FORM_NUMBER_ROWS.map((row) => [row, locked(row) ? 'keep' : numbers[row]]),
-		) as FormNumbers,
+		) as FormNumberChoices,
 	);
 
 	const numberLines = $derived.by((): TransformNumberLine[] => {
-		const size = chosen.size === 'form' && stored ? stored.system : actor.system;
+		const size = choices.size === 'form' && stored ? stored.system : actor.system;
 		const results =
 			stats &&
 			formNumberTexts(
-				resolveFormNumbers(actorNumbers(actor.system), stats, chosen),
+				resolveFormNumbers(actorNumbers(actor.system), stats, choices),
 				size.attributes.sizeCategory,
 			);
 		return FORM_NUMBER_ROWS.map((row) => ({
 			row,
 			label: localize(`${NUMBERS}.rows.${row}`),
-			keep: chosen[row] === 'keep',
-			higher: HIGHER_NUMBER_ROWS.includes(row) ? chosen[row] === 'higher' : undefined,
+			keep: choices[row] === 'keep',
+			higher: HIGHER_NUMBER_ROWS.includes(row) ? choices[row] === 'higher' : undefined,
 			locked: locked(row),
 			result: results?.[row] ?? '',
 		}));
@@ -160,11 +160,13 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 			return localize(`${NUMBERS}.result`, { creature: form });
 		},
 		get heroCreatureNote() {
-			return heroCreature ? localize(`${NUMBERS}.heroCreature`, { creature: form }) : '';
+			return FORM_NUMBER_ROWS.some(locked)
+				? localize(`${NUMBERS}.heroCreature`, { creature: form })
+				: '';
 		},
 		/** Look only, or Custom when a box differs from it. */
 		get preset(): 'lookOnly' | 'custom' {
-			return FORM_NUMBER_ROWS.every((row) => chosen[row] === LOOK_ONLY_NUMBERS[row])
+			return FORM_NUMBER_ROWS.every((row) => choices[row] === LOOK_ONLY_NUMBERS[row])
 				? 'lookOnly'
 				: 'custom';
 		},
@@ -192,7 +194,7 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 			void getProps().dialog.submitActivation({
 				creature,
 				look: $state.snapshot(look),
-				numbers: { ...chosen },
+				numbers: { ...choices },
 			});
 		},
 	};

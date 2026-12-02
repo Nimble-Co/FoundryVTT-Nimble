@@ -1,7 +1,7 @@
 import {
 	DEFAULT_FORM_LOOK,
 	type FormLook,
-	type FormNumbers,
+	type FormNumberChoices,
 	LOOK_ONLY_NUMBERS,
 	NIMBLE_EFFECT_TYPE,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
@@ -38,7 +38,7 @@ interface FormChoices {
 	creature: FormCreature;
 	look?: Partial<FormLook>;
 	/** Without them, a Form keeps the numbers of Look only. */
-	numbers?: Partial<FormNumbers>;
+	numbers?: Partial<FormNumberChoices>;
 }
 
 /** The stored data, because a creature that is itself transformed has the look of its Form. */
@@ -66,7 +66,7 @@ export function startTransformation(
 		const look = { ...DEFAULT_FORM_LOOK, ...lookChoices };
 		const numbers = { ...LOOK_ONLY_NUMBERS, ...numberChoices };
 		const copy = await copyOf(creature);
-		const armorIsText = !!monsterArmorOf(actor.toObject().system.attributes.armor);
+		const hasMonsterArmor = !!monsterArmorOf(actor.toObject().system.attributes.armor);
 		await finishEnds(actor);
 		const form: FormData = {
 			creature: { uuid: creature.uuid, name: copy.name },
@@ -83,7 +83,7 @@ export function startTransformation(
 						type: NIMBLE_EFFECT_TYPE,
 						name: localize('NIMBLE.transformation.form', { form: copy.name }),
 						img: copy.img,
-						system: { changes: formChanges(copy, look, numbers, { armorIsText }), form },
+						system: { changes: formChanges(copy, look, numbers, { hasMonsterArmor }), form },
 					},
 				])) ?? [];
 			made = effect?.id ?? null;

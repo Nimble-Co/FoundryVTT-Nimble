@@ -7,8 +7,8 @@ import { SYSTEM_ID, systemHookName } from '#system';
 import type { DamageOutcomeNode, EffectNode, HealingNode } from '#types/effectTree.js';
 import type { AreaMaximizeFor, HeldChange } from '#types/heldChange.d.ts';
 import type { MovementOffer, OfferCard } from '#types/movement.js';
+import { type ArmoredActor, actorArmorType } from '#utils/actor/actorArmorType.js';
 import { runningRule } from '#utils/actor/actorRules.js';
-import { type ArmoredActor, armorTypeOf } from '#utils/actor/armorTypeOf.js';
 import { sideTokenOf } from '#utils/actor/isEnemyAttacker.js';
 import { tempHpChoiceEvent } from '#utils/actor/tempHpChoice.js';
 import { givenByAnEffect } from '#utils/chat/applyEffectFromCard.js';
@@ -66,6 +66,10 @@ import { asksSave, requestSaves } from '#utils/saveRequest/saveRequests.js';
 import isTokenDefeated from '#utils/tokens/isTokenDefeated.js';
 import { getRelevantNodes } from '#view/dataPreparationHelpers/effectTree/getRelevantNodes.ts';
 import { DamageRoll } from '../dice/DamageRoll.js';
+import {
+	MONSTER_ARMOR_TYPES,
+	type MonsterArmorType,
+} from '../models/activeEffect/nimbleEffectChoices.js';
 import type { DamageReductionEntry } from '../models/rules/damageReduction.js';
 import { isRuleAutomationEnabled } from '../settings/automationSettings.js';
 import { spendsPoolAgain } from '../utils/chargePool/attackPoolSpends.js';
@@ -258,32 +262,25 @@ interface DamageApplicationPlan {
 	bankedReductionActors: HpMutableActor[];
 }
 
-/**
- * Only monster armor reduces incoming damage: a monster's own, or the creature's that a Form gives a
- * hero. A hero's own armor feeds the Defend reaction ("Armor represents your hero's ability to dodge
- * or block damage when you use the Defend reaction"), so it never reduces damage on its own and
- * reports 'none' here.
- */
-function getActorArmorType(actor: Actor.Implementation): 'none' | 'medium' | 'heavy' {
-	return armorTypeOf(actor as unknown as ArmoredActor) ?? 'none';
-}
-
-const ARMOR_STEPS = ['none', 'medium', 'heavy'] as const;
-
 /** The armor steps lower that a damage node asks for, as damage options. */
 function lowerArmorStepsOf(node: object): { lowerArmorSteps?: number } {
 	const steps = (node as { lowerArmorSteps?: number }).lowerArmorSteps;
 	return steps ? { lowerArmorSteps: steps } : {};
 }
 
-/** The target's armor, counted `options.lowerArmorSteps` steps lower. */
+/**
+ * The target's armor, counted `options.lowerArmorSteps` steps lower. Only monster armor reduces
+ * incoming damage: a monster's own, or the creature's that a Form gives a hero. A hero's own armor
+ * feeds the Defend reaction ("Armor represents your hero's ability to dodge or block damage when you
+ * use the Defend reaction"), so it never reduces damage on its own and counts as 'none' here.
+ */
 function getEffectiveArmorType(
 	actor: Actor.Implementation,
 	options?: DamageApplyOptions,
-): 'none' | 'medium' | 'heavy' {
-	const armor = getActorArmorType(actor);
+): MonsterArmorType {
+	const armor = actorArmorType(actor as unknown as ArmoredActor) ?? 'none';
 	const steps = Math.max(0, Math.trunc(Number(options?.lowerArmorSteps) || 0));
-	return ARMOR_STEPS[Math.max(0, ARMOR_STEPS.indexOf(armor) - steps)];
+	return MONSTER_ARMOR_TYPES[Math.max(0, MONSTER_ARMOR_TYPES.indexOf(armor) - steps)];
 }
 
 function getDamageRollTotal(serializedRoll: DamageRoll.SerializedData): number {

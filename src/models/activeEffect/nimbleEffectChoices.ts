@@ -49,8 +49,10 @@ export const LASTS_UNTIL_EVENTS = [
 	'tempHpGone',
 ] as const;
 
+export const SAVE_KEYS = ['strength', 'dexterity', 'intelligence', 'will'] as const;
+
 /** The saves an Escape can allow. The author picks any set of them. */
-export const ESCAPE_SAVES = ['strength', 'dexterity', 'intelligence', 'will'] as const;
+export const ESCAPE_SAVES = SAVE_KEYS;
 
 /** The skills an Escape can allow, besides its saves: every skill, in the order of their names. */
 export const ESCAPE_SKILLS: readonly SkillKeyType[] = SKILL_KEYS;
@@ -92,10 +94,10 @@ export type FormNumberRow = (typeof FORM_NUMBER_ROWS)[number];
 /** The rows that can use the higher of the two numbers. */
 export const HIGHER_NUMBER_ROWS: readonly FormNumberRow[] = ['saves', 'speeds'];
 
-export type FormNumbers = Record<FormNumberRow, FormNumberChoice>;
+export type FormNumberChoices = Record<FormNumberRow, FormNumberChoice>;
 
 /** Look only: every number is the actor's own, except the size. */
-export const LOOK_ONLY_NUMBERS: Readonly<FormNumbers> = {
+export const LOOK_ONLY_NUMBERS: Readonly<FormNumberChoices> = {
 	armor: 'keep',
 	saves: 'keep',
 	speeds: 'keep',
@@ -103,11 +105,10 @@ export const LOOK_ONLY_NUMBERS: Readonly<FormNumbers> = {
 	defenses: 'keep',
 };
 
+/** From no armor to the most armor, so a step lower is the type before. */
 export const MONSTER_ARMOR_TYPES = ['none', 'medium', 'heavy'] as const;
 
 export type MonsterArmorType = (typeof MONSTER_ARMOR_TYPES)[number];
-
-export const SAVE_KEYS = ['strength', 'dexterity', 'intelligence', 'will'] as const;
 
 export const SPEED_TYPES = ['walk', 'fly', 'swim', 'climb', 'burrow'] as const;
 

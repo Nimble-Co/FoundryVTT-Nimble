@@ -5,7 +5,7 @@ import {
 	standInCreature,
 	standInOwl,
 } from '../../../../tests/fixtures/transformation.js';
-import { armorTypeOf } from '../../actor/armorTypeOf.js';
+import { actorArmorType } from '../../actor/actorArmorType.js';
 import { endTransformation } from '../endTransformation.js';
 import { startTransformation } from '../startTransformation.js';
 
@@ -71,7 +71,7 @@ function owl(armor = 'none') {
 
 /** The armor type that damage, Defend and the sheets read for this actor now. */
 const armorType = (actor: StandInCreature) =>
-	armorTypeOf({ system: actor.numbers() as never, effects: actor.effects });
+	actorArmorType({ system: actor.numbers() as never, effects: actor.effects });
 
 const NEITHER = {
 	armor: 'form',

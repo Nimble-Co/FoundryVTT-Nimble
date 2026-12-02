@@ -9,7 +9,7 @@ import type { ConditionRollMode } from '#types/conditionRollMode.d.ts';
 import type { MarkedActor } from '#types/marks.d.ts';
 import type { PreparedUse } from '#types/preparedUse.d.ts';
 import type { SaveKeyType } from '#types/saveKey.d.ts';
-import { type ArmoredActor, armorTypeOf } from '#utils/actor/armorTypeOf.js';
+import { type ArmoredActor, actorArmorType } from '#utils/actor/actorArmorType.js';
 import { STATUS_EFFECT_IDS } from '../../config/registerConditionsConfig.js';
 import { NimbleRoll } from '../../dice/NimbleRoll.js';
 import { actorAccumulatorPaths } from '../../models/rules/accumulatorRegistry.js';
@@ -63,8 +63,6 @@ export type { ActorRollOptions, CheckRollDialogData, SystemActorTypes };
 
 // Forward declarations to avoid circular dependencies
 import type { SystemItemTypes } from '../item/itemInterfaces.js';
-
-/** The armor a monster's armor field can name. */
 
 interface NimbleBaseItem extends Item {
 	// Items in an actor's embedded collection are always stored, so these are non-null.
@@ -546,7 +544,7 @@ class NimbleBaseActor<
 		}
 		// Monster armor: a monster's own, or the creature's that a Form gives a hero. A hero's own armor is
 		// the armor it wears.
-		const armorType = armorTypeOf(this as unknown as ArmoredActor);
+		const armorType = actorArmorType(this as unknown as ArmoredActor);
 		if (armorType) {
 			this.tags.add(`self:armor:${armorType}`);
 			this.tags.add(`target:armor:${armorType}`);

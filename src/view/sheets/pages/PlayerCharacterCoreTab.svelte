@@ -6,7 +6,7 @@
 	import { getContext } from 'svelte';
 	import { createSubscriber } from 'svelte/reactivity';
 	import type { NimbleCharacter } from '../../../documents/actor/character.js';
-	import { type ArmoredActor, armorTypeOf } from '../../../utils/actor/armorTypeOf.js';
+	import { type ArmoredActor, actorArmorType } from '../../../utils/actor/actorArmorType.js';
 	import { registerCombatStateHooks } from '../../../utils/combat/combatState.js';
 	import getDamageTypeLabel from '../../../utils/damage/getDamageTypeLabel.js';
 	import getLanguageName from '../../../utils/documents/getLanguageName.js';
@@ -127,9 +127,9 @@
 	let flags = $derived(actor.reactive.flags[SYSTEM_ID]);
 	let editingEnabled = $derived(flags?.editingEnabled ?? false);
 
-	// A Form can give the hero monster armor, which the old sheet shows as the monster sheet does.
+	// A Form can give the hero monster armor, which the old sheet shows as the NPC sheet does.
 	let armorShown = $derived.by(() => {
-		const type = armorTypeOf(actor.reactive as unknown as ArmoredActor);
+		const type = actorArmorType(actor.reactive as unknown as ArmoredActor);
 		return type
 			? CONFIG.NIMBLE.npcArmorTypeAbbreviations[type]
 			: actor.reactive.system.attributes.armor.value;
