@@ -443,3 +443,42 @@ describe('HeroInventoryTab', () => {
 		});
 	});
 });
+
+describe('HeroInventoryTab while transformed', () => {
+	const UNUSABLE = 'NIMBLE.transformation.unusable.reason';
+	const transformed = () => {
+		const hero = containerHero({ form: { name: 'Owl', canEnd: true } });
+		hero.items = hero.items.map((item) =>
+			item.id === 'longsword' ? { ...item, unusable: true } : item,
+		);
+		return hero;
+	};
+
+	it('has the Unusable group on My Inventory; there you equip, give and edit an object, but not use it', async () => {
+		const { perform } = renderTab(transformed(), false, { context: partyContext() });
+
+		expect(rowEl('longsword')).toBeNull();
+		await fireEvent.click(screen.getByRole('button', { name: new RegExp(UNUSABLE) }));
+		const sword = rowEl('longsword');
+		if (!sword) throw new Error('no sword row');
+
+		expect(within(sword).queryByRole('button', { name: /row\.use/ })).toBeNull();
+		await fireEvent.click(
+			within(sword).getByRole('button', { name: /^equipped$/i, pressed: true }),
+		);
+		expect(perform).toHaveBeenCalledWith({ kind: 'toggleEquip', itemId: 'longsword' });
+		await fireEvent.contextMenu(sword);
+		await fireEvent.click(screen.getByRole('menuitem', { name: 'Bob' }));
+		expect(perform).toHaveBeenCalledWith(
+			expect.objectContaining({ kind: 'transferObject', itemId: 'longsword' }),
+		);
+		await fireEvent.click(within(sword).getByRole('button', { name: 'Configure Longsword' }));
+		expect(perform).toHaveBeenCalledWith({ kind: 'openItem', itemId: 'longsword' });
+	});
+
+	it('has no Unusable group on the Party Inventory tab', () => {
+		renderTab(transformed(), false, { party: true, context: partyContext() });
+
+		expect(screen.queryByRole('button', { name: new RegExp(UNUSABLE) })).toBeNull();
+	});
+});

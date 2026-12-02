@@ -12,6 +12,8 @@ export interface SheetUiState {
 	editing: boolean;
 	/** ids of the rows that show their text */
 	openRows: string[];
+	/** ids of the groups that start closed and are open now: the Unusable group of each tab */
+	openGroups: string[];
 	/** ids of the rows that hide their text, on a sheet where the text starts open */
 	closedRows: string[];
 	/** the cards of the sheet start with their text open; off, they start closed and `openRows` lists the open ones */
@@ -33,6 +35,7 @@ export function createSheetUiState(tab: string): SheetUiState {
 		tab,
 		editing: false,
 		openRows: [],
+		openGroups: [],
 		closedRows: [],
 		cardsStartOpen: true,
 		choiceStep: null,
@@ -86,6 +89,12 @@ export function toggleRow(ui: SheetUiState, rowId: string): void {
 	ui.openRows = ui.openRows.includes(rowId)
 		? ui.openRows.filter((id) => id !== rowId)
 		: [...ui.openRows, rowId];
+}
+
+export function toggleGroup(ui: SheetUiState, groupId: string): void {
+	ui.openGroups = ui.openGroups.includes(groupId)
+		? ui.openGroups.filter((id) => id !== groupId)
+		: [...ui.openGroups, groupId];
 }
 
 /** Expand all gives every row id of the tab; Collapse all gives none. */

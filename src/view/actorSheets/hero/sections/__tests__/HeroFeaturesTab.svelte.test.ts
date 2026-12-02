@@ -78,4 +78,52 @@ describe('HeroFeaturesTab', () => {
 		expect(ui.openRows).toContain('mightyEndurance');
 		expect(ui.openRows).toContain('boonLuck');
 	});
+
+	describe('while transformed', () => {
+		const UNUSABLE = 'NIMBLE.transformation.unusable.reason';
+		const transformed = () => {
+			const hero = featureHero({ form: { name: 'Owl', canEnd: true } });
+			hero.items = hero.items.map((item) =>
+				['rage', 'quickTempered'].includes(item.id) ? { ...item, unusable: true } : item,
+			);
+			return hero;
+		};
+		const toggle = () => screen.getByRole('button', { name: new RegExp(UNUSABLE) });
+
+		it('shows the Unusable group closed at the bottom, with its number', () => {
+			renderTab(transformed());
+
+			expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+			expect(toggle()).toHaveTextContent('NIMBLE.actorSheet.shared.unusable.many.features');
+			expect(screen.getAllByRole('heading').at(-1)).toHaveTextContent(UNUSABLE);
+			expect(screen.queryByText('Quick Tempered')).toBeNull();
+		});
+
+		it('opens on a click; you can read the rows and open their window, but not use them', async () => {
+			const { ui, perform } = renderTab(transformed());
+
+			await fireEvent.click(toggle());
+
+			expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+			expect(ui.openGroups).toEqual(['unusable-features']);
+			expect(screen.getByText('Quick Tempered')).toBeInTheDocument();
+			expect(
+				screen.queryByRole('button', {
+					name: /(post|row\.use) \{"name":"(Rage|Quick Tempered)"\}/,
+				}),
+			).toBeNull();
+			await fireEvent.click(
+				screen.getByRole('button', { name: 'Reveal description for Quick Tempered' }),
+			);
+			expect(ui.openRows).toEqual(['quickTempered']);
+			await fireEvent.click(screen.getByRole('button', { name: 'Configure Quick Tempered' }));
+			expect(perform).toHaveBeenCalledWith({ kind: 'openItem', itemId: 'quickTempered' });
+		});
+
+		it('has no Unusable group after the Form', () => {
+			renderTab(featureHero());
+
+			expect(screen.queryByRole('button', { name: new RegExp(UNUSABLE) })).toBeNull();
+		});
+	});
 });

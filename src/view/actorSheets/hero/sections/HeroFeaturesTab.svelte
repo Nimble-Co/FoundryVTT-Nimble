@@ -1,13 +1,14 @@
 <!--
 @component
 The Features tab: the class with its subheadings, the ancestry, the background and the boons. The groups flow in columns.
-In edit mode the bar has Create Feature.
+While transformed, the Unusable features are in a closed group at the bottom. In edit mode the bar has Create Feature.
 -->
 <script lang="ts">
 	import type { HeroFeaturesTabProps } from '#types/components/actorSheets/HeroFeaturesTab.d.ts';
 	import ExpandAllButton from '../../parts/ExpandAllButton.svelte';
 	import { setOpenRows } from '../../shared/sheetUiState.ts';
 	import HeroRowGroupList from './HeroRowGroupList.svelte';
+	import HeroUnusableGroup from './HeroUnusableGroup.svelte';
 
 	let { view, ui, perform }: HeroFeaturesTabProps = $props();
 
@@ -36,6 +37,7 @@ In edit mode the bar has Create Feature.
 	<p class="empty">{view.empty}</p>
 {:else}
 	<HeroRowGroupList groups={view.groups} {ui} {perform} flow />
+	<HeroUnusableGroup group={view.unusable} {ui} {perform} flow />
 {/if}
 
 <style>

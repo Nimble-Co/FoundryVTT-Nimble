@@ -252,3 +252,24 @@ describe('HeroActionsTab', () => {
 		warn.mockRestore();
 	});
 });
+
+describe('HeroActionsTab while transformed', () => {
+	it('puts Unarmed Strike and the Unusable weapons in a closed group under both columns', async () => {
+		const hero = dicePoolHero({ form: { name: 'Owl', canEnd: true, unarmedStrikeUnusable: true } });
+		hero.items = hero.items.map((item) =>
+			item.id === 'greataxe' ? { ...item, unusable: true } : item,
+		);
+		const { perform } = renderTab(hero);
+		const toggle = screen.getByRole('button', { name: /NIMBLE\.transformation\.unusable\.reason/ });
+
+		expect(screen.getAllByRole('heading').at(-1)).toHaveTextContent(
+			'NIMBLE.transformation.unusable.reason',
+		);
+		await fireEvent.click(toggle);
+
+		expect(screen.getByText('Greataxe')).toBeInTheDocument();
+		expect(screen.getByText('NIMBLE.ui.heroicActions.unarmedStrike')).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: /row\.use.*(Greataxe|unarmedStrike)/ })).toBeNull();
+		expect(perform).not.toHaveBeenCalled();
+	});
+});

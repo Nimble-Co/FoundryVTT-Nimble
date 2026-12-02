@@ -1,6 +1,7 @@
 <!--
 @component
 The Effects tab: the active effects, the conditions on you and the passive effects, each group with its count, then all conditions.
+While transformed, the passive effects of Unusable items are in a closed group at the bottom.
 A row that ends at once does so on a click; a row that removes something asks first.
 Any owner can turn a condition on or off. The arrow keys, Home and End move the focus in the condition grid.
 -->
@@ -11,6 +12,7 @@ Any owner can turn a condition on or off. The arrow keys, Home and End move the 
 	import ConditionGrid from '../../shared/ConditionGrid.svelte';
 	import { setOpenRows } from '../../shared/sheetUiState.ts';
 	import HeroRowGroupList from './HeroRowGroupList.svelte';
+	import HeroUnusableGroup from './HeroUnusableGroup.svelte';
 
 	let { view, ui, perform }: HeroEffectsTabProps = $props();
 
@@ -40,6 +42,7 @@ Any owner can turn a condition on or off. The arrow keys, Home and End move the 
 		compact
 	/>
 {/if}
+<HeroUnusableGroup group={view.unusable} {ui} {perform} />
 
 <style>
 	.bar {
