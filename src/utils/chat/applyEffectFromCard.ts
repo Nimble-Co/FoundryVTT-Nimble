@@ -139,15 +139,20 @@ function cardCosts(card: EffectCard): CardResourceCost[] {
 	return Array.isArray(costs) ? (costs as CardResourceCost[]) : [];
 }
 
-/** A transformation whose user chose its creature turns every recipient into that creature. */
-function withChosenCreature(
+/**
+ * A transformation whose user chose its creature turns every recipient into that creature, and
+ * gives each one the features that the user chose.
+ */
+function withUserChoices(
 	payload: EffectPayload,
-	chosen: ApplyEffectNode['formCreature'],
+	{ formCreature, formFeatures }: Pick<ApplyEffectNode, 'formCreature' | 'formFeatures'>,
 ): EffectPayload {
 	const settings = (
 		payload.data.system as { transformation?: ItemTransformation | null } | undefined
 	)?.transformation;
-	if (chosen && settings) Object.assign(settings, { creatureChoice: 'one', creature: chosen });
+	if (!settings) return payload;
+	if (formCreature) Object.assign(settings, { creatureChoice: 'one', creature: formCreature });
+	if (formFeatures && settings.features) settings.features.chosen = [...formFeatures];
 	return payload;
 }
 
@@ -156,14 +161,14 @@ function payloadOf(card: EffectCard, node: ApplyEffectNode): EffectPayload | nul
 	const effect = nodeEffect(card, node);
 	if (effect) {
 		const itemUuid = effectItem(card, node)?.uuid ?? null;
-		return withChosenCreature(
+		return withUserChoices(
 			payloadFromEffect(effect, {
 				itemUuid,
 				user,
 				raises: { rules: node.ruleRaises, moments: node.momentRaises },
 				useData: { cost: resourceCostRollData(cardCosts(card)) },
 			}),
-			node.formCreature,
+			node,
 		);
 	}
 	if (!node.condition) return null;

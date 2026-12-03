@@ -25,6 +25,7 @@ import { preparedMaxHpOption } from '../actor/preparedMaxHpOption.js';
 import { effectCardIdOf } from '../damage/damageCard.js';
 import localize from '../localize.js';
 import { BEFORE_FORM_FLAG } from './beforeForm.js';
+import { chosenFeatureEffects } from './chosenFeatureEffects.js';
 import { type CreatureSystem, creatureStats } from './creatureStats.js';
 import { currentForm, type FormData } from './currentForm.js';
 import { finishEnds, type TransformedActor } from './finishEnds.js';
@@ -89,6 +90,8 @@ interface FormChoices {
 	endable?: boolean;
 	/** Items, as an item's effect stores them, that the actor has only in the Form. */
 	moreAbilities?: readonly AbilitySource[];
+	/** The ids of the actor's features that the user chose: their effects that are not always on are the Form's. */
+	chosenFeatures?: readonly string[];
 	/** The data of an item's effect that is this Form: its name, image, origin, Lasts Until, rules and changes. */
 	effect?: FormEffectData;
 	/** The create options of the Form's effect. */
@@ -274,6 +277,10 @@ export function startTransformation(
 					...formPartCopies(choices.moreAbilities ?? [], target),
 				];
 				if (copies.length) await actor.createEmbeddedDocuments('Item', copies, FORM_PART_CREATE);
+				const featureEffects = chosenFeatureEffects(actor, choices.chosenFeatures ?? []);
+				if (featureEffects.length) {
+					await actor.createEmbeddedDocuments('ActiveEffect', featureEffects, FORM_PART_CREATE);
+				}
 			}
 			await syncTokenSizes(actor);
 		} catch (error) {

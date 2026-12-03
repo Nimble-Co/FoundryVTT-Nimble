@@ -1227,6 +1227,154 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 		});
 	});
 
+	describe('with features to choose', () => {
+		const thickHide = {
+			uuid: 'Item.thick-hide',
+			toObject: () => ({
+				_id: 'hide',
+				name: 'Thick Hide',
+				type: 'object',
+				folder: 'f1',
+				system: { objectType: 'armor' },
+			}),
+		};
+		const effectOf = (id: string, transfer: boolean) => ({
+			_id: id,
+			name: id,
+			type: 'nimble',
+			transfer,
+			flags: {},
+			system: { changes: [] },
+		});
+		/** A boon of Tessa with an effect that is always on and one that is not. */
+		const boon = (name: string, system: object = {}) => {
+			const id = name.toLowerCase();
+			const data = {
+				_id: id,
+				name,
+				type: 'feature',
+				system: { group: 'chimeric-boon', ...system },
+				effects: [effectOf(`${id}-always`, true), effectOf(`${id}-chosen`, false)],
+			};
+			return { ...data, id, uuid: `Actor.Tessa.Item.${id}`, toObject: () => structuredClone(data) };
+		};
+		const choosing = (features: object, chosen: string[], settings: object = {}) => {
+			const effect = beastshift();
+			const data = effect.toObject();
+			Object.assign(data.system.transformation, settings, {
+				features: { from: 'group', group: 'chimeric-boon', items: [], count: 1, ...features },
+			});
+			return { effect: { ...effect, toObject: () => structuredClone(data) }, chosen };
+		};
+		const tessaWith = (...boons: ReturnType<typeof boon>[]) => {
+			const tessa = owned(standInCreature({ name: 'Tessa' }));
+			tessa.items.push(...(boons as never[]));
+			return tessa;
+		};
+		const use = (
+			tessa: ReturnType<typeof tessaWith>,
+			{ effect, chosen }: ReturnType<typeof choosing>,
+			user: object = tessa,
+		) => applyEffectFromCard(cardFor(effect, [tessa], user), applyNode({ formFeatures: chosen }));
+		const effectNames = (tessa: ReturnType<typeof tessaWith>) =>
+			tessa.effects.map(({ name }) => name);
+
+		beforeEach(() => {
+			vi.stubGlobal(
+				'fromUuid',
+				vi.fn(
+					async (uuid: string) => ({ [owl.uuid]: owl, [thickHide.uuid]: thickHide })[uuid] ?? null,
+				),
+			);
+		});
+
+		it('puts the effects of each chosen feature that are not always on, once, as parts of the Form', async () => {
+			const winged = boon('Winged');
+			const tessa = tessaWith(winged, boon('Climber'));
+
+			await use(tessa, choosing({}, [winged.uuid, winged.uuid]));
+
+			const formId = currentForm(tessa)?.effectId;
+			expect(effectNames(tessa)).toEqual(['Beastshift', 'winged-chosen']);
+			expect(tessa.effects[1]).toMatchObject({
+				origin: winged.uuid,
+				flags: { [SYSTEM_ID]: { form: formId } },
+			});
+		});
+
+		it('takes them away when the Form ends, and the features stay', async () => {
+			const winged = boon('Winged');
+			const tessa = tessaWith(winged);
+			await use(tessa, choosing({}, [winged.uuid]));
+
+			await finishEnds(tessa as never, currentForm(tessa)?.effectId);
+
+			expect(effectNames(tessa)).toEqual([]);
+			expect(tessa.items.map(({ name }) => name)).toEqual(['Winged']);
+		});
+
+		it('leaves out a chosen feature that is gone or Unusable when the Form starts, and the rest works', async () => {
+			const winged = boon('Winged', { featureType: 'boon' });
+			const climber = boon('Climber');
+			const tessa = tessaWith(winged, climber);
+
+			await use(
+				tessa,
+				choosing({}, [winged.uuid, climber.uuid, 'Actor.Tessa.Item.gone'], {
+					keep: { classFeatures: false },
+				}),
+			);
+
+			expect(effectNames(tessa)).toEqual(['Beastshift', 'winged-chosen']);
+		});
+
+		it('adds each chosen item of a list as an item of the Form, which goes at the end', async () => {
+			const tessa = tessaWith();
+
+			await use(
+				tessa,
+				choosing(
+					{
+						from: 'list',
+						group: '',
+						items: [{ uuid: thickHide.uuid, name: 'Thick Hide', img: null }],
+					},
+					[thickHide.uuid],
+				),
+			);
+
+			const formId = currentForm(tessa)?.effectId;
+			expect(tessa.items).toEqual([
+				expect.objectContaining({
+					name: 'Thick Hide',
+					type: 'object',
+					flags: { [SYSTEM_ID]: { form: formId } },
+				}),
+			]);
+			expect(tessa.items[0]).not.toHaveProperty('folder');
+			await finishEnds(tessa as never, formId);
+			expect(tessa.items).toEqual([]);
+		});
+
+		it('gives nothing from a feature group to a creature other than the user', async () => {
+			const winged = boon('Winged');
+			const tessa = tessaWith(winged);
+			const druid = owned(standInCreature({ name: 'Druid' }));
+
+			await use(tessa, choosing({}, [winged.uuid]), druid);
+
+			expect(effectNames(tessa)).toEqual(['Beastshift']);
+		});
+
+		it('gives nothing from a feature that is only known', async () => {
+			const tessa = tessaWith(boon('Winged'));
+
+			await use(tessa, choosing({}, []));
+
+			expect(effectNames(tessa)).toEqual(['Beastshift']);
+		});
+	});
+
 	it('a rule that applies the effect records no target that did not transform', async () => {
 		const card = cardFor(beastshift(), []);
 
