@@ -273,14 +273,14 @@ export function rangeWords(item: ItemLike, context: HeroSheetContext): string {
 		distance === undefined
 			? ''
 			: context.format(`${SHARED}.${key}`, { distance: String(distance) });
-	const propertyEnd = (span: Span | undefined) => spanEnd(span) || undefined;
-	if (selected.includes('range')) return words('range', propertyEnd(properties.range));
-	if (selected.includes('reach')) return words('reach', propertyEnd(properties.reach));
+	const spanEndOrNone = (span: Span | undefined) => spanEnd(span) || undefined;
+	if (selected.includes('range')) return words('range', spanEndOrNone(properties.range));
+	if (selected.includes('reach')) return words('reach', spanEndOrNone(properties.reach));
 	if (targets.attackType === 'range') {
-		return words('range', targets.distance ?? propertyEnd(properties.range));
+		return words('range', targets.distance ?? spanEndOrNone(properties.range));
 	}
 	if (targets.attackType === 'reach') {
-		return words('reach', targets.distance ?? propertyEnd(properties.reach));
+		return words('reach', targets.distance ?? spanEndOrNone(properties.reach));
 	}
 	return isMonsterMelee(item) ? words('reach', 1) : '';
 }
