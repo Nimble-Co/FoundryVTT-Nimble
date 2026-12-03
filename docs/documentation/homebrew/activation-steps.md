@@ -8,7 +8,7 @@ You add these steps on the **On use** sub-tab of an item's **Activation** tab. [
 
 ## Damage
 
-A damage entry has a **Roll Formula**, such as dice plus `@strength` or `@key`, and a **Damage Type**, such as fire or slashing. Its **Target Disposition** dropdown (Any / Friendly / Neutral / Hostile / Secret) tells the chat card who the roll is for. It also has three switches: **Ignore Armor**, **Only Damage Hostile Actors** and **Roll Damage From Card**.
+A damage entry has a **Roll Formula**, such as dice plus `@strength` or `@key`, and a **Damage Type**, such as fire or slashing. Pick **No type** for damage with no type, such as a monster's "6 damage". A Damage Bonus limited to a type does not add to it, and resistance, vulnerability and immunity do not apply. A Damage Bonus with no type limit still adds. Its **Target Disposition** dropdown (Any / Friendly / Neutral / Hostile / Secret) tells the chat card who the roll is for. It also has three switches: **Ignore Armor**, **Only Damage Hostile Actors** and **Roll Damage From Card**.
 
 ::: details Target Disposition Any, and no choice
 **Any** means no preference, so the Apply Damage button gets no hint about the targets. Picking Any is still a choice. The entry then keeps its own box on the chat card, even when nothing else shows its roll. If you leave the dropdown alone, a damage entry with no outcome child under On Hit shows on a miss only.

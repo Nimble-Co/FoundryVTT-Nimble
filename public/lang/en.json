@@ -2729,7 +2729,7 @@
 				},
 				"damageType": {
 					"label": "Damage type",
-					"hint": "Restrict to attacks of this type. Leave blank to match all."
+					"hint": "Restrict to damage of this type. Damage with no type does not match. Leave blank to match all damage."
 				},
 				"delivery": {
 					"label": "Delivery",
