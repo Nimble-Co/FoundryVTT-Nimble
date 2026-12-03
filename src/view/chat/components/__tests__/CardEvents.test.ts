@@ -102,6 +102,17 @@ vi.mock('#utils/dicePool/emptyPoolLine.js', () => ({
 	canEmptyPool: (action: { holderUuid: string }) => ownerOrGm(action.holderUuid),
 }));
 
+const { freeUseFromLine, freeUseBlockedReason } = vi.hoisted(() => ({
+	freeUseFromLine: vi.fn(async (..._args: unknown[]) => true),
+	freeUseBlockedReason: vi.fn((..._args: unknown[]): string | null => null),
+}));
+
+vi.mock('#utils/useItemFree/freeUseFromLine.js', () => ({
+	freeUseFromLine,
+	freeUseBlockedReason,
+	canUseFreeLine: (action: { holderUuid: string }) => ownerOrGm(action.holderUuid),
+}));
+
 vi.mock('#utils/rolls/critDiceSaveLine.js', () => ({
 	settleCritDiceLine,
 	canSettleCritDiceLine: (action: { actorUuid: string }) => ownerOrGm(action.actorUuid),
@@ -476,6 +487,51 @@ describe('CardEvents', () => {
 		waiting.unmount();
 
 		renderEvents(makeCard([poolWaits('emptied')]));
+		expect(screen.queryByRole('button')).toBeNull();
+	});
+
+	it('a free use line has Use while it waits, says why with no charge, and Used once used', async () => {
+		const freeUse = (state: 'waiting' | 'used'): CardEvent => ({
+			id: 'free1',
+			kind: 'freeUse',
+			img: 'rage.webp',
+			text: { key: 'NIMBLE.chat.freeUse.one', data: { item: 'Rage' } },
+			cause: { key: 'NIMBLE.rules.useItemFree.normalLine', data: { feature: 'Swiftshift' } },
+			action: {
+				kind: 'freeUse',
+				holderUuid: 'Actor.tessa',
+				holderName: 'Tessa',
+				items: [{ identifier: 'rage', name: 'Rage', img: 'rage.webp', uuid: null }],
+				free: { of: [], reason: { key: 'reason' }, chargePool: 'swift' },
+				state,
+			},
+			at: 1,
+		});
+
+		const waiting = renderEvents(makeCard([freeUse('waiting')]));
+		expect(screen.getByText('Use Rage for free')).toBeTruthy();
+		await fireEvent.click(screen.getByRole('button', { name: 'Tessa: Use Rage for free' }));
+		expect(freeUseFromLine).toHaveBeenCalledWith(
+			expect.objectContaining({ id: 'card' }),
+			expect.objectContaining({ id: 'free1' }),
+		);
+		waiting.unmount();
+
+		freeUseBlockedReason.mockReturnValue('No Swift charges left');
+		const blocked = renderEvents(makeCard([freeUse('waiting')]));
+		expect(screen.queryByRole('button')).toBeNull();
+		expect(screen.getByRole('status').textContent).toContain('No Swift charges left');
+		blocked.unmount();
+		freeUseBlockedReason.mockReturnValue(null);
+
+		const used = renderEvents(makeCard([freeUse('used')]));
+		expect(screen.queryByRole('button')).toBeNull();
+		expect(screen.getByRole('status').textContent).toContain('Used');
+		used.unmount();
+
+		globals.game.user = { isGM: false };
+		holders['Actor.tessa'].isOwner = false;
+		renderEvents(makeCard([freeUse('waiting')]));
 		expect(screen.queryByRole('button')).toBeNull();
 	});
 

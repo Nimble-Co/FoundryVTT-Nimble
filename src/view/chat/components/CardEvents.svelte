@@ -34,6 +34,9 @@
 		settleCrit,
 		canActOnZero,
 		actOnZero,
+		canUseFree,
+		freeUseBlocked,
+		useFree,
 		backStatus,
 	} = strip;
 
@@ -275,6 +278,34 @@
 								text: localize('NIMBLE.chat.emptyPool.empty'),
 								onclick: () => empty(event),
 							})}
+						{/if}
+					{/if}
+
+					{#if event.action?.kind === 'freeUse'}
+						{@const use = event.action}
+						{#if use.state === 'used'}
+							<span class="nimble-card-events__back" role="status">
+								<i class="fa-solid fa-check" aria-hidden="true"></i>
+								{localize('NIMBLE.chat.freeUse.used')}
+							</span>
+						{:else if use.state === 'waiting' && canUseFree(use)}
+							{@const blocked = freeUseBlocked(use)}
+							{#if blocked}
+								<span class="nimble-card-events__back" role="status">
+									<i class="fa-solid fa-ban" aria-hidden="true"></i>
+									{blocked}
+								</span>
+							{:else}
+								{@render lineAction(event.id, {
+									label: localize('NIMBLE.chat.freeUse.useLabel', {
+										name: use.holderName,
+										text: cardEventText(event.text),
+									}),
+									icon: 'fa-forward',
+									text: localize('NIMBLE.chat.freeUse.use'),
+									onclick: () => useFree(event),
+								})}
+							{/if}
 						{/if}
 					{/if}
 

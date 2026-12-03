@@ -1276,7 +1276,7 @@
 				"one": "Use {item} for free",
 				"several": "Use one of {items} for free",
 				"use": "Use",
-				"useLabel": "Use for free: {text}",
+				"useLabel": "{name}: {text}",
 				"used": "Used",
 				"noCharge": "No {pool} charges left"
 			}

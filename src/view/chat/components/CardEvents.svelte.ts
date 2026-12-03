@@ -1,7 +1,12 @@
 import { tick } from 'svelte';
 import { createSubscriber } from 'svelte/reactivity';
 import type { NimbleChatMessage } from '#documents/chatMessage.ts';
-import type { CardEvent, EndedEffectRow, TurnDamageAction } from '#types/cardEvent.d.ts';
+import type {
+	CardEvent,
+	EndedEffectRow,
+	FreeUseAction,
+	TurnDamageAction,
+} from '#types/cardEvent.d.ts';
 import { actOnStackGain, canActOnStackGain } from '#utils/actor/stackGainLine.js';
 import { canChooseTempHp, chooseTempHp } from '#utils/actor/tempHpChoice.js';
 import { cardEventsOf } from '#utils/chat/cardEvents.js';
@@ -18,21 +23,31 @@ import { actOnZeroHp, canActOnZeroHp } from '#utils/lastsUntil/zeroHpAtEnd.js';
 import localize from '#utils/localize.js';
 import { canSettleCritDiceLine, settleCritDiceLine } from '#utils/rolls/critDiceSaveLine.js';
 import { canRollRequest, rollRequestedSave } from '#utils/saveRequest/saveRequests.js';
+import {
+	canUseFreeLine,
+	freeUseBlockedReason,
+	freeUseFromLine,
+} from '#utils/useItemFree/freeUseFromLine.js';
 
 const EFFECT_HOOKS = ['createActiveEffect', 'deleteActiveEffect'] as const;
+// A charge pool is stored on its actor or its item.
+const POOL_HOOKS = ['updateActor', 'updateItem'] as const;
 
-/** The Events strip of a chat card: its lines, and the Undo of an ended effect. */
-export function createCardEventsState(getMessage: () => NimbleChatMessage) {
-	// An effect made or deleted on any client changes whether "On <name>" shows.
-	const subscribeEffects = createSubscriber((update) => {
-		const ids = EFFECT_HOOKS.map((hook) => ({
-			hook,
-			id: Hooks.on(hook as never, update as never),
-		}));
+/** Runs the read again when one of the hooks fires on any client. */
+function hookSubscriber(hooks: readonly string[]) {
+	return createSubscriber((update) => {
+		const ids = hooks.map((hook) => ({ hook, id: Hooks.on(hook as never, update as never) }));
 		return () => {
 			for (const { hook, id } of ids) Hooks.off(hook as never, id);
 		};
 	});
+}
+
+/** The Events strip of a chat card: its lines, and the Undo of an ended effect. */
+export function createCardEventsState(getMessage: () => NimbleChatMessage) {
+	// An effect made or deleted on any client changes whether "On <name>" shows.
+	const subscribeEffects = hookSubscriber(EFFECT_HOOKS);
+	const subscribePools = hookSubscriber(POOL_HOOKS);
 
 	const events = $derived(cardEventsOf(getMessage().reactive));
 	const busy = $state<Record<string, boolean>>({});
@@ -141,6 +156,16 @@ export function createCardEventsState(getMessage: () => NimbleChatMessage) {
 		);
 	}
 
+	/** Why the button of a free use cannot be used now, read again when a pool changes. */
+	function freeUseBlocked(action: FreeUseAction): string | null {
+		subscribePools();
+		return freeUseBlockedReason(action);
+	}
+
+	function useFree(event: CardEvent) {
+		return clickLine(event, freeUseFromLine, 'Nimble | Could not use an item for free.');
+	}
+
 	/** The "On <name>" line takes the focus from the Undo button it replaces. */
 	function backStatus(eventId: string) {
 		return (element: HTMLElement) => {
@@ -176,6 +201,9 @@ export function createCardEventsState(getMessage: () => NimbleChatMessage) {
 		settleCrit,
 		canActOnZero: canActOnZeroHp,
 		actOnZero,
+		canUseFree: canUseFreeLine,
+		freeUseBlocked,
+		useFree,
 		backStatus,
 	};
 }
