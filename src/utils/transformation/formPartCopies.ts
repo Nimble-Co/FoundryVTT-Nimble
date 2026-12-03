@@ -35,20 +35,23 @@ export function formPartCopies(
 	{ formId, actorUuid }: CopyTarget,
 	adjust: (system: NonNullable<AbilitySource['system']>) => void = () => {},
 ): AbilitySource[] {
-	const newIds = new Map(sources.map((source) => [source._id ?? '', foundry.utils.randomID()]));
+	const copyIds = sources.map(() => foundry.utils.randomID());
+	const newIds = new Map(
+		sources.flatMap(({ _id }, at) => (_id ? [[_id, copyIds[at] as string] as const] : [])),
+	);
 	const origin = (old?: string | null) => {
 		const oldId = old?.match(/Item\.([^.]+)$/)?.[1];
 		const newId = oldId && newIds.get(oldId);
 		return newId ? `${actorUuid}.Item.${newId}` : old;
 	};
-	return sources.map((source) => {
+	return sources.map((source, at) => {
 		const copy = structuredClone(source);
 		const system = { ...copy.system };
 		system.parentItemId = newIds.get(system.parentItemId ?? '') ?? '';
 		adjust(system);
 		return {
 			...copy,
-			_id: newIds.get(source._id ?? '') as string,
+			_id: copyIds[at] as string,
 			system,
 			effects: (copy.effects ?? []).map((effect) => ({ ...effect, origin: origin(effect.origin) })),
 			flags: {

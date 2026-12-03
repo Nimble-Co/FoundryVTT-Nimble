@@ -102,6 +102,21 @@ describe('a Form from an item', () => {
 		expect(tessa.items.map(({ name }) => name)).toEqual(['Heat Lash', 'Lithe', 'Rope']);
 	});
 
+	it('gives each More ability its own id, as the Form tab stores them with none', async () => {
+		const tessa = await hero();
+		const stored = (name: string) => ({ name, type: 'feature', system: {}, effects: [] });
+
+		await startTransformation(tessa, {
+			creature: standInOwl(),
+			moreAbilities: [stored('Sharp Claws'), stored('Thick Hide')],
+		});
+
+		const ids = tessa.items
+			.filter((item) => ['Sharp Claws', 'Thick Hide'].includes(item.name))
+			.map(({ id }) => id);
+		expect(new Set(ids).size).toBe(2);
+	});
+
 	it("is the item's effect: its name, image, origin, Lasts Until, rules and changes stay", async () => {
 		const tessa = await hero();
 		const lastsUntil = [{ kind: 'time', value: 1, units: 'hours' }];
