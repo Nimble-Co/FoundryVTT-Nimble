@@ -173,7 +173,7 @@ function takeBackEffectTempHp(
 	userId: string | undefined,
 ): void {
 	if (userId !== game.user?.id || !(effect.parent instanceof Actor)) return;
-	if (options?.[CONDITION_REPLACED_OPTION] || options?.[TEMP_HP_KEPT_OPTION]) return;
+	if (options?.[CONDITION_REPLACED_OPTION] || options?.[TEMP_HP_KEPT_OPTION] === effect.id) return;
 	const given = (effect.system as { tempHp?: number | null } | undefined)?.tempHp;
 	if (given) void takeBackTempHp(effect.parent as never, given);
 }

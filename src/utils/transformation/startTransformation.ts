@@ -19,6 +19,7 @@ import {
 	SPEED_TYPES,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
 import { ACTOR_HP_PATHS } from '../actor/actorHpChangePaths.js';
+import { takeBackTempHp } from '../actor/effectTempHp.js';
 import { monsterArmorOf } from '../actor/monsterArmorOf.js';
 import { preparedMaxHpOption } from '../actor/preparedMaxHpOption.js';
 import localize from '../localize.js';
@@ -32,7 +33,7 @@ import { formMaxHp, type RollDataHolder } from './formMaxHp.js';
 import type { FormPart } from './formPart.js';
 import { type AbilitySource, formPartCopies } from './formPartCopies.js';
 import { FORM_PART_CREATE } from './formPartCreate.js';
-import { keptTempHp } from './keptTempHp.js';
+import { type KeptTempHp, keptTempHp } from './keptTempHp.js';
 import { syncTokenSizes } from './syncTokenSizes.js';
 import { syncUnlinkedValues } from './syncUnlinkedValues.js';
 import { type TokenSize, tokenSizeOf } from './tokenSize.js';
@@ -166,6 +167,19 @@ function noCreatureCopy(
 }
 
 /**
+ * The normal form after a change that failed: the kept temp HP go, as at the end of the old Form.
+ * `linked`: the new Form's effect held them, so its end took them back.
+ */
+async function dropKeptTempHp(
+	actor: TransformingActor,
+	{ amount, before }: KeptTempHp,
+	{ linked }: { linked: boolean },
+): Promise<void> {
+	if (before !== undefined) await actor.update({ [ACTOR_HP_PATHS.temp]: before });
+	else if (!linked) await takeBackTempHp(actor as never, amount);
+}
+
+/**
  * Turns `actor` into `creature`, or into no creature. On a change, the current Form ends first.
  * Gives the reason when it cannot, and then changes nothing. When the new Form fails after the
  * current one ended, the actor is in its normal form.
@@ -191,9 +205,10 @@ export function startTransformation(
 					{ ...DEFAULT_NO_CREATURE_LOOK, ...choices.none },
 					choices.effect?.name || localize('NIMBLE.transformation.noCreatureName'),
 				);
-		if (current) await finishEnds(actor, current.effectId, { change: true, keepTempHp: !!kept });
+		if (current)
+			await finishEnds(actor, current.effectId, { keepTokenSize: true, keepTempHp: !!kept });
 		const hasMonsterArmor = !!monsterArmorOf(actor.toObject().system.attributes.armor);
-		await finishEnds(actor);
+		await finishEnds(actor, null, { keepTokenSize: !!current });
 		const maxHp = numbers.hp === 'keep' ? null : formMaxHp(actor, copy.stats.hp, hp);
 		if (maxHp === null) numbers.hp = 'keep';
 		const before = valuesBeforeForm(actor, { keepAtEnd, hpKept: maxHp === null });
@@ -253,6 +268,7 @@ export function startTransformation(
 			await syncTokenSizes(actor);
 		} catch (error) {
 			await finishEnds(actor, made);
+			if (kept) await dropKeptTempHp(actor, kept, { linked: !!made });
 			console.error('Nimble | The Form did not start:', error);
 			return 'notStarted';
 		}

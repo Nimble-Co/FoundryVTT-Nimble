@@ -990,8 +990,9 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 				tessa.deleteEmbeddedDocuments = async (type, ids, options?: Record<string, unknown>) => {
 					const going = tessa.effects.filter((effect) => ids.includes(effect.id ?? ''));
 					await remove(type, ids);
-					if (type !== 'ActiveEffect' || options?.[TEMP_HP_KEPT_OPTION]) return;
+					if (type !== 'ActiveEffect') return;
 					for (const effect of going) {
+						if (options?.[TEMP_HP_KEPT_OPTION] === effect.id) continue;
 						const given = (effect as unknown as Linked).system.tempHp ?? 0;
 						hp(tessa).temp = Math.max(0, hp(tessa).temp - given);
 					}
@@ -1049,6 +1050,36 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 				expect(hp(tessa).temp).toBe(5);
 				expect(linkedTo(tessa, 'Ratshift')).toBe(5);
 			});
+
+			it.each([
+				['goes back', false, 2],
+				['keeps the current temp HP', true, 0],
+			])(
+				'leaves the normal form correct when the new Form fails and the old one %s',
+				async (_end, keep, after) => {
+					const tessa = withTempHp();
+					hp(tessa).temp = 2;
+					await applyEffectFromCard(
+						shiftCard(
+							formWith({ keepTempHpOnChange: true, keepAtEnd: { tempHp: keep } }),
+							tessa,
+							5,
+						),
+						applyNode(temp),
+					);
+					const create = tessa.createEmbeddedDocuments;
+					tessa.createEmbeddedDocuments = async (type, data, options) => {
+						if (type === 'ActiveEffect') throw new Error('The server refused it');
+						return create(type, data, options);
+					};
+					vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+					await applyEffectFromCard(shiftCard(ratShift(), tessa, 0), applyNode(temp));
+
+					expect(currentForm(tessa)).toBeNull();
+					expect(hp(tessa).temp).toBe(after);
+				},
+			);
 
 			it('gives back the temp HP from before the first Form when the last one goes back', async () => {
 				const tessa = withTempHp();
