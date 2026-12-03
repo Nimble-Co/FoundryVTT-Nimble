@@ -270,6 +270,23 @@ describe('endEffectsAt with Feature Effects off', () => {
 		expect(a.flags[SYSTEM_ID].endWaits).toEqual({ lastsUntil0: true, 'minor-combat1': true });
 	});
 
+	it('ends a manual Form at once, and a Form from an item waits', async () => {
+		const manual = addEffect(goblin, 'manual');
+		const fromItem = addEffect(goblin, 'fromItem');
+		Object.assign(manual, { system: { form: { creature: { name: 'Owl' } } } });
+		Object.assign(fromItem, {
+			system: { form: { creature: { name: 'Owl' } } },
+			origin: 'Item.potion',
+		});
+
+		await endEffectsAt(attackBy(goblin.holder), { key: 'k', heading: { key: 'Time passed' } });
+
+		expect(goblin.holder.deleteEmbeddedDocuments).toHaveBeenCalledWith('ActiveEffect', ['manual'], {
+			nimbleEndLines: true,
+		});
+		expect(fromItem.flags[SYSTEM_ID]?.endWaits).toEqual({ lastsUntil0: true });
+	});
+
 	it('with Feature Effects on, ends as before', async () => {
 		automation = true;
 		addEffect(goblin, 'a');

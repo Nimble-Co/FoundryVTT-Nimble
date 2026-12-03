@@ -7,18 +7,26 @@ import type { EndCheck, EndMoment } from '#utils/lastsUntil/endLines.js';
 import type { LastsUntilCheck } from '#utils/lastsUntil/momentReached.js';
 import { type WaitOptions, waitEndEffects } from '#utils/lastsUntil/waitEndEffects.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
+import { isManualForm } from '../transformation/isManualForm.js';
 
 const queue = keyedQueue();
 
-/** End `effects` for one moment; with Feature Effects off, each waits for End (`waitEndEffects`). */
+/** End `effects` for one moment; with Feature Effects off, each but a manual Form waits for End (`waitEndEffects`). */
 export async function endOrWaitEffects(
 	effects: ActiveEffect[],
 	moment: EndMoment,
 	at?: EndCheck,
 	wait: WaitOptions = {},
 ): Promise<void> {
-	if (isRuleAutomationEnabled()) await endEffects(effects, moment, at);
-	else await waitEndEffects(effects, moment, at, wait);
+	if (isRuleAutomationEnabled()) {
+		await endEffects(effects, moment, at);
+		return;
+	}
+	// Feature Effects off makes the effects of items wait. A user started a manual Form by hand.
+	const manual = effects.filter(isManualForm);
+	if (manual.length) await endEffects(manual, moment, at);
+	const waiting = effects.filter((effect) => !isManualForm(effect));
+	if (waiting.length || !manual.length) await waitEndEffects(waiting, moment, at, wait);
 }
 
 /**
