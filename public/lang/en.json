@@ -3501,7 +3501,7 @@
 				},
 				"items": {
 					"label": "Items",
-					"hint": "The player chooses one of these that they have and can use."
+					"hint": "Only the items the creature has and can use are offered."
 				},
 				"how": {
 					"label": "How",
