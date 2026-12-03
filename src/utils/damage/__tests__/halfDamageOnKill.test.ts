@@ -94,6 +94,27 @@ describe('offerHalfDamageOnKill', () => {
 		expect(deal).not.toHaveBeenCalledWith(nearKilled.actor, expect.anything());
 	});
 
+	it('reads the rules of a real item, which keeps them in a map by id', async () => {
+		const [hunter, killed, near] = scene([
+			{ id: 'hunter', x: 0, hp: 20 },
+			{ id: 'killed', x: 500, hp: 0 },
+			{ id: 'near', x: 200, hp: 12 },
+		]);
+		dialog().mockResolvedValue('token:near');
+		const deal = vi.fn().mockResolvedValue(undefined);
+		const item = { rules: new Map(rule().rules.map((each) => ['splash', each])) };
+
+		await offerHalfDamageOnKill({
+			sourceItem: item,
+			killedToken: killed,
+			attackerToken: hunter,
+			rolled: 9,
+			deal,
+		});
+
+		expect(deal).toHaveBeenCalledWith(near.actor, 4);
+	});
+
 	it('offers another unlinked token made from the same actor as the one that died', async () => {
 		const [hunter, killed, twin] = scene([
 			{ id: 'hunter', x: 0, hp: 20 },
