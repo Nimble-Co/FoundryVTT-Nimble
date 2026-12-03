@@ -545,9 +545,22 @@ describe('which creature, on the Form tab', () => {
 
 	it('saves the image and the size of a Form with no creature', () => {
 		const { state, update } = tabOf({ ...transformation(), creatureChoice: 'none' });
+		class Picker {
+			constructor(private readonly options: { callback(path: string): void }) {}
+			async browse() {
+				this.options.callback('art/beast.webp');
+			}
+		}
+		vi.stubGlobal('foundry', {
+			...foundry,
+			applications: {
+				...foundry.applications,
+				apps: { ...foundry.applications?.apps, FilePicker: { implementation: Picker } },
+			},
+		});
 
 		state.choice.setNoneSize('large');
-		state.choice.setNoneImage('art/beast.webp');
+		state.choice.pickNoneImage();
 
 		expect(update.mock.calls).toEqual([
 			[{ 'system.transformation.none.size': 'large' }],

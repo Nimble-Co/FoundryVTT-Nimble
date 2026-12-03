@@ -1,10 +1,10 @@
 import {
-	type FormCreatureRef,
 	type ItemTransformation,
 	type KeptItem,
 	LOOK_ONLY_NUMBERS,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
 import { currentForm } from './currentForm.js';
+import { foundFormCreatures } from './foundFormCreatures.js';
 import {
 	type FormCreature,
 	type FormEffectData,
@@ -19,18 +19,21 @@ export type EffectTransformation =
 
 const identifiers = (items: readonly KeptItem[]) => items.map(({ identifier }) => identifier);
 
-/** The first of the creatures that can be found. A creature that is gone is left out. */
-async function firstFound(creatures: readonly FormCreatureRef[]): Promise<FormCreature | null> {
-	for (const { uuid } of creatures) {
-		const found = uuid ? ((await fromUuid(uuid as never)) as FormCreature | null) : null;
-		if (found) return found;
-	}
-	return null;
+/**
+ * The one creature of the Form. A list with more than one creature that can be found needs the
+ * user's choice, which a card gives as `one`.
+ */
+async function creatureOf(
+	choice: Parameters<typeof foundFormCreatures>[0],
+): Promise<FormCreature | TransformationRefusal> {
+	const found = await foundFormCreatures<FormCreature>(choice);
+	if (found.length > 1) return 'noCreatureChosen';
+	return found[0]?.actor ?? 'creatureNotFound';
 }
 
 /**
- * Turns `actor` into the creature of an item's transformation effect: its one creature, the first
- * of its list that can be found (a card gives the chosen one as `one`), or no creature. `effect` is
+ * Turns `actor` into the creature of an item's transformation effect: its one creature, the one of
+ * its list that can be found or that the user chose, or no creature. `effect` is
  * the copy of that effect that becomes the Form. Gives the new Form, or why the actor did not
  * transform.
  */
@@ -53,9 +56,9 @@ export async function transformWithEffect(
 	const noCreature = creatureChoice === 'none';
 	const creature = noCreature
 		? null
-		: await firstFound(creatureChoice === 'list' ? creatures : one ? [one] : []);
-	if (!noCreature && !creature) {
-		return { refused: transformationRefusal(actor, null) ?? 'creatureNotFound' };
+		: await creatureOf({ creatureChoice, creature: one, creatures });
+	if (typeof creature === 'string') {
+		return { refused: transformationRefusal(actor) ?? creature };
 	}
 	const refused = await startTransformation(actor, {
 		...shared,

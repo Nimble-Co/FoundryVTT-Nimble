@@ -3,17 +3,17 @@
 The small window that asks which creature a use turns its targets into, when the use has no other window.
 -->
 <script lang="ts">
-	import type { FormCreatureWindowProps } from '#types/components/FormCreaturePicks.d.ts';
+	import type { FormCreatureWindowProps } from '#types/components/FormCreatureWindow.d.ts';
 	import { untrack } from 'svelte';
 	import localize from '#utils/localize.js';
 	import { TRANSFORM } from '#utils/transformation/transformControls.js';
-	import FormCreaturePicks from '#view/components/transformation/FormCreaturePicks.svelte';
-	import { firstPicks } from '#view/components/transformation/firstPicks.js';
+	import { createCreaturePicksState } from './components/creaturePicksState.svelte.ts';
+	import FormCreaturePicks from './components/FormCreaturePicks.svelte';
 	import RollWindow from './components/RollWindow.svelte';
 
 	let { dialog, title, questions }: FormCreatureWindowProps = $props();
 
-	let picks = $state(untrack(() => firstPicks(questions)));
+	const picks = createCreaturePicksState(untrack(() => questions));
 </script>
 
 <RollWindow
@@ -22,7 +22,7 @@ The small window that asks which creature a use turns its targets into, when the
 	rollIcon={TRANSFORM.icon}
 	rollLabel={localize(TRANSFORM.label)}
 	oncancel={() => dialog.close()}
-	onroll={() => dialog.submitActivation($state.snapshot(picks))}
+	onroll={() => dialog.submitActivation({ ...picks.answers })}
 >
-	<FormCreaturePicks {questions} {picks} onpick={(nodeId, uuid) => (picks[nodeId] = uuid)} />
+	<FormCreaturePicks {picks} />
 </RollWindow>

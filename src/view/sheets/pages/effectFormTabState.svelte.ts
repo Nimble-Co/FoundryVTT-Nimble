@@ -1,9 +1,9 @@
 import type { FormSettingsControls } from '#types/components/TransformDialog.d.ts';
 import { droppedData } from '#utils/documents/droppedData.js';
 import localize from '#utils/localize.js';
+import { creatureInfo } from '#utils/transformation/creatureInfo.js';
 import { formPresetStore, type SavedFormPreset } from '#utils/transformation/formPresetStore.js';
 import { isCreature } from '#utils/transformation/transformationRefusal.js';
-import { creatureInfo } from '#view/components/transformation/creatureInfo.js';
 import { formPresetChoice } from '#view/components/transformation/formPresetChoice.js';
 import { formSettingsLines } from '#view/components/transformation/formSettingsLines.js';
 import {

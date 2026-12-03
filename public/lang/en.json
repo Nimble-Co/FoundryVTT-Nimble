@@ -629,6 +629,8 @@
 				"notOn": {
 					"alreadyTransformed": "Not on {names}: already transformed",
 					"creatureNotFound": "Not on {names}: the creature cannot be found",
+					"noCreatureChosen": "Not on {names}: no creature was chosen from the list",
+					"noCreatureToChoose": "Not on {names}: the list of creatures is empty",
 					"notACreature": "Not on {names}: not a creature"
 				},
 				"withStacks": "{name} ({count} stacks)",
@@ -7796,7 +7798,8 @@
 				"notACreature": "The Party Inventory is not a creature.",
 				"alreadyTransformed": "{name} is already transformed. End that transformation first.",
 				"creatureNotFound": "The creature cannot be found.",
-				"noCreatureToChoose": "The list of creatures is empty."
+				"noCreatureToChoose": "The list of creatures is empty.",
+				"noCreatureChosen": "No creature was chosen from the list."
 			},
 			"formTab": {
 				"isTransformation": "This effect is a transformation",

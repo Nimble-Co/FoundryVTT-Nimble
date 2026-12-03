@@ -184,6 +184,23 @@ describe('the upcast dialog of a spell with nothing to roll', () => {
 		).toBe(true);
 	});
 
+	it('asks which creature of a list the Form makes, and casts with the pick', () => {
+		const owl = { uuid: 'Actor.Owl', name: 'Owl', img: null, info: 'Level 1/4, Tiny' };
+		const rat = { uuid: 'Actor.Rat', name: 'Rat', img: null, info: 'Level 1/4, Tiny' };
+		const state = open(caster(), featherFall(), {
+			formQuestions: [
+				{ nodeId: 'apply', options: [owl, rat] },
+				{ nodeId: 'one', options: [rat] },
+			],
+		});
+
+		expect(state.creaturePicks.questions).toEqual([{ nodeId: 'apply', options: [owl, rat] }]);
+		expect(state.castData.formCreatures).toEqual({ apply: owl.uuid });
+		state.creaturePicks.pick('apply', rat.uuid);
+		expect(state.castData.formCreatures).toEqual({ apply: rat.uuid });
+		expect(open(caster(), featherFall()).castData.formCreatures).toBeUndefined();
+	});
+
 	it('lets a GM hide the roll of a monster, never of a hero', () => {
 		user.isGM = true;
 

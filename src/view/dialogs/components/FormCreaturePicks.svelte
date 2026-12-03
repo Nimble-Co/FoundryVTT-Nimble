@@ -6,10 +6,10 @@ The creatures that a use can turn its targets into. The player picks one for eac
 	import type { FormCreaturePicksProps } from '#types/components/FormCreaturePicks.d.ts';
 	import localize from '#utils/localize.js';
 
-	let { questions, picks, onpick }: FormCreaturePicksProps = $props();
+	let { picks }: FormCreaturePicksProps = $props();
 </script>
 
-{#each questions as question (question.nodeId)}
+{#each picks.questions as question (question.nodeId)}
 	<div
 		class="picks"
 		role="radiogroup"
@@ -17,14 +17,14 @@ The creatures that a use can turn its targets into. The player picks one for eac
 	>
 		<span class="lb">{localize('NIMBLE.transformation.formTab.creature')}</span>
 		{#each question.options as option (option.uuid)}
-			{@const picked = picks[question.nodeId] === option.uuid}
+			{@const picked = picks.answers[question.nodeId] === option.uuid}
 			<button
 				type="button"
 				role="radio"
 				class="pick"
 				class:pick--picked={picked}
 				aria-checked={picked}
-				onclick={() => onpick(question.nodeId, option.uuid)}
+				onclick={() => picks.pick(question.nodeId, option.uuid)}
 			>
 				{#if option.img}<img src={option.img} alt="" />{/if}
 				<span>

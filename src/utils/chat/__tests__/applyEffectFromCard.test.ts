@@ -881,7 +881,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 			expect(currentForm(kira)?.name).toBe('Rat');
 		});
 
-		it('uses the first creature of the list that can be found when the card has no choice', async () => {
+		it('uses the one creature of the list that can be found when the card has no choice', async () => {
 			const tessa = owned(standInCreature({ name: 'Tessa' }));
 			const gone = { uuid: 'Actor.gone', name: 'Gone', img: '' };
 			const effect = shiftWith({ creatureChoice: 'list', creatures: [gone, ref(rat)] });
@@ -889,6 +889,24 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 			await applyEffectFromCard(cardFor(effect, [tessa]), applyNode());
 
 			expect(currentForm(tessa)?.name).toBe('Rat');
+		});
+
+		it('changes nothing and says why when the card has no choice from two creatures', async () => {
+			const tessa = owned(standInCreature({ name: 'Tessa' }));
+			const card = cardFor(shiftWith({ creatureChoice: 'list', creatures: [ref(owl), ref(rat)] }), [
+				tessa,
+			]);
+
+			expect(await applyEffectFromCard(card, applyNode())).toEqual([]);
+			expect(currentForm(tessa)).toBeNull();
+			expect(addEvents).toHaveBeenCalledWith(card, [
+				expect.objectContaining({
+					text: {
+						key: 'NIMBLE.chat.applyEffect.notOn.noCreatureChosen',
+						data: { names: 'Tessa' },
+					},
+				}),
+			]);
 		});
 
 		it('changes nothing and says why when no creature of the list can be found', async () => {

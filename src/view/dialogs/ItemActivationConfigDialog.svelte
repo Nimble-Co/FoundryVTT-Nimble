@@ -4,11 +4,13 @@
 	import { getDieFaceIcon } from '#utils/dicePool/dieFaceIcons.js';
 	import localize from '#utils/localize.js';
 	import { displayFormula } from '#utils/rolls/displayFormula.ts';
+	import { TRANSFORM } from '#utils/transformation/transformControls.js';
 	import { SYSTEM_ID } from '#system';
 	import { createDiceDivisionState } from './diceDivisionState.svelte.ts';
 	import { createItemActivationConfigDialogState } from './itemActivationConfigDialogState.svelte.ts';
 	import AmountStepper from './components/AmountStepper.svelte';
 	import DualWieldField from './components/DualWieldField.svelte';
+	import FormCreaturePicks from './components/FormCreaturePicks.svelte';
 	import DamageMultiplierField from './components/DamageMultiplierField.svelte';
 	import HeldChangeLines from './components/HeldChangeLines.svelte';
 	import KeptAmountField from './components/KeptAmountField.svelte';
@@ -18,8 +20,6 @@
 	import RollModifierFields from './components/RollModifierFields.svelte';
 	import RollWindow from './components/RollWindow.svelte';
 	import SituationalRollModeList from './components/SituationalRollModeList.svelte';
-	import { TRANSFORM } from '#utils/transformation/transformControls.js';
-	import FormCreaturePicks from '#view/components/transformation/FormCreaturePicks.svelte';
 
 	const { skillCheckDialog, damageTypes } = CONFIG.NIMBLE;
 
@@ -119,7 +119,7 @@
 			consumedChargePools: state.consumedChargePools,
 			consumedVariableCharges: state.consumedVariableCharges,
 			resourceAmounts: state.resourceAmounts,
-			...(state.formQuestions.length > 0 ? { formCreatures: { ...state.formCreatures } } : {}),
+			...state.creaturePicks.submitted,
 			...(state.useOptions.length > 0 ? { useOptions: state.useOptions } : {}),
 			// Typed conditional-bonus damage rolls as its own damage effect so the
 			// chosen type applies; untyped choices are already folded into rollFormula.
@@ -140,13 +140,7 @@
 	{#if attackNote}<p class="spends">{attackNote}</p>{/if}
 	{#if state.spendLine}<p class="spends">{state.spendLine}</p>{/if}
 
-	{#if state.formQuestions.length > 0}
-		<FormCreaturePicks
-			questions={state.formQuestions}
-			picks={state.formCreatures}
-			onpick={state.pickCreature}
-		/>
-	{/if}
+	<FormCreaturePicks picks={state.creaturePicks} />
 
 	{#if state.needsWeapon}
 		<div class="fld">

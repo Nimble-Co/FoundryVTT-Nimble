@@ -621,7 +621,7 @@ describe('a use of an item whose Form comes from a list of creatures', () => {
 			vi.fn(async (uuid: string) => creatures[uuid] ?? null),
 		);
 		Object.assign(testDependencies, {
-			askFormCreatures: async (_actor: unknown, data: Record<string, unknown>) => {
+			openFormCreatureWindow: async (_actor: unknown, data: Record<string, unknown>) => {
 				smallWindow.opened.push(data);
 				return smallWindow.result;
 			},
@@ -647,6 +647,31 @@ describe('a use of an item whose Form comes from a list of creatures', () => {
 				],
 			},
 		]);
+		expect(smallWindow.opened).toEqual([]);
+		expect(chosenOn(item)).toEqual(rat);
+	});
+
+	it('asks in the cast window of a spell', async () => {
+		const actor = hero({ mana: 5 });
+		const item = spell(actor, {
+			effects: [{ id: 'apply', type: 'applyEffect', effectId: 'shift', recipient: 'self' }],
+		});
+		item.effects = new Map([
+			[
+				'shift',
+				{
+					name: 'Beastshift',
+					system: {
+						transformation: { creatureChoice: 'list', creature: null, creatures: [owl, rat] },
+					},
+				},
+			],
+		]);
+		dialog.result = { rollMode: 0, formCreatures: { apply: rat.uuid } };
+
+		await (await item.prepareUse())?.finish();
+
+		expect(dialog.opened[0]?.formQuestions).toEqual([expect.objectContaining({ nodeId: 'apply' })]);
 		expect(smallWindow.opened).toEqual([]);
 		expect(chosenOn(item)).toEqual(rat);
 	});

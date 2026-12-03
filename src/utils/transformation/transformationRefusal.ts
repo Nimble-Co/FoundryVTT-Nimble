@@ -2,7 +2,12 @@ import { PARTY_INVENTORY_TYPE } from '../partyInventory/partyInventoryType.js';
 import { currentForm, type FormHolder } from './currentForm.js';
 
 /** Why an actor cannot turn into a creature. Each one is a key of `NIMBLE.transformation.refusals`. */
-export type TransformationRefusal = 'notACreature' | 'alreadyTransformed' | 'creatureNotFound';
+export type TransformationRefusal =
+	| 'notACreature'
+	| 'alreadyTransformed'
+	| 'creatureNotFound'
+	| 'noCreatureToChoose'
+	| 'noCreatureChosen';
 
 interface CreatureType {
 	type: string;

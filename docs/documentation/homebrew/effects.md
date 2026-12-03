@@ -119,7 +119,7 @@ On the **Form** tab, **Which creature?** has three choices:
 - **More abilities** holds items that the actor has only in the form.
 - With **Add End transformation** off, the form ends only with its effect, and Level Up is greyed.
 - When the creature cannot be found, or the list is empty, the use is refused before anything is spent. A creature of the list that cannot be found is left out.
-- All the targets of one use turn into the creature that the user picked.
+- All the targets of one use turn into the creature that the user picked. When something other than a use applies the effect, such as a rule, there is no pick, so a list with more than one creature is refused.
 - A player can pick a creature whose sheet they cannot open.
 - When the item rolls no dice, the button of its use window is **Transform**.
 - With Feature Effects off, the card has an **Apply** button. A GM must be online to transform a target that the player does not own.

@@ -19,7 +19,7 @@ with no creature shows only the keep groups and the end.
 		saveOnChange = false,
 		afterKeep,
 		afterAbilities,
-		creature = true,
+		hasCreature = true,
 	}: FormSettingsPartsProps = $props();
 
 	const TEXT = 'NIMBLE.transformation';
@@ -27,7 +27,7 @@ with no creature shows only the keep groups and the end.
 	const uid = $props.id();
 </script>
 
-{#if creature}
+{#if hasCreature}
 	<div>
 		<GroupHeading label={localize(`${NUMBERS}.heading`)} flush />
 		<p class="help">{parts.numbersHelp}</p>
@@ -177,7 +177,7 @@ with no creature shows only the keep groups and the end.
 	</div>
 	{@render afterKeep?.()}
 </div>
-{#if creature}
+{#if hasCreature}
 	{#if parts.abilities}
 		{@const { heading, help, boxes, actionCost } = parts.abilities}
 		<div class="settings">

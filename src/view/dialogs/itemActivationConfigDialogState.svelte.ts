@@ -53,9 +53,9 @@ import { attackConditionLines } from '#utils/rolls/attackConditionLines.js';
 import { canHideRoll } from '#utils/rolls/canHideRoll.js';
 import { MAX_ROLL_MODE, openRollModeTicks } from '#utils/rolls/rollModeTicks.js';
 import { soleTarget } from '#utils/tokens/soleTarget.js';
-import { firstPicks } from '#view/components/transformation/firstPicks.js';
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 import { conditionRollModeOptions } from './components/conditionRollModeOptions.ts';
+import { createCreaturePicksState } from './components/creaturePicksState.svelte.ts';
 import { rollSpendLine } from './components/rollSpendLine.ts';
 import { heldChangeChoice } from './heldChangeChoice.svelte.ts';
 import {
@@ -438,8 +438,7 @@ export function createItemActivationConfigDialogState(
 			.map((charge) => ({ label: charge.label, amount: 1, current: charge.current })),
 	]);
 	const rollsNow = $derived(itemRolls || splits.rollsDamage);
-	const formQuestions = (options.formQuestions ?? []).filter(({ options }) => options.length > 1);
-	const formCreatures = $state(firstPicks(formQuestions));
+	const creaturePicks = createCreaturePicksState(options.formQuestions);
 	const givesForm = (options.formQuestions?.length ?? 0) > 0;
 	// One line for every cost of the roll, charges with what is left after the roll.
 
@@ -699,13 +698,7 @@ export function createItemActivationConfigDialogState(
 		get rollsNow() {
 			return rollsNow;
 		},
-		/** The creature choices that the player makes here: a Form from a list of two or more. */
-		formQuestions,
-		/** The uuid of the picked creature, by the id of each node. */
-		formCreatures,
-		pickCreature(nodeId: string, uuid: string) {
-			formCreatures[nodeId] = uuid;
-		},
+		creaturePicks,
 		/** What the button does: roll dice, or else turn into a Form, or else only use the item. */
 		get useButton(): 'roll' | 'transform' | 'use' {
 			if (rollsNow) return 'roll';

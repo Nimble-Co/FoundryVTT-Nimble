@@ -1,6 +1,6 @@
 import localize from '#utils/localize.js';
+import { creatureInfo, type LeveledActor } from '#utils/transformation/creatureInfo.js';
 import { isCreature } from '#utils/transformation/transformationRefusal.js';
-import { creatureInfo, type LeveledActor } from '#view/components/transformation/creatureInfo.js';
 import {
 	FORM_CREATURE_CHOICES,
 	type FormCreatureChoice,
@@ -10,7 +10,6 @@ import {
 
 const TEXT = 'NIMBLE.transformation';
 const TAB = `${TEXT}.formTab`;
-const SIZES = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'] as const;
 const HINTS: Record<FormCreatureChoice, string> = {
 	one: `${TAB}.whichCreatureHint`,
 	list: `${TAB}.whichCreatureHintList`,
@@ -84,8 +83,6 @@ export function createFormCreatureChoiceState({ transformation, set, dropped, fo
 		};
 	});
 
-	const setNoneImage = (img: string) => void set('none.img', img);
-
 	async function add(refs: FormCreatureRef[]) {
 		const known = new Set(creatures.map(({ uuid }) => uuid));
 		const added = refs.filter(({ uuid }) => !known.has(uuid) && known.add(uuid));
@@ -143,17 +140,18 @@ export function createFormCreatureChoiceState({ transformation, set, dropped, fo
 		get none() {
 			return transformation()?.none ?? null;
 		},
-		sizes: SIZES.map((value) => ({ value, label: localize(`NIMBLE.sizeCategories.${value}`) })),
+		sizes: Object.entries(CONFIG.NIMBLE.sizeCategories as Record<string, string>).map(
+			([value, key]) => ({ value, label: localize(key) }),
+		),
 		setNoneSize(size: string) {
 			void set('none.size', size);
 		},
-		setNoneImage,
 		/** Opens the file picker of Foundry for the image of a Form with no creature. */
 		pickNoneImage() {
 			const picker = new foundry.applications.apps.FilePicker.implementation({
 				type: 'image',
 				current: transformation()?.none.img ?? undefined,
-				callback: setNoneImage,
+				callback: (img: string) => void set('none.img', img),
 			});
 			void picker.browse();
 		},

@@ -175,5 +175,5 @@ export interface FormSettingsPartsProps {
 	/** Parts after the creature's abilities, such as More abilities. */
 	afterAbilities?: Snippet;
 	/** False for a Form with no creature: only the keep groups and the end show. */
-	creature?: boolean;
+	hasCreature?: boolean;
 }

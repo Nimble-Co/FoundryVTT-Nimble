@@ -7,6 +7,7 @@ import type { TransformableActor } from '#types/transformation.d.ts';
 import { droppedData } from '#utils/documents/droppedData.js';
 import localize from '#utils/localize.js';
 import { actorNumbers } from '#utils/transformation/actorNumbers.js';
+import { creatureInfo } from '#utils/transformation/creatureInfo.js';
 import { creatureStats } from '#utils/transformation/creatureStats.js';
 import { formAbilityKindOf } from '#utils/transformation/formAbilityKind.js';
 import { formMaxHp } from '#utils/transformation/formMaxHp.js';
@@ -17,7 +18,6 @@ import { resolveFormNumbers } from '#utils/transformation/resolveFormNumbers.js'
 import { transformationRefusal } from '#utils/transformation/transformationRefusal.js';
 import type { UsableItem } from '#utils/transformation/unusableReason.js';
 import { warnRefusal } from '#utils/transformation/warnRefusal.js';
-import { creatureInfo } from '#view/components/transformation/creatureInfo.js';
 import { formPresetChoice } from '#view/components/transformation/formPresetChoice.js';
 import { formSettingsLines } from '#view/components/transformation/formSettingsLines.js';
 import {

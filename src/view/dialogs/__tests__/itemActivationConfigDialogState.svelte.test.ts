@@ -1546,8 +1546,10 @@ describe('the activation dialog of an item with nothing to roll', () => {
 			],
 		});
 
-		expect(state.formQuestions).toEqual([{ nodeId: 'apply', options: [owl, rat] }]);
-		expect(state.formCreatures).toEqual({ apply: owl.uuid });
+		expect(state.creaturePicks.questions).toEqual([{ nodeId: 'apply', options: [owl, rat] }]);
+		expect(state.creaturePicks.answers).toEqual({ apply: owl.uuid });
+		state.creaturePicks.pick('apply', rat.uuid);
+		expect(state.creaturePicks.answers).toEqual({ apply: rat.uuid });
 	});
 
 	it('is a Transform button when the use gives a Form and rolls nothing', () => {

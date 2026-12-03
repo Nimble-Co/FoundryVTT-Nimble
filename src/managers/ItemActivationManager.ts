@@ -196,7 +196,7 @@ const dependencies = {
 	reconstructEffectsTree,
 	ItemActivationConfigDialog,
 	SpellUpcastDialog,
-	askFormCreatures: openFormCreatureWindow,
+	openFormCreatureWindow,
 };
 
 export const testDependencies = dependencies;
@@ -790,7 +790,10 @@ class ItemActivationManager {
 			answered: dialogData.formCreatures,
 			ask: async (questions) =>
 				this.actor &&
-				dependencies.askFormCreatures(this.actor, { title: this.#item.name ?? '', questions }),
+				dependencies.openFormCreatureWindow(this.actor, {
+					title: this.#item.name ?? '',
+					questions,
+				}),
 		});
 		if (!chose) return null;
 
@@ -1935,7 +1938,7 @@ class ItemActivationManager {
 			resourceCosts: this.resourceCosts,
 			useOptionGroups: this.useOptionGroups,
 			manaCostChange: this.manaCostChange,
-			...(isSpell ? {} : { formQuestions }),
+			formQuestions,
 		});
 		await dialog.render(true);
 		const result = await dialog.promise;

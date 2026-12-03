@@ -7,11 +7,11 @@ Advanced has only the keep groups and the end. Its texts say "the actor". Each c
 -->
 <script lang="ts">
 	import type { EffectFormTabProps } from '#types/components/EffectSheet.d.ts';
+	import type { FormCreatureChoice } from '../../../models/activeEffect/nimbleEffectChoices.js';
 	import localize from '#utils/localize.js';
 	import GroupHeading from '#view/actorSheets/parts/GroupHeading.svelte';
 	import SettingLine from '#view/actorSheets/parts/SettingLine.svelte';
 	import ViewSwitch from '#view/actorSheets/parts/ViewSwitch.svelte';
-	import type { FormCreatureChoice } from '../../../models/activeEffect/nimbleEffectChoices.js';
 	import FormSettingsParts from '#view/components/transformation/FormSettingsParts.svelte';
 	import TransformPresets from '#view/components/transformation/TransformPresets.svelte';
 	import DroppedItemList from '../components/DroppedItemList.svelte';
@@ -174,17 +174,17 @@ Advanced has only the keep groups and the end. Its texts say "the actor". Each c
 				{/if}
 			</div>
 
-			{#if tab.choice.value === 'none'}
-				<!-- A Form with no creature has no presets. -->
-			{:else if tab.advanced}
-				<FormPresetMenu name={tab.presetName} presets={tab.presets} onchoose={tab.choosePreset} />
-			{:else}
-				<TransformPresets
-					presets={tab.presets}
-					summary={null}
-					note=""
-					onchoose={tab.choosePreset}
-				/>
+			{#if tab.choice.value !== 'none'}
+				{#if tab.advanced}
+					<FormPresetMenu name={tab.presetName} presets={tab.presets} onchoose={tab.choosePreset} />
+				{:else}
+					<TransformPresets
+						presets={tab.presets}
+						summary={null}
+						note=""
+						onchoose={tab.choosePreset}
+					/>
+				{/if}
 			{/if}
 
 			<SettingLine
@@ -222,7 +222,7 @@ Advanced has only the keep groups and the end. Its texts say "the actor". Each c
 					controls={tab.controls}
 					showResults={false}
 					saveOnChange
-					creature={tab.choice.value !== 'none'}
+					hasCreature={tab.choice.value !== 'none'}
 				>
 					{#snippet afterKeep()}
 						<div class="keep-lists">
