@@ -3531,7 +3531,7 @@
 				},
 				"cardText": {
 					"label": "Text on the card",
-					"hint": "Shows on the line with the button. Empty: the line names the items."
+					"hint": "Shows on the line with the button. Empty: the line names the items or the spell tiers."
 				},
 				"normalLine": "For free ({feature})",
 				"spellTiers": {
