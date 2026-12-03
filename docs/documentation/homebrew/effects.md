@@ -138,6 +138,25 @@ The temp HP linked to the old form end with it. To keep them, turn on **Keep tem
 
 If the new form cannot start after the old one ended, the creature is in its normal form, and the card says why.
 
+### Rules that react to a form
+
+**Use an Item for Free** and **Move for Free** have four triggers for forms:
+
+- **You transform**: the first form starts.
+- **You change form**: a change from one form to another. A change sends only this one.
+- **You return to your normal form**: the form ends and no new form starts. Damage, 0 HP, a spell and time count.
+- **You use End transformation**: the same end, when End transformation caused it. Both triggers are sent.
+
+Two conditions can limit a rule to forms: `self:transformed`, and `self:form:<identifier>` with the identifier of the item that gave the form, such as `self:form:potion-of-owl-shape` for a Potion of Owl Shape. At an end, a rule reads the form that ends. A rule on the form's own effect or items still gets the end, so a form can give a teleport when it ends.
+
+The line of the free use or the move goes on the card that caused the event. An end by hand makes a card only when a rule gives something to use.
+
+::: details More about form rules
+- An item's identifier comes from its name. After a rename, a condition with the old identifier no longer matches.
+- A form from the Transform window has no form condition, but `self:transformed` works.
+- The other rules with triggers do not show the form triggers.
+:::
+
 ## Related pages
 
 - [Lasts Until, Stacks and Escape](lasts-until.md)
