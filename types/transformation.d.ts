@@ -1,6 +1,9 @@
 import type { NumberedSystem } from '#utils/transformation/actorNumbers.ts';
 import type { FormCreature, TransformingActor } from '#utils/transformation/startTransformation.ts';
-import type { FormCreatureRef } from '../src/models/activeEffect/nimbleEffectChoices.ts';
+import type {
+	FormCreatureRef,
+	FormItemRef,
+} from '../src/models/activeEffect/nimbleEffectChoices.ts';
 
 /** An actor that can transform, or that another actor can turn into, as the Transform window shows it. */
 export interface TransformableActor extends FormCreature, TransformingActor {
@@ -21,7 +24,7 @@ export interface FormCreatureOption extends FormCreatureRef {
 }
 
 /** A feature that the player can choose for a Form, with the plain text of its description. */
-export interface FormFeatureOption extends FormCreatureRef {
+export interface FormFeatureOption extends FormItemRef {
 	text: string;
 }
 

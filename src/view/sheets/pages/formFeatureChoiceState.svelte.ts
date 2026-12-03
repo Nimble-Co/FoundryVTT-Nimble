@@ -1,11 +1,11 @@
 import localize from '#utils/localize.js';
 import {
 	FORM_FEATURE_SOURCES,
-	type FormCreatureRef,
 	type FormFeatureChoice,
 	type FormFeatureSource,
+	type FormItemRef,
 	type ItemTransformation,
-	NO_FEATURES_TO_CHOOSE,
+	noFeaturesToChoose,
 } from '../../../models/activeEffect/nimbleEffectChoices.js';
 
 const TEXT = 'NIMBLE.transformation.featuresToChoose';
@@ -29,7 +29,7 @@ interface ChoiceTab {
 export function createFormFeatureChoiceState({ transformation, set, dropped }: ChoiceTab) {
 	const stored = () => transformation()?.features;
 	const features = (): FormFeatureChoice =>
-		$state.snapshot(stored() ?? { ...NO_FEATURES_TO_CHOOSE, items: [] }) as FormFeatureChoice;
+		$state.snapshot(stored() ?? noFeaturesToChoose()) as FormFeatureChoice;
 
 	function save(field: keyof FormFeatureChoice, value: unknown) {
 		if (stored()) return set(`features.${field}`, value);
@@ -41,7 +41,7 @@ export function createFormFeatureChoiceState({ transformation, set, dropped }: C
 		if (!item) return;
 		const items = features().items;
 		if (items.some(({ uuid }) => uuid === item.uuid)) return;
-		const ref: FormCreatureRef = { uuid: item.uuid, name: item.name, img: item.img ?? null };
+		const ref: FormItemRef = { uuid: item.uuid, name: item.name, img: item.img ?? null };
 		await save('items', [...items, ref]);
 	}
 
@@ -61,7 +61,7 @@ export function createFormFeatureChoiceState({ transformation, set, dropped }: C
 			return stored()?.group ?? '';
 		},
 		get count() {
-			return stored()?.count ?? NO_FEATURES_TO_CHOOSE.count;
+			return stored()?.count ?? noFeaturesToChoose().count;
 		},
 		/** The rows of the list, as the item list shows them. */
 		get list() {

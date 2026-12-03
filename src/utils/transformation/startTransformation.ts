@@ -90,7 +90,7 @@ interface FormChoices {
 	endable?: boolean;
 	/** Items, as an item's effect stores them, that the actor has only in the Form. */
 	moreAbilities?: readonly AbilitySource[];
-	/** The ids of the actor's features that the user chose: their effects that are not always on are the Form's. */
+	/** The uuids of the actor's features that the user chose: their effects that are not always on are the Form's. */
 	chosenFeatures?: readonly string[];
 	/** The data of an item's effect that is this Form: its name, image, origin, Lasts Until, rules and changes. */
 	effect?: FormEffectData;

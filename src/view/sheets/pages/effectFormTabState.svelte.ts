@@ -13,7 +13,7 @@ import {
 	type ItemTransformation,
 	KEEP_GROUPS,
 	type KeptItem,
-	NO_FEATURES_TO_CHOOSE,
+	noFeaturesToChoose,
 	SHIPPED_FORM_PRESETS,
 } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import { createFormCreatureChoiceState } from './formCreatureChoiceState.svelte.ts';
@@ -339,7 +339,7 @@ export function createEffectFormTabState(
 				moreAbilities: [],
 				endable: true,
 				keepTempHpOnChange: false,
-				features: { ...NO_FEATURES_TO_CHOOSE, items: [] },
+				features: noFeaturesToChoose(),
 			};
 			void write({ [PATH]: transformation });
 		},

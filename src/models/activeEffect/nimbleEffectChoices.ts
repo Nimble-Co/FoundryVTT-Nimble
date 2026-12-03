@@ -233,6 +233,13 @@ export interface FormCreatureRef {
 	img: string | null;
 }
 
+/** An item as the effect names it. */
+export interface FormItemRef {
+	uuid: string;
+	name: string;
+	img: string | null;
+}
+
 /** Where the extra features of a Form come from: nothing, a feature group of the actor, or a list of items. */
 export const FORM_FEATURE_SOURCES = ['none', 'group', 'list'] as const;
 
@@ -244,19 +251,20 @@ export interface FormFeatureChoice {
 	/** The feature group of `group`. */
 	group: string;
 	/** The items of `list`. */
-	items: FormCreatureRef[];
+	items: FormItemRef[];
 	/** How many the player can choose, before More Features to Choose. */
 	count: number;
 	/** The uuids that the user chose, on the copy of the settings that a card applies. */
 	chosen?: string[];
 }
 
-export const NO_FEATURES_TO_CHOOSE: Readonly<FormFeatureChoice> = {
+/** Features to choose of a new transformation, and of one from before this part: nothing to choose. */
+export const noFeaturesToChoose = (): FormFeatureChoice => ({
 	from: 'none',
 	group: '',
 	items: [],
 	count: 1,
-};
+});
 
 /** The look of a Form with no creature. */
 export interface NoCreatureLook {

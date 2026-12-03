@@ -1356,6 +1356,34 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 			expect(tessa.items).toEqual([]);
 		});
 
+		it('adds two chosen items of a list, each with its own id', async () => {
+			const nose = {
+				...thickHide,
+				uuid: 'Item.keen-nose',
+				toObject: () => ({ ...thickHide.toObject(), name: 'Keen Nose' }),
+			};
+			vi.stubGlobal(
+				'fromUuid',
+				vi.fn(
+					async (uuid: string) =>
+						({ [owl.uuid]: owl, [thickHide.uuid]: thickHide, [nose.uuid]: nose })[uuid] ?? null,
+				),
+			);
+			const tessa = tessaWith();
+			const ref = (item: { uuid: string }) => ({ uuid: item.uuid, name: '', img: null });
+
+			await use(
+				tessa,
+				choosing({ from: 'list', group: '', items: [ref(thickHide), ref(nose)], count: 2 }, [
+					thickHide.uuid,
+					nose.uuid,
+				]),
+			);
+
+			expect(tessa.items.map(({ name }) => name)).toEqual(['Thick Hide', 'Keen Nose']);
+			expect(new Set(tessa.items.map(({ id }) => id)).size).toBe(2);
+		});
+
 		it('gives nothing from a feature group to a creature other than the user', async () => {
 			const winged = boon('Winged');
 			const tessa = tessaWith(winged);
