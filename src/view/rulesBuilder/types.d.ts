@@ -45,6 +45,8 @@ export interface SchemaFieldRendererProps {
 	/** Rule holder — passed through to widgets that need a document context
 	 *  (e.g. RichTextEditor for enrichHTML / documentUUID wiring). */
 	document?: RuleHolder;
+	/** The name a screen reader reads for an input that shows no label of its own. */
+	ariaLabel?: string;
 }
 
 export interface FormulaInputProps {

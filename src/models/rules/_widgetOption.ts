@@ -30,6 +30,7 @@ export const WIDGET_HINTS = [
 	'itemEffectPicker',
 	'chips',
 	'itemRefs',
+	'inlineFields',
 ] as const;
 
 export type WidgetHint = (typeof WIDGET_HINTS)[number];
