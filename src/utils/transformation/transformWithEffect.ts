@@ -27,23 +27,15 @@ export async function transformWithEffect(
 	effect: FormEffectData,
 	options: Record<string, unknown> = {},
 ): Promise<EffectTransformation | null> {
-	const uuid = settings.creature?.uuid;
-	const creature = uuid ? ((await fromUuid(uuid as never)) as FormCreature | null) : null;
+	const { creature: wanted, keep, always, never, ...shared } = settings;
+	const creature = wanted?.uuid
+		? ((await fromUuid(wanted.uuid as never)) as FormCreature | null)
+		: null;
 	if (!creature) return { refused: transformationRefusal(actor, null) ?? 'creatureNotFound' };
 	const refused = await startTransformation(actor, {
+		...shared,
 		creature,
-		look: settings.look,
-		numbers: settings.numbers,
-		hp: settings.hp,
-		keepAtEnd: settings.keepAtEnd,
-		keep: {
-			groups: settings.keep,
-			always: identifiers(settings.always ?? []),
-			never: identifiers(settings.never ?? []),
-		},
-		abilities: settings.abilities,
-		moreAbilities: settings.moreAbilities ?? [],
-		endable: settings.endable,
+		keep: { groups: keep, always: identifiers(always ?? []), never: identifiers(never ?? []) },
 		effect,
 		options,
 	});

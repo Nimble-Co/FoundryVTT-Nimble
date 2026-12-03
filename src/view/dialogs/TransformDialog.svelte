@@ -7,9 +7,9 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 	import type { TransformDialogProps } from '#types/components/TransformDialog.d.ts';
 	import localize from '#utils/localize.js';
 	import { TRANSFORM } from '#utils/transformation/transformControls.js';
-	import FormSettingsParts from './components/FormSettingsParts.svelte';
+	import FormSettingsParts from '#view/components/transformation/FormSettingsParts.svelte';
 	import RollWindow from './components/RollWindow.svelte';
-	import TransformPresets from './components/TransformPresets.svelte';
+	import TransformPresets from '#view/components/transformation/TransformPresets.svelte';
 	import { createTransformDialogState } from './transformDialogState.svelte.js';
 
 	let { actor, creature, dialog }: TransformDialogProps = $props();

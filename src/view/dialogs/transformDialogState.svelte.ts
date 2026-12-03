@@ -17,6 +17,8 @@ import { resolveFormNumbers } from '#utils/transformation/resolveFormNumbers.js'
 import { transformationRefusal } from '#utils/transformation/transformationRefusal.js';
 import type { UsableItem } from '#utils/transformation/unusableReason.js';
 import { warnRefusal } from '#utils/transformation/warnRefusal.js';
+import { formPresetChoice } from '#view/components/transformation/formPresetChoice.js';
+import { formSettingsLines } from '#view/components/transformation/formSettingsLines.js';
 import {
 	FIRST_FORM_PRESET,
 	FORM_NUMBER_ROWS,
@@ -35,8 +37,6 @@ import {
 } from '../../models/activeEffect/nimbleEffectChoices.js';
 import { askPresetName } from './askPresetName.js';
 import { formNumberTexts } from './formNumberTexts.js';
-import { formPresetChoice } from './formPresetChoice.js';
-import { formSettingsLines } from './formSettingsLines.js';
 
 const LOOK = 'NIMBLE.transformation.look';
 const NUMBERS = 'NIMBLE.transformation.numbers';

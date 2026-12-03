@@ -233,15 +233,15 @@ const formAbilitiesSchema = () =>
 const endableSchema = () =>
 	new fields.BooleanField({ required: true, nullable: false, initial: true });
 
-const text = () => new fields.StringField({ required: true, nullable: false, initial: '' });
+const requiredText = () => new fields.StringField({ required: true, nullable: false, initial: '' });
 
 /** An item that Always keep or Never keep names. It matches the actor's items by identifier. */
 const keptItemSchema = () =>
 	new fields.SchemaField({
 		identifier: new fields.StringField({ required: true, nullable: false, blank: false }),
-		name: text(),
+		name: requiredText(),
 		img: new fields.StringField({ required: true, nullable: true, initial: null }),
-		uuid: text(),
+		uuid: requiredText(),
 	});
 
 /**
@@ -253,8 +253,8 @@ const transformationSchema = () =>
 		{
 			creature: new fields.SchemaField(
 				{
-					uuid: text(),
-					name: text(),
+					uuid: requiredText(),
+					name: requiredText(),
 					img: new fields.StringField({ required: true, nullable: true, initial: null }),
 				},
 				{ required: true, nullable: true, initial: null },

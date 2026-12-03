@@ -1,24 +1,6 @@
 import type { FormAbilities } from '../../models/activeEffect/nimbleEffectChoices.js';
 import { formAbilityKindOf } from './formAbilityKind.js';
-import { formPartCopies } from './formPartCopies.js';
-
-interface AbilityCost {
-	type?: string | null;
-	quantity?: number | null;
-}
-
-/** An item as a creature stores it. */
-export interface AbilitySource {
-	_id?: string | null;
-	type: string;
-	system?: {
-		subtype?: string | null;
-		parentItemId?: string | null;
-		activation?: { cost?: AbilityCost | null } | null;
-	} | null;
-	effects?: { origin?: string | null }[] | null;
-	flags?: Record<string, Record<string, unknown> | undefined> | null;
-}
+import { type AbilityCost, type AbilitySource, formPartCopies } from './formPartCopies.js';
 
 const hasNoCost = (cost: AbilityCost | null | undefined) => !cost?.type || cost.type === 'none';
 

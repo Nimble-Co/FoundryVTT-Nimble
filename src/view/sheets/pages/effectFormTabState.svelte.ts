@@ -3,6 +3,8 @@ import { droppedData } from '#utils/documents/droppedData.js';
 import localize from '#utils/localize.js';
 import { formPresetStore, type SavedFormPreset } from '#utils/transformation/formPresetStore.js';
 import { isCreature } from '#utils/transformation/transformationRefusal.js';
+import { formPresetChoice } from '#view/components/transformation/formPresetChoice.js';
+import { formSettingsLines } from '#view/components/transformation/formSettingsLines.js';
 import {
 	FIRST_FORM_PRESET,
 	type FormSettings,
@@ -11,14 +13,10 @@ import {
 	type KeptItem,
 	SHIPPED_FORM_PRESETS,
 } from '../../../models/activeEffect/nimbleEffectChoices.js';
-import { formPresetChoice } from '../../dialogs/formPresetChoice.js';
-import { formSettingsLines } from '../../dialogs/formSettingsLines.js';
 
 const TEXT = 'NIMBLE.transformation';
 const TAB = `${TEXT}.formTab`;
 const PATH = 'system.transformation';
-/** The preset id of settings that agree with no preset. */
-const CUSTOM = 'custom';
 /** The tab shows the groups of a hero. */
 const HERO_GROUPS = KEEP_GROUPS.filter((group) => group !== 'monsterAbilities');
 /** Fields of an item's data that the copy in More abilities does not keep. */
@@ -114,7 +112,7 @@ export function createEffectFormTabState(
 				})
 			: null,
 	);
-	const preset = $derived(presetChoice?.preset ?? CUSTOM);
+	const preset = $derived(presetChoice?.preset ?? '');
 	const presetList = $derived(presetChoice?.list ?? []);
 
 	const lines = $derived.by(() => {

@@ -1,6 +1,23 @@
 import { SYSTEM_ID } from '#system';
-import type { AbilitySource } from './formAbilities.js';
 import { FORM_PART_FLAG } from './formPart.js';
+
+export interface AbilityCost {
+	type?: string | null;
+	quantity?: number | null;
+}
+
+/** An item as a creature stores it. */
+export interface AbilitySource {
+	_id?: string | null;
+	type: string;
+	system?: {
+		subtype?: string | null;
+		parentItemId?: string | null;
+		activation?: { cost?: AbilityCost | null } | null;
+	} | null;
+	effects?: { origin?: string | null }[] | null;
+	flags?: Record<string, Record<string, unknown> | undefined> | null;
+}
 
 interface CopyTarget {
 	/** The id of the Form's effect. */

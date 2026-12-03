@@ -619,6 +619,7 @@
 				"on": "On {names}",
 				"nowA": "On {names}, now a {form}",
 				"nowAn": "On {names}, now an {form}",
+				"nowAnFirstLetters": "aeiou",
 				"notOn": {
 					"alreadyTransformed": "Not on {names}: already transformed",
 					"creatureNotFound": "Not on {names}: the creature cannot be found",

@@ -76,7 +76,8 @@ export function applyEffectRow(input: ApplyEffectRowInput): ApplyEffectRowView {
 		const names = namesOf(entries);
 		if (!names) return [];
 		if (!form) return [format(`${WORDS}.on`, { names })];
-		const article = /^[aeiou]/i.test(form) ? 'nowAn' : 'nowA';
+		const an = localize(`${WORDS}.nowAnFirstLetters`).includes(form.charAt(0).toLowerCase());
+		const article = an ? 'nowAn' : 'nowA';
 		return [format(`${WORDS}.${article}`, { names, form })];
 	});
 	const stays = namesOf(applied.filter((entry) => entry.stays));

@@ -25,7 +25,7 @@ import {
 	HIGHER_NUMBER_ROWS,
 	KEPT_AT_END,
 	type KeepGroup,
-} from '../../models/activeEffect/nimbleEffectChoices.js';
+} from '../../../models/activeEffect/nimbleEffectChoices.js';
 
 const TEXT = 'NIMBLE.transformation';
 const TAB = `${TEXT}.formTab`;

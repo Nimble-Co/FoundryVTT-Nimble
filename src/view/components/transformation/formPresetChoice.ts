@@ -5,7 +5,7 @@ import {
 	type FormSettings,
 	SHIPPED_FORM_PRESETS,
 	type ShippedFormPreset,
-} from '../../models/activeEffect/nimbleEffectChoices.js';
+} from '../../../models/activeEffect/nimbleEffectChoices.js';
 
 const PRESETS = 'NIMBLE.transformation.presets';
 const SHIPPED = Object.keys(SHIPPED_FORM_PRESETS) as ShippedFormPreset[];

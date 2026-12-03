@@ -9,8 +9,8 @@ abilities. Its texts say "the actor". Each change saves at once.
 	import localize from '#utils/localize.js';
 	import GroupHeading from '#view/actorSheets/parts/GroupHeading.svelte';
 	import SettingLine from '#view/actorSheets/parts/SettingLine.svelte';
-	import FormSettingsParts from '../../dialogs/components/FormSettingsParts.svelte';
-	import TransformPresets from '../../dialogs/components/TransformPresets.svelte';
+	import FormSettingsParts from '#view/components/transformation/FormSettingsParts.svelte';
+	import TransformPresets from '#view/components/transformation/TransformPresets.svelte';
 	import {
 		createEffectFormTabState,
 		type FormTabEffect,
