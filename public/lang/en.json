@@ -2939,6 +2939,10 @@
 					"onChangeForm": "changed form",
 					"onReturnToNormal": "returned to normal form",
 					"onEndTransformation": "used End transformation"
+				},
+				"chooseOne": {
+					"label": "Choose one",
+					"hint": "Rules with the same name share one choice, such as this one and a Use an Item for Free. When the creature moves with this offer, the others go away, and when another is used, this move goes away."
 				}
 			},
 			"movementTrigger": {

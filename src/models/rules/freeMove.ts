@@ -1,5 +1,5 @@
 import { SYSTEM_ID } from '#system';
-import type { CardEventText, MovementOfferHost } from '#types/cardEvent.d.ts';
+import type { CardEventText, LineChoice, MovementOfferHost } from '#types/cardEvent.d.ts';
 import type { OfferCard } from '#types/movement.js';
 import { ruleLabel } from '#utils/actor/actorRules.js';
 import { activationEventsOf } from '#utils/chat/activationEvents.js';
@@ -142,6 +142,13 @@ function schema() {
 			label: 'NIMBLE.rules.freeMove.whisper.label',
 			hint: 'NIMBLE.rules.freeMove.whisper.hint',
 		}),
+		chooseOne: new fields.StringField({
+			required: true,
+			nullable: false,
+			initial: '',
+			label: 'NIMBLE.rules.freeMove.chooseOne.label',
+			hint: 'NIMBLE.rules.freeMove.chooseOne.hint',
+		}),
 		type: new fields.StringField({ required: true, nullable: false, initial: 'freeMove' }),
 	};
 }
@@ -187,6 +194,7 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 	declare ignoresDifficultTerrain: boolean;
 	declare chargePoolIdentifier: string;
 	declare whisper: boolean;
+	declare chooseOne: string;
 
 	static override defineSchema(): FreeMoveRule.Schema {
 		return {
@@ -207,6 +215,7 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 				['direction', 'string'],
 				['ignoresDifficultTerrain', 'boolean'],
 				['chargePoolIdentifier', 'string'],
+				['chooseOne', 'string'],
 			]),
 		);
 	}
@@ -390,11 +399,18 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 					},
 					recipients,
 					whisper: this.whisper,
+					...this.#choice(),
 				},
 				host,
 			);
 			return offered || null;
 		});
+	}
+
+	#choice(): { choice?: LineChoice } {
+		const name = (this.chooseOne ?? '').trim();
+		const holderUuid = this.actor?.uuid;
+		return name && holderUuid ? { choice: { name, holderUuid } } : {};
 	}
 
 	#recipients(source: TokenDocument): 'self' | string[] {

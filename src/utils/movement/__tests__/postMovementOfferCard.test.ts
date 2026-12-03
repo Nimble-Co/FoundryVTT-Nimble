@@ -336,6 +336,15 @@ describe('offerMovement', () => {
 		]);
 	});
 
+	it('gives the line of the move its Choose one name', async () => {
+		const card = hostCard();
+		const choice = { name: 'swiftshift', holderUuid: 'Actor.a-Kai' };
+
+		await offerMovement(input({ choice }), { card });
+
+		expect(writtenEvents(card)[0].action.choice).toEqual(choice);
+	});
+
 	it('posts its own card when the offer is whispered and the host card is not', async () => {
 		const card = hostCard();
 		const made = await offerMovement(input({ whisper: true }), { card });

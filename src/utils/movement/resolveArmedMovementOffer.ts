@@ -1,12 +1,16 @@
+import { SYSTEM_ID } from '#system';
+import type { CardEvent } from '#types/cardEvent.d.ts';
 import type { MovementOffer, MovementRecord } from '#types/movement.js';
 import { isMovementOffersAutomationEnabled } from '../../settings/automationSettings.js';
 import { getPrimaryActiveGmId } from '../getPrimaryActiveGmId.js';
+import { closeChoice } from '../useItemFree/closeChoice.js';
 import { movementOfferMeasure } from './movementOfferMeasure.js';
 import { settleMovementOffer } from './movementOffers.js';
 import { queueMovementOfferWrite } from './queueMovementOfferWrite.js';
 
 interface OfferBearingMessage {
 	id?: string | null;
+	flags?: Record<string, unknown>;
 	system?: { movementOffers?: MovementOffer[] };
 	update?: (changes: Record<string, unknown>) => Promise<unknown>;
 }
@@ -52,6 +56,34 @@ async function settleOffersTo(record: MovementRecord): Promise<void> {
 		}
 		if (offers !== current && message.update) {
 			await message.update({ system: { movementOffers: offers } });
+			closeChoicesOfTaken(message, current, offers);
 		}
+	}
+}
+
+/**
+ * A move with a Choose one name was used: the other choices of that name on the card go away. It
+ * writes after this queue, so it is not awaited here.
+ */
+function closeChoicesOfTaken(
+	message: OfferBearingMessage,
+	before: readonly MovementOffer[],
+	after: readonly MovementOffer[],
+) {
+	const takenBefore = new Set(
+		before.filter((each) => each.state === 'taken').map((each) => each.id),
+	);
+	const taken = new Set(
+		after
+			.filter((each) => each.state === 'taken' && !takenBefore.has(each.id))
+			.map((each) => each.nodeId),
+	);
+	const events = (message.flags?.[SYSTEM_ID] as { events?: CardEvent[] } | undefined)?.events ?? [];
+	for (const event of events) {
+		const action = event.action;
+		if (action?.kind !== 'movementOffer' || !action.choice || !taken.has(action.node.id)) continue;
+		closeChoice(message as never, event.id, action.choice).catch((error) =>
+			console.error('Nimble | Could not close the other choices of a move.', error),
+		);
 	}
 }

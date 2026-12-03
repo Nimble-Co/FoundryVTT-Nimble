@@ -1,0 +1,295 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CardEvent, FreeUseAction, LineChoice } from '#types/cardEvent.d.ts';
+import type { MovementOffer } from '#types/movement.js';
+import { cardEventsOf } from '#utils/chat/cardEvents.js';
+import { type FreeUseOffer, freeUseEvent } from '../offerFreeUse.js';
+
+const hasRuleCharge = vi.fn((..._args: unknown[]) => true);
+
+// Setup loads these modules before a hoisted mock could apply.
+vi.resetModules();
+const gate = await vi.importActual<typeof import('#utils/chargePool/ruleChargeGate.js')>(
+	'#utils/chargePool/ruleChargeGate.js',
+);
+vi.doMock('#utils/chargePool/ruleChargeGate.js', () => ({
+	...gate,
+	hasRuleCharge,
+	rulePoolState: () => ({ key: 'swift', label: 'Swift', current: 0, hidden: false }),
+}));
+const { freeUseBlockedReason, freeUseFromLine } = await import('../freeUseFromLine.js');
+const { closeChoice } = await import('../closeChoice.js');
+const { useItemStepDependencies: dependencies } = await import(
+	'#utils/useItemStep/pickStepItem.js'
+);
+
+type Globals = Record<string, any>;
+const globals = globalThis as Globals;
+
+const RAGE = {
+	id: 'i-rage',
+	uuid: 'Actor.grom.Item.i-rage',
+	name: 'Rage',
+	img: 'rage.webp',
+	type: 'feature',
+	flags: {},
+	system: { identifier: 'rage' },
+};
+const HOWL = {
+	id: 'i-howl',
+	uuid: 'Actor.grom.Item.i-howl',
+	name: 'Howl',
+	img: 'howl.webp',
+	type: 'feature',
+	flags: {},
+	system: { identifier: 'howl' },
+};
+
+const ref = (item: typeof RAGE) => ({
+	identifier: item.system.identifier,
+	name: item.name,
+	img: item.img,
+	uuid: item.uuid,
+});
+const REASON = { key: 'NIMBLE.rules.useItemFree.cardLine', data: { feature: 'Swiftshift' } };
+
+function offer(fields: Partial<FreeUseOffer> = {}): FreeUseOffer {
+	return {
+		holder: { uuid: 'Actor.grom', name: 'Grom' },
+		items: [ref(RAGE)],
+		free: { of: ['uses'], reason: REASON, upcast: true },
+		noTempHp: false,
+		text: '',
+		img: 'swift.webp',
+		...fields,
+	};
+}
+
+/** The creature: its use of an item happens when its finish runs, unless `using` says not. */
+function grom() {
+	const use = { cancel: false, happens: true, finished: 0 };
+	const actor = {
+		uuid: 'Actor.grom',
+		name: 'Grom',
+		isOwner: true,
+		effects: [],
+		items: [RAGE, HOWL],
+		prepareItemUse: vi.fn(async (_id: string, options: { onUsed?(): void }) => {
+			if (use.cancel) return null;
+			return {
+				finish: async () => {
+					use.finished += 1;
+					if (use.happens) options.onUsed?.();
+					return use.happens ? { id: 'rage-card' } : null;
+				},
+			};
+		}),
+	};
+	return { actor, use };
+}
+
+function cardWith(events: CardEvent[], movementOffers: MovementOffer[] = []) {
+	const card = {
+		id: 'turn-card',
+		type: 'effectsEnded',
+		flags: { nimble: { events } } as Record<string, any>,
+		system: { movementOffers },
+		update: vi.fn(async (changes: Record<string, unknown>) => {
+			for (const [path, value] of Object.entries(changes)) {
+				if (path === 'system') Object.assign(card.system, value);
+				else foundry.utils.setProperty(card, path, value);
+			}
+		}),
+	};
+	return card;
+}
+
+const stateOf = (card: ReturnType<typeof cardWith>, id: string) =>
+	(cardEventsOf(card as never).find((event) => event.id === id)?.action as { state?: string })
+		?.state;
+
+let saved: Record<string, unknown>;
+
+beforeEach(() => {
+	saved = {
+		fromUuidSync: globals.fromUuidSync,
+		user: globals.game.user,
+		choose: dependencies.chooseStepItem,
+	};
+	globals.game.user = { id: 'gm', isGM: true, isActiveGM: true };
+	hasRuleCharge.mockReset();
+	hasRuleCharge.mockReturnValue(true);
+	vi.mocked(ui.notifications!.warn).mockClear();
+});
+
+afterEach(() => {
+	globals.fromUuidSync = saved.fromUuidSync;
+	globals.game.user = saved.user;
+	dependencies.chooseStepItem = saved.choose as typeof dependencies.chooseStepItem;
+});
+
+function live(actor: ReturnType<typeof grom>['actor']) {
+	globals.fromUuidSync = (uuid: string) => (uuid === actor.uuid ? actor : null);
+}
+
+describe('freeUseFromLine', () => {
+	it('uses the item in its window, free and aimed, on this card, and marks the line used', async () => {
+		const { actor } = grom();
+		live(actor);
+		const line = freeUseEvent(offer({ noTempHp: true }));
+		const card = cardWith([line]);
+
+		expect(await freeUseFromLine(card, line)).toBe(true);
+
+		expect(actor.prepareItemUse).toHaveBeenCalledWith('i-rage', {
+			free: {
+				of: ['uses'],
+				reason: REASON,
+				upcast: true,
+				aimed: true,
+				host: { cardId: 'turn-card' },
+			},
+			noTempHp: true,
+			onUsed: expect.any(Function),
+		});
+		expect(stateOf(card, line.id)).toBe('used');
+	});
+
+	it('leaves the button when the player closes the window', async () => {
+		const { actor, use } = grom();
+		live(actor);
+		use.cancel = true;
+		const line = freeUseEvent(offer());
+		const card = cardWith([line]);
+
+		expect(await freeUseFromLine(card, line)).toBe(false);
+		expect(stateOf(card, line.id)).toBe('waiting');
+	});
+
+	it('puts the button back when the use did not happen', async () => {
+		const { actor, use } = grom();
+		live(actor);
+		use.happens = false;
+		const line = freeUseEvent(offer());
+		const card = cardWith([line]);
+
+		expect(await freeUseFromLine(card, line)).toBe(false);
+		expect(stateOf(card, line.id)).toBe('waiting');
+	});
+
+	it('lets the player choose one of several items', async () => {
+		const { actor } = grom();
+		live(actor);
+		dependencies.chooseStepItem = vi.fn(async (_source, items) => items[1]);
+		const line = freeUseEvent(offer({ items: [ref(RAGE), ref(HOWL)] }));
+
+		await freeUseFromLine(cardWith([line]), line);
+
+		expect(dependencies.chooseStepItem).toHaveBeenCalledWith(expect.objectContaining({ actor }), [
+			RAGE,
+			HOWL,
+		]);
+		expect(actor.prepareItemUse).toHaveBeenCalledWith('i-howl', expect.anything());
+	});
+
+	it('of two clicks at once, only one uses the item', async () => {
+		const { actor, use } = grom();
+		live(actor);
+		const line = freeUseEvent(offer());
+		const card = cardWith([line]);
+
+		const results = await Promise.all([freeUseFromLine(card, line), freeUseFromLine(card, line)]);
+
+		expect(results.sort()).toEqual([false, true]);
+		expect(use.finished).toBe(1);
+	});
+
+	it('with no charge left, says why and uses nothing', async () => {
+		const { actor } = grom();
+		live(actor);
+		hasRuleCharge.mockReturnValue(false);
+		const line = freeUseEvent(offer({ free: { of: [], reason: REASON, chargePool: 'swift' } }));
+
+		expect(freeUseBlockedReason(line.action as FreeUseAction)).toBe('No Swift charges left');
+		expect(await freeUseFromLine(cardWith([line]), line)).toBe(false);
+		expect(actor.prepareItemUse).not.toHaveBeenCalled();
+		expect(ui.notifications!.warn).toHaveBeenCalledWith('No Swift charges left');
+	});
+
+	it('does nothing for a user who does not own the creature', async () => {
+		const { actor } = grom();
+		actor.isOwner = false;
+		live(actor);
+		globals.game.user = { id: 'player', isGM: false, isActiveGM: false };
+		const line = freeUseEvent(offer());
+
+		expect(await freeUseFromLine(cardWith([line]), line)).toBe(false);
+		expect(actor.prepareItemUse).not.toHaveBeenCalled();
+	});
+});
+
+describe('Choose one', () => {
+	const CHOICE: LineChoice = { name: 'swiftshift', holderUuid: 'Actor.grom' };
+
+	function moveLine(choice: LineChoice, nodeId = 'node-1'): CardEvent {
+		return {
+			id: `movementOffer.${nodeId}`,
+			kind: 'movementOffer',
+			icon: 'fa-solid fa-person-running',
+			text: { key: 'NIMBLE.chat.events.movementOffer.text', data: { name: 'Swift Move' } },
+			action: { kind: 'movementOffer', node: { id: nodeId } as never, offers: [], choice },
+			at: 2,
+		};
+	}
+
+	const openOffer = (nodeId: string) =>
+		({ id: `${nodeId}.token`, nodeId, tokenUuid: 'Token.grom', state: 'open', spaces: 6 }) as never;
+
+	it('using one removes the other lines of that name and creature, and their moves', async () => {
+		const { actor } = grom();
+		live(actor);
+		const used = freeUseEvent(offer({ choice: CHOICE }));
+		const other = freeUseEvent(offer({ choice: CHOICE, items: [ref(HOWL)] }));
+		const elsewhere = freeUseEvent(offer({ choice: { ...CHOICE, holderUuid: 'Actor.kai' } }));
+		const plain = freeUseEvent(offer());
+		const card = cardWith(
+			[used, other, elsewhere, plain, moveLine(CHOICE)],
+			[openOffer('node-1'), openOffer('node-2')],
+		);
+
+		await freeUseFromLine(card, used);
+
+		expect(cardEventsOf(card as never).map((event) => event.id)).toEqual([
+			used.id,
+			elsewhere.id,
+			plain.id,
+		]);
+		expect(card.system.movementOffers.map((each: MovementOffer) => each.state)).toEqual([
+			'lapsed',
+			'open',
+		]);
+	});
+
+	it('a cancel removes nothing', async () => {
+		const { actor, use } = grom();
+		live(actor);
+		use.cancel = true;
+		const used = freeUseEvent(offer({ choice: CHOICE }));
+		const other = freeUseEvent(offer({ choice: CHOICE }));
+		const card = cardWith([used, other]);
+
+		await freeUseFromLine(card, used);
+
+		expect(cardEventsOf(card as never)).toHaveLength(2);
+	});
+
+	it('a taken move removes the free uses of its name', async () => {
+		const waiting = freeUseEvent(offer({ choice: CHOICE }));
+		const move = moveLine(CHOICE);
+		const card = cardWith([waiting, move], [openOffer('node-1')]);
+
+		await closeChoice(card, move.id, CHOICE);
+
+		expect(cardEventsOf(card as never).map((event) => event.id)).toEqual([move.id]);
+		expect(card.system.movementOffers[0].state).toBe('open');
+	});
+});

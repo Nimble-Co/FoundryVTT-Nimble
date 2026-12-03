@@ -4,6 +4,8 @@ import type { MovementOffer, MovementRecord, OfferRulerWaypoint } from '#types/m
 const getPrimaryActiveGmId = vi.hoisted(() => vi.fn<() => string | null>(() => 'gm'));
 vi.mock('../../getPrimaryActiveGmId.js', () => ({ getPrimaryActiveGmId }));
 const isMovementOffersAutomationEnabled = vi.hoisted(() => vi.fn(() => true));
+const closeChoice = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => true));
+vi.mock('../../useItemFree/closeChoice.js', () => ({ closeChoice }));
 vi.mock('../../../settings/automationSettings.js', () => ({ isMovementOffersAutomationEnabled }));
 
 import { markWaypointsPastOffer } from '../markWaypointsPastOffer.js';
@@ -240,5 +242,46 @@ describe('resolveArmedMovementOffer', () => {
 		older.update.mockClear();
 		await resolveArmedMovementOffer(record());
 		expect(written(older)).toMatchObject({ state: 'taken' });
+	});
+});
+
+describe('a taken move with a Choose one name', () => {
+	const choice = { name: 'swiftshift', holderUuid: 'Actor.kai' };
+
+	function withLine(target: Card, lineChoice: typeof choice | undefined) {
+		Object.assign(target, {
+			flags: {
+				nimble: {
+					events: [
+						{
+							id: 'movementOffer.n',
+							kind: 'movementOffer',
+							action: { kind: 'movementOffer', node: { id: 'n' }, offers: [], choice: lineChoice },
+						},
+					],
+				},
+			},
+		});
+	}
+
+	beforeEach(() => closeChoice.mockClear());
+
+	it('closes the other choices of that name on its card', async () => {
+		withLine(older, choice);
+
+		await resolveArmedMovementOffer(record());
+		await vi.waitFor(() => expect(closeChoice).toHaveBeenCalledTimes(1));
+
+		expect(closeChoice).toHaveBeenCalledWith(older, 'movementOffer.n', choice);
+	});
+
+	it('closes nothing for a move with no choice, or one left unused', async () => {
+		withLine(older, undefined);
+		withLine(newer, choice);
+
+		await resolveArmedMovementOffer(record());
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		expect(closeChoice).not.toHaveBeenCalled();
 	});
 });

@@ -2,6 +2,7 @@ import type {
 	CardEvent,
 	CardEventText,
 	EventHostCard,
+	LineChoice,
 	MovementOfferHost,
 } from '#types/cardEvent.d.ts';
 import type { MoveNode } from '#types/effectTree.js';
@@ -27,6 +28,8 @@ export interface MovementOfferCardInput {
 	recipients: 'self' | string[];
 	/** Whether only the owners of the source and of each creature with an offer, and the GMs, see the card. */
 	whisper: boolean;
+	/** The Choose one name of the line: using another line of that name removes this one. */
+	choice?: LineChoice;
 }
 
 interface BuiltOffer {
@@ -108,7 +111,12 @@ function offerEvent(input: MovementOfferCardInput, built: BuiltOffer): CardEvent
 		...(input.image ? { img: input.image } : { icon: 'fa-solid fa-person-running' }),
 		text: { key: 'NIMBLE.chat.events.movementOffer.text', data: { name: input.name } },
 		...(reason ? { cause: reason } : {}),
-		action: { kind: 'movementOffer', node: built.node, offers: built.offers },
+		action: {
+			kind: 'movementOffer',
+			node: built.node,
+			offers: built.offers,
+			...(input.choice ? { choice: input.choice } : {}),
+		},
 		at: Date.now(),
 	};
 }
