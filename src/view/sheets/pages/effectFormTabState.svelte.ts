@@ -293,6 +293,9 @@ export function createEffectFormTabState(
 		get endable() {
 			return transformation?.endable ?? true;
 		},
+		get keepTempHpOnChange() {
+			return transformation?.keepTempHpOnChange ?? false;
+		},
 		get always() {
 			return transformation?.always ?? [];
 		},
@@ -325,6 +328,7 @@ export function createEffectFormTabState(
 				never: [],
 				moreAbilities: [],
 				endable: true,
+				keepTempHpOnChange: false,
 			};
 			void write({ [PATH]: transformation });
 		},
@@ -341,6 +345,9 @@ export function createEffectFormTabState(
 		},
 		setEndable(on: boolean) {
 			void set('endable', on);
+		},
+		setKeepTempHpOnChange(on: boolean) {
+			void set('keepTempHpOnChange', on);
 		},
 		toggleAdvanced() {
 			advanced = !advanced;

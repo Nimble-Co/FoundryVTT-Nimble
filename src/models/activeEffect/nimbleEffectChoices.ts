@@ -256,6 +256,8 @@ export interface ItemTransformation extends FormSettings {
 	/** Item data that the Form adds. */
 	moreAbilities: ({ type: string } & Record<string, unknown>)[];
 	endable: boolean;
+	/** The temp HP linked to the Form stay, linked to the next Form, when the creature changes form. */
+	keepTempHpOnChange: boolean;
 }
 
 const KEEP_NONE = Object.fromEntries(KEEP_GROUPS.map((group) => [group, false])) as Record<

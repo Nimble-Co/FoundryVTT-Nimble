@@ -31,6 +31,7 @@ export interface FormData {
 	abilities?: FormAbilities;
 	/** False when the author of a Form from an item left out End transformation. */
 	endable?: boolean;
+	keepTempHpOnChange?: boolean;
 }
 
 export interface FormEffect extends FormPart {
@@ -62,6 +63,8 @@ export interface CurrentForm {
 	keep: Required<FormKeep>;
 	/** The Form has End transformation. */
 	endable: boolean;
+	/** Its linked temp HP stay, linked to the next Form, on a change of form. */
+	keepTempHpOnChange: boolean;
 }
 
 const formOf = ({ system }: { system?: object | null }) =>
@@ -132,6 +135,7 @@ export function currentForm(actor: FormHolder): CurrentForm | null {
 					never: [...(form.keep?.never ?? [])],
 				},
 				endable: form.endable !== false,
+				keepTempHpOnChange: form.keepTempHpOnChange === true,
 			};
 		}
 	}

@@ -1,3 +1,4 @@
+import { TEMP_HP_KEPT_OPTION } from '../actor/effectTempHp.js';
 import { beforeFormOf } from './beforeForm.js';
 import { type FormEffect, type FormHolder, isOffForm } from './currentForm.js';
 import { type FormPart, formIdOf } from './formPart.js';
@@ -12,7 +13,11 @@ export interface TransformedActor extends FormHolder, ActorWithTokens, GivingBac
 	/** The actor of an unlinked token, whose own data is in the delta of its token. */
 	isToken?: boolean;
 	items: Iterable<FormPart>;
-	deleteEmbeddedDocuments(type: 'ActiveEffect' | 'Item', ids: string[]): Promise<unknown>;
+	deleteEmbeddedDocuments(
+		type: 'ActiveEffect' | 'Item',
+		ids: string[],
+		options?: object,
+	): Promise<unknown>;
 	getDependentTokens(options: { concreteOnly: true }): (SceneToken & ValueToken)[];
 }
 
@@ -30,11 +35,12 @@ const idsOf = <Part extends FormPart>(documents: Iterable<Part>, accept: (part: 
  * whose effect is gone. It reads what goes before the first write. It removes the effects first, with
  * the Form's own, then the items, then it gives back the values from before the Form, then it gives
  * the tokens their size. It can run again. On a change of form, the next start sets the token size.
+ * With `keepTempHp`, the linked temp HP stay and the temp HP from before the Form do not go back.
  */
 export async function finishEnds(
 	actor: TransformedActor,
 	endingId?: string | null,
-	{ change = false } = {},
+	{ change = false, keepTempHp = false } = {},
 ): Promise<void> {
 	const effects = [...actor.effects];
 	const ended = new Set(idsOf(effects, (effect) => effect.id === endingId || isOffForm(effect)));
@@ -48,10 +54,12 @@ export async function finishEnds(
 	// The actor of a token also shows the record of its base actor, which it does not hold.
 	const before = beforeFormOf(ownData(actor));
 	const shown = actor.isToken ? beforeFormOf(actor) : null;
-	if (effectIds.length) await actor.deleteEmbeddedDocuments('ActiveEffect', effectIds);
+	if (effectIds.length && keepTempHp) {
+		await actor.deleteEmbeddedDocuments('ActiveEffect', effectIds, { [TEMP_HP_KEPT_OPTION]: true });
+	} else if (effectIds.length) await actor.deleteEmbeddedDocuments('ActiveEffect', effectIds);
 	if (itemIds.length) await actor.deleteEmbeddedDocuments('Item', itemIds);
 	if (before && !staying.has(before.formId)) {
-		await giveBackBeforeForm(actor, before);
+		await giveBackBeforeForm(actor, keepTempHp ? { ...before, tempHp: undefined } : before);
 		if (!actor.isToken) await syncUnlinkedValues(actor, before);
 	} else if (!before && shown && ended.has(shown.formId)) {
 		await giveBackBeforeForm(actor, shown);

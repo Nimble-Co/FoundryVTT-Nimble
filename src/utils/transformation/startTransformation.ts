@@ -32,6 +32,7 @@ import { formMaxHp, type RollDataHolder } from './formMaxHp.js';
 import type { FormPart } from './formPart.js';
 import { type AbilitySource, formPartCopies } from './formPartCopies.js';
 import { FORM_PART_CREATE } from './formPartCreate.js';
+import { keptTempHp } from './keptTempHp.js';
 import { syncTokenSizes } from './syncTokenSizes.js';
 import { syncUnlinkedValues } from './syncUnlinkedValues.js';
 import { type TokenSize, tokenSizeOf } from './tokenSize.js';
@@ -91,6 +92,8 @@ interface FormChoices {
 	options?: Record<string, unknown>;
 	/** The actor uses its own new Form: the current one ends first. */
 	change?: boolean;
+	/** On a change to another form, the temp HP linked to this Form stay. */
+	keepTempHpOnChange?: boolean;
 }
 
 /** The data of the effect that holds the Form, before the Form's own parts go in. */
@@ -175,6 +178,7 @@ export function startTransformation(
 		const refusal = transformationRefusal(actor, creature ?? undefined, { change });
 		if (refusal) return refusal;
 		const current = currentForm(actor);
+		const kept = keptTempHp(actor, current);
 
 		const look = { ...DEFAULT_FORM_LOOK, ...lookChoices };
 		const numbers = { ...LOOK_ONLY_NUMBERS, ...numberChoices };
@@ -187,12 +191,15 @@ export function startTransformation(
 					{ ...DEFAULT_NO_CREATURE_LOOK, ...choices.none },
 					choices.effect?.name || localize('NIMBLE.transformation.noCreatureName'),
 				);
-		if (current) await finishEnds(actor, current.effectId, { change: true });
+		if (current) await finishEnds(actor, current.effectId, { change: true, keepTempHp: !!kept });
 		const hasMonsterArmor = !!monsterArmorOf(actor.toObject().system.attributes.armor);
 		await finishEnds(actor);
 		const maxHp = numbers.hp === 'keep' ? null : formMaxHp(actor, copy.stats.hp, hp);
 		if (maxHp === null) numbers.hp = 'keep';
 		const before = valuesBeforeForm(actor, { keepAtEnd, hpKept: maxHp === null });
+		if (kept && before.tempHp !== undefined) {
+			before.tempHp = kept.before ?? Math.max(0, before.tempHp - kept.amount);
+		}
 		const form: FormData = {
 			creature: { uuid: creature?.uuid ?? '', name: copy.name },
 			look,
@@ -210,22 +217,19 @@ export function startTransformation(
 			},
 			abilities,
 			endable: choices.endable !== false,
+			keepTempHpOnChange: choices.keepTempHpOnChange === true,
 		};
 		let made: string | null = null;
+		const data = formEffectData(
+			choices.effect,
+			{ name: localize('NIMBLE.transformation.form', { form: copy.name }), img: copy.img },
+			formChanges(copy, look, numbers, { hasMonsterArmor }),
+			form,
+		);
+		if (kept?.amount) Object.assign(data.system as object, { tempHp: kept.amount });
 		try {
 			const [effect] =
-				(await actor.createEmbeddedDocuments(
-					'ActiveEffect',
-					[
-						formEffectData(
-							choices.effect,
-							{ name: localize('NIMBLE.transformation.form', { form: copy.name }), img: copy.img },
-							formChanges(copy, look, numbers, { hasMonsterArmor }),
-							form,
-						),
-					],
-					choices.options,
-				)) ?? [];
+				(await actor.createEmbeddedDocuments('ActiveEffect', [data], choices.options)) ?? [];
 			made = effect?.id ?? null;
 			if (made) {
 				const record = { ...before, formId: made };

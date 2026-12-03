@@ -15,7 +15,11 @@ import {
 } from '#utils/actor/applyConditionToActor.js';
 import { chargeOnLightning } from '#utils/actor/chargedOnLightning.js';
 import { STACKED_OPTION } from '#utils/actor/effectStacks.js';
-import { followTempHpChange, takeBackTempHp } from '#utils/actor/effectTempHp.js';
+import {
+	followTempHpChange,
+	TEMP_HP_KEPT_OPTION,
+	takeBackTempHp,
+} from '#utils/actor/effectTempHp.js';
 import { effectCardIdOf } from '#utils/damage/damageCard.js';
 import { dealTurnDamage } from '#utils/damage/turnDamage.js';
 import { seatOf, sourceOf } from '#utils/lastsUntil/effectSubject.js';
@@ -162,14 +166,14 @@ function onUpdateToken(
 }
 
 /** The user who deleted the effect owns its holder, so the temp HP comes back on that client. */
-/** A replaced copy leaves its temp HP to the copy that takes its place. */
+/** A replaced copy, or a Form that keeps them on a change, leaves its temp HP to what takes its place. */
 function takeBackEffectTempHp(
 	effect: ActiveEffect,
 	options: Record<string, unknown> | undefined,
 	userId: string | undefined,
 ): void {
 	if (userId !== game.user?.id || !(effect.parent instanceof Actor)) return;
-	if (options?.[CONDITION_REPLACED_OPTION]) return;
+	if (options?.[CONDITION_REPLACED_OPTION] || options?.[TEMP_HP_KEPT_OPTION]) return;
 	const given = (effect.system as { tempHp?: number | null } | undefined)?.tempHp;
 	if (given) void takeBackTempHp(effect.parent as never, given);
 }

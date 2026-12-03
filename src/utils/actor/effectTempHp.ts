@@ -18,6 +18,9 @@ interface LinkHolder extends TempHpHolder {
 }
 
 const TEMP_PATH = 'system.attributes.hp.temp';
+
+/** The delete option of an effect whose temp HP stay: the effect that takes its place links them. */
+export const TEMP_HP_KEPT_OPTION = 'nimbleTempHpKept';
 const GRANT_OPTION = 'tempGrantEffectId';
 
 function currentTemp(holder: TempHpHolder): number {

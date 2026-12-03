@@ -1,5 +1,6 @@
 import { SYSTEM_ID } from '#system';
 import type { ApplyEffectNode } from '#types/effectTree.js';
+import { TEMP_HP_KEPT_OPTION } from '#utils/actor/effectTempHp.js';
 import {
 	applyEffectFromCard,
 	applyEffectSource,
@@ -7,6 +8,7 @@ import {
 } from '#utils/chat/applyEffectFromCard.js';
 import * as cardEvents from '#utils/chat/cardEvents.js';
 import { currentForm } from '#utils/transformation/currentForm.js';
+import { finishEnds } from '#utils/transformation/finishEnds.js';
 import { startTransformation } from '#utils/transformation/startTransformation.js';
 import { standInCreature, standInOwl } from '../../../../tests/fixtures/transformation.js';
 
@@ -952,6 +954,121 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 					text: { key: 'NIMBLE.chat.applyEffect.notOn.notStarted', data: { names: 'Tessa' } },
 				}),
 			]);
+		});
+
+		describe('with temp HP linked to the current Form', () => {
+			type Linked = { system: { tempHp?: number | null } };
+			const hp = (actor: ReturnType<typeof standInCreature>) =>
+				actor.source.system.attributes.hp as { temp: number };
+			const linkedTo = (actor: ReturnType<typeof standInCreature>, name: string) =>
+				(actor.effects.find((effect) => effect.name === name) as unknown as Linked | undefined)
+					?.system.tempHp;
+
+			/** As core and the delete hook: an effect can be updated, and its end takes back its temp HP. */
+			function withTempHp() {
+				const tessa = owned(
+					standInCreature({
+						name: 'Tessa',
+						system: { attributes: { hp: { value: 10, max: 10, temp: 0 } } },
+					}),
+				);
+				// The prepared data that a grant reads.
+				Object.defineProperty(tessa, 'system', { get: () => tessa.source.system });
+				const create = tessa.createEmbeddedDocuments;
+				tessa.createEmbeddedDocuments = async (type, data, options) => {
+					const made = (await create(type, data, options)) ?? [];
+					for (const effect of made) {
+						Object.assign(effect, {
+							update: async (changes: Record<string, number | null>) => {
+								(effect as unknown as Linked).system.tempHp = changes['system.tempHp'];
+							},
+						});
+					}
+					return made;
+				};
+				const remove = tessa.deleteEmbeddedDocuments;
+				tessa.deleteEmbeddedDocuments = async (type, ids, options?: Record<string, unknown>) => {
+					const going = tessa.effects.filter((effect) => ids.includes(effect.id ?? ''));
+					await remove(type, ids);
+					if (type !== 'ActiveEffect' || options?.[TEMP_HP_KEPT_OPTION]) return;
+					for (const effect of going) {
+						const given = (effect as unknown as Linked).system.tempHp ?? 0;
+						hp(tessa).temp = Math.max(0, hp(tessa).temp - given);
+					}
+				};
+				return tessa;
+			}
+
+			function shiftCard(effect: ReturnType<typeof beastshift>, actor: object, temp: number) {
+				const healing = {
+					id: 'h1',
+					type: 'healing',
+					healingType: 'tempHealing',
+					roll: { total: temp },
+					parentNode: null,
+					parentContext: null,
+				};
+				return Object.assign(cardFor(effect, [actor], actor), {
+					system: { targets: ['Scene.s.Token.t0'], activation: { effects: [healing] } },
+				});
+			}
+			const temp = { tempHealingNodeId: 'h1' };
+
+			it('takes the temp HP of the old Form back before the new Form gives its own', async () => {
+				const tessa = withTempHp();
+				await applyEffectFromCard(shiftCard(formWith({}), tessa, 5), applyNode(temp));
+
+				await applyEffectFromCard(shiftCard(ratShift(), tessa, 4), applyNode(temp));
+
+				expect(hp(tessa).temp).toBe(4);
+				expect(linkedTo(tessa, 'Ratshift')).toBe(4);
+			});
+
+			it('keeps them, linked to the new Form, when the old Form keeps them on a change', async () => {
+				const tessa = withTempHp();
+				await applyEffectFromCard(
+					shiftCard(formWith({ keepTempHpOnChange: true }), tessa, 5),
+					applyNode(temp),
+				);
+				hp(tessa).temp = 3;
+
+				await applyEffectFromCard(shiftCard(ratShift(), tessa, 0), applyNode(temp));
+
+				expect(hp(tessa).temp).toBe(3);
+				expect(linkedTo(tessa, 'Ratshift')).toBe(3);
+			});
+
+			it('never adds the kept temp HP to the temp HP of the new Form', async () => {
+				const tessa = withTempHp();
+				await applyEffectFromCard(
+					shiftCard(formWith({ keepTempHpOnChange: true }), tessa, 5),
+					applyNode(temp),
+				);
+
+				await applyEffectFromCard(shiftCard(ratShift(), tessa, 4), applyNode(temp));
+				expect(hp(tessa).temp).toBe(5);
+				expect(linkedTo(tessa, 'Ratshift')).toBe(5);
+			});
+
+			it('gives back the temp HP from before the first Form when the last one goes back', async () => {
+				const tessa = withTempHp();
+				hp(tessa).temp = 2;
+				await applyEffectFromCard(
+					shiftCard(formWith({ keepTempHpOnChange: true, keepAtEnd: { tempHp: false } }), tessa, 5),
+					applyNode(temp),
+				);
+				const rat = ratShift();
+				const data = rat.toObject();
+				Object.assign(data.system.transformation, { keepAtEnd: { tempHp: false } });
+				const goingBack = { ...rat, toObject: () => structuredClone(data) };
+				await applyEffectFromCard(shiftCard(goingBack, tessa, 0), applyNode(temp));
+				expect(hp(tessa).temp).toBe(5);
+
+				await finishEnds(tessa as never, currentForm(tessa)?.effectId);
+
+				expect(currentForm(tessa)).toBeNull();
+				expect(hp(tessa).temp).toBe(2);
+			});
 		});
 	});
 

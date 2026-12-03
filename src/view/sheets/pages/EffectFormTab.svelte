@@ -239,6 +239,20 @@ Advanced has only the keep groups and the end. Its texts say "the actor". Each c
 						</div>
 					{/snippet}
 				</FormSettingsParts>
+				<SettingLine
+					id="{uid}-keep-temp-hp"
+					label={localize(`${TAB}.keepTempHpOnChange`)}
+					hint={localize(`${TAB}.keepTempHpOnChangeHint`)}
+				>
+					<input
+						id="{uid}-keep-temp-hp"
+						type="checkbox"
+						role="switch"
+						checked={tab.keepTempHpOnChange}
+						aria-describedby="{uid}-keep-temp-hp-hint"
+						onchange={(event) => tab.setKeepTempHpOnChange(event.currentTarget.checked)}
+					/>
+				</SettingLine>
 			</fieldset>
 		{/if}
 	{/if}

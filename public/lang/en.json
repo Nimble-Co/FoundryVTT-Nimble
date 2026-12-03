@@ -7832,6 +7832,8 @@
 				"creatureMissing": "This creature cannot be found. Drag a creature here to replace it.",
 				"endable": "Add End transformation",
 				"endableHint": "A free feature that ends the transformation at any time.",
+				"keepTempHpOnChange": "Keep temp HP when the form changes",
+				"keepTempHpOnChangeHint": "When the creature changes to another form, its temp HP from this form stay. They go when the transformation ends.",
 				"change": "Change",
 				"changePreset": "Change the preset",
 				"actor": "the actor",

@@ -64,6 +64,7 @@ function transformation(): ItemTransformation {
 		never: [],
 		moreAbilities: [],
 		endable: true,
+		keepTempHpOnChange: false,
 	}) as ItemTransformation;
 }
 
@@ -133,6 +134,7 @@ describe('the Form tab', () => {
 				never: [],
 				moreAbilities: [],
 				endable: true,
+				keepTempHpOnChange: false,
 			},
 		});
 		await Promise.resolve();
@@ -275,6 +277,17 @@ describe('the Form tab', () => {
 		state.setEndable(false);
 
 		expect(update).toHaveBeenCalledExactlyOnceWith({ 'system.transformation.endable': false });
+	});
+
+	it('shows temp HP kept on a change of form as off, and writes the switch', () => {
+		const { state, update } = tabOf(transformation());
+		expect(state.keepTempHpOnChange).toBe(false);
+
+		state.setKeepTempHpOnChange(true);
+
+		expect(update).toHaveBeenCalledExactlyOnceWith({
+			'system.transformation.keepTempHpOnChange': true,
+		});
 	});
 
 	it('changes nothing for a user who cannot edit the effect', () => {

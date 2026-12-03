@@ -235,6 +235,9 @@ const formAbilitiesSchema = () =>
 const endableSchema = () =>
 	new fields.BooleanField({ required: true, nullable: false, initial: true });
 
+const keepTempHpOnChangeSchema = () =>
+	new fields.BooleanField({ required: true, nullable: false, initial: false });
+
 const requiredText = (initial = '') =>
 	new fields.StringField({ required: true, nullable: false, initial });
 
@@ -292,6 +295,7 @@ const transformationSchema = () =>
 				initial: () => [],
 			}),
 			endable: endableSchema(),
+			keepTempHpOnChange: keepTempHpOnChangeSchema(),
 		},
 		{ required: true, nullable: true, initial: null },
 	);
@@ -333,6 +337,7 @@ const formSchema = () =>
 			abilities: formAbilitiesSchema(),
 			/** False when the author left out End transformation. */
 			endable: endableSchema(),
+			keepTempHpOnChange: keepTempHpOnChangeSchema(),
 		},
 		{ required: true, nullable: true, initial: null },
 	);
