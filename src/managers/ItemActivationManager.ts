@@ -13,6 +13,7 @@ import type { OtherCreature } from '#types/otherCreature.d.ts';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
 import type { ResolvedSpellCost, SpellLike } from '#types/spellCost.d.ts';
 import type { UpcastResult } from '#types/spellScaling.js';
+import type { FormCreatureAnswers, FormQuestion } from '#types/transformation.d.ts';
 import type { ActionCostChange, ChosenUseOption, UseOptionGroup } from '#types/useOption.d.ts';
 import { adjustPool } from '#utils/chargePool/chargePoolRecover.js';
 import { getPools as getChargePools } from '#utils/chargePool/chargePoolSync.js';
@@ -153,10 +154,12 @@ import {
 	noChosenUseOptions,
 } from '../utils/spell/spellUseOptions.js';
 import { soleTarget } from '../utils/tokens/soleTarget.js';
+import { openFormCreatureWindow } from '../utils/transformation/openFormCreatureWindow.js';
 import { refuseUnusable, type UsedItemOrStrike } from '../utils/transformation/refuseUnusable.js';
 import { flattenEffectsTree } from '../utils/treeManipulation/flattenEffectsTree.js';
 import { reconstructEffectsTree } from '../utils/treeManipulation/reconstructEffectsTree.js';
 import { withWeaponEffects } from '../utils/treeManipulation/withWeaponEffects.js';
+import { chooseFormCreatures } from './itemActivation/chooseFormCreatures.js';
 import { rollConditionalDamage } from './itemActivation/conditionalDamage.js';
 import { type DiceDivision, diceDivisionOf, diceSharesOf } from './itemActivation/diceDivision.js';
 import { activatedWeaponRollMode, rollOtherWeapon } from './itemActivation/dualWieldAttack.js';
@@ -193,6 +196,7 @@ const dependencies = {
 	reconstructEffectsTree,
 	ItemActivationConfigDialog,
 	SpellUpcastDialog,
+	askFormCreatures: openFormCreatureWindow,
 };
 
 export const testDependencies = dependencies;
@@ -557,12 +561,13 @@ class ItemActivationManager {
 	 *
 	 * @returns False when the use is refused or cancelled.
 	 */
-	async choose(): Promise<boolean> {
-		this.#choices = await this.#makeChoices();
+	async choose(formQuestions: FormQuestion[] = []): Promise<boolean> {
+		this.#choices = await this.#makeChoices(formQuestions);
 		return this.#choices !== null;
 	}
 
-	async #makeChoices(): Promise<Choices | null> {
+	/** `formQuestions`: the creature choices of the transformation effects of the use. */
+	async #makeChoices(formQuestions: FormQuestion[] = []): Promise<Choices | null> {
 		const options = this.#options;
 
 		if (this.#item.type === 'spell' && this.actor) {
@@ -622,10 +627,13 @@ class ItemActivationManager {
 				name: token.document.name || token.name || '',
 			})),
 		);
-		const dialogData = await this.#resolveDialogData({
-			...rollOptions,
-			...(this.#diceDivision ? { diceDivision: this.#diceDivision, sharesOneAttack: true } : {}),
-		});
+		const dialogData = await this.#resolveDialogData(
+			{
+				...rollOptions,
+				...(this.#diceDivision ? { diceDivision: this.#diceDivision, sharesOneAttack: true } : {}),
+			},
+			formQuestions.filter(({ options }) => options.length > 1),
+		);
 
 		// If dialog is cancelled, don't roll
 		if (!dialogData) return null;
@@ -775,6 +783,16 @@ class ItemActivationManager {
 		);
 		if (!chosenOptions) return null;
 		this.chosenOptions = chosenOptions;
+
+		const chose = await chooseFormCreatures({
+			effects: this.activationData.effects ?? [],
+			questions: formQuestions,
+			answered: dialogData.formCreatures,
+			ask: async (questions) =>
+				this.actor &&
+				dependencies.askFormCreatures(this.actor, { title: this.#item.name ?? '', questions }),
+		});
+		if (!chose) return null;
 
 		// Resolve the first target's domain for targetCondition evaluation
 		const targetDomain = this.#getSoleTargetDomain();
@@ -1812,6 +1830,7 @@ class ItemActivationManager {
 	 */
 	async #resolveDialogData(
 		rollOptions: ItemActivationManager.RollOptions,
+		formQuestions: FormQuestion[],
 	): Promise<ItemActivationManager.DialogData | null> {
 		const options = this.#options;
 		// The amount of a variable Spend or Sacrifice cost is the player's pick, even on a fast forward.
@@ -1916,6 +1935,7 @@ class ItemActivationManager {
 			resourceCosts: this.resourceCosts,
 			useOptionGroups: this.useOptionGroups,
 			manaCostChange: this.manaCostChange,
+			...(isSpell ? {} : { formQuestions }),
 		});
 		await dialog.render(true);
 		const result = await dialog.promise;
@@ -2271,6 +2291,8 @@ namespace ItemActivationManager {
 		resourceAmounts?: Record<string, number>;
 		/** The Spell or Attack Options the player turned on. */
 		useOptions?: ChosenUseOption[];
+		/** The creatures that the player picked for the transformation effects. */
+		formCreatures?: FormCreatureAnswers;
 		/**
 		 * Typed damage from conditional-bonus choices (e.g. a marked-target rule that
 		 * grants a specific damage type). Each becomes its own damage effect so the

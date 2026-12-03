@@ -7795,7 +7795,8 @@
 			"refusals": {
 				"notACreature": "The Party Inventory is not a creature.",
 				"alreadyTransformed": "{name} is already transformed. End that transformation first.",
-				"creatureNotFound": "The creature cannot be found."
+				"creatureNotFound": "The creature cannot be found.",
+				"noCreatureToChoose": "The list of creatures is empty."
 			},
 			"formTab": {
 				"isTransformation": "This effect is a transformation",

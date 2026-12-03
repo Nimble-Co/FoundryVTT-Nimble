@@ -1,0 +1,86 @@
+<!--
+@component
+The creatures that a use can turn its targets into. The player picks one for each transformation effect.
+-->
+<script lang="ts">
+	import type { FormCreaturePicksProps } from '#types/components/FormCreaturePicks.d.ts';
+	import localize from '#utils/localize.js';
+
+	let { questions, picks = $bindable() }: FormCreaturePicksProps = $props();
+</script>
+
+{#each questions as question (question.nodeId)}
+	<div
+		class="picks"
+		role="radiogroup"
+		aria-label={localize('NIMBLE.transformation.formTab.creature')}
+	>
+		<span class="lb">{localize('NIMBLE.transformation.formTab.creature')}</span>
+		{#each question.options as option (option.uuid)}
+			{@const picked = picks[question.nodeId] === option.uuid}
+			<button
+				type="button"
+				role="radio"
+				class="pick"
+				class:pick--picked={picked}
+				aria-checked={picked}
+				onclick={() => (picks[question.nodeId] = option.uuid)}
+			>
+				{#if option.img}<img src={option.img} alt="" />{/if}
+				<span>
+					<b>{option.name}</b>
+					<small>{option.info}</small>
+				</span>
+			</button>
+		{/each}
+	</div>
+{/each}
+
+<style lang="scss">
+	.picks {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+
+	.pick {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		width: 100%;
+		height: auto;
+		padding: 4px 8px;
+		border: 1px solid var(--nimble-ui-ring);
+		border-radius: 4px;
+		background: none;
+		text-align: start;
+		font-size: 0.812rem;
+		line-height: 1.25;
+		color: var(--nimble-ui-ink);
+
+		&:hover {
+			border-color: var(--nimble-ui-highlight);
+		}
+
+		&--picked {
+			border-color: var(--nimble-ui-highlight);
+			background: var(--nimble-ui-soft);
+		}
+
+		img {
+			flex: none;
+			width: 32px;
+			height: 32px;
+			border: none;
+			border-radius: 4px;
+			object-fit: cover;
+		}
+
+		small {
+			display: block;
+			font-size: 0.75rem;
+			font-weight: 500;
+			color: var(--nimble-ui-ink-muted);
+		}
+	}
+</style>
