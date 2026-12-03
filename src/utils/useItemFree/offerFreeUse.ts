@@ -6,6 +6,7 @@ import type {
 	LineChoice,
 } from '#types/cardEvent.d.ts';
 import type { UseItemRef } from '#types/effectTree.d.ts';
+import { cardEventId } from '#utils/chat/activationEvents.js';
 import { addCardEvents, addMomentEvents } from '#utils/chat/cardEvents.js';
 
 const WORDS = 'NIMBLE.chat.freeUse';
@@ -16,7 +17,6 @@ export interface FreeUseOffer {
 	/** The items the player can use. With more than one, the player chooses. */
 	items: UseItemRef[];
 	free: FreeUseAction['free'];
-	noTempHp: boolean;
 	choice?: LineChoice;
 	/** The text of the line. Empty: it names the items. */
 	text: string;
@@ -31,7 +31,7 @@ function lineText({ text, items }: FreeUseOffer): CardEventText {
 }
 
 /** The line of a free use, with its button. */
-export function freeUseEvent(offer: FreeUseOffer, at = Date.now()): CardEvent {
+export function freeUseLine(offer: FreeUseOffer, at = Date.now()): CardEvent {
 	const img = offer.items.length === 1 ? offer.items[0].img : offer.img;
 	const action: FreeUseAction = {
 		kind: 'freeUse',
@@ -39,12 +39,11 @@ export function freeUseEvent(offer: FreeUseOffer, at = Date.now()): CardEvent {
 		holderName: offer.holder.name,
 		items: offer.items,
 		free: offer.free,
-		...(offer.noTempHp ? { noTempHp: true } : {}),
 		...(offer.choice ? { choice: offer.choice } : {}),
 		state: 'waiting',
 	};
 	return {
-		id: `freeUse.${foundry.utils.randomID()}`,
+		id: cardEventId('freeUse'),
 		kind: 'freeUse',
 		...(img ? { img } : { icon: 'fa-solid fa-forward' }),
 		text: lineText(offer),
@@ -59,7 +58,7 @@ export function freeUseEvent(offer: FreeUseOffer, at = Date.now()): CardEvent {
  * acts on it reads it: a card they cannot read sends the line to one they can. True when it was put.
  */
 export async function offerFreeUse(offer: FreeUseOffer, host: FreeUseHost): Promise<boolean> {
-	const event = freeUseEvent(offer);
+	const event = freeUseLine(offer);
 	if ('moment' in host) return addMomentEvents(host.moment, [event]);
 	if (!('cardId' in host)) return false;
 	const card = game.messages?.get(host.cardId);

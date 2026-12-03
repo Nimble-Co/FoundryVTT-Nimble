@@ -3,6 +3,7 @@ import type { CardEventText, LineChoice, MovementOfferHost } from '#types/cardEv
 import type { OfferCard } from '#types/movement.js';
 import { ruleLabel } from '#utils/actor/actorRules.js';
 import { activationEventsOf } from '#utils/chat/activationEvents.js';
+import { lineChoice } from '#utils/chat/lineChoice.js';
 import { turnMoment } from '#utils/lastsUntil/turnMoment.js';
 import { alliesWithin } from '#utils/movement/alliesWithin.js';
 import { findActorToken } from '#utils/movement/findActorToken.js';
@@ -408,9 +409,8 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 	}
 
 	#choice(): { choice?: LineChoice } {
-		const name = (this.chooseOne ?? '').trim();
-		const holderUuid = this.actor?.uuid;
-		return name && holderUuid ? { choice: { name, holderUuid } } : {};
+		const choice = lineChoice(this.chooseOne, this.actor);
+		return choice ? { choice } : {};
 	}
 
 	#recipients(source: TokenDocument): 'self' | string[] {

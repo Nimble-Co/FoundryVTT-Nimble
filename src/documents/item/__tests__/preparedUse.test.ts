@@ -1665,6 +1665,18 @@ describe('a free use from Use an Item for Free', () => {
 		expect(notices()).toEqual(['No Swift charges left']);
 	});
 
+	it('that a trigger made, with no aim, has no targets and no note in its window', async () => {
+		const { prepare } = fighter();
+		globals.game.user.targets = new Set([target('wolf')]);
+
+		const card = await (
+			await prepare({ free: { of: ['mana'], reason: REASON, upcast: true } })
+		)?.finish();
+
+		expect(dialog.opened[0]?.attackNote).toBeUndefined();
+		expect(card?.system.targets).toEqual([]);
+	});
+
 	it('gives the charge back when the use makes no card', async () => {
 		const { actor, item, prepare } = fighter();
 		const pool = swiftPool(actor);
@@ -1681,8 +1693,11 @@ describe('a free use from Use an Item for Free', () => {
 			const { actor, combatant, prepare } = fighter({ actions: 1 });
 			const pool = swiftPool(actor);
 			asNormalRule(actor, {
-				free: { of: ['mana'], reason: REASON, upcast: true, aimed: true, chargePool: 'swift' },
-				noTempHp: false,
+				of: ['mana'],
+				reason: REASON,
+				upcast: true,
+				aimed: true,
+				chargePool: 'swift',
 			});
 
 			await (await prepare())?.finish();
@@ -1718,7 +1733,7 @@ describe('a free use from Use an Item for Free', () => {
 				},
 				{ ...shift, tempHealingNodeId: 'temp' },
 			];
-			asNormalRule(actor, { free: { of: ['mana'], reason: REASON, upcast: true }, noTempHp: true });
+			asNormalRule(actor, { of: ['mana'], reason: REASON, upcast: true, noTempHp: true });
 
 			await (await prepare())?.finish();
 

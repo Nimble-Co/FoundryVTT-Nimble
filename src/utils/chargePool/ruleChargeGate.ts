@@ -83,20 +83,20 @@ export async function refundRuleCharge(
 }
 
 /**
- * Spends 1 charge, then runs `use`. The charge comes back when `use` resolves false or throws. Null,
+ * Spends 1 charge, then runs `run`. The charge comes back when `run` resolves false or throws. Null,
  * with nothing run, when the pool has no charge left.
  */
 export async function useRuleCharge(
 	actor: Actor | null | undefined,
 	identifier: string,
-	use: () => Promise<boolean>,
+	run: () => Promise<boolean>,
 ): Promise<boolean | null> {
 	const id = identifier.trim();
-	if (!id || !isResourceSpendingAutomationEnabled()) return use();
+	if (!id || !isResourceSpendingAutomationEnabled()) return run();
 	if (!(await spendRuleCharge(actor, id))) return null;
 	let used = false;
 	try {
-		used = await use();
+		used = await run();
 		return used;
 	} finally {
 		if (!used) await refundRuleCharge(actor, id, 1);

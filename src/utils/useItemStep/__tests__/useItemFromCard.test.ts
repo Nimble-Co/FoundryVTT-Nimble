@@ -108,9 +108,9 @@ describe('a Use an Item button on a card', () => {
 				of: ['uses'],
 				reason: { key: 'NIMBLE.useItemStep.reason', data: { feature: 'Venomous Gaze' } },
 				spendsAction: true,
+				noTempHp: true,
 			},
 			useChain: ['Item.gaze'],
-			noTempHp: true,
 			onUsed: expect.any(Function),
 		});
 	});

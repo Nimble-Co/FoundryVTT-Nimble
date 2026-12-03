@@ -674,6 +674,25 @@ describe('UseItemFreeRule', () => {
 			expect(schema.cardText.initial).toBe('');
 		});
 
+		it('shows each field only for the choices it is for', () => {
+			const schema = UseItemFreeRule.defineSchema() as unknown as Record<
+				string,
+				{ options?: { showWhen?: (data: object) => boolean; choicesFor?: (d: object) => unknown } }
+			>;
+			const shows = (field: string, data: object) => schema[field].options?.showWhen?.(data);
+			const button = { how: 'button', freeOf: ['mana'], triggers: [] };
+
+			expect(shows('itemIdentifier', { uses: 'items' })).toBe(false);
+			expect(shows('items', { uses: 'items' })).toBe(true);
+			expect(shows('triggers', { how: 'asNormal' })).toBe(false);
+			expect(shows('chooseOne', button)).toBe(true);
+			expect(shows('cardText', { uses: 'items', how: 'atOnce' })).toBe(true);
+			expect(shows('chooseOne', { how: 'asNormal' })).toBe(false);
+			expect(shows('upcast', button)).toBe(false);
+			expect(shows('upcast', { how: 'atOnce', freeOf: ['mana'] })).toBe(true);
+			expect(schema.how.options?.choicesFor?.({ uses: 'items' })).toEqual(['button', 'asNormal']);
+		});
+
 		it('with a button, puts a line on the card of the event and uses nothing yet', async () => {
 			const actor = holder();
 			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), {
@@ -750,8 +769,7 @@ describe('UseItemFreeRule', () => {
 
 			expect(offerOf()?.[0]).toMatchObject({
 				choice: { name: 'Savage Arsenal', holderUuid: 'Actor.a' },
-				noTempHp: true,
-				free: { chargePool: 'fury' },
+				free: { chargePool: 'fury', noTempHp: true },
 			});
 		});
 
@@ -769,6 +787,20 @@ describe('UseItemFreeRule', () => {
 			expect(hosts[0].moment.key).toMatch(/^once:/);
 			expect(hosts[1]).toEqual(hosts[0]);
 			expect(hosts[2].moment.key).not.toBe(hosts[0].moment.key);
+		});
+
+		it('a failed save: the line goes on the save card', async () => {
+			const actor = holder();
+			const rule = withFields(freeRule(actor, { triggers: ['onSaveFail'] }), { how: 'button' });
+
+			await rule.onSaveResolved({
+				actor,
+				saveType: 'dexterity',
+				outcome: 'fail',
+				messageId: 'save-card',
+			} as unknown as Parameters<UseItemFreeRuleClass['onSaveResolved']>[0]);
+
+			expect(offerOf()?.[1]).toEqual({ cardId: 'save-card' });
 		});
 
 		it('an Initiative roll: the line goes on the Initiative card', async () => {
@@ -800,9 +832,8 @@ describe('UseItemFreeRule', () => {
 
 			expect(hasRuleCharge).toHaveBeenCalledWith(actor, 'fury');
 			expect(useItemForFree).toHaveBeenCalledTimes(1);
-			const [, , free, extras] = useItemForFree.mock.calls[0] as [unknown, string, object, object];
-			expect(free).toMatchObject({ chargePool: 'fury' });
-			expect(extras).toEqual({ noTempHp: true });
+			const [, , free] = useItemForFree.mock.calls[0] as [unknown, string, object];
+			expect(free).toMatchObject({ chargePool: 'fury', noTempHp: true });
 		});
 
 		it('as normal: no line and no use when a trigger happens', async () => {
@@ -827,17 +858,15 @@ describe('UseItemFreeRule', () => {
 				});
 
 				expect(rule.freeNormalUse(HOWL)).toEqual({
-					free: {
-						of: ['mana'],
-						reason: {
-							key: 'NIMBLE.rules.useItemFree.normalLine',
-							data: { feature: 'Furious Feature' },
-						},
-						upcast: true,
-						aimed: true,
-						chargePool: 'fury',
+					of: ['mana'],
+					reason: {
+						key: 'NIMBLE.rules.useItemFree.normalLine',
+						data: { feature: 'Furious Feature' },
 					},
+					chargePool: 'fury',
 					noTempHp: true,
+					upcast: true,
+					aimed: true,
 				});
 			});
 

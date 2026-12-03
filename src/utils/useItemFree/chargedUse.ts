@@ -1,6 +1,6 @@
 import type { PreparedUse } from '#types/preparedUse.d.ts';
-import { rulePoolState, useRuleCharge } from '#utils/chargePool/ruleChargeGate.js';
-import localize from '#utils/localize.js';
+import { useRuleCharge } from '#utils/chargePool/ruleChargeGate.js';
+import { noChargeText } from './noChargeText.js';
 
 interface ChargedOptions extends Record<string, unknown> {
 	free?: { chargePool?: string };
@@ -35,10 +35,7 @@ export async function prepareChargedUse(
 				card = await use.finish();
 				return used;
 			});
-			if (paid === null) {
-				const label = rulePoolState(actor, pool)?.label ?? pool;
-				ui.notifications?.warn(localize('NIMBLE.chat.freeUse.noCharge', { pool: label }));
-			}
+			if (paid === null) ui.notifications?.warn(noChargeText(actor, pool));
 			return card;
 		},
 	};

@@ -315,6 +315,7 @@ class ItemActivationManager {
 			...(free.spendsAction ? { spendsAction: true } : {}),
 			...(free.aimed ? { aimed: true } : {}),
 			...(free.chargePool ? { chargePool: free.chargePool } : {}),
+			...(free.noTempHp ? { noTempHp: true } : {}),
 		};
 	}
 
@@ -623,7 +624,7 @@ class ItemActivationManager {
 			sharesOneAttack: this.#isSingleTargetAttack(),
 			attackNote: options.grantedFree
 				? freeAttackNote(attackOriginName(this.origin.uuid), options.ignoresRushed === true)
-				: this.free
+				: this.free?.aimed
 					? freeUseReasonText(this.free.reason) || undefined
 					: undefined,
 		};
@@ -877,7 +878,7 @@ class ItemActivationManager {
 			dialogData.maxDamage,
 		);
 
-		if (this.#options.noTempHp && this.activationData.effects) {
+		if (this.free?.noTempHp && this.activationData.effects) {
 			this.activationData.effects = withoutTempHp(this.activationData.effects as EffectNode[]);
 		}
 		let rolls: (Roll | DamageRoll)[] = [];
@@ -2207,8 +2208,6 @@ namespace ItemActivationManager {
 		free?: FreeUse;
 		/** The items whose Use an Item steps led to this use, by uuid. A step that comes back to one stops. */
 		useChain?: string[];
-		/** The use gives no temp HP. */
-		noTempHp?: boolean;
 		/** Runs when the use happened: its card, or its line on another card, is posted. */
 		onUsed?: () => void;
 		/** The tier to cast a spell at, for a caller that skips the dialog. */
@@ -2239,6 +2238,8 @@ namespace ItemActivationManager {
 		aimed?: boolean;
 		/** The charge pool that pays 1 charge when the item is used. */
 		chargePool?: string;
+		/** The use gives no temp HP. */
+		noTempHp?: boolean;
 	}
 
 	/**

@@ -12,9 +12,8 @@ export function withFreeNormalUse<Options extends Record<string, unknown>>(
 ): Options {
 	if (options.free || !item || !isRuleAutomationEnabled()) return options;
 	for (const rule of rulesOfType(actor, 'useItemFree')) {
-		const normal = rule.freeNormalUse(item as never);
-		if (!normal) continue;
-		return { ...options, free: normal.free, ...(normal.noTempHp ? { noTempHp: true } : {}) };
+		const free = rule.freeNormalUse(item as never);
+		if (free) return { ...options, free };
 	}
 	return options;
 }

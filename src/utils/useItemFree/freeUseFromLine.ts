@@ -1,12 +1,12 @@
 import type { CardEvent, FreeUseAction } from '#types/cardEvent.d.ts';
 import type { StepActor } from '#types/useItemStep.d.ts';
-import { hasRuleCharge, rulePoolState } from '#utils/chargePool/ruleChargeGate.js';
+import { hasRuleCharge } from '#utils/chargePool/ruleChargeGate.js';
 import { replaceCardEvent } from '#utils/chat/cardEvents.js';
 import { mayActHere } from '#utils/chat/cardOperations.js';
 import type { LineCard } from '#utils/chat/lineClick.js';
-import localize from '#utils/localize.js';
 import { pickStepItem } from '#utils/useItemStep/pickStepItem.js';
 import { closeChoice } from './closeChoice.js';
+import { noChargeText } from './noChargeText.js';
 
 type Holder = StepActor & { uuid: string; name?: string | null };
 
@@ -22,10 +22,8 @@ export function canUseFreeLine(action: FreeUseAction): boolean {
 export function freeUseBlockedReason(action: FreeUseAction): string | null {
 	const pool = action.free.chargePool;
 	if (!pool) return null;
-	const holder = holderOf(action);
-	if (hasRuleCharge(holder as never, pool)) return null;
-	const label = rulePoolState(holder as never, pool)?.label ?? pool;
-	return localize('NIMBLE.chat.freeUse.noCharge', { pool: label });
+	const holder = holderOf(action) as Actor | null;
+	return hasRuleCharge(holder, pool) ? null : noChargeText(holder, pool);
 }
 
 const withState = (event: CardEvent, state: FreeUseAction['state']): CardEvent => ({
@@ -56,7 +54,6 @@ export async function freeUseFromLine(card: LineCard, event: CardEvent): Promise
 	let used = false;
 	const use = await holder.prepareItemUse(item.id, {
 		free: { ...action.free, aimed: true, host: { cardId: card.id } },
-		...(action.noTempHp ? { noTempHp: true } : {}),
 		onUsed: () => {
 			used = true;
 		},

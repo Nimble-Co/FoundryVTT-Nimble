@@ -19,29 +19,20 @@ interface FreeUser {
 	activateItem(id: string, options: Record<string, unknown>): Promise<unknown>;
 }
 
-/** What the use changes beyond `free`. */
-export interface FreeUseExtras {
-	/** The use gives no temp HP. */
-	noTempHp?: boolean;
-}
-
 interface FreeUseRequest {
 	actorUuid: string;
 	itemIdentifier: string;
 	free: ItemActivationManager.FreeUse;
-	extras?: FreeUseExtras;
 }
 
 async function useHere(
 	actor: FreeUser,
 	itemIdentifier: string,
 	free: ItemActivationManager.FreeUse,
-	extras: FreeUseExtras = {},
 ): Promise<boolean> {
 	const item = [...actor.items].find((each) => identifierOf(each) === itemIdentifier);
 	if (!item?.id) return false;
-	const options = { fastForward: free.upcast !== true, free, ...extras };
-	return Boolean(await actor.activateItem(item.id, options));
+	return Boolean(await actor.activateItem(item.id, { fastForward: free.upcast !== true, free }));
 }
 
 /** A player who owns the actor uses it here, so the card is theirs and has their targets. */
@@ -59,16 +50,10 @@ export async function useItemForFree(
 	actor: FreeUser,
 	itemIdentifier: string,
 	free: ItemActivationManager.FreeUse,
-	extras: FreeUseExtras = {},
 ): Promise<boolean> {
-	if (canUseHere(actor)) return useHere(actor, itemIdentifier, free, extras);
+	if (canUseHere(actor)) return useHere(actor, itemIdentifier, free);
 	if (!actor.uuid) return false;
-	const request: FreeUseRequest = {
-		actorUuid: actor.uuid,
-		itemIdentifier,
-		free,
-		...(extras.noTempHp ? { extras } : {}),
-	};
+	const request: FreeUseRequest = { actorUuid: actor.uuid, itemIdentifier, free };
 	return (await askActiveGm(QUERY_NAME, request)) === true;
 }
 
@@ -78,7 +63,7 @@ export function registerUseItemForFreeQuery(): void {
 		queries[QUERY_NAME] = async (data: FreeUseRequest) => {
 			const actor = (await fromUuid(data.actorUuid as never)) as FreeUser | null;
 			if (!actor) return false;
-			return useHere(actor, data.itemIdentifier, data.free, data.extras);
+			return useHere(actor, data.itemIdentifier, data.free);
 		};
 	});
 }

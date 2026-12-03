@@ -23,9 +23,9 @@ export function stepUseOptions(
 			reason: { key: 'NIMBLE.useItemStep.reason', data: { feature: source.name } },
 			...(host ? { host } : {}),
 			...(spendsAction ? { spendsAction: true } : {}),
+			...(node.noTempHp ? { noTempHp: true } : {}),
 		},
 		useChain: [...chain],
-		...(node.noTempHp ? { noTempHp: true } : {}),
 		onUsed: () => {
 			happened = true;
 		},

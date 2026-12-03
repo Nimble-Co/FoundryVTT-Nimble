@@ -201,8 +201,9 @@ export interface FreeUseAction extends HolderLine {
 		upcast?: boolean;
 		/** The pool that pays 1 charge when the item is used. */
 		chargePool?: string;
+		/** The use gives no temp HP. */
+		noTempHp?: boolean;
 	};
-	noTempHp?: boolean;
 	choice?: LineChoice;
 	/** waiting: the button shows. using: a click is using it. used: done. */
 	state: 'waiting' | 'using' | 'used';

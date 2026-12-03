@@ -2558,11 +2558,11 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 
 	override async prepareItemUse(
 		id: string,
-		given: Record<string, unknown> = {},
+		requested: Record<string, unknown> = {},
 	): Promise<PreparedUse | null> {
 		const item = this.items.get(id);
 		if (item && refuseUnusable(this, item)) return null;
-		const options = withFreeNormalUse(this, item, given);
+		const options = withFreeNormalUse(this, item, requested);
 		const free = options.free as { spendsAction?: boolean } | undefined;
 		const paysActions = !options.skipActionDeduction && (!free || free.spendsAction === true);
 		const force = options.force === true;

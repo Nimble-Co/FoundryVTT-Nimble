@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardEvent, FreeUseAction, LineChoice } from '#types/cardEvent.d.ts';
 import type { MovementOffer } from '#types/movement.js';
 import { cardEventsOf } from '#utils/chat/cardEvents.js';
-import { type FreeUseOffer, freeUseEvent } from '../offerFreeUse.js';
+import { type FreeUseOffer, freeUseLine } from '../offerFreeUse.js';
 
 const hasRuleCharge = vi.fn((..._args: unknown[]) => true);
 
@@ -57,7 +57,6 @@ function offer(fields: Partial<FreeUseOffer> = {}): FreeUseOffer {
 		holder: { uuid: 'Actor.grom', name: 'Grom' },
 		items: [ref(RAGE)],
 		free: { of: ['uses'], reason: REASON, upcast: true },
-		noTempHp: false,
 		text: '',
 		img: 'swift.webp',
 		...fields,
@@ -135,7 +134,9 @@ describe('freeUseFromLine', () => {
 	it('uses the item in its window, free and aimed, on this card, and marks the line used', async () => {
 		const { actor } = grom();
 		live(actor);
-		const line = freeUseEvent(offer({ noTempHp: true }));
+		const line = freeUseLine(
+			offer({ free: { of: ['uses'], reason: REASON, upcast: true, noTempHp: true } }),
+		);
 		const card = cardWith([line]);
 
 		expect(await freeUseFromLine(card, line)).toBe(true);
@@ -145,10 +146,10 @@ describe('freeUseFromLine', () => {
 				of: ['uses'],
 				reason: REASON,
 				upcast: true,
+				noTempHp: true,
 				aimed: true,
 				host: { cardId: 'turn-card' },
 			},
-			noTempHp: true,
 			onUsed: expect.any(Function),
 		});
 		expect(stateOf(card, line.id)).toBe('used');
@@ -158,7 +159,7 @@ describe('freeUseFromLine', () => {
 		const { actor, use } = grom();
 		live(actor);
 		use.cancel = true;
-		const line = freeUseEvent(offer());
+		const line = freeUseLine(offer());
 		const card = cardWith([line]);
 
 		expect(await freeUseFromLine(card, line)).toBe(false);
@@ -169,7 +170,7 @@ describe('freeUseFromLine', () => {
 		const { actor, use } = grom();
 		live(actor);
 		use.happens = false;
-		const line = freeUseEvent(offer());
+		const line = freeUseLine(offer());
 		const card = cardWith([line]);
 
 		expect(await freeUseFromLine(card, line)).toBe(false);
@@ -180,7 +181,7 @@ describe('freeUseFromLine', () => {
 		const { actor } = grom();
 		live(actor);
 		dependencies.chooseStepItem = vi.fn(async (_source, items) => items[1]);
-		const line = freeUseEvent(offer({ items: [ref(RAGE), ref(HOWL)] }));
+		const line = freeUseLine(offer({ items: [ref(RAGE), ref(HOWL)] }));
 
 		await freeUseFromLine(cardWith([line]), line);
 
@@ -194,7 +195,7 @@ describe('freeUseFromLine', () => {
 	it('of two clicks at once, only one uses the item', async () => {
 		const { actor, use } = grom();
 		live(actor);
-		const line = freeUseEvent(offer());
+		const line = freeUseLine(offer());
 		const card = cardWith([line]);
 
 		const results = await Promise.all([freeUseFromLine(card, line), freeUseFromLine(card, line)]);
@@ -207,7 +208,7 @@ describe('freeUseFromLine', () => {
 		const { actor } = grom();
 		live(actor);
 		hasRuleCharge.mockReturnValue(false);
-		const line = freeUseEvent(offer({ free: { of: [], reason: REASON, chargePool: 'swift' } }));
+		const line = freeUseLine(offer({ free: { of: [], reason: REASON, chargePool: 'swift' } }));
 
 		expect(freeUseBlockedReason(line.action as FreeUseAction)).toBe('No Swift charges left');
 		expect(await freeUseFromLine(cardWith([line]), line)).toBe(false);
@@ -220,7 +221,7 @@ describe('freeUseFromLine', () => {
 		actor.isOwner = false;
 		live(actor);
 		globals.game.user = { id: 'player', isGM: false, isActiveGM: false };
-		const line = freeUseEvent(offer());
+		const line = freeUseLine(offer());
 
 		expect(await freeUseFromLine(cardWith([line]), line)).toBe(false);
 		expect(actor.prepareItemUse).not.toHaveBeenCalled();
@@ -247,10 +248,10 @@ describe('Choose one', () => {
 	it('using one removes the other lines of that name and creature, and their moves', async () => {
 		const { actor } = grom();
 		live(actor);
-		const used = freeUseEvent(offer({ choice: CHOICE }));
-		const other = freeUseEvent(offer({ choice: CHOICE, items: [ref(HOWL)] }));
-		const elsewhere = freeUseEvent(offer({ choice: { ...CHOICE, holderUuid: 'Actor.kai' } }));
-		const plain = freeUseEvent(offer());
+		const used = freeUseLine(offer({ choice: CHOICE }));
+		const other = freeUseLine(offer({ choice: CHOICE, items: [ref(HOWL)] }));
+		const elsewhere = freeUseLine(offer({ choice: { ...CHOICE, holderUuid: 'Actor.kai' } }));
+		const plain = freeUseLine(offer());
 		const card = cardWith(
 			[used, other, elsewhere, plain, moveLine(CHOICE)],
 			[openOffer('node-1'), openOffer('node-2')],
@@ -273,8 +274,8 @@ describe('Choose one', () => {
 		const { actor, use } = grom();
 		live(actor);
 		use.cancel = true;
-		const used = freeUseEvent(offer({ choice: CHOICE }));
-		const other = freeUseEvent(offer({ choice: CHOICE }));
+		const used = freeUseLine(offer({ choice: CHOICE }));
+		const other = freeUseLine(offer({ choice: CHOICE }));
 		const card = cardWith([used, other]);
 
 		await freeUseFromLine(card, used);
@@ -283,7 +284,7 @@ describe('Choose one', () => {
 	});
 
 	it('a taken move removes the free uses of its name', async () => {
-		const waiting = freeUseEvent(offer({ choice: CHOICE }));
+		const waiting = freeUseLine(offer({ choice: CHOICE }));
 		const move = moveLine(CHOICE);
 		const card = cardWith([waiting, move], [openOffer('node-1')]);
 

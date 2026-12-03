@@ -6,6 +6,7 @@ import { isEnemyAttacker } from '#utils/actor/isEnemyAttacker.js';
 import { getToggledTargetTags } from '#utils/actor/toggledEffects.js';
 import { useItemForFree } from '#utils/actor/useItemForFree.js';
 import { hasRuleCharge } from '#utils/chargePool/ruleChargeGate.js';
+import { lineChoice } from '#utils/chat/lineChoice.js';
 import { isActiveGM } from '#utils/isActiveGM.js';
 import { turnMoment } from '#utils/lastsUntil/turnMoment.js';
 import { findInitiativeCard } from '#utils/movement/findInitiativeCard.js';
@@ -180,7 +181,7 @@ function schema() {
 				label: `${WORDS}.upcast.label`,
 				hint: `${WORDS}.upcast.hint`,
 				showWhen: (data: Record<string, unknown>) =>
-					Array.isArray(data.freeOf) && data.freeOf.includes('mana'),
+					howOf(data) === 'atOnce' && Array.isArray(data.freeOf) && data.freeOf.includes('mana'),
 			}),
 		),
 		againstQuarry: new fields.BooleanField(
@@ -253,12 +254,6 @@ function eventMoment(context: object, actor: { name?: string | null }): CardEven
 	return moment;
 }
 
-/** A normal use that a rule makes free, and whether it gives temp HP. */
-export interface FreeNormalUse {
-	free: ItemActivationManager.FreeUse;
-	noTempHp: boolean;
-}
-
 /** The card of the turn boundary, where its other lines go. */
 function turnHost(type: TurnMomentType, context: TurnContext): FreeUseHost | undefined {
 	const found = turnMoment(type, context.combatant as never, context.place);
@@ -320,7 +315,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 
 	override async onItemActivated(context: ItemActivatedContext): Promise<void> {
 		if (context.sourceActor !== this.actor) return;
-		if (this.#lists(context.sourceItem)) return;
+		if (this.#usesItem(context.sourceItem)) return;
 		if (spellCastMatches(context.sourceItem, context.manaSpent, this.manaAtLeast)) {
 			await this.#useOnce('onSpellCast', context.card, context);
 		}
@@ -365,7 +360,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 
 	override async onSaveResolved(context: SaveResolvedContext): Promise<void> {
 		if (context.outcome !== 'fail') return;
-		await this.#on('onSaveFail', context);
+		await this.#on('onSaveFail', context, undefined, async () => ({ cardId: context.messageId }));
 	}
 
 	override async onRest(context: RestContext): Promise<void> {
@@ -393,17 +388,14 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	 * The free use that the normal use of this item gets from this rule, while its condition is
 	 * true and its pool has a charge. Null when the rule does not make it free.
 	 */
-	freeNormalUse(item: IdentifiedItem): FreeNormalUse | null {
-		if (howOf(this.#data()) !== 'asNormal' || this.disabled || !this.isOnActor) return null;
-		if (!this.#lists(item) || !this.test()) return null;
+	freeNormalUse(item: IdentifiedItem): ItemActivationManager.FreeUse | null {
+		if (this.#how() !== 'asNormal' || this.disabled || !this.isOnActor) return null;
+		if (!this.#usesItem(item) || !this.test()) return null;
 		if (!hasRuleCharge(this.actor, this.#pool())) return null;
 		return {
-			free: {
-				...this.#free({ key: `${WORDS}.normalLine`, data: { feature: ruleLabel(this) } }),
-				upcast: true,
-				aimed: true,
-			},
-			noTempHp: this.noTempHp,
+			...this.#free({ key: `${WORDS}.normalLine`, data: { feature: ruleLabel(this) } }),
+			upcast: true,
+			aimed: true,
 		};
 	}
 
@@ -412,8 +404,8 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		return (this.chargePoolIdentifier ?? '').trim();
 	}
 
-	#data(): Record<string, unknown> {
-		return { uses: this.uses, how: this.how };
+	#how(): How {
+		return howOf({ uses: this.uses, how: this.how });
 	}
 
 	/** The items the rule can use: its one item, or its list. */
@@ -424,7 +416,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	}
 
 	/** Whether the item is one this rule uses. A use of it does not set off the rule again. */
-	#lists(item: unknown): boolean {
+	#usesItem(item: unknown): boolean {
 		const used = item as IdentifiedItem | null;
 		const identifier = used?.identifier || used?.system?.identifier || '';
 		return !!identifier && this.#refs().some((ref) => ref.identifier === identifier);
@@ -454,7 +446,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	}
 
 	#fires(trigger: Trigger, { tested = false } = {}): boolean {
-		if (!this.triggers.includes(trigger) || howOf(this.#data()) === 'asNormal') return false;
+		if (!this.triggers.includes(trigger) || this.#how() === 'asNormal') return false;
 		if (this.#refs().length < 1) return false;
 		if (EVERY_CLIENT_TRIGGERS.has(trigger as RuleTrigger) && !isActiveGM()) return false;
 		return this.isOnActor && (tested || this.test());
@@ -469,7 +461,12 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 
 	#free(reason: ItemActivationManager.FreeUse['reason']): ItemActivationManager.FreeUse {
 		const pool = this.#pool();
-		return { of: [...this.freeOf], reason, ...(pool ? { chargePool: pool } : {}) };
+		return {
+			of: [...this.freeOf],
+			reason,
+			...(pool ? { chargePool: pool } : {}),
+			...(this.noTempHp ? { noTempHp: true } : {}),
+		};
 	}
 
 	async #use(trigger: Trigger, use: TriggeredUse = {}): Promise<void> {
@@ -482,7 +479,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 			data: { trigger: this.#reason(trigger), feature: ruleLabel(this) },
 		};
 		try {
-			if (howOf(this.#data()) === 'button') await this.#offer(reason, use);
+			if (this.#how() === 'button') await this.#offer(reason, use);
 			else await this.#useAtOnce(reason, use.host);
 		} finally {
 			inFlight.delete(key);
@@ -499,8 +496,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 			...(host ? { host } : {}),
 			...(this.upcast ? { upcast: true } : {}),
 		};
-		const extras = this.noTempHp ? [{ noTempHp: true }] : [];
-		await useItemForFree(this.actor as never, this.itemIdentifier.trim(), free, ...extras);
+		await useItemForFree(this.actor as never, this.itemIdentifier.trim(), free);
 	}
 
 	/** A line with a button on the card of the event; with no card, on a card of the event. */
@@ -513,7 +509,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 			(await use.eventCard?.()) ??
 			(use.event ? { moment: eventMoment(use.event, actor) } : null);
 		if (!host) return;
-		const choice = (this.chooseOne ?? '').trim();
+		const choice = lineChoice(this.chooseOne, actor);
 		await offerFreeUse(
 			{
 				holder: { uuid: actor.uuid, name: actor.name ?? '' },
@@ -524,8 +520,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 					uuid,
 				})),
 				free: { ...this.#free(reason), upcast: true },
-				noTempHp: this.noTempHp,
-				...(choice ? { choice: { name: choice, holderUuid: actor.uuid } } : {}),
+				...(choice ? { choice } : {}),
 				text: (this.cardText ?? '').trim(),
 				img: this.parentDocument.img ?? null,
 			},
