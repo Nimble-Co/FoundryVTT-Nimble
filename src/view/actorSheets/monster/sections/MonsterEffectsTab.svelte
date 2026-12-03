@@ -14,7 +14,13 @@ The arrow keys, Home and End move the focus in the condition grid.
 	import UnusableGroup from '../../parts/UnusableGroup.svelte';
 	import type { EffectRowView } from '../../shared/effectsTab.ts';
 	import ConditionGrid from '../../shared/ConditionGrid.svelte';
-	import { askConfirm, closeConfirm, setOpenRows, toggleRow } from '../../shared/sheetUiState.ts';
+	import {
+		askConfirm,
+		closeConfirm,
+		setOpenRows,
+		toggleGroup,
+		toggleRow,
+	} from '../../shared/sheetUiState.ts';
 	import { tabRowIds } from '../../shared/tabRowIds.ts';
 
 	let { view, ui, perform }: MonsterEffectsTabProps = $props();
@@ -107,7 +113,11 @@ The arrow keys, Home and End move the focus in the condition grid.
 	/>
 {/if}
 {#if view.unusable}
-	<UnusableGroup group={view.unusable} {ui}>
+	<UnusableGroup
+		group={view.unusable}
+		open={ui.openGroups.includes(view.unusable.id)}
+		ontoggle={() => view.unusable && toggleGroup(ui, view.unusable.id)}
+	>
 		{#each view.unusable.rows as row (row.id)}
 			{@render effectRow(row)}
 		{/each}

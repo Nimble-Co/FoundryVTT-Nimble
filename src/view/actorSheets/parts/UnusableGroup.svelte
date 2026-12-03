@@ -5,12 +5,10 @@ It starts closed in each Form. Its heading is the button that opens it, with the
 -->
 <script lang="ts">
 	import type { UnusableGroupProps } from '#types/components/actorSheets/UnusableGroup.d.ts';
-	import { toggleGroup } from '../shared/sheetUiState.ts';
 
-	let { group, ui, children }: UnusableGroupProps = $props();
+	let { group, open, ontoggle, children }: UnusableGroupProps = $props();
 
 	const uid = $props.id();
-	const open = $derived(ui.openGroups.includes(group.id));
 </script>
 
 <section class="unusable">
@@ -20,7 +18,7 @@ It starts closed in each Form. Its heading is the button that opens it, with the
 			class="nimble-u-reset-button toggle"
 			aria-expanded={open}
 			aria-controls="{uid}-rows"
-			onclick={() => toggleGroup(ui, group.id)}
+			onclick={ontoggle}
 		>
 			<i class="fa-solid fa-chevron-right ch" aria-hidden="true"></i>
 			<span class="label">{group.label}</span>

@@ -7,6 +7,7 @@ and Expand all also opens these rows.
 <script lang="ts">
 	import type { HeroUnusableGroupProps } from '#types/components/actorSheets/HeroUnusableGroup.d.ts';
 	import UnusableGroup from '../../parts/UnusableGroup.svelte';
+	import { toggleGroup } from '../../shared/sheetUiState.ts';
 	import HeroRow from './HeroRow.svelte';
 
 	let { group, ui, perform, flow = false }: HeroUnusableGroupProps = $props();
@@ -14,7 +15,11 @@ and Expand all also opens these rows.
 
 {#if group}
 	<div class="place" class:flow>
-		<UnusableGroup {group} {ui}>
+		<UnusableGroup
+			{group}
+			open={ui.openGroups.includes(group.id)}
+			ontoggle={() => toggleGroup(ui, group.id)}
+		>
 			<div class="rows" class:flow>
 				{#each group.rows as row (row.id)}
 					<div class="row"><HeroRow {row} {ui} {perform} /></div>
