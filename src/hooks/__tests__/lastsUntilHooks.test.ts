@@ -361,6 +361,15 @@ describe('events', () => {
 		expect(fireEventMock.mock.calls.map(([event]) => event)).toEqual(['zeroHp']);
 	});
 
+	it('HP that a change by hand lowers is no damage taken', () => {
+		const actor = actorAt(4);
+		const options = { nimble: { previousHp: { value: 9, max: 10, temp: 0 } } };
+
+		hook('updateActor')(actor, { system: { attributes: { hp: { value: 4 } } } }, options);
+
+		expect(fireEventMock.mock.calls.some(([event]) => event === 'takeDamage')).toBe(false);
+	});
+
 	it('HP that goes up is a heal', () => {
 		const actor = actorAt(9);
 		const options = { nimble: { previousHp: { value: 4, max: 10, temp: 0 } } };
@@ -733,10 +742,22 @@ describe('events', () => {
 		expect(fireItemUseEventsMock).toHaveBeenCalledWith(item, [], eventHost);
 	});
 
-	it('damage on a miss is no damage', () => {
-		hook(systemHookName('damageApplied'))({ targetActor: { name: 'Ogre' }, isMiss: true });
+	it('damage on a miss is damage taken, but not the next damage of the attacker', () => {
+		const target = { name: 'Ogre' };
+		const card = { id: 'card1', speaker: { actor: 'tessa' } };
+		speakerActorIs({ name: 'Tessa' });
 
-		expect(fireEventMock).not.toHaveBeenCalled();
+		hook(systemHookName('damageApplied'))({
+			targetActor: target,
+			card,
+			isMiss: true,
+			damageTypes: ['slashing'],
+		});
+
+		expect(fireEventMock.mock.calls).toEqual([
+			['takeDamage', target, { damageTypes: ['slashing'] }, card],
+		]);
+		expect(requestSavesMock.mock.calls).toEqual([[card, target, 'takeDamage']]);
 	});
 
 	it('damage is damage taken by the target', () => {

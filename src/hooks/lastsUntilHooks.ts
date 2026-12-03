@@ -13,7 +13,6 @@ import {
 	EFFECT_RECREATED_OPTION,
 	replacedWithoutEnd,
 } from '#utils/actor/applyConditionToActor.js';
-import { chargeOnLightning } from '#utils/actor/chargedOnLightning.js';
 import { STACKED_OPTION } from '#utils/actor/effectStacks.js';
 import {
 	followTempHpChange,
@@ -22,6 +21,7 @@ import {
 } from '#utils/actor/effectTempHp.js';
 import { cardOf } from '#utils/chat/inlineUses.js';
 import { effectCardIdOf } from '#utils/damage/damageCard.js';
+import { tookDamage } from '#utils/damage/damageTaken.js';
 import { dealTurnDamage } from '#utils/damage/turnDamage.js';
 import { seatOf, sourceOf } from '#utils/lastsUntil/effectSubject.js';
 import { endEffectsAt, endOrWaitEffects } from '#utils/lastsUntil/endEffectsAt.js';
@@ -249,7 +249,7 @@ function onUseItem(
 	void fireItemUseEvents(item, targets, card ?? context?.eventHost ?? null);
 }
 
-/** The ends go on the card whose Apply Damage was clicked. */
+/** The ends go on the card whose Apply Damage was clicked. Damage on a miss is damage taken. */
 function onDamageApplied(payload: {
 	targetActor?: Actor | null;
 	sourceActor?: Actor | null;
@@ -258,23 +258,15 @@ function onDamageApplied(payload: {
 	isCritical?: boolean;
 	damageTypes?: readonly string[];
 }): void {
-	if (payload?.isMiss) return;
 	const card = payload?.card ?? null;
 	const target = (payload?.targetActor ?? null) as Parameters<typeof requestSaves>[1];
-	if (payload?.isCritical) void requestSaves(card, target, 'critReceived');
-	void requestSaves(card, target, 'takeDamage');
-	void chargeOnLightning(
-		target as never,
-		payload?.damageTypes,
-		payload?.sourceActor?.uuid ?? null,
-		card?.id ?? null,
-	);
-	fireEvent(
-		'takeDamage',
-		payload?.targetActor ?? null,
-		{ damageTypes: payload.damageTypes ?? [] },
+	if (payload?.isCritical && !payload.isMiss) void requestSaves(card, target, 'critReceived');
+	tookDamage(target as never, {
+		damageTypes: payload?.damageTypes,
 		card,
-	);
+		sourceUuid: payload?.sourceActor?.uuid ?? null,
+	});
+	if (payload?.isMiss) return;
 	const dealer = card?.speaker
 		? (ChatMessage.getSpeakerActor(card.speaker) ?? payload.sourceActor)
 		: payload?.sourceActor;

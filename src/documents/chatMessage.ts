@@ -86,6 +86,7 @@ import {
 } from '../utils/damage/bankedDamageReduction.js';
 import { sendCritBack } from '../utils/damage/critBack.js';
 import { withDamageCard } from '../utils/damage/damageCard.js';
+import { damageTypesOf, tookDamage } from '../utils/damage/damageTaken.js';
 import { applyHitConditions } from '../utils/damage/hitCondition.js';
 import type { PoolSpendSelection } from '../utils/incomingReactions/incomingAttackReactions.js';
 import {
@@ -989,13 +990,7 @@ function buildDamageApplicationPlan(params: {
 			adjustedDamage: resolved.total,
 			usedVulnerabilities: resolved.usedVulnerabilities,
 			usedMaximize,
-			damageTypes: [
-				...new Set(
-					resolved.components.flatMap((part) =>
-						part.damageType && part.adjustedDamage > 0 ? [part.damageType] : [],
-					),
-				),
-			],
+			damageTypes: damageTypesOf(resolved.components),
 		};
 		applicableTargets.push(application);
 		considered.push({ uuid, tokenName, actor, application });
@@ -1078,6 +1073,7 @@ class NimbleChatMessage extends ChatMessage {
 	/** Damage Back on this card. */
 	readonly cardDamageBack = new CardDamageBack({
 		id: () => this.id,
+		card: () => this as never,
 		// Not `speakerActor`: it falls back to the author's character.
 		attacker: () =>
 			(this.constructor as typeof ChatMessage).getSpeakerActor(
@@ -1103,10 +1099,12 @@ class NimbleChatMessage extends ChatMessage {
 	/** The ricochet of a hit on this card. */
 	readonly cardRicochet = new CardRicochet({
 		id: () => this.id,
+		card: () => this as never,
 		isHit: () => this.isActivationCard() && this.system.isMiss !== true,
 		attacker: () =>
 			(this.constructor as typeof ChatMessage).getSpeakerActor(this.speaker) as {
 				rules?: unknown;
+				uuid?: string | null;
 			} | null,
 		flags: () => (this.flags as Record<string, CardRicochetFlags | undefined>)?.[SYSTEM_ID],
 		damagePackets: () => this.#applicableDamagePackets(),
@@ -1893,7 +1891,14 @@ class NimbleChatMessage extends ChatMessage {
 						killedToken: fromUuidSync(target.tokenUuid),
 						attackerToken: this.#attackerToken(sourceActor),
 						rolled: target.rolledDamage,
-						deal: (actor, amount) => withDamageCard(this.id, () => actor.applyDamage(amount)),
+						deal: async (actor, amount) => {
+							await withDamageCard(this.id, () => actor.applyDamage(amount));
+							tookDamage(actor as never, {
+								damageTypes: target.damageTypes,
+								card: this as never,
+								sourceUuid: sourceActor?.uuid ?? null,
+							});
+						},
 					});
 				}
 			}
@@ -2233,6 +2238,14 @@ class NimbleChatMessage extends ChatMessage {
 		if (!resolved) return;
 		if (resolved.consumedBank) await clearBankedDamageReduction(resolved.actor);
 		await withDamageCard(this.id, () => resolved.actor.applyDamage(resolved.total));
+		if (resolved.total > 0) {
+			tookDamage(resolved.actor as never, {
+				damageTypes: damageTypesOf(resolved.components),
+				card: this as never,
+				sourceUuid:
+					(this.constructor as typeof ChatMessage).getSpeakerActor(this.speaker)?.uuid ?? null,
+			});
+		}
 		await spendHeldChanges(resolved.usedVulnerabilities, this.#endedLines());
 		await this.setFlag(SYSTEM_ID, LATCHED_DAMAGE_FLAG, true);
 	}

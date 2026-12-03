@@ -1,8 +1,23 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
-import { type InlineUseFixture, inlineUseFixture } from '../../../tests/fixtures/inlineUse.js';
-import { inlineUseOfClass } from '../../../tests/fixtures/nimbleInlineUse.js';
-import { NimbleChatMessage } from '../chatMessage.js';
+import type { InlineUseFixture } from '../../../tests/fixtures/inlineUse.js';
+
+const fireEventMock = vi.fn();
+let NimbleChatMessage: typeof import('../chatMessage.js').NimbleChatMessage;
+let inlineUseFixture: typeof import('../../../tests/fixtures/inlineUse.js').inlineUseFixture;
+let inlineUseOfClass: typeof import('../../../tests/fixtures/nimbleInlineUse.js').inlineUseOfClass;
+
+beforeAll(async () => {
+	vi.resetModules();
+	vi.doMock('../../utils/lastsUntil/lastsUntilEvents.js', async (importOriginal) => ({
+		...(await importOriginal<typeof import('../../utils/lastsUntil/lastsUntilEvents.js')>()),
+		fireEvent: fireEventMock,
+	}));
+	({ NimbleChatMessage } = await import('../chatMessage.js'));
+	// After the reset, the fixtures and the chat message share one copy of the Inline Use registry.
+	({ inlineUseFixture } = await import('../../../tests/fixtures/inlineUse.js'));
+	({ inlineUseOfClass } = await import('../../../tests/fixtures/nimbleInlineUse.js'));
+});
 
 type Globals = Record<string, any>;
 const globals = globalThis as Globals;
@@ -187,6 +202,17 @@ describe('the ricochet damage', () => {
 		});
 	});
 
+	it('is damage that the creature takes, once, of the type of the hit', async () => {
+		const { kobold } = world();
+		const card = daggerCard();
+
+		await card.cardRicochet.applyDamage(KOBOLD);
+
+		expect(fireEventMock.mock.calls.filter(([event]) => event === 'takeDamage')).toEqual([
+			['takeDamage', kobold, { damageTypes: ['piercing'] }, card],
+		]);
+	});
+
 	it('is not applied by a player, or a second time', async () => {
 		const { kobold } = world();
 		globals.game.user.isGM = false;
@@ -220,7 +246,10 @@ describe('on an Inline Use', () => {
 		const { kobold } = world();
 		const { type, speaker, flags, system } = daggerCard();
 		fixture = inlineUseFixture({ type, speaker, flags, system });
-		const use = inlineUseOfClass<NimbleChatMessage>(fixture, NimbleChatMessage);
+		const use = inlineUseOfClass<InstanceType<typeof NimbleChatMessage>>(
+			fixture,
+			NimbleChatMessage,
+		);
 
 		await use.cardRicochet.applyDamage(KOBOLD);
 		await use.cardRicochet.applyDamage(KOBOLD);
