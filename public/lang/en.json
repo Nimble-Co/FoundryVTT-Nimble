@@ -7803,6 +7803,7 @@
 				"noCreatureToChoose": "The list of creatures is empty.",
 				"noCreatureChosen": "No creature was chosen from the list."
 			},
+			"endFirst": "End the transformation first.",
 			"formTab": {
 				"isTransformation": "This effect is a transformation",
 				"isTransformationHint": "The actor stays transformed until this effect ends.",

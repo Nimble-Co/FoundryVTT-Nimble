@@ -68,9 +68,13 @@ import calculateRollMode from '../../utils/rolls/calculateRollMode.js';
 import { checkFormulaReferences } from '../../utils/rolls/formulaReferences.js';
 import getRollFormula from '../../utils/rolls/getRollFormula.js';
 import toMessageMode from '../../utils/rolls/toMessageMode.js';
-import type { FormHolder } from '../../utils/transformation/currentForm.js';
+import { currentForm, type FormHolder } from '../../utils/transformation/currentForm.js';
 import { equipmentCounts } from '../../utils/transformation/equipmentCounts.js';
 import { refuseUnusable } from '../../utils/transformation/refuseUnusable.js';
+import {
+	END_FIRST,
+	refuseWhileTransformed,
+} from '../../utils/transformation/refuseWhileTransformed.js';
 import { type UsableItem, unusableReason } from '../../utils/transformation/unusableReason.js';
 import CharacterArmorProficienciesConfigDialog from '../../view/dialogs/CharacterArmorProficienciesConfigDialog.svelte';
 import CharacterLanguageProficienciesConfigDialog from '../../view/dialogs/CharacterLanguageProficienciesConfigDialog.svelte';
@@ -1572,6 +1576,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 	 * then grants what they chose.
 	 */
 	async triggerLevelCorrection() {
+		if (refuseWhileTransformed(this)) return;
 		const gaps = await this.getMissingLevelSelections();
 
 		if (gaps.length === 0) {
@@ -1666,6 +1671,9 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 	async getOptionSwapOffer(trigger: string): Promise<ResolvedOptionSwapOffer | null> {
 		const offer = resolveOptionSwapOffer(this, trigger);
 		if (!offer) return null;
+		if (currentForm(this)) {
+			return { ...offer, pools: [], blockedReason: localize(END_FIRST) };
+		}
 
 		const characterClass = Object.values(this.classes)?.[0];
 
@@ -1715,6 +1723,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		selections: ReadonlyMap<string, readonly string[]>,
 		skillPoints: ReadonlyMap<string, number> = new Map(),
 	): Promise<AppliedOptionSwap | null> {
+		if (refuseWhileTransformed(this)) return null;
 		const history = this.system.levelUpHistory;
 
 		// The sheet may have changed since the window opened, so the swap is planned against
@@ -1930,6 +1939,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 	}
 
 	async triggerLevelUp() {
+		if (refuseWhileTransformed(this)) return;
 		// Validate level history before allowing level up
 		const wasReset = await this.validateLevelHistory();
 		if (wasReset) {
@@ -2163,6 +2173,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 	 * This dialog cannot be opened while a level up dialog is in progress.
 	 */
 	async triggerLevelDown() {
+		if (refuseWhileTransformed(this)) return;
 		// Validate level history before allowing level down
 		const wasReset = await this.validateLevelHistory();
 		if (wasReset) {
