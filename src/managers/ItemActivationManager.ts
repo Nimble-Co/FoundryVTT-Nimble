@@ -2231,6 +2231,10 @@ namespace ItemActivationManager {
 		upcast?: boolean;
 		/** The use still spends its actions. */
 		spendsAction?: boolean;
+		/** The use keeps the targets of the user, as a use from a button does. */
+		aimed?: boolean;
+		/** The charge pool that pays 1 charge when the item is used. */
+		chargePool?: string;
 	}
 
 	/**

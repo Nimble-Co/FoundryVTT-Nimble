@@ -29,6 +29,7 @@ export const WIDGET_HINTS = [
 	'chargePoolPicker',
 	'itemEffectPicker',
 	'chips',
+	'itemRefs',
 ] as const;
 
 export type WidgetHint = (typeof WIDGET_HINTS)[number];

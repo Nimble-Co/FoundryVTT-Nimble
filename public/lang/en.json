@@ -1270,6 +1270,15 @@
 				"pickStat": {
 					"title": "Pick a stat to reroll with {feature}"
 				}
+			},
+			"freeUse": {
+				"text": "{text}",
+				"one": "Use {item} for free",
+				"several": "Use one of {items} for free",
+				"use": "Use",
+				"useLabel": "Use for free: {text}",
+				"used": "Used",
+				"noCharge": "No {pool} charges left"
 			}
 		},
 		"characterCreationStages": {
@@ -3477,7 +3486,45 @@
 					"onChangeForm": "you changed form",
 					"onReturnToNormal": "you returned to your normal form",
 					"onEndTransformation": "you used End transformation"
-				}
+				},
+				"uses": {
+					"label": "What it uses",
+					"hint": "One item, or one of several items that the player chooses.",
+					"choices": {
+						"item": "One item",
+						"items": "One of these items"
+					}
+				},
+				"items": {
+					"label": "Items",
+					"hint": "The player chooses one of these that they have and can use."
+				},
+				"how": {
+					"label": "How",
+					"hint": "At once: the item is used with no window. This is only for one item. With a button: the card of the event gets a button that opens the item's normal window. As normal: there is no button, and the normal use is free while the \"Only while\" condition is true.",
+					"choices": {
+						"atOnce": "At once",
+						"button": "With a button on the card",
+						"asNormal": "When the player uses it as normal"
+					}
+				},
+				"chargePoolIdentifier": {
+					"label": "Charge pool",
+					"hint": "Optional. A free use spends 1 charge when the item is used, not when the button goes on the card. With no charge left, the use is not free. Empty is no limit."
+				},
+				"noTempHp": {
+					"label": "Gives no temp HP",
+					"hint": "The item gives no temp HP when it is used this way."
+				},
+				"chooseOne": {
+					"label": "Choose one",
+					"hint": "Rules with the same name share one choice, such as this one and a Move for Free. Using one removes the others."
+				},
+				"cardText": {
+					"label": "Text on the card",
+					"hint": "Shows on the line with the button. Empty: the line names the items."
+				},
+				"normalLine": "For free ({feature})"
 			},
 			"additionalMark": {
 				"description": "When a Mark Target rule for the same flag, with End earlier marks on, marks a creature, you may also mark another creature within a number of spaces of it, for free. This costs no action and no charges.",

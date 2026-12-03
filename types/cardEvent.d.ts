@@ -1,4 +1,4 @@
-import type { MoveNode } from '#types/effectTree.js';
+import type { MoveNode, UseItemFreeOf, UseItemRef } from '#types/effectTree.js';
 import type { EffectPayload } from '#types/effectPayload.d.ts';
 import type { MovementOffer } from '#types/movement.js';
 import type { ActivationEvents } from '#utils/chat/activationEvents.js';
@@ -185,6 +185,29 @@ export interface CritDiceSaveAction {
 	state: 'waiting' | 'done';
 }
 
+/** Lines of one creature on one card that share a Choose one name: using one removes the others. */
+export interface LineChoice {
+	name: string;
+	holderUuid: string;
+}
+
+/** A free use that waits for a click: the button uses one of the items, in its normal window. */
+export interface FreeUseAction extends HolderLine {
+	kind: 'freeUse';
+	items: UseItemRef[];
+	free: {
+		of: UseItemFreeOf[];
+		reason: CardEventText;
+		upcast?: boolean;
+		/** The pool that pays 1 charge when the item is used. */
+		chargePool?: string;
+	};
+	noTempHp?: boolean;
+	choice?: LineChoice;
+	/** waiting: the button shows. using: a click is using it. used: done. */
+	state: 'waiting' | 'using' | 'used';
+}
+
 /**
  * What a line lets the reader do: Undo an end, roll a save, keep or take temp HP, or move as an
  * offer lets. A Movement Offer line holds its move and the offers it made; the card stores the same
@@ -200,8 +223,9 @@ export type CardEventAction =
 	| EmptyPoolAction
 	| CritDiceSaveAction
 	| ZeroHpAction
+	| FreeUseAction
 	| { kind: 'undoEnd'; row: EndedEffectRow }
-	| { kind: 'movementOffer'; node: MoveNode; offers: MovementOffer[] };
+	| { kind: 'movementOffer'; node: MoveNode; offers: MovementOffer[]; choice?: LineChoice };
 
 /** The icon plate of a line: an image, or a Font Awesome class when there is no image. */
 export type CardEventPlate = { img: string; icon?: never } | { icon: string; img?: never };

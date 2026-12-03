@@ -4,6 +4,9 @@ import type { UseItemFreeRule as UseItemFreeRuleClass } from '../useItemFree.js'
 
 const useItemForFree = vi.fn(async (..._args: unknown[]) => true);
 const isActiveGM = vi.fn(() => true);
+const offerFreeUse = vi.fn(async (..._args: unknown[]) => true);
+const hasRuleCharge = vi.fn((..._args: unknown[]) => true);
+const findInitiativeCard = vi.fn(async (..._args: unknown[]): Promise<object | null> => null);
 
 let UseItemFreeRule: typeof UseItemFreeRuleClass;
 
@@ -11,6 +14,9 @@ async function loadRule(): Promise<void> {
 	vi.resetModules();
 	vi.doMock('#utils/actor/useItemForFree.js', () => ({ useItemForFree }));
 	vi.doMock('#utils/isActiveGM.js', () => ({ isActiveGM }));
+	vi.doMock('#utils/useItemFree/offerFreeUse.js', () => ({ offerFreeUse }));
+	vi.doMock('#utils/chargePool/ruleChargeGate.js', () => ({ hasRuleCharge }));
+	vi.doMock('#utils/movement/findInitiativeCard.js', () => ({ findInitiativeCard }));
 	({ UseItemFreeRule } = await import('../useItemFree.js'));
 }
 
@@ -601,6 +607,257 @@ describe('UseItemFreeRule', () => {
 			} as ActivatedContext);
 
 			expect(useItemForFree).toHaveBeenCalledTimes(1);
+		});
+	});
+
+	describe('a choice of items, a button, and a normal use', () => {
+		const RAGE = {
+			id: 'i-rage',
+			uuid: 'Actor.a.Item.i-rage',
+			name: 'Rage',
+			img: 'rage.webp',
+			type: 'feature',
+			flags: {},
+			system: { identifier: 'rage' },
+		};
+		const HOWL = {
+			id: 'i-howl',
+			uuid: 'Actor.a.Item.i-howl',
+			name: 'Howl',
+			img: 'howl.webp',
+			type: 'feature',
+			flags: {},
+			system: { identifier: 'howl' },
+		};
+		const ref = (item: typeof RAGE) => ({
+			identifier: item.system.identifier,
+			name: item.name,
+			img: item.img,
+			uuid: item.uuid,
+		});
+
+		function holder(items: object[] = [RAGE, HOWL]) {
+			return Object.assign(makeActor(), {
+				uuid: 'Actor.a',
+				name: 'Grom',
+				items,
+			});
+		}
+
+		function withFields(rule: UseItemFreeRuleClass, fields: Record<string, unknown>) {
+			return Object.assign(rule, fields);
+		}
+
+		const offerOf = (index = 0) =>
+			offerFreeUse.mock.calls[index] as [Record<string, unknown>, unknown] | undefined;
+
+		beforeEach(() => {
+			offerFreeUse.mockClear();
+			hasRuleCharge.mockReset();
+			hasRuleCharge.mockReturnValue(true);
+			findInitiativeCard.mockReset();
+			findInitiativeCard.mockResolvedValue(null);
+		});
+
+		it('reads a rule from before as one item, used at once, with no charge, choice or text', () => {
+			const schema = UseItemFreeRule.defineSchema() as unknown as Record<
+				string,
+				{ initial?: unknown }
+			>;
+
+			expect(schema.uses.initial).toBe('item');
+			expect(schema.how.initial).toBe('atOnce');
+			expect(schema.items.initial).toEqual([]);
+			expect(schema.chargePoolIdentifier.initial).toBe('');
+			expect(schema.noTempHp.initial).toBe(false);
+			expect(schema.chooseOne.initial).toBe('');
+			expect(schema.cardText.initial).toBe('');
+		});
+
+		it('with a button, puts a line on the card of the event and uses nothing yet', async () => {
+			const actor = holder();
+			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), {
+				how: 'button',
+				cardText: 'Rage now?',
+			});
+
+			await rule.onItemActivated(activated(actor, {}, 'hit-card'));
+
+			expect(useItemForFree).not.toHaveBeenCalled();
+			const [offer, host] = offerOf() ?? [];
+			expect(host).toEqual({ cardId: 'hit-card' });
+			expect(offer).toMatchObject({
+				holder: { uuid: 'Actor.a', name: 'Grom' },
+				items: [ref(RAGE)],
+				free: {
+					of: ['uses', 'mana'],
+					reason: {
+						key: 'NIMBLE.rules.useItemFree.cardLine',
+						data: {
+							trigger: { key: 'NIMBLE.rules.useItemFree.reasons.onHit' },
+							feature: 'Furious Feature',
+						},
+					},
+				},
+				text: 'Rage now?',
+			});
+		});
+
+		it('offers only the listed items that the actor has and can use, and no line for none', async () => {
+			const actor = holder([HOWL]);
+			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), {
+				uses: 'items',
+				how: 'button',
+				items: [ref(RAGE), ref(HOWL)],
+			});
+
+			await rule.onItemActivated(activated(actor, {}, 'card-a'));
+			const none = withFields(freeRule(holder([]), { triggers: ['onHit'] }), {
+				uses: 'items',
+				how: 'button',
+				items: [ref(RAGE)],
+			});
+			await none.onItemActivated(activated(none.actor as object, {}, 'card-b'));
+
+			expect(offerFreeUse).toHaveBeenCalledTimes(1);
+			expect(offerOf()?.[0].items).toEqual([ref(HOWL)]);
+		});
+
+		it('a choice of items is never used at once: it gets a button', async () => {
+			const actor = holder();
+			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), {
+				uses: 'items',
+				how: 'atOnce',
+				items: [ref(RAGE), ref(HOWL)],
+			});
+
+			await rule.onItemActivated(activated(actor, {}, 'hit-card'));
+
+			expect(useItemForFree).not.toHaveBeenCalled();
+			expect(offerOf()?.[0].items).toEqual([ref(RAGE), ref(HOWL)]);
+		});
+
+		it('gives the line its Choose one name, pool and Gives no temp HP', async () => {
+			const actor = holder();
+			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), {
+				how: 'button',
+				chooseOne: 'Savage Arsenal',
+				chargePoolIdentifier: 'fury',
+				noTempHp: true,
+			});
+
+			await rule.onItemActivated(activated(actor, {}, 'hit-card'));
+
+			expect(offerOf()?.[0]).toMatchObject({
+				choice: { name: 'Savage Arsenal', holderUuid: 'Actor.a' },
+				noTempHp: true,
+				free: { chargePool: 'fury' },
+			});
+		});
+
+		it('an event with no card: the rules of that event share one new card, a new event gets another', async () => {
+			const actor = holder();
+			const first = withFields(freeRule(actor, { triggers: ['onRest'] }), { how: 'button' });
+			const second = withFields(freeRule(actor, { triggers: ['onRest'] }), { how: 'button' });
+			const rest = { actor } as unknown as Parameters<UseItemFreeRuleClass['onRest']>[0];
+
+			await first.onRest(rest);
+			await second.onRest(rest);
+			await first.onRest({ actor } as unknown as Parameters<UseItemFreeRuleClass['onRest']>[0]);
+
+			const hosts = offerFreeUse.mock.calls.map((call) => call[1] as { moment: { key: string } });
+			expect(hosts[0].moment.key).toMatch(/^once:/);
+			expect(hosts[1]).toEqual(hosts[0]);
+			expect(hosts[2].moment.key).not.toBe(hosts[0].moment.key);
+		});
+
+		it('an Initiative roll: the line goes on the Initiative card', async () => {
+			const actor = holder();
+			findInitiativeCard.mockResolvedValue({ id: 'init-card' });
+			const rule = withFields(freeRule(actor, { triggers: ['onInitiative'] }), { how: 'button' });
+
+			await rule.onInitiativeRolled({
+				actor,
+				combatant: { id: 'c1' },
+				rollId: 'r1',
+			} as unknown as Parameters<UseItemFreeRuleClass['onInitiativeRolled']>[0]);
+
+			expect(findInitiativeCard).toHaveBeenCalledWith({ id: 'c1' }, 'r1');
+			expect(offerOf()?.[1]).toEqual({ cardId: 'init-card' });
+		});
+
+		it('at once with a charge pool: uses the item only with a charge left, and the use pays it', async () => {
+			const actor = holder();
+			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), {
+				chargePoolIdentifier: 'fury',
+				noTempHp: true,
+			});
+
+			hasRuleCharge.mockReturnValue(false);
+			await rule.onItemActivated(activated(actor, {}, 'card-a'));
+			hasRuleCharge.mockReturnValue(true);
+			await rule.onItemActivated(activated(actor, {}, 'card-b'));
+
+			expect(hasRuleCharge).toHaveBeenCalledWith(actor, 'fury');
+			expect(useItemForFree).toHaveBeenCalledTimes(1);
+			const [, , free, extras] = useItemForFree.mock.calls[0] as [unknown, string, object, object];
+			expect(free).toMatchObject({ chargePool: 'fury' });
+			expect(extras).toEqual({ noTempHp: true });
+		});
+
+		it('as normal: no line and no use when a trigger happens', async () => {
+			const actor = holder();
+			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), { how: 'asNormal' });
+
+			await rule.onItemActivated(activated(actor, {}, 'hit-card'));
+
+			expect(useItemForFree).not.toHaveBeenCalled();
+			expect(offerFreeUse).not.toHaveBeenCalled();
+		});
+
+		describe('the normal use of the item', () => {
+			it('is free, keeps the targets and names the rule, while the condition is true', () => {
+				const actor = holder();
+				const rule = withFields(freeRule(actor, { triggers: [], freeOf: ['mana'] }), {
+					uses: 'items',
+					how: 'asNormal',
+					items: [ref(RAGE), ref(HOWL)],
+					chargePoolIdentifier: 'fury',
+					noTempHp: true,
+				});
+
+				expect(rule.freeNormalUse(HOWL)).toEqual({
+					free: {
+						of: ['mana'],
+						reason: {
+							key: 'NIMBLE.rules.useItemFree.normalLine',
+							data: { feature: 'Furious Feature' },
+						},
+						upcast: true,
+						aimed: true,
+						chargePool: 'fury',
+					},
+					noTempHp: true,
+				});
+			});
+
+			it('is not free for another item, a false condition, no charge, or another How', () => {
+				const actor = holder();
+				const make = (fields: Record<string, unknown> = {}, predicate?: Record<string, unknown>) =>
+					withFields(freeRule(actor, { triggers: [], ...(predicate ? { predicate } : {}) }), {
+						how: 'asNormal',
+						...fields,
+					});
+
+				expect(make().freeNormalUse(HOWL)).toBeNull();
+				expect(make({}, { self: 'dying' }).freeNormalUse(RAGE)).toBeNull();
+				expect(make({ how: 'button' }).freeNormalUse(RAGE)).toBeNull();
+				expect(make({ disabled: true }).freeNormalUse(RAGE)).toBeNull();
+				hasRuleCharge.mockReturnValue(false);
+				expect(make({ chargePoolIdentifier: 'fury' }).freeNormalUse(RAGE)).toBeNull();
+				hasRuleCharge.mockReturnValue(true);
+				expect(make().freeNormalUse(RAGE)).not.toBeNull();
+			});
 		});
 	});
 });

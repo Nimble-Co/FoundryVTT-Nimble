@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { PredicateField } from '../../../models/fields/PredicateField.js';
 	import type { RawPredicate } from '../../../etc/Predicate.js';
+	import type { UseItemRef } from '#types/effectTree.d.ts';
 	import localize from '#utils/localize.js';
 	import {
 		childFieldHint,
@@ -10,6 +11,8 @@
 	import type { SchemaFieldRendererProps } from '#view/rulesBuilder/types.js';
 	import DocumentPicker from '#view/components/DocumentPicker.svelte';
 	import TagGroup from '#view/components/TagGroup.svelte';
+	import DroppedItemList from '#view/sheets/components/DroppedItemList.svelte';
+	import { itemsAfterDrop } from '#view/sheets/pages/useItemStepDrop.js';
 	import ChargePoolPicker from './ChargePoolPicker.svelte';
 	import DicePoolPicker from './DicePoolPicker.svelte';
 	import FormulaInput from './FormulaInput.svelte';
@@ -57,6 +60,20 @@
 			onChange={(v) => onChange(v)}
 			{disabled}
 			documentTypes={state.documentTypes}
+		/>
+	{:else if state.widget === 'itemRefs'}
+		{@const refs = (Array.isArray(value) ? value : []) as UseItemRef[]}
+		<DroppedItemList
+			label={localize(field.label ?? '')}
+			items={refs.map(({ identifier, name, img }) => ({ key: identifier, name, img }))}
+			zoneIcon="fa-solid fa-arrow-down-to-bracket"
+			zoneText={localize('NIMBLE.activationEffects.useItemNode.dragItems')}
+			onremove={(identifier) => onChange(refs.filter((ref) => ref.identifier !== identifier))}
+			ondrop={async (event) => {
+				if (disabled) return;
+				const items = await itemsAfterDrop(refs, event);
+				if (items) onChange(items);
+			}}
 		/>
 	{:else if state.widget === 'richText' || field instanceof fields.HTMLField}
 		<RichTextEditor
