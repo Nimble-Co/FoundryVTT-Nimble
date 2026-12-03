@@ -76,6 +76,7 @@ import {
 	refuseWhileTransformed,
 } from '../../utils/transformation/refuseWhileTransformed.js';
 import { type UsableItem, unusableReason } from '../../utils/transformation/unusableReason.js';
+import { withFreeNormalUse } from '../../utils/useItemFree/freeNormalUse.js';
 import { beforeCardSteps } from '../../utils/useItemStep/beforeCardSteps.js';
 import CharacterArmorProficienciesConfigDialog from '../../view/dialogs/CharacterArmorProficienciesConfigDialog.svelte';
 import CharacterLanguageProficienciesConfigDialog from '../../view/dialogs/CharacterLanguageProficienciesConfigDialog.svelte';
@@ -2557,10 +2558,11 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 
 	override async prepareItemUse(
 		id: string,
-		options: Record<string, unknown> = {},
+		given: Record<string, unknown> = {},
 	): Promise<PreparedUse | null> {
 		const item = this.items.get(id);
 		if (item && refuseUnusable(this, item)) return null;
+		const options = withFreeNormalUse(this, item, given);
 		const free = options.free as { spendsAction?: boolean } | undefined;
 		const paysActions = !options.skipActionDeduction && (!free || free.spendsAction === true);
 		const force = options.force === true;

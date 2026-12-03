@@ -82,6 +82,27 @@ export async function refundRuleCharge(
 	return adjustPool(actor, entry.key, 'add', amount);
 }
 
+/**
+ * Spends 1 charge, then runs `use`. The charge comes back when `use` resolves false or throws. Null,
+ * with nothing run, when the pool has no charge left.
+ */
+export async function useRuleCharge(
+	actor: Actor | null | undefined,
+	identifier: string,
+	use: () => Promise<boolean>,
+): Promise<boolean | null> {
+	const id = identifier.trim();
+	if (!id || !isResourceSpendingAutomationEnabled()) return use();
+	if (!(await spendRuleCharge(actor, id))) return null;
+	let used = false;
+	try {
+		used = await use();
+		return used;
+	} finally {
+		if (!used) await refundRuleCharge(actor, id, 1);
+	}
+}
+
 /** Charges left in a rule's pool, or null when the rule names no pool that exists. */
 export function ruleChargesLeft(
 	actor: Actor | null | undefined,

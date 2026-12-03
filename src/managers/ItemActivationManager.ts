@@ -36,7 +36,7 @@ import type {
 	RuleBackedItem,
 } from '#utils/chargePool/types.js';
 import type { ActivationEvents } from '#utils/chat/activationEvents.js';
-import type { FreeUseReason } from '#utils/chat/freeUseReason.js';
+import { type FreeUseReason, freeUseReasonText } from '#utils/chat/freeUseReason.js';
 import type { RaisedFace } from '#utils/dicePool/types.js';
 import { DamageRoll } from '../dice/DamageRoll.js';
 import { NimbleRoll } from '../dice/NimbleRoll.js';
@@ -313,15 +313,17 @@ class ItemActivationManager {
 			...(free.host ? { host: free.host } : {}),
 			...(free.upcast ? { upcast: true } : {}),
 			...(free.spendsAction ? { spendsAction: true } : {}),
+			...(free.aimed ? { aimed: true } : {}),
+			...(free.chargePool ? { chargePool: free.chargePool } : {}),
 		};
 	}
 
 	/**
 	 * The tokens this use targets. A free use starts from a trigger, not from the user's aim, so it
-	 * has none; its card can still get targets.
+	 * has none, unless the user aimed it; its card can still get targets.
 	 */
 	get targets(): Token.Implementation[] {
-		if (this.free) return [];
+		if (this.free && !this.free.aimed) return [];
 		const targets = Array.from(game.user?.targets ?? []) as Token.Implementation[];
 		const divided = this.#diceShares;
 		if (!divided) return targets;
@@ -621,7 +623,9 @@ class ItemActivationManager {
 			sharesOneAttack: this.#isSingleTargetAttack(),
 			attackNote: options.grantedFree
 				? freeAttackNote(attackOriginName(this.origin.uuid), options.ignoresRushed === true)
-				: undefined,
+				: this.free
+					? freeUseReasonText(this.free.reason) || undefined
+					: undefined,
 		};
 
 		if (!this.#hasFittingWeapon()) return null;
@@ -813,7 +817,7 @@ class ItemActivationManager {
 			dialogData,
 			targetDomain,
 			targets: this.targets,
-			firstTarget: this.free ? null : firstTargetActor(),
+			firstTarget: this.free && !this.free.aimed ? null : firstTargetActor(),
 		};
 	}
 

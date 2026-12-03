@@ -1575,3 +1575,157 @@ describe('a use with a Use an Item step before the card', () => {
 		expect(outer._createActivationCard).not.toHaveBeenCalled();
 	});
 });
+
+describe('a free use from Use an Item for Free', () => {
+	const target = (id: string) => ({ document: { uuid: `Token.${id}` }, actor: null });
+	const REASON = { key: 'NIMBLE.rules.useItemFree.normalLine', data: { feature: 'Swiftshift' } };
+
+	/** A pool of the hero, as a Charge pool of the rule names it. */
+	function swiftPool(actor: Hero, current = 1) {
+		const pool = { current, max: 1 };
+		const item = {
+			id: 'swift',
+			name: 'Swiftshift',
+			type: 'feature',
+			flags: { nimble: { chargePools: { swift: pool } } },
+			rules: new Map([
+				[
+					'pool',
+					{
+						type: 'chargePool',
+						disabled: false,
+						id: 'swift',
+						identifier: 'swift',
+						label: 'Swift',
+						scope: 'item',
+						max: '1',
+						initial: 'max',
+						recoveries: [],
+					},
+				],
+			]),
+			update: vi.fn(async (changes: Record<string, unknown>) => {
+				const pools = changes['flags.nimble.chargePools'] as Record<string, { current: number }>;
+				pool.current = pools.swift.current;
+			}),
+		};
+		actor.items.contents.push(item);
+		return pool;
+	}
+
+	/** A Use an Item for Free rule of the hero that makes the normal use of Fire Bolt free. */
+	function asNormalRule(actor: Hero, free: Record<string, unknown> | null) {
+		actor.rules.push({
+			type: 'useItemFree',
+			freeNormalUse: (item: { system?: { identifier?: string } }) =>
+				free && item.system?.identifier === 'fire-bolt' ? free : null,
+		});
+	}
+
+	it('from a button keeps the targets, spends no action, and its window says why it is free', async () => {
+		const { combatant, prepare } = fighter({ actions: 1 });
+		globals.game.user.targets = new Set([target('wolf')]);
+
+		const card = await (
+			await prepare({ free: { of: ['mana'], reason: REASON, aimed: true, upcast: true } })
+		)?.finish();
+
+		expect(confirm()).not.toHaveBeenCalled();
+		expect(dialog.opened[0]).toMatchObject({ attackNote: 'For free (Swiftshift)' });
+		expect(card?.system.targets).toEqual(['Token.wolf']);
+		expect(combatant.system.actions.base.current).toBe(1);
+	});
+
+	it('spends 1 charge of its pool when it is used, and none when the window is closed', async () => {
+		const { actor, prepare } = fighter();
+		const pool = swiftPool(actor);
+		const free = { of: ['mana'], reason: REASON, chargePool: 'swift' };
+
+		dialog.results = [null];
+		expect(await prepare({ free })).toBeNull();
+		expect(pool.current).toBe(1);
+
+		expect(await (await prepare({ free }))?.finish()).not.toBeNull();
+		expect(pool.current).toBe(0);
+	});
+
+	it('of two open cards, only the first uses the last charge; the second spends nothing', async () => {
+		const { actor, combatant, item, prepare } = fighter();
+		const pool = swiftPool(actor);
+		const free = { of: ['mana'], reason: REASON, chargePool: 'swift' };
+
+		const first = await prepare({ free });
+		const second = await prepare({ free });
+		await first?.finish();
+
+		expect(await second?.finish()).toBeNull();
+		expect(pool.current).toBe(0);
+		expect(item._createActivationCard).toHaveBeenCalledTimes(1);
+		expect(combatant.system.actions.base.current).toBe(3);
+		expect(notices()).toEqual(['No Swift charges left']);
+	});
+
+	it('gives the charge back when the use makes no card', async () => {
+		const { actor, item, prepare } = fighter();
+		const pool = swiftPool(actor);
+		item._createActivationCard.mockRejectedValue(new Error('no card'));
+
+		const use = await prepare({ free: { of: ['mana'], reason: REASON, chargePool: 'swift' } });
+
+		await expect(use?.finish()).rejects.toThrow('no card');
+		expect(pool.current).toBe(1);
+	});
+
+	describe('as normal', () => {
+		it('makes the normal use free while the rule says so, and spends its charge', async () => {
+			const { actor, combatant, prepare } = fighter({ actions: 1 });
+			const pool = swiftPool(actor);
+			asNormalRule(actor, {
+				free: { of: ['mana'], reason: REASON, upcast: true, aimed: true, chargePool: 'swift' },
+				noTempHp: false,
+			});
+
+			await (await prepare())?.finish();
+
+			expect(confirm()).not.toHaveBeenCalled();
+			expect(dialog.opened[0]).toMatchObject({ attackNote: 'For free (Swiftshift)' });
+			expect(combatant.system.actions.base.current).toBe(1);
+			expect(manaOf(actor)).toBe(5);
+			expect(pool.current).toBe(0);
+		});
+
+		it('pays as normal when no rule makes it free', async () => {
+			const { actor, combatant, prepare } = fighter();
+			asNormalRule(actor, null);
+
+			await (await prepare())?.finish();
+
+			expect(dialog.opened[0]?.attackNote).toBeUndefined();
+			expect(combatant.system.actions.base.current).toBe(1);
+			expect(manaOf(actor)).toBe(3);
+		});
+
+		it('gives no temp HP when the rule says so', async () => {
+			const { actor, item, prepare } = fighter();
+			const shift = { id: 'shift', type: 'applyEffect', effectId: 'form', recipient: 'self' };
+			item.system.activation.effects = [
+				{
+					id: 'temp',
+					type: 'healing',
+					healingType: 'tempHealing',
+					formula: '5',
+					recipient: 'self',
+				},
+				{ ...shift, tempHealingNodeId: 'temp' },
+			];
+			asNormalRule(actor, { free: { of: ['mana'], reason: REASON, upcast: true }, noTempHp: true });
+
+			await (await prepare())?.finish();
+
+			const card = item._createActivationCard.mock.calls[0][0];
+			expect(card.system.activation.effects).toEqual([
+				expect.objectContaining({ ...shift, tempHealingNodeId: null }),
+			]);
+		});
+	});
+});
