@@ -50,6 +50,7 @@ import { formCreatureQuestions } from '../../utils/transformation/formCreatureQu
 import { FORM_PART_PATH, formIdOf } from '../../utils/transformation/formPart.js';
 import { isFormPartCreate } from '../../utils/transformation/formPartCreate.js';
 import { refuseUnusable } from '../../utils/transformation/refuseUnusable.js';
+import { prepareStepUses, type StepUses } from '../../utils/useItemStep/prepareStepUses.js';
 
 /** What the activation card needs to know of the use beyond its data. */
 interface UseCardOptions {
@@ -67,13 +68,15 @@ interface ChosenUse {
 	costs: UseCosts;
 	/** What the `preUseItem` and `useItem` hooks both get. */
 	useContext: Record<string, unknown>;
+	/** The uses of its Use an Item steps before the card. */
+	steps: StepUses;
 }
 
 /** The card types whose schema carries `system.concentration`. */
 const CONCENTRATION_CARD_TYPES: ReadonlySet<string> = new Set(['spell', 'object']);
 
 interface UsedItem {
-	actor?: { name?: string | null } | null;
+	actor?: { name?: string | null; uuid?: string | null; id?: string | null } | null;
 	name: string;
 	uuid?: string | null;
 	img?: string | null;
@@ -93,12 +96,13 @@ async function foldFreeUse(
 ): Promise<EventHost> {
 	const host = use.free?.host;
 	if (!host || !use.free || useCardHasSomethingToClick(chatData.system as never)) return null;
-	const sink = freeUseSink(host, { gmOnly: use.hidden });
+	const sink = freeUseSink(host, { gmOnly: use.hidden, actor: item.actor });
 	if (!sink) return null;
 	const line = freeUseEvent({
 		actorName: item.actor?.name ?? '',
 		item: { name: item.name, uuid: item.uuid, img: item.img },
 		reason: use.free.reason,
+		paid: ((chatData.system as { costs?: unknown[] } | undefined)?.costs?.length ?? 0) > 0,
 		effects: (chatData.system?.activation?.effects ?? []) as EffectNode[],
 	});
 	if (!(await sink([line, ...events]))) return null;
@@ -449,6 +453,8 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		if (options?.executeMacro) return this.#prepareMacro();
 		const formQuestions = await formCreatureQuestions(this);
 		if (!formQuestions) return null;
+		const steps = await prepareStepUses(this as never, options);
+		if (!steps) return null;
 
 		const manager = new ItemActivationManager(
 			this as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
@@ -457,6 +463,9 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		if (!(await manager.choose(formQuestions))) return null;
 		// A Form can start while the window is open.
 		if (refuseUnusable(this.actor, this, ...manager.alsoUsed)) return null;
+		if (steps.actions > 0) {
+			manager.chosenOptions.actionCostChanges.push({ delta: steps.actions, minimum: 0 });
+		}
 		if (
 			options.confirmActions &&
 			!(await options.confirmActions(manager.chosenOptions.actionCostChanges))
@@ -490,31 +499,24 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 
 		const costs = this._costsOfUse(manager);
 		if (!(await costs.approve())) return null;
-		return { finish: () => this._finishUse({ manager, options, costs, useContext }) };
+		return { finish: () => this._finishUse({ manager, options, costs, useContext, steps }) };
 	}
 
 	/**
 	 * The second part of a use: roll, spend the costs, post the card and fire `useItem`. The
-	 * rolls come first, as they read the creature before its costs are spent.
+	 * rolls come first, as they read the creature before its costs are spent. With a Use an Item
+	 * step before the card, the costs come first, then that use, then the rolls, so they read the
+	 * creature in the Form that the step starts.
 	 */
 	protected async _finishUse({
 		manager,
 		options,
 		costs,
 		useContext,
+		steps,
 	}: ChosenUse): Promise<ChatMessage | null> {
-		const {
-			activation,
-			rolls,
-			rollHidden,
-			incomingReactions,
-			rerollHistory,
-			primaryDieBonuses,
-			noDiceThrown,
-			dualWieldKeep,
-		} = await manager.getData();
-		if (activation === null || rolls === null) return null;
-		const { isCritical, isMiss } = rolls.find((roll) => roll instanceof DamageRoll) ?? {};
+		const rolledFirst = steps.none ? await manager.getData() : null;
+		if (rolledFirst && (rolledFirst.activation === null || rolledFirst.rolls === null)) return null;
 
 		if (refuseChargeCosts(this as unknown as Item, useContext)) return null;
 		const spent = await costs.spend();
@@ -530,6 +532,28 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		const useEvents = openActivationEvents(this.actor);
 		let card: ChatMessage | null;
 		try {
+			if (!steps.none && !(await steps.finish())) {
+				useEvents?.close();
+				await giveBackUse(this.actor, spent.receipts);
+				return null;
+			}
+			const {
+				activation,
+				rolls,
+				rollHidden,
+				incomingReactions,
+				rerollHistory,
+				primaryDieBonuses,
+				noDiceThrown,
+				dualWieldKeep,
+			} = rolledFirst ?? (await manager.getData());
+			if (activation === null || rolls === null) {
+				useEvents?.close();
+				await giveBackUse(this.actor, spent.receipts);
+				return null;
+			}
+			const { isCritical, isMiss } = rolls.find((roll) => roll instanceof DamageRoll) ?? {};
+
 			// Pool-node side effects run only after the gate allowed the use and it is paid for.
 			await manager.applyDeferredPoolNodes(useEvents);
 
@@ -621,6 +645,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 				},
 				{ events: useEvents, free: manager.free, hidden: !!shouldHide },
 			);
+			options.onUsed?.();
 		} catch (error) {
 			useEvents?.close();
 			await giveBackUse(this.actor, spent.receipts);

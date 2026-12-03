@@ -968,7 +968,8 @@
 					"causeWithResults": "{cause} - {results}",
 					"poolNow": "{pool} now {value}",
 					"poolEmpty": "{pool} now empty",
-					"results": "{first}; {second}"
+					"results": "{first}; {second}",
+					"textPaid": "{name} uses {item}"
 				},
 				"poolRoll": {
 					"text": "Rolled {faces} for {pool}"
@@ -7935,6 +7936,15 @@
 			"notices": {
 				"notEnoughStrength": "Not enough Strength",
 				"strengthShortfall": "Requires Strength {required}. You have {current}."
+			}
+		},
+		"useItemStep": {
+			"reason": "Part of {feature}",
+			"noItems": "{item}: You have none of the items that this uses.",
+			"chain": "{item}: {other} is already part of this use.",
+			"window": {
+				"items": "Item",
+				"use": "Use"
 			}
 		}
 	}

@@ -224,10 +224,10 @@ export interface CardEventMoment {
 }
 
 /**
- * Where a free use can show as one line: the card of the action that set it off, or the card of a
- * moment. Ids and plain data only, so a GM query can carry it.
+ * Where a free use can show as one line: the card of the action that set it off, the card of a
+ * moment, or the lines of the use it is a step of. Ids and plain data only, so a GM query can carry it.
  */
-export type FreeUseHost = { cardId: string } | { moment: CardEventMoment };
+export type FreeUseHost = { cardId: string } | { moment: CardEventMoment } | { parentUse: true };
 
 /** Where the lines of a use go once its card exists. False: the caller posts its own card. */
 export type EventSink = (events: CardEvent[]) => Promise<boolean>;

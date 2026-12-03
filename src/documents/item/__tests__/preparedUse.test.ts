@@ -6,6 +6,7 @@ import { NOTHING_KEPT, setEffects, wolfForm } from '../../../../tests/fixtures/t
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { MoreFeaturesToChooseRule } from '../../../models/rules/moreFeaturesToChoose.js';
 import { ResourceCostRule } from '../../../models/rules/resourceCost.js';
+import { useItemStepDependencies } from '../../../utils/useItemStep/pickStepItem.js';
 import { NimbleCharacter } from '../../actor/character.js';
 import { NimbleFeatureItem } from '../feature.js';
 import { NimbleMonsterFeatureItem } from '../monsterFeature.js';
@@ -290,6 +291,8 @@ class FakeDamageRoll {
 
 const dialog = {
 	result: { rollMode: 0 } as Record<string, unknown> | null,
+	/** The results of the next windows, in order. Then `result`. */
+	results: [] as Array<Record<string, unknown> | null>,
 	opened: [] as Array<Record<string, unknown>>,
 	/** Runs while the window is open, before the player closes it. */
 	whileOpen: null as (() => void) | null,
@@ -298,7 +301,8 @@ const dialog = {
 function FakeDialog(_actor: unknown, _item: unknown, _title: string, data: object) {
 	dialog.opened.push(data as Record<string, unknown>);
 	dialog.whileOpen?.();
-	return { render: async () => undefined, promise: Promise.resolve(dialog.result) };
+	const result = dialog.results.length > 0 ? dialog.results.shift() : dialog.result;
+	return { render: async () => undefined, promise: Promise.resolve(result ?? null) };
 }
 
 const confirm = () => foundry.applications.api.DialogV2.confirm as unknown as Mock;
@@ -323,6 +327,7 @@ beforeEach(() => {
 	rolls.length = 0;
 	dialog.result = { rollMode: 0 };
 	dialog.opened = [];
+	dialog.results = [];
 	dialog.whileOpen = null;
 	Object.assign(testDependencies, {
 		SpellUpcastDialog: FakeDialog,
@@ -1171,43 +1176,43 @@ describe('a prepared use that the creature can no longer cover is refused, and s
 	});
 });
 
-describe('a prepared use of a hero in combat', () => {
-	/** A real character on its turn, so its private steps run. */
-	function fighter({ actions = 3, attacks = 0 } = {}) {
-		const character = new NimbleCharacter({ _id: 'hero', type: 'character' } as never);
-		const actor = live(Object.assign(character, heroData()) as never) as Hero;
-		const combatant = {
-			id: 'turn',
-			actorId: actor.id,
-			system: { actions: { base: { current: actions } } },
-			attacks: { round: 1, turn: 0, count: attacks },
-			getFlag: () => combatant.attacks,
-			setFlag: vi.fn(async (_scope: string, _key: string, value: typeof combatant.attacks) => {
-				combatant.attacks = value;
-			}),
-			update: vi.fn(async (changes: Record<string, unknown>) => {
-				for (const [path, value] of Object.entries(changes)) {
-					foundry.utils.setProperty(combatant, path, value);
-				}
-			}),
-		};
-		globals.game.combat = {
-			id: 'combat',
-			started: true,
-			round: 1,
-			turn: 0,
-			combatant,
-			combatants: Object.assign([combatant], {
-				get: (id: string) => (id === combatant.id ? combatant : undefined),
-			}),
-		};
-		const item = spell(actor, { cost: { type: 'action', quantity: 2 } });
-		actor.items.get = () => item;
-		const prepare = (options = {}) =>
-			NimbleCharacter.prototype.prepareItemUse.call(actor as never, 'Fire Bolt', options);
-		return { actor, combatant, item, prepare };
-	}
+/** A real character on its turn, so its private steps run. */
+function fighter({ actions = 3, attacks = 0 } = {}) {
+	const character = new NimbleCharacter({ _id: 'hero', type: 'character' } as never);
+	const actor = live(Object.assign(character, heroData()) as never) as Hero;
+	const combatant = {
+		id: 'turn',
+		actorId: actor.id,
+		system: { actions: { base: { current: actions } } },
+		attacks: { round: 1, turn: 0, count: attacks },
+		getFlag: () => combatant.attacks,
+		setFlag: vi.fn(async (_scope: string, _key: string, value: typeof combatant.attacks) => {
+			combatant.attacks = value;
+		}),
+		update: vi.fn(async (changes: Record<string, unknown>) => {
+			for (const [path, value] of Object.entries(changes)) {
+				foundry.utils.setProperty(combatant, path, value);
+			}
+		}),
+	};
+	globals.game.combat = {
+		id: 'combat',
+		started: true,
+		round: 1,
+		turn: 0,
+		combatant,
+		combatants: Object.assign([combatant], {
+			get: (id: string) => (id === combatant.id ? combatant : undefined),
+		}),
+	};
+	const item = spell(actor, { cost: { type: 'action', quantity: 2 } });
+	actor.items.get = () => item;
+	const prepare = (options = {}) =>
+		NimbleCharacter.prototype.prepareItemUse.call(actor as never, 'Fire Bolt', options);
+	return { actor, combatant, item, prepare };
+}
 
+describe('a prepared use of a hero in combat', () => {
 	it('that is dropped spends no action and counts no attack', async () => {
 		const { combatant, prepare } = fighter();
 
@@ -1315,5 +1320,255 @@ describe('a prepared use of a hero in combat', () => {
 		expect(dialog.opened).toEqual([]);
 		expect(combatant.system.actions.base.current).toBe(1);
 		expect(combatant.attacks.count).toBe(1);
+	});
+});
+
+describe('a use with a Use an Item step before the card', () => {
+	const BEAST = { identifier: 'beast', name: 'Beast of the Pack', img: null, uuid: null };
+
+	function step(overrides: Record<string, unknown> = {}) {
+		return {
+			id: 'use',
+			type: 'useItem',
+			items: [BEAST],
+			when: 'beforeCard',
+			text: '',
+			freeOf: ['action', 'uses'],
+			noTempHp: false,
+			parentContext: null,
+			parentNode: null,
+			...overrides,
+		};
+	}
+
+	function featureNamed(actor: Hero, name: string, identifier: string, effects: unknown[]) {
+		return itemOf(NimbleFeatureItem.prototype, actor, {
+			name,
+			type: 'feature',
+			flags: {},
+			system: { identifier, activation: { effects, targets: {} }, properties: { selected: [] } },
+		});
+	}
+
+	/** Storm Wake costs 2 mana and uses Beast of the Pack, which costs 1 mana, before its card. */
+	function stormWake(actor: Hero, node = step()) {
+		const inner = featureNamed(actor, 'Beast of the Pack', 'beast', []);
+		const outer = featureNamed(actor, 'Storm Wake', 'storm-wake', [node, { ...DAMAGE }]);
+		giveCost(outer, 'mana', 2);
+		giveCost(inner, 'mana', 1);
+		actor.items.contents.push(outer, inner);
+		Object.assign(actor, {
+			prepareItemUse: (id: string, options: Record<string, unknown>) =>
+				(actor.items.contents as any[]).find((item) => item.id === id)?.prepareUse(options) ?? null,
+		});
+		return { inner, outer };
+	}
+
+	let saved: unknown;
+	beforeEach(() => {
+		saved = { ...useItemStepDependencies };
+	});
+	afterEach(() => {
+		Object.assign(useItemStepDependencies, saved);
+	});
+
+	it('uses the second item first, as a free use, and spends the costs of both once', async () => {
+		const actor = hero({ mana: 5 });
+		const { inner, outer } = stormWake(actor);
+
+		const use = await outer.prepareUse();
+		expect(manaOf(actor)).toBe(5);
+		await use?.finish();
+
+		expect(manaOf(actor)).toBe(2);
+		expect(inner._createActivationCard).toHaveBeenCalledTimes(1);
+		expect(outer._createActivationCard).toHaveBeenCalledTimes(1);
+		expect(inner._createActivationCard.mock.invocationCallOrder[0]).toBeLessThan(
+			outer._createActivationCard.mock.invocationCallOrder[0],
+		);
+		const innerCard = inner._createActivationCard.mock.calls[0][0];
+		expect(innerCard.flags.nimble.freeUseReason).toEqual({
+			key: 'NIMBLE.useItemStep.reason',
+			data: { feature: 'Storm Wake' },
+		});
+	});
+
+	it("does not spend the second item's mana when the step is free of mana", async () => {
+		const actor = hero({ mana: 5 });
+		const { outer } = stormWake(actor, step({ freeOf: ['action', 'uses', 'mana'] }));
+
+		await (await outer.prepareUse())?.finish();
+
+		expect(manaOf(actor)).toBe(3);
+	});
+
+	it("opens the second item's window before the first item's, and a cancel there spends nothing", async () => {
+		const actor = hero({ mana: 5 });
+		const { inner, outer } = stormWake(actor);
+		inner.system.activation.effects = [{ ...DAMAGE, id: 'bite' }];
+		dialog.results = [null];
+
+		expect(await outer.prepareUse()).toBeNull();
+
+		expect(dialog.opened).toHaveLength(1);
+		expect(manaOf(actor)).toBe(5);
+		expect(inner._createActivationCard).not.toHaveBeenCalled();
+		expect(outer._createActivationCard).not.toHaveBeenCalled();
+	});
+
+	it('spends nothing when the player cancels the window of the first item', async () => {
+		const actor = hero({ mana: 5 });
+		const { inner, outer } = stormWake(actor);
+		dialog.results = [null];
+
+		expect(await outer.prepareUse()).toBeNull();
+
+		expect(manaOf(actor)).toBe(5);
+		expect(inner._createActivationCard).not.toHaveBeenCalled();
+	});
+
+	it('is refused with the reason, and spends nothing, when the actor has none of the items', async () => {
+		const actor = hero({ mana: 5 });
+		const { outer } = stormWake(actor, step({ items: [{ ...BEAST, identifier: 'gone' }] }));
+
+		expect(await outer.prepareUse()).toBeNull();
+
+		expect(notices()).toEqual(['Storm Wake: You have none of the items that this uses.']);
+		expect(dialog.opened).toEqual([]);
+		expect(manaOf(actor)).toBe(5);
+	});
+
+	it('leaves out an item that the actor cannot use', async () => {
+		const actor = hero({ mana: 5 });
+		const { inner, outer } = stormWake(actor);
+		setEffects(actor, ...actor.effects, wolfForm({ spells: false }));
+		inner.type = 'spell';
+
+		expect(await outer.prepareUse()).toBeNull();
+
+		expect(notices()).toEqual(['Storm Wake: You have none of the items that this uses.']);
+	});
+
+	it('asks which item to use when the actor has several, and uses the one the player chooses', async () => {
+		const actor = hero({ mana: 5 });
+		const { outer } = stormWake(actor, step({ items: [BEAST, { ...BEAST, identifier: 'wolf' }] }));
+		const wolf = featureNamed(actor, 'Wolf', 'wolf', []);
+		actor.items.contents.push(wolf);
+		const choose = vi.fn(async (_item: unknown, items: Array<{ name: string }>) => items[1]);
+		useItemStepDependencies.chooseStepItem = choose as never;
+
+		await (await outer.prepareUse())?.finish();
+
+		expect(choose.mock.calls[0][1].map((item) => item.name)).toEqual(['Beast of the Pack', 'Wolf']);
+		expect(wolf._createActivationCard).toHaveBeenCalledTimes(1);
+	});
+
+	it('spends nothing when the player closes the choice', async () => {
+		const actor = hero({ mana: 5 });
+		const { outer } = stormWake(actor, step({ items: [BEAST, { ...BEAST, identifier: 'wolf' }] }));
+		actor.items.contents.push(featureNamed(actor, 'Wolf', 'wolf', []));
+		useItemStepDependencies.chooseStepItem = vi.fn(async () => null) as never;
+
+		expect(await outer.prepareUse()).toBeNull();
+
+		expect(manaOf(actor)).toBe(5);
+	});
+
+	it('stops with a reason, before anything is spent, when the chain comes back to an item in it', async () => {
+		const actor = hero({ mana: 5 });
+		const { inner, outer } = stormWake(actor);
+		inner.system.activation.effects = [step({ items: [{ ...BEAST, identifier: 'storm-wake' }] })];
+
+		expect(await outer.prepareUse()).toBeNull();
+
+		expect(notices()).toEqual(['Beast of the Pack: Storm Wake is already part of this use.']);
+		expect(manaOf(actor)).toBe(5);
+	});
+
+	it('gives no temp HP from the second item when the step says so, and keeps its other steps', async () => {
+		const actor = hero({ mana: 5 });
+		const { inner, outer } = stormWake(actor, step({ noTempHp: true }));
+		const shift = { id: 'shift', type: 'applyEffect', effectId: 'form', recipient: 'self' };
+		inner.system.activation.effects = [
+			{ id: 'temp', type: 'healing', healingType: 'tempHealing', formula: '5', recipient: 'self' },
+			{ ...shift, tempHealingNodeId: 'temp' },
+		];
+
+		await (await outer.prepareUse())?.finish();
+
+		const innerCard = inner._createActivationCard.mock.calls[0][0];
+		expect(innerCard.system.activation.effects).toEqual([
+			expect.objectContaining({ ...shift, tempHealingNodeId: null }),
+		]);
+	});
+
+	it('rolls the steps of the first item after the use of the second item', async () => {
+		const actor = hero({ mana: 5 });
+		const { inner, outer } = stormWake(actor);
+		const rolledBefore: number[] = [];
+		inner._createActivationCard.mockImplementation(async (card: unknown) => {
+			rolledBefore.push(rolls.length);
+			return card;
+		});
+
+		await (await outer.prepareUse())?.finish();
+
+		expect(rolledBefore).toEqual([0]);
+		expect(rolls.map((roll) => roll.formula)).toEqual(['1d8']);
+	});
+
+	describe('of a hero in combat', () => {
+		function shiftingFighter(actions: number) {
+			const { actor, combatant, item, prepare } = fighter({ actions });
+			item.system.activation.effects = [step({ freeOf: ['uses'] }), { ...DAMAGE }];
+			const inner = itemOf(NimbleFeatureItem.prototype, actor, {
+				name: 'Beast of the Pack',
+				type: 'feature',
+				flags: {},
+				system: {
+					identifier: 'beast',
+					activation: { cost: { type: 'action', quantity: 1 }, effects: [], targets: {} },
+					properties: { selected: [] },
+				},
+			});
+			actor.items.contents.push(inner);
+			Object.assign(actor.items, { get: (id: string) => (id === inner.id ? inner : item) });
+			return { combatant, inner, prepare };
+		}
+
+		it('spends the actions of both items once, and counts only the attack', async () => {
+			const { combatant, inner, prepare } = shiftingFighter(3);
+
+			await (await prepare())?.finish();
+
+			expect(confirm()).not.toHaveBeenCalled();
+			expect(inner._createActivationCard).toHaveBeenCalledTimes(1);
+			expect(combatant.system.actions.base.current).toBe(0);
+			expect(combatant.attacks.count).toBe(1);
+		});
+
+		it('checks the actions of both items once, and a no spends nothing', async () => {
+			const { combatant, inner, prepare } = shiftingFighter(2);
+			confirm().mockResolvedValue(false);
+
+			expect(await prepare()).toBeNull();
+
+			expect(confirm()).toHaveBeenCalledTimes(1);
+			expect(inner._createActivationCard).not.toHaveBeenCalled();
+			expect(combatant.system.actions.base.current).toBe(2);
+		});
+	});
+
+	it("gives back the first item's costs when the second item can no longer be used at the finish", async () => {
+		const actor = hero({ mana: 5 });
+		const { inner, outer } = stormWake(actor, step({ freeOf: ['action'] }));
+		const pool = giveCharge(actor, inner);
+
+		const use = await outer.prepareUse();
+		pool.current = 0;
+
+		expect(await use?.finish()).toBeNull();
+		expect(manaOf(actor)).toBe(5);
+		expect(outer._createActivationCard).not.toHaveBeenCalled();
 	});
 });

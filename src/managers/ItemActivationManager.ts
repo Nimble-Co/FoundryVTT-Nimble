@@ -162,6 +162,7 @@ import { openFormCreatureWindow } from '../utils/transformation/openFormCreature
 import { refuseUnusable, type UsedItemOrStrike } from '../utils/transformation/refuseUnusable.js';
 import { flattenEffectsTree } from '../utils/treeManipulation/flattenEffectsTree.js';
 import { reconstructEffectsTree } from '../utils/treeManipulation/reconstructEffectsTree.js';
+import { withoutTempHp } from '../utils/treeManipulation/withoutTempHp.js';
 import { withWeaponEffects } from '../utils/treeManipulation/withWeaponEffects.js';
 import { answerFormQuestions } from './itemActivation/answerFormQuestions.js';
 import { rollConditionalDamage } from './itemActivation/conditionalDamage.js';
@@ -300,15 +301,18 @@ class ItemActivationManager {
 		return this.#item.type === 'spell' && tier > 0 && cost?.type === 'mana' ? cost.amount : 0;
 	}
 
-	/** A use that a rule gives for free, and what it is free of. It is always free of actions. */
+	/** A use that a rule gives for free, and what it is free of. It is free of actions unless `spendsAction`. */
 	get free(): ItemActivationManager.FreeUse | null {
 		const free = this.#options.free;
 		if (!free) return null;
 		return {
-			of: [...new Set<ItemActivationManager.FreeOf>(['action', ...free.of])],
+			of: free.spendsAction
+				? free.of.filter((each) => each !== 'action')
+				: [...new Set<ItemActivationManager.FreeOf>(['action', ...free.of])],
 			reason: free.reason,
 			...(free.host ? { host: free.host } : {}),
 			...(free.upcast ? { upcast: true } : {}),
+			...(free.spendsAction ? { spendsAction: true } : {}),
 		};
 	}
 
@@ -869,6 +873,9 @@ class ItemActivationManager {
 			dialogData.maxDamage,
 		);
 
+		if (this.#options.noTempHp && this.activationData.effects) {
+			this.activationData.effects = withoutTempHp(this.activationData.effects as EffectNode[]);
+		}
 		let rolls: (Roll | DamageRoll)[] = [];
 		rolls = await this.#getRolls(choices, incomingAttackPlan);
 		fixSaveDCs(this.activationData?.effects, this.actor as never);
@@ -2194,6 +2201,12 @@ namespace ItemActivationManager {
 		conditionalDamages?: ConditionalDamage[];
 		/** A use that a rule gives for free. */
 		free?: FreeUse;
+		/** The items whose Use an Item steps led to this use, by uuid. A step that comes back to one stops. */
+		useChain?: string[];
+		/** The use gives no temp HP. */
+		noTempHp?: boolean;
+		/** Runs when the use happened: its card, or its line on another card, is posted. */
+		onUsed?: () => void;
 		/** The tier to cast a spell at, for a caller that skips the dialog. */
 		upcast?: DialogData['upcast'];
 		/**
@@ -2205,7 +2218,7 @@ namespace ItemActivationManager {
 		answersCardId?: string;
 	}
 
-	/** What a free use does not spend or check. `action` is always part of it. */
+	/** What a free use does not spend or check. `action` is part of it unless `spendsAction`. */
 	export type FreeOf = 'action' | 'uses' | 'mana';
 
 	export interface FreeUse {
@@ -2216,6 +2229,8 @@ namespace ItemActivationManager {
 		host?: FreeUseHost;
 		/** The use opens its window, so a spell can be upcast. */
 		upcast?: boolean;
+		/** The use still spends its actions. */
+		spendsAction?: boolean;
 	}
 
 	/**

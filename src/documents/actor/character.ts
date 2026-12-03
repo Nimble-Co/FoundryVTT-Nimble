@@ -76,6 +76,7 @@ import {
 	refuseWhileTransformed,
 } from '../../utils/transformation/refuseWhileTransformed.js';
 import { type UsableItem, unusableReason } from '../../utils/transformation/unusableReason.js';
+import { stepsSpendActions } from '../../utils/useItemStep/stepsSpendActions.js';
 import CharacterArmorProficienciesConfigDialog from '../../view/dialogs/CharacterArmorProficienciesConfigDialog.svelte';
 import CharacterLanguageProficienciesConfigDialog from '../../view/dialogs/CharacterLanguageProficienciesConfigDialog.svelte';
 import CharacterLevelCorrectionDialog from '../../view/dialogs/CharacterLevelCorrectionDialog.svelte';
@@ -2560,7 +2561,8 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 	): Promise<PreparedUse | null> {
 		const item = this.items.get(id);
 		if (item && refuseUnusable(this, item)) return null;
-		const paysActions = !options.skipActionDeduction && !options.free;
+		const free = options.free as { spendsAction?: boolean } | undefined;
+		const paysActions = !options.skipActionDeduction && (!free || free.spendsAction === true);
 		const force = options.force === true;
 		// Read before the use: the use can end an effect that changes the cost.
 		const itemActionCost = item ? resolveCharacterItemActionCost(this, item as ActivatableItem) : 0;
@@ -2572,7 +2574,8 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		// themselves pass `skipActionDeduction` and are never prompted. When an
 		// option in the dialog can change the actions, the gate waits for the
 		// dialog and checks the final cost.
-		const checksAfterDialog = !!item && paysActions && offersActionCostChange(this, item);
+		const checksAfterDialog =
+			!!item && paysActions && (offersActionCostChange(this, item) || stepsSpendActions(item));
 		if (item && paysActions && !checksAfterDialog) {
 			if (!(await this.#confirmActions(item, itemActionCost, force))) return null;
 		}

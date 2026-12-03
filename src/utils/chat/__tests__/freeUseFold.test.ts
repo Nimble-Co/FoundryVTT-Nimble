@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import type { EffectNode } from '#types/effectTree.js';
+import { openActivationEvents } from '../activationEvents.js';
 import {
 	freeUseEvent,
+	freeUseEventHost,
 	freeUseSink,
 	useCardHasSomethingToClick,
 	useResults,
@@ -146,5 +148,37 @@ describe('freeUseSink', () => {
 		expect(await sink?.([line])).toBe(true);
 
 		expect(card.update).toHaveBeenCalledWith({ [`flags.${SYSTEM_ID}.events`]: [line] });
+	});
+});
+
+describe('a free use that is a step of another use', () => {
+	const actor = { uuid: 'Actor.hero' };
+	const line = () =>
+		freeUseEvent({ actorName: 'Hero', item: { name: 'Beast' }, reason, effects: [], paid: true });
+
+	it("puts its line with the lines of the open use, for that use's card", async () => {
+		const parent = openActivationEvents(actor);
+
+		const sink = freeUseSink({ parentUse: true }, { gmOnly: false, actor });
+		const event = line();
+
+		expect(await sink?.([event])).toBe(true);
+		expect(parent?.take()).toEqual([event]);
+		expect(freeUseEventHost({ parentUse: true }, { gmOnly: false })).toEqual({});
+	});
+
+	it('says what it was, with no "for free", when it spent a cost', () => {
+		expect(line().text).toEqual({
+			key: 'NIMBLE.chat.events.freeUse.textPaid',
+			data: expect.objectContaining({ name: 'Hero' }),
+		});
+	});
+
+	it('is null with no open use, or for a use that only the GMs see', () => {
+		expect(
+			freeUseSink({ parentUse: true }, { gmOnly: false, actor: { uuid: 'Actor.none' } }),
+		).toBeNull();
+		openActivationEvents(actor);
+		expect(freeUseSink({ parentUse: true }, { gmOnly: true, actor })).toBeNull();
 	});
 });

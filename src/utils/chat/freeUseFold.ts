@@ -11,7 +11,7 @@ import type { EffectNode, PoolNode } from '#types/effectTree.js';
 import { facesText } from '#utils/dicePool/poolEvents.js';
 import { cardSchemaHas } from '#utils/documents/cardSchemaHas.js';
 import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.js';
-import { cardEventId } from './activationEvents.js';
+import { activationEventsOf, cardEventId } from './activationEvents.js';
 import { cardEventLink } from './cardEventLink.ts';
 import { addCardEvents, addMomentEvents, canHost, gmReaders } from './cardEvents.js';
 import type { FreeUseReason } from './freeUseReason.js';
@@ -106,6 +106,8 @@ export interface FreeUseLineInput {
 	item: { name?: string | null; uuid?: string | null; img?: string | null };
 	reason: FreeUseReason;
 	effects?: EffectNode[];
+	/** The use spent some of its costs, so the line does not say "for free". */
+	paid?: boolean;
 }
 
 /** The one line of a free use whose card would have nothing to click. */
@@ -117,7 +119,7 @@ export function freeUseEvent(input: FreeUseLineInput): CardEvent {
 		kind: 'freeUse',
 		...(input.item.img ? { img: input.item.img } : { icon: 'fa-solid fa-forward' }),
 		text: {
-			key: `${WORDS}.text`,
+			key: input.paid ? `${WORDS}.textPaid` : `${WORDS}.text`,
 			data: { name: input.actorName, item: cardEventLink(input.item.name, input.item.uuid) },
 		},
 		cause: results ? { key: `${WORDS}.causeWithResults`, data: { cause, results } } : cause,
@@ -129,12 +131,22 @@ function hasOfferLine(events: CardEvent[]): boolean {
 	return events.some((event) => event.action?.kind === 'movementOffer');
 }
 
+interface SinkContext {
+	gmOnly: boolean;
+	/** The creature of the use, whose open use a step use goes in. */
+	actor?: { uuid?: string | null; id?: string | null } | null;
+}
+
 /**
- * Where the lines of a free use go: the host card, or the card of the host moment. Null when the
- * host card is gone or cannot show a line for the GMs only. A line with a move needs a card that
- * stores offers.
+ * Where the lines of a free use go: the host card, the card of the host moment, or the open use that
+ * it is a step of. Null when the host card is gone or cannot show a line for the GMs only, or the use
+ * is for the GMs only and is a step of another use. A line with a move needs a card that stores offers.
  */
-export function freeUseSink(host: FreeUseHost, { gmOnly }: { gmOnly: boolean }): EventSink | null {
+export function freeUseSink(host: FreeUseHost, { gmOnly, actor }: SinkContext): EventSink | null {
+	if ('parentUse' in host) {
+		const parent = gmOnly ? null : activationEventsOf(actor);
+		return parent ? (events) => parent.add(events) : null;
+	}
 	if ('cardId' in host) {
 		const card = game.messages?.get(host.cardId) as unknown as EventHostCard | undefined;
 		if (!card || !canHost(card, { gmOnly })) return null;
@@ -148,8 +160,12 @@ export function freeUseSink(host: FreeUseHost, { gmOnly }: { gmOnly: boolean }):
 	return (events) => addMomentEvents(host.moment, events, { whisper });
 }
 
-/** Where the other lines of a folded free use go: the card that took its line. */
+/**
+ * Where the other lines of a folded free use go: the card that took its line. A step use has no card
+ * yet, so what it ends goes on a card of its own.
+ */
 export function freeUseEventHost(host: FreeUseHost, { gmOnly }: { gmOnly: boolean }): EventHost {
+	if ('parentUse' in host) return {};
 	if ('cardId' in host) return { id: host.cardId };
 	return { moment: host.moment, whisper: gmOnly ? gmReaders() : [] };
 }
