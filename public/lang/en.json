@@ -2227,7 +2227,8 @@
 			"zeroHpAtEnd": "0 HP at end",
 			"useItemFree": "Use an item for free",
 			"unarmedDamage": "Unarmed Damage",
-			"reroll": "Reroll"
+			"reroll": "Reroll",
+			"moreFeaturesToChoose": "More Features to Choose"
 		},
 		"rules": {
 			"abilityBonus": {
@@ -4722,6 +4723,21 @@
 				"useAnotherStat": {
 					"label": "Use another stat",
 					"hint": "A click on the row shows the other three stats, and the player picks one for the new roll. On a save it uses that stat's save modifier. On a skill check it swaps the stat part and keeps the other bonuses. On an attack it swaps the stat in the formula; an attack with no stat in its formula gets no row."
+				}
+			},
+			"moreFeaturesToChoose": {
+				"description": "Adds to How many under Features to choose, in the forms that let the player choose from its feature group, and in the forms that it names. Several of these rules add up. The number is read when the use window opens.",
+				"featureGroup": {
+					"label": "Feature group",
+					"hint": "The group that the form lets the player choose from."
+				},
+				"forms": {
+					"label": "Forms",
+					"hint": "The identifiers of the items that give the forms, such as fearsome-beast."
+				},
+				"amount": {
+					"label": "Add to how many",
+					"hint": "Added to How many on the form. A number or a formula."
 				}
 			}
 		},
@@ -7887,6 +7903,25 @@
 				"noIdentifier": "{name} has no identifier, so the transformation cannot find it on the actor.",
 				"moreAbilities": "More abilities",
 				"moreAbilitiesHelp": "Add items that the actor has only while transformed."
+			},
+			"featuresToChoose": {
+				"heading": "Features to choose",
+				"help": "Optional. Extra features that work only in this form. The player chooses them each time they transform. To keep what the actor already has, use Features, spells and items under Advanced.",
+				"from": "Choose from",
+				"sources": {
+					"none": "None",
+					"group": "A feature group",
+					"list": "A list"
+				},
+				"sourceHints": {
+					"none": "Nothing extra to choose.",
+					"group": "All features of this group that the actor has. A form that goes on other creatures gives none of them.",
+					"list": "The items below. The actor has the chosen ones only while transformed."
+				},
+				"group": "Feature group",
+				"count": "How many",
+				"countHint": "Other features can add to this number.",
+				"chooseUpTo": "Choose up to {count}"
 			}
 		},
 		"weapons": {

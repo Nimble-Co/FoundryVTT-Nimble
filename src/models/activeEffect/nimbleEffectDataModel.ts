@@ -13,6 +13,7 @@ import {
 	EVENT_SUBJECTS,
 	FORM_ABILITY_KINDS,
 	FORM_CREATURE_CHOICES,
+	FORM_FEATURE_SOURCES,
 	FORM_MAX_HP_SOURCES,
 	FORM_NAMES,
 	FORM_NUMBER_CHOICES,
@@ -25,6 +26,7 @@ import {
 	LASTS_UNTIL_KINDS,
 	LOOK_ONLY_NUMBERS,
 	MONSTER_ARMOR_TYPES,
+	NO_FEATURES_TO_CHOOSE,
 	SAVE_KEYS,
 	SPEED_TYPES,
 	TIME_UNITS,
@@ -296,6 +298,21 @@ const transformationSchema = () =>
 			}),
 			endable: endableSchema(),
 			keepTempHpOnChange: keepTempHpOnChangeSchema(),
+			features: new fields.SchemaField({
+				from: choice(FORM_FEATURE_SOURCES, NO_FEATURES_TO_CHOOSE.from),
+				group: requiredText(),
+				items: new fields.ArrayField(new fields.SchemaField(creatureRefFields()), {
+					required: true,
+					initial: () => [],
+				}),
+				count: new fields.NumberField({
+					required: true,
+					nullable: false,
+					integer: true,
+					min: 0,
+					initial: NO_FEATURES_TO_CHOOSE.count,
+				}),
+			}),
 		},
 		{ required: true, nullable: true, initial: null },
 	);

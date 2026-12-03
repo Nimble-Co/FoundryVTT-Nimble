@@ -1,13 +1,16 @@
 <!--
 @component
 The Form tab of an effect on an item: the effect is a transformation, into the creature in the box, one from a
-list that the player chooses, or no creature. Its settings are a preset, or under Advanced the same parts as the
+list that the player chooses, or no creature, and Features to choose. Its settings are a preset, or under Advanced the same parts as the
 Transform window, with Always keep, Never keep and More abilities. With no creature, there are no presets and
 Advanced has only the keep groups and the end. Its texts say "the actor". Each change saves at once.
 -->
 <script lang="ts">
 	import type { EffectFormTabProps } from '#types/components/EffectSheet.d.ts';
-	import type { FormCreatureChoice } from '../../../models/activeEffect/nimbleEffectChoices.js';
+	import type {
+		FormCreatureChoice,
+		FormFeatureSource,
+	} from '../../../models/activeEffect/nimbleEffectChoices.js';
 	import localize from '#utils/localize.js';
 	import GroupHeading from '#view/actorSheets/parts/GroupHeading.svelte';
 	import SettingLine from '#view/actorSheets/parts/SettingLine.svelte';
@@ -188,6 +191,56 @@ Advanced has only the keep groups and the end. Its texts say "the actor". Each c
 				{/if}
 			{/if}
 
+			<div>
+				<GroupHeading label={localize(`${TEXT}.featuresToChoose.heading`)} flush />
+				<p class="help">{tab.features.help}</p>
+				<SettingLine label={localize(`${TEXT}.featuresToChoose.from`)} hint={tab.features.hint}>
+					<ViewSwitch
+						label={localize(`${TEXT}.featuresToChoose.from`)}
+						value={tab.features.value}
+						options={tab.features.options}
+						onchange={(next) => tab.features.choose(next as FormFeatureSource)}
+					/>
+				</SettingLine>
+				{#if tab.features.value === 'group'}
+					<SettingLine id="{uid}-feature-group" label={localize(`${TEXT}.featuresToChoose.group`)}>
+						<input
+							id="{uid}-feature-group"
+							class="feature-group"
+							type="text"
+							value={tab.features.group}
+							onchange={(event) => tab.features.setGroup(event.currentTarget.value)}
+						/>
+					</SettingLine>
+				{:else if tab.features.value === 'list'}
+					<DroppedItemList
+						label={localize(`${TEXT}.featuresToChoose.heading`)}
+						items={tab.features.list}
+						zoneIcon="fa-solid fa-arrow-down-to-bracket"
+						onremove={tab.features.remove}
+						ondrop={(event) => void tab.features.dropOnList(event)}
+					/>
+				{/if}
+				{#if tab.features.value !== 'none'}
+					<SettingLine
+						id="{uid}-feature-count"
+						label={localize(`${TEXT}.featuresToChoose.count`)}
+						hint={localize(`${TEXT}.featuresToChoose.countHint`)}
+					>
+						<input
+							id="{uid}-feature-count"
+							class="feature-count"
+							type="number"
+							min="0"
+							step="1"
+							value={tab.features.count}
+							aria-describedby="{uid}-feature-count-hint"
+							onchange={(event) => tab.features.setCount(event.currentTarget.valueAsNumber)}
+						/>
+					</SettingLine>
+				{/if}
+			</div>
+
 			<SettingLine
 				id="{uid}-endable"
 				label={localize(`${TAB}.endable`)}
@@ -360,6 +413,15 @@ Advanced has only the keep groups and the end. Its texts say "the actor". Each c
 		border: 0;
 		border-radius: 4px;
 		object-fit: cover;
+	}
+	.feature-group {
+		flex: none;
+		width: 220px;
+	}
+	.feature-count {
+		flex: none;
+		width: 64px;
+		text-align: center;
 	}
 	.size {
 		flex: none;

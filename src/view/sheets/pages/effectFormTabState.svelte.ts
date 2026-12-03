@@ -13,9 +13,11 @@ import {
 	type ItemTransformation,
 	KEEP_GROUPS,
 	type KeptItem,
+	NO_FEATURES_TO_CHOOSE,
 	SHIPPED_FORM_PRESETS,
 } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import { createFormCreatureChoiceState } from './formCreatureChoiceState.svelte.ts';
+import { createFormFeatureChoiceState } from './formFeatureChoiceState.svelte.ts';
 
 const TEXT = 'NIMBLE.transformation';
 const TAB = `${TEXT}.formTab`;
@@ -228,6 +230,12 @@ export function createEffectFormTabState(
 		found,
 	});
 
+	const features = createFormFeatureChoiceState({
+		transformation: () => transformation,
+		set,
+		dropped,
+	});
+
 	const controls: FormSettingsControls = {
 		tick(row, box, ticked) {
 			void set(`numbers.${row}`, ticked ? box : 'form');
@@ -311,6 +319,8 @@ export function createEffectFormTabState(
 		controls,
 		/** Which creature: one, a list, or none. */
 		choice,
+		/** Features to choose: none, a feature group, or a list. */
+		features,
 		/** On: the settings of the first preset and no creature. Off: the effect is not a transformation. */
 		setOn(on: boolean) {
 			if (!on) {
@@ -329,6 +339,7 @@ export function createEffectFormTabState(
 				moreAbilities: [],
 				endable: true,
 				keepTempHpOnChange: false,
+				features: { ...NO_FEATURES_TO_CHOOSE, items: [] },
 			};
 			void write({ [PATH]: transformation });
 		},

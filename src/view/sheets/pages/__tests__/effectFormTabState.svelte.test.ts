@@ -65,6 +65,7 @@ function transformation(): ItemTransformation {
 		moreAbilities: [],
 		endable: true,
 		keepTempHpOnChange: false,
+		features: { from: 'none', group: '', items: [], count: 1 },
 	}) as ItemTransformation;
 }
 
@@ -135,6 +136,7 @@ describe('the Form tab', () => {
 				moreAbilities: [],
 				endable: true,
 				keepTempHpOnChange: false,
+				features: { from: 'none', group: '', items: [], count: 1 },
 			},
 		});
 		await Promise.resolve();
@@ -587,5 +589,87 @@ describe('which creature, on the Form tab', () => {
 			'huge',
 			'gargantuan',
 		]);
+	});
+});
+
+describe('Features to choose, on the Form tab', () => {
+	const withFeatures = (features: object) => {
+		const stored = transformation();
+		Object.assign(stored.features, features);
+		return stored;
+	};
+	const featuresOf = (data: { system: Record<string, unknown> }) =>
+		(data.system.transformation as ItemTransformation).features;
+
+	it('is None at first, with the agreed help text and nothing to fill in', () => {
+		const { state } = tabOf(transformation());
+
+		expect(state.features.value).toBe('none');
+		expect(state.features.help).toBe(
+			'Optional. Extra features that work only in this form. The player chooses them each time they transform. To keep what the actor already has, use Features, spells and items under Advanced.',
+		);
+		expect(state.features.options.map(({ label }) => label)).toEqual([
+			'None',
+			'A feature group',
+			'A list',
+		]);
+		expect(state.features.hint).toBe('Nothing extra to choose.');
+	});
+
+	it('saves the choice of A feature group or A list, and says what each one means', async () => {
+		const { state, update } = tabOf(transformation());
+
+		state.features.choose('group');
+		await Promise.resolve();
+		flushSync();
+
+		expect(update).toHaveBeenCalledExactlyOnceWith({
+			'system.transformation.features.from': 'group',
+		});
+		expect(state.features.hint).toBe(
+			'All features of this group that the actor has. A form that goes on other creatures gives none of them.',
+		);
+	});
+
+	it('writes the whole part for an effect from before Features to choose', () => {
+		const old = transformation() as Partial<ItemTransformation>;
+		delete old.features;
+		const { state, data } = tabOf(old as ItemTransformation);
+
+		expect(state.features.value).toBe('none');
+		state.features.choose('list');
+
+		expect(featuresOf(data)).toEqual({ from: 'list', group: '', items: [], count: 1 });
+	});
+
+	it('saves the feature group, and How many as a whole number of 0 or more', () => {
+		const { state, data } = tabOf(withFeatures({ from: 'group' }));
+
+		state.features.setGroup(' chimeric-boon ');
+		state.features.setCount(2.7);
+		expect(featuresOf(data)).toMatchObject({ group: 'chimeric-boon', count: 2 });
+		state.features.setCount(-1);
+		expect(featuresOf(data).count).toBe(0);
+	});
+
+	it('adds a dropped item to the list once, also one that no actor has, and takes a row out', async () => {
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async (uuid: string) => ({ ...itemNamed('Thick Hide', 'thick-hide'), uuid })),
+		);
+		const { state, data } = tabOf(withFeatures({ from: 'list' }));
+
+		await state.features.dropOnList(dropOf('Item', 'Item.hide'));
+		await state.features.dropOnList(dropOf('Item', 'Item.hide'));
+		await state.features.dropOnList(dropOf('Item', 'Item.nose'));
+		const row = (uuid: string) => ({ uuid, name: 'Thick Hide', img: 'icons/thick-hide.webp' });
+		expect(featuresOf(data).items).toEqual([row('Item.hide'), row('Item.nose')]);
+		await Promise.resolve();
+		flushSync();
+		expect(state.features.list.map(({ key }) => key)).toEqual(['Item.hide', 'Item.nose']);
+
+		state.features.remove('Item.hide');
+
+		expect(featuresOf(data).items).toEqual([row('Item.nose')]);
 	});
 });
