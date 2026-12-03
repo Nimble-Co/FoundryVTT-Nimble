@@ -36,6 +36,6 @@ export function transformControl(actor: ControlledActor): TransformControl | nul
 		label: localize(END_TRANSFORMATION.label),
 		hint: localize(END_TRANSFORMATION.hint),
 		icon: END_TRANSFORMATION.icon,
-		run: () => endTransformation(actor),
+		run: () => endTransformation(actor, { byEndTransformation: true }),
 	};
 }

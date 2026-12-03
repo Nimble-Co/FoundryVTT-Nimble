@@ -2875,7 +2875,7 @@
 				"description": "Let a creature move for free, on a chat card, when an event occurs. The player chooses where to move, or chooses not to move.",
 				"trigger": {
 					"label": "Trigger",
-					"hint": "The event that lets the creature move for free. onActivation: this item is used. onPoolGain: a dice pool gains dice. onChargePoolGain: a charge pool gains one or more charges. onInitiativeRolled: this creature rolls Initiative. onTurnStart: the turn of this creature starts. onCritReceived: this creature takes a critical hit. afterPoolDiceToMax: a Pool Die to Max rule of this item fires. onCritThrough: an attack made through this item is a crit; the move goes on the card of that attack. onRangedWeaponAttack: this creature attacks with a ranged weapon, with any item; the move goes on the card of that attack. onWound: this creature gains a Wound. The player is asked first, and a no does not spend a charge."
+					"hint": "The event that lets the creature move for free. onActivation: this item is used. onPoolGain: a dice pool gains dice. onChargePoolGain: a charge pool gains one or more charges. onInitiativeRolled: this creature rolls Initiative. onTurnStart: the turn of this creature starts. onCritReceived: this creature takes a critical hit. afterPoolDiceToMax: a Pool Die to Max rule of this item fires. onCritThrough: an attack made through this item is a crit; the move goes on the card of that attack. onRangedWeaponAttack: this creature attacks with a ranged weapon, with any item; the move goes on the card of that attack. onWound: this creature gains a Wound. The player is asked first, and a no does not spend a charge. onTransform, onChangeForm, onReturnToNormal, onEndTransformation: this creature transforms, changes form, returns to its normal form, or uses End transformation. A change of form sends only onChangeForm."
 				},
 				"poolIdentifier": {
 					"label": "Dice pool",
@@ -2923,7 +2923,11 @@
 					"onCritReceived": "took a critical hit",
 					"onCritThrough": "crit with {item}",
 					"onRangedWeaponAttack": "attacked with a ranged weapon",
-					"onWound": "gained a Wound"
+					"onWound": "gained a Wound",
+					"onTransform": "transformed",
+					"onChangeForm": "changed form",
+					"onReturnToNormal": "returned to normal form",
+					"onEndTransformation": "used End transformation"
 				}
 			},
 			"movementTrigger": {
@@ -3424,7 +3428,11 @@
 						"onInitiative": "You roll Initiative",
 						"onCritReceived": "An enemy crits you",
 						"onDying": "You start Dying",
-						"onSpellCast": "You cast a spell"
+						"onSpellCast": "You cast a spell",
+						"onTransform": "You transform",
+						"onChangeForm": "You change form",
+						"onReturnToNormal": "You return to your normal form",
+						"onEndTransformation": "You use End transformation"
 					}
 				},
 				"manaAtLeast": {
@@ -3462,7 +3470,11 @@
 					"onCritReceived": "an enemy hit you with a crit",
 					"onDying": "you started Dying",
 					"onSpellCast": "you cast a spell",
-					"onSpellCastMana": "you spent {mana} or more mana on a spell"
+					"onSpellCastMana": "you spent {mana} or more mana on a spell",
+					"onTransform": "you transformed",
+					"onChangeForm": "you changed form",
+					"onReturnToNormal": "you returned to your normal form",
+					"onEndTransformation": "you used End transformation"
 				}
 			},
 			"additionalMark": {
@@ -7808,6 +7820,14 @@
 				"noCreatureChosen": "No creature was chosen from the list."
 			},
 			"endFirst": "End the transformation first.",
+			"events": {
+				"heading": {
+					"onTransform": "{name} transforms",
+					"onChangeForm": "{name} changes form",
+					"onReturnToNormal": "{name} returns to normal form",
+					"onEndTransformation": "{name} uses End transformation"
+				}
+			},
 			"formTab": {
 				"isTransformation": "This effect is a transformation",
 				"isTransformationHint": "The actor stays transformed until this effect ends.",

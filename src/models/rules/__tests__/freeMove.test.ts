@@ -218,6 +218,10 @@ describe('FreeMoveRule', () => {
 				'onCritThrough',
 				'onRangedWeaponAttack',
 				'onWound',
+				'onTransform',
+				'onChangeForm',
+				'onReturnToNormal',
+				'onEndTransformation',
 			]);
 			expect(schema.poolIdentifier?.initial).toBe('');
 			expect(schema.chargePoolGainIdentifier?.initial).toBe('');
@@ -565,6 +569,44 @@ describe('FreeMoveRule', () => {
 		it("does not fire for another actor's roll", async () => {
 			const harness = makeRule({ trigger: 'onInitiativeRolled' });
 			await harness.rule.onInitiativeRolled({ actor: {}, combatant: {} } as never);
+			expect(postMovementOfferCard).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('the events of a Form', () => {
+		const moment = { key: 'once:end', heading: { key: 'x' } };
+
+		it('offers the move on its event, on the card of that event, also after the Form is gone', async () => {
+			const harness = makeRule(
+				{ trigger: 'onReturnToNormal' },
+				{ predicate: (domain) => domain.has('self:transformed') },
+			);
+
+			await harness.rule.onFormEvent({
+				actor: harness.actor,
+				events: ['onReturnToNormal', 'onEndTransformation'],
+				host: { moment },
+			} as never);
+
+			expect(postMovementOfferCard).toHaveBeenCalledTimes(1);
+			expect(offerHosts.at(-1)).toEqual({ moment });
+			expect(lastOffer().token).toBe(harness.heroToken);
+		});
+
+		it("does nothing for another event, or another creature's", async () => {
+			const harness = makeRule({ trigger: 'onTransform' });
+
+			await harness.rule.onFormEvent({
+				actor: harness.actor,
+				events: ['onChangeForm'],
+				host: { moment },
+			} as never);
+			await harness.rule.onFormEvent({
+				actor: {},
+				events: ['onTransform'],
+				host: { moment },
+			} as never);
+
 			expect(postMovementOfferCard).not.toHaveBeenCalled();
 		});
 	});
@@ -1103,6 +1145,7 @@ describe('FreeMoveRule', () => {
 						'onItemActivated',
 						'onPoolGain',
 						'onChargePoolGain',
+						'onFormEvent',
 					].sort(),
 				);
 			});

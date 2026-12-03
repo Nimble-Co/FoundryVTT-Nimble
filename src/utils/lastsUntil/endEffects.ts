@@ -18,6 +18,8 @@ import type { LastsUntilCheck } from '#utils/lastsUntil/momentReached.js';
 import { withoutEndWaits } from '#utils/lastsUntil/waitEndEffects.js';
 import { zeroHpAtEndEvents } from '#utils/lastsUntil/zeroHpAtEnd.js';
 import localize from '#utils/localize.js';
+import { holdsForm } from '#utils/transformation/currentForm.js';
+import { FORM_END_HOST_OPTION } from '#utils/transformation/formEndings.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
 
 const QUERY_NAME = `${SYSTEM_ID}.endTimedEffects`;
@@ -51,7 +53,13 @@ export function endedEffectRow(effect: ActiveEffect): EndedEffectRow {
 }
 
 /** On the active GM: delete the effects, then add a line each to the card of the moment. */
-async function endHere(effects: ActiveEffect[], moment: EndMoment): Promise<void> {
+async function endHere(effects: ActiveEffect[], given: EndMoment): Promise<void> {
+	// One key for the ended lines and for the lines of the rules that a Form's end reaches.
+	const moment =
+		given.key || given.hostId ? given : { ...given, key: `once:${foundry.utils.randomID()}` };
+	const formEndHost = moment.hostId
+		? { cardId: moment.hostId }
+		: { moment: { key: moment.key as string, heading: moment.heading } };
 	const live = effects.filter((effect) => {
 		const holder = effect.parent as Actor | null;
 		const uuid = effect.uuid ?? '';
@@ -73,8 +81,10 @@ async function endHere(effects: ActiveEffect[], moment: EndMoment): Promise<void
 			byHolder.set(holder, [...(byHolder.get(holder) ?? []), effect.id as string]);
 		}
 		for (const [holder, ids] of byHolder) {
+			const endsForm = live.some((effect) => ids.includes(effect.id ?? '') && holdsForm(effect));
 			await holder.deleteEmbeddedDocuments('ActiveEffect', ids, {
 				[END_LINES_OPTION]: true,
+				...(endsForm ? { [FORM_END_HOST_OPTION]: formEndHost } : {}),
 			} as never);
 		}
 		await postEnded(moment, [...lines, ...poolLines, ...(await zeroHpAtEndEvents(live, at))]);

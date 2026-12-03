@@ -1,6 +1,9 @@
+import type { FreeUseHost } from '#types/cardEvent.d.ts';
 import { TEMP_HP_KEPT_OPTION } from '../actor/effectTempHp.js';
 import { beforeFormOf } from './beforeForm.js';
-import { type FormEffect, type FormHolder, isOffForm } from './currentForm.js';
+import { type FormEffect, type FormHolder, holdsForm, isOffForm } from './currentForm.js';
+import { formEndings } from './formEndings.js';
+import { type FormEvent, type FormEventRule, sendFormEvents } from './formEvents.js';
 import { type FormPart, formIdOf } from './formPart.js';
 import { type GivingBackActor, giveBackBeforeForm } from './giveBackBeforeForm.js';
 import { type ActorWithTokens, type SceneToken, syncTokenSizes } from './syncTokenSizes.js';
@@ -9,6 +12,8 @@ import { syncUnlinkedValues, type ValueToken } from './syncUnlinkedValues.js';
 export interface TransformedActor extends FormHolder, ActorWithTokens, GivingBackActor {
 	effects: Iterable<FormEffect>;
 	uuid: string;
+	name?: string | null;
+	rules?: readonly FormEventRule[];
 	flags?: object | null;
 	/** The actor of an unlinked token, whose own data is in the delta of its token. */
 	isToken?: boolean;
@@ -36,11 +41,27 @@ const idsOf = <Part extends FormPart>(documents: Iterable<Part>, accept: (part: 
  * the Form's own, then the items, then it gives back the values from before the Form, then it gives
  * the tokens their size. It can run again. With `keepTokenSize`, the next start sets the token size.
  * With `keepTempHp`, the temp HP linked to the ending Form stay and those from before it do not go back.
+ * An end with no new Form sends You return to your normal form, and You use End transformation when
+ * `byEndTransformation`, to the rules that passed before the Form went.
  */
 export async function finishEnds(
 	actor: TransformedActor,
 	endingId?: string | null,
-	{ keepTokenSize = false, keepTempHp = false } = {},
+	{
+		keepTokenSize = false,
+		keepTempHp = false,
+		sendEvents = true,
+		byEndTransformation = false,
+		host,
+	}: {
+		keepTokenSize?: boolean;
+		keepTempHp?: boolean;
+		/** False on a change of form, and when a start fails. */
+		sendEvents?: boolean;
+		byEndTransformation?: boolean;
+		/** The card of the action that ended the Form. */
+		host?: FreeUseHost;
+	} = {},
 ): Promise<void> {
 	const effects = [...actor.effects];
 	const ended = new Set(idsOf(effects, (effect) => effect.id === endingId || isOffForm(effect)));
@@ -54,14 +75,27 @@ export async function finishEnds(
 	// The actor of a token also shows the record of its base actor, which it does not hold.
 	const before = beforeFormOf(ownData(actor));
 	const shown = actor.isToken ? beforeFormOf(actor) : null;
+	for (const effect of effects) {
+		if (effect.id && ended.has(effect.id) && holdsForm(effect))
+			formEndings.note(actor, effect.id, host);
+	}
 	const kept = keepTempHp && endingId ? [{ [TEMP_HP_KEPT_OPTION]: endingId }] : [];
 	if (effectIds.length) await actor.deleteEmbeddedDocuments('ActiveEffect', effectIds, ...kept);
 	if (itemIds.length) await actor.deleteEmbeddedDocuments('Item', itemIds);
+	let endedForm: string | null = null;
 	if (before && !staying.has(before.formId)) {
 		await giveBackBeforeForm(actor, keepTempHp ? { ...before, tempHp: undefined } : before);
 		if (!actor.isToken) await syncUnlinkedValues(actor, before);
+		endedForm = before.formId;
 	} else if (!before && shown && ended.has(shown.formId)) {
 		await giveBackBeforeForm(actor, shown);
+		endedForm = shown.formId;
 	}
 	if (!keepTokenSize) await syncTokenSizes(actor);
+	const ending = endedForm ? formEndings.take(endedForm) : null;
+	for (const id of ended) formEndings.take(id);
+	if (!endedForm || !sendEvents) return;
+	const events: FormEvent[] = ['onReturnToNormal'];
+	if (byEndTransformation) events.push('onEndTransformation');
+	sendFormEvents(actor, events, { rules: ending?.rules, host: ending?.host ?? host });
 }

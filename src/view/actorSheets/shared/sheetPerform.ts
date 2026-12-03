@@ -69,7 +69,7 @@ export async function performSheetIntent(actor: SheetActor, intent: SheetIntent)
 			await actor.update({ [`system.currency.${intent.coin}`]: intent.value });
 			return;
 		case 'endTransformation':
-			await endTransformation(document as never);
+			await endTransformation(document as never, { byEndTransformation: true });
 			return;
 		default: {
 			const unknown: never = intent;

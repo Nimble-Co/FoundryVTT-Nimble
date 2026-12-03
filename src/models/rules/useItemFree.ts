@@ -7,6 +7,7 @@ import { isActiveGM } from '#utils/isActiveGM.js';
 import { turnMoment } from '#utils/lastsUntil/turnMoment.js';
 import { firesCritTriggers } from '#utils/reroll/firesCritTriggers.js';
 import { cardAttackOutcome } from '#utils/rolls/cardAttackOutcome.js';
+import { FORM_EVENTS, type FormEvent } from '#utils/transformation/formEvents.js';
 import type { ItemActivationManager } from '../../managers/ItemActivationManager.js';
 import { choiceLabels } from './_rollUseRule.js';
 import {
@@ -21,6 +22,7 @@ import { withWidget } from './_widgetOption.js';
 import {
 	type ActorDyingContext,
 	type ActorHealthContext,
+	type FormEventContext,
 	type InitiativeRolledContext,
 	type ItemActivatedContext,
 	type ItemUsedContext,
@@ -31,6 +33,9 @@ import {
 } from './base.js';
 
 const WORDS = 'NIMBLE.rules.useItemFree';
+
+const TRIGGERS = [...RULE_TRIGGERS, ...FORM_EVENTS] as const;
+type Trigger = RuleTrigger | FormEvent;
 
 // A free use is always free of actions; the activation adds 'action'.
 const FREE_OF_CHOICES = ['uses', 'mana'] as const satisfies readonly ItemActivationManager.FreeOf[];
@@ -73,7 +78,7 @@ function schema() {
 				required: true,
 				nullable: false,
 				initial: 'onTurnStart',
-				choices: choiceLabels('useItemFree', 'triggers', RULE_TRIGGERS),
+				choices: choiceLabels('useItemFree', 'triggers', TRIGGERS),
 			}),
 			{
 				required: true,
@@ -158,7 +163,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	static override icon = 'fa-solid fa-forward';
 
 	declare itemIdentifier: string;
-	declare triggers: RuleTrigger[];
+	declare triggers: Trigger[];
 
 	declare manaAtLeast: number;
 	declare freeOf: ItemActivationManager.FreeOf[];
@@ -180,7 +185,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		return super.tooltipInfo(
 			new Map([
 				['itemIdentifier', 'string'],
-				['triggers', join(RULE_TRIGGERS)],
+				['triggers', join(TRIGGERS)],
 				['manaAtLeast', 'number'],
 				['freeOf', join(FREE_OF_CHOICES)],
 				['upcast', 'boolean'],
@@ -251,6 +256,12 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		await this.#on('onDying', context.actor);
 	}
 
+	/** The conditions passed when the events happened, so they are not read again after an end. */
+	override async onFormEvent({ actor, events, host }: FormEventContext): Promise<void> {
+		if (actor !== this.actor) return;
+		for (const event of events) await this.#use(event, undefined, host, { tested: true });
+	}
+
 	/** A use of the item this rule uses does not set off the rule again. */
 	#usesItself(item: unknown): boolean {
 		const used = item as IdentifiedItem | null;
@@ -276,22 +287,27 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		await this.#use(trigger, cardId, { cardId });
 	}
 
-	#fires(trigger: RuleTrigger): boolean {
+	#fires(trigger: Trigger, { tested = false } = {}): boolean {
 		if (!this.triggers.includes(trigger)) return false;
 		if (!this.itemIdentifier.trim()) return false;
-		if (EVERY_CLIENT_TRIGGERS.has(trigger) && !isActiveGM()) return false;
-		return this.isOnActor && this.test();
+		if (EVERY_CLIENT_TRIGGERS.has(trigger as RuleTrigger) && !isActiveGM()) return false;
+		return this.isOnActor && (tested || this.test());
 	}
 
-	#reason(trigger: RuleTrigger): { key: string; data?: { mana: string } } {
+	#reason(trigger: Trigger): { key: string; data?: { mana: string } } {
 		if (trigger === 'onSpellCast' && this.manaAtLeast > 0) {
 			return { key: `${WORDS}.reasons.onSpellCastMana`, data: { mana: String(this.manaAtLeast) } };
 		}
 		return { key: `${WORDS}.reasons.${trigger}` };
 	}
 
-	async #use(trigger: RuleTrigger, cardId?: string, host?: FreeUseHost): Promise<void> {
-		if (!this.#fires(trigger)) return;
+	async #use(
+		trigger: Trigger,
+		cardId?: string,
+		host?: FreeUseHost,
+		{ tested = false } = {},
+	): Promise<void> {
+		if (!this.#fires(trigger, { tested })) return;
 		const key = [ruleKey(this), trigger, ...(cardId ? [cardId] : [])].join(':');
 		if (inFlight.has(key)) return;
 		inFlight.add(key);

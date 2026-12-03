@@ -872,7 +872,9 @@ class NimbleBaseActor<
 		if (input.nextTemp !== input.temp) updates['system.attributes.hp.temp'] = input.nextTemp;
 		if (input.taken !== null) updates[`flags.${SYSTEM_ID}.damageTaken`] = input.taken;
 		await this.#writeHp(updates, input.cardId);
-		await endTransformation(this as unknown as TransformedActor);
+		await endTransformation(this as unknown as TransformedActor, {
+			host: input.cardId ? { cardId: input.cardId } : undefined,
+		});
 
 		const usedTemp = input.temp - input.nextTemp;
 		const extra = (input.damageAmount ?? 0) - usedTemp - input.value;

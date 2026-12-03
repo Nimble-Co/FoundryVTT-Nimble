@@ -22,6 +22,7 @@ import { ACTOR_HP_PATHS } from '../actor/actorHpChangePaths.js';
 import { takeBackTempHp } from '../actor/effectTempHp.js';
 import { monsterArmorOf } from '../actor/monsterArmorOf.js';
 import { preparedMaxHpOption } from '../actor/preparedMaxHpOption.js';
+import { effectCardIdOf } from '../damage/damageCard.js';
 import localize from '../localize.js';
 import { BEFORE_FORM_FLAG } from './beforeForm.js';
 import { type CreatureSystem, creatureStats } from './creatureStats.js';
@@ -29,6 +30,7 @@ import { currentForm, type FormData } from './currentForm.js';
 import { finishEnds, type TransformedActor } from './finishEnds.js';
 import { formAbilities } from './formAbilities.js';
 import { type CreatureCopy, formChanges } from './formChanges.js';
+import { sendFormEvents } from './formEvents.js';
 import { formMaxHp, type RollDataHolder } from './formMaxHp.js';
 import type { FormPart } from './formPart.js';
 import { type AbilitySource, formPartCopies } from './formPartCopies.js';
@@ -206,7 +208,11 @@ export function startTransformation(
 					choices.effect?.name || localize('NIMBLE.transformation.noCreatureName'),
 				);
 		if (current)
-			await finishEnds(actor, current.effectId, { keepTokenSize: true, keepTempHp: !!kept });
+			await finishEnds(actor, current.effectId, {
+				keepTokenSize: true,
+				keepTempHp: !!kept,
+				sendEvents: false,
+			});
 		const hasMonsterArmor = !!monsterArmorOf(actor.toObject().system.attributes.armor);
 		await finishEnds(actor, null, { keepTokenSize: !!current });
 		const maxHp = numbers.hp === 'keep' ? null : formMaxHp(actor, copy.stats.hp, hp);
@@ -267,11 +273,15 @@ export function startTransformation(
 			}
 			await syncTokenSizes(actor);
 		} catch (error) {
-			await finishEnds(actor, made);
+			await finishEnds(actor, made, { sendEvents: false });
 			if (kept) await dropKeptTempHp(actor, kept, { linked: !!made });
 			console.error('Nimble | The Form did not start:', error);
 			return 'notStarted';
 		}
+		const cardId = effectCardIdOf(choices.options);
+		sendFormEvents(actor, [current ? 'onChangeForm' : 'onTransform'], {
+			host: cardId ? { cardId } : undefined,
+		});
 		return null;
 	});
 }

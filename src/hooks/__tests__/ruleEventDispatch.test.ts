@@ -601,6 +601,30 @@ describe('ruleEventDispatch', () => {
 		});
 	});
 
+	describe('nimble.formEvent', () => {
+		it('hands the events to the rules that passed, not to the rules the actor has now', async () => {
+			const passed = { onFormEvent: vi.fn().mockResolvedValue(undefined) };
+			const now = { onFormEvent: vi.fn().mockResolvedValue(undefined) };
+			const actor = { rules: [now] };
+			const host = { cardId: 'card1' };
+
+			handlers.get(systemHookName('formEvent'))?.({
+				actor,
+				events: ['onReturnToNormal'],
+				rules: [passed],
+				host,
+			});
+			await Promise.resolve();
+
+			expect(passed.onFormEvent).toHaveBeenCalledWith({
+				actor,
+				events: ['onReturnToNormal'],
+				host,
+			});
+			expect(now.onFormEvent).not.toHaveBeenCalled();
+		});
+	});
+
 	describe('nimble.rest / nimble.initiativeRolled / nimble.saveResolved', () => {
 		it('dispatches onRest', async () => {
 			const rule = createMockRule();
