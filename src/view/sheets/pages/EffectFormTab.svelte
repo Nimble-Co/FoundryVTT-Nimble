@@ -1,14 +1,17 @@
 <!--
 @component
-The Form tab of an effect on an item: the effect is a transformation, into the creature in the box. Its settings
-are a preset, or under Advanced the same parts as the Transform window, with Always keep, Never keep and More
-abilities. Its texts say "the actor". Each change saves at once.
+The Form tab of an effect on an item: the effect is a transformation, into the creature in the box, one from a
+list that the player chooses, or no creature. Its settings are a preset, or under Advanced the same parts as the
+Transform window, with Always keep, Never keep and More abilities. With no creature, there are no presets and
+Advanced has only the keep groups and the end. Its texts say "the actor". Each change saves at once.
 -->
 <script lang="ts">
 	import type { EffectFormTabProps } from '#types/components/EffectSheet.d.ts';
 	import localize from '#utils/localize.js';
 	import GroupHeading from '#view/actorSheets/parts/GroupHeading.svelte';
 	import SettingLine from '#view/actorSheets/parts/SettingLine.svelte';
+	import ViewSwitch from '#view/actorSheets/parts/ViewSwitch.svelte';
+	import type { FormCreatureChoice } from '../../../models/activeEffect/nimbleEffectChoices.js';
 	import FormSettingsParts from '#view/components/transformation/FormSettingsParts.svelte';
 	import TransformPresets from '#view/components/transformation/TransformPresets.svelte';
 	import DroppedItemList from '../components/DroppedItemList.svelte';
@@ -46,6 +49,16 @@ abilities. Its texts say "the actor". Each change saves at once.
 	</div>
 {/snippet}
 
+{#snippet moreAbilities()}
+	<DroppedItemList
+		label={localize(`${TAB}.moreAbilities`)}
+		items={tab.moreAbilities.map(({ name, img }, index) => ({ key: index, name, img }))}
+		zoneIcon="fa-solid fa-arrow-down-to-bracket"
+		onremove={tab.removeMoreAbility}
+		ondrop={(event) => void tab.dropMoreAbility(event)}
+	/>
+{/snippet}
+
 <section class="nimble-sheet__body nimble-sheet__body--item form-tab">
 	<fieldset class="part" disabled={!editable}>
 		<SettingLine
@@ -66,52 +79,104 @@ abilities. Its texts say "the actor". Each change saves at once.
 		{#if tab.on}
 			<div>
 				<GroupHeading label={localize(`${TAB}.creatureHeading`)} flush />
-				<SettingLine
-					label={localize(`${TAB}.whichCreature`)}
-					hint={localize(`${TAB}.whichCreatureHint`)}
-				>
-					<span></span>
+				<SettingLine label={localize(`${TAB}.whichCreature`)} hint={tab.choice.hint}>
+					<ViewSwitch
+						label={localize(`${TAB}.whichCreature`)}
+						value={tab.choice.value}
+						options={tab.choice.options}
+						onchange={(next) => tab.choice.choose(next as FormCreatureChoice)}
+					/>
 				</SettingLine>
-				<div
-					class="box"
-					class:empty={!tab.creature}
-					class:over={overCreature}
-					role="group"
-					aria-label={tab.creature?.name ?? localize(`${TEXT}.dragHere`)}
-					ondragover={(event) => {
-						event.preventDefault();
-						overCreature = true;
-					}}
-					ondragleave={() => (overCreature = false)}
-					ondrop={(event) => {
-						overCreature = false;
-						void tab.dropCreature(event);
-					}}
-				>
-					{#if tab.creature}
-						{#if tab.creature.img}<img class="portrait" src={tab.creature.img} alt="" />{/if}
-						<span class="who">
-							<b>{tab.creature.name}</b>
-							{#if tab.creature.missing}
-								<small class="missing">{localize(`${TAB}.creatureMissing`)}</small>
-							{:else if tab.creature.info}
-								<small>{tab.creature.info}</small>
-							{/if}
-						</span>
-						<button
-							type="button"
-							class="nimble-u-reset-button remove"
-							aria-label={localize(`${TEXT}.removeCreature`, { name: tab.creature.name })}
-							data-tooltip={localize(`${TEXT}.removeCreature`, { name: tab.creature.name })}
-							onclick={tab.clearCreature}><i class="fa-solid fa-xmark"></i></button
+				{#if tab.choice.value === 'list'}
+					<DroppedItemList
+						label={localize(`${TAB}.creatureHeading`)}
+						items={tab.choice.list.map(({ uuid, name, img, info }) => ({
+							key: uuid,
+							name,
+							img,
+							info,
+						}))}
+						zoneIcon="fa-solid fa-arrow-down-to-bracket"
+						zoneText={localize(`${TAB}.dragCreatures`)}
+						onremove={tab.choice.remove}
+						ondrop={(event) => void tab.choice.dropOnList(event)}
+					/>
+				{:else if tab.choice.value === 'none' && tab.choice.none}
+					{@const none = tab.choice.none}
+					<SettingLine label={localize(`${TAB}.image`)} hint={localize(`${TAB}.imageHint`)}>
+						{#if none.img}
+							<button
+								type="button"
+								class="nimble-u-reset-button image"
+								aria-label={localize(`${TAB}.chooseImage`)}
+								data-tooltip={localize(`${TAB}.chooseImage`)}
+								onclick={tab.choice.pickNoneImage}><img src={none.img} alt="" /></button
+							>
+						{:else}
+							<button type="button" class="choose-image" onclick={tab.choice.pickNoneImage}
+								><i class="fa-solid fa-image"></i>{localize(`${TAB}.chooseImage`)}</button
+							>
+						{/if}
+					</SettingLine>
+					<SettingLine id="{uid}-size" label={localize(`${TAB}.size`)}>
+						<select
+							id="{uid}-size"
+							value={none.size}
+							onchange={(event) => tab.choice.setNoneSize(event.currentTarget.value)}
 						>
-					{:else}
-						<i class="fa-solid fa-arrow-down-to-bracket"></i>{localize(`${TEXT}.dragHere`)}
-					{/if}
-				</div>
+							{#each tab.choice.sizes as { value, label } (value)}
+								<option {value}>{label}</option>
+							{/each}
+						</select>
+					</SettingLine>
+					<SettingLine label={localize(`${TAB}.abilities`)} hint={localize(`${TAB}.abilitiesHint`)}>
+						<span></span>
+					</SettingLine>
+					{@render moreAbilities()}
+				{:else}
+					<div
+						class="box"
+						class:empty={!tab.creature}
+						class:over={overCreature}
+						role="group"
+						aria-label={tab.creature?.name ?? localize(`${TEXT}.dragHere`)}
+						ondragover={(event) => {
+							event.preventDefault();
+							overCreature = true;
+						}}
+						ondragleave={() => (overCreature = false)}
+						ondrop={(event) => {
+							overCreature = false;
+							void tab.dropCreature(event);
+						}}
+					>
+						{#if tab.creature}
+							{#if tab.creature.img}<img class="portrait" src={tab.creature.img} alt="" />{/if}
+							<span class="who">
+								<b>{tab.creature.name}</b>
+								{#if tab.creature.missing}
+									<small class="missing">{localize(`${TAB}.creatureMissing`)}</small>
+								{:else if tab.creature.info}
+									<small>{tab.creature.info}</small>
+								{/if}
+							</span>
+							<button
+								type="button"
+								class="nimble-u-reset-button remove"
+								aria-label={localize(`${TEXT}.removeCreature`, { name: tab.creature.name })}
+								data-tooltip={localize(`${TEXT}.removeCreature`, { name: tab.creature.name })}
+								onclick={tab.clearCreature}><i class="fa-solid fa-xmark"></i></button
+							>
+						{:else}
+							<i class="fa-solid fa-arrow-down-to-bracket"></i>{localize(`${TEXT}.dragHere`)}
+						{/if}
+					</div>
+				{/if}
 			</div>
 
-			{#if tab.advanced}
+			{#if tab.choice.value === 'none'}
+				<!-- A Form with no creature has no presets. -->
+			{:else if tab.advanced}
 				<FormPresetMenu name={tab.presetName} presets={tab.presets} onchoose={tab.choosePreset} />
 			{:else}
 				<TransformPresets
@@ -157,6 +222,7 @@ abilities. Its texts say "the actor". Each change saves at once.
 					controls={tab.controls}
 					showResults={false}
 					saveOnChange
+					creature={tab.choice.value !== 'none'}
 				>
 					{#snippet afterKeep()}
 						<div class="keep-lists">
@@ -168,13 +234,7 @@ abilities. Its texts say "the actor". Each change saves at once.
 						<div>
 							<GroupHeading label={localize(`${TAB}.moreAbilities`)} flush />
 							<p class="help">{localize(`${TAB}.moreAbilitiesHelp`)}</p>
-							<DroppedItemList
-								label={localize(`${TAB}.moreAbilities`)}
-								items={tab.moreAbilities.map(({ name, img }, index) => ({ key: index, name, img }))}
-								zoneIcon="fa-solid fa-arrow-down-to-bracket"
-								onremove={tab.removeMoreAbility}
-								ondrop={(event) => void tab.dropMoreAbility(event)}
-							/>
+							{@render moreAbilities()}
 						</div>
 					{/snippet}
 				</FormSettingsParts>
@@ -273,6 +333,28 @@ abilities. Its texts say "the actor". Each change saves at once.
 	.remove:hover {
 		color: var(--nimble-ui-ink);
 		background: var(--nimble-ui-hover);
+	}
+	.image {
+		width: 42px;
+		height: 42px;
+		border-radius: 4px;
+	}
+	.image img {
+		width: 100%;
+		height: 100%;
+		border: 0;
+		border-radius: 4px;
+		object-fit: cover;
+	}
+	.choose-image {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		width: auto;
+		height: 32px;
+		padding: 0 10px;
+		font-size: 0.812rem;
+		font-weight: 600;
 	}
 	.advanced {
 		display: flex;

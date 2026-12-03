@@ -15,6 +15,7 @@ import {
 	type KeptItem,
 	SHIPPED_FORM_PRESETS,
 } from '../../../models/activeEffect/nimbleEffectChoices.js';
+import { createFormCreatureChoiceState } from './formCreatureChoiceState.svelte.ts';
 
 const TEXT = 'NIMBLE.transformation';
 const TAB = `${TEXT}.formTab`;
@@ -171,7 +172,7 @@ export function createEffectFormTabState(
 	 */
 	async function dropped<T>(
 		event: DragEvent,
-		type: 'Actor' | 'Item',
+		type: 'Actor' | 'Item' | 'Folder',
 	): Promise<T | null | undefined> {
 		const data = droppedData(event.dataTransfer, type);
 		if (!data || !getEditable()) return undefined;
@@ -219,6 +220,13 @@ export function createEffectFormTabState(
 		for (const field of NOT_COPIED) delete data[field];
 		await set('moreAbilities', [...transformation.moreAbilities, data]);
 	}
+
+	const choice = createFormCreatureChoiceState({
+		transformation: () => transformation,
+		set,
+		dropped,
+		found,
+	});
 
 	const controls: FormSettingsControls = {
 		tick(row, box, ticked) {
@@ -298,6 +306,8 @@ export function createEffectFormTabState(
 			}));
 		},
 		controls,
+		/** Which creature: one, a list, or none. */
+		choice,
 		/** On: the settings of the first preset and no creature. Off: the effect is not a transformation. */
 		setOn(on: boolean) {
 			if (!on) {

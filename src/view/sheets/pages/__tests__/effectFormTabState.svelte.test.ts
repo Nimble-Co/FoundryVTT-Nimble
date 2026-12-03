@@ -429,3 +429,137 @@ describe('Always keep, Never keep and More abilities', () => {
 		expect(update).not.toHaveBeenCalled();
 	});
 });
+
+describe('which creature, on the Form tab', () => {
+	const creature = (name: string, type = 'npc') => ({
+		uuid: `Actor.${name}`,
+		type,
+		name,
+		img: `portraits/${name}.webp`,
+		system: { attributes: { sizeCategory: 'tiny' }, details: { level: '1/4' } },
+	});
+	const row = (name: string) => ({ uuid: `Actor.${name}`, name, img: `portraits/${name}.webp` });
+	const listOf = (...names: string[]) => {
+		const stored = transformation();
+		stored.creatureChoice = 'list';
+		stored.creatures = names.map(row);
+		return stored;
+	};
+	/** A folder of the sidebar or of a compendium, with its subfolders. */
+	const folderOf = (contents: object[], subfolders: object[] = [], type = 'Actor') => ({
+		type,
+		contents,
+		getSubfolders: () => subfolders,
+	});
+
+	it('saves the choice of Always the same, The player chooses or None', () => {
+		const { state, update } = tabOf(transformation());
+
+		expect(state.choice.options.map(({ label }) => label)).toEqual([
+			'Always the same',
+			'The player chooses',
+			'None',
+		]);
+		state.choice.choose('list');
+
+		expect(update).toHaveBeenCalledExactlyOnceWith({
+			'system.transformation.creatureChoice': 'list',
+		});
+	});
+
+	it('adds a dropped creature to the list once', async () => {
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async () => creature('Owl')),
+		);
+		const { state, data } = tabOf(listOf('Rat'));
+
+		await state.choice.dropOnList(dropOf('Actor', 'Actor.Owl'));
+		await state.choice.dropOnList(dropOf('Actor', 'Actor.Owl'));
+
+		expect((data.system.transformation as ItemTransformation).creatures).toEqual([
+			row('Rat'),
+			row('Owl'),
+		]);
+	});
+
+	it('adds the creatures of a dropped folder and its subfolders, but not the Party Inventory', async () => {
+		const sub = folderOf([creature('Rat'), creature('Bat')]);
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async () => folderOf([creature('Owl'), creature('Party', 'partyInventory')], [sub])),
+		);
+		const { state, data } = tabOf(listOf('Rat'));
+
+		await state.choice.dropOnList(dropOf('Folder', 'Folder.beasts'));
+
+		expect((data.system.transformation as ItemTransformation).creatures).toEqual([
+			row('Rat'),
+			row('Owl'),
+			row('Bat'),
+		]);
+	});
+
+	it('refuses the Party Inventory in the list', async () => {
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async () => creature('Party', 'partyInventory')),
+		);
+		const { state, update } = tabOf(listOf());
+
+		await state.choice.dropOnList(dropOf('Actor', 'Actor.Party'));
+
+		expect(update).not.toHaveBeenCalled();
+		expect(warn).toHaveBeenCalledExactlyOnceWith('The Party Inventory is not a creature.');
+	});
+
+	it('shows the level and size of each row, and says when a creature cannot be found', async () => {
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async (uuid: string) => (uuid === 'Actor.Owl' ? creature('Owl') : null)),
+		);
+		const { state } = tabOf(listOf('Owl', 'Gone'));
+
+		flushSync();
+		await vi.waitFor(() =>
+			expect(state.choice.list).toEqual([
+				{ ...row('Owl'), info: 'Level 1/4, Tiny' },
+				{ ...row('Gone'), info: 'This creature cannot be found.' },
+			]),
+		);
+	});
+
+	it('takes a row out with its remove button', () => {
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async () => null),
+		);
+		const { state, update } = tabOf(listOf('Owl', 'Rat'));
+
+		state.choice.remove('Actor.Owl');
+
+		expect(update).toHaveBeenCalledExactlyOnceWith({
+			'system.transformation.creatures': [row('Rat')],
+		});
+	});
+
+	it('saves the image and the size of a Form with no creature', () => {
+		const { state, update } = tabOf({ ...transformation(), creatureChoice: 'none' });
+
+		state.choice.setNoneSize('large');
+		state.choice.setNoneImage('art/beast.webp');
+
+		expect(update.mock.calls).toEqual([
+			[{ 'system.transformation.none.size': 'large' }],
+			[{ 'system.transformation.none.img': 'art/beast.webp' }],
+		]);
+		expect(state.choice.sizes.map(({ value }) => value)).toEqual([
+			'tiny',
+			'small',
+			'medium',
+			'large',
+			'huge',
+			'gargantuan',
+		]);
+	});
+});

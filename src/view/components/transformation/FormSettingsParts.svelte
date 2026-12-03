@@ -2,7 +2,8 @@
 @component
 The Advanced parts of the settings of a Form: Numbers, the HP of the Form, the features, spells and items that stay,
 the creature's abilities, the Look, and what stays at the end. The Transform window and the Form tab of an effect
-use it. The Form tab shows no result column and gives extra parts after the keep groups and the abilities.
+use it. The Form tab shows no result column and gives extra parts after the keep groups and the abilities. A Form
+with no creature shows only the keep groups and the end.
 -->
 <script lang="ts">
 	import type { FormSettingsPartsProps } from '#types/components/TransformDialog.d.ts';
@@ -18,6 +19,7 @@ use it. The Form tab shows no result column and gives extra parts after the keep
 		saveOnChange = false,
 		afterKeep,
 		afterAbilities,
+		creature = true,
 	}: FormSettingsPartsProps = $props();
 
 	const TEXT = 'NIMBLE.transformation';
@@ -25,106 +27,108 @@ use it. The Form tab shows no result column and gives extra parts after the keep
 	const uid = $props.id();
 </script>
 
-<div>
-	<GroupHeading label={localize(`${NUMBERS}.heading`)} flush />
-	<p class="help">{parts.numbersHelp}</p>
-	<table class="numbers" class:no-results={!showResults} data-look="plain">
-		<thead>
-			<tr>
-				<td></td>
-				<th scope="col">{localize(`${NUMBERS}.keep`)}</th>
-				<th scope="col">{localize(`${NUMBERS}.higher`)}</th>
-				{#if showResults}<th scope="col">{parts.resultHeading}</th>{/if}
-			</tr>
-		</thead>
-		<tbody>
-			{#each parts.numbers as { row, label, keep, higher, locked, result } (row)}
+{#if creature}
+	<div>
+		<GroupHeading label={localize(`${NUMBERS}.heading`)} flush />
+		<p class="help">{parts.numbersHelp}</p>
+		<table class="numbers" class:no-results={!showResults} data-look="plain">
+			<thead>
 				<tr>
-					<th scope="row">{label}</th>
-					<td>
-						<label class="check" class:locked>
-							<input
-								type="checkbox"
-								checked={keep}
-								disabled={locked}
-								aria-label={localize(`${NUMBERS}.keepRow`, { row: label })}
-								onchange={(event) => controls.tick(row, 'keep', event.currentTarget.checked)}
-							/>
-						</label>
-					</td>
-					<td>
-						{#if higher !== undefined}
+					<td></td>
+					<th scope="col">{localize(`${NUMBERS}.keep`)}</th>
+					<th scope="col">{localize(`${NUMBERS}.higher`)}</th>
+					{#if showResults}<th scope="col">{parts.resultHeading}</th>{/if}
+				</tr>
+			</thead>
+			<tbody>
+				{#each parts.numbers as { row, label, keep, higher, locked, result } (row)}
+					<tr>
+						<th scope="row">{label}</th>
+						<td>
 							<label class="check" class:locked>
 								<input
 									type="checkbox"
-									checked={higher}
+									checked={keep}
 									disabled={locked}
-									aria-label={localize(`${NUMBERS}.higherRow`, { row: label })}
-									onchange={(event) => controls.tick(row, 'higher', event.currentTarget.checked)}
+									aria-label={localize(`${NUMBERS}.keepRow`, { row: label })}
+									onchange={(event) => controls.tick(row, 'keep', event.currentTarget.checked)}
 								/>
 							</label>
-						{/if}
-					</td>
-					{#if showResults}<td class="result">{result}</td>{/if}
-				</tr>
-			{/each}
-		</tbody>
-	</table>
-	{#if parts.heroCreatureNote}
-		<p class="help note">{parts.heroCreatureNote}</p>
-	{/if}
-</div>
-{#if parts.hpPart}
-	{@const { heading, max, custom, endAtZero, extraDamage } = parts.hpPart}
-	<div class="settings">
-		<GroupHeading label={heading} flush />
-		<SettingLine label={max.label}>
-			<ViewSwitch
-				label={max.label}
-				value={max.value}
-				options={max.options}
-				onchange={(next) => controls.chooseMaxHp(next as typeof max.value)}
-			/>
-		</SettingLine>
-		{#if custom}
-			<SettingLine id="{uid}-formula" label={custom.label} hint={custom.hint}>
-				<input
-					id="{uid}-formula"
-					type="text"
-					class="value wide"
-					value={custom.formula}
-					aria-describedby="{uid}-formula-hint"
-					oninput={(event) => {
-						if (!saveOnChange) controls.setFormula(event.currentTarget.value);
-					}}
-					onchange={(event) => {
-						if (saveOnChange) controls.setFormula(event.currentTarget.value);
-					}}
+						</td>
+						<td>
+							{#if higher !== undefined}
+								<label class="check" class:locked>
+									<input
+										type="checkbox"
+										checked={higher}
+										disabled={locked}
+										aria-label={localize(`${NUMBERS}.higherRow`, { row: label })}
+										onchange={(event) => controls.tick(row, 'higher', event.currentTarget.checked)}
+									/>
+								</label>
+							{/if}
+						</td>
+						{#if showResults}<td class="result">{result}</td>{/if}
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+		{#if parts.heroCreatureNote}
+			<p class="help note">{parts.heroCreatureNote}</p>
+		{/if}
+	</div>
+	{#if parts.hpPart}
+		{@const { heading, max, custom, endAtZero, extraDamage } = parts.hpPart}
+		<div class="settings">
+			<GroupHeading label={heading} flush />
+			<SettingLine label={max.label}>
+				<ViewSwitch
+					label={max.label}
+					value={max.value}
+					options={max.options}
+					onchange={(next) => controls.chooseMaxHp(next as typeof max.value)}
 				/>
 			</SettingLine>
-		{/if}
-		<SettingLine id="{uid}-end" label={endAtZero.label} hint={endAtZero.hint}>
-			<input
-				id="{uid}-end"
-				type="checkbox"
-				role="switch"
-				checked={endAtZero.on}
-				aria-describedby="{uid}-end-hint"
-				onchange={(event) => controls.setEndAtZero(event.currentTarget.checked)}
-			/>
-		</SettingLine>
-		<SettingLine id="{uid}-extra" label={extraDamage.label} hint={extraDamage.hint}>
-			<input
-				id="{uid}-extra"
-				type="checkbox"
-				role="switch"
-				checked={extraDamage.on}
-				disabled={extraDamage.disabled}
-				aria-describedby="{uid}-extra-hint"
-				onchange={(event) => controls.setExtraDamage(event.currentTarget.checked)}
-			/>
-		</SettingLine>
-	</div>
+			{#if custom}
+				<SettingLine id="{uid}-formula" label={custom.label} hint={custom.hint}>
+					<input
+						id="{uid}-formula"
+						type="text"
+						class="value wide"
+						value={custom.formula}
+						aria-describedby="{uid}-formula-hint"
+						oninput={(event) => {
+							if (!saveOnChange) controls.setFormula(event.currentTarget.value);
+						}}
+						onchange={(event) => {
+							if (saveOnChange) controls.setFormula(event.currentTarget.value);
+						}}
+					/>
+				</SettingLine>
+			{/if}
+			<SettingLine id="{uid}-end" label={endAtZero.label} hint={endAtZero.hint}>
+				<input
+					id="{uid}-end"
+					type="checkbox"
+					role="switch"
+					checked={endAtZero.on}
+					aria-describedby="{uid}-end-hint"
+					onchange={(event) => controls.setEndAtZero(event.currentTarget.checked)}
+				/>
+			</SettingLine>
+			<SettingLine id="{uid}-extra" label={extraDamage.label} hint={extraDamage.hint}>
+				<input
+					id="{uid}-extra"
+					type="checkbox"
+					role="switch"
+					checked={extraDamage.on}
+					disabled={extraDamage.disabled}
+					aria-describedby="{uid}-extra-hint"
+					onchange={(event) => controls.setExtraDamage(event.currentTarget.checked)}
+				/>
+			</SettingLine>
+		</div>
+	{/if}
 {/if}
 <div>
 	<GroupHeading label={localize(`${TEXT}.keep.heading`)} flush />
@@ -173,50 +177,52 @@ use it. The Form tab shows no result column and gives extra parts after the keep
 	</div>
 	{@render afterKeep?.()}
 </div>
-{#if parts.abilities}
-	{@const { heading, help, boxes, actionCost } = parts.abilities}
-	<div class="settings">
-		<GroupHeading label={heading} flush />
-		{#if help}<p class="help">{help}</p>{/if}
-		<div class="kept abilities">
-			{#each boxes as { kind, label, on } (kind)}
-				<label class="check">
+{#if creature}
+	{#if parts.abilities}
+		{@const { heading, help, boxes, actionCost } = parts.abilities}
+		<div class="settings">
+			<GroupHeading label={heading} flush />
+			{#if help}<p class="help">{help}</p>{/if}
+			<div class="kept abilities">
+				{#each boxes as { kind, label, on } (kind)}
+					<label class="check">
+						<input
+							type="checkbox"
+							checked={on}
+							onchange={(event) => controls.tickAbility(kind, event.currentTarget.checked)}
+						/>
+						{label}
+					</label>
+				{/each}
+			</div>
+			{#if actionCost}
+				<SettingLine id="{uid}-cost" label={actionCost.label} hint={actionCost.hint}>
 					<input
-						type="checkbox"
-						checked={on}
-						onchange={(event) => controls.tickAbility(kind, event.currentTarget.checked)}
+						id="{uid}-cost"
+						type="number"
+						class="value"
+						min="0"
+						step="1"
+						value={actionCost.value}
+						disabled={actionCost.disabled}
+						aria-describedby="{uid}-cost-hint"
+						onchange={(event) => controls.setActionCost(event.currentTarget.valueAsNumber)}
 					/>
-					{label}
-				</label>
-			{/each}
+				</SettingLine>
+			{/if}
 		</div>
-		{#if actionCost}
-			<SettingLine id="{uid}-cost" label={actionCost.label} hint={actionCost.hint}>
-				<input
-					id="{uid}-cost"
-					type="number"
-					class="value"
-					min="0"
-					step="1"
-					value={actionCost.value}
-					disabled={actionCost.disabled}
-					aria-describedby="{uid}-cost-hint"
-					onchange={(event) => controls.setActionCost(event.currentTarget.valueAsNumber)}
-				/>
-			</SettingLine>
-		{/if}
+	{/if}
+	{@render afterAbilities?.()}
+	<div>
+		<GroupHeading label={localize(`${TEXT}.look.heading`)} flush />
+		{#each parts.look as { part, label, value, options } (part)}
+			<div class="line">
+				<span>{label}</span>
+				<ViewSwitch {label} {value} {options} onchange={(next) => controls.choose(part, next)} />
+			</div>
+		{/each}
 	</div>
 {/if}
-{@render afterAbilities?.()}
-<div>
-	<GroupHeading label={localize(`${TEXT}.look.heading`)} flush />
-	{#each parts.look as { part, label, value, options } (part)}
-		<div class="line">
-			<span>{label}</span>
-			<ViewSwitch {label} {value} {options} onchange={(next) => controls.choose(part, next)} />
-		</div>
-	{/each}
-</div>
 <div>
 	<GroupHeading label={localize(`${TEXT}.atEnd.heading`)} flush />
 	<p class="help">{parts.atEnd.help}</p>

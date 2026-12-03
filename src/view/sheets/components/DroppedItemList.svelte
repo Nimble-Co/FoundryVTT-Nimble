@@ -7,7 +7,7 @@ a remove button, and a dashed drop zone under them.
 	import type { DroppedItemListProps } from '#types/components/EffectSheet.d.ts';
 	import localize from '#utils/localize.js';
 
-	let { label, items, zoneIcon, onremove, ondrop }: DroppedItemListProps<Key> = $props();
+	let { label, items, zoneIcon, zoneText, onremove, ondrop }: DroppedItemListProps<Key> = $props();
 
 	const TAB = 'NIMBLE.transformation.formTab';
 	let over = $state(false);
@@ -16,9 +16,16 @@ a remove button, and a dashed drop zone under them.
 {#if items.length}
 	<ul class="items" aria-label={label}>
 		{#each items as item (item.key)}
-			<li class="item">
+			<li class="item" class:with-info={item.info !== undefined}>
 				{#if item.img}<img src={item.img} alt="" />{/if}
-				<span class="item-name">{item.name}</span>
+				{#if item.info !== undefined}
+					<span class="item-name">
+						<b>{item.name}</b>
+						<small>{item.info}</small>
+					</span>
+				{:else}
+					<span class="item-name">{item.name}</span>
+				{/if}
 				<button
 					type="button"
 					class="nimble-u-reset-button remove"
@@ -45,7 +52,7 @@ a remove button, and a dashed drop zone under them.
 		ondrop(event);
 	}}
 >
-	{#if zoneIcon}<i class={zoneIcon}></i>{/if}{localize(`${TAB}.dragItems`)}
+	{#if zoneIcon}<i class={zoneIcon}></i>{/if}{zoneText ?? localize(`${TAB}.dragItems`)}
 </div>
 
 <style>
@@ -104,6 +111,28 @@ a remove button, and a dashed drop zone under them.
 		border: 0;
 		border-radius: 3px;
 		object-fit: cover;
+	}
+	.with-info {
+		min-height: 44px;
+	}
+	.with-info img {
+		width: 40px;
+		height: 40px;
+		border-radius: 4px;
+	}
+	.with-info b,
+	.with-info small {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.with-info b {
+		font-size: 0.875rem;
+		font-weight: 700;
+	}
+	.with-info small {
+		font-size: 0.781rem;
+		color: var(--nimble-ui-ink-muted);
 	}
 	.item-name {
 		flex: 1;
