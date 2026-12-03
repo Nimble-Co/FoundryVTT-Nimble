@@ -112,6 +112,8 @@ interface ItemActivatedContext {
 	card: ChatMessage | null;
 	/** A spell cast: the mana it costs. */
 	manaSpent?: number;
+	/** A use that a rule gave for free: the rules whose free uses led to it. */
+	free?: { causedBy?: string[] };
 }
 
 interface TurnContext {

@@ -770,6 +770,18 @@ describe('ruleEventDispatch', () => {
 			expect(rule.onItemActivated.mock.calls[0]?.[0]).toMatchObject({ manaSpent: 2 });
 		});
 
+		it('passes on the rules that led to a free use', async () => {
+			const rule = createMockRule();
+			const sourceActor = { rules: [rule] };
+			const free = { of: ['action'], causedBy: ['Item.a:r1'] };
+
+			handlers.get('nimble.useItem')?.({ actor: sourceActor }, null, { targets: [], free });
+			await Promise.resolve();
+			await Promise.resolve();
+
+			expect(rule.onItemActivated.mock.calls[0]?.[0]).toMatchObject({ free });
+		});
+
 		it('no-ops gracefully when the item has no parent actor', async () => {
 			const handler = handlers.get('nimble.useItem');
 			expect(() =>

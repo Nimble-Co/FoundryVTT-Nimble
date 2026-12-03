@@ -4,10 +4,12 @@ import type {
 	FreeUseAction,
 	FreeUseHost,
 	LineChoice,
+	SpellTierRange,
 } from '#types/cardEvent.d.ts';
 import type { UseItemRef } from '#types/effectTree.d.ts';
 import { cardEventId } from '#utils/chat/activationEvents.js';
 import { addCardEvents, addMomentEvents } from '#utils/chat/cardEvents.js';
+import { spellTiersText } from './spellsInTiers.js';
 
 const WORDS = 'NIMBLE.chat.freeUse';
 
@@ -16,7 +18,11 @@ export interface FreeUseOffer {
 	holder: { uuid: string; name: string };
 	/** The items the player can use. With more than one, the player chooses. */
 	items: UseItemRef[];
+	/** In place of `items`: a spell the player chooses in these tiers. */
+	spells?: SpellTierRange;
 	free: FreeUseAction['free'];
+	/** The use starts with the roll mode of the attack on the card. */
+	sameRollMode?: boolean;
 	choice?: LineChoice;
 	/** The text of the line. Empty: it names the items. */
 	text: string;
@@ -24,8 +30,10 @@ export interface FreeUseOffer {
 	img: string | null;
 }
 
-function lineText({ text, items }: FreeUseOffer): CardEventText {
+function lineText({ text, items, spells }: FreeUseOffer): CardEventText {
 	if (text) return { key: `${WORDS}.text`, data: { text } };
+	if (spells?.highest === 0) return { key: `${WORDS}.cantrip` };
+	if (spells) return { key: `${WORDS}.spell`, data: { tiers: spellTiersText(spells) } };
 	if (items.length === 1) return { key: `${WORDS}.one`, data: { item: items[0].name } };
 	return { key: `${WORDS}.several`, data: { items: items.map((item) => item.name).join(', ') } };
 }
@@ -38,7 +46,9 @@ export function freeUseLine(offer: FreeUseOffer, at = Date.now()): CardEvent {
 		holderUuid: offer.holder.uuid,
 		holderName: offer.holder.name,
 		items: offer.items,
+		...(offer.spells ? { spells: offer.spells } : {}),
 		free: offer.free,
+		...(offer.sameRollMode ? { sameRollMode: true } : {}),
 		...(offer.choice ? { choice: offer.choice } : {}),
 		state: 'waiting',
 	};

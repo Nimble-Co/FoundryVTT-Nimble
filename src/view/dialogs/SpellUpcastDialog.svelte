@@ -40,6 +40,7 @@
 		resourceCosts: untrack(() => data.resourceCosts ?? []),
 		useOptionGroups: untrack(() => data.useOptionGroups ?? []),
 		manaCostChange: untrack(() => data.manaCostChange ?? 0),
+		highestTier: untrack(() => data.highestTier),
 		formQuestions: untrack(() => data.formQuestions),
 	});
 	const showsDiceFields = $derived(upcast.rollsNow && !upcast.keptInUse);

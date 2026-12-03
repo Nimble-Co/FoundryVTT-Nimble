@@ -381,6 +381,7 @@ function handleFormEvent({ actor, events, rules, host }: NimbleFormEventPayload)
 interface UseItemContext {
 	targets?: Array<{ actor?: ActorWithRules | null; document?: TokenDocument } | null>;
 	manaSpent?: number;
+	free?: { causedBy?: string[] } | null;
 }
 
 function handleUseItem(
@@ -425,6 +426,7 @@ function dispatchItemActivated(
 		targetTokens,
 		card,
 		...(typeof context?.manaSpent === 'number' ? { manaSpent: context.manaSpent } : {}),
+		...(context?.free ? { free: context.free } : {}),
 	};
 	void dispatch(sourceActor, 'onItemActivated', activatedContext);
 }

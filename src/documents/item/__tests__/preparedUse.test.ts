@@ -1688,6 +1688,66 @@ describe('a free use from Use an Item for Free', () => {
 		expect(pool.current).toBe(1);
 	});
 
+	describe('of a spell the player chose', () => {
+		const SPELL_REASON = {
+			key: 'NIMBLE.rules.useItemFree.cardLine',
+			data: { feature: 'Archdruid' },
+		};
+
+		function archdruid({ unlocked = 5 } = {}) {
+			const { actor, item, prepare, combatant } = fighter();
+			actor.system.resources.highestUnlockedSpellTier = unlocked;
+			item.system.scaling = { mode: 'upcast', deltas: [] };
+			const free = {
+				of: ['mana'],
+				reason: SPELL_REASON,
+				aimed: true,
+				upcast: true,
+				highestTier: 4,
+			};
+			return { actor, item, combatant, free, prepare };
+		}
+
+		it('costs no mana at its tier and at each upcast up to the highest tier', async () => {
+			const { actor, free, prepare } = archdruid();
+			dialog.result = { rollMode: 0, upcast: { manaToSpend: 4 } };
+
+			const card = await (await prepare({ free }))?.finish();
+
+			expect(card).not.toBeNull();
+			expect(manaOf(actor)).toBe(5);
+			expect(dialog.opened[0]).toMatchObject({ highestTier: 4 });
+		});
+
+		it('cannot be upcast above the highest tier: the use stops and spends nothing', async () => {
+			const { actor, combatant, free, prepare } = archdruid();
+			dialog.result = { rollMode: 0, upcast: { manaToSpend: 5 } };
+
+			expect(await prepare({ free })).toBeNull();
+
+			expect(manaOf(actor)).toBe(5);
+			expect(combatant.system.actions.base.current).toBe(3);
+			expect(notices()).toEqual([
+				'This free use can upcast the spell up to Tier 4, and no higher.',
+			]);
+		});
+
+		it('still keeps the tier the hero has unlocked when it is lower', async () => {
+			const { free, prepare } = archdruid({ unlocked: 3 });
+			dialog.result = { rollMode: 0, upcast: { manaToSpend: 4 } };
+
+			expect(await prepare({ free })).toBeNull();
+		});
+
+		it('opens its window with the roll mode that the free use starts with', async () => {
+			const { free, prepare } = archdruid();
+
+			await prepare({ free: { ...free, rollMode: -1 } });
+
+			expect(dialog.opened[0]).toMatchObject({ rollMode: -1 });
+		});
+	});
+
 	describe('as normal', () => {
 		it('makes the normal use free while the rule says so, and spends its charge', async () => {
 			const { actor, combatant, prepare } = fighter({ actions: 1 });

@@ -889,4 +889,168 @@ describe('UseItemFreeRule', () => {
 			});
 		});
 	});
+
+	describe('a spell the player chooses', () => {
+		const offerOf = (index = 0) =>
+			offerFreeUse.mock.calls[index] as [Record<string, unknown>, unknown] | undefined;
+		const spell = (tier: number, identifier = `spell-${tier}`) => ({
+			type: 'spell',
+			identifier,
+			system: { identifier, tier },
+		});
+		const WEAPON = { type: 'weapon', identifier: 'longsword', system: { identifier: 'longsword' } };
+
+		function caster() {
+			return Object.assign(makeActor(), { uuid: 'Actor.a', name: 'Tessa', items: [] });
+		}
+
+		function spellRule(actor: object, fields: Record<string, unknown> = {}) {
+			return Object.assign(freeRule(actor, { triggers: ['onCrit'], freeOf: ['uses', 'mana'] }), {
+				uses: 'spell',
+				how: 'button',
+				spellTiers: { lowest: 0, highest: 0 },
+				...fields,
+			});
+		}
+
+		const crit = (actor: object, sourceItem: object, cardId = 'crit-card', extra = {}) =>
+			({
+				...activated(actor, { isCritical: true }, cardId, sourceItem),
+				...extra,
+			}) as ActivatedContext;
+
+		beforeEach(() => {
+			offerFreeUse.mockClear();
+			useItemForFree.mockClear();
+			hasRuleCharge.mockReturnValue(true);
+		});
+
+		it('reads a rule from before with a cantrip range, all attacks and its own roll mode', () => {
+			const schema = UseItemFreeRule.defineSchema() as unknown as Record<
+				string,
+				{ initial?: unknown; fields?: Record<string, { initial?: unknown }> }
+			>;
+			const tiers = schema.spellTiers.fields ?? {};
+
+			expect([tiers.lowest?.initial, tiers.highest?.initial]).toEqual([0, 0]);
+			expect(schema.tieredSpellsOnly.initial).toBe(false);
+			expect(schema.sameRollMode.initial).toBe(false);
+		});
+
+		it('shows the tiers for a spell, and the attack fields only for an attack trigger', () => {
+			const schema = UseItemFreeRule.defineSchema() as unknown as Record<
+				string,
+				{ options?: { showWhen?: (data: object) => boolean; choicesFor?: (d: object) => unknown } }
+			>;
+			const shows = (field: string, data: object) => schema[field].options?.showWhen?.(data);
+
+			expect(shows('spellTiers', { uses: 'spell' })).toBe(true);
+			expect(shows('spellTiers', { uses: 'items' })).toBe(false);
+			expect(shows('itemIdentifier', { uses: 'spell' })).toBe(false);
+			expect(shows('items', { uses: 'spell' })).toBe(false);
+			expect(shows('tieredSpellsOnly', { triggers: ['onCrit'] })).toBe(true);
+			expect(shows('tieredSpellsOnly', { triggers: ['onTurnStart'] })).toBe(false);
+			expect(shows('sameRollMode', { triggers: ['onHit'], how: 'button' })).toBe(true);
+			expect(shows('sameRollMode', { triggers: ['onSpellCast'], how: 'button' })).toBe(false);
+			expect(schema.how.options?.choicesFor?.({ uses: 'spell' })).toEqual(['button', 'asNormal']);
+		});
+
+		it('puts a line for a spell in the tier range, free of mana up to the highest tier', async () => {
+			const actor = caster();
+			const rule = spellRule(actor, { spellTiers: { lowest: 0, highest: 4 } });
+
+			await rule.onItemActivated(crit(actor, spell(2)));
+
+			const [offer, host] = offerOf() ?? [];
+			expect(host).toEqual({ cardId: 'crit-card' });
+			expect(offer).toMatchObject({
+				items: [],
+				spells: { lowest: 0, highest: 4 },
+				free: { of: ['uses', 'mana'], upcast: true, highestTier: 4 },
+			});
+		});
+
+		it('a spell choice is never used at once: it gets a button', async () => {
+			const actor = caster();
+			const rule = spellRule(actor, { how: 'atOnce' });
+
+			await rule.onItemActivated(crit(actor, spell(1)));
+
+			expect(useItemForFree).not.toHaveBeenCalled();
+			expect(offerFreeUse).toHaveBeenCalledTimes(1);
+		});
+
+		it('Tiered spells only: a crit with a tiered spell counts, a cantrip and a weapon do not', async () => {
+			const actor = caster();
+			const rule = spellRule(actor, { tieredSpellsOnly: true });
+
+			await rule.onItemActivated(crit(actor, spell(0), 'cantrip-card'));
+			await rule.onItemActivated(crit(actor, WEAPON, 'weapon-card'));
+			await rule.onItemActivated(crit(actor, spell(1), 'spell-card'));
+
+			expect(offerFreeUse).toHaveBeenCalledTimes(1);
+			expect(offerOf()?.[1]).toEqual({ cardId: 'spell-card' });
+		});
+
+		it('several targets and several crits on one card give one line', async () => {
+			const actor = caster();
+			const rule = spellRule(actor);
+			const targets = { targetActors: [makeActor(), makeActor()] };
+
+			await rule.onItemActivated(crit(actor, spell(3), 'one-card', targets));
+			await rule.onItemActivated(crit(actor, spell(3), 'one-card', targets));
+
+			expect(offerFreeUse).toHaveBeenCalledTimes(1);
+		});
+
+		it('Same advantage or disadvantage: the line asks for the roll mode of its attack', async () => {
+			const actor = caster();
+
+			await spellRule(actor, { sameRollMode: true }).onItemActivated(crit(actor, spell(1), 'a'));
+			await spellRule(actor).onItemActivated(crit(actor, spell(1), 'b'));
+
+			expect(offerOf(0)?.[0]).toMatchObject({ sameRollMode: true });
+			expect(offerOf(1)?.[0]).not.toHaveProperty('sameRollMode');
+		});
+
+		it('at once with Same advantage or disadvantage: the use starts with the roll mode of its card', async () => {
+			const actor = caster();
+			const rule = Object.assign(freeRule(actor, { triggers: ['onCrit'] }), { sameRollMode: true });
+			const rolled = {
+				...DAMAGE_STEP,
+				roll: { class: 'DamageRoll', options: { rollMode: -1 } },
+			};
+			const context = crit(actor, WEAPON);
+			(context.card as unknown as { system: { activation: object } }).system.activation = {
+				effects: [rolled],
+			};
+
+			await rule.onItemActivated(context);
+
+			const [, , free] = useItemForFree.mock.calls[0] as [unknown, string, object];
+			expect(free).toMatchObject({ rollMode: -1 });
+		});
+
+		it('a use that this rule caused does not set it off again; one from another rule does', async () => {
+			const actor = caster();
+			const rule = spellRule(actor);
+			const own = `${(rule.parent as unknown as { uuid: string }).uuid}:${rule.id}`;
+
+			await rule.onItemActivated(crit(actor, spell(1), 'own', { free: { causedBy: [own] } }));
+			await rule.onItemActivated(crit(actor, spell(1), 'other', { free: { causedBy: ['x:y'] } }));
+
+			expect(offerFreeUse).toHaveBeenCalledTimes(1);
+			expect(offerOf()?.[0]).toMatchObject({ free: { causedBy: ['x:y', own] } });
+		});
+
+		it('as normal: a spell in the tier range is free up to the highest tier, another is not', () => {
+			const actor = caster();
+			const rule = spellRule(actor, { how: 'asNormal', spellTiers: { lowest: 1, highest: 3 } });
+
+			expect(rule.freeNormalUse(spell(2))).toMatchObject({ upcast: true, highestTier: 3 });
+			expect(rule.freeNormalUse(spell(0))).toBeNull();
+			expect(rule.freeNormalUse(spell(4))).toBeNull();
+			expect(rule.freeNormalUse(WEAPON)).toBeNull();
+		});
+	});
 });

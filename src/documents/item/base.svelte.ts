@@ -346,6 +346,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		use: UseCardOptions = { events: null, free: null, hidden: false },
 	): Promise<ChatMessage | null> {
 		const suppressCard = this._shouldSuppressActivationCard(rolls, activation);
+		const context = use.free ? { ...hookContext, free: use.free } : hookContext;
 
 		let concentrating = false;
 		try {
@@ -377,13 +378,13 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		const folded = suppressCard ? null : await foldFreeUse(this, card, events, use);
 		if (folded) {
 			// @ts-expect-error - nimble.useItem is custom
-			Hooks.callAll(systemHookName('useItem'), this, null, { ...hookContext, eventHost: folded });
+			Hooks.callAll(systemHookName('useItem'), this, null, { ...context, eventHost: folded });
 			return null;
 		}
 		if (suppressCard) {
 			const eventHost = await postWithoutCard(this, events, use);
 			// @ts-expect-error - nimble.useItem is custom
-			Hooks.callAll(systemHookName('useItem'), this, null, { ...hookContext, eventHost });
+			Hooks.callAll(systemHookName('useItem'), this, null, { ...context, eventHost });
 			return null;
 		}
 		const { here, elsewhere } = splitByReaders(chatData as CardReaders, events);
@@ -410,9 +411,10 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			 * @param {Token[]} context.targets   The targets of the item use
 			 * @param {Object} context.activation The activation the use was made with, after the weapon pick
 			 * @param {Object} [context.eventHost] With no card: where the lines of the use went
+			 * @param {Object} [context.free]   A use that a rule gave for free: what it is free of and why
 			 */
 			// @ts-expect-error - nimble.useItem is custom
-			Hooks.callAll(systemHookName('useItem'), this, chatCard, hookContext);
+			Hooks.callAll(systemHookName('useItem'), this, chatCard, context);
 		}
 
 		if (chatCard) {

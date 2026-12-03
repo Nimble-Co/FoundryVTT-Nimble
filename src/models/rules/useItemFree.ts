@@ -1,4 +1,9 @@
-import type { CardEventMoment, FreeUseHost, TurnMomentType } from '#types/cardEvent.d.ts';
+import type {
+	CardEventMoment,
+	FreeUseHost,
+	SpellTierRange,
+	TurnMomentType,
+} from '#types/cardEvent.d.ts';
 import type { UseItemRef } from '#types/effectTree.d.ts';
 import type { StepActor } from '#types/useItemStep.d.ts';
 import { ruleKey, ruleLabel } from '#utils/actor/actorRules.js';
@@ -11,7 +16,8 @@ import { isActiveGM } from '#utils/isActiveGM.js';
 import { turnMoment } from '#utils/lastsUntil/turnMoment.js';
 import { findInitiativeCard } from '#utils/movement/findInitiativeCard.js';
 import { firesCritTriggers } from '#utils/reroll/firesCritTriggers.js';
-import { cardAttackOutcome } from '#utils/rolls/cardAttackOutcome.js';
+import { cardAttackOutcome, cardAttackRollMode } from '#utils/rolls/cardAttackOutcome.js';
+import { isTieredSpell } from '#utils/spell/isTieredSpell.js';
 import { FORM_EVENTS, type FormEvent } from '#utils/transformation/formEvents.js';
 import { offerFreeUse } from '#utils/useItemFree/offerFreeUse.js';
 import { usableItemsOf } from '#utils/useItemStep/pickStepItem.js';
@@ -47,14 +53,35 @@ type Trigger = RuleTrigger | FormEvent;
 // A free use is always free of actions; the activation adds 'action'.
 const FREE_OF_CHOICES = ['uses', 'mana'] as const satisfies readonly ItemActivationManager.FreeOf[];
 
-const USES = ['item', 'items'] as const;
+const USES = ['item', 'items', 'spell'] as const;
+const HIGHEST_SPELL_TIER = 9;
 const HOW = ['atOnce', 'button', 'asNormal'] as const;
 type How = (typeof HOW)[number];
 
-/** At once is only for one item: a choice of items gets a button. */
+/** The rule lets the player choose: one of several items, or a spell. */
+const isChoice = (data: Record<string, unknown>) => data.uses === 'items' || data.uses === 'spell';
+
+/** At once is only for one item: a choice gets a button. */
 function howOf(data: Record<string, unknown>): How {
 	const how = (data.how as How | undefined) ?? 'atOnce';
-	return how === 'atOnce' && data.uses === 'items' ? 'button' : how;
+	return how === 'atOnce' && isChoice(data) ? 'button' : how;
+}
+
+/** One of the triggers is an attack of the actor, by its outcome. */
+function picksAttack(data: Record<string, unknown>): boolean {
+	return Array.isArray(data.triggers) && data.triggers.some(isAttackOutcomeTrigger);
+}
+
+function tierField(name: 'lowest' | 'highest') {
+	return new foundry.data.fields.NumberField({
+		required: true,
+		nullable: false,
+		integer: true,
+		min: 0,
+		max: HIGHEST_SPELL_TIER,
+		initial: 0,
+		label: `${WORDS}.spellTiers.${name}`,
+	});
 }
 
 // These events reach every client, so only the active GM acts on them.
@@ -98,7 +125,7 @@ function schema() {
 				initial: '',
 				label: `${WORDS}.itemIdentifier.label`,
 				hint: `${WORDS}.itemIdentifier.hint`,
-				showWhen: (data: Record<string, unknown>) => data.uses !== 'items',
+				showWhen: (data: Record<string, unknown>) => !isChoice(data),
 			}),
 		),
 		items: new fields.ArrayField(
@@ -116,6 +143,17 @@ function schema() {
 				hint: `${WORDS}.items.hint`,
 				widget: 'itemRefs',
 				showWhen: (data: Record<string, unknown>) => data.uses === 'items',
+			}) as unknown as never,
+		),
+		spellTiers: new fields.SchemaField(
+			{ lowest: tierField('lowest'), highest: tierField('highest') },
+			withWidget({
+				required: true,
+				nullable: false,
+				label: `${WORDS}.spellTiers.label`,
+				hint: `${WORDS}.spellTiers.hint`,
+				widget: 'inlineFields',
+				showWhen: (data: Record<string, unknown>) => data.uses === 'spell',
 			}) as unknown as never,
 		),
 		triggers: new fields.ArrayField(
@@ -143,7 +181,7 @@ function schema() {
 				label: `${WORDS}.how.label`,
 				hint: `${WORDS}.how.hint`,
 				choicesFor: (data: Record<string, unknown>) =>
-					data.uses === 'items' ? HOW.filter((how) => how !== 'atOnce') : HOW,
+					isChoice(data) ? HOW.filter((how) => how !== 'atOnce') : HOW,
 			}),
 		),
 		manaAtLeast: new fields.NumberField(
@@ -193,6 +231,27 @@ function schema() {
 				hint: `${WORDS}.againstQuarry.hint`,
 				showWhen: (data: Record<string, unknown>) =>
 					Array.isArray(data.triggers) && data.triggers.includes('onCrit'),
+			}),
+		),
+		tieredSpellsOnly: new fields.BooleanField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: false,
+				label: `${WORDS}.tieredSpellsOnly.label`,
+				hint: `${WORDS}.tieredSpellsOnly.hint`,
+				showWhen: picksAttack,
+			}),
+		),
+		sameRollMode: new fields.BooleanField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: false,
+				label: `${WORDS}.sameRollMode.label`,
+				hint: `${WORDS}.sameRollMode.hint`,
+				showWhen: (data: Record<string, unknown>) =>
+					picksAttack(data) && howOf(data) !== 'asNormal',
 			}),
 		),
 		chargePoolIdentifier: new fields.StringField(
@@ -277,6 +336,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	declare uses: (typeof USES)[number];
 	declare itemIdentifier: string;
 	declare items: UseItemRef[];
+	declare spellTiers: SpellTierRange;
 	declare triggers: Trigger[];
 	declare how: How;
 
@@ -284,6 +344,8 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	declare freeOf: ItemActivationManager.FreeOf[];
 	declare upcast: boolean;
 	declare againstQuarry: boolean;
+	declare tieredSpellsOnly: boolean;
+	declare sameRollMode: boolean;
 	declare chargePoolIdentifier: string;
 	declare noTempHp: boolean;
 	declare chooseOne: string;
@@ -314,19 +376,25 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	}
 
 	override async onItemActivated(context: ItemActivatedContext): Promise<void> {
-		if (context.sourceActor !== this.actor) return;
-		if (this.#usesItem(context.sourceItem)) return;
+		if (context.sourceActor !== this.actor || this.#causedUse(context)) return;
 		if (spellCastMatches(context.sourceItem, context.manaSpent, this.manaAtLeast)) {
 			await this.#useOnce('onSpellCast', context.card, context);
 		}
 		if (!context.card) return;
 		const outcome = cardAttackOutcome(context.card);
 		if (!outcome) return;
+		if (this.tieredSpellsOnly && !isTieredSpell(context.sourceItem)) return;
 		for (const trigger of this.triggers) {
 			if (!isAttackOutcomeTrigger(trigger) || !attackOutcomeMatches(trigger, outcome)) continue;
 			if (trigger === 'onCrit' && this.againstQuarry && !this.#strikesQuarry(context)) continue;
 			await this.#useOnce(trigger, context.card, context);
 		}
+	}
+
+	/** A use of an item this rule uses, or a use this rule led to, does not set it off again. */
+	#causedUse(context: ItemActivatedContext): boolean {
+		if (this.uses !== 'spell' && this.#usesItem(context.sourceItem)) return true;
+		return context.free?.causedBy?.includes(ruleKey(this)) === true;
 	}
 
 	/** A crit counts when a struck creature is this actor's quarry. */
@@ -390,7 +458,8 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	 */
 	freeNormalUse(item: IdentifiedItem): ItemActivationManager.FreeUse | null {
 		if (this.#how() !== 'asNormal' || this.disabled || !this.isOnActor) return null;
-		if (!this.#usesItem(item) || !this.test()) return null;
+		const given = this.uses === 'spell' ? this.#inTiers(item) : this.#usesItem(item);
+		if (!given || !this.test()) return null;
 		if (!hasRuleCharge(this.actor, this.#pool())) return null;
 		return {
 			...this.#free({ key: `${WORDS}.normalLine`, data: { feature: ruleLabel(this) } }),
@@ -406,6 +475,19 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 
 	#how(): How {
 		return howOf({ uses: this.uses, how: this.how });
+	}
+
+	#tiers(): SpellTierRange {
+		const { lowest = 0, highest = 0 } = this.spellTiers ?? {};
+		return { lowest, highest: Math.max(lowest, highest) };
+	}
+
+	/** A spell in the tier range of the rule. */
+	#inTiers(item: IdentifiedItem & { type?: string; system?: { tier?: number } }): boolean {
+		if (item?.type !== 'spell') return false;
+		const tier = Number(item.system?.tier ?? 0);
+		const { lowest, highest } = this.#tiers();
+		return tier >= lowest && tier <= highest;
 	}
 
 	/** The items the rule can use: its one item, or its list. */
@@ -433,21 +515,27 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	}
 
 	/** The card of the attack is the host of the use. */
-	async #useOnce(trigger: RuleTrigger, card: ChatMessage | null, event: object): Promise<void> {
+	async #useOnce(
+		trigger: RuleTrigger,
+		card: ChatMessage | null,
+		event: ItemActivatedContext | ItemUsedContext,
+	): Promise<void> {
+		const causedBy = 'free' in event ? event.free?.causedBy : undefined;
 		const cardId = card?.id;
 		if (!cardId) {
-			await this.#use(trigger, { event });
+			await this.#use(trigger, { event, causedBy });
 			return;
 		}
 		const key = `${ruleKey(this)}:${trigger}:${cardId}`;
 		if (usedForCard.has(key) || !this.#fires(trigger)) return;
 		markUsedForCard(key);
-		await this.#use(trigger, { cardId, host: { cardId } });
+		const rollMode = this.sameRollMode ? cardAttackRollMode(card) : 0;
+		await this.#use(trigger, { cardId, host: { cardId }, causedBy, rollMode });
 	}
 
 	#fires(trigger: Trigger, { tested = false } = {}): boolean {
 		if (!this.triggers.includes(trigger) || this.#how() === 'asNormal') return false;
-		if (this.#refs().length < 1) return false;
+		if (this.uses !== 'spell' && this.#refs().length < 1) return false;
 		if (EVERY_CLIENT_TRIGGERS.has(trigger as RuleTrigger) && !isActiveGM()) return false;
 		return this.isOnActor && (tested || this.test());
 	}
@@ -466,7 +554,16 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 			reason,
 			...(pool ? { chargePool: pool } : {}),
 			...(this.noTempHp ? { noTempHp: true } : {}),
+			...(this.uses === 'spell' ? { highestTier: this.#tiers().highest } : {}),
 		};
+	}
+
+	/** The free use of a trigger: it names the rules that led to it, this rule last. */
+	#triggeredFree(
+		reason: ItemActivationManager.FreeUse['reason'],
+		use: TriggeredUse,
+	): ItemActivationManager.FreeUse {
+		return { ...this.#free(reason), causedBy: [...(use.causedBy ?? []), ruleKey(this)] };
 	}
 
 	async #use(trigger: Trigger, use: TriggeredUse = {}): Promise<void> {
@@ -480,7 +577,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		};
 		try {
 			if (this.#how() === 'button') await this.#offer(reason, use);
-			else await this.#useAtOnce(reason, use.host);
+			else await this.#useAtOnce(reason, use);
 		} finally {
 			inFlight.delete(key);
 		}
@@ -488,13 +585,14 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 
 	async #useAtOnce(
 		reason: ItemActivationManager.FreeUse['reason'],
-		host: FreeUseHost | undefined,
+		use: TriggeredUse,
 	): Promise<void> {
 		if (!hasRuleCharge(this.actor, this.#pool())) return;
 		const free: ItemActivationManager.FreeUse = {
-			...this.#free(reason),
-			...(host ? { host } : {}),
+			...this.#triggeredFree(reason, use),
+			...(use.host ? { host: use.host } : {}),
 			...(this.upcast ? { upcast: true } : {}),
+			...(use.rollMode ? { rollMode: use.rollMode } : {}),
 		};
 		await useItemForFree(this.actor as never, this.itemIdentifier.trim(), free);
 	}
@@ -502,8 +600,9 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	/** A line with a button on the card of the event; with no card, on a card of the event. */
 	async #offer(reason: ItemActivationManager.FreeUse['reason'], use: TriggeredUse): Promise<void> {
 		const actor = this.actor as unknown as StepActor & { uuid: string; name: string | null };
-		const items = usableItemsOf(actor, this.#refs());
-		if (items.length < 1) return;
+		const spells = this.uses === 'spell' ? this.#tiers() : null;
+		const items = spells ? [] : usableItemsOf(actor, this.#refs());
+		if (!spells && items.length < 1) return;
 		const host =
 			use.host ??
 			(await use.eventCard?.()) ??
@@ -519,7 +618,9 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 					img: img ?? null,
 					uuid,
 				})),
-				free: { ...this.#free(reason), upcast: true },
+				...(spells ? { spells } : {}),
+				free: { ...this.#triggeredFree(reason, use), upcast: true },
+				...(this.sameRollMode ? { sameRollMode: true } : {}),
 				...(choice ? { choice } : {}),
 				text: (this.cardText ?? '').trim(),
 				img: this.parentDocument.img ?? null,
@@ -536,6 +637,10 @@ interface TriggeredUse {
 	tested?: boolean;
 	event?: object;
 	eventCard?: () => Promise<FreeUseHost | null>;
+	/** The rules whose free uses led to the event. */
+	causedBy?: readonly string[];
+	/** The roll mode of the attack, for Same advantage or disadvantage. */
+	rollMode?: number;
 }
 
 export { UseItemFreeRule };

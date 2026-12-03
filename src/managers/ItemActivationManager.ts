@@ -316,6 +316,9 @@ class ItemActivationManager {
 			...(free.aimed ? { aimed: true } : {}),
 			...(free.chargePool ? { chargePool: free.chargePool } : {}),
 			...(free.noTempHp ? { noTempHp: true } : {}),
+			...(free.highestTier !== undefined ? { highestTier: free.highestTier } : {}),
+			...(free.rollMode ? { rollMode: free.rollMode } : {}),
+			...(free.causedBy?.length ? { causedBy: [...free.causedBy] } : {}),
 		};
 	}
 
@@ -616,7 +619,7 @@ class ItemActivationManager {
 		const rollOptions = {
 			domain: this.#getItemDomain(),
 			executeMacro: options.executeMacro ?? false,
-			rollMode: rollModeWith(options.rollMode ?? 0, this.#rollModeChange),
+			rollMode: rollModeWith(options.rollMode ?? this.free?.rollMode ?? 0, this.#rollModeChange),
 			rushedAttack: this.#ignoresDisadvantage ? undefined : options.rushedAttack,
 			spendsActions: options.spendsActions,
 			ignoreDisadvantage: this.#ignoresDisadvantage || undefined,
@@ -710,6 +713,7 @@ class ItemActivationManager {
 				flatCost,
 				pinnedCastTier: this.pinnedCastTier,
 				manaCostChange: this.manaCostChange,
+				highestTier: this.free?.highestTier,
 			});
 			const context = {
 				spell: {
@@ -749,7 +753,9 @@ class ItemActivationManager {
 						spellCannotUpcast: warnings.spellCannotUpcast,
 						insufficientMana: warnings.insufficientMana,
 						belowBaseTier: warnings.minMana,
-						aboveUnlockedTier: warnings.aboveMaxTier,
+						aboveUnlockedTier: this.#freeTierLimits(bounds.maxTier)
+							? 'NIMBLE.rules.useItemFree.aboveHighestTier'
+							: warnings.aboveMaxTier,
 					};
 					ui.notifications?.error(localize(messageKeys[error.refusal.code], error.refusal.data));
 					console.warn('Nimble | Upcast refused:', error.message);
@@ -1954,6 +1960,7 @@ class ItemActivationManager {
 			resourceCosts: this.resourceCosts,
 			useOptionGroups: this.useOptionGroups,
 			manaCostChange: this.manaCostChange,
+			highestTier: this.free?.highestTier,
 			formQuestions,
 		});
 		await dialog.render(true);
@@ -2040,12 +2047,22 @@ class ItemActivationManager {
 		return !!this.free?.of.includes('mana') && this.free.upcast !== true;
 	}
 
+	/** Whether the highest tier of the free use, not the tier the caster unlocked, limits the upcast. */
+	#freeTierLimits(maxTier: number): boolean {
+		const highest = this.free?.highestTier;
+		const unlocked = this.actor?.system?.resources?.highestUnlockedSpellTier ?? maxTier;
+		return highest !== undefined && highest === maxTier && highest < unlocked;
+	}
+
 	#manaCostChange(): number {
 		const ruled = spellManaCostChange(this.actor as never, this.#item as never);
 		if (!this.#freeUpcastPaysAbove()) return ruled;
 		const spell = this.#item as unknown as SpellLike;
 		const freeTier =
-			resolveEffectiveCastTier(spell, this.pinnedCastTier) ?? spell.system?.tier ?? 0;
+			this.free?.highestTier ??
+			resolveEffectiveCastTier(spell, this.pinnedCastTier) ??
+			spell.system?.tier ??
+			0;
 		return ruled - freeTier;
 	}
 
@@ -2240,6 +2257,12 @@ namespace ItemActivationManager {
 		chargePool?: string;
 		/** The use gives no temp HP. */
 		noTempHp?: boolean;
+		/** No upcast above this tier, and free of mana, no tier up to it costs mana. */
+		highestTier?: number;
+		/** The roll mode the use starts with. */
+		rollMode?: number;
+		/** The rules whose free uses led to this one. A rule does not set itself off again. */
+		causedBy?: string[];
 	}
 
 	/**

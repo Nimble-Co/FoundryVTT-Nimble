@@ -85,6 +85,8 @@ export interface CreateSpellUpcastDialogStateOptions {
 	useOptionGroups?: readonly UseOptionGroup[];
 	/** The change to the mana each tier costs, resolved by the activation manager. */
 	manaCostChange?: number;
+	/** A free use that allows no upcast above this tier. */
+	highestTier?: number;
 	/** The creature choices of the transformation effects of the cast. */
 	formQuestions?: readonly FormQuestion[];
 }
@@ -176,6 +178,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 		resourceCosts = [],
 		useOptionGroups = [],
 		manaCostChange = 0,
+		highestTier,
 	} = options;
 	const { spellUpcastDialog, effectTypes, spellProperties, itemConfig, objectTypes, damageTypes } =
 		CONFIG.NIMBLE;
@@ -252,6 +255,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 		flatCost: isPoolCost,
 		pinnedCastTier,
 		manaCostChange,
+		highestTier,
 	});
 	const tierNumbers = Array.from(
 		{ length: maxMana - baseMana + 1 },

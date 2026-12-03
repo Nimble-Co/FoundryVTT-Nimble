@@ -191,10 +191,18 @@ export interface LineChoice {
 	holderUuid: string;
 }
 
+/** The spell tiers of a free spell. 0 is a cantrip. */
+export interface SpellTierRange {
+	lowest: number;
+	highest: number;
+}
+
 /** A free use that waits for a click: the button uses one of the items, in its normal window. */
 export interface FreeUseAction extends HolderLine {
 	kind: 'freeUse';
 	items: UseItemRef[];
+	/** In place of `items`: a spell the holder knows, can use and can cast now, in these tiers. */
+	spells?: SpellTierRange;
 	free: {
 		of: UseItemFreeOf[];
 		reason: CardEventText;
@@ -203,7 +211,13 @@ export interface FreeUseAction extends HolderLine {
 		chargePool?: string;
 		/** The use gives no temp HP. */
 		noTempHp?: boolean;
+		/** No upcast above this tier, and free of mana, no tier up to it costs mana. */
+		highestTier?: number;
+		/** The rules whose free uses led to this one. */
+		causedBy?: string[];
 	};
+	/** The use starts with the roll mode that the attack on this card has when it is used. */
+	sameRollMode?: boolean;
 	choice?: LineChoice;
 	/** waiting: the button shows. using: a click is using it. used: done. */
 	state: 'waiting' | 'using' | 'used';
