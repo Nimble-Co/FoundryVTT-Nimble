@@ -789,6 +789,52 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 		]);
 	});
 
+	it('does not turn the Party Inventory into the creature, and says so', async () => {
+		const party = owned(standInCreature({ name: 'Party', type: 'partyInventory' }));
+		const card = cardFor(beastshift(), [party]);
+
+		expect(await applyEffectFromCard(card, applyNode())).toEqual([]);
+		expect(addEvents).toHaveBeenCalledWith(card, [
+			expect.objectContaining({
+				text: { key: 'NIMBLE.chat.applyEffect.notOn.notACreature', data: { names: 'Party' } },
+			}),
+		]);
+	});
+
+	it('links the temp HP of the linked temp healing roll to the Form', async () => {
+		const tessa = owned(
+			standInCreature({
+				name: 'Tessa',
+				system: { attributes: { hp: { value: 10, max: 10, temp: 0 } } },
+			}),
+		);
+		const create = tessa.createEmbeddedDocuments;
+		tessa.createEmbeddedDocuments = async (type, data, options) => {
+			const made = (await create(type, data, options)) ?? [];
+			for (const effect of made) Object.assign(effect, { update: vi.fn(async () => undefined) });
+			return made;
+		};
+		const healing = {
+			id: 'h1',
+			type: 'healing',
+			healingType: 'tempHealing',
+			roll: { total: 5 },
+			parentNode: null,
+			parentContext: null,
+		};
+		const card = Object.assign(cardFor(beastshift(), [tessa]), {
+			system: { targets: ['Scene.s.Token.t0'], activation: { effects: [healing] } },
+		});
+
+		await applyEffectFromCard(card, applyNode({ tempHealingNodeId: 'h1' }));
+
+		const form = tessa.effects.find((effect) => effect.system.form) as unknown as {
+			update: ReturnType<typeof vi.fn>;
+		};
+		expect(tessa.source.system.attributes.hp).toMatchObject({ temp: 5 });
+		expect(form.update).toHaveBeenCalledWith({ 'system.tempHp': 5 });
+	});
+
 	it('a rule that applies the effect records no target that did not transform', async () => {
 		const card = cardFor(beastshift(), []);
 
