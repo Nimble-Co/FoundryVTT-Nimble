@@ -16,16 +16,20 @@ interface EffectItem {
 const activationOf = ({ system }: EffectItem) =>
 	(system as { activation?: { effects?: EffectNode[] } | null } | null | undefined)?.activation;
 
-/** The transformation effects that a use of the item applies. */
-function transformationsOf(item: EffectItem): Pick<ItemTransformation, 'creature'>[] {
-	return flattenEffectsTree(activationOf(item)?.effects ?? []).flatMap((node) => {
-		if (node.type !== 'applyEffect' || !node.effectId) return [];
+/** The transformation effects that a use of the item applies. The effect can be on another item. */
+async function transformationsOf(
+	item: EffectItem,
+): Promise<Pick<ItemTransformation, 'creature'>[]> {
+	const found: Pick<ItemTransformation, 'creature'>[] = [];
+	for (const node of flattenEffectsTree(activationOf(item)?.effects ?? [])) {
+		if (node.type !== 'applyEffect' || !node.effectId) continue;
 		const holder = node.effectItemUuid
-			? (fromUuidSync(node.effectItemUuid as never, { strict: false }) as EffectItem | null)
+			? ((await fromUuid(node.effectItemUuid as never)) as EffectItem | null)
 			: item;
 		const transformation = holder?.effects?.get(node.effectId)?.system?.transformation;
-		return transformation ? [transformation] : [];
-	});
+		if (transformation) found.push(transformation);
+	}
+	return found;
 }
 
 /**
@@ -33,7 +37,7 @@ function transformationsOf(item: EffectItem): Pick<ItemTransformation, 'creature
  * the reason. Gives true when it refused.
  */
 export async function refuseMissingFormCreature(item: EffectItem): Promise<boolean> {
-	for (const { creature } of transformationsOf(item)) {
+	for (const { creature } of await transformationsOf(item)) {
 		if (creature?.uuid && (await fromUuid(creature.uuid as never))) continue;
 		ui.notifications?.warn(
 			localize('NIMBLE.transformation.unusable.refused', {

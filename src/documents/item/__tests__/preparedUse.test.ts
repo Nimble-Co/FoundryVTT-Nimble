@@ -513,6 +513,37 @@ describe('a use of an item whose effect is a transformation', () => {
 		expect(manaOf(actor)).toBe(5);
 	});
 
+	it('is refused too when the effect is on another item, such as one in a compendium', async () => {
+		const actor = hero({ mana: 5 });
+		const other = {
+			uuid: 'Compendium.world.forms.Item.potion',
+			effects: new Map([
+				['shift', { system: { transformation: { creature: { uuid: 'Actor.gone' } } } }],
+			]),
+		};
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async (uuid: string) => (uuid === other.uuid ? other : null)),
+		);
+		const item = spell(actor, {
+			effects: [
+				{ ...DAMAGE },
+				{
+					id: 'apply',
+					type: 'applyEffect',
+					effectId: 'shift',
+					effectItemUuid: other.uuid,
+					recipient: 'targets',
+				},
+			],
+		});
+
+		expect(await item.prepareUse()).toBeNull();
+
+		expect(notices()).toEqual(['Fire Bolt: The creature cannot be found.']);
+		expect(manaOf(actor)).toBe(5);
+	});
+
 	it('goes on when the creature is there', async () => {
 		const actor = hero({ mana: 5 });
 
