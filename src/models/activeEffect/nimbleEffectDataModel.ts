@@ -7,10 +7,12 @@ import {
 	DEFAULT_FORM_ABILITIES,
 	DEFAULT_FORM_HP,
 	DEFAULT_FORM_LOOK,
+	DEFAULT_NO_CREATURE_LOOK,
 	ESCAPE_SAVES,
 	ESCAPE_SKILLS,
 	EVENT_SUBJECTS,
 	FORM_ABILITY_KINDS,
+	FORM_CREATURE_CHOICES,
 	FORM_MAX_HP_SOURCES,
 	FORM_NAMES,
 	FORM_NUMBER_CHOICES,
@@ -233,7 +235,8 @@ const formAbilitiesSchema = () =>
 const endableSchema = () =>
 	new fields.BooleanField({ required: true, nullable: false, initial: true });
 
-const requiredText = () => new fields.StringField({ required: true, nullable: false, initial: '' });
+const requiredText = (initial = '') =>
+	new fields.StringField({ required: true, nullable: false, initial });
 
 /** An item that Always keep or Never keep names. It matches the actor's items by identifier. */
 const keptItemSchema = () =>
@@ -248,17 +251,33 @@ const keptItemSchema = () =>
  * The settings of a transformation effect on an item. The effect that goes on the creature is a
  * Form made from them. Null: the effect is not a transformation.
  */
+const creatureRefFields = () => ({
+	uuid: requiredText(),
+	name: requiredText(),
+	img: new fields.StringField({ required: true, nullable: true, initial: null }),
+});
+
 const transformationSchema = () =>
 	new fields.SchemaField(
 		{
-			creature: new fields.SchemaField(
-				{
-					uuid: requiredText(),
-					name: requiredText(),
-					img: new fields.StringField({ required: true, nullable: true, initial: null }),
-				},
-				{ required: true, nullable: true, initial: null },
-			),
+			creatureChoice: choice(FORM_CREATURE_CHOICES, 'one'),
+			creature: new fields.SchemaField(creatureRefFields(), {
+				required: true,
+				nullable: true,
+				initial: null,
+			}),
+			creatures: new fields.ArrayField(new fields.SchemaField(creatureRefFields()), {
+				required: true,
+				initial: () => [],
+			}),
+			none: new fields.SchemaField({
+				img: new fields.StringField({
+					required: true,
+					nullable: true,
+					initial: DEFAULT_NO_CREATURE_LOOK.img,
+				}),
+				size: requiredText(DEFAULT_NO_CREATURE_LOOK.size),
+			}),
 			look: formLookSchema(),
 			numbers: formNumbersSchema(),
 			hp: formHpSchema(),

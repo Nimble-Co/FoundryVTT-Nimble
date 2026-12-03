@@ -221,9 +221,36 @@ export interface KeptItem {
 	uuid: string;
 }
 
+/** Which creature a Form from an item is: always the same one, one that the player chooses from a list, or none. */
+export const FORM_CREATURE_CHOICES = ['one', 'list', 'none'] as const;
+
+export type FormCreatureChoice = (typeof FORM_CREATURE_CHOICES)[number];
+
+/** A creature as the effect names it. */
+export interface FormCreatureRef {
+	uuid: string;
+	name: string;
+	img: string | null;
+}
+
+/** The look of a Form with no creature. */
+export interface NoCreatureLook {
+	img: string | null;
+	/** A size category. */
+	size: string;
+}
+
+export const DEFAULT_NO_CREATURE_LOOK: Readonly<NoCreatureLook> = { img: null, size: 'medium' };
+
 /** The settings of a transformation effect on an item: a Form with all its settings, and no preset link. */
 export interface ItemTransformation extends FormSettings {
-	creature: { uuid: string; name: string; img: string | null } | null;
+	creatureChoice: FormCreatureChoice;
+	/** The creature of `one`. */
+	creature: FormCreatureRef | null;
+	/** The creatures of `list`. */
+	creatures: FormCreatureRef[];
+	/** The look of `none`. Its abilities are More abilities. */
+	none: NoCreatureLook;
 	always: KeptItem[];
 	never: KeptItem[];
 	/** Item data that the Form adds. */

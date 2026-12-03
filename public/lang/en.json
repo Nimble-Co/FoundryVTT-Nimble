@@ -7634,6 +7634,7 @@
 			"title": "Transform {name}",
 			"info": "Level {level}, {size}",
 			"dragHere": "Drag a creature here",
+			"noCreatureName": "Form",
 			"noCreature": "First drag a creature into the box",
 			"removeCreature": "Remove {name}",
 			"creature": "Creature",

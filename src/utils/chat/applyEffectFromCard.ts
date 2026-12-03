@@ -26,6 +26,7 @@ import { queueMovementOfferWrite } from '#utils/movement/queueMovementOfferWrite
 import type { TransformationRefusal } from '#utils/transformation/transformationRefusal.js';
 import { statusOf } from '#utils/treeManipulation/conditionsToItemEffects.js';
 import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.js';
+import type { ItemTransformation } from '../../models/activeEffect/nimbleEffectChoices.js';
 import { APPLIED_EFFECTS_FLAG, appliedRecord } from './appliedEffectsFlag.js';
 
 interface CardItem {
@@ -138,17 +139,32 @@ function cardCosts(card: EffectCard): CardResourceCost[] {
 	return Array.isArray(costs) ? (costs as CardResourceCost[]) : [];
 }
 
+/** A transformation whose user chose its creature turns every recipient into that creature. */
+function withChosenCreature(
+	payload: EffectPayload,
+	chosen: ApplyEffectNode['formCreature'],
+): EffectPayload {
+	const settings = (
+		payload.data.system as { transformation?: ItemTransformation | null } | undefined
+	)?.transformation;
+	if (chosen && settings) Object.assign(settings, { creatureChoice: 'one', creature: chosen });
+	return payload;
+}
+
 function payloadOf(card: EffectCard, node: ApplyEffectNode): EffectPayload | null {
 	const user = cardUser(card);
 	const effect = nodeEffect(card, node);
 	if (effect) {
 		const itemUuid = effectItem(card, node)?.uuid ?? null;
-		return payloadFromEffect(effect, {
-			itemUuid,
-			user,
-			raises: { rules: node.ruleRaises, moments: node.momentRaises },
-			useData: { cost: resourceCostRollData(cardCosts(card)) },
-		});
+		return withChosenCreature(
+			payloadFromEffect(effect, {
+				itemUuid,
+				user,
+				raises: { rules: node.ruleRaises, moments: node.momentRaises },
+				useData: { cost: resourceCostRollData(cardCosts(card)) },
+			}),
+			node.formCreature,
+		);
 	}
 	if (!node.condition) return null;
 	const lastsUntil = raiseMoments(node.lastsUntil ?? [], node.momentRaises ?? []);

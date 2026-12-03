@@ -848,6 +848,99 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 		expect(form.update).toHaveBeenCalledWith({ 'system.tempHp': 5 });
 	});
 
+	describe('with the creature from a list, or None', () => {
+		const rat = standInOwl({ name: 'Rat', img: 'portraits/rat.webp' });
+		const ref = (creature: { uuid: string; name: string; img: string }) => ({
+			uuid: creature.uuid,
+			name: creature.name,
+			img: creature.img,
+		});
+		const shiftWith = (settings: object) => {
+			const effect = beastshift();
+			const data = effect.toObject();
+			Object.assign(data.system.transformation, settings);
+			return { ...effect, toObject: () => structuredClone(data) };
+		};
+
+		beforeEach(() => {
+			vi.stubGlobal(
+				'fromUuid',
+				vi.fn(async (uuid: string) => ({ [owl.uuid]: owl, [rat.uuid]: rat })[uuid] ?? null),
+			);
+		});
+
+		it('turns every target into the creature that the user chose', async () => {
+			const tessa = owned(standInCreature({ name: 'Tessa' }));
+			const kira = owned(standInCreature({ name: 'Kira' }));
+			const effect = shiftWith({ creatureChoice: 'list', creatures: [ref(owl), ref(rat)] });
+			const card = cardFor(effect, [tessa, kira]);
+
+			await applyEffectFromCard(card, applyNode({ formCreature: ref(rat) }));
+
+			expect(currentForm(tessa)?.name).toBe('Rat');
+			expect(currentForm(kira)?.name).toBe('Rat');
+		});
+
+		it('uses the first creature of the list that can be found when the card has no choice', async () => {
+			const tessa = owned(standInCreature({ name: 'Tessa' }));
+			const gone = { uuid: 'Actor.gone', name: 'Gone', img: '' };
+			const effect = shiftWith({ creatureChoice: 'list', creatures: [gone, ref(rat)] });
+
+			await applyEffectFromCard(cardFor(effect, [tessa]), applyNode());
+
+			expect(currentForm(tessa)?.name).toBe('Rat');
+		});
+
+		it('changes nothing and says why when no creature of the list can be found', async () => {
+			const tessa = owned(standInCreature({ name: 'Tessa' }));
+			const gone = { uuid: 'Actor.gone', name: 'Gone', img: '' };
+			const card = cardFor(shiftWith({ creatureChoice: 'list', creatures: [gone] }), [tessa]);
+
+			expect(await applyEffectFromCard(card, applyNode())).toEqual([]);
+			expect(currentForm(tessa)).toBeNull();
+			expect(addEvents).toHaveBeenCalledWith(card, [
+				expect.objectContaining({
+					text: {
+						key: 'NIMBLE.chat.applyEffect.notOn.creatureNotFound',
+						data: { names: 'Tessa' },
+					},
+				}),
+			]);
+		});
+
+		it('with None, gives the image, the size and the abilities, and keeps every number', async () => {
+			const tessa = owned(
+				standInCreature({
+					name: 'Tessa',
+					system: { attributes: { hp: { value: 12, max: 20, temp: 0 } } },
+				}),
+			);
+			const gore = { name: 'Gore', type: 'monsterFeature', system: {} };
+			const effect = shiftWith({
+				creatureChoice: 'none',
+				creature: null,
+				none: { img: 'icons/fearsome.webp', size: 'large' },
+				moreAbilities: [gore],
+			});
+
+			const applied = await applyEffectFromCard(cardFor(effect, [tessa]), applyNode());
+
+			expect(applied).toEqual([
+				expect.objectContaining({ actorName: 'Tessa', form: 'Beastshift' }),
+			]);
+			expect(currentForm(tessa)).toMatchObject({ name: 'Beastshift', numbers: { hp: 'keep' } });
+			expect(tessa.img).toBe('icons/fearsome.webp');
+			expect(tessa.size()).toBe('large');
+			expect(
+				(tessa.effects[0] as unknown as { system: { form: { tokenSize: object } } }).system.form
+					.tokenSize,
+			).toEqual({ width: 2, height: 2, depth: 1 });
+			expect(tessa.tokenLook()).toMatchObject({ texture: { src: 'icons/fearsome.webp' } });
+			expect(tessa.items.map(({ name }) => name)).toEqual(['Gore']);
+			expect(tessa.source.system.attributes.hp).toMatchObject({ value: 12, max: 20 });
+		});
+	});
+
 	it('a rule that applies the effect records no target that did not transform', async () => {
 		const card = cardFor(beastshift(), []);
 

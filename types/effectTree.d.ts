@@ -131,6 +131,8 @@ export type ApplyEffectNode = {
 	ruleRaises?: RuleRaise[];
 	/** What the upcast adds to the numbers of the effect's Lasts Until, by moment index. */
 	momentRaises?: MomentRaise[];
+	/** The creature that the user chose for a transformation effect, for every recipient. */
+	formCreature?: { uuid: string; name: string; img: string | null } | null;
 	parentContext: string | null;
 	parentNode: string | null;
 };

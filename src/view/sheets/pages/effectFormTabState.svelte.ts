@@ -7,6 +7,7 @@ import { creatureInfo } from '#view/components/transformation/creatureInfo.js';
 import { formPresetChoice } from '#view/components/transformation/formPresetChoice.js';
 import { formSettingsLines } from '#view/components/transformation/formSettingsLines.js';
 import {
+	DEFAULT_NO_CREATURE_LOOK,
 	FIRST_FORM_PRESET,
 	type FormSettings,
 	type ItemTransformation,
@@ -306,7 +307,10 @@ export function createEffectFormTabState(
 			chosen = FIRST_FORM_PRESET;
 			const transformation: ItemTransformation = {
 				...settingsOf(SHIPPED_FORM_PRESETS[FIRST_FORM_PRESET]),
+				creatureChoice: 'one',
 				creature: null,
+				creatures: [],
+				none: { ...DEFAULT_NO_CREATURE_LOOK },
 				always: [],
 				never: [],
 				moreAbilities: [],

@@ -56,7 +56,10 @@ function tabOf(transformation: ItemTransformation | null = null, editable = true
 function transformation(): ItemTransformation {
 	return structuredClone({
 		...SHIPPED_FORM_PRESETS.keepHpAndArmor,
+		creatureChoice: 'one',
 		creature: null,
+		creatures: [],
+		none: { img: null, size: 'medium' },
 		always: [],
 		never: [],
 		moreAbilities: [],
@@ -122,7 +125,10 @@ describe('the Form tab', () => {
 		expect(update).toHaveBeenCalledExactlyOnceWith({
 			'system.transformation': {
 				...SHIPPED_FORM_PRESETS.keepHpAndArmor,
+				creatureChoice: 'one',
 				creature: null,
+				creatures: [],
+				none: { img: null, size: 'medium' },
 				always: [],
 				never: [],
 				moreAbilities: [],

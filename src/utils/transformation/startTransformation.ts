@@ -1,8 +1,10 @@
 import { SYSTEM_ID } from '#system';
+import { SIZE_TO_TOKEN_DIMENSIONS } from '../../import/nimbleNexus/constants.js';
 import {
 	DEFAULT_FORM_ABILITIES,
 	DEFAULT_FORM_HP,
 	DEFAULT_FORM_LOOK,
+	DEFAULT_NO_CREATURE_LOOK,
 	type FormAbilities,
 	type FormHpChoices,
 	type FormKeep,
@@ -13,6 +15,8 @@ import {
 	KEEP_ALL_AT_END,
 	LOOK_ONLY_NUMBERS,
 	NIMBLE_EFFECT_TYPE,
+	type NoCreatureLook,
+	SPEED_TYPES,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
 import { ACTOR_HP_PATHS } from '../actor/actorHpChangePaths.js';
 import { monsterArmorOf } from '../actor/monsterArmorOf.js';
@@ -57,7 +61,10 @@ export interface TransformingActor extends TransformedActor, RollDataHolder {
 }
 
 interface FormChoices {
-	creature: FormCreature;
+	/** Null: a Form with no creature, with the look of `none`. */
+	creature: FormCreature | null;
+	/** The look of a Form with no creature. */
+	none?: NoCreatureLook;
 	look?: Partial<FormLook>;
 	/** Without them, a Form keeps the numbers of Look only. */
 	numbers?: Partial<FormNumberChoices>;
@@ -127,13 +134,39 @@ async function copyOf(
 	};
 }
 
-/** Turns `actor` into `creature`. Gives the reason when it cannot, and then changes nothing. */
+const NO_STATS: CreatureCopy['stats'] = {
+	hp: null,
+	armor: null,
+	saves: null,
+	speeds: Object.fromEntries(
+		SPEED_TYPES.map((type) => [type, 0]),
+	) as CreatureCopy['stats']['speeds'],
+	defenses: null,
+};
+
+/** A Form with no creature has only an image and a size; its name is the effect's. */
+function noCreatureCopy(
+	{ img, size }: NoCreatureLook,
+	name: string,
+): CreatureCopy & { abilities: AbilitySource[] } {
+	const { width, height } = SIZE_TO_TOKEN_DIMENSIONS[size] ?? { width: 1, height: 1 };
+	return {
+		name,
+		img,
+		size,
+		token: { width, height, depth: 1, texture: img ? { src: img } : {}, ring: {} },
+		stats: NO_STATS,
+		abilities: [],
+	};
+}
+
+/** Turns `actor` into `creature`, or into no creature. Gives the reason when it cannot, and then changes nothing. */
 export function startTransformation(
 	actor: TransformingActor,
 	{ creature, look: lookChoices, numbers: numberChoices, ...choices }: FormChoices,
 ): Promise<TransformationRefusal | null> {
 	return transformations.run(actor.uuid, async () => {
-		const refusal = transformationRefusal(actor, creature);
+		const refusal = transformationRefusal(actor, creature ?? undefined);
 		if (refusal) return refusal;
 
 		const look = { ...DEFAULT_FORM_LOOK, ...lookChoices };
@@ -141,14 +174,19 @@ export function startTransformation(
 		const hp = { ...DEFAULT_FORM_HP, ...choices.hp };
 		const keepAtEnd = { ...KEEP_ALL_AT_END, ...choices.keepAtEnd };
 		const abilities = { ...DEFAULT_FORM_ABILITIES, ...choices.abilities };
-		const copy = await copyOf(creature);
+		const copy = creature
+			? await copyOf(creature)
+			: noCreatureCopy(
+					{ ...DEFAULT_NO_CREATURE_LOOK, ...choices.none },
+					choices.effect?.name || localize('NIMBLE.transformation.noCreatureName'),
+				);
 		const hasMonsterArmor = !!monsterArmorOf(actor.toObject().system.attributes.armor);
 		await finishEnds(actor);
 		const maxHp = numbers.hp === 'keep' ? null : formMaxHp(actor, copy.stats.hp, hp);
 		if (maxHp === null) numbers.hp = 'keep';
 		const before = valuesBeforeForm(actor, { keepAtEnd, hpKept: maxHp === null });
 		const form: FormData = {
-			creature: { uuid: creature.uuid, name: copy.name },
+			creature: { uuid: creature?.uuid ?? '', name: copy.name },
 			look,
 			tokenSize: tokenSizeOf(copy.token),
 			numbers,
