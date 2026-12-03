@@ -114,7 +114,18 @@ On the **Form** tab, **Which creature?** has three choices:
 - **The player chooses**: a list. Drag in creatures, or a folder to add all the creatures in it and in its subfolders. At each use the player picks one in the use window, or in a small window when the item has no other window. Each row shows the creature's level, size, HP and speeds. A list with one creature asks nothing.
 - **None**: no creature. Set the image, the size and the **Abilities** that the actor has while transformed. The actor keeps its own numbers, so there are no presets, and **Advanced** has only the keep groups and the end.
 
+### A change of form
+
+A transformed creature can use its own transformation item to change form. The current form ends with its own end settings, then the new form starts from the creature's own body. One use does both. Nothing is spent when the use is refused:
+
+- The current form has no **End transformation**.
+- The item is Unusable in the current form.
+- The item is another creature's, even one with the same owner. The Transform window also refuses a transformed actor.
+
+The temp HP linked to the old form end with it. To keep them, turn on **Keep temp HP when the form changes** under **Advanced** on the old form's effect. They then belong to the new form and go when the transformation ends. Temp HP do not add up, so the new form's temp HP never stack on them.
+
 ::: details More about transformation effects
+- If the new form cannot start after the old one ended, the creature is in its normal form, and the card says why.
 - **Always keep** and **Never keep** under **Advanced** override the groups for one item. The system finds the item by its identifier.
 - **More abilities** holds items that the actor has only in the form.
 - With **Add End transformation** off, the form ends only with its effect, and Level Up is greyed.
