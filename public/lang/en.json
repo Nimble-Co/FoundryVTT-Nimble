@@ -7945,6 +7945,12 @@
 			"window": {
 				"items": "Item",
 				"use": "Use"
+			},
+			"card": {
+				"use": "Use",
+				"used": "Used",
+				"oneOf": "One of {names}",
+				"usedAlready": "This was used already."
 			}
 		}
 	}

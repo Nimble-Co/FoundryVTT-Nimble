@@ -22,6 +22,18 @@ const reason = {
 };
 
 describe('useCardHasSomethingToClick', () => {
+	it('is true for a Use an Item button, or a step before the card with text, and false for one with none', () => {
+		const useItem = (fields: Record<string, unknown>) => ({
+			activation: { effects: [node({ type: 'useItem', items: [], freeOf: [], ...fields })] },
+		});
+
+		expect(useCardHasSomethingToClick(useItem({ when: 'button', text: '' }))).toBe(true);
+		expect(useCardHasSomethingToClick(useItem({ when: 'beforeCard', text: 'Straight' }))).toBe(
+			true,
+		);
+		expect(useCardHasSomethingToClick(useItem({ when: 'beforeCard', text: ' ' }))).toBe(false);
+	});
+
 	it('is false for self effects, pool steps and empty notes', () => {
 		const effects = [
 			node({ type: 'applyEffect', recipient: 'self' }),

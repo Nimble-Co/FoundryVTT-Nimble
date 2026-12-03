@@ -1387,10 +1387,13 @@ describe('a use with a Use an Item step before the card', () => {
 			outer._createActivationCard.mock.invocationCallOrder[0],
 		);
 		const innerCard = inner._createActivationCard.mock.calls[0][0];
-		expect(innerCard.flags.nimble.freeUseReason).toEqual({
-			key: 'NIMBLE.useItemStep.reason',
-			data: { feature: 'Storm Wake' },
+		expect(innerCard.flags.nimble).toMatchObject({
+			freeUseReason: { key: 'NIMBLE.useItemStep.reason', data: { feature: 'Storm Wake' } },
+			useChain: ['Item.Storm Wake'],
 		});
+		expect(outer._createActivationCard.mock.calls[0][0].flags.nimble).not.toHaveProperty(
+			'useChain',
+		);
 	});
 
 	it("does not spend the second item's mana when the step is free of mana", async () => {

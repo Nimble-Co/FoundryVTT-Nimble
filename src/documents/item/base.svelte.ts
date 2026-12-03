@@ -593,6 +593,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 								? { chargeConsumption: manager.chargeConsumption }
 								: {}),
 							...(manager.free ? { freeUseReason: manager.free.reason } : {}),
+							...(options.useChain?.length ? { useChain: options.useChain } : {}),
 							...(actionCostChanges.length > 0 ? { actionCostChanges } : {}),
 							...(options.answersCardId ? { [ANSWERS_CARD_FLAG]: options.answersCardId } : {}),
 							...(options.opportunityAttack ? { opportunityAttack: true } : {}),

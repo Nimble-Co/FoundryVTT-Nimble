@@ -17,6 +17,7 @@ export function groupNodes(nodes: EffectNode[]) {
 	const moveNodes: EffectNode[] = [];
 	const poolNodes: EffectNode[] = [];
 	const savingThrowNodes: EffectNode[] = [];
+	const useItemNodes: EffectNode[] = [];
 	const textNodes: Map<string, EffectNode[]> = new Map([
 		['flavor', []],
 		['warning', []],
@@ -47,6 +48,8 @@ export function groupNodes(nodes: EffectNode[]) {
 			poolNodes.push(node);
 		} else if (node.type === 'savingThrow') {
 			savingThrowNodes.push(node);
+		} else if (node.type === 'useItem' && (node.when === 'button' || node.text.trim())) {
+			useItemNodes.push(node);
 		}
 	}
 
@@ -57,6 +60,7 @@ export function groupNodes(nodes: EffectNode[]) {
 		applyEffectNodes,
 		moveNodes,
 		poolNodes,
+		useItemNodes,
 		// To ensure each saving throw is in its own group, wrap each node in an array
 		...savingThrowNodes.map((node) => [node]),
 	];

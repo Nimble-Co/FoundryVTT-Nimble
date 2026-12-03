@@ -27,7 +27,7 @@ interface UseCardSystem {
 	} | null;
 }
 
-/** A step a reader can click, a note to read, or a move a token carries: the card must be there. */
+/** A step a reader can click, a text to read, or a move a token carries: the card must be there. */
 function needsTheCard(node: EffectNode): boolean {
 	switch (node.type) {
 		case 'damage':
@@ -43,6 +43,8 @@ function needsTheCard(node: EffectNode): boolean {
 			return node.recipient !== 'self';
 		case 'note':
 			return !!node.text?.trim();
+		case 'useItem':
+			return node.when === 'button' || !!node.text.trim();
 		default:
 			return false;
 	}
@@ -50,8 +52,8 @@ function needsTheCard(node: EffectNode): boolean {
 
 /**
  * Whether the card of a use would have something to click or read: a target, a damage, healing or
- * save step, an Apply Effect, Wound or End Conditions step for targets, a move, a note, or an area
- * to place. Self Apply Effect, Wound and End Conditions steps and pool steps need no card.
+ * save step, an Apply Effect, Wound or End Conditions step for targets, a move, a note, a Use an
+ * Item button or text, or an area to place. Self Apply Effect, Wound and End Conditions steps and pool steps need no card.
  */
 export function useCardHasSomethingToClick(system: UseCardSystem | null | undefined): boolean {
 	if ((system?.targets?.length ?? 0) > 0) return true;
