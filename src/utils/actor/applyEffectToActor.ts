@@ -369,6 +369,8 @@ async function applyHere(
 		documentOrUuid(payload.sourceActorUuid),
 	]);
 	const data = payload.data;
+	// A Form can change the name.
+	const actorName = target.name ?? '';
 	const grantsBefore = tempHpGrants(target);
 	const statuses = Array.isArray(data.statuses) ? (data.statuses as string[]) : [];
 	const lastsUntil = (data.system as { lastsUntil?: Moment[] } | undefined)?.lastsUntil ?? [];
@@ -390,7 +392,7 @@ async function applyHere(
 			createOptions,
 		);
 		if (result && 'refused' in result) {
-			return { effectUuid: '', actorName: target.name ?? '', refused: result.refused };
+			return { effectUuid: '', actorName, refused: result.refused };
 		}
 		effect = result ? formEffect(target, result.formId) : null;
 		form = result?.form;
@@ -419,7 +421,7 @@ async function applyHere(
 			sourceItem?.uuid ?? sourceActor?.uuid ?? null,
 			createOptions,
 		);
-		if (plain.stays) return { effectUuid: plain.stays, actorName: target.name ?? '', stays: true };
+		if (plain.stays) return { effectUuid: plain.stays, actorName, stays: true };
 		effect = plain.created;
 		replacedCopies = plain.replaced ?? [];
 	}
@@ -433,7 +435,7 @@ async function applyHere(
 	if (grant.owned) await effect.update?.({ 'system.tempHp': grant.owned });
 	const applied: AppliedEffect = {
 		effectUuid: effect.uuid,
-		actorName: target.name ?? '',
+		actorName,
 		...(grant.refused ? { tempHpRefused: grant.refused } : {}),
 		...(replacedCopies.length ? { replaced: replacedCopies } : {}),
 		...(form ? { form } : {}),

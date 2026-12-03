@@ -757,6 +757,19 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 		expect(applied).toEqual([expect.objectContaining({ actorName: 'Tessa', form: 'Owl' })]);
 	});
 
+	it("names each target on the card as it was, also when the Form takes the creature's name", async () => {
+		const tessa = owned(standInCreature({ name: 'Tessa' }));
+		const effect = beastshift();
+		const data = effect.toObject();
+		data.system.transformation.look = { ...transformation.look, name: 'form' };
+		const card = cardFor({ ...effect, toObject: () => structuredClone(data) }, [tessa]);
+
+		const applied = await applyEffectFromCard(card, applyNode());
+
+		expect(tessa.name).toBe('Owl');
+		expect(applied).toEqual([expect.objectContaining({ actorName: 'Tessa', form: 'Owl' })]);
+	});
+
 	it('goes on the other targets, and says on the card that one is already transformed', async () => {
 		const tessa = owned(standInCreature({ name: 'Tessa' }));
 		const worg = owned(standInCreature({ name: 'Worg', type: 'npc' }));
