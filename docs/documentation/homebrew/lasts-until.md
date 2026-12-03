@@ -35,6 +35,8 @@ They can attack, move, cast a spell, cast a tiered spell, make a roll (an attack
 - **The creature they hold** is set by the feature that applied the effect, such as Latch On. An effect applied by hand has none, and a moment about them ends nothing.
 
 - **Take damage** can name damage types. Turn on **fire** and **radiant** for "until they take fire or radiant damage". With none on, any damage ends it.
+- All damage that the system deals counts, each time. That is **Apply Damage** on a card, also for half damage on a miss and damage on a failed save. It is also a ricochet, half damage on a kill, damage back to an attacker, damage to a latched creature on a miss, damage at the start or end of a turn, damage on an escape, and damage that a cost deals to its user. Damage that takes only temp HP counts. Damage that armor or a defence makes 0 does not count.
+- A change of HP by hand, healing, a rest and **Undo** are not damage. Damage from an obstacle in a forced move has no button, so the GM changes the HP by hand. That does not count.
 - **Gain** and **apply** name a condition, or an effect by its name ("an effect named..."). A condition also counts the conditions that count as it, so gaining Stunned is a gain of Incapacitated. To end an effect when any effect of a group goes on, give each effect of the group the same custom condition, and name that condition. An effect never ends on its own gain.
 - **Apply** looks at the creature the new effect came from (its origin).
 :::
