@@ -7,7 +7,7 @@ import { queueReactionWrite } from '#utils/chat/reactionWriteQueue.js';
 import { payCost } from '#utils/cost/costLedger.js';
 import type { AttackDelivery } from '#utils/damage/attackDelivery.js';
 import type { CardAttacker as SharedCardAttacker } from '#utils/damage/cardAttackers.js';
-import { type DamageTaken, tookDamage } from '#utils/damage/damageTaken.js';
+import { type DamageTaken, dealDamage } from '#utils/damage/damageTaken.js';
 import { applyAttackerEffects } from '#utils/defend/defendRequests.js';
 import { endOrWaitEffects } from '#utils/lastsUntil/endEffectsAt.js';
 import { areAllies } from '#utils/movement/alliesWithin.js';
@@ -279,11 +279,8 @@ export class CardDamageBack {
 		};
 	}
 
-	async #dealTo(attacker: AttackerLike, record: DamageBackRecord): Promise<void> {
-		if (!attacker.applyDamage) return;
-		await attacker.applyDamage(record.amount);
-		if (record.amount < 1) return;
-		tookDamage(attacker as never, {
+	#dealTo(attacker: AttackerLike, record: DamageBackRecord): Promise<void> {
+		return dealDamage(attacker, record.amount, {
 			damageTypes: record.damageType ? [record.damageType] : [],
 			card: this.#host.card?.() ?? null,
 			sourceUuid: record.actorUuid,
@@ -292,7 +289,7 @@ export class CardDamageBack {
 
 	/** Put a record's damage and effect on the attacker. */
 	async #deliver(record: DamageBackRecord, attacker: AttackerLike): Promise<void> {
-		if (record.amount > 0) await this.#dealTo(attacker, record);
+		await this.#dealTo(attacker, record);
 		if (record.effect) {
 			await applyAttackerEffects(
 				attacker as Actor.Implementation,

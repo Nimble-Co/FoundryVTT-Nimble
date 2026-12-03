@@ -7,7 +7,7 @@ import { spendHeldChanges } from '#utils/heldChange/heldChange.js';
 import type { Ricochet } from '../../models/rules/ricochet.js';
 import { clearBankedDamageReduction } from '../../utils/damage/bankedDamageReduction.js';
 import { withDamageCard } from '../../utils/damage/damageCard.js';
-import { type DamageTaken, damageTypesOf, tookDamage } from '../../utils/damage/damageTaken.js';
+import { type DamageTaken, damageTypesOf, dealDamage } from '../../utils/damage/damageTaken.js';
 
 /** The creature a ricochet goes to, and the damage it took once applied. */
 export const RICOCHET_FLAG = 'ricochet';
@@ -44,7 +44,7 @@ export interface RicochetDamage {
 export interface RicochetCard {
 	id(): string | null;
 	/** The card itself, for the lines of the damage it deals. */
-	card(): DamageTaken['card'];
+	card?(): DamageTaken['card'];
 	/** An activation card that did not miss. */
 	isHit(): boolean;
 	attacker(): { rules?: unknown; uuid?: string | null } | null;
@@ -106,14 +106,13 @@ export class CardRicochet {
 		const resolved = this.#damageOn(tokenUuid);
 		if (!resolved) return;
 		if (resolved.consumedBank) await clearBankedDamageReduction(resolved.actor);
-		await withDamageCard(this.#host.id(), () => resolved.actor.applyDamage(resolved.total));
-		if (resolved.total > 0) {
-			tookDamage(resolved.actor as never, {
+		await withDamageCard(this.#host.id(), () =>
+			dealDamage(resolved.actor, resolved.total, {
 				damageTypes: damageTypesOf(resolved.components ?? []),
-				card: this.#host.card(),
+				card: this.#host.card?.() ?? null,
 				sourceUuid: this.#host.attacker()?.uuid ?? null,
-			});
-		}
+			}),
+		);
 		await spendHeldChanges(resolved.usedVulnerabilities, this.#host.endedLines());
 		await this.#host.setFlag(RICOCHET_FLAG, {
 			targetUuid: tokenUuid,

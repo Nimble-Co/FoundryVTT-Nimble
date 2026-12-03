@@ -86,7 +86,7 @@ import {
 } from '../utils/damage/bankedDamageReduction.js';
 import { sendCritBack } from '../utils/damage/critBack.js';
 import { withDamageCard } from '../utils/damage/damageCard.js';
-import { damageTypesOf, tookDamage } from '../utils/damage/damageTaken.js';
+import { damageTypesOf, dealDamage } from '../utils/damage/damageTaken.js';
 import { applyHitConditions } from '../utils/damage/hitCondition.js';
 import type { PoolSpendSelection } from '../utils/incomingReactions/incomingAttackReactions.js';
 import {
@@ -1073,7 +1073,7 @@ class NimbleChatMessage extends ChatMessage {
 	/** Damage Back on this card. */
 	readonly cardDamageBack = new CardDamageBack({
 		id: () => this.id,
-		card: () => this as never,
+		card: () => this,
 		// Not `speakerActor`: it falls back to the author's character.
 		attacker: () =>
 			(this.constructor as typeof ChatMessage).getSpeakerActor(
@@ -1099,7 +1099,7 @@ class NimbleChatMessage extends ChatMessage {
 	/** The ricochet of a hit on this card. */
 	readonly cardRicochet = new CardRicochet({
 		id: () => this.id,
-		card: () => this as never,
+		card: () => this,
 		isHit: () => this.isActivationCard() && this.system.isMiss !== true,
 		attacker: () =>
 			(this.constructor as typeof ChatMessage).getSpeakerActor(this.speaker) as {
@@ -1891,14 +1891,14 @@ class NimbleChatMessage extends ChatMessage {
 						killedToken: fromUuidSync(target.tokenUuid),
 						attackerToken: this.#attackerToken(sourceActor),
 						rolled: target.rolledDamage,
-						deal: async (actor, amount) => {
-							await withDamageCard(this.id, () => actor.applyDamage(amount));
-							tookDamage(actor as never, {
-								damageTypes: target.damageTypes,
-								card: this as never,
-								sourceUuid: sourceActor?.uuid ?? null,
-							});
-						},
+						deal: (actor, amount) =>
+							withDamageCard(this.id, () =>
+								dealDamage(actor, amount, {
+									damageTypes: target.damageTypes,
+									card: this,
+									sourceUuid: sourceActor?.uuid ?? null,
+								}),
+							),
 					});
 				}
 			}
@@ -2237,15 +2237,14 @@ class NimbleChatMessage extends ChatMessage {
 		const resolved = this.#missedDamageOn(creatureUuid);
 		if (!resolved) return;
 		if (resolved.consumedBank) await clearBankedDamageReduction(resolved.actor);
-		await withDamageCard(this.id, () => resolved.actor.applyDamage(resolved.total));
-		if (resolved.total > 0) {
-			tookDamage(resolved.actor as never, {
+		await withDamageCard(this.id, () =>
+			dealDamage(resolved.actor, resolved.total, {
 				damageTypes: damageTypesOf(resolved.components),
-				card: this as never,
+				card: this,
 				sourceUuid:
 					(this.constructor as typeof ChatMessage).getSpeakerActor(this.speaker)?.uuid ?? null,
-			});
-		}
+			}),
+		);
 		await spendHeldChanges(resolved.usedVulnerabilities, this.#endedLines());
 		await this.setFlag(SYSTEM_ID, LATCHED_DAMAGE_FLAG, true);
 	}

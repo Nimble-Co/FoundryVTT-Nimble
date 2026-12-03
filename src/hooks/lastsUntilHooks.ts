@@ -261,7 +261,7 @@ function onDamageApplied(payload: {
 	const card = payload?.card ?? null;
 	const target = (payload?.targetActor ?? null) as Parameters<typeof requestSaves>[1];
 	if (payload?.isCritical && !payload.isMiss) void requestSaves(card, target, 'critReceived');
-	tookDamage(target as never, {
+	tookDamage(target, {
 		damageTypes: payload?.damageTypes,
 		card,
 		sourceUuid: payload?.sourceActor?.uuid ?? null,

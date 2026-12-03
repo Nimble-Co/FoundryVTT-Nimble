@@ -1,9 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Setup loads these modules before a hoisted mock could apply.
-const tookDamage = vi.fn();
+const fireEvent = vi.fn();
+const requestSaves = vi.fn(async () => undefined);
 vi.resetModules();
-vi.doMock('#utils/damage/damageTaken.js', () => ({ tookDamage }));
+vi.doMock('#utils/lastsUntil/lastsUntilEvents.js', async (importOriginal) => ({
+	...(await importOriginal<object>()),
+	fireEvent,
+}));
+vi.doMock('#utils/saveRequest/saveRequests.js', async (importOriginal) => ({
+	...(await importOriginal<object>()),
+	requestSaves,
+}));
 vi.doMock('#utils/defend/defendRequests.js', () => ({ applyAttackerEffects: vi.fn() }));
 vi.doMock('#utils/cost/costLedger.js', () => ({ payCost: vi.fn(async () => true) }));
 vi.doMock('#utils/chat/cardOperations.js', async (importOriginal) => ({
@@ -60,10 +68,7 @@ function setup() {
 	return { back: new CardDamageBack(host as never), holder, goblin, written: () => records };
 }
 
-const taken = (goblin: object) => [
-	goblin,
-	{ damageTypes: ['piercing'], card, sourceUuid: 'Actor.mira' },
-];
+const taken = (goblin: object) => ['takeDamage', goblin, { damageTypes: ['piercing'] }, card];
 
 let automatic = true;
 let settings: unknown;
@@ -104,18 +109,19 @@ describe('damage back is damage that the attacker takes', () => {
 		await back.afterAttack([holder]);
 
 		expect(goblin.applyDamage).toHaveBeenCalledWith(3);
-		expect(tookDamage.mock.calls).toEqual([taken(goblin)]);
+		expect(fireEvent.mock.calls).toEqual([taken(goblin)]);
+		expect(requestSaves.mock.calls).toEqual([[card, goblin, 'takeDamage']]);
 	});
 
 	it('once, when a click deals a waiting line', async () => {
 		automatic = false;
 		const { back, holder, goblin, written } = setup();
 		await back.afterAttack([holder]);
-		expect(tookDamage).not.toHaveBeenCalled();
+		expect(fireEvent).not.toHaveBeenCalled();
 
 		await back.resolve(written()[0]?.id ?? '', 'deal', 'gm');
 
-		expect(tookDamage.mock.calls).toEqual([taken(goblin)]);
+		expect(fireEvent.mock.calls).toEqual([taken(goblin)]);
 	});
 
 	it('again, when a Wound doubles it', async () => {
@@ -125,6 +131,6 @@ describe('damage back is damage that the attacker takes', () => {
 		await back.resolve(written()[0]?.id ?? '', 'double', 'gm');
 
 		expect(goblin.applyDamage).toHaveBeenCalledTimes(2);
-		expect(tookDamage.mock.calls).toEqual([taken(goblin), taken(goblin)]);
+		expect(fireEvent.mock.calls).toEqual([taken(goblin), taken(goblin)]);
 	});
 });

@@ -1,9 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Setup loads these modules before a hoisted mock could apply.
-const tookDamage = vi.fn();
+const fireEvent = vi.fn();
+const requestSaves = vi.fn(async () => undefined);
 vi.resetModules();
-vi.doMock('#utils/damage/damageTaken.js', () => ({ tookDamage }));
+vi.doMock('#utils/lastsUntil/lastsUntilEvents.js', async (importOriginal) => ({
+	...(await importOriginal<object>()),
+	fireEvent,
+}));
+vi.doMock('#utils/saveRequest/saveRequests.js', async (importOriginal) => ({
+	...(await importOriginal<object>()),
+	requestSaves,
+}));
 const { applyBeyondConsequence } = await import('../resourceCost.js');
 const { applyOverdraftConsequence } = await import('../../spell/spellCost.js');
 
@@ -29,7 +37,7 @@ describe('damage that a cost deals to the user is damage that the user takes', (
 		);
 
 		expect(actor.applyDamage).toHaveBeenCalledWith(15);
-		expect(tookDamage.mock.calls).toEqual([[actor, { sourceUuid: 'Actor.tessa' }]]);
+		expect(fireEvent.mock.calls).toEqual([['takeDamage', actor, { damageTypes: [] }, null]]);
 	});
 
 	it('once, for a use beyond what the user has', async () => {
@@ -41,7 +49,7 @@ describe('damage that a cost deals to the user is damage that the user takes', (
 		);
 
 		expect(actor.applyDamage).toHaveBeenCalledWith(15);
-		expect(tookDamage.mock.calls).toEqual([[actor, { sourceUuid: 'Actor.tessa' }]]);
+		expect(fireEvent.mock.calls).toEqual([['takeDamage', actor, { damageTypes: [] }, null]]);
 	});
 
 	it('not when the consequence deals no damage', async () => {
@@ -57,6 +65,6 @@ describe('damage that a cost deals to the user is damage that the user takes', (
 		);
 
 		expect(actor.applyDamage).not.toHaveBeenCalled();
-		expect(tookDamage).not.toHaveBeenCalled();
+		expect(fireEvent).not.toHaveBeenCalled();
 	});
 });

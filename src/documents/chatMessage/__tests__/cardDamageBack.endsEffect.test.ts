@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const endOrWaitEffects = vi.fn(async (..._args: unknown[]) => undefined);
 vi.resetModules();
 vi.doMock('#utils/lastsUntil/endEffectsAt.js', () => ({ endOrWaitEffects }));
-vi.doMock('#utils/damage/damageTaken.js', () => ({ tookDamage: vi.fn() }));
+vi.doMock('#utils/lastsUntil/lastsUntilEvents.js', () => ({ fireEvent: vi.fn() }));
+vi.doMock('#utils/saveRequest/saveRequests.js', () => ({ requestSaves: vi.fn() }));
 const { CardDamageBack } = await import('../cardDamageBack.js');
 
 const globals = globalThis as unknown as { game: { settings?: unknown } };
