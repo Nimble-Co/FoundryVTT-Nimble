@@ -106,11 +106,22 @@ Example: a Potion of Owl Shape that turns the drinker into an owl for 1 hour.
 
 The step can also go to the targets, or to each creature that fails a save. The card then says "On Tessa, now an Owl". A target that cannot change, such as one that is already transformed, gets a line in the **Events** part of the card, and the other targets still change.
 
+### Which creature?
+
+On the **Form** tab, **Which creature?** has three choices:
+
+- **Always the same**: the creature in the box.
+- **The player chooses**: a list. Drag in creatures, or a folder to add all the creatures in it and in its subfolders. At each use the player picks one in the use window, or in a small window when the item has no other window. A list with one creature asks nothing.
+- **None**: no creature. Set the image, the size and the **Abilities** that the actor has while transformed. The actor keeps its own numbers, so there are no presets, and **Advanced** has only the keep groups and the end.
+
 ::: details More about transformation effects
 - **Always keep** and **Never keep** under **Advanced** override the groups for one item. The system finds the item by its identifier.
 - **More abilities** holds items that the actor has only in the form.
 - With **Add End transformation** off, the form ends only with its effect, and Level Up is greyed.
-- When the creature cannot be found, the use is refused before anything is spent.
+- When the creature cannot be found, or the list is empty, the use is refused before anything is spent. A creature of the list that cannot be found is left out.
+- All the targets of one use turn into the creature that the user picked.
+- A player can pick a creature whose sheet they cannot open.
+- When the item rolls no dice, the button of its use window is **Transform**.
 - With Feature Effects off, the card has an **Apply** button. A GM must be online to transform a target that the player does not own.
 :::
 
