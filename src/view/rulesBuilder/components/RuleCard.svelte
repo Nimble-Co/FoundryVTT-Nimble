@@ -8,6 +8,7 @@
 	} from '#view/rulesBuilder/components/RuleCardState.svelte.js';
 	import type { RuleCardProps } from '#view/rulesBuilder/types.js';
 	import PredicateBuilder from './PredicateBuilder.svelte';
+	import { isFieldShown } from './isFieldShown.js';
 	import RuleFormLayout from './RuleFormLayout.svelte';
 	import SchemaFieldRenderer from './SchemaFieldRenderer.svelte';
 
@@ -197,7 +198,7 @@
 			</p>
 		{:else}
 			{@const editableEntries = Object.entries(state.schema).filter(
-				([fieldName]) => !FIXED_FIELDS.has(fieldName),
+				([fieldName, field]) => !FIXED_FIELDS.has(fieldName) && isFieldShown(field, rule),
 			)}
 			<div class="nimble-rule-card__body">
 				{#if state.formGroups}
