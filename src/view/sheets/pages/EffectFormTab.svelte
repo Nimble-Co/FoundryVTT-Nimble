@@ -121,6 +121,7 @@ Advanced has only the keep groups and the end. Its texts say "the actor". Each c
 					<SettingLine id="{uid}-size" label={localize(`${TAB}.size`)}>
 						<select
 							id="{uid}-size"
+							class="size"
 							value={none.size}
 							onchange={(event) => tab.choice.setNoneSize(event.currentTarget.value)}
 						>
@@ -345,6 +346,11 @@ Advanced has only the keep groups and the end. Its texts say "the actor". Each c
 		border: 0;
 		border-radius: 4px;
 		object-fit: cover;
+	}
+	.size {
+		flex: none;
+		width: auto;
+		min-width: 110px;
 	}
 	.choose-image {
 		display: inline-flex;
