@@ -97,6 +97,8 @@ interface FormChoices {
 	change?: boolean;
 	/** On a change to another form, the temp HP linked to this Form stay. */
 	keepTempHpOnChange?: boolean;
+	/** The identifier of the item that gave the Form. A manual Form has none. */
+	identifier?: string;
 }
 
 /** The data of the effect that holds the Form, before the Form's own parts go in. */
@@ -239,6 +241,7 @@ export function startTransformation(
 			abilities,
 			endable: choices.endable !== false,
 			keepTempHpOnChange: choices.keepTempHpOnChange === true,
+			identifier: choices.identifier ?? '',
 		};
 		let made: string | null = null;
 		const data = formEffectData(

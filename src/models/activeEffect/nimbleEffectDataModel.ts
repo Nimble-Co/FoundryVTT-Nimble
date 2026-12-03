@@ -338,6 +338,8 @@ const formSchema = () =>
 			/** False when the author left out End transformation. */
 			endable: endableSchema(),
 			keepTempHpOnChange: keepTempHpOnChangeSchema(),
+			/** The identifier of the item that gave the Form, for the form conditions. Empty: a manual Form. */
+			identifier: requiredText(),
 		},
 		{ required: true, nullable: true, initial: null },
 	);

@@ -32,6 +32,8 @@ export interface FormData {
 	/** False when the author of a Form from an item left out End transformation. */
 	endable?: boolean;
 	keepTempHpOnChange?: boolean;
+	/** The identifier of the item that gave the Form. A manual Form has none. */
+	identifier?: string;
 }
 
 export interface FormEffect extends FormPart {
@@ -65,6 +67,8 @@ export interface CurrentForm {
 	endable: boolean;
 	/** Its linked temp HP stay, linked to the next Form, on a change of form. */
 	keepTempHpOnChange: boolean;
+	/** The identifier of the item that gave the Form, or empty. */
+	identifier: string;
 }
 
 const formOf = ({ system }: { system?: object | null }) =>
@@ -136,6 +140,7 @@ export function currentForm(actor: FormHolder): CurrentForm | null {
 				},
 				endable: form.endable !== false,
 				keepTempHpOnChange: form.keepTempHpOnChange === true,
+				identifier: form.identifier ?? '',
 			};
 		}
 	}

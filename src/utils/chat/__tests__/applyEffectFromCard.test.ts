@@ -817,6 +817,19 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 		]);
 	});
 
+	it('the Form names the item that gave it by its identifier, for the form conditions', async () => {
+		const tessa = owned(standInCreature({ name: 'Tessa' }));
+		const shifter = { uuid: 'Actor.druid.Item.shift', system: { identifier: 'owl-shape' } };
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async (uuid: string) => ({ [owl.uuid]: owl, [shifter.uuid]: shifter })[uuid] ?? null),
+		);
+
+		await applyEffectFromCard(cardFor(beastshift(), [tessa]), applyNode());
+
+		expect(currentForm(tessa)?.identifier).toBe('owl-shape');
+	});
+
 	it('links the temp HP of the linked temp healing roll to the Form', async () => {
 		const tessa = owned(
 			standInCreature({

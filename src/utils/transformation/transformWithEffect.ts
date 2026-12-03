@@ -34,7 +34,8 @@ async function creatureOf(
 /**
  * Turns `actor` into the creature of an item's transformation effect: its one creature, the one of
  * its list that can be found or that the user chose, or no creature. `effect` is the copy of that
- * effect that becomes the Form. When the user is the actor, the new Form ends its current one. Gives
+ * effect that becomes the Form, and `identifier` names the item that gave it. When the user is the
+ * actor, the new Form ends its current one. Gives
  * the new Form, or why the actor did not transform.
  */
 export async function transformWithEffect(
@@ -44,7 +45,8 @@ export async function transformWithEffect(
 	{
 		options = {},
 		userUuid = null,
-	}: { options?: Record<string, unknown>; userUuid?: string | null } = {},
+		identifier = '',
+	}: { options?: Record<string, unknown>; userUuid?: string | null; identifier?: string } = {},
 ): Promise<EffectTransformation | null> {
 	const change = userUuid === actor.uuid;
 	const {
@@ -72,6 +74,7 @@ export async function transformWithEffect(
 		effect,
 		options,
 		change,
+		identifier,
 	});
 	if (refused) return { refused };
 	const form = currentForm(actor);

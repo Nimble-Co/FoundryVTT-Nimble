@@ -552,6 +552,11 @@ class NimbleBaseActor<
 			}
 		}
 
+		const form = currentForm(this as unknown as FormHolder);
+		if (form) {
+			this.tags.add('self:transformed');
+			if (form.identifier) this.tags.add(`self:form:${form.identifier}`);
+		}
 		if (sysData.attributes.sizeCategory) {
 			this.tags.add(`self:size:${sysData.attributes.sizeCategory}`);
 			this.tags.add(`target:size:${sysData.attributes.sizeCategory}`);

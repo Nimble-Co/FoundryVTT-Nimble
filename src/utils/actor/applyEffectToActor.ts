@@ -3,6 +3,7 @@ import type { EffectPayload, StackReached } from '#types/effectPayload.d.ts';
 import type { MomentRaise, RuleRaise } from '#types/spellScaling.js';
 import { askActiveGm } from '#utils/askActiveGm.js';
 import { effectCardOption } from '#utils/damage/damageCard.js';
+import { identifierOf } from '#utils/documents/itemIdentifier.js';
 import { keyedQueue } from '#utils/keyedQueue.js';
 import { applicationOf, newApplicationLastsLonger } from '#utils/lastsUntil/lastsLonger.js';
 import type { Moment } from '#utils/lastsUntil/momentReached.js';
@@ -389,7 +390,13 @@ async function applyHere(
 			target as never,
 			transformation,
 			{ ...data, origin },
-			{ options: createOptions, userUuid: sourceActor?.uuid ?? null },
+			{
+				options: createOptions,
+				userUuid: sourceActor?.uuid ?? null,
+				identifier: sourceItem
+					? identifierOf(sourceItem as Parameters<typeof identifierOf>[0])
+					: '',
+			},
 		);
 		if (result && 'refused' in result) {
 			return { effectUuid: '', actorName, refused: result.refused };
