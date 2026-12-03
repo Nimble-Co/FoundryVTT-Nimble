@@ -1,19 +1,25 @@
 import type { EffectNode } from '#types/effectTree.js';
 import type { FormQuestion } from '#types/transformation.d.ts';
+import type { ItemTransformation } from '../../models/activeEffect/nimbleEffectChoices.js';
 import localize from '../localize.js';
 import { flattenEffectsTree } from '../treeManipulation/flattenEffectsTree.js';
 import { creatureRowInfo, type LeveledActor } from './creatureInfo.js';
 import type { CreatureSystem } from './creatureStats.js';
+import { formFeatureQuestion } from './formFeatureQuestion.js';
 import { type FormCreatureChoiceOf, foundFormCreatures } from './foundFormCreatures.js';
 import { type TransformationRefusal, transformationRefusal } from './transformationRefusal.js';
 
+type TransformationChoices = FormCreatureChoiceOf & Partial<Pick<ItemTransformation, 'features'>>;
+
 interface TransformationEffect {
-	system?: { transformation?: FormCreatureChoiceOf | null } | null;
+	system?: { transformation?: TransformationChoices | null } | null;
 }
 
 interface EffectItem {
 	name?: string | null;
-	actor?: Parameters<typeof transformationRefusal>[0] | null;
+	actor?:
+		| (Parameters<typeof transformationRefusal>[0] & Parameters<typeof formFeatureQuestion>[0])
+		| null;
 	effects?: { get(id: string): TransformationEffect | undefined } | null;
 	system?: unknown;
 }
@@ -25,7 +31,7 @@ type SizedCreature = LeveledActor & {
 /** A transformation effect that a use applies; `onUser` when it goes on the user. */
 interface AppliedTransformation {
 	nodeId: string;
-	choice: FormCreatureChoiceOf;
+	choice: TransformationChoices;
 	onUser: boolean;
 }
 
@@ -46,9 +52,23 @@ async function transformationsOf(item: EffectItem): Promise<AppliedTransformatio
 	return found;
 }
 
+/** The creatures that a player can pick from, or why the use is refused. A Form with no creature has none. */
+async function creatureOptions(
+	choice: TransformationChoices,
+): Promise<FormQuestion['options'] | TransformationRefusal> {
+	if (choice.creatureChoice === 'none') return [];
+	if (choice.creatureChoice === 'list' && !choice.creatures.length) return 'noCreatureToChoose';
+	const found = await foundFormCreatures<SizedCreature>(choice);
+	if (!found.length) return 'creatureNotFound';
+	return found.map(({ ref, actor }) => ({
+		...ref,
+		info: creatureRowInfo(actor, actor.system.attributes?.sizeCategory ?? 'medium'),
+	}));
+}
+
 /**
- * The creatures that a player can pick from, or why the use is refused. A Form with no creature has
- * none. A new Form of the user ends its current one, which needs End transformation.
+ * The creatures and the features that a player can pick from, or why the use is refused. A new
+ * Form of the user ends its current one, which needs End transformation.
  */
 async function questionOf(
 	item: EffectItem,
@@ -57,17 +77,12 @@ async function questionOf(
 	const changeRefusal =
 		onUser && item.actor ? transformationRefusal(item.actor, undefined, { change: true }) : null;
 	if (changeRefusal) return { refusal: changeRefusal };
-	if (choice.creatureChoice === 'none') return { question: { nodeId, options: [] } };
-	if (choice.creatureChoice === 'list' && !choice.creatures.length) {
-		return { refusal: 'noCreatureToChoose' };
-	}
-	const found = await foundFormCreatures<SizedCreature>(choice);
-	if (!found.length) return { refusal: 'creatureNotFound' };
-	const options = found.map(({ ref, actor }) => ({
-		...ref,
-		info: creatureRowInfo(actor, actor.system.attributes?.sizeCategory ?? 'medium'),
-	}));
-	return { question: { nodeId, options } };
+	const options = await creatureOptions(choice);
+	if (typeof options === 'string') return { refusal: options };
+	const identifier =
+		(item.system as { identifier?: string } | null | undefined)?.identifier?.trim() ?? '';
+	const features = await formFeatureQuestion(item.actor, choice.features, { onUser, identifier });
+	return { question: { nodeId, options, ...(features ? { features } : {}) } };
 }
 
 /**

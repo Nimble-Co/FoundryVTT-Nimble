@@ -56,6 +56,7 @@ import { soleTarget } from '#utils/tokens/soleTarget.js';
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 import { conditionRollModeOptions } from './components/conditionRollModeOptions.ts';
 import { createCreaturePicksState } from './components/creaturePicksState.svelte.ts';
+import { createFeaturePicksState } from './components/featurePicksState.svelte.ts';
 import { rollSpendLine } from './components/rollSpendLine.ts';
 import { heldChangeChoice } from './heldChangeChoice.svelte.ts';
 import {
@@ -439,6 +440,7 @@ export function createItemActivationConfigDialogState(
 	]);
 	const rollsNow = $derived(itemRolls || splits.rollsDamage);
 	const creaturePicks = createCreaturePicksState(options.formQuestions);
+	const featurePicks = createFeaturePicksState(options.formQuestions);
 	const givesForm = (options.formQuestions?.length ?? 0) > 0;
 	// One line for every cost of the roll, charges with what is left after the roll.
 
@@ -699,6 +701,7 @@ export function createItemActivationConfigDialogState(
 			return rollsNow;
 		},
 		creaturePicks,
+		featurePicks,
 		/** What the button does: roll dice, or else turn into a Form, or else only use the item. */
 		get useButton(): 'roll' | 'transform' | 'use' {
 			if (rollsNow) return 'roll';

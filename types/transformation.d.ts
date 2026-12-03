@@ -20,11 +20,36 @@ export interface FormCreatureOption extends FormCreatureRef {
 	info: string;
 }
 
-/** The creature choice of one transformation effect of a use, by the id of its node. */
+/** A feature that the player can choose for a Form, with the plain text of its description. */
+export interface FormFeatureOption extends FormCreatureRef {
+	text: string;
+}
+
+/** The features to choose of a Form: up to `max` of `options`, under `heading`. */
+export interface FormFeatureQuestion {
+	heading: string;
+	max: number;
+	options: FormFeatureOption[];
+}
+
+/**
+ * The choices of one transformation effect of a use, by the id of its node: its creature, and the
+ * features to choose when it has them.
+ */
 export interface FormQuestion {
 	nodeId: string;
 	options: FormCreatureOption[];
+	features?: FormFeatureQuestion;
 }
 
 /** The creature that the player picked, by the id of each node. */
 export type FormCreatureAnswers = Record<string, string>;
+
+/** The uuids of the features that the player chose, by the id of each node. */
+export type FormFeatureAnswers = Record<string, string[]>;
+
+/** What a window answers to the questions of a use. */
+export interface FormAnswers {
+	formCreatures?: FormCreatureAnswers;
+	formFeatures?: FormFeatureAnswers;
+}

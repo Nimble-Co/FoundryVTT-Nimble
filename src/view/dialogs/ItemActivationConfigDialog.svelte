@@ -11,6 +11,7 @@
 	import AmountStepper from './components/AmountStepper.svelte';
 	import DualWieldField from './components/DualWieldField.svelte';
 	import FormCreaturePicks from './components/FormCreaturePicks.svelte';
+	import FormFeaturePicks from './components/FormFeaturePicks.svelte';
 	import DamageMultiplierField from './components/DamageMultiplierField.svelte';
 	import HeldChangeLines from './components/HeldChangeLines.svelte';
 	import KeptAmountField from './components/KeptAmountField.svelte';
@@ -120,6 +121,7 @@
 			consumedVariableCharges: state.consumedVariableCharges,
 			resourceAmounts: state.resourceAmounts,
 			...state.creaturePicks.submitted,
+			...state.featurePicks.submitted,
 			...(state.useOptions.length > 0 ? { useOptions: state.useOptions } : {}),
 			// Typed conditional-bonus damage rolls as its own damage effect so the
 			// chosen type applies; untyped choices are already folded into rollFormula.
@@ -141,6 +143,7 @@
 	{#if state.spendLine}<p class="spends">{state.spendLine}</p>{/if}
 
 	<FormCreaturePicks picks={state.creaturePicks} />
+	<FormFeaturePicks picks={state.featurePicks} />
 
 	{#if state.needsWeapon}
 		<div class="fld">

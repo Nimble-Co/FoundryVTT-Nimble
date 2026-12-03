@@ -134,6 +134,8 @@ export type ApplyEffectNode = {
 	momentRaises?: MomentRaise[];
 	/** The creature that the user chose for a transformation effect, for every recipient. */
 	formCreature?: FormCreatureRef | null;
+	/** The uuids of the features that the user chose for a transformation effect. */
+	formFeatures?: string[];
 	parentContext: string | null;
 	parentNode: string | null;
 };

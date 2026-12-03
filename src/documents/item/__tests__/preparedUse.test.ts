@@ -4,6 +4,7 @@ import type { ResourceCost } from '#types/resourceCost.d.ts';
 import { heldRollEffect } from '../../../../tests/fixtures/heldRollEffect.js';
 import { NOTHING_KEPT, setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
+import { MoreFeaturesToChooseRule } from '../../../models/rules/moreFeaturesToChoose.js';
 import { ResourceCostRule } from '../../../models/rules/resourceCost.js';
 import { NimbleCharacter } from '../../actor/character.js';
 import { NimbleFeatureItem } from '../feature.js';
@@ -695,7 +696,7 @@ describe('a use of an item whose Form comes from a list of creatures', () => {
 
 	it('opens a small window with the list when the item has no window, also on a quick use', async () => {
 		const { item } = shifter([owl, rat]);
-		smallWindow.result = { apply: owl.uuid };
+		smallWindow.result = { formCreatures: { apply: owl.uuid } };
 
 		await (await item.prepareUse({ fastForward: true }))?.finish();
 
@@ -822,6 +823,243 @@ describe('a use that is stopped before its rolls', () => {
 		expect(await item.prepareUse({ executeMacro: true })).toBeNull();
 
 		expect(notices()).toEqual(['There is no macro configured for Wild Strike.']);
+	});
+});
+
+describe('a use of an item whose Form has features to choose', () => {
+	const smallWindow = { opened: [] as Record<string, unknown>[], result: null as unknown };
+	const boon = (name: string, group = 'chimeric-boon') => ({
+		id: name.toLowerCase(),
+		uuid: `Actor.hero.Item.${name.toLowerCase()}`,
+		name,
+		img: `${name.toLowerCase()}.webp`,
+		type: 'feature',
+		flags: {},
+		rules: new Map(),
+		system: { group, identifier: name.toLowerCase(), description: `<p>${name} <b>text</b>.</p>` },
+	});
+	const winged = boon('Winged');
+	const climber = boon('Climber');
+	const thickHide = {
+		uuid: 'Item.thick-hide',
+		name: 'Thick Hide',
+		img: 'hide.webp',
+		system: { description: '<p>+2 armor.</p>' },
+	};
+
+	/** `features`: the Features to choose of the Form; `withDamage`: the item also rolls, so its own window opens. */
+	function shifter(
+		features: Record<string, unknown>,
+		{ withDamage = false, recipient = 'self' } = {},
+	) {
+		const actor = hero({ mana: 5 });
+		actor.items.push(winged, climber, boon('Rage', 'berserker'));
+		const item = itemOf(NimbleFeatureItem.prototype, actor, {
+			name: 'Fearsome Beast',
+			type: 'feature',
+			system: {
+				identifier: 'fearsome-beast',
+				activation: {
+					effects: [
+						...(withDamage ? [{ ...DAMAGE }] : []),
+						{ id: 'apply', type: 'applyEffect', effectId: 'shift', recipient },
+					],
+					targets: { count: 0 },
+				},
+				properties: { selected: [] },
+			},
+		});
+		item.effects = new Map([
+			[
+				'shift',
+				{
+					name: 'Fearsome Beast',
+					system: {
+						transformation: {
+							creatureChoice: 'none',
+							creature: null,
+							creatures: [],
+							features: { from: 'none', group: '', items: [], count: 1, ...features },
+						},
+					},
+				},
+			],
+		]);
+		return { actor, item };
+	}
+
+	/** Master of Forms: More Features to Choose for a group or for forms. */
+	function moreFeatures(actor: Hero, data: Record<string, unknown>) {
+		const rule = new MoreFeaturesToChooseRule({ type: 'moreFeaturesToChoose' } as never, {
+			strict: false,
+		});
+		Object.assign(rule, {
+			id: 'more',
+			type: 'moreFeaturesToChoose',
+			disabled: false,
+			featureGroup: '',
+			forms: [],
+			amount: '1',
+			...data,
+		});
+		Object.defineProperty(rule, 'parent', {
+			get: () => ({ actor, isEmbedded: true, getDomain: () => new Set<string>() }),
+			configurable: true,
+		});
+		vi.spyOn(rule as unknown as { test(): boolean }, 'test').mockReturnValue(true);
+		actor.rules.push(rule);
+	}
+
+	const chosenOn = (item: { _createActivationCard: ReturnType<typeof vi.fn> }) => {
+		const card = item._createActivationCard.mock.calls[0]?.[0] as {
+			system: { activation: { effects: { id: string; formFeatures?: unknown }[] } };
+		};
+		return card.system.activation.effects.find(({ id }) => id === 'apply')?.formFeatures;
+	};
+
+	const option = (feature: { uuid: string; name: string; img: string }, text: string) => ({
+		uuid: feature.uuid,
+		name: feature.name,
+		img: feature.img,
+		text,
+	});
+
+	beforeEach(() => {
+		smallWindow.opened = [];
+		smallWindow.result = null;
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async (uuid: string) => (uuid === thickHide.uuid ? thickHide : null)),
+		);
+		Object.assign(testDependencies, {
+			openFormCreatureWindow: async (_actor: unknown, data: Record<string, unknown>) => {
+				smallWindow.opened.push(data);
+				return smallWindow.result;
+			},
+		});
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it('asks nothing with None', async () => {
+		const { item } = shifter({ from: 'none' });
+
+		await (await item.prepareUse({ fastForward: true }))?.finish();
+
+		expect(smallWindow.opened).toEqual([]);
+		expect(chosenOn(item)).toBeUndefined();
+	});
+
+	it("shows the features of the group that the user has, with their name and text, and the card has the user's choice", async () => {
+		const { item } = shifter({ from: 'group', group: 'chimeric-boon' }, { withDamage: true });
+		dialog.result = { rollMode: 0, formFeatures: { apply: [climber.uuid] } };
+
+		await (await item.prepareUse())?.finish();
+
+		expect(dialog.opened[0]?.formQuestions).toEqual([
+			{
+				nodeId: 'apply',
+				options: [],
+				features: {
+					heading: 'Chimeric Boon',
+					max: 1,
+					options: [option(winged, 'Winged text.'), option(climber, 'Climber text.')],
+				},
+			},
+		]);
+		expect(chosenOn(item)).toEqual([climber.uuid]);
+	});
+
+	it('shows the items of a list, also those that the user does not have, and leaves out what cannot be found', async () => {
+		const gone = { uuid: 'Item.gone', name: 'Gone', img: null };
+		const { item } = shifter(
+			{ from: 'list', items: [thickHide, gone], count: 2 },
+			{ withDamage: true },
+		);
+		dialog.result = { rollMode: 0, formFeatures: { apply: [thickHide.uuid] } };
+
+		await (await item.prepareUse())?.finish();
+
+		expect(dialog.opened[0]?.formQuestions).toEqual([
+			expect.objectContaining({
+				features: {
+					heading: 'Features to choose',
+					max: 2,
+					options: [option(thickHide, '+2 armor.')],
+				},
+			}),
+		]);
+		expect(chosenOn(item)).toEqual([thickHide.uuid]);
+	});
+
+	it('still opens a window on a quick use, and the player can choose none', async () => {
+		const { item } = shifter({ from: 'group', group: 'chimeric-boon' });
+		smallWindow.result = { formFeatures: { apply: [] } };
+
+		await (await item.prepareUse({ fastForward: true }))?.finish();
+
+		expect(smallWindow.opened).toEqual([
+			expect.objectContaining({
+				title: 'Fearsome Beast',
+				questions: [expect.objectContaining({ nodeId: 'apply' })],
+			}),
+		]);
+		expect(chosenOn(item)).toEqual([]);
+	});
+
+	it('keeps no more than the limit, and only features that it offered', async () => {
+		const { item } = shifter({ from: 'group', group: 'chimeric-boon' }, { withDamage: true });
+		dialog.result = {
+			rollMode: 0,
+			formFeatures: { apply: [winged.uuid, climber.uuid, 'Actor.hero.Item.rage'] },
+		};
+
+		await (await item.prepareUse())?.finish();
+
+		expect(chosenOn(item)).toEqual([winged.uuid]);
+	});
+
+	it('adds More Features to Choose for its group and for its forms, read when the window opens', async () => {
+		const { actor, item } = shifter(
+			{ from: 'group', group: 'chimeric-boon' },
+			{ withDamage: true },
+		);
+		moreFeatures(actor, { featureGroup: 'chimeric-boon', amount: '1' });
+		moreFeatures(actor, { forms: ['fearsome-beast'], amount: '@mana - 3' });
+		moreFeatures(actor, { featureGroup: 'combat-tactics', amount: '5' });
+		dialog.result = { rollMode: 0, formFeatures: { apply: [] } };
+
+		await (await item.prepareUse())?.finish();
+
+		expect(dialog.opened[0]?.formQuestions).toEqual([
+			expect.objectContaining({ features: expect.objectContaining({ max: 4 }) }),
+		]);
+	});
+
+	it('asks nothing for a feature group when the Form goes on other creatures, but asks for a list', async () => {
+		const group = shifter({ from: 'group', group: 'chimeric-boon' }, { recipient: 'target' });
+
+		await (await group.item.prepareUse({ fastForward: true }))?.finish();
+
+		expect(smallWindow.opened).toEqual([]);
+		const list = shifter({ from: 'list', items: [thickHide] }, { recipient: 'target' });
+		smallWindow.result = { formFeatures: { apply: [thickHide.uuid] } };
+
+		await (await list.item.prepareUse({ fastForward: true }))?.finish();
+
+		expect(chosenOn(list.item)).toEqual([thickHide.uuid]);
+	});
+
+	it('asks nothing when the limit is 0 or there is nothing to choose', async () => {
+		const none = shifter({ from: 'group', group: 'chimeric-boon', count: 0 });
+		const empty = shifter({ from: 'group', group: 'nothing-here' });
+
+		await (await none.item.prepareUse({ fastForward: true }))?.finish();
+		await (await empty.item.prepareUse({ fastForward: true }))?.finish();
+
+		expect(smallWindow.opened).toEqual([]);
 	});
 });
 

@@ -13,7 +13,11 @@ import type { OtherCreature } from '#types/otherCreature.d.ts';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
 import type { ResolvedSpellCost, SpellLike } from '#types/spellCost.d.ts';
 import type { UpcastResult } from '#types/spellScaling.js';
-import type { FormCreatureAnswers, FormQuestion } from '#types/transformation.d.ts';
+import type {
+	FormCreatureAnswers,
+	FormFeatureAnswers,
+	FormQuestion,
+} from '#types/transformation.d.ts';
 import type { ActionCostChange, ChosenUseOption, UseOptionGroup } from '#types/useOption.d.ts';
 import { adjustPool } from '#utils/chargePool/chargePoolRecover.js';
 import { getPools as getChargePools } from '#utils/chargePool/chargePoolSync.js';
@@ -159,7 +163,7 @@ import { refuseUnusable, type UsedItemOrStrike } from '../utils/transformation/r
 import { flattenEffectsTree } from '../utils/treeManipulation/flattenEffectsTree.js';
 import { reconstructEffectsTree } from '../utils/treeManipulation/reconstructEffectsTree.js';
 import { withWeaponEffects } from '../utils/treeManipulation/withWeaponEffects.js';
-import { chooseFormCreatures } from './itemActivation/chooseFormCreatures.js';
+import { answerFormQuestions } from './itemActivation/answerFormQuestions.js';
 import { rollConditionalDamage } from './itemActivation/conditionalDamage.js';
 import { type DiceDivision, diceDivisionOf, diceSharesOf } from './itemActivation/diceDivision.js';
 import { activatedWeaponRollMode, rollOtherWeapon } from './itemActivation/dualWieldAttack.js';
@@ -784,10 +788,10 @@ class ItemActivationManager {
 		if (!chosenOptions) return null;
 		this.chosenOptions = chosenOptions;
 
-		const chose = await chooseFormCreatures({
+		const chose = await answerFormQuestions({
 			effects: this.activationData.effects ?? [],
 			questions: formQuestions,
-			answered: dialogData.formCreatures,
+			answered: { formCreatures: dialogData.formCreatures, formFeatures: dialogData.formFeatures },
 			ask: async (questions) =>
 				this.actor &&
 				dependencies.openFormCreatureWindow(this.actor, {
@@ -2294,8 +2298,9 @@ namespace ItemActivationManager {
 		resourceAmounts?: Record<string, number>;
 		/** The Spell or Attack Options the player turned on. */
 		useOptions?: ChosenUseOption[];
-		/** The creatures that the player picked for the transformation effects. */
+		/** The creatures and the features that the player picked for the transformation effects. */
 		formCreatures?: FormCreatureAnswers;
+		formFeatures?: FormFeatureAnswers;
 		/**
 		 * Typed damage from conditional-bonus choices (e.g. a marked-target rule that
 		 * grants a specific damage type). Each becomes its own damage effect so the

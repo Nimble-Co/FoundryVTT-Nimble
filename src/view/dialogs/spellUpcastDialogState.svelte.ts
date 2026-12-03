@@ -4,7 +4,11 @@ import type { MaxDamageChoice, MaxDamageOffer } from '#types/maxDamage.d.ts';
 import type { ResourceCost, ResourceCostKind } from '#types/resourceCost.d.ts';
 import type { ResolvedSpellCost } from '#types/spellCost.d.ts';
 import type { ScalingDelta, SpellScaling } from '#types/spellScaling.d.ts';
-import type { FormCreatureAnswers, FormQuestion } from '#types/transformation.d.ts';
+import type {
+	FormCreatureAnswers,
+	FormFeatureAnswers,
+	FormQuestion,
+} from '#types/transformation.d.ts';
 import type { ChosenUseOption, UseOption, UseOptionGroup } from '#types/useOption.d.ts';
 import { offersLessManaFor } from '#utils/chaos/lessMana.js';
 import { withCostChange } from '#utils/combat/withCostChange.js';
@@ -38,6 +42,7 @@ import { NimbleRoll } from '../../dice/NimbleRoll.js';
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 import { conditionRollModeOptions } from './components/conditionRollModeOptions.ts';
 import { createCreaturePicksState } from './components/creaturePicksState.svelte.ts';
+import { createFeaturePicksState } from './components/featurePicksState.svelte.ts';
 import { rollSpendLine } from './components/rollSpendLine.ts';
 import { heldChangeChoice } from './heldChangeChoice.svelte.ts';
 import { resourceAmounts } from './resourceAmounts.svelte.ts';
@@ -148,6 +153,8 @@ export interface SpellCastData {
 	useOptions?: ChosenUseOption[];
 	/** The creature that the player picked for each transformation effect, by node id. */
 	formCreatures?: FormCreatureAnswers;
+	/** The features that the player chose for each transformation effect, by node id. */
+	formFeatures?: FormFeatureAnswers;
 }
 
 function sumOfMana(costs: readonly ResourceCost[]): number {
@@ -683,6 +690,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 	});
 
 	const creaturePicks = createCreaturePicksState(options.formQuestions);
+	const featurePicks = createFeaturePicksState(options.formQuestions);
 
 	const castData = $derived<SpellCastData>({
 		rollMode: rollModeWithoutConditions(selectedRollMode, conditionRollModes) - held.rollMode,
@@ -701,6 +709,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 			: undefined,
 		...(resources.variableCosts.length > 0 ? { resourceAmounts: resources.amounts } : {}),
 		...creaturePicks.submitted,
+		...featurePicks.submitted,
 		...(chosenOptions.length > 0
 			? {
 					useOptions: chosenOptions.map(({ option, amount, damageType }) => ({
@@ -862,5 +871,6 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 			return castData;
 		},
 		creaturePicks,
+		featurePicks,
 	};
 }
