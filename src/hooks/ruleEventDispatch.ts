@@ -1,4 +1,5 @@
 import { systemHookName } from '#system';
+import type { FreeUseCause } from '#types/cardEvent.d.ts';
 import type { MovementRecord } from '#types/movement.js';
 import type {
 	ActorDyingContext,
@@ -381,7 +382,7 @@ function handleFormEvent({ actor, events, rules, host }: NimbleFormEventPayload)
 interface UseItemContext {
 	targets?: Array<{ actor?: ActorWithRules | null; document?: TokenDocument } | null>;
 	manaSpent?: number;
-	free?: { causedBy?: string[] } | null;
+	free?: FreeUseCause | null;
 }
 
 function handleUseItem(

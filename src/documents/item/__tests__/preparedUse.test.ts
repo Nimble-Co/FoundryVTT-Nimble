@@ -1739,6 +1739,16 @@ describe('a free use from Use an Item for Free', () => {
 			expect(await prepare({ free })).toBeNull();
 		});
 
+		it('keeps the roll mode of the attack after an attack this turn: Rushed Attack does not replace it', async () => {
+			const { combatant, free, prepare } = archdruid();
+			combatant.attacks.count = 1;
+
+			await prepare({ free: { ...free, rollMode: 1 } });
+			await prepare({ free: { ...free, rollMode: 0 } });
+
+			expect(dialog.opened.map((data) => data.rollMode)).toEqual([1, 0]);
+		});
+
 		it('opens its window with the roll mode that the free use starts with', async () => {
 			const { free, prepare } = archdruid();
 

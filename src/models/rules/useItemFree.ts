@@ -20,6 +20,7 @@ import { cardAttackOutcome, cardAttackRollMode } from '#utils/rolls/cardAttackOu
 import { isTieredSpell } from '#utils/spell/isTieredSpell.js';
 import { FORM_EVENTS, type FormEvent } from '#utils/transformation/formEvents.js';
 import { offerFreeUse } from '#utils/useItemFree/offerFreeUse.js';
+import { isSpellInTiers } from '#utils/useItemFree/spellsInTiers.js';
 import { usableItemsOf } from '#utils/useItemStep/pickStepItem.js';
 import type { ItemActivationManager } from '../../managers/ItemActivationManager.js';
 import { choiceLabels } from './_rollUseRule.js';
@@ -458,7 +459,8 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	 */
 	freeNormalUse(item: IdentifiedItem): ItemActivationManager.FreeUse | null {
 		if (this.#how() !== 'asNormal' || this.disabled || !this.isOnActor) return null;
-		const given = this.uses === 'spell' ? this.#inTiers(item) : this.#usesItem(item);
+		const given =
+			this.uses === 'spell' ? isSpellInTiers(item as never, this.#tiers()) : this.#usesItem(item);
 		if (!given || !this.test()) return null;
 		if (!hasRuleCharge(this.actor, this.#pool())) return null;
 		return {
@@ -480,14 +482,6 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	#tiers(): SpellTierRange {
 		const { lowest = 0, highest = 0 } = this.spellTiers ?? {};
 		return { lowest, highest: Math.max(lowest, highest) };
-	}
-
-	/** A spell in the tier range of the rule. */
-	#inTiers(item: IdentifiedItem & { type?: string; system?: { tier?: number } }): boolean {
-		if (item?.type !== 'spell') return false;
-		const tier = Number(item.system?.tier ?? 0);
-		const { lowest, highest } = this.#tiers();
-		return tier >= lowest && tier <= highest;
 	}
 
 	/** The items the rule can use: its one item, or its list. */
@@ -529,7 +523,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		const key = `${ruleKey(this)}:${trigger}:${cardId}`;
 		if (usedForCard.has(key) || !this.#fires(trigger)) return;
 		markUsedForCard(key);
-		const rollMode = this.sameRollMode ? cardAttackRollMode(card) : 0;
+		const rollMode = this.sameRollMode ? cardAttackRollMode(card) : undefined;
 		await this.#use(trigger, { cardId, host: { cardId }, causedBy, rollMode });
 	}
 
@@ -592,7 +586,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 			...this.#triggeredFree(reason, use),
 			...(use.host ? { host: use.host } : {}),
 			...(this.upcast ? { upcast: true } : {}),
-			...(use.rollMode ? { rollMode: use.rollMode } : {}),
+			...(use.rollMode !== undefined ? { rollMode: use.rollMode } : {}),
 		};
 		await useItemForFree(this.actor as never, this.itemIdentifier.trim(), free);
 	}
@@ -600,9 +594,9 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	/** A line with a button on the card of the event; with no card, on a card of the event. */
 	async #offer(reason: ItemActivationManager.FreeUse['reason'], use: TriggeredUse): Promise<void> {
 		const actor = this.actor as unknown as StepActor & { uuid: string; name: string | null };
-		const spells = this.uses === 'spell' ? this.#tiers() : null;
-		const items = spells ? [] : usableItemsOf(actor, this.#refs());
-		if (!spells && items.length < 1) return;
+		const spellTiers = this.uses === 'spell' ? this.#tiers() : null;
+		const items = spellTiers ? [] : usableItemsOf(actor, this.#refs());
+		if (!spellTiers && items.length < 1) return;
 		const host =
 			use.host ??
 			(await use.eventCard?.()) ??
@@ -618,7 +612,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 					img: img ?? null,
 					uuid,
 				})),
-				...(spells ? { spells } : {}),
+				...(spellTiers ? { spellTiers } : {}),
 				free: { ...this.#triggeredFree(reason, use), upcast: true },
 				...(this.sameRollMode ? { sameRollMode: true } : {}),
 				...(choice ? { choice } : {}),

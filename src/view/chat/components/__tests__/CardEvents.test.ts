@@ -546,7 +546,7 @@ describe('CardEvents', () => {
 				holderUuid: 'Actor.tessa',
 				holderName: 'Tessa',
 				items: [],
-				spells: { lowest: 0, highest: 0 },
+				spellTiers: { lowest: 0, highest: 0 },
 				free: { of: ['mana'], reason: { key: 'reason' }, highestTier: 0 },
 				state: 'waiting',
 			},

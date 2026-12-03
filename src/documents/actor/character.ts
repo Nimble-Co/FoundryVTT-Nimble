@@ -2563,7 +2563,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		const item = this.items.get(id);
 		if (item && refuseUnusable(this, item)) return null;
 		const options = withFreeNormalUse(this, item, requested);
-		const free = options.free as { spendsAction?: boolean } | undefined;
+		const free = options.free as { spendsAction?: boolean; rollMode?: number } | undefined;
 		const paysActions = !options.skipActionDeduction && (!free || free.spendsAction === true);
 		const force = options.force === true;
 		// Read before the use: the use can end an effect that changes the cost.
@@ -2592,7 +2592,8 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			: 0;
 		const use = await super.prepareItemUse(id, {
 			...options,
-			...(rushed > 0 && options.rollMode === undefined
+			// A free use with the roll mode of its attack keeps that mode.
+			...(rushed > 0 && options.rollMode === undefined && free?.rollMode === undefined
 				? { rollMode: -rushed, rushedAttack: rushed + 1 }
 				: {}),
 			spendsActions: paysActions ? this.#actionsSpentBy(item, itemActionCost) : 0,

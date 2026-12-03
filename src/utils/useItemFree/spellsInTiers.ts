@@ -5,8 +5,20 @@ import { unusableReason } from '#utils/transformation/unusableReason.js';
 type Caster = StepActor & { system?: { resources?: { highestUnlockedSpellTier?: number | null } } };
 type Spell = StepItem & { system?: { identifier?: string; tier?: number } };
 
-const tierOf = (spell: Spell) => Number(spell.system?.tier ?? 0);
-const tierText = (tier: number): CardEventText => ({ key: `NIMBLE.spells.tiers.tier${tier}` });
+const tierText = (tier: number): CardEventText => ({
+	key: (CONFIG.NIMBLE.spellTiers as Record<number, string>)[tier] ?? '',
+});
+const tierOf = (spell: { system?: { tier?: number } | null }) => Number(spell.system?.tier ?? 0);
+
+/** A spell whose tier is in the range. */
+export function isSpellInTiers(
+	item: { type?: string | null; system?: { tier?: number } | null } | null | undefined,
+	{ lowest, highest }: SpellTierRange,
+): boolean {
+	if (item?.type !== 'spell') return false;
+	const tier = tierOf(item);
+	return tier >= lowest && tier <= highest;
+}
 
 /**
  * The spells the caster knows, can use and can cast now, in the tier range: no tier above the one
@@ -15,12 +27,11 @@ const tierText = (tier: number): CardEventText => ({ key: `NIMBLE.spells.tiers.t
 export function spellsInTiers(caster: Caster | null | undefined, range: SpellTierRange): Spell[] {
 	if (!caster) return [];
 	const unlocked = caster.system?.resources?.highestUnlockedSpellTier ?? range.highest;
-	const highest = Math.min(range.highest, unlocked);
-	const spells = [...(caster.items ?? [])].filter((item): item is Spell => {
-		if (item.type !== 'spell') return false;
-		const tier = tierOf(item as Spell);
-		return tier >= range.lowest && tier <= highest && !unusableReason(caster, item as never);
-	});
+	const castable = { lowest: range.lowest, highest: Math.min(range.highest, unlocked) };
+	const spells = [...(caster.items ?? [])].filter(
+		(item): item is Spell =>
+			isSpellInTiers(item as Spell, castable) && !unusableReason(caster, item as never),
+	);
 	return spells.sort((a, b) => tierOf(a) - tierOf(b) || a.name.localeCompare(b.name));
 }
 

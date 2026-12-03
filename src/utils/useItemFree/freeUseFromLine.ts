@@ -22,8 +22,8 @@ export function canUseFreeLine(action: FreeUseAction): boolean {
 
 /** The items the button can use: its items, or the spells that fit its tiers now. */
 function itemsOf(action: FreeUseAction, holder: Holder | null) {
-	if (!action.spells) return action.items;
-	return spellsInTiers(holder, action.spells).map(({ system, name, img, uuid }) => ({
+	if (!action.spellTiers) return action.items;
+	return spellsInTiers(holder, action.spellTiers).map(({ system, name, img, uuid }) => ({
 		identifier: system?.identifier ?? '',
 		name,
 		img: img ?? null,
@@ -37,15 +37,14 @@ function itemsOf(action: FreeUseAction, holder: Holder | null) {
  */
 export function freeUseBlockedReason(action: FreeUseAction): string | null {
 	const holder = holderOf(action);
-	if (action.spells && itemsOf(action, holder).length < 1) {
-		const tiers = spellTiersText(action.spells);
+	if (action.spellTiers && itemsOf(action, holder).length < 1) {
+		const tiers = spellTiersText(action.spellTiers);
 		return cardEventText({ key: 'NIMBLE.chat.freeUse.noSpell', data: { tiers } });
 	}
 	const pool = action.free.chargePool;
 	if (!pool) return null;
-	return hasRuleCharge(holder as Actor | null, pool)
-		? null
-		: noChargeText(holder as Actor | null, pool);
+	const actor = holder as Actor | null;
+	return hasRuleCharge(actor, pool) ? null : noChargeText(actor, pool);
 }
 
 const withState = (event: CardEvent, state: FreeUseAction['state']): CardEvent => ({
@@ -73,14 +72,13 @@ export async function freeUseFromLine(card: LineCard, event: CardEvent): Promise
 	const item = await pickStepItem(source, { items: itemsOf(action, holder) }, []);
 	if (!item) return false;
 
-	const rollMode = action.sameRollMode ? cardAttackRollMode(card as never) : 0;
 	let used = false;
 	const use = await holder.prepareItemUse(item.id, {
 		free: {
 			...action.free,
 			aimed: true,
 			host: { cardId: card.id },
-			...(rollMode ? { rollMode } : {}),
+			...(action.sameRollMode ? { rollMode: cardAttackRollMode(card as never) } : {}),
 		},
 		onUsed: () => {
 			used = true;

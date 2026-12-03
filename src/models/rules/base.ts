@@ -1,4 +1,4 @@
-import type { FreeUseHost, TurnPlace } from '#types/cardEvent.d.ts';
+import type { FreeUseCause, FreeUseHost, TurnPlace } from '#types/cardEvent.d.ts';
 import type { EffectNode } from '#types/effectTree.js';
 import type { FormulaActor, FormulaCheckOptions } from '#types/formulaReferences.d.ts';
 import type { MovementRecord } from '#types/movement.js';
@@ -112,8 +112,8 @@ interface ItemActivatedContext {
 	card: ChatMessage | null;
 	/** A spell cast: the mana it costs. */
 	manaSpent?: number;
-	/** A use that a rule gave for free: the rules whose free uses led to it. */
-	free?: { causedBy?: string[] };
+	/** A use that a rule gave for free. */
+	free?: FreeUseCause;
 }
 
 interface TurnContext {

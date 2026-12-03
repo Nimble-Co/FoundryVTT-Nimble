@@ -177,7 +177,7 @@ describe('Raging Tempest', () => {
 		expect(offerFreeUse.mock.calls[0]).toEqual([
 			expect.objectContaining({
 				items: [],
-				spells: { lowest: 0, highest: 0 },
+				spellTiers: { lowest: 0, highest: 0 },
 				sameRollMode: true,
 				text: 'From a school you know and have not cast from this turn',
 			}),

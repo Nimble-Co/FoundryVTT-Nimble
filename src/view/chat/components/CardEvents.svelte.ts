@@ -160,7 +160,7 @@ export function createCardEventsState(getMessage: () => NimbleChatMessage) {
 	function freeUseBlocked(action: FreeUseAction): string | null {
 		subscribeFreeUses();
 		// A Form makes spells Unusable.
-		if (action.spells) subscribeEffects();
+		if (action.spellTiers) subscribeEffects();
 		return freeUseBlockedReason(action);
 	}
 

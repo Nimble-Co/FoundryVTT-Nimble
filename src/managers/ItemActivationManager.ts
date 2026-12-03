@@ -1,7 +1,7 @@
 import { isMonsterActorType } from '#documents/actor/monsterActorTypes.js';
 import type { AttackHeldPlan } from '#types/attackHeldPlan.d.ts';
 import type { OfferBonus } from '#types/attackOutcome.d.ts';
-import type { FreeUseHost } from '#types/cardEvent.d.ts';
+import type { FreeUseCause, FreeUseHost } from '#types/cardEvent.d.ts';
 import type { ConditionalDamage } from '#types/conditionalDamage.d.ts';
 import type { ConditionRollMode } from '#types/conditionRollMode.d.ts';
 import type { DamagePart } from '#types/damagePart.d.ts';
@@ -317,7 +317,7 @@ class ItemActivationManager {
 			...(free.chargePool ? { chargePool: free.chargePool } : {}),
 			...(free.noTempHp ? { noTempHp: true } : {}),
 			...(free.highestTier !== undefined ? { highestTier: free.highestTier } : {}),
-			...(free.rollMode ? { rollMode: free.rollMode } : {}),
+			...(free.rollMode !== undefined ? { rollMode: free.rollMode } : {}),
 			...(free.causedBy?.length ? { causedBy: [...free.causedBy] } : {}),
 		};
 	}
@@ -753,7 +753,7 @@ class ItemActivationManager {
 						spellCannotUpcast: warnings.spellCannotUpcast,
 						insufficientMana: warnings.insufficientMana,
 						belowBaseTier: warnings.minMana,
-						aboveUnlockedTier: this.#freeTierLimits(bounds.maxTier)
+						aboveUnlockedTier: bounds.freeTierLimits
 							? 'NIMBLE.rules.useItemFree.aboveHighestTier'
 							: warnings.aboveMaxTier,
 					};
@@ -2047,13 +2047,6 @@ class ItemActivationManager {
 		return !!this.free?.of.includes('mana') && this.free.upcast !== true;
 	}
 
-	/** Whether the highest tier of the free use, not the tier the caster unlocked, limits the upcast. */
-	#freeTierLimits(maxTier: number): boolean {
-		const highest = this.free?.highestTier;
-		const unlocked = this.actor?.system?.resources?.highestUnlockedSpellTier ?? maxTier;
-		return highest !== undefined && highest === maxTier && highest < unlocked;
-	}
-
 	#manaCostChange(): number {
 		const ruled = spellManaCostChange(this.actor as never, this.#item as never);
 		if (!this.#freeUpcastPaysAbove()) return ruled;
@@ -2241,7 +2234,7 @@ namespace ItemActivationManager {
 	/** What a free use does not spend or check. `action` is part of it unless `spendsAction`. */
 	export type FreeOf = 'action' | 'uses' | 'mana';
 
-	export interface FreeUse {
+	export interface FreeUse extends FreeUseCause {
 		of: FreeOf[];
 		/** The line the card shows for it. */
 		reason: FreeUseReason;
@@ -2261,8 +2254,6 @@ namespace ItemActivationManager {
 		highestTier?: number;
 		/** The roll mode the use starts with. */
 		rollMode?: number;
-		/** The rules whose free uses led to this one. A rule does not set itself off again. */
-		causedBy?: string[];
 	}
 
 	/**

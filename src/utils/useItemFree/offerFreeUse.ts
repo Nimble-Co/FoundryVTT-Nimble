@@ -19,7 +19,7 @@ export interface FreeUseOffer {
 	/** The items the player can use. With more than one, the player chooses. */
 	items: UseItemRef[];
 	/** In place of `items`: a spell the player chooses in these tiers. */
-	spells?: SpellTierRange;
+	spellTiers?: SpellTierRange;
 	free: FreeUseAction['free'];
 	/** The use starts with the roll mode of the attack on the card. */
 	sameRollMode?: boolean;
@@ -30,10 +30,10 @@ export interface FreeUseOffer {
 	img: string | null;
 }
 
-function lineText({ text, items, spells }: FreeUseOffer): CardEventText {
+function lineText({ text, items, spellTiers }: FreeUseOffer): CardEventText {
 	if (text) return { key: `${WORDS}.text`, data: { text } };
-	if (spells?.highest === 0) return { key: `${WORDS}.cantrip` };
-	if (spells) return { key: `${WORDS}.spell`, data: { tiers: spellTiersText(spells) } };
+	if (spellTiers?.highest === 0) return { key: `${WORDS}.cantrip` };
+	if (spellTiers) return { key: `${WORDS}.spell`, data: { tiers: spellTiersText(spellTiers) } };
 	if (items.length === 1) return { key: `${WORDS}.one`, data: { item: items[0].name } };
 	return { key: `${WORDS}.several`, data: { items: items.map((item) => item.name).join(', ') } };
 }
@@ -46,7 +46,7 @@ export function freeUseLine(offer: FreeUseOffer, at = Date.now()): CardEvent {
 		holderUuid: offer.holder.uuid,
 		holderName: offer.holder.name,
 		items: offer.items,
-		...(offer.spells ? { spells: offer.spells } : {}),
+		...(offer.spellTiers ? { spellTiers: offer.spellTiers } : {}),
 		free: offer.free,
 		...(offer.sameRollMode ? { sameRollMode: true } : {}),
 		...(offer.choice ? { choice: offer.choice } : {}),

@@ -9,7 +9,7 @@ describe('computeUpcastBounds', () => {
 			enforceManaCost: true,
 		});
 
-		expect(bounds).toEqual({ currentMana: 2, maxTier: 5, maxMana: 2 });
+		expect(bounds).toEqual({ currentMana: 2, maxTier: 5, maxMana: 2, freeTierLimits: false });
 	});
 
 	it('ignores mana but keeps the tier ladder when resource spending is manual', () => {
@@ -19,7 +19,7 @@ describe('computeUpcastBounds', () => {
 			enforceManaCost: false,
 		});
 
-		expect(bounds).toEqual({ currentMana: 2, maxTier: 5, maxMana: 5 });
+		expect(bounds).toEqual({ currentMana: 2, maxTier: 5, maxMana: 5, freeTierLimits: false });
 	});
 
 	it('never offers more than the ladder even with mana to spare', () => {
@@ -38,7 +38,7 @@ describe('computeUpcastBounds', () => {
 	])('casts at the spell tier for an actor with %s', (_label, resources) => {
 		const bounds = computeUpcastBounds({ spellTier: 3, resources, enforceManaCost: false });
 
-		expect(bounds).toEqual({ currentMana: 0, maxTier: 3, maxMana: 3 });
+		expect(bounds).toEqual({ currentMana: 0, maxTier: 3, maxMana: 3, freeTierLimits: false });
 	});
 
 	it('casts at the spell tier when the ladder is unset on an actor with resources', () => {
@@ -60,7 +60,7 @@ describe('computeUpcastBounds', () => {
 			flatCost: true,
 		});
 
-		expect(bounds).toEqual({ currentMana: 0, maxTier: 1, maxMana: 1 });
+		expect(bounds).toEqual({ currentMana: 0, maxTier: 1, maxMana: 1, freeTierLimits: false });
 	});
 
 	it('keeps the ladder for a flat cost when a class pins the cast tier', () => {
@@ -72,7 +72,7 @@ describe('computeUpcastBounds', () => {
 			pinnedCastTier: 5,
 		});
 
-		expect(bounds).toEqual({ currentMana: 0, maxTier: 5, maxMana: 5 });
+		expect(bounds).toEqual({ currentMana: 0, maxTier: 5, maxMana: 5, freeTierLimits: false });
 	});
 
 	it('leaves a cantrip at tier 0 when the actor has no ladder', () => {
@@ -82,7 +82,7 @@ describe('computeUpcastBounds', () => {
 			enforceManaCost: true,
 		});
 
-		expect(bounds).toEqual({ currentMana: 0, maxTier: 0, maxMana: 0 });
+		expect(bounds).toEqual({ currentMana: 0, maxTier: 0, maxMana: 0, freeTierLimits: false });
 	});
 
 	it('bounds a cantrip by the ladder like any other spell', () => {
@@ -92,6 +92,25 @@ describe('computeUpcastBounds', () => {
 			enforceManaCost: true,
 		});
 
-		expect(bounds).toEqual({ currentMana: 4, maxTier: 2, maxMana: 2 });
+		expect(bounds).toEqual({ currentMana: 4, maxTier: 2, maxMana: 2, freeTierLimits: false });
+	});
+
+	it('stops at the highest tier of a free use, and says so, when it is below the ladder', () => {
+		const resources = { mana: { current: 9 }, highestUnlockedSpellTier: 6 };
+		const free = computeUpcastBounds({
+			spellTier: 2,
+			resources,
+			enforceManaCost: true,
+			highestTier: 4,
+		});
+		const ladder = computeUpcastBounds({
+			spellTier: 2,
+			resources,
+			enforceManaCost: true,
+			highestTier: 7,
+		});
+
+		expect(free).toEqual({ currentMana: 9, maxTier: 4, maxMana: 4, freeTierLimits: true });
+		expect(ladder).toEqual({ currentMana: 9, maxTier: 6, maxMana: 6, freeTierLimits: false });
 	});
 });

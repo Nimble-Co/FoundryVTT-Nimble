@@ -965,7 +965,7 @@ describe('UseItemFreeRule', () => {
 			expect(host).toEqual({ cardId: 'crit-card' });
 			expect(offer).toMatchObject({
 				items: [],
-				spells: { lowest: 0, highest: 4 },
+				spellTiers: { lowest: 0, highest: 4 },
 				free: { of: ['uses', 'mana'], upcast: true, highestTier: 4 },
 			});
 		});

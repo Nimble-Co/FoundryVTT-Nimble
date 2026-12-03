@@ -191,6 +191,12 @@ export interface LineChoice {
 	holderUuid: string;
 }
 
+/** What led to a free use. */
+export interface FreeUseCause {
+	/** The rules whose free uses led to this one, as `ruleKey()` gives them. A rule does not set itself off again. */
+	causedBy?: string[];
+}
+
 /** The spell tiers of a free spell. 0 is a cantrip. */
 export interface SpellTierRange {
 	lowest: number;
@@ -202,8 +208,8 @@ export interface FreeUseAction extends HolderLine {
 	kind: 'freeUse';
 	items: UseItemRef[];
 	/** In place of `items`: a spell the holder knows, can use and can cast now, in these tiers. */
-	spells?: SpellTierRange;
-	free: {
+	spellTiers?: SpellTierRange;
+	free: FreeUseCause & {
 		of: UseItemFreeOf[];
 		reason: CardEventText;
 		upcast?: boolean;
@@ -213,8 +219,6 @@ export interface FreeUseAction extends HolderLine {
 		noTempHp?: boolean;
 		/** No upcast above this tier, and free of mana, no tier up to it costs mana. */
 		highestTier?: number;
-		/** The rules whose free uses led to this one. */
-		causedBy?: string[];
 	};
 	/** The use starts with the roll mode that the attack on this card has when it is used. */
 	sameRollMode?: boolean;

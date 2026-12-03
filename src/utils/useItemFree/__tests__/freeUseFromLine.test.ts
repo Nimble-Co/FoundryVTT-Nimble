@@ -258,7 +258,7 @@ describe('a spell the player chooses', () => {
 	const spellOffer = (lowest: number, highest: number, fields: Partial<FreeUseOffer> = {}) =>
 		offer({
 			items: [],
-			spells: { lowest, highest },
+			spellTiers: { lowest, highest },
 			free: { of: ['mana'], reason: REASON, upcast: true, highestTier: highest },
 			...fields,
 		});
