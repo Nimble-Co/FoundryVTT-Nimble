@@ -463,9 +463,10 @@ function calculateArmorAdjustedDamage(params: {
 	const serializedRolls = getSerializedDamageRolls(damageOptions);
 	const applyOutcomeHalfDamage = damageOptions?.outcome === 'halfDamage';
 	const applyHeavyArmor = armorType === 'heavy';
+	const attackIsCritical = damageOptions?.attackIsCritical === true;
 
 	if (serializedRolls.length < 1) {
-		if (damageOptions?.isCritical === true) {
+		if (damageOptions?.isCritical === true || attackIsCritical) {
 			if (applyOutcomeHalfDamage) return Math.ceil(params.damage * 0.5);
 			return params.damage;
 		}
@@ -481,9 +482,7 @@ function calculateArmorAdjustedDamage(params: {
 	let totalAdjustedDamage = 0;
 	for (const serializedRoll of serializedRolls) {
 		const rollTotal = getDamageRollTotal(serializedRoll);
-		const isCritical = serializedRoll.isCritical === true;
-
-		if (isCritical) {
+		if (serializedRoll.isCritical === true || attackIsCritical) {
 			const critDamage = rollTotal * damageMultiplier;
 			totalAdjustedDamage += applyOutcomeHalfDamage ? Math.ceil(critDamage * 0.5) : critDamage;
 			continue;
