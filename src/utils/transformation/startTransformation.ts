@@ -209,12 +209,13 @@ export function startTransformation(
 					{ ...DEFAULT_NO_CREATURE_LOOK, ...choices.none },
 					choices.effect?.name || localize('NIMBLE.transformation.noCreatureName'),
 				);
-		if (current)
-			await finishEnds(actor, current.effectId, {
-				keepTokenSize: true,
-				keepTempHp: !!kept,
-				sendEvents: false,
-			});
+		const oldForm = current
+			? await finishEnds(actor, current.effectId, {
+					keepTokenSize: true,
+					keepTempHp: !!kept,
+					sendEvents: false,
+				})
+			: null;
 		const hasMonsterArmor = !!monsterArmorOf(actor.toObject().system.attributes.armor);
 		await finishEnds(actor, null, { keepTokenSize: !!current });
 		const maxHp = numbers.hp === 'keep' ? null : formMaxHp(actor, copy.stats.hp, hp);
@@ -278,6 +279,8 @@ export function startTransformation(
 		} catch (error) {
 			await finishEnds(actor, made, { sendEvents: false });
 			if (kept) await dropKeptTempHp(actor, kept, { linked: !!made });
+			// The old Form ended and no new one started.
+			if (oldForm) sendFormEvents(actor, ['onReturnToNormal'], oldForm);
 			console.error('Nimble | The Form did not start:', error);
 			return 'notStarted';
 		}

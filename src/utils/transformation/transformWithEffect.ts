@@ -35,8 +35,7 @@ async function creatureOf(
  * Turns `actor` into the creature of an item's transformation effect: its one creature, the one of
  * its list that can be found or that the user chose, or no creature. `effect` is the copy of that
  * effect that becomes the Form, and `identifier` names the item that gave it. When the user is the
- * actor, the new Form ends its current one. Gives
- * the new Form, or why the actor did not transform.
+ * actor, the new Form ends its current one. Gives the new Form, or why the actor did not transform.
  */
 export async function transformWithEffect(
 	actor: TransformingActor,

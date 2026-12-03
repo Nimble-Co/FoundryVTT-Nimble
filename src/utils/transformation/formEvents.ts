@@ -1,5 +1,6 @@
 import { systemHookName } from '#system';
 import type { FreeUseHost } from '#types/cardEvent.d.ts';
+import { type EventActor, type FormEventRule, passingRules } from './passingRules.js';
 
 /** The rule triggers of a Form: You transform, You change form, You return to your normal form, You use End transformation. */
 export const FORM_EVENTS = [
@@ -10,20 +11,6 @@ export const FORM_EVENTS = [
 ] as const;
 
 export type FormEvent = (typeof FORM_EVENTS)[number];
-
-export interface FormEventRule {
-	test(): boolean;
-}
-
-interface EventActor {
-	name?: string | null;
-	rules?: readonly FormEventRule[];
-}
-
-/** The actor's rules whose conditions pass now: at an end, with the Form that ends. */
-export function passingRules(actor: EventActor): FormEventRule[] {
-	return (actor.rules ?? []).filter((rule) => rule.test());
-}
 
 /**
  * Sends the events of a Form to `rules`, which passed their conditions when the events happened. With

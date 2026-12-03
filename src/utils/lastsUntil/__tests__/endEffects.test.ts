@@ -321,6 +321,35 @@ describe('endEffects on a host card', () => {
 		});
 	});
 
+	it.each([
+		['takes the lines', true],
+		['is gone', false],
+	])(
+		'the end of a Form names one card for its lines and its rules, when the host card %s',
+		async (_way, takes) => {
+			const card = hostCard();
+			const form = addEffect(goblin, 'form', { system: { form: { creature: { name: 'Owl' } } } });
+
+			await endEffects([form], {
+				heading: { key: 'Goblin attacked' },
+				hostId: takes ? card.id : 'gone',
+			});
+
+			const [, , options] = vi.mocked(goblin.holder.deleteEmbeddedDocuments).mock.calls[0] as [
+				string,
+				string[],
+				Record<string, unknown>,
+			];
+			expect(options.nimbleFormEndHost).toEqual(
+				takes
+					? { cardId: card.id }
+					: {
+							moment: { key: createdCard().system.momentKey, heading: { key: 'Goblin attacked' } },
+						},
+			);
+		},
+	);
+
 	it('a host card that is gone leaves the lines on a moment card', async () => {
 		hostCard('other');
 

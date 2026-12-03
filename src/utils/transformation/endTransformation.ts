@@ -1,6 +1,5 @@
-import type { FreeUseHost } from '#types/cardEvent.d.ts';
 import { currentForm } from './currentForm.js';
-import { finishEnds, type TransformedActor } from './finishEnds.js';
+import { type FormEndOptions, finishEnds, type TransformedActor } from './finishEnds.js';
 import { transformations } from './transformationQueue.js';
 
 /**
@@ -9,14 +8,16 @@ import { transformations } from './transformationQueue.js';
  */
 export function endTransformation(
 	actor: TransformedActor,
-	options: { byEndTransformation?: boolean; host?: FreeUseHost } = {},
+	options: FormEndOptions = {},
 ): Promise<void> {
-	return transformations.run(actor.uuid, () =>
-		finishEnds(actor, currentForm(actor)?.effectId, options),
-	);
+	return transformations.run(actor.uuid, async () => {
+		await finishEnds(actor, currentForm(actor)?.effectId, options);
+	});
 }
 
 /** Finishes each end that is left, and gives the tokens the size of the Form that is on. */
 export function repairTransformation(actor: TransformedActor): Promise<void> {
-	return transformations.run(actor.uuid, () => finishEnds(actor));
+	return transformations.run(actor.uuid, async () => {
+		await finishEnds(actor);
+	});
 }

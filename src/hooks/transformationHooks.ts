@@ -2,7 +2,7 @@ import { everyActor } from '#utils/actor/everyActor.js';
 import { holdsForm } from '#utils/transformation/currentForm.js';
 import { repairTransformation } from '#utils/transformation/endTransformation.js';
 import type { TransformedActor } from '#utils/transformation/finishEnds.js';
-import { FORM_END_HOST_OPTION, formEndings } from '#utils/transformation/formEndings.js';
+import { formEndings } from '#utils/transformation/formEndings.js';
 import { changedByOthers } from '#utils/transformation/syncTokenSizes.js';
 
 interface ChangedEffect {
@@ -51,8 +51,7 @@ export function registerTransformationHooks(): void {
 	const noteEnd = (effect: ChangedEffect & { id?: string | null }, options: unknown) => {
 		const actor = effect.parent as TransformedActor | null;
 		if (!effect.id || !holdsForm(effect) || !actor?.getDependentTokens) return;
-		const host = (options as Record<string, unknown> | undefined)?.[FORM_END_HOST_OPTION];
-		formEndings.note(actor, effect.id, host as never);
+		formEndings.note(actor, effect.id, formEndings.hostIn(options));
 	};
 	Hooks.on('preDeleteActiveEffect', (effect, options) => {
 		noteEnd(effect as unknown as ChangedEffect, options);

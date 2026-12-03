@@ -53,13 +53,14 @@ export function endedEffectRow(effect: ActiveEffect): EndedEffectRow {
 }
 
 /** On the active GM: delete the effects, then add a line each to the card of the moment. */
-async function endHere(effects: ActiveEffect[], given: EndMoment): Promise<void> {
-	// One key for the ended lines and for the lines of the rules that a Form's end reaches.
-	const moment =
-		given.key || given.hostId ? given : { ...given, key: `once:${foundry.utils.randomID()}` };
-	const formEndHost = moment.hostId
-		? { cardId: moment.hostId }
-		: { moment: { key: moment.key as string, heading: moment.heading } };
+async function endHere(effects: ActiveEffect[], endMoment: EndMoment): Promise<void> {
+	// One card for the ended lines and for the lines of the rules that a Form's end reaches.
+	const key = endMoment.key ?? `once:${foundry.utils.randomID()}`;
+	const moment = { ...endMoment, key };
+	const formEndHost =
+		moment.hostId && game.messages?.get(moment.hostId)
+			? { cardId: moment.hostId }
+			: { moment: { key, heading: moment.heading } };
 	const live = effects.filter((effect) => {
 		const holder = effect.parent as Actor | null;
 		const uuid = effect.uuid ?? '';

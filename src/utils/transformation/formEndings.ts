@@ -1,7 +1,7 @@
 import type { FreeUseHost } from '#types/cardEvent.d.ts';
-import { type FormEventRule, passingRules } from './formEvents.js';
+import { type FormEventRule, passingRules } from './passingRules.js';
 
-interface FormEnding {
+export interface FormEnding {
 	rules: FormEventRule[];
 	host?: FreeUseHost;
 }
@@ -18,6 +18,10 @@ const endings = new Map<string, FormEnding>();
 export const formEndings = {
 	note(actor: { rules?: readonly FormEventRule[] }, effectId: string, host?: FreeUseHost): void {
 		if (!endings.has(effectId)) endings.set(effectId, { rules: passingRules(actor), host });
+	},
+	/** The card that the options of a delete name for the end of a Form. */
+	hostIn(options: unknown): FreeUseHost | undefined {
+		return (options as Record<string, FreeUseHost | undefined> | undefined)?.[FORM_END_HOST_OPTION];
 	},
 	take(effectId: string): FormEnding | null {
 		const ending = endings.get(effectId) ?? null;

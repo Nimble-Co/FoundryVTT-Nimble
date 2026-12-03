@@ -154,7 +154,7 @@ The line of the free use or the move goes on the card that caused the event. An 
 ::: details More about form rules
 - An item's identifier comes from its name. After a rename, a condition with the old identifier no longer matches.
 - A form from the Transform window has no form condition, but `self:transformed` works.
-- The other rules with triggers do not show the form triggers.
+- Apply Condition has the same list of triggers as Use an Item for Free, but not the form triggers. The other rules with triggers do not have them either.
 :::
 
 ## Related pages

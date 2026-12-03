@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SYSTEM_ID } from '#system';
+import { systemHookName } from '#system';
 import { standInCreature, standInOwl } from '../../../../tests/fixtures/transformation.js';
 import { effectCardOption } from '../../damage/damageCard.js';
 import { currentForm } from '../currentForm.js';
@@ -7,7 +7,7 @@ import { endTransformation, repairTransformation } from '../endTransformation.js
 import { formEndings } from '../formEndings.js';
 import { startTransformation } from '../startTransformation.js';
 
-const FORM_EVENT = `${SYSTEM_ID}.formEvent`;
+const FORM_EVENT = systemHookName('formEvent');
 
 interface StandInRule {
 	label: string;
@@ -115,6 +115,35 @@ describe('the events of a Form', () => {
 
 		expect(sent()).toEqual([
 			{ events: ['onReturnToNormal'], rules: ['own', 'fromForm'], host: { cardId: 'ended1' } },
+		]);
+	});
+
+	it('an end that was not seen, finished at a repair, sends nothing', async () => {
+		const { tessa } = tessaWithRules();
+		await startTransformation(tessa, { creature: standInOwl() });
+		vi.mocked(Hooks.callAll).mockClear();
+
+		tessa.effects.splice(0);
+		await repairTransformation(tessa);
+
+		expect(sent()).toEqual([]);
+	});
+
+	it("a change that fails returns the creature to its normal form, and says so to the old Form's rules", async () => {
+		const { tessa } = tessaWithRules();
+		await startTransformation(tessa, { creature: standInOwl() });
+		vi.mocked(Hooks.callAll).mockClear();
+		const create = tessa.createEmbeddedDocuments;
+		tessa.createEmbeddedDocuments = async (type, data, options) => {
+			if (type === 'ActiveEffect') throw new Error('The server refused it');
+			return create(type, data, options);
+		};
+		vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+		await startTransformation(tessa, { creature: standInOwl({ name: 'Rat' }), change: true });
+
+		expect(sent().map(({ events, rules }) => [events, rules])).toEqual([
+			[['onReturnToNormal'], ['own', 'fromForm']],
 		]);
 	});
 

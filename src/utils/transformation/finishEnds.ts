@@ -2,10 +2,11 @@ import type { FreeUseHost } from '#types/cardEvent.d.ts';
 import { TEMP_HP_KEPT_OPTION } from '../actor/effectTempHp.js';
 import { beforeFormOf } from './beforeForm.js';
 import { type FormEffect, type FormHolder, holdsForm, isOffForm } from './currentForm.js';
-import { formEndings } from './formEndings.js';
-import { type FormEvent, type FormEventRule, sendFormEvents } from './formEvents.js';
+import { type FormEnding, formEndings } from './formEndings.js';
+import { type FormEvent, sendFormEvents } from './formEvents.js';
 import { type FormPart, formIdOf } from './formPart.js';
 import { type GivingBackActor, giveBackBeforeForm } from './giveBackBeforeForm.js';
+import type { FormEventRule } from './passingRules.js';
 import { type ActorWithTokens, type SceneToken, syncTokenSizes } from './syncTokenSizes.js';
 import { syncUnlinkedValues, type ValueToken } from './syncUnlinkedValues.js';
 
@@ -35,6 +36,19 @@ const ownData = (actor: TransformedActor) =>
 const idsOf = <Part extends FormPart>(documents: Iterable<Part>, accept: (part: Part) => boolean) =>
 	[...documents].flatMap((part) => (part.id && accept(part) ? [part.id] : []));
 
+/** How a user ended a Form: with End transformation, and the card of that action. */
+export interface FormEndOptions {
+	byEndTransformation?: boolean;
+	host?: FreeUseHost;
+}
+
+interface FinishOptions extends FormEndOptions {
+	keepTokenSize?: boolean;
+	keepTempHp?: boolean;
+	/** False on a change of form, and when a start fails. */
+	sendEvents?: boolean;
+}
+
 /**
  * Ends the Form with the effect `endingId`, each Form whose effect is off, and the parts of each Form
  * whose effect is gone. It reads what goes before the first write. It removes the effects first, with
@@ -42,7 +56,8 @@ const idsOf = <Part extends FormPart>(documents: Iterable<Part>, accept: (part: 
  * the tokens their size. It can run again. With `keepTokenSize`, the next start sets the token size.
  * With `keepTempHp`, the temp HP linked to the ending Form stay and those from before it do not go back.
  * An end with no new Form sends You return to your normal form, and You use End transformation when
- * `byEndTransformation`, to the rules that passed before the Form went.
+ * `byEndTransformation`, to the rules that passed before the Form went. An end that no one saw start,
+ * such as one that stopped before a reload, sends nothing. Gives the rules that the end reached.
  */
 export async function finishEnds(
 	actor: TransformedActor,
@@ -53,16 +68,8 @@ export async function finishEnds(
 		sendEvents = true,
 		byEndTransformation = false,
 		host,
-	}: {
-		keepTokenSize?: boolean;
-		keepTempHp?: boolean;
-		/** False on a change of form, and when a start fails. */
-		sendEvents?: boolean;
-		byEndTransformation?: boolean;
-		/** The card of the action that ended the Form. */
-		host?: FreeUseHost;
-	} = {},
-): Promise<void> {
+	}: FinishOptions = {},
+): Promise<FormEnding | null> {
 	const effects = [...actor.effects];
 	const ended = new Set(idsOf(effects, (effect) => effect.id === endingId || isOffForm(effect)));
 	const staying = new Set(idsOf(effects, (effect) => !ended.has(effect.id ?? '')));
@@ -94,8 +101,9 @@ export async function finishEnds(
 	if (!keepTokenSize) await syncTokenSizes(actor);
 	const ending = endedForm ? formEndings.take(endedForm) : null;
 	for (const id of ended) formEndings.take(id);
-	if (!endedForm || !sendEvents) return;
+	if (!ending || !sendEvents) return ending;
 	const events: FormEvent[] = ['onReturnToNormal'];
 	if (byEndTransformation) events.push('onEndTransformation');
-	sendFormEvents(actor, events, { rules: ending?.rules, host: ending?.host ?? host });
+	sendFormEvents(actor, events, { rules: ending.rules, host: ending.host ?? host });
+	return ending;
 }
