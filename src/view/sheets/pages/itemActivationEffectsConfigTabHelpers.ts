@@ -11,7 +11,7 @@ export const POOL_PREDICATE_PLACEHOLDER = '{ "level": { "min": 5 } }';
 /**
  * Available child-node options for the "Add Effect" picker. The set depends
  * on the parent node type: top-level adds (node === null) can create
- * applyEffect, damage, endConditions, healing, move, pool, savingThrow, wound;
+ * applyEffect, damage, endConditions, healing, move, pool, savingThrow, useItem, wound;
  * damage children can additionally create damageOutcome and note; savingThrow
  * children only create applyEffect, damage, endConditions, healing, move, note,
  * wound.
@@ -28,6 +28,7 @@ export function getNodeOptions(node: { type?: string } | null): NodeOption[] {
 		['note', localize('NIMBLE.activationEffects.note')],
 		['pool', localize('NIMBLE.activationEffects.pool')],
 		['savingThrow', saves.save],
+		['useItem', localize('NIMBLE.activationEffects.useItem')],
 		['wound', localize('NIMBLE.activationEffects.wound')],
 	]);
 
@@ -42,6 +43,7 @@ export function getNodeOptions(node: { type?: string } | null): NodeOption[] {
 			'move',
 			'pool',
 			'savingThrow',
+			'useItem',
 			'wound',
 		);
 	} else if (node.type === 'damage') {
@@ -206,7 +208,23 @@ export function getEndableConditions(): LabeledOption[] {
 		.map(([value, label]) => ({ value, label }));
 }
 
-/** The listed conditions with `id` added, or taken out when it is in. */
-export function toggleListedCondition(conditions: readonly string[], id: string): string[] {
-	return conditions.includes(id) ? conditions.filter((entry) => entry !== id) : [...conditions, id];
+/** The list with the value added, or taken out when it is there. */
+export function toggleInList<T extends string>(list: readonly T[], value: T): T[] {
+	return list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value];
+}
+
+/** When a Use an Item step uses its item. */
+export function getUseItemWhen(): LabeledOption[] {
+	return ['beforeCard', 'button'].map((value) => ({
+		value,
+		label: localize(`NIMBLE.activationEffects.useItemNode.when.${value}`),
+	}));
+}
+
+/** What the use of a Use an Item step is free of. */
+export function getUseItemFreeOf(): LabeledOption[] {
+	return ['action', 'uses', 'mana'].map((value) => ({
+		value,
+		label: localize(`NIMBLE.activationEffects.useItemNode.freeOf.${value}`),
+	}));
 }

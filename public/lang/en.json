@@ -6309,6 +6309,27 @@
 					"actionClear": "Clear",
 					"actionMaximizeDie": "Maximize lowest die"
 				}
+			},
+			"useItem": "Use an Item",
+			"useItemNode": {
+				"delete": "Delete Use an Item",
+				"items": "Item",
+				"dragItems": "Drag items here. With more than one, the player chooses.",
+				"noIdentifier": "{name} has no identifier, so a step cannot find it on the creature.",
+				"when": {
+					"label": "When",
+					"beforeCard": "Before the card",
+					"button": "Button on the card"
+				},
+				"freeOf": {
+					"label": "Free of",
+					"action": "Action",
+					"uses": "Use limits",
+					"mana": "Mana"
+				},
+				"noTempHp": "Gives no temp HP",
+				"text": "Text on the card",
+				"textHint": "For what the table checks."
 			}
 		},
 		"demandControl": {

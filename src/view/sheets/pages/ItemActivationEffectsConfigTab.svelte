@@ -6,6 +6,8 @@
 	import { updateEffectNode } from '../../../utils/treeManipulation/updateEffectNode.js';
 	import TagGroup from '../../components/TagGroup.svelte';
 	import ApplyEffectNodeConfig from '../components/ApplyEffectNodeConfig.svelte';
+	import DroppedItemList from '../components/DroppedItemList.svelte';
+	import { itemsAfterDrop } from './useItemStepDrop.js';
 	import {
 		POOL_PREDICATE_PLACEHOLDER,
 		getDamageOutcomes,
@@ -20,9 +22,11 @@
 		getPoolActions,
 		getPoolTypes,
 		getSelfAppliesOptions,
+		getUseItemFreeOf,
+		getUseItemWhen,
 		getValidActionConsequences,
 		prepareSavingThrowOptions,
-		toggleListedCondition,
+		toggleInList,
 	} from './itemActivationEffectsConfigTabHelpers.js';
 
 	const { damageTypes, healingTypes, savingThrows, saves } = CONFIG.NIMBLE;
@@ -40,6 +44,8 @@
 	const savingThrowOptions = prepareSavingThrowOptions(savingThrows);
 	const endConditionsWhich = getEndConditionsWhich();
 	const endableConditions = getEndableConditions();
+	const useItemWhen = getUseItemWhen();
+	const useItemFreeOf = getUseItemFreeOf();
 
 	// Maps a node.type back to its render snippet. Snippets are template-bound
 	// so they cannot be lifted into a helper; this dispatcher must stay here.
@@ -63,6 +69,8 @@
 				return SaveNode;
 			case 'note':
 				return TextNode;
+			case 'useItem':
+				return UseItemNode;
 			case 'wound':
 				return WoundNode;
 		}
@@ -1041,11 +1049,113 @@
 									effects,
 									node,
 									'conditions',
-									toggleListedCondition(node.conditions ?? [], value),
+									toggleInList(node.conditions ?? [], value),
 								)}
 						/>
 					</div>
 				{/if}
+			</div>
+		</div>
+	</li>
+{/snippet}
+
+{#snippet UseItemNode(node, _parentNode = null)}
+	<li data-node-id={node.id}>
+		<header>
+			<h4 class="nimble-heading" data-heading-variant="field">
+				{localize('NIMBLE.activationEffects.useItem')}
+			</h4>
+
+			<button
+				class="nimble-button"
+				data-button-variant="icon"
+				aria-label={localize('NIMBLE.activationEffects.useItemNode.delete')}
+				data-tooltip={localize('NIMBLE.activationEffects.useItemNode.delete')}
+				type="button"
+				onclick={() => deleteEffectNode(document, effects, node.id)}
+			>
+				<i class="fa-solid fa-trash"></i>
+			</button>
+		</header>
+
+		<div
+			class="nimble-effect-main-config nimble-effect-main-config--no-sub-config"
+			style="--nimble-card-width: 320px;"
+		>
+			<div class="nimble-config-block nimble-card">
+				<div style="width: 100%;">
+					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+						{localize('NIMBLE.activationEffects.useItemNode.items')}
+					</h5>
+					<DroppedItemList
+						label={localize('NIMBLE.activationEffects.useItemNode.items')}
+						items={node.items.map(({ identifier, name, img }) => ({ key: identifier, name, img }))}
+						zoneIcon="fa-solid fa-arrow-down-to-bracket"
+						zoneText={localize('NIMBLE.activationEffects.useItemNode.dragItems')}
+						onremove={(identifier) =>
+							updateEffectNode(
+								document,
+								effects,
+								node,
+								'items',
+								node.items.filter((item) => item.identifier !== identifier),
+							)}
+						ondrop={async (event) => {
+							const items = await itemsAfterDrop(node.items, event);
+							if (items) await updateEffectNode(document, effects, node, 'items', items);
+						}}
+					/>
+				</div>
+
+				<div style="width: 100%;">
+					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+						{localize('NIMBLE.activationEffects.useItemNode.when.label')}
+					</h5>
+					<TagGroup
+						options={useItemWhen}
+						selectedOptions={[node.when]}
+						toggleOption={(value) => updateEffectNode(document, effects, node, 'when', value)}
+					/>
+				</div>
+
+				<div style="width: 100%;">
+					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+						{localize('NIMBLE.activationEffects.useItemNode.freeOf.label')}
+					</h5>
+					<TagGroup
+						options={useItemFreeOf}
+						selectedOptions={node.freeOf}
+						toggleOption={(value) =>
+							updateEffectNode(document, effects, node, 'freeOf', toggleInList(node.freeOf, value))}
+					/>
+				</div>
+
+				<label class="nimble-field">
+					<input
+						type="checkbox"
+						checked={node.noTempHp}
+						onchange={({ target }) =>
+							updateEffectNode(document, effects, node, 'noTempHp', target.checked)}
+					/>
+					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+						{localize('NIMBLE.activationEffects.useItemNode.noTempHp')}
+					</h5>
+				</label>
+
+				<label class="nimble-field" data-field-variant="stacked">
+					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+						{localize('NIMBLE.activationEffects.useItemNode.text')}
+					</h5>
+					<input
+						type="text"
+						value={node.text}
+						onchange={({ target }) =>
+							updateEffectNode(document, effects, node, 'text', target.value)}
+					/>
+					<small class="nimble-hint">
+						{localize('NIMBLE.activationEffects.useItemNode.textHint')}
+					</small>
+				</label>
 			</div>
 		</div>
 	</li>
