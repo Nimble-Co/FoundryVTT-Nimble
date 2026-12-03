@@ -93,7 +93,7 @@ When the creature uses the item, the effect goes on it. The row of the item on t
 
 ## Transformation effects
 
-An item effect can turn the creature that takes it into another creature, as the [Transform window](../core-concepts.md#transformations) does. The effect holds all the settings of the form, so the item works in any world, also from a compendium.
+An item effect can turn the creature that takes it into another creature, as the [Transform window](../core-concepts.md#transformations) does. The effect holds all the settings of the form, with no link to a preset. For an item that goes to other worlds, drag the creature from a compendium: an actor of one world is not in another.
 
 Example: a Potion of Owl Shape that turns the drinker into an owl for 1 hour.
 
@@ -107,12 +107,11 @@ Example: a Potion of Owl Shape that turns the drinker into an owl for 1 hour.
 The step can also go to the targets, or to each creature that fails a save. The card then says "On Tessa, now an Owl". A target that cannot change, such as one that is already transformed, gets a line in the **Events** part of the card, and the other targets still change.
 
 ::: details More about transformation effects
-- **Advanced** also has **Always keep** and **Never keep**. Drag an item into one to keep it, or to make it Unusable, whatever its group says. The system finds the actor's item by its identifier. An item in one box goes out of the other.
-- **More abilities** holds items that the actor has only while it is transformed.
-- With **Add End transformation** off, the form ends only with its effect. Level Up is then greyed on the sheet, and the sheet and token have no End transformation.
-- A use is refused before anything is spent when the creature of the effect cannot be found.
-- With the Feature Effects automation setting off, the card has an **Apply** button, as for other effects.
-- When the GM is offline, a player cannot transform a target that the player does not own.
+- **Always keep** and **Never keep** under **Advanced** override the groups for one item. The system finds the item by its identifier.
+- **More abilities** holds items that the actor has only in the form.
+- With **Add End transformation** off, the form ends only with its effect, and Level Up is greyed.
+- When the creature cannot be found, the use is refused before anything is spent.
+- With Feature Effects off, the card has an **Apply** button. A GM must be online to transform a target that the player does not own.
 :::
 
 ## Related pages
