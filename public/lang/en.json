@@ -628,6 +628,8 @@
 				"nowAnFirstLetters": "aeiou",
 				"notOn": {
 					"alreadyTransformed": "Not on {names}: already transformed",
+					"noEndTransformation": "Not on {names}: the current Form has no End transformation",
+					"notStarted": "Not on {names}: the Form could not start, so the creature is in its normal form",
 					"creatureNotFound": "Not on {names}: the creature cannot be found",
 					"noCreatureChosen": "Not on {names}: no creature was chosen from the list",
 					"noCreatureToChoose": "Not on {names}: the list of creatures is empty",
@@ -7799,6 +7801,8 @@
 			"refusals": {
 				"notACreature": "The Party Inventory is not a creature.",
 				"alreadyTransformed": "{name} is already transformed. End that transformation first.",
+				"noEndTransformation": "The current Form has no End transformation.",
+				"notStarted": "The Form could not start, so the creature is in its normal form.",
 				"creatureNotFound": "The creature cannot be found.",
 				"noCreatureToChoose": "The list of creatures is empty.",
 				"noCreatureChosen": "No creature was chosen from the list."

@@ -89,7 +89,9 @@ describe('start a Transformation', () => {
 		};
 		const owl = standInOwl({ token: { width: 0.5, height: 0.5, depth: 0.5 } });
 
-		await expect(startTransformation(tessa, { creature: owl })).rejects.toThrow('A module');
+		vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+		expect(await startTransformation(tessa, { creature: owl })).toBe('notStarted');
 
 		expect([tessa.effects, tessa.look()]).toEqual([
 			[],

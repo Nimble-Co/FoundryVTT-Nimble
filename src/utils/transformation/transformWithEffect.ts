@@ -33,16 +33,20 @@ async function creatureOf(
 
 /**
  * Turns `actor` into the creature of an item's transformation effect: its one creature, the one of
- * its list that can be found or that the user chose, or no creature. `effect` is
- * the copy of that effect that becomes the Form. Gives the new Form, or why the actor did not
- * transform.
+ * its list that can be found or that the user chose, or no creature. `effect` is the copy of that
+ * effect that becomes the Form. When the user is the actor, the new Form ends its current one. Gives
+ * the new Form, or why the actor did not transform.
  */
 export async function transformWithEffect(
 	actor: TransformingActor,
 	settings: ItemTransformation,
 	effect: FormEffectData,
-	options: Record<string, unknown> = {},
+	{
+		options = {},
+		userUuid = null,
+	}: { options?: Record<string, unknown>; userUuid?: string | null } = {},
 ): Promise<EffectTransformation | null> {
+	const change = userUuid === actor.uuid;
 	const {
 		creatureChoice = 'one',
 		creature: one,
@@ -58,7 +62,7 @@ export async function transformWithEffect(
 		? null
 		: await creatureOf({ creatureChoice, creature: one, creatures });
 	if (typeof creature === 'string') {
-		return { refused: transformationRefusal(actor) ?? creature };
+		return { refused: transformationRefusal(actor, undefined, { change }) ?? creature };
 	}
 	const refused = await startTransformation(actor, {
 		...shared,
@@ -67,6 +71,7 @@ export async function transformWithEffect(
 		keep: { groups: keep, always: identifiers(always ?? []), never: identifiers(never ?? []) },
 		effect,
 		options,
+		change,
 	});
 	if (refused) return { refused };
 	const form = currentForm(actor);

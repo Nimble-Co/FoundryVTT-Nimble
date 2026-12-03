@@ -743,6 +743,30 @@ describe('a use of an item whose Form comes from a list of creatures', () => {
 		expect(notices()).toEqual(['Beastshift: The creature cannot be found.']);
 	});
 
+	it("refuses a change of the user's own Form that has no End transformation, and spends nothing", async () => {
+		const { actor, item } = shifter([owl]);
+		const wolf = wolfForm();
+		setEffects(actor, ...actor.effects, {
+			...wolf,
+			system: { ...wolf.system, form: { ...wolf.system.form, endable: false } },
+		});
+		giveCost(item, 'mana', 2);
+
+		expect(await item.prepareUse()).toBeNull();
+		expect(notices()).toEqual(['Beastshift: The current Form has no End transformation.']);
+		expect(manaOf(actor)).toBe(5);
+	});
+
+	it("goes on to change the user's own Form that has End transformation", async () => {
+		const { actor, item } = shifter([owl]);
+		setEffects(actor, ...actor.effects, wolfForm());
+
+		await (await item.prepareUse())?.finish();
+
+		expect(notices()).toEqual([]);
+		expect(chosenOn(item)).toEqual(owl);
+	});
+
 	it('asks nothing for a Form with no creature', async () => {
 		const { item } = shifter([], { choice: 'none' });
 

@@ -257,7 +257,7 @@ describe('the place of a token that changes size', () => {
 		const token = standInScene().place(tessa, { x: 300, y: 500, ...wide(1) });
 		await startTransformation(tessa, { creature: beast(2) });
 		Object.assign(token._source, { x: 900, y: 500 });
-		await startTransformation(tessa, { creature: beast(0.5) });
+		await startTransformation(tessa, { creature: beast(0.5), change: true });
 		const during = placeOf(token);
 
 		await endTransformation(tessa);

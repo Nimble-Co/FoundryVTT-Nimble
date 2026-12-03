@@ -24,7 +24,7 @@ import { preparedMaxHpOption } from '../actor/preparedMaxHpOption.js';
 import localize from '../localize.js';
 import { BEFORE_FORM_FLAG } from './beforeForm.js';
 import { type CreatureSystem, creatureStats } from './creatureStats.js';
-import type { FormData } from './currentForm.js';
+import { currentForm, type FormData } from './currentForm.js';
 import { finishEnds, type TransformedActor } from './finishEnds.js';
 import { formAbilities } from './formAbilities.js';
 import { type CreatureCopy, formChanges } from './formChanges.js';
@@ -89,6 +89,8 @@ interface FormChoices {
 	effect?: FormEffectData;
 	/** The create options of the Form's effect. */
 	options?: Record<string, unknown>;
+	/** The actor uses its own new Form: the current one ends first. */
+	change?: boolean;
 }
 
 /** The data of the effect that holds the Form, before the Form's own parts go in. */
@@ -160,14 +162,19 @@ function noCreatureCopy(
 	};
 }
 
-/** Turns `actor` into `creature`, or into no creature. Gives the reason when it cannot, and then changes nothing. */
+/**
+ * Turns `actor` into `creature`, or into no creature. On a change, the current Form ends first.
+ * Gives the reason when it cannot, and then changes nothing. When the new Form fails after the
+ * current one ended, the actor is in its normal form.
+ */
 export function startTransformation(
 	actor: TransformingActor,
-	{ creature, look: lookChoices, numbers: numberChoices, ...choices }: FormChoices,
+	{ creature, look: lookChoices, numbers: numberChoices, change, ...choices }: FormChoices,
 ): Promise<TransformationRefusal | null> {
 	return transformations.run(actor.uuid, async () => {
-		const refusal = transformationRefusal(actor, creature ?? undefined);
+		const refusal = transformationRefusal(actor, creature ?? undefined, { change });
 		if (refusal) return refusal;
+		const current = currentForm(actor);
 
 		const look = { ...DEFAULT_FORM_LOOK, ...lookChoices };
 		const numbers = { ...LOOK_ONLY_NUMBERS, ...numberChoices };
@@ -180,6 +187,7 @@ export function startTransformation(
 					{ ...DEFAULT_NO_CREATURE_LOOK, ...choices.none },
 					choices.effect?.name || localize('NIMBLE.transformation.noCreatureName'),
 				);
+		if (current) await finishEnds(actor, current.effectId, { change: true });
 		const hasMonsterArmor = !!monsterArmorOf(actor.toObject().system.attributes.armor);
 		await finishEnds(actor);
 		const maxHp = numbers.hp === 'keep' ? null : formMaxHp(actor, copy.stats.hp, hp);
@@ -241,7 +249,8 @@ export function startTransformation(
 			await syncTokenSizes(actor);
 		} catch (error) {
 			await finishEnds(actor, made);
-			throw error;
+			console.error('Nimble | The Form did not start:', error);
+			return 'notStarted';
 		}
 		return null;
 	});

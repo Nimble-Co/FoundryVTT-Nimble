@@ -29,9 +29,13 @@ const idsOf = <Part extends FormPart>(documents: Iterable<Part>, accept: (part: 
  * Ends the Form with the effect `endingId`, each Form whose effect is off, and the parts of each Form
  * whose effect is gone. It reads what goes before the first write. It removes the effects first, with
  * the Form's own, then the items, then it gives back the values from before the Form, then it gives
- * the tokens their size. It can run again.
+ * the tokens their size. It can run again. On a change of form, the next start sets the token size.
  */
-export async function finishEnds(actor: TransformedActor, endingId?: string | null): Promise<void> {
+export async function finishEnds(
+	actor: TransformedActor,
+	endingId?: string | null,
+	{ change = false } = {},
+): Promise<void> {
 	const effects = [...actor.effects];
 	const ended = new Set(idsOf(effects, (effect) => effect.id === endingId || isOffForm(effect)));
 	const staying = new Set(idsOf(effects, (effect) => !ended.has(effect.id ?? '')));
@@ -52,5 +56,5 @@ export async function finishEnds(actor: TransformedActor, endingId?: string | nu
 	} else if (!before && shown && ended.has(shown.formId)) {
 		await giveBackBeforeForm(actor, shown);
 	}
-	await syncTokenSizes(actor);
+	if (!change) await syncTokenSizes(actor);
 }

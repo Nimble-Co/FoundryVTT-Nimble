@@ -704,10 +704,11 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 	});
 	const owned = <T extends object>(actor: T) => Object.assign(actor, { isOwner: true });
 
-	function cardFor(effect: ReturnType<typeof beastshift>, targets: object[]) {
+	/** `user`: the creature that uses the item; a druid when not given. */
+	function cardFor(effect: ReturnType<typeof beastshift>, targets: object[], user?: object) {
 		const shifter = {
 			uuid: 'Actor.druid.Item.shift',
-			actor: { uuid: 'Actor.druid', type: 'character', getRollData: () => ({}) },
+			actor: user ?? { uuid: 'Actor.druid', type: 'character', getRollData: () => ({}) },
 			effects: { get: (id: string) => (id === 'fx' ? effect : undefined) },
 		};
 		const tokens = targets.map((_, index) => `Scene.s.Token.t${index}`);
@@ -846,6 +847,112 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 		};
 		expect(tessa.source.system.attributes.hp).toMatchObject({ temp: 5 });
 		expect(form.update).toHaveBeenCalledWith({ 'system.tempHp': 5 });
+	});
+
+	describe('a change of form', () => {
+		const rat = standInOwl({ name: 'Rat', img: 'portraits/rat.webp' });
+		const ratShift = () => {
+			const effect = beastshift(rat.uuid);
+			const data = effect.toObject();
+			data.name = 'Ratshift';
+			data.system.transformation.creature.name = 'Rat';
+			return { ...effect, toObject: () => structuredClone(data) };
+		};
+		const formWith = (settings: object) => {
+			const effect = beastshift();
+			const data = effect.toObject();
+			Object.assign(data.system.transformation, settings);
+			return { ...effect, toObject: () => structuredClone(data) };
+		};
+		const gore = { name: 'Gore', type: 'monsterFeature', system: {} };
+
+		beforeEach(() => {
+			vi.stubGlobal(
+				'fromUuid',
+				vi.fn(async (uuid: string) => ({ [owl.uuid]: owl, [rat.uuid]: rat })[uuid] ?? null),
+			);
+		});
+
+		it('ends the current Form of the user, then starts the new one from its own body', async () => {
+			const tessa = owned(
+				standInCreature({
+					name: 'Tessa',
+					system: { attributes: { hp: { value: 12, max: 20, temp: 0 } } },
+				}),
+			);
+			await applyEffectFromCard(
+				cardFor(formWith({ moreAbilities: [gore], keepAtEnd: { hp: false } }), [tessa], tessa),
+				applyNode(),
+			);
+			(tessa.source.system.attributes.hp as { value: number }).value = 5;
+
+			const applied = await applyEffectFromCard(cardFor(ratShift(), [tessa], tessa), applyNode());
+
+			expect(applied).toEqual([expect.objectContaining({ actorName: 'Tessa', form: 'Rat' })]);
+			expect(currentForm(tessa)?.name).toBe('Rat');
+			expect(tessa.effects.map(({ name }) => name)).toEqual(['Ratshift']);
+			expect(tessa.items.map(({ name }) => name)).toEqual([]);
+			expect(tessa.source.system.attributes.hp).toMatchObject({ value: 12 });
+		});
+
+		it('refuses the change, and keeps the current Form, when it has no End transformation', async () => {
+			const tessa = owned(standInCreature({ name: 'Tessa' }));
+			await applyEffectFromCard(cardFor(formWith({ endable: false }), [tessa], tessa), applyNode());
+			const card = cardFor(ratShift(), [tessa], tessa);
+
+			expect(await applyEffectFromCard(card, applyNode())).toEqual([]);
+			expect(currentForm(tessa)?.name).toBe('Owl');
+			expect(addEvents).toHaveBeenLastCalledWith(card, [
+				expect.objectContaining({
+					text: {
+						key: 'NIMBLE.chat.applyEffect.notOn.noEndTransformation',
+						data: { names: 'Tessa' },
+					},
+				}),
+			]);
+		});
+
+		it("refuses another creature's form, also with the same owner", async () => {
+			const tessa = owned(standInCreature({ name: 'Tessa' }));
+			const kira = owned(standInCreature({ name: 'Kira' }));
+			await applyEffectFromCard(cardFor(beastshift(), [tessa], tessa), applyNode());
+
+			expect(await applyEffectFromCard(cardFor(ratShift(), [tessa], kira), applyNode())).toEqual(
+				[],
+			);
+			expect(currentForm(tessa)?.name).toBe('Owl');
+		});
+
+		it('leaves the actor in its normal form, and says why, when the new Form fails to start', async () => {
+			const tessa = owned(
+				standInCreature({
+					name: 'Tessa',
+					system: { attributes: { hp: { value: 12, max: 20, temp: 0 } } },
+				}),
+			);
+			await applyEffectFromCard(
+				cardFor(formWith({ keepAtEnd: { hp: false } }), [tessa], tessa),
+				applyNode(),
+			);
+			(tessa.source.system.attributes.hp as { value: number }).value = 5;
+			const create = tessa.createEmbeddedDocuments;
+			tessa.createEmbeddedDocuments = async (type, data, options) => {
+				if (type === 'ActiveEffect') throw new Error('The server refused it');
+				return create(type, data, options);
+			};
+			const card = cardFor(ratShift(), [tessa], tessa);
+			vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+			expect(await applyEffectFromCard(card, applyNode())).toEqual([]);
+			expect(currentForm(tessa)).toBeNull();
+			expect(tessa.effects).toEqual([]);
+			expect(tessa.source.system.attributes.hp).toMatchObject({ value: 12 });
+			expect(addEvents).toHaveBeenLastCalledWith(card, [
+				expect.objectContaining({
+					text: { key: 'NIMBLE.chat.applyEffect.notOn.notStarted', data: { names: 'Tessa' } },
+				}),
+			]);
+		});
 	});
 
 	describe('with the creature from a list, or None', () => {

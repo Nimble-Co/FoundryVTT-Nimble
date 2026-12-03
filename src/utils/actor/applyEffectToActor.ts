@@ -389,7 +389,7 @@ async function applyHere(
 			target as never,
 			transformation,
 			{ ...data, origin },
-			createOptions,
+			{ options: createOptions, userUuid: sourceActor?.uuid ?? null },
 		);
 		if (result && 'refused' in result) {
 			return { effectUuid: '', actorName, refused: result.refused };
