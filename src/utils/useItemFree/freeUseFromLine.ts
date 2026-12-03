@@ -1,12 +1,14 @@
 import type { CardEvent, FreeUseAction } from '#types/cardEvent.d.ts';
 import type { StepActor } from '#types/useItemStep.d.ts';
 import { hasRuleCharge } from '#utils/chargePool/ruleChargeGate.js';
-import { replaceCardEvent } from '#utils/chat/cardEvents.js';
+import { cardEventText, replaceCardEvent } from '#utils/chat/cardEvents.js';
 import { mayActHere } from '#utils/chat/cardOperations.js';
 import type { LineCard } from '#utils/chat/lineClick.js';
+import { cardAttackRollMode } from '#utils/rolls/cardAttackOutcome.js';
 import { pickStepItem } from '#utils/useItemStep/pickStepItem.js';
 import { closeChoice } from './closeChoice.js';
 import { noChargeText } from './noChargeText.js';
+import { spellsInTiers, spellTiersText } from './spellsInTiers.js';
 
 type Holder = StepActor & { uuid: string; name?: string | null };
 
@@ -18,12 +20,32 @@ export function canUseFreeLine(action: FreeUseAction): boolean {
 	return mayActHere(action.holderUuid);
 }
 
-/** Why the button cannot be used now: its pool has no charge left. Null when it can. */
+/** The items the button can use: its items, or the spells that fit its tiers now. */
+function itemsOf(action: FreeUseAction, holder: Holder | null) {
+	if (!action.spells) return action.items;
+	return spellsInTiers(holder, action.spells).map(({ system, name, img, uuid }) => ({
+		identifier: system?.identifier ?? '',
+		name,
+		img: img ?? null,
+		uuid,
+	}));
+}
+
+/**
+ * Why the button cannot be used now: no spell fits its tiers, or its pool has no charge left. Null
+ * when it can.
+ */
 export function freeUseBlockedReason(action: FreeUseAction): string | null {
+	const holder = holderOf(action);
+	if (action.spells && itemsOf(action, holder).length < 1) {
+		const tiers = spellTiersText(action.spells);
+		return cardEventText({ key: 'NIMBLE.chat.freeUse.noSpell', data: { tiers } });
+	}
 	const pool = action.free.chargePool;
 	if (!pool) return null;
-	const holder = holderOf(action) as Actor | null;
-	return hasRuleCharge(holder, pool) ? null : noChargeText(holder, pool);
+	return hasRuleCharge(holder as Actor | null, pool)
+		? null
+		: noChargeText(holder as Actor | null, pool);
 }
 
 const withState = (event: CardEvent, state: FreeUseAction['state']): CardEvent => ({
@@ -48,12 +70,18 @@ export async function freeUseFromLine(card: LineCard, event: CardEvent): Promise
 		return false;
 	}
 	const source = { uuid: holder.uuid, name: action.holderName, actor: holder };
-	const item = await pickStepItem(source, action, []);
+	const item = await pickStepItem(source, { items: itemsOf(action, holder) }, []);
 	if (!item) return false;
 
+	const rollMode = action.sameRollMode ? cardAttackRollMode(card as never) : 0;
 	let used = false;
 	const use = await holder.prepareItemUse(item.id, {
-		free: { ...action.free, aimed: true, host: { cardId: card.id } },
+		free: {
+			...action.free,
+			aimed: true,
+			host: { cardId: card.id },
+			...(rollMode ? { rollMode } : {}),
+		},
 		onUsed: () => {
 			used = true;
 		},

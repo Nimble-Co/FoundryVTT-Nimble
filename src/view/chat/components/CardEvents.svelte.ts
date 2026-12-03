@@ -30,8 +30,8 @@ import {
 } from '#utils/useItemFree/freeUseFromLine.js';
 
 const EFFECT_HOOKS = ['createActiveEffect', 'deleteActiveEffect'] as const;
-// A charge pool is stored on its actor or its item.
-const POOL_HOOKS = ['updateActor', 'updateItem'] as const;
+// A charge pool is stored on its actor or its item; a free spell needs a spell the creature has.
+const FREE_USE_HOOKS = ['updateActor', 'updateItem', 'createItem', 'deleteItem'] as const;
 
 /** Runs the read again when one of the hooks fires on any client. */
 function hookSubscriber(hooks: readonly string[]) {
@@ -47,7 +47,7 @@ function hookSubscriber(hooks: readonly string[]) {
 export function createCardEventsState(getMessage: () => NimbleChatMessage) {
 	// An effect made or deleted on any client changes whether "On <name>" shows.
 	const subscribeEffects = hookSubscriber(EFFECT_HOOKS);
-	const subscribePools = hookSubscriber(POOL_HOOKS);
+	const subscribeFreeUses = hookSubscriber(FREE_USE_HOOKS);
 
 	const events = $derived(cardEventsOf(getMessage().reactive));
 	const busy = $state<Record<string, boolean>>({});
@@ -158,7 +158,9 @@ export function createCardEventsState(getMessage: () => NimbleChatMessage) {
 
 	/** Why the button of a free use cannot be used now, read again when a pool changes. */
 	function freeUseBlocked(action: FreeUseAction): string | null {
-		subscribePools();
+		subscribeFreeUses();
+		// A Form makes spells Unusable.
+		if (action.spells) subscribeEffects();
 		return freeUseBlockedReason(action);
 	}
 

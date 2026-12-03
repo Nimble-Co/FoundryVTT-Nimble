@@ -535,6 +535,35 @@ describe('CardEvents', () => {
 		expect(screen.queryByRole('button')).toBeNull();
 	});
 
+	it('a free spell line reads its reason again when the creature gains a spell', async () => {
+		const spellLine: CardEvent = {
+			id: 'free2',
+			kind: 'freeUse',
+			icon: 'fa-solid fa-forward',
+			text: { key: 'NIMBLE.chat.freeUse.cantrip' },
+			action: {
+				kind: 'freeUse',
+				holderUuid: 'Actor.tessa',
+				holderName: 'Tessa',
+				items: [],
+				spells: { lowest: 0, highest: 0 },
+				free: { of: ['mana'], reason: { key: 'reason' }, highestTier: 0 },
+				state: 'waiting',
+			},
+			at: 1,
+		};
+		freeUseBlockedReason.mockReturnValue('No spell to cast: Cantrip');
+		renderEvents(makeCard([spellLine]));
+		expect(screen.getByRole('status').textContent).toContain('No spell to cast: Cantrip');
+
+		freeUseBlockedReason.mockReturnValue(null);
+		const calls = vi.mocked(Hooks.on).mock.calls as unknown as [string, () => void][];
+		for (const [hook, callback] of calls) if (hook === 'createItem') callback();
+		await tick();
+
+		expect(screen.getByRole('button', { name: 'Tessa: Cast a Cantrip for free' })).toBeTruthy();
+	});
+
 	it('a crit dice save line has Apply while it waits, and no button once done', async () => {
 		const critLine = (state: 'waiting' | 'done'): CardEvent => ({
 			id: 'crit1',

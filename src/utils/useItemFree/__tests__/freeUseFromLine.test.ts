@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardEvent, FreeUseAction, LineChoice } from '#types/cardEvent.d.ts';
 import type { MovementOffer } from '#types/movement.js';
-import { cardEventsOf } from '#utils/chat/cardEvents.js';
+import { cardEventsOf, cardEventText } from '#utils/chat/cardEvents.js';
 import { type FreeUseOffer, freeUseLine } from '../offerFreeUse.js';
 
 const hasRuleCharge = vi.fn((..._args: unknown[]) => true);
@@ -225,6 +225,113 @@ describe('freeUseFromLine', () => {
 
 		expect(await freeUseFromLine(cardWith([line]), line)).toBe(false);
 		expect(actor.prepareItemUse).not.toHaveBeenCalled();
+	});
+});
+
+describe('a spell the player chooses', () => {
+	const spell = (id: string, name: string, tier: number) => ({
+		id,
+		uuid: `Actor.tessa.Item.${id}`,
+		name,
+		img: `${id}.webp`,
+		type: 'spell',
+		flags: {},
+		system: { identifier: id, tier },
+	});
+	const SPARK = spell('spark', 'Spark', 0);
+	const ZAP = spell('zap', 'Zap', 1);
+	const FIREBALL = spell('fireball', 'Fireball', 3);
+	const METEOR = spell('meteor', 'Meteor', 5);
+
+	function tessa(items: object[], unlocked = 3) {
+		const { actor, use } = grom();
+		return {
+			actor: Object.assign(actor, {
+				uuid: 'Actor.grom',
+				items,
+				system: { resources: { highestUnlockedSpellTier: unlocked } },
+			}),
+			use,
+		};
+	}
+
+	const spellOffer = (lowest: number, highest: number, fields: Partial<FreeUseOffer> = {}) =>
+		offer({
+			items: [],
+			spells: { lowest, highest },
+			free: { of: ['mana'], reason: REASON, upcast: true, highestTier: highest },
+			...fields,
+		});
+
+	it('names the tiers on the line when it has no text', () => {
+		expect(cardEventText(freeUseLine(spellOffer(0, 0)).text)).toBe('Cast a Cantrip for free');
+		expect(cardEventText(freeUseLine(spellOffer(0, 4)).text)).toBe(
+			'Cast a spell for free: Cantrip to Tier 4',
+		);
+	});
+
+	it('lists the known spells in the tiers that the hero has unlocked, and casts the pick with its tier limit', async () => {
+		const { actor } = tessa([RAGE, METEOR, FIREBALL, SPARK, ZAP]);
+		live(actor as never);
+		dependencies.chooseStepItem = vi.fn(async (_source, items) => items[2]);
+		const line = freeUseLine(spellOffer(0, 4));
+
+		expect(await freeUseFromLine(cardWith([line]), line)).toBe(true);
+
+		expect(dependencies.chooseStepItem).toHaveBeenCalledWith(expect.anything(), [
+			SPARK,
+			ZAP,
+			FIREBALL,
+		]);
+		expect(actor.prepareItemUse).toHaveBeenCalledWith('fireball', {
+			free: expect.objectContaining({ of: ['mana'], upcast: true, highestTier: 4, aimed: true }),
+			onUsed: expect.any(Function),
+		});
+	});
+
+	it('with no spell that fits, the button says why, and the click uses and spends nothing', async () => {
+		const { actor } = tessa([SPARK, FIREBALL]);
+		live(actor as never);
+		const line = freeUseLine(
+			spellOffer(1, 2, {
+				free: { of: [], reason: REASON, upcast: true, highestTier: 2, chargePool: 'swift' },
+			}),
+		);
+		const card = cardWith([line]);
+
+		expect(freeUseBlockedReason(line.action as FreeUseAction)).toBe(
+			'No spell to cast: Tier 1 to Tier 2',
+		);
+		expect(await freeUseFromLine(card, line)).toBe(false);
+		expect(actor.prepareItemUse).not.toHaveBeenCalled();
+		expect(stateOf(card, line.id)).toBe('waiting');
+	});
+
+	it('Same advantage or disadvantage: the use starts with the roll mode the attack has now', async () => {
+		const { actor } = tessa([SPARK]);
+		live(actor as never);
+		const line = freeUseLine(spellOffer(0, 0, { sameRollMode: true }));
+		const card = Object.assign(cardWith([line]), {
+			system: {
+				movementOffers: [],
+				activation: {
+					effects: [
+						{
+							id: 'd',
+							type: 'damage',
+							roll: { class: 'DamageRoll', options: { rollMode: -2 } },
+						},
+					],
+				},
+			},
+		});
+
+		await freeUseFromLine(card, line);
+
+		expect(actor.prepareItemUse).toHaveBeenCalledWith(
+			'spark',
+			expect.objectContaining({ free: expect.objectContaining({ rollMode: -2 }) }),
+		);
 	});
 });
 
