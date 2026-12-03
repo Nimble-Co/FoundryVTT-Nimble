@@ -22,14 +22,19 @@ type SizedCreature = LeveledActor & {
 	system: CreatureSystem & { attributes: { sizeCategory?: string } };
 };
 
+/** A transformation effect that a use applies; `onUser` when it goes on the user. */
+interface AppliedTransformation {
+	nodeId: string;
+	choice: FormCreatureChoiceOf;
+	onUser: boolean;
+}
+
 const activationOf = ({ system }: EffectItem) =>
 	(system as { activation?: { effects?: EffectNode[] } | null } | null | undefined)?.activation;
 
 /** The transformation effects that a use of the item applies, by node. The effect can be on another item. */
-async function transformationsOf(
-	item: EffectItem,
-): Promise<{ nodeId: string; choice: FormCreatureChoiceOf; onUser: boolean }[]> {
-	const found: { nodeId: string; choice: FormCreatureChoiceOf; onUser: boolean }[] = [];
+async function transformationsOf(item: EffectItem): Promise<AppliedTransformation[]> {
+	const found: AppliedTransformation[] = [];
 	for (const node of flattenEffectsTree(activationOf(item)?.effects ?? [])) {
 		if (node.type !== 'applyEffect' || !node.effectId) continue;
 		const holder = node.effectItemUuid
@@ -47,7 +52,7 @@ async function transformationsOf(
  */
 async function questionOf(
 	item: EffectItem,
-	{ nodeId, choice, onUser }: { nodeId: string; choice: FormCreatureChoiceOf; onUser: boolean },
+	{ nodeId, choice, onUser }: AppliedTransformation,
 ): Promise<{ question: FormQuestion } | { refusal: TransformationRefusal }> {
 	const changeRefusal =
 		onUser && item.actor ? transformationRefusal(item.actor, undefined, { change: true }) : null;
