@@ -1704,7 +1704,8 @@
 			"radiant": "Radiant",
 			"slashing": "Slashing",
 			"thunder": "Thunder",
-			"unknown": "Unknown Type"
+			"unknown": "Unknown Type",
+			"noType": "No type"
 		},
 		"diceSoNice": {
 			"category": "Nimble",

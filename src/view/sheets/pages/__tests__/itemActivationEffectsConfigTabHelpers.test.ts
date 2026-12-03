@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { itemsAfterDrop } from '#utils/documents/itemsAfterDrop.js';
 import {
+	damageTypeChoices,
 	getEndableConditions,
 	getNodeOptions,
 	getSelfAppliesOptions,
@@ -123,5 +124,15 @@ describe('the Use an Item step editor', () => {
 				'Beast of the Pack has no identifier, so a step cannot find it on the creature.',
 			);
 		});
+	});
+});
+
+describe('the damage type of a damage step', () => {
+	it('offers No type first, then each damage type', () => {
+		const choices = damageTypeChoices();
+		expect(choices[0]).toEqual({ value: '', label: 'No type' });
+		expect(choices.slice(1).map(({ value }) => value)).toEqual(
+			Object.keys(CONFIG.NIMBLE.damageTypes),
+		);
 	});
 });

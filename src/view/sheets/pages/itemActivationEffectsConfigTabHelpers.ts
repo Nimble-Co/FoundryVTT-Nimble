@@ -8,6 +8,15 @@ import localize from '#utils/localize.js';
 
 export const POOL_PREDICATE_PLACEHOLDER = '{ "level": { "min": 5 } }';
 
+/** The choices of a damage step's type: No type, then each damage type. */
+export function damageTypeChoices(): LabeledOption[] {
+	const types = CONFIG.NIMBLE.damageTypes as Record<string, string>;
+	return [
+		{ value: '', label: localize('NIMBLE.damageTypes.noType') },
+		...Object.entries(types).map(([value, label]) => ({ value, label: localize(label) })),
+	];
+}
+
 /**
  * Available child-node options for the "Add Effect" picker. The set depends
  * on the parent node type: top-level adds (node === null) can create

@@ -10,6 +10,7 @@
 	import { itemsAfterDrop } from '#utils/documents/itemsAfterDrop.js';
 	import {
 		POOL_PREDICATE_PLACEHOLDER,
+		damageTypeChoices,
 		getDamageOutcomes,
 		getDispositionOptions,
 		getEndableConditions,
@@ -29,7 +30,7 @@
 		toggleInList,
 	} from './itemActivationEffectsConfigTabHelpers.js';
 
-	const { damageTypes, healingTypes, savingThrows, saves } = CONFIG.NIMBLE;
+	const { healingTypes, savingThrows, saves } = CONFIG.NIMBLE;
 
 	const damageOutcomes = getDamageOutcomes();
 	const dispositionOptions = getDispositionOptions();
@@ -270,8 +271,8 @@
 							onchange={({ target }) =>
 								updateEffectNode(document, effects, node, 'damageType', target.value)}
 						>
-							{#each Object.entries(damageTypes) as [value, label]}
-								<option {value} selected={value === node.damageType}>{label}</option>
+							{#each damageTypeChoices() as { value, label }}
+								<option {value} selected={value === (node.damageType ?? '')}>{label}</option>
 							{/each}
 						</select>
 					</label>

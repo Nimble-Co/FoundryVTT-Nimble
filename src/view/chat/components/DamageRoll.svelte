@@ -12,10 +12,12 @@
 
 	const bonusNotAddedText = (parts) => (parts ? partsText(parts) : null);
 	import { primaryDieBonusNotAdded } from './attackOutcomeTags.ts';
-	import { damageOutcomeMultiplier, damageRollCaption } from './damageRollCaption.ts';
+	import {
+		damageOutcomeMultiplier,
+		damageRollCaption,
+		damageTypeWord,
+	} from './damageRollCaption.ts';
 	import { damageRollDetails } from './damageRollDetails.ts';
-
-	const { damageTypes } = CONFIG.NIMBLE;
 
 	const messageDocument = getContext('messageDocument');
 	const { actorType, permissions } = messageDocument.system;
@@ -39,7 +41,7 @@
 	let landed = $derived(!!nodeId && rerollJustLanded(messageDocument.id, nodeId));
 	let rollOptions = $derived(roll?.options ?? {});
 	let label = $derived.by(() => {
-		const type = damageTypes[damageType] ?? '';
+		const type = damageTypeWord(damageType);
 		const name = nameOnCard(messageDocument, forTarget);
 		return name ? localize('NIMBLE.chat.damageForTarget', { type, name }) : type;
 	});

@@ -31,6 +31,13 @@ function outcomeText(outcome: DamageOutcome, ignoreArmor: boolean): string {
 	return showsArmor ? localize('NIMBLE.chat.damageRoll.ignoresArmor') : '';
 }
 
+/** The name of a damage type, or "No type" for damage with none. */
+function damageTypeWord(damageType: string | null | undefined): string {
+	if (!damageType) return localize('NIMBLE.damageTypes.noType');
+	const key = (CONFIG.NIMBLE.damageTypes as Record<string, string>)[damageType];
+	return key ? localize(key) : '';
+}
+
 /** The line under a damage roll: its roll mode, what its outcome changes, and a damage multiplier. */
 function damageRollCaption(input: {
 	outcome: DamageOutcome;
@@ -52,4 +59,4 @@ function damageRollCaption(input: {
 	return parts.filter(Boolean).join(' ');
 }
 
-export { damageOutcomeMultiplier, damageRollCaption };
+export { damageOutcomeMultiplier, damageRollCaption, damageTypeWord };
