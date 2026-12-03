@@ -6,7 +6,41 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "useItemFree",
+				"disabled": false,
+				"id": "raging-tempest",
+				"identifier": "",
+				"label": "Raging Tempest",
+				"predicate": {},
+				"priority": 1,
+				"uses": "spell",
+				"itemIdentifier": "",
+				"items": [],
+				"spellTiers": {
+					"lowest": 0,
+					"highest": 0
+				},
+				"triggers": [
+					"onCrit"
+				],
+				"how": "button",
+				"manaAtLeast": 0,
+				"freeOf": [
+					"uses",
+					"mana"
+				],
+				"upcast": false,
+				"againstQuarry": false,
+				"tieredSpellsOnly": true,
+				"sameRollMode": true,
+				"chargePoolIdentifier": "",
+				"noTempHp": false,
+				"chooseOne": "",
+				"cardText": "From a school you know and have not cast from this turn"
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
