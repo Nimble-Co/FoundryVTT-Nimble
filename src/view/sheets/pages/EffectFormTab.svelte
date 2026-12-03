@@ -11,6 +11,8 @@ abilities. Its texts say "the actor". Each change saves at once.
 	import SettingLine from '#view/actorSheets/parts/SettingLine.svelte';
 	import FormSettingsParts from '#view/components/transformation/FormSettingsParts.svelte';
 	import TransformPresets from '#view/components/transformation/TransformPresets.svelte';
+	import DroppedItemList from '../components/DroppedItemList.svelte';
+	import FormPresetMenu from '../components/FormPresetMenu.svelte';
 	import {
 		createEffectFormTabState,
 		type FormTabEffect,
@@ -27,81 +29,20 @@ abilities. Its texts say "the actor". Each change saves at once.
 	);
 	const uid = $props.id();
 
-	/** The drop zone under the pointer. */
-	let over = $state<'creature' | KeepList | 'more' | null>(null);
-	let menuOpen = $state(false);
-	let presetLine: HTMLDivElement | undefined = $state();
-	let changeButton: HTMLButtonElement | undefined = $state();
-
-	$effect(() => {
-		if (!menuOpen) return;
-		const closeFrom = (event: Event) => {
-			if (event.target instanceof Node && presetLine?.contains(event.target)) return;
-			menuOpen = false;
-		};
-		const onKey = (event: KeyboardEvent) => {
-			if (event.key !== 'Escape') return;
-			event.preventDefault();
-			changeButton?.focus();
-			menuOpen = false;
-		};
-		document.addEventListener('pointerdown', closeFrom, true);
-		document.addEventListener('keydown', onKey);
-		return () => {
-			document.removeEventListener('pointerdown', closeFrom, true);
-			document.removeEventListener('keydown', onKey);
-		};
-	});
-
-	function dragOver(zone: typeof over) {
-		return (event: DragEvent) => {
-			event.preventDefault();
-			over = zone;
-		};
-	}
-
-	function choosePreset(id: string) {
-		menuOpen = false;
-		tab.choosePreset(id);
-	}
+	/** The creature box is under the pointer. */
+	let overCreature = $state(false);
 </script>
 
 {#snippet keptList(list: KeepList, label: string)}
 	{@const items = list === 'always' ? tab.always : tab.never}
 	<div class="kept-list">
 		<span class="list-label">{label}</span>
-		{#if items.length}
-			<ul class="items" aria-label={label}>
-				{#each items as item (item.identifier)}
-					<li class="item">
-						{#if item.img}<img src={item.img} alt="" />{/if}
-						<span class="item-name">{item.name}</span>
-						<button
-							type="button"
-							class="nimble-u-reset-button remove"
-							aria-label={localize(`${TAB}.removeItem`, { name: item.name })}
-							data-tooltip={localize(`${TAB}.removeItem`, { name: item.name })}
-							onclick={() => tab.removeKept(list, item.identifier)}
-							><i class="fa-solid fa-xmark"></i></button
-						>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-		<div
-			class="zone"
-			class:over={over === list}
-			role="group"
-			aria-label={label}
-			ondragover={dragOver(list)}
-			ondragleave={() => (over = null)}
-			ondrop={(event) => {
-				over = null;
-				void tab.dropKept(list, event);
-			}}
-		>
-			{localize(`${TAB}.dragItems`)}
-		</div>
+		<DroppedItemList
+			{label}
+			items={items.map(({ identifier, name, img }) => ({ key: identifier, name, img }))}
+			onremove={(identifier) => tab.removeKept(list, identifier)}
+			ondrop={(event) => void tab.dropKept(list, event)}
+		/>
 	</div>
 {/snippet}
 
@@ -134,13 +75,16 @@ abilities. Its texts say "the actor". Each change saves at once.
 				<div
 					class="box"
 					class:empty={!tab.creature}
-					class:over={over === 'creature'}
+					class:over={overCreature}
 					role="group"
 					aria-label={tab.creature?.name ?? localize(`${TEXT}.dragHere`)}
-					ondragover={dragOver('creature')}
-					ondragleave={() => (over = null)}
+					ondragover={(event) => {
+						event.preventDefault();
+						overCreature = true;
+					}}
+					ondragleave={() => (overCreature = false)}
 					ondrop={(event) => {
-						over = null;
+						overCreature = false;
 						void tab.dropCreature(event);
 					}}
 				>
@@ -168,38 +112,7 @@ abilities. Its texts say "the actor". Each change saves at once.
 			</div>
 
 			{#if tab.advanced}
-				<div class="preset-line" bind:this={presetLine}>
-					<p class="preset">
-						{localize(`${TEXT}.preset`)}
-						<b>{tab.presetName}</b>
-					</p>
-					<button
-						type="button"
-						class="nimble-u-reset-button change"
-						aria-label={localize(`${TAB}.changePreset`)}
-						aria-haspopup="menu"
-						aria-expanded={menuOpen}
-						bind:this={changeButton}
-						onclick={() => (menuOpen = !menuOpen)}
-					>
-						{localize(`${TAB}.change`)}<i class="fa-solid fa-chevron-down"></i>
-					</button>
-					{#if menuOpen}
-						<div class="menu" role="menu" aria-label={localize(`${TAB}.changePreset`)}>
-							{#each tab.presets.filter(({ id }) => id !== 'custom') as { id, name, checked } (id)}
-								<button
-									type="button"
-									class="nimble-u-reset-button"
-									role="menuitemradio"
-									aria-checked={checked}
-									onclick={() => choosePreset(id)}
-								>
-									{name}
-								</button>
-							{/each}
-						</div>
-					{/if}
-				</div>
+				<FormPresetMenu name={tab.presetName} presets={tab.presets} onchoose={tab.choosePreset} />
 			{:else}
 				<TransformPresets
 					presets={tab.presets}
@@ -255,38 +168,13 @@ abilities. Its texts say "the actor". Each change saves at once.
 						<div>
 							<GroupHeading label={localize(`${TAB}.moreAbilities`)} flush />
 							<p class="help">{localize(`${TAB}.moreAbilitiesHelp`)}</p>
-							{#if tab.moreAbilities.length}
-								<ul class="items" aria-label={localize(`${TAB}.moreAbilities`)}>
-									{#each tab.moreAbilities as item, index (index)}
-										<li class="item">
-											{#if item.img}<img src={item.img} alt="" />{/if}
-											<span class="item-name">{item.name}</span>
-											<button
-												type="button"
-												class="nimble-u-reset-button remove"
-												aria-label={localize(`${TAB}.removeItem`, { name: item.name })}
-												data-tooltip={localize(`${TAB}.removeItem`, { name: item.name })}
-												onclick={() => tab.removeMoreAbility(index)}
-												><i class="fa-solid fa-xmark"></i></button
-											>
-										</li>
-									{/each}
-								</ul>
-							{/if}
-							<div
-								class="zone"
-								class:over={over === 'more'}
-								role="group"
-								aria-label={localize(`${TAB}.moreAbilities`)}
-								ondragover={dragOver('more')}
-								ondragleave={() => (over = null)}
-								ondrop={(event) => {
-									over = null;
-									void tab.dropMoreAbility(event);
-								}}
-							>
-								<i class="fa-solid fa-arrow-down-to-bracket"></i>{localize(`${TAB}.dragItems`)}
-							</div>
+							<DroppedItemList
+								label={localize(`${TAB}.moreAbilities`)}
+								items={tab.moreAbilities.map(({ name, img }, index) => ({ key: index, name, img }))}
+								zoneIcon="fa-solid fa-arrow-down-to-bracket"
+								onremove={tab.removeMoreAbility}
+								ondrop={(event) => void tab.dropMoreAbility(event)}
+							/>
 						</div>
 					{/snippet}
 				</FormSettingsParts>
@@ -324,8 +212,7 @@ abilities. Its texts say "the actor". Each change saves at once.
 		border: 1px solid var(--nimble-ui-ring);
 		border-radius: 4px;
 	}
-	.box.empty,
-	.zone {
+	.box.empty {
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -334,19 +221,9 @@ abilities. Its texts say "the actor". Each change saves at once.
 		font-size: 0.812rem;
 		font-weight: 600;
 		color: var(--nimble-ui-ink-muted);
-	}
-	.box.empty {
 		padding-right: 5px;
 	}
-	.zone {
-		min-height: 36px;
-		padding: 4px 8px;
-		border: 1px dashed var(--nimble-ui-ring);
-		border-radius: 4px;
-		text-align: center;
-	}
-	.box.over,
-	.zone.over {
+	.box.over {
 		border-color: var(--nimble-ui-highlight);
 		background: var(--nimble-ui-hover);
 	}
@@ -397,69 +274,6 @@ abilities. Its texts say "the actor". Each change saves at once.
 		color: var(--nimble-ui-ink);
 		background: var(--nimble-ui-hover);
 	}
-	.preset-line {
-		position: relative;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		flex-wrap: wrap;
-		gap: 8px;
-	}
-	.preset {
-		margin: 0;
-		font-size: 0.812rem;
-	}
-	.change {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		min-height: 28px;
-		padding: 0 8px;
-		border: 1px solid var(--nimble-ui-ring);
-		border-radius: 4px;
-		font-size: 0.781rem;
-		font-weight: 600;
-		color: var(--nimble-ui-ink);
-	}
-	.change:hover,
-	.change[aria-expanded='true'] {
-		background: var(--nimble-ui-hover);
-	}
-	.change i {
-		font-size: 0.688rem;
-		color: var(--nimble-ui-ink-dim);
-	}
-	.menu {
-		position: absolute;
-		top: 100%;
-		right: 0;
-		z-index: 4;
-		min-width: 11rem;
-		margin-top: 4px;
-		padding: 4px;
-		border: 1px solid var(--nimble-ui-line);
-		border-radius: 4px;
-		background: var(--nimble-ui-raised);
-		box-shadow: 0 8px 24px rgb(0 0 0 / 28%);
-	}
-	.menu button {
-		display: block;
-		width: 100%;
-		padding: 6px 8px;
-		border-radius: 3px;
-		font: 600 0.75rem/1.2 var(--nimble-primary-font);
-		color: var(--nimble-ui-ink);
-		text-align: left;
-		white-space: nowrap;
-	}
-	.menu button:hover,
-	.menu button:focus-visible {
-		background: var(--nimble-ui-hover);
-		outline: none;
-	}
-	.menu button[aria-checked='true'] {
-		color: var(--nimble-ui-highlight);
-	}
 	.advanced {
 		display: flex;
 		align-items: center;
@@ -502,37 +316,5 @@ abilities. Its texts say "the actor". Each change saves at once.
 	.list-label {
 		font-size: 0.812rem;
 		font-weight: 700;
-	}
-	.items {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		margin: 0 0 4px;
-		padding: 0;
-		list-style: none;
-	}
-	.item {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		min-width: 0;
-		min-height: 28px;
-		font-size: 0.812rem;
-		font-weight: 500;
-	}
-	.item img {
-		flex: none;
-		width: 24px;
-		height: 24px;
-		border: 0;
-		border-radius: 3px;
-		object-fit: cover;
-	}
-	.item-name {
-		flex: 1;
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 </style>

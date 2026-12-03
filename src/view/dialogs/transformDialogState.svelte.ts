@@ -17,6 +17,7 @@ import { resolveFormNumbers } from '#utils/transformation/resolveFormNumbers.js'
 import { transformationRefusal } from '#utils/transformation/transformationRefusal.js';
 import type { UsableItem } from '#utils/transformation/unusableReason.js';
 import { warnRefusal } from '#utils/transformation/warnRefusal.js';
+import { creatureInfo } from '#view/components/transformation/creatureInfo.js';
 import { formPresetChoice } from '#view/components/transformation/formPresetChoice.js';
 import { formSettingsLines } from '#view/components/transformation/formSettingsLines.js';
 import {
@@ -72,14 +73,6 @@ function shownGroups(hero: boolean, byGroup: Map<KeepGroup, OwnItem[]>): KeepGro
 	return ['monsterAbilities', ...others.filter((group) => byGroup.has(group))];
 }
 
-/** "Level 5, Medium" */
-function infoOf({ levels, system }: TransformableActor, size: string): string {
-	return localize('NIMBLE.transformation.info', {
-		level: String(levels?.character ?? system.details?.level ?? ''),
-		size: localize(`NIMBLE.sizeCategories.${size}`),
-	});
-}
-
 export function createTransformDialogState(getProps: () => TransformDialogProps) {
 	const first = SHIPPED_FORM_PRESETS[FIRST_FORM_PRESET];
 	let creature = $state.raw<TransformableActor | null>(getProps().creature ?? null);
@@ -99,7 +92,7 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 	const own = $derived({
 		name: actor.name,
 		img: actor.img,
-		info: infoOf(actor, actor.system.attributes.sizeCategory),
+		info: creatureInfo(actor, actor.system.attributes.sizeCategory),
 	});
 
 	/** The stored data, as in the Form: a transformed creature shows its Form's look and size. */
@@ -109,7 +102,7 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 			? {
 					name: stored.name,
 					img: stored.img ?? undefined,
-					info: infoOf(creature, stored.system.attributes.sizeCategory),
+					info: creatureInfo(creature, stored.system.attributes.sizeCategory),
 				}
 			: null,
 	);
@@ -350,33 +343,6 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		/** The Advanced parts. */
 		get parts() {
 			return lines;
-		},
-		get look() {
-			return lines.look;
-		},
-		get numbers() {
-			return lines.numbers;
-		},
-		get numbersHelp() {
-			return lines.numbersHelp;
-		},
-		get resultHeading() {
-			return lines.resultHeading;
-		},
-		get hpPart() {
-			return lines.hpPart;
-		},
-		get atEnd() {
-			return lines.atEnd;
-		},
-		get keep() {
-			return lines.keep;
-		},
-		get abilities() {
-			return lines.abilities;
-		},
-		get heroCreatureNote() {
-			return lines.heroCreatureNote;
 		},
 		/** The id of the preset that the settings agree with, or `custom`. */
 		get preset() {

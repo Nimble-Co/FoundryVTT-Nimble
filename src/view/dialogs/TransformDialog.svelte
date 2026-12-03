@@ -90,7 +90,7 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 		<TransformPresets
 			presets={view.presets}
 			summary={view.summary}
-			note={view.heroCreatureNote}
+			note={view.parts.heroCreatureNote}
 			onchoose={view.choosePreset}
 			ondelete={(id) => void view.deletePreset(id)}
 		/>

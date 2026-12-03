@@ -1,4 +1,5 @@
 import type { NimbleActiveEffect } from '../../src/documents/activeEffect/activeEffect';
+import type { TransformPreset } from '#types/components/TransformDialog.d.ts';
 
 export interface EffectSheetProps {
 	effect: NimbleActiveEffect;
@@ -13,6 +14,32 @@ export interface EffectTabProps {
 export interface EffectFormTabProps extends EffectTabProps {
 	/** False for a user who cannot change the effect, or an effect in a locked compendium. */
 	editable: boolean;
+}
+
+/** One item in a list of the Form tab. `key` names it to the remove button. */
+export interface DroppedListItem<Key extends string | number> {
+	key: Key;
+	name: string;
+	img?: string | null;
+}
+
+/** A list of the Form tab that items are dropped on: Always keep, Never keep or More abilities. */
+export interface DroppedItemListProps<Key extends string | number> {
+	label: string;
+	items: DroppedListItem<Key>[];
+	/** The Font Awesome classes of an icon in the drop zone. */
+	zoneIcon?: string;
+	onremove(key: Key): void;
+	ondrop(event: DragEvent): void;
+}
+
+/** The chosen preset of the Form tab under Advanced, with a menu to change it. */
+export interface FormPresetMenuProps {
+	/** The name of the chosen preset. */
+	name: string;
+	/** The presets in the menu. */
+	presets: TransformPreset[];
+	onchoose(id: string): void;
 }
 
 /** One core change of an effect, as `system.changes` keeps it. */

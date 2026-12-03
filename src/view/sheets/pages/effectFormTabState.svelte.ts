@@ -3,6 +3,7 @@ import { droppedData } from '#utils/documents/droppedData.js';
 import localize from '#utils/localize.js';
 import { formPresetStore, type SavedFormPreset } from '#utils/transformation/formPresetStore.js';
 import { isCreature } from '#utils/transformation/transformationRefusal.js';
+import { creatureInfo } from '#view/components/transformation/creatureInfo.js';
 import { formPresetChoice } from '#view/components/transformation/formPresetChoice.js';
 import { formSettingsLines } from '#view/components/transformation/formSettingsLines.js';
 import {
@@ -46,14 +47,6 @@ interface DroppedItem {
 	img?: string | null;
 	system?: { identifier?: string };
 	toObject(): { type: string } & Record<string, unknown>;
-}
-
-/** "Level 1/4, Tiny" */
-function infoOf({ levels, system }: DroppedCreature): string {
-	return localize(`${TEXT}.info`, {
-		level: String(levels?.character ?? system.details?.level ?? ''),
-		size: localize(`NIMBLE.sizeCategories.${system.attributes.sizeCategory}`),
-	});
 }
 
 async function found<T>(uuid: unknown): Promise<T | null> {
@@ -146,7 +139,9 @@ export function createEffectFormTabState(
 		return {
 			name: creature.name,
 			img: creature.img ?? undefined,
-			info: fetched?.actor ? infoOf(fetched.actor) : '',
+			info: fetched?.actor
+				? creatureInfo(fetched.actor, fetched.actor.system.attributes.sizeCategory)
+				: '',
 			missing: !!fetched && !fetched.actor,
 		};
 	});

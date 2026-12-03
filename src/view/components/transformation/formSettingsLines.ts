@@ -32,6 +32,48 @@ const TAB = `${TEXT}.formTab`;
 /** The extra damage in the example of "Deal the extra damage". */
 const EXAMPLE_EXTRA = 6;
 
+/** The lang keys of the texts that differ between the Transform window and the Form tab. */
+interface FormTextKeys {
+	creatureMax: string;
+	goesBack: string;
+	goesBackMinus: string;
+	extraHint: string;
+	atEndHelpOwnHp: string;
+	abilitiesHeading: string;
+	/** Null: no help under the heading. */
+	abilitiesHelp: string | null;
+	numbersHelp: string;
+	keepHelp: string;
+}
+
+/** The texts that name the actor and the creature, as the Transform window has them. */
+const WINDOW_KEYS: FormTextKeys = {
+	creatureMax: `${TEXT}.hp.creatureMax`,
+	goesBack: `${TEXT}.hp.goesBack`,
+	goesBackMinus: `${TEXT}.hp.goesBackMinus`,
+	extraHint: `${TEXT}.hp.extraExample`,
+	atEndHelpOwnHp: `${TEXT}.atEnd.helpOwnHp`,
+	abilitiesHeading: `${TEXT}.abilities.heading`,
+	abilitiesHelp: null,
+	numbersHelp: `${TEXT}.numbers.help`,
+	keepHelp: `${TEXT}.keep.help`,
+};
+
+/** The same texts in the Form tab, which say "the actor" and "the creature". */
+const TAB_KEYS: FormTextKeys = {
+	creatureMax: `${TAB}.hp.creatureMax`,
+	goesBack: `${TAB}.hp.goesBack`,
+	goesBackMinus: `${TAB}.hp.goesBackMinus`,
+	extraHint: `${TAB}.hp.extraHint`,
+	atEndHelpOwnHp: `${TAB}.atEndHelpOwnHp`,
+	abilitiesHeading: `${TAB}.abilitiesHeading`,
+	abilitiesHelp: `${TAB}.abilitiesHelp`,
+	numbersHelp: `${TAB}.numbersHelp`,
+	keepHelp: `${TAB}.keepHelp`,
+};
+
+const keysOf = (known: KnownFormNumbers | null): FormTextKeys => (known ? WINDOW_KEYS : TAB_KEYS);
+
 /** The numbers of a real actor and creature, as the Transform window has them. */
 export interface KnownFormNumbers {
 	/** Null until there is a creature. */
@@ -74,15 +116,14 @@ export interface FormSettingsInput {
 function hpPartOf(input: FormSettingsInput): TransformHpPart | null {
 	const { hp, names, known } = input;
 	if (input.numbers.hp === 'keep' || (known && !known.hasCreature)) return null;
-	const creatureMax = known
-		? localize(`${TEXT}.hp.creatureMax`, {
-				creature: names.form,
-				hp: String(known.creatureHp ?? 0),
-			})
-		: localize(`${TAB}.hp.creatureMax`);
+	const keys = keysOf(known);
+	const creatureMax = localize(keys.creatureMax, {
+		creature: names.form,
+		hp: String(known?.creatureHp ?? 0),
+	});
 	const extraDamage = hp.endAtZero && hp.extraDamage;
-	const goesBack = extraDamage ? 'goesBackMinus' : 'goesBack';
-	const example = known ? (known.maxHp ?? known.creatureHp ?? 0) : 0;
+	const goesBack = extraDamage ? keys.goesBackMinus : keys.goesBack;
+	const example = known?.maxHp ?? known?.creatureHp ?? 0;
 	return {
 		heading: localize(`${TEXT}.hp.heading`, { creature: names.form }),
 		max: {
@@ -106,26 +147,22 @@ function hpPartOf(input: FormSettingsInput): TransformHpPart | null {
 				: null,
 		endAtZero: {
 			label: localize(`${TEXT}.hp.endAtZero`),
-			hint: known
-				? localize(`${TEXT}.hp.${goesBack}`, {
-						name: names.own,
-						value: String(known.ownHp?.value ?? 0),
-						max: String(known.ownHp?.max ?? 0),
-					})
-				: localize(`${TAB}.hp.${goesBack}`),
+			hint: localize(goesBack, {
+				name: names.own,
+				value: String(known?.ownHp?.value ?? 0),
+				max: String(known?.ownHp?.max ?? 0),
+			}),
 			on: hp.endAtZero,
 		},
 		extraDamage: {
 			label: localize(`${TEXT}.hp.extraDamage`, { name: names.own }),
-			hint: known
-				? localize(`${TEXT}.hp.extraExample`, {
-						creature: names.form,
-						hp: String(example),
-						damage: String(example + EXAMPLE_EXTRA),
-						extra: String(EXAMPLE_EXTRA),
-						name: names.own,
-					})
-				: localize(`${TAB}.hp.extraHint`),
+			hint: localize(keys.extraHint, {
+				creature: names.form,
+				hp: String(example),
+				damage: String(example + EXAMPLE_EXTRA),
+				extra: String(EXAMPLE_EXTRA),
+				name: names.own,
+			}),
 			on: extraDamage,
 			disabled: !hp.endAtZero,
 		},
@@ -137,11 +174,7 @@ function atEndOf({ numbers, hero, keepAtEnd, known }: FormSettingsInput): Transf
 	const shown = KEPT_AT_END.filter((value) =>
 		value === 'hp' ? !ownHpBack : value === 'tempHp' || hero,
 	);
-	const help = !ownHpBack
-		? `${TEXT}.atEnd.help`
-		: known
-			? `${TEXT}.atEnd.helpOwnHp`
-			: `${TAB}.atEndHelpOwnHp`;
+	const help = ownHpBack ? keysOf(known).atEndHelpOwnHp : `${TEXT}.atEnd.help`;
 	return {
 		help: localize(help),
 		boxes: shown.map((value) => ({
@@ -181,11 +214,10 @@ function keepGroupOf({ keep }: FormSettingsInput, group: KeepGroup): TransformKe
 function abilitiesOf(input: FormSettingsInput): TransformAbilities | null {
 	const { abilities, known, names } = input;
 	if (input.creatureIsHero) return null;
+	const keys = keysOf(known);
 	return {
-		heading: known
-			? localize(`${TEXT}.abilities.heading`, { creature: names.form })
-			: localize(`${TAB}.abilitiesHeading`),
-		...(known ? {} : { help: localize(`${TAB}.abilitiesHelp`) }),
+		heading: localize(keys.abilitiesHeading, { creature: names.form }),
+		...(keys.abilitiesHelp ? { help: localize(keys.abilitiesHelp) } : {}),
 		boxes: FORM_ABILITY_KINDS.map((kind) => ({
 			kind,
 			label: localize(`${TEXT}.abilities.kinds.${kind}`),
@@ -209,6 +241,7 @@ function abilitiesOf(input: FormSettingsInput): TransformAbilities | null {
  */
 export function formSettingsLines(input: FormSettingsInput): FormSettingsLines {
 	const { known, names, numbers } = input;
+	const keys = keysOf(known);
 	const locked = (row: FormNumberRow) => known?.locked(row) ?? false;
 	const whose = FORM_PARTS.map((value) => ({ value, label: input.lookLabels.parts[value] }));
 	const look: TransformLookLine[] = (Object.keys(DEFAULT_FORM_LOOK) as (keyof FormLook)[]).map(
@@ -232,9 +265,7 @@ export function formSettingsLines(input: FormSettingsInput): FormSettingsLines {
 			locked: locked(row),
 			result: known?.results?.[row] ?? '',
 		})),
-		numbersHelp: known
-			? localize(`${TEXT}.numbers.help`, { creature: names.form })
-			: localize(`${TAB}.numbersHelp`),
+		numbersHelp: localize(keys.numbersHelp, { creature: names.form }),
 		resultHeading: localize(`${TEXT}.numbers.result`, { creature: names.form }),
 		heroCreatureNote: FORM_NUMBER_ROWS.some(locked)
 			? localize(`${TEXT}.numbers.heroCreature`, { creature: names.form })
@@ -242,7 +273,7 @@ export function formSettingsLines(input: FormSettingsInput): FormSettingsLines {
 		hpPart: hpPartOf(input),
 		atEnd: atEndOf(input),
 		keep: {
-			help: localize(known ? `${TEXT}.keep.help` : `${TAB}.keepHelp`),
+			help: localize(keys.keepHelp),
 			groups: input.keep.shown.map((group) => keepGroupOf(input, group)),
 		},
 		abilities: abilitiesOf(input),
