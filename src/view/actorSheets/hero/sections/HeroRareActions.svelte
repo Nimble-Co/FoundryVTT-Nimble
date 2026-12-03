@@ -33,7 +33,7 @@ Level Up (End transformation while transformed) shows in all modes; Revert Last 
 			class="nimble-u-reset-button secondary"
 			aria-label={compact ? view.levelUpOrEnd.label : undefined}
 			data-tooltip={view.levelUpOrEnd.tooltip}
-			disabled={!view.levelUpOrEnd.intent}
+			aria-disabled={!view.levelUpOrEnd.intent || undefined}
 			onclick={() => view.levelUpOrEnd.intent && perform(view.levelUpOrEnd.intent)}
 		>
 			<i class={view.levelUpOrEnd.icon}></i>{#if !compact}{view.levelUpOrEnd.label}{/if}
@@ -137,8 +137,13 @@ Level Up (End transformation while transformed) shows in all modes; Revert Last 
 		border-color: var(--nimble-ui-highlight);
 		background: var(--nimble-ui-hover);
 	}
-	.secondary:disabled {
+	/* Not disabled: a disabled button gets no hover, so its tooltip with the reason would not show. */
+	.secondary[aria-disabled='true'] {
 		opacity: 0.4;
-		pointer-events: none;
+		cursor: default;
+	}
+	.secondary[aria-disabled='true']:hover {
+		border-color: var(--nimble-ui-ring);
+		background: none;
 	}
 </style>
