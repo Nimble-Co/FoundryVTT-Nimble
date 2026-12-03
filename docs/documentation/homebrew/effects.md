@@ -125,6 +125,23 @@ On the **Form** tab, **Which creature?** has three choices:
 - With Feature Effects off, the card has an **Apply** button. A GM must be online to transform a target that the player does not own.
 :::
 
+### Features to choose
+
+A form can give extra features that the player picks each time they transform, and that work only in that form. **Choose from** on the **Form** tab is **None** at first, and then there is nothing to fill in. This part only adds something. What the actor keeps of its own is set by the Keep boxes under **Advanced**.
+
+- **A feature group**: the features of that group that the actor has, such as `chimeric-boon`. A new feature in the group shows up with no other change. A chosen feature gives its effects that are not always on, and they end with the form. A feature that the player did not pick gives nothing.
+- **A list**: drag in items. The actor does not need to have them. Each chosen item is an item of the form until the form ends.
+
+**How many** is the limit. The **More Features to Choose** rule adds to it, for a feature group, or for forms named by the identifier of their item. In the use window, the player ticks up to the limit. Fewer, or none, is fine.
+
+::: details More about features to choose
+- A quick use still opens a window when there is something to choose. Each new form gets a new choice.
+- A chosen feature that is gone, or Unusable in the form, is left out when the form starts.
+- When the form goes on other creatures, the user picks once from a list for all of them. A feature group asks nothing there, because each creature has its own features.
+- Several More Features to Choose rules add up. The number is read when the use window opens.
+- The Transform window has no features to choose.
+:::
+
 ### A change of form
 
 A transformed creature can use its own transformation item to change form. The current form ends with its own end settings, then the new form starts from the creature's own body. One use does both. Nothing is spent when the use is refused:
