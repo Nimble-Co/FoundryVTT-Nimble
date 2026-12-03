@@ -219,6 +219,12 @@
 					"chooseSkill": "Choose a skill",
 					"assessSummary": "DC {dc} skill check",
 					"speed": "Speed {speed}",
+					"otherSpeed": {
+						"fly": "Fly {speed}",
+						"climb": "Climb {speed}",
+						"swim": "Swim {speed}",
+						"burrow": "Burrow {speed}"
+					},
 					"target": "Target: {name}",
 					"targets": "Targets: {names}",
 					"noTarget": "No target",

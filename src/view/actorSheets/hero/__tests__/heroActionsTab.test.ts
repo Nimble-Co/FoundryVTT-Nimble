@@ -212,6 +212,22 @@ describe('heroActionsTab', () => {
 			});
 		});
 
+		it('shows each Speed of the hero on the Move row, walking first', () => {
+			const hero = blankHero({
+				system: { attributes: { movement: { walk: 7, fly: 10, climb: 0, swim: 4, burrow: 0 } } },
+			});
+
+			expect(row(heroActionsTab(hero, heroContext()).turnGroups, 'heroic-move')?.summary).toBe(
+				`${ACTIONS}.speed {"speed":"7"}, ${ACTIONS}.otherSpeed.fly {"speed":"10"}, ${ACTIONS}.otherSpeed.swim {"speed":"4"}`,
+			);
+		});
+
+		it('shows only the walking Speed of a hero that has no other Speed', () => {
+			const move = row(heroActionsTab(blankHero(), heroContext()).turnGroups, 'heroic-move');
+
+			expect(move?.summary).toBe(`${ACTIONS}.speed {"speed":"6"}`);
+		});
+
 		it('Assess: choose one of three options, then a skill, then roll', () => {
 			const assess = row(heroActionsTab(blankHero(), heroContext()).turnGroups, 'heroic-assess');
 
