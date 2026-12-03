@@ -632,7 +632,7 @@ class ItemActivationManager {
 				...rollOptions,
 				...(this.#diceDivision ? { diceDivision: this.#diceDivision, sharesOneAttack: true } : {}),
 			},
-			formQuestions.filter(({ options }) => options.length > 1),
+			formQuestions,
 		);
 
 		// If dialog is cancelled, don't roll

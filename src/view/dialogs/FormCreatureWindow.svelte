@@ -24,5 +24,5 @@ The small window that asks which creature a use turns its targets into, when the
 	oncancel={() => dialog.close()}
 	onroll={() => dialog.submitActivation($state.snapshot(picks))}
 >
-	<FormCreaturePicks {questions} bind:picks />
+	<FormCreaturePicks {questions} {picks} onpick={(nodeId, uuid) => (picks[nodeId] = uuid)} />
 </RollWindow>

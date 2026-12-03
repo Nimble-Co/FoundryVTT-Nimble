@@ -1534,6 +1534,34 @@ describe('the activation dialog of an item with nothing to roll', () => {
 		expect(open([], { spendsActions: 1 }).spendLine).toBe('This spends 1 action.');
 	});
 
+	const owl = { uuid: 'Actor.Owl', name: 'Owl', img: null, info: 'Level 1/4, Tiny' };
+	const rat = { uuid: 'Actor.Rat', name: 'Rat', img: null, info: 'Level 1/4, Tiny' };
+
+	it('asks which creature of a list the Form makes, with the first one picked', () => {
+		const state = open([], {
+			formQuestions: [
+				{ nodeId: 'apply', options: [owl, rat] },
+				{ nodeId: 'one', options: [rat] },
+				{ nodeId: 'none', options: [] },
+			],
+		});
+
+		expect(state.formQuestions).toEqual([{ nodeId: 'apply', options: [owl, rat] }]);
+		expect(state.formCreatures).toEqual({ apply: owl.uuid });
+	});
+
+	it('is a Transform button when the use gives a Form and rolls nothing', () => {
+		expect(open([], { formQuestions: [{ nodeId: 'none', options: [] }] }).useButton).toBe(
+			'transform',
+		);
+		expect(open([]).useButton).toBe('use');
+		expect(
+			open([{ id: 'd', type: 'damage', formula: '1d6' }], {
+				formQuestions: [{ nodeId: 'apply', options: [owl] }],
+			}).useButton,
+		).toBe('roll');
+	});
+
 	it('lets a GM hide the roll of a monster, never of a hero', () => {
 		gameGlobal.game.user.isGM = true;
 

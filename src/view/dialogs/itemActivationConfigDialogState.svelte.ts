@@ -11,6 +11,7 @@ import type { AppliedTicks } from '#types/conditionRollMode.d.ts';
 import type { DualWieldOffer } from '#types/dualWield.d.ts';
 import type { MaxDamageChoice, MaxDamageOffer } from '#types/maxDamage.d.ts';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
+import type { FormQuestion } from '#types/transformation.d.ts';
 import type { UseOptionGroup } from '#types/useOption.d.ts';
 import {
 	type ConditionalBonusOption,
@@ -52,6 +53,7 @@ import { attackConditionLines } from '#utils/rolls/attackConditionLines.js';
 import { canHideRoll } from '#utils/rolls/canHideRoll.js';
 import { MAX_ROLL_MODE, openRollModeTicks } from '#utils/rolls/rollModeTicks.js';
 import { soleTarget } from '#utils/tokens/soleTarget.js';
+import { firstPicks } from '#view/components/transformation/firstPicks.js';
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 import { conditionRollModeOptions } from './components/conditionRollModeOptions.ts';
 import { rollSpendLine } from './components/rollSpendLine.ts';
@@ -96,6 +98,8 @@ export interface CreateItemActivationConfigDialogStateOptions {
 	attackOrigin?: string;
 	/** The extra targets share one attack, so the first target decides. */
 	sharesOneAttack?: boolean;
+	/** The creature choices of the transformation effects of the use. */
+	formQuestions?: readonly FormQuestion[];
 }
 
 export function createItemActivationConfigDialogState(
@@ -434,6 +438,9 @@ export function createItemActivationConfigDialogState(
 			.map((charge) => ({ label: charge.label, amount: 1, current: charge.current })),
 	]);
 	const rollsNow = $derived(itemRolls || splits.rollsDamage);
+	const formQuestions = (options.formQuestions ?? []).filter(({ options }) => options.length > 1);
+	const formCreatures = $state(firstPicks(formQuestions));
+	const givesForm = (options.formQuestions?.length ?? 0) > 0;
 	// One line for every cost of the roll, charges with what is left after the roll.
 
 	const spendLine = $derived.by(() => {
@@ -691,6 +698,18 @@ export function createItemActivationConfigDialogState(
 		/** With nothing to roll, the window has no dice fields. */
 		get rollsNow() {
 			return rollsNow;
+		},
+		/** The creature choices that the player makes here: a Form from a list of two or more. */
+		formQuestions,
+		/** The uuid of the picked creature, by the id of each node. */
+		formCreatures,
+		pickCreature(nodeId: string, uuid: string) {
+			formCreatures[nodeId] = uuid;
+		},
+		/** What the button does: roll dice, or else turn into a Form, or else only use the item. */
+		get useButton(): 'roll' | 'transform' | 'use' {
+			if (rollsNow) return 'roll';
+			return givesForm ? 'transform' : 'use';
 		},
 		canHideRoll: canHideRoll(actor),
 		get variableResourceCosts() {

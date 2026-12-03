@@ -4,6 +4,7 @@ export interface FormCreaturePicksProps {
 	questions: FormQuestion[];
 	/** The uuid of the picked creature, by the id of each node. */
 	picks: FormCreatureAnswers;
+	onpick(nodeId: string, uuid: string): void;
 }
 
 export interface FormCreatureWindowProps {

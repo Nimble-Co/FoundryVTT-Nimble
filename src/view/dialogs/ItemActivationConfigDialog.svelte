@@ -18,6 +18,8 @@
 	import RollModifierFields from './components/RollModifierFields.svelte';
 	import RollWindow from './components/RollWindow.svelte';
 	import SituationalRollModeList from './components/SituationalRollModeList.svelte';
+	import { TRANSFORM } from '#utils/transformation/transformControls.js';
+	import FormCreaturePicks from '#view/components/transformation/FormCreaturePicks.svelte';
 
 	const { skillCheckDialog, damageTypes } = CONFIG.NIMBLE;
 
@@ -35,6 +37,7 @@
 		attackOrigin,
 		sharesOneAttack,
 		diceDivision,
+		formQuestions,
 	}: ItemActivationConfigDialogProps = $props();
 
 	const state = createItemActivationConfigDialogState({
@@ -48,7 +51,14 @@
 		useOptionGroups: untrack(() => useOptionGroups ?? []),
 		attackOrigin: untrack(() => attackOrigin),
 		sharesOneAttack: untrack(() => sharesOneAttack),
+		formQuestions: untrack(() => formQuestions),
 	});
+	const BUTTONS = {
+		roll: { label: 'NIMBLE.rollWindow.roll', icon: undefined },
+		transform: TRANSFORM,
+		use: { label: 'NIMBLE.rollWindow.use', icon: 'fa-solid fa-check' },
+	};
+	const button = $derived(BUTTONS[state.useButton]);
 	const division = createDiceDivisionState(untrack(() => diceDivision));
 	const keptInUse = $derived(!!state.keptAmount && state.usesKeptAmount);
 	const rollsNoDice = $derived(keptInUse || !!state.maxDamageChoice || !state.rollsNow);
@@ -109,6 +119,7 @@
 			consumedChargePools: state.consumedChargePools,
 			consumedVariableCharges: state.consumedVariableCharges,
 			resourceAmounts: state.resourceAmounts,
+			...(state.formQuestions.length > 0 ? { formCreatures: { ...state.formCreatures } } : {}),
 			...(state.useOptions.length > 0 ? { useOptions: state.useOptions } : {}),
 			// Typed conditional-bonus damage rolls as its own damage effect so the
 			// chosen type applies; untyped choices are already folded into rollFormula.
@@ -120,14 +131,22 @@
 <RollWindow
 	title={item.name}
 	img={item.img}
-	rollLabel={localize(state.rollsNow ? 'NIMBLE.rollWindow.roll' : 'NIMBLE.rollWindow.use')}
-	rollIcon={state.rollsNow ? undefined : 'fa-solid fa-check'}
+	rollLabel={localize(button.label)}
+	rollIcon={button.icon}
 	rollDisabledReason={state.cannotRollReason || division.cannotRollReason}
 	oncancel={() => dialog.close()}
 	onroll={onSubmit}
 >
 	{#if attackNote}<p class="spends">{attackNote}</p>{/if}
 	{#if state.spendLine}<p class="spends">{state.spendLine}</p>{/if}
+
+	{#if state.formQuestions.length > 0}
+		<FormCreaturePicks
+			questions={state.formQuestions}
+			picks={state.formCreatures}
+			onpick={state.pickCreature}
+		/>
+	{/if}
 
 	{#if state.needsWeapon}
 		<div class="fld">

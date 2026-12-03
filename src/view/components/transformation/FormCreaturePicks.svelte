@@ -6,7 +6,7 @@ The creatures that a use can turn its targets into. The player picks one for eac
 	import type { FormCreaturePicksProps } from '#types/components/FormCreaturePicks.d.ts';
 	import localize from '#utils/localize.js';
 
-	let { questions, picks = $bindable() }: FormCreaturePicksProps = $props();
+	let { questions, picks, onpick }: FormCreaturePicksProps = $props();
 </script>
 
 {#each questions as question (question.nodeId)}
@@ -24,7 +24,7 @@ The creatures that a use can turn its targets into. The player picks one for eac
 				class="pick"
 				class:pick--picked={picked}
 				aria-checked={picked}
-				onclick={() => (picks[question.nodeId] = option.uuid)}
+				onclick={() => onpick(question.nodeId, option.uuid)}
 			>
 				{#if option.img}<img src={option.img} alt="" />{/if}
 				<span>
