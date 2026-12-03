@@ -417,6 +417,49 @@ describe('a damage bonus limited to one item', () => {
 	});
 });
 
+describe('a damage bonus and damage with no type', () => {
+	const bonus = (damageType: string, value: number | null, formula: string | null = null) => ({
+		value,
+		formula,
+		damageType,
+		delivery: 'any',
+		source: 'any',
+		itemIdentifier: '',
+		targetCondition: null,
+	});
+	const actor = {
+		system: {
+			damageBonuses: [
+				bonus('fire', 5),
+				bonus('', 3),
+				bonus('fire', null, '1d6'),
+				bonus('', null, '1d4'),
+			],
+		},
+	};
+
+	it('adds only the bonuses for all damage to damage with no type', () => {
+		expect(getDamageBonusTotal(actor, 'melee', 'weapon', '')).toBe(3);
+		expect(getDamageBonusFormulas(actor, 'melee', 'weapon', '')).toEqual(['1d4']);
+		expect(
+			getDamageBonusParts(actor, 'melee', 'weapon', '').map((part) => part.amount ?? part.formula),
+		).toEqual([3, '1d4']);
+	});
+
+	it('treats a damage step with no type field as damage with no type', () => {
+		expect(getDamageBonusTotal(actor, 'melee', 'weapon', undefined)).toBe(3);
+	});
+
+	it('adds a fire bonus and a bonus for all damage to fire damage, as before', () => {
+		expect(getDamageBonusTotal(actor, 'melee', 'weapon', 'fire')).toBe(8);
+		expect(getDamageBonusFormulas(actor, 'melee', 'weapon', 'fire')).toEqual(['1d6', '1d4']);
+	});
+
+	it('adds only the bonus for all damage to another type, as before', () => {
+		expect(getDamageBonusTotal(actor, 'melee', 'weapon', 'cold')).toBe(3);
+	});
+});
+
 describe('getDamageBonusTotal', () => {
 	it('should return 0 for null actor', () => {
 		expect(getDamageBonusTotal(null, 'melee', 'weapon')).toBe(0);
@@ -552,8 +595,8 @@ describe('getDamageBonusTotal', () => {
 		expect(getDamageBonusTotal(actor, 'ranged', 'spell', 'lightning')).toBe(4);
 		// fire filter: 2 (fire match) + 1 (empty = any type)
 		expect(getDamageBonusTotal(actor, 'ranged', 'spell', 'fire')).toBe(3);
-		// no type filter: all match
-		expect(getDamageBonusTotal(actor, 'ranged', 'spell')).toBe(6);
+		// damage with no type: only the bonus for any type
+		expect(getDamageBonusTotal(actor, 'ranged', 'spell')).toBe(1);
 	});
 
 	describe('real-world feature scenarios', () => {
@@ -572,9 +615,9 @@ describe('getDamageBonusTotal', () => {
 				},
 			};
 
-			expect(getDamageBonusTotal(actor, 'melee', 'weapon')).toBe(5);
-			expect(getDamageBonusTotal(actor, 'melee', 'spell')).toBe(0);
-			expect(getDamageBonusTotal(actor, 'ranged', 'weapon')).toBe(0);
+			expect(getDamageBonusTotal(actor, 'melee', 'weapon', 'bludgeoning')).toBe(5);
+			expect(getDamageBonusTotal(actor, 'melee', 'spell', 'bludgeoning')).toBe(0);
+			expect(getDamageBonusTotal(actor, 'ranged', 'weapon', 'bludgeoning')).toBe(0);
 		});
 
 		it('Keen Eye, Steady Hand: +WIL to ranged weapon damage', () => {
