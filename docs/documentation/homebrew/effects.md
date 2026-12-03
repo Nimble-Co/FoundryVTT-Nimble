@@ -36,7 +36,7 @@ A GM must be connected for an effect to end by itself.
 
 On the character or NPC sheet, go to the **Effects** tab and click the pen at the end of the effect's row. The pen of an effect that an item keeps on, such as a passive effect of armor, opens the item instead, because you change the effect there. The pen of a condition opens the effect that gives it. A condition with no effect of its own on the creature, such as Bloodied or a condition that an item keeps on, has no pen. For an effect of an item, use the [Effects tab of the item](#item-effects).
 
-The window has four tabs:
+The window has four tabs. An effect on an item also has **Form**, see [Transformation effects](#transformation-effects).
 
 - **Details** has **Off** (its changes and rules do not apply), the **Conditions** that the effect gives, [Stacks](lasts-until.md#stacks), and the description. An effect on an item also has **Apply to the actor**, which gives the effect to the actor that has the item. When that is off, it has **Rule formulas read the creature that has it**.
 - **Lasts Until** has the moments that end the effect, and its Escape.
@@ -89,6 +89,30 @@ When the creature uses the item, the effect goes on it. The row of the item on t
 - A use while the effect is on keeps one copy, and the card says "Raging stays on Grug". A click on the row still uses the item.
 - The confirm dialog of the delete has a line for each pool that empties, for example "Your Fury Dice are lost."
 - When the item is removed from the creature, the effects that it gave the creature end too.
+:::
+
+## Transformation effects
+
+An item effect can turn the creature that takes it into another creature, as the [Transform window](../core-concepts.md#transformations) does. The effect holds all the settings of the form, so the item works in any world, also from a compendium.
+
+Example: a Potion of Owl Shape that turns the drinker into an owl for 1 hour.
+
+1. On the potion's **Effects** tab, click **New effect** under **Given when something uses them**. Name it, and on **Lasts Until** add 1 hour.
+2. On the effect's **Form** tab, turn on **This effect is a transformation**. Drag the owl from the Actors sidebar or a compendium into the box.
+3. Pick a preset. Its texts say "the actor", which is the creature that drinks the potion. **Advanced** has the same settings as the Transform window.
+4. On **Activation → On use**, add an **Apply Effect** step for the creature that uses the potion, and pick the effect.
+
+![The Form tab of an effect: the transformation is on, the creature is an Owl, Keep HP and armor is the preset, and Add End transformation is on](/images/documentation/effect-form-tab.png)
+
+The step can also go to the targets, or to each creature that fails a save. The card then says "On Tessa, now an Owl". A target that cannot change, such as one that is already transformed, gets a line in the **Events** part of the card, and the other targets still change.
+
+::: details More about transformation effects
+- **Advanced** also has **Always keep** and **Never keep**. Drag an item into one to keep it, or to make it Unusable, whatever its group says. The system finds the actor's item by its identifier. An item in one box goes out of the other.
+- **More abilities** holds items that the actor has only while it is transformed.
+- With **Add End transformation** off, the form ends only with its effect. Level Up is then greyed on the sheet, and the sheet and token have no End transformation.
+- A use is refused before anything is spent when the creature of the effect cannot be found.
+- With the Feature Effects automation setting off, the card has an **Apply** button, as for other effects.
+- When the GM is offline, a player cannot transform a target that the player does not own.
 :::
 
 ## Related pages

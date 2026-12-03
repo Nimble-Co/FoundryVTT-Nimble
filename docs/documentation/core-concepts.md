@@ -56,6 +56,8 @@ A form also ends when you delete its effect on the sheet or the canvas panel, wh
 
 An actor has one form at a time, so end the form that it has before you start another.
 
+An item, feature or spell can transform too. See [Transformation effects](homebrew/effects.md#transformation-effects).
+
 ::: details More about forms
 - Under the presets, the window shows the HP, armor, Speeds, size and abilities that the actor gets, and how many of its items are Unusable.
 - The effect of a form, such as "Owl form", has a copy of the creature's look. If you change or delete the creature, the form stays the same.
