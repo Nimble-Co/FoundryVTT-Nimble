@@ -6,8 +6,8 @@
 	import { updateEffectNode } from '../../../utils/treeManipulation/updateEffectNode.js';
 	import TagGroup from '../../components/TagGroup.svelte';
 	import ApplyEffectNodeConfig from '../components/ApplyEffectNodeConfig.svelte';
-	import DroppedItemList from '../components/DroppedItemList.svelte';
-	import { itemsAfterDrop } from './useItemStepDrop.js';
+	import DroppedItemList from '#view/components/DroppedItemList.svelte';
+	import { itemsAfterDrop } from '#utils/documents/itemsAfterDrop.js';
 	import {
 		POOL_PREDICATE_PLACEHOLDER,
 		getDamageOutcomes,

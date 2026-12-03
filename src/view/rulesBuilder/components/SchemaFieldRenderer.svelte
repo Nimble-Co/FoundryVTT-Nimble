@@ -11,8 +11,8 @@
 	import type { SchemaFieldRendererProps } from '#view/rulesBuilder/types.js';
 	import DocumentPicker from '#view/components/DocumentPicker.svelte';
 	import TagGroup from '#view/components/TagGroup.svelte';
-	import DroppedItemList from '#view/sheets/components/DroppedItemList.svelte';
-	import { itemsAfterDrop } from '#view/sheets/pages/useItemStepDrop.js';
+	import DroppedItemList from '#view/components/DroppedItemList.svelte';
+	import { itemsAfterDrop } from '#utils/documents/itemsAfterDrop.js';
 	import ChargePoolPicker from './ChargePoolPicker.svelte';
 	import DicePoolPicker from './DicePoolPicker.svelte';
 	import FormulaInput from './FormulaInput.svelte';

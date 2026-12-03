@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { itemsAfterDrop } from '#utils/documents/itemsAfterDrop.js';
 import {
 	getEndableConditions,
 	getNodeOptions,
@@ -7,7 +8,6 @@ import {
 	getUseItemWhen,
 	toggleInList,
 } from '../itemActivationEffectsConfigTabHelpers.js';
-import { itemsAfterDrop } from '../useItemStepDrop.js';
 
 const values = (node: { type?: string } | null) => getNodeOptions(node).map(({ value }) => value);
 

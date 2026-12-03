@@ -17,7 +17,7 @@ Advanced has only the keep groups and the end. Its texts say "the actor". Each c
 	import ViewSwitch from '#view/actorSheets/parts/ViewSwitch.svelte';
 	import FormSettingsParts from '#view/components/transformation/FormSettingsParts.svelte';
 	import TransformPresets from '#view/components/transformation/TransformPresets.svelte';
-	import DroppedItemList from '../components/DroppedItemList.svelte';
+	import DroppedItemList from '#view/components/DroppedItemList.svelte';
 	import FormPresetMenu from '../components/FormPresetMenu.svelte';
 	import {
 		createEffectFormTabState,
