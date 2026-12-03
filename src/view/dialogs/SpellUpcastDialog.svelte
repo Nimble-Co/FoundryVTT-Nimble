@@ -132,7 +132,7 @@
 		/>
 	{/if}
 
-	{#if !upcast.keptInUse}
+	{#if !upcast.keptInUse && upcast.rollsNow}
 		<RollModeField bind:value={upcast.selectedRollMode} rushedAttack={data.rushedAttack} />
 		<SituationalRollModeList
 			options={upcast.conditionOptions}
@@ -146,11 +146,11 @@
 
 	{#if upcast.choosesHeldChanges}
 		<HeldChangeLines lines={upcast.heldLines} choosing bind:chosen={upcast.chosenHeldChanges} />
-	{:else if !upcast.maxDamageChoice && !upcast.keptInUse}
+	{:else if !upcast.maxDamageChoice && !upcast.keptInUse && upcast.rollsNow}
 		<HeldChangeLines lines={upcast.heldLines} />
 	{/if}
 
-	{#if !upcast.maxDamageChoice && !upcast.keptInUse}
+	{#if !upcast.maxDamageChoice && !upcast.keptInUse && upcast.rollsNow}
 		<RollModifierFields
 			bind:situationalModifiers={upcast.situationalModifiers}
 			bind:primaryDieValue={upcast.primaryDieValue}
@@ -273,7 +273,7 @@
 		</div>
 	{/if}
 
-	{#if game.user?.isGM}
+	{#if upcast.canHideRoll}
 		<label class="check">
 			<input type="checkbox" bind:checked={upcast.shouldRollBeHidden} />
 			<i class="fa-solid fa-eye-slash" aria-hidden="true"></i>

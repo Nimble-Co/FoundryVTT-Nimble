@@ -44,11 +44,13 @@ import {
 } from '#utils/damage/weaponAttack.js';
 import { keptAmountFor } from '#utils/heldChange/heldChange.js';
 import localize from '#utils/localize.js';
+import { activationRollsDice } from '#utils/rolls/activationRollsDice.js';
 import {
 	rollModeWithoutConditions,
 	tickedConditionRollModes,
 } from '#utils/rolls/appliedConditionRollModes.js';
 import { attackConditionLines } from '#utils/rolls/attackConditionLines.js';
+import { canHideRoll } from '#utils/rolls/canHideRoll.js';
 import { MAX_ROLL_MODE, openRollModeTicks } from '#utils/rolls/rollModeTicks.js';
 import { soleTarget } from '#utils/tokens/soleTarget.js';
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
@@ -428,6 +430,10 @@ export function createItemActivationConfigDialogState(
 			.map((charge) => ({ label: charge.label, amount: 1, current: charge.current })),
 	]);
 	// One line for every cost of the roll, charges with what is left after the roll.
+	const rollsNow = $derived(
+		activationRollsDice(itemSystem.activation?.effects) || !!weaponAttack || splits.rollsDamage,
+	);
+
 	const spendLine = $derived.by(() => {
 		const costParts = rollWindowCostParts([...resources.chosen(), ...splits.costs()]);
 		const charges = chargeCosts.map((cost) =>
@@ -441,6 +447,7 @@ export function createItemActivationConfigDialogState(
 			options.spendsActions,
 			[...costParts.spends, ...charges],
 			costParts.sacrifices,
+			rollsNow,
 		);
 	});
 	const consumedChargePools = $derived([
@@ -679,6 +686,11 @@ export function createItemActivationConfigDialogState(
 		get spendLine() {
 			return spendLine;
 		},
+		/** The use rolls dice now: with nothing to roll, the window has no dice fields. */
+		get rollsNow() {
+			return rollsNow;
+		},
+		canHideRoll: canHideRoll(actor),
 		get variableResourceCosts() {
 			return resources.variableCosts;
 		},

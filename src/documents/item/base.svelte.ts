@@ -44,6 +44,7 @@ import { refuseResourceCosts } from '../../utils/cost/itemResourceCosts.js';
 import { emptyPoolNotice, spendPoolUses } from '../../utils/cost/poolUses.js';
 import { applyBeyondConsequence, costsGoingBeyond } from '../../utils/cost/resourceCost.js';
 import { cardCostsOf } from '../../utils/cost/resourceCostWords.js';
+import { canHideRoll } from '../../utils/rolls/canHideRoll.js';
 import { NO_DICE_SO_NICE_FLAGS } from '../../utils/rolls/showDiceAnimation.js';
 import { FORM_PART_PATH, formIdOf } from '../../utils/transformation/formPart.js';
 import { isFormPartCreate } from '../../utils/transformation/formPartCreate.js';
@@ -531,9 +532,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			// Pool-node side effects run only after the gate allowed the use and it is paid for.
 			await manager.applyDeferredPoolNodes(useEvents);
 
-			// Only allow hiding rolls for GM users rolling for non-PC actors
-			const canHideRoll = game.user?.isGM && this.actor?.type !== 'character';
-			const shouldHide = rollHidden && canHideRoll;
+			const shouldHide = rollHidden && canHideRoll(this.actor);
 
 			let targets = manager.targets.map((token) => token.document.uuid);
 			const hasHealingEffect = activation.effects?.some(

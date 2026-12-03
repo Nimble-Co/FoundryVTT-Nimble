@@ -51,7 +51,7 @@
 	});
 	const division = createDiceDivisionState(untrack(() => diceDivision));
 	const keptInUse = $derived(!!state.keptAmount && state.usesKeptAmount);
-	const rollsNoDice = $derived(keptInUse || !!state.maxDamageChoice);
+	const rollsNoDice = $derived(keptInUse || !!state.maxDamageChoice || !state.rollsNow);
 	const rollData = $derived(
 		(actor as unknown as { getRollData(item?: unknown): Record<string, unknown> }).getRollData(
 			item,
@@ -120,7 +120,8 @@
 <RollWindow
 	title={item.name}
 	img={item.img}
-	rollLabel={localize('NIMBLE.rollWindow.roll')}
+	rollLabel={localize(state.rollsNow ? 'NIMBLE.rollWindow.roll' : 'NIMBLE.rollWindow.use')}
+	rollIcon={state.rollsNow ? undefined : 'fa-solid fa-check'}
 	rollDisabledReason={state.cannotRollReason || division.cannotRollReason}
 	oncancel={() => dialog.close()}
 	onroll={onSubmit}
@@ -298,7 +299,7 @@
 		<HeldChangeLines lines={state.heldLines} />
 	{/if}
 
-	{#if !keptInUse}
+	{#if !keptInUse && state.rollsNow}
 		<RollModifierFields
 			bind:situationalModifiers={state.situationalModifiers}
 			bind:primaryDieValue={state.primaryDieValue}
@@ -534,7 +535,7 @@
 			<p class="nimble-pool-spend__total">{split.totalLine}</p>
 		</div>
 	{/each}
-	{#if game.user?.isGM}
+	{#if state.canHideRoll}
 		<label class="check">
 			<input type="checkbox" bind:checked={state.shouldRollBeHidden} />
 			<i class="fa-solid fa-eye-slash" aria-hidden="true"></i>

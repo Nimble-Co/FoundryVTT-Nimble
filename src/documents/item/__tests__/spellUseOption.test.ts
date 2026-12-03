@@ -629,7 +629,7 @@ describe('an option with a free copy', () => {
 		await item.activate();
 
 		// Tier 3, 1 less is 2, cut by 2 to the minimum of 1; the option costs that 1 again.
-		expect(spendLine).toBe('When you roll, it spends 2 Mana.');
+		expect(spendLine).toBe('This spends 2 Mana.');
 		expect(actor.system.resources.mana.current).toBe(7);
 	});
 

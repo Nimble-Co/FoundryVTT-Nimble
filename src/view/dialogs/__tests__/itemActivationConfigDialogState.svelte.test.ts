@@ -973,6 +973,11 @@ describe('the activation dialog condition ticks', () => {
 	});
 });
 
+const rollingFeature = {
+	type: 'feature',
+	system: { activation: { effects: [{ id: 'd', type: 'damage', formula: '1d6' }] } },
+};
+
 describe('the activation dialog spend line', () => {
 	const cost = (kind: 'mana' | 'hp' | 'tempHp' | 'wounds', amount: number) => ({
 		kind,
@@ -986,7 +991,7 @@ describe('the activation dialog spend line', () => {
 		user.targets = new Set();
 		return createState({
 			actor: () => ({ rules: [], system: {}, items: [], getFlag: () => undefined }) as never,
-			item: () => ({ type: 'feature', system: { activation: { effects: [] } } }) as never,
+			item: () => rollingFeature as never,
 			hideRollsDefault: false,
 			...options,
 		});
@@ -1062,7 +1067,7 @@ describe('the activation dialog amount of a variable cost', () => {
 					items: [],
 					getFlag: () => undefined,
 				}) as never,
-			item: () => ({ type: 'feature', system: { activation: { effects: [] } } }) as never,
+			item: () => rollingFeature as never,
 			hideRollsDefault: false,
 			resourceCosts,
 		});
@@ -1362,5 +1367,126 @@ describe('the activation dialog weapon pick', () => {
 
 			expect(state.rangeLine).toBe('');
 		});
+	});
+});
+
+describe('the activation dialog of an item with nothing to roll', () => {
+	const gameGlobal = globalThis as unknown as { game: { user: { isGM?: boolean } } };
+
+	afterEach(() => {
+		delete gameGlobal.game.user.isGM;
+	});
+
+	function open(
+		effects: object[],
+		{
+			activation = {},
+			actorType = 'character',
+			...more
+		}: { activation?: object; actorType?: string } & Partial<
+			Parameters<typeof createState>[0]
+		> = {},
+	) {
+		user.targets = new Set();
+		return createState({
+			actor: () =>
+				({
+					type: actorType,
+					rules: [],
+					system: { resources: { mana: { current: 3 } } },
+					items: [],
+					getFlag: () => undefined,
+				}) as never,
+			item: () =>
+				({ type: 'feature', system: { activation: { ...activation, effects } } }) as never,
+			hideRollsDefault: false,
+			...more,
+		});
+	}
+
+	const save = (failed: object[]) => ({
+		id: 's',
+		type: 'savingThrow',
+		saveType: 'strength',
+		on: { failedSave: failed },
+	});
+
+	it('does not roll with no damage or healing step', () => {
+		expect(open([]).rollsNow).toBe(false);
+		expect(open([save([{ id: 'c', type: 'condition', condition: 'prone' }])]).rollsNow).toBe(false);
+	});
+
+	it('rolls with a damage or healing step anywhere in its steps', () => {
+		expect(open([{ id: 'd', type: 'damage', formula: '1d6' }]).rollsNow).toBe(true);
+		expect(open([{ id: 'h', type: 'healing', formula: '2d4' }]).rollsNow).toBe(true);
+		expect(open([save([{ id: 'd', type: 'damage', formula: '2d6' }])]).rollsNow).toBe(true);
+	});
+
+	it('rolls when it attacks with a weapon', () => {
+		expect(open([], { activation: { weaponAttack: 'melee' } }).rollsNow).toBe(true);
+	});
+
+	it('rolls once a split option puts an amount in a pick with damage', () => {
+		const state = open([], {
+			useOptionGroups: [
+				{
+					key: 'group',
+					label: 'Shape',
+					used: false,
+					options: [
+						{
+							key: 'split',
+							name: 'Split',
+							cost: {
+								kind: 'mana',
+								amount: 0,
+								spend: { mode: 'variable', min: '0', max: '3' },
+								beyond: 'notAllowed',
+							},
+							chargePoolIdentifier: '',
+							actionCostChange: null,
+							rangePerMana: 0,
+							cardNote: '',
+							damageTypes: [],
+							manaChange: null,
+							freeCopy: false,
+							replacesSpellCost: false,
+							manaSet: null,
+							effect: null,
+							used: false,
+							picks: [
+								{ key: 'armor', name: 'Armor', damage: '', damageType: '', lowerArmorSteps: 1 },
+								{ key: 'fire', name: 'Fire', damage: '2', damageType: 'fire', lowerArmorSteps: 0 },
+							],
+						},
+					],
+				} as never,
+			],
+		});
+
+		expect(state.setPick('split', 'armor', 1)).toBe(1);
+		expect(state.rollsNow).toBe(false);
+
+		state.setPick('split', 'fire', 1);
+		expect(state.rollsNow).toBe(true);
+	});
+
+	it('says what the use spends, with no roll in the text', () => {
+		expect(open([], { spendsActions: 1 }).spendLine).toBe('This spends 1 action.');
+	});
+
+	it('lets a GM hide the roll of a monster, never of a hero', () => {
+		gameGlobal.game.user.isGM = true;
+
+		expect(open([], { actorType: 'character' }).canHideRoll).toBe(false);
+		expect(open([], { actorType: 'npc' }).canHideRoll).toBe(true);
+		expect(open([], { actorType: 'minion' }).canHideRoll).toBe(true);
+		expect(open([], { actorType: 'soloMonster' }).canHideRoll).toBe(true);
+	});
+
+	it('lets a player hide no roll', () => {
+		gameGlobal.game.user.isGM = false;
+
+		expect(open([], { actorType: 'npc' }).canHideRoll).toBe(false);
 	});
 });

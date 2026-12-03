@@ -6374,6 +6374,7 @@
 			"cancelHint": "Close. Nothing is spent",
 			"castAtTier": "Cast at tier",
 			"roll": "Roll",
+			"use": "Use",
 			"rollMode": "Advantage and disadvantage",
 			"rollModeHelp": {
 				"advantage": "Roll {count} more {dice} and remove the lowest.",
@@ -6391,6 +6392,9 @@
 			"spends": "When you roll, it spends {cost}.",
 			"sacrifices": "When you roll, you sacrifice {cost}.",
 			"spendsAndSacrifices": "When you roll, it spends {spent} and you sacrifice {sacrificed}.",
+			"useSpends": "This spends {cost}.",
+			"useSacrifices": "You sacrifice {cost}.",
+			"useSpendsAndSacrifices": "This spends {spent} and you sacrifice {sacrificed}.",
 			"tierBase": "Tier {tier}, the base cost",
 			"tierUpcast": "Upcast to tier {tier}, {tier} mana"
 		},

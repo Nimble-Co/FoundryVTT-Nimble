@@ -18,11 +18,13 @@ import { damageMultiplierOf } from '#utils/damage/damageMultiplier.js';
 import { maxDamageOffers } from '#utils/damage/maxDamageOffers.js';
 import { keptAmountFor } from '#utils/heldChange/heldChange.js';
 import localize from '#utils/localize.js';
+import { activationRollsDice } from '#utils/rolls/activationRollsDice.js';
 import {
 	rollModeWithoutConditions,
 	tickedConditionRollModes,
 } from '#utils/rolls/appliedConditionRollModes.js';
 import { attackConditionLines } from '#utils/rolls/attackConditionLines.js';
+import { canHideRoll } from '#utils/rolls/canHideRoll.js';
 import { openRollModeTicks } from '#utils/rolls/rollModeTicks.js';
 import { computeUpcastBounds } from '#utils/spell/computeUpcastBounds.js';
 import { effectMomentNumbers } from '#utils/spell/effectMomentNumbers.js';
@@ -171,6 +173,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 	const spellItem = spell.parent ?? options.item?.() ?? null;
 	const activatedItem = { system: spell } as never;
 	const rollData = () => actor.getRollData() as NimbleRoll.Data;
+	const rollsNow = activationRollsDice(spell.activation?.effects);
 
 	const conditionLines = attackConditionLines(
 		actor as never,
@@ -381,7 +384,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 								: [],
 						).spends,
 					];
-		return rollSpendLine(actionsSpent, [...mana, ...parts.spends], parts.sacrifices);
+		return rollSpendLine(actionsSpent, [...mana, ...parts.spends], parts.sacrifices, rollsNow);
 	});
 
 	/** The spell's own cost, as its Spend button names it. */
@@ -786,6 +789,9 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 		get spendLine() {
 			return spendLine;
 		},
+		/** The cast rolls dice: with nothing to roll, the window has no dice fields. */
+		rollsNow,
+		canHideRoll: canHideRoll(actor),
 		pinnedCastTier,
 		get effectiveCastTier() {
 			return manaSet === null ? effectiveCastTier : null;
