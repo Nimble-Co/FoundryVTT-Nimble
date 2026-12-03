@@ -117,6 +117,10 @@ export default defineConfigWithTheme<NimbleThemeConfig>({
 								{ text: 'On Use Steps', link: '/documentation/homebrew/activation-steps' },
 								{ text: 'Effects', link: '/documentation/homebrew/effects' },
 								{
+									text: 'Transformation Effects',
+									link: '/documentation/homebrew/transformation-effects',
+								},
+								{
 									text: 'Lasts Until, Stacks and Escape',
 									link: '/documentation/homebrew/lasts-until',
 								},
