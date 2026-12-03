@@ -19,7 +19,7 @@ export class NimbleMonsterFeatureItem extends NimbleBaseItem<'monsterFeature'> {
 				class: '',
 				name: this.name,
 				attackType: targets?.attackType || '',
-				attackDistance: targets?.distance || 1,
+				attackDistance: targets?.distance ?? 1,
 			},
 			type: 'feature',
 		};

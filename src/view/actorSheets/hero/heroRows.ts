@@ -269,15 +269,18 @@ export function rangeWords(item: ItemLike, context: HeroSheetContext): string {
 	const properties = (item.system.properties ?? {}) as { range?: Span; reach?: Span };
 	const selected = selectedProperties(item);
 	const targets = (activationOf(item).targets ?? {}) as { attackType?: string; distance?: number };
-	const words = (key: 'range' | 'reach', distance: number) =>
-		distance ? context.format(`${SHARED}.${key}`, { distance: String(distance) }) : '';
-	if (selected.includes('range')) return words('range', spanEnd(properties.range));
-	if (selected.includes('reach')) return words('reach', spanEnd(properties.reach));
+	const words = (key: 'range' | 'reach', distance: number | undefined) =>
+		distance === undefined
+			? ''
+			: context.format(`${SHARED}.${key}`, { distance: String(distance) });
+	const propertyEnd = (span: Span | undefined) => spanEnd(span) || undefined;
+	if (selected.includes('range')) return words('range', propertyEnd(properties.range));
+	if (selected.includes('reach')) return words('reach', propertyEnd(properties.reach));
 	if (targets.attackType === 'range') {
-		return words('range', targets.distance || spanEnd(properties.range));
+		return words('range', targets.distance ?? propertyEnd(properties.range));
 	}
 	if (targets.attackType === 'reach') {
-		return words('reach', targets.distance || spanEnd(properties.reach));
+		return words('reach', targets.distance ?? propertyEnd(properties.reach));
 	}
 	return isMonsterMelee(item) ? words('reach', 1) : '';
 }

@@ -8,7 +8,7 @@ import {
 	manaCaster,
 	spellItem,
 } from '../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
-import { itemRow, rowLine, spendIntent } from '../heroRows.ts';
+import { itemRow, rangeWords, rowLine, spendIntent } from '../heroRows.ts';
 import type { HeroActorLike } from '../heroSource.ts';
 
 const SHARED = 'NIMBLE.actorSheet.shared';
@@ -273,5 +273,26 @@ describe('itemRow', () => {
 				'NIMBLE.dicePoolTracker.spendRequestEmptyPool {"label":"Fury Dice"}',
 			);
 		});
+	});
+});
+
+describe('rangeWords', () => {
+	const ability = (targets: { attackType: string; distance?: number }) =>
+		({ type: 'monsterFeature', system: { activation: { targets } } }) as never;
+
+	it('says Reach 0 for an attack that reaches only its own space', () => {
+		expect(rangeWords(ability({ attackType: 'reach', distance: 0 }), heroContext())).toBe(
+			`${SHARED}.reach {"distance":"0"}`,
+		);
+	});
+
+	it('says the reach and the range of the targets, as before', () => {
+		expect(rangeWords(ability({ attackType: 'reach', distance: 2 }), heroContext())).toBe(
+			`${SHARED}.reach {"distance":"2"}`,
+		);
+		expect(rangeWords(ability({ attackType: 'range', distance: 8 }), heroContext())).toBe(
+			`${SHARED}.range {"distance":"8"}`,
+		);
+		expect(rangeWords(ability({ attackType: '' }), heroContext())).toBe('');
 	});
 });

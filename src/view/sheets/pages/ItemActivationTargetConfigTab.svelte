@@ -187,7 +187,7 @@
 
 					<input
 						type="number"
-						min="1"
+						min="0"
 						value={distance}
 						onchange={({ target }) =>
 							document.update({
