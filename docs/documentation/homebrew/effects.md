@@ -102,7 +102,7 @@ Example: a Potion of Owl Shape that turns the drinker into an owl for 1 hour.
 3. Pick a preset. Its texts say "the actor", which is the creature that drinks the potion. **Advanced** has the same settings as the Transform window.
 4. On **Activation → On use**, add an **Apply Effect** step for the creature that uses the potion, and pick the effect.
 
-![The Form tab of an effect: the transformation is on, the creature is an Owl, Keep HP and armor is the preset, and Add End transformation is on](/images/documentation/effect-form-tab.png)
+![The Form tab of an effect: the transformation is on, Which creature? is Always the same, the creature is an Owl, Keep HP and armor is the preset, and Add End transformation is on](/images/documentation/effect-form-tab.png)
 
 The step can also go to the targets, or to each creature that fails a save. The card then says "On Tessa, now an Owl". A target that cannot change, such as one that is already transformed, gets a line in the **Events** part of the card, and the other targets still change.
 
