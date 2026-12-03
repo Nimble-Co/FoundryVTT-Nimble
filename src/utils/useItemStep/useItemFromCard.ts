@@ -1,8 +1,7 @@
 import { SYSTEM_ID } from '#system';
 import type { UseItemNode } from '#types/effectTree.d.ts';
-import type { PreparedUse } from '#types/preparedUse.d.ts';
 import type { StepSource } from '#types/useItemStep.d.ts';
-import localize from '../localize.js';
+import localize from '#utils/localize.js';
 import { pickStepItem } from './pickStepItem.js';
 import { stepUseOptions } from './stepUseOptions.js';
 
@@ -21,10 +20,6 @@ interface CardFlags {
 	[USED_FLAG]?: Record<string, boolean>;
 }
 
-type StepActor = NonNullable<StepSource['actor']> & {
-	prepareItemUse?(id: string, options: object): Promise<PreparedUse | null>;
-};
-
 const flagsOf = (card: StepCard) => (card.flags?.[SYSTEM_ID] ?? {}) as CardFlags;
 
 /** Whether the button of the step on this card was used. */
@@ -32,10 +27,10 @@ export function itemStepUsed(card: StepCard, nodeId: string): boolean {
 	return flagsOf(card)[USED_FLAG]?.[nodeId] === true;
 }
 
-function cardSource(card: StepCard): (StepSource & { actor: StepActor | null }) | null {
+function cardSource(card: StepCard): StepSource | null {
 	const uuid = flagsOf(card).itemUuid;
 	const item = uuid ? (fromUuidSync(uuid as never, { strict: false }) as StepSource | null) : null;
-	return item ? { uuid: item.uuid, name: item.name, actor: item.actor as StepActor | null } : null;
+	return item ? { uuid: item.uuid, name: item.name, actor: item.actor } : null;
 }
 
 /**
@@ -56,17 +51,14 @@ export async function useItemFromCard(card: StepCard, node: UseItemNode): Promis
 	if (!item) return false;
 
 	const freeOfAction = node.freeOf.includes('action');
-	let used = false;
-	const options = stepUseOptions(source, node, chain, {
+	const { options, used } = stepUseOptions(source, node, chain, {
 		...(freeOfAction && card.id ? { host: { cardId: card.id } } : {}),
 		spendsAction: !freeOfAction,
-		onUsed: () => {
-			used = true;
-		},
 	});
 	const use = await source.actor.prepareItemUse(item.id, options);
 	if (!use || itemStepUsed(card, node.id)) return false;
 	await use.finish();
-	if (used) await card.update({ [`flags.${SYSTEM_ID}.${USED_FLAG}.${node.id}`]: true });
-	return used;
+	if (!used()) return false;
+	await card.update({ [`flags.${SYSTEM_ID}.${USED_FLAG}.${node.id}`]: true });
+	return true;
 }

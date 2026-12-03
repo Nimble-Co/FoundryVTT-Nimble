@@ -1,7 +1,7 @@
 import type { UseItemNode } from '#types/effectTree.d.ts';
 import type { StepItem, StepSource } from '#types/useItemStep.d.ts';
-import localize from '../localize.js';
-import { unusableReason } from '../transformation/unusableReason.js';
+import localize from '#utils/localize.js';
+import { unusableReason } from '#utils/transformation/unusableReason.js';
 import { openStepItemWindow } from './openStepItemWindow.js';
 
 export const useItemStepDependencies = {

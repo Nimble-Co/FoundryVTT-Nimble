@@ -7,17 +7,17 @@ interface StepUseExtras {
 	host?: FreeUseHost;
 	/** The use spends its own actions, as a button that is not free of the action does. */
 	spendsAction?: boolean;
-	onUsed(): void;
 }
 
-/** The options of a use that a Use an Item step starts. */
+/** The options of a use that a Use an Item step starts, and whether that use happened. */
 export function stepUseOptions(
 	source: StepSource,
 	node: UseItemNode,
 	chain: readonly string[],
-	{ host, spendsAction, onUsed }: StepUseExtras,
+	{ host, spendsAction }: StepUseExtras = {},
 ) {
-	return {
+	let happened = false;
+	const options = {
 		free: {
 			of: [...node.freeOf],
 			reason: { key: 'NIMBLE.useItemStep.reason', data: { feature: source.name } },
@@ -26,6 +26,9 @@ export function stepUseOptions(
 		},
 		useChain: [...chain],
 		...(node.noTempHp ? { noTempHp: true } : {}),
-		onUsed,
+		onUsed: () => {
+			happened = true;
+		},
 	};
+	return { options, used: () => happened };
 }

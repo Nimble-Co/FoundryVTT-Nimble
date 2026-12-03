@@ -9,15 +9,15 @@ The small window that asks which item a Use an Item step uses, when the creature
 	import PickList from './components/PickList.svelte';
 	import RollWindow from './components/RollWindow.svelte';
 
-	let { dialog, title, items }: StepItemWindowProps = $props();
+	let { dialog, title, icon, items }: StepItemWindowProps = $props();
 
 	let picked = $state(untrack(() => items[0]?.id ?? ''));
 </script>
 
 <RollWindow
 	{title}
-	icon="fa-solid fa-share-from-square"
-	rollIcon="fa-solid fa-share-from-square"
+	{icon}
+	rollIcon={icon}
 	rollLabel={localize('NIMBLE.useItemStep.window.use')}
 	oncancel={() => dialog.close()}
 	onroll={() => dialog.submitActivation(picked)}

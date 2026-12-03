@@ -123,17 +123,16 @@ A pool entry works only when the use goes ahead, so an item that needs a charge 
 
 ## Use an Item
 
-Uses another item of the same creature, such as a feature that turns you into a beast and then lets you teleport. Drag one or more items into **Item**. The step finds them on the creature by identifier. The player picks one of those the creature has and can use now. With none, the use stops with the reason.
+Uses another item of the same creature, such as a feature that turns you into a beast before its card. Drag one or more items into **Item**. The player picks from those the creature has and can use now. With none, the use stops.
 
-With **Before the card**, the second item's window opens first, and a cancel in either window spends nothing. Then the first item pays, the second is used, and the first rolls, so its rolls see the new Form. A **Button on the card** works once, for the card's owner or a GM, and checks the costs again.
+With **Before the card**, a cancel in either window spends nothing. The first item pays, the second is used, then the first rolls in the new Form. A **Button on the card** works once, for the card's owner or a GM.
 
-**Free of** sets what the second item does not spend. The actions of both are checked and spent once. **Gives no temp HP** takes out all temp HP of that use. **Text on the card** is for what the table checks.
+**Free of** sets what the second item does not spend. The actions of both are checked once. **Gives no temp HP** takes out all temp HP of that use. **Text on the card** is for what the table checks.
 
 ::: details More about the Use an Item step
-- With nothing to click, the second item's card is one line on the first card.
-- The second item keeps its own window, rules and macro, and counts as a normal use.
-- A chain that comes back to an item stops before anything is spent.
-- The step is only at the root. It also runs with the Feature Effects automation off.
+- The step finds items by identifier. A chain that comes back to an item stops before anything is spent.
+- With nothing to click, the second item is one line on the first card.
+- The step is only at the root. It also runs with Feature Effects off.
 :::
 
 ## Related pages

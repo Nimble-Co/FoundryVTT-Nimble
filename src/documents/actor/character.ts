@@ -76,7 +76,7 @@ import {
 	refuseWhileTransformed,
 } from '../../utils/transformation/refuseWhileTransformed.js';
 import { type UsableItem, unusableReason } from '../../utils/transformation/unusableReason.js';
-import { stepsSpendActions } from '../../utils/useItemStep/stepsSpendActions.js';
+import { beforeCardSteps } from '../../utils/useItemStep/beforeCardSteps.js';
 import CharacterArmorProficienciesConfigDialog from '../../view/dialogs/CharacterArmorProficienciesConfigDialog.svelte';
 import CharacterLanguageProficienciesConfigDialog from '../../view/dialogs/CharacterLanguageProficienciesConfigDialog.svelte';
 import CharacterLevelCorrectionDialog from '../../view/dialogs/CharacterLevelCorrectionDialog.svelte';
@@ -2575,7 +2575,10 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		// option in the dialog can change the actions, the gate waits for the
 		// dialog and checks the final cost.
 		const checksAfterDialog =
-			!!item && paysActions && (offersActionCostChange(this, item) || stepsSpendActions(item));
+			!!item &&
+			paysActions &&
+			(offersActionCostChange(this, item) ||
+				beforeCardSteps(item as never).some((step) => !step.freeOf.includes('action')));
 		if (item && paysActions && !checksAfterDialog) {
 			if (!(await this.#confirmActions(item, itemActionCost, force))) return null;
 		}
@@ -2601,6 +2604,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		if (!use) return null;
 
 		return {
+			actionCostChanges: use.actionCostChanges,
 			finish: async () => {
 				const card = await use.finish();
 				if (card && usesCountAsAttack(item, options)) await recordAttack(this);

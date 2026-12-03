@@ -1,4 +1,5 @@
 import type { EffectNode } from '#types/effectTree.js';
+import { showsOnCard } from '#utils/useItemStep/showsOnCard.js';
 
 /** Damage for one target together, the targets in the order they first show. */
 function byTarget(nodes: EffectNode[]): EffectNode[] {
@@ -48,7 +49,7 @@ export function groupNodes(nodes: EffectNode[]) {
 			poolNodes.push(node);
 		} else if (node.type === 'savingThrow') {
 			savingThrowNodes.push(node);
-		} else if (node.type === 'useItem' && (node.when === 'button' || node.text.trim())) {
+		} else if (node.type === 'useItem' && showsOnCard(node)) {
 			useItemNodes.push(node);
 		}
 	}

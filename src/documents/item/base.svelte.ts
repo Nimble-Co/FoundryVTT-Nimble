@@ -499,7 +499,10 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 
 		const costs = this._costsOfUse(manager);
 		if (!(await costs.approve())) return null;
-		return { finish: () => this._finishUse({ manager, options, costs, useContext, steps }) };
+		return {
+			actionCostChanges: manager.chosenOptions.actionCostChanges,
+			finish: () => this._finishUse({ manager, options, costs, useContext, steps }),
+		};
 	}
 
 	/**
@@ -530,13 +533,14 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		const { actionCostChanges } = manager.chosenOptions;
 
 		const useEvents = openActivationEvents(this.actor);
+		const stop = async () => {
+			useEvents?.close();
+			await giveBackUse(this.actor, spent.receipts);
+			return null;
+		};
 		let card: ChatMessage | null;
 		try {
-			if (!steps.none && !(await steps.finish())) {
-				useEvents?.close();
-				await giveBackUse(this.actor, spent.receipts);
-				return null;
-			}
+			if (!steps.none && !(await steps.finish())) return stop();
 			const {
 				activation,
 				rolls,
@@ -547,11 +551,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 				noDiceThrown,
 				dualWieldKeep,
 			} = rolledFirst ?? (await manager.getData());
-			if (activation === null || rolls === null) {
-				useEvents?.close();
-				await giveBackUse(this.actor, spent.receipts);
-				return null;
-			}
+			if (activation === null || rolls === null) return stop();
 			const { isCritical, isMiss } = rolls.find((roll) => roll instanceof DamageRoll) ?? {};
 
 			// Pool-node side effects run only after the gate allowed the use and it is paid for.
@@ -648,8 +648,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			);
 			options.onUsed?.();
 		} catch (error) {
-			useEvents?.close();
-			await giveBackUse(this.actor, spent.receipts);
+			await stop();
 			throw error;
 		}
 		await this._afterUse(card, manager);

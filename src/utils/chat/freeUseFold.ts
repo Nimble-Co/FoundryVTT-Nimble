@@ -11,6 +11,7 @@ import type { EffectNode, PoolNode } from '#types/effectTree.js';
 import { facesText } from '#utils/dicePool/poolEvents.js';
 import { cardSchemaHas } from '#utils/documents/cardSchemaHas.js';
 import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.js';
+import { showsOnCard } from '#utils/useItemStep/showsOnCard.js';
 import { activationEventsOf, cardEventId } from './activationEvents.js';
 import { cardEventLink } from './cardEventLink.ts';
 import { addCardEvents, addMomentEvents, canHost, gmReaders } from './cardEvents.js';
@@ -44,7 +45,7 @@ function needsTheCard(node: EffectNode): boolean {
 		case 'note':
 			return !!node.text?.trim();
 		case 'useItem':
-			return node.when === 'button' || !!node.text.trim();
+			return showsOnCard(node);
 		default:
 			return false;
 	}
