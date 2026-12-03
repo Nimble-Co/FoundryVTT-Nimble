@@ -29,7 +29,7 @@ export function rollSpendLine(
 	actions = 0,
 	other: string | readonly string[] = '',
 	sacrificed: readonly string[] = [],
-	rolls = true,
+	{ rolls = true }: { rolls?: boolean } = {},
 ): string {
 	const text = rolls ? ROLL_TEXT : USE_TEXT;
 	const actionWords =

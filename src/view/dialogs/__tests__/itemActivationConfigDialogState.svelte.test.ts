@@ -44,11 +44,16 @@ afterAll(() => {
 	math.clamp = ownClamp;
 });
 
+const sword = {
+	type: 'weapon',
+	system: { activation: { effects: [{ id: 'd', type: 'damage', formula: '1d8' }] } },
+};
+
 function openWith(targetActors: object[]) {
 	user.targets = new Set(targetActors.map((actor) => ({ actor })));
 	createState({
 		actor: () => ({ rules: [], system: {}, items: [], getFlag: () => undefined }) as never,
-		item: () => ({ type: 'weapon', system: { activation: { effects: [] } } }) as never,
+		item: () => sword as never,
 		hideRollsDefault: false,
 	});
 	return (conditionalBonuses.mock.calls[0] as unknown[])[2];
@@ -70,7 +75,7 @@ describe('the activation dialog conditional bonuses', () => {
 		user.targets = new Set([{ actor: goblin }, { actor: { uuid: 'Actor.kobold' } }]);
 		createState({
 			actor: () => ({ rules: [], system: {}, items: [], getFlag: () => undefined }) as never,
-			item: () => ({ type: 'weapon', system: { activation: { effects: [] } } }) as never,
+			item: () => sword as never,
 			hideRollsDefault: false,
 			sharesOneAttack: true,
 		});
@@ -82,7 +87,7 @@ describe('the activation dialog conditional bonuses', () => {
 		user.targets = new Set();
 		createState({
 			actor: () => ({ rules: [], system: {}, items: [], getFlag: () => undefined }) as never,
-			item: () => ({ type: 'weapon', system: { activation: { effects: [] } } }) as never,
+			item: () => sword as never,
 			hideRollsDefault: false,
 			attackOrigin: 'granting-feature',
 		});
@@ -1420,6 +1425,46 @@ describe('the activation dialog of an item with nothing to roll', () => {
 		expect(open([{ id: 'd', type: 'damage', formula: '1d6' }]).rollsNow).toBe(true);
 		expect(open([{ id: 'h', type: 'healing', formula: '2d4' }]).rollsNow).toBe(true);
 		expect(open([save([{ id: 'd', type: 'damage', formula: '2d6' }])]).rollsNow).toBe(true);
+	});
+
+	it('does not roll when its only damage rolls later', () => {
+		expect(open([{ id: 'd', type: 'damage', formula: '1d6', deferredRoll: true }]).rollsNow).toBe(
+			false,
+		);
+	});
+
+	it('does not roll for an item type that never rolls', () => {
+		user.targets = new Set();
+		const state = createState({
+			actor: () => ({ rules: [], system: {}, items: [], getFlag: () => undefined }) as never,
+			item: () =>
+				({
+					type: 'ancestry',
+					system: { activation: { effects: [{ id: 'd', type: 'damage', formula: '1d6' }] } },
+				}) as never,
+			hideRollsDefault: false,
+		});
+
+		expect(state.rollsNow).toBe(false);
+	});
+
+	it('offers no conditional bonus, so none of its advantage or damage goes on the use', () => {
+		conditionalBonuses.mockReturnValueOnce([
+			{
+				key: 'Item.mark:rule',
+				label: 'Mark',
+				advantage: 1,
+				damageValue: null,
+				damageFormula: '1d6',
+				damageType: 'fire',
+				startsChosen: true,
+			},
+		] as never);
+		const state = open([]);
+
+		expect(state.hasConditionalBonuses).toBe(false);
+		expect(state.conditionalTypedDamages).toEqual([]);
+		expect(state.submittedRollMode).toBe(0);
 	});
 
 	it('rolls when it attacks with a weapon', () => {

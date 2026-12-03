@@ -39,6 +39,8 @@
 		useOptionGroups: untrack(() => data.useOptionGroups ?? []),
 		manaCostChange: untrack(() => data.manaCostChange ?? 0),
 	});
+	const showsDiceFields = $derived(upcast.rollsNow && !upcast.keptInUse);
+	const showsDiceChanges = $derived(showsDiceFields && !upcast.maxDamageChoice);
 
 	/** The amount of the chosen option of a group, after the state kept it in range. */
 	function amountOf(key: string): number | undefined {
@@ -132,7 +134,7 @@
 		/>
 	{/if}
 
-	{#if !upcast.keptInUse && upcast.rollsNow}
+	{#if showsDiceFields}
 		<RollModeField bind:value={upcast.selectedRollMode} rushedAttack={data.rushedAttack} />
 		<SituationalRollModeList
 			options={upcast.conditionOptions}
@@ -146,11 +148,11 @@
 
 	{#if upcast.choosesHeldChanges}
 		<HeldChangeLines lines={upcast.heldLines} choosing bind:chosen={upcast.chosenHeldChanges} />
-	{:else if !upcast.maxDamageChoice && !upcast.keptInUse && upcast.rollsNow}
+	{:else if showsDiceChanges}
 		<HeldChangeLines lines={upcast.heldLines} />
 	{/if}
 
-	{#if !upcast.maxDamageChoice && !upcast.keptInUse && upcast.rollsNow}
+	{#if showsDiceChanges}
 		<RollModifierFields
 			bind:situationalModifiers={upcast.situationalModifiers}
 			bind:primaryDieValue={upcast.primaryDieValue}

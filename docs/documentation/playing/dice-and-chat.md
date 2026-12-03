@@ -36,7 +36,7 @@ An item that rolls damage or healing opens the same window, with ticks for the t
 
 A line tells what the roll spends: "When you roll, it spends 1 action and 1 from Combat Dice (2 left after)." A use that goes beyond what you have asks you to confirm (**Costs** setting). A second attack in a turn starts with Rushed Attack disadvantage.
 
-An item or spell with nothing to roll, such as Beastshift, has no advantage slider, **Add to Roll** or Primary Die fields. The line then says "This spends 1 action.", and the button of an item says **Use**. **Hide From Players?** shows only to a GM who uses a monster's item or spell, because a hero's card is never hidden.
+An item or spell with nothing to roll, such as Beastshift, has no advantage slider, **Add to Roll** or Primary Die fields. The line then says "This spends 1 action.", and the button of an item says **Use**.
 
 ::: details More about the Primary Die fields
 - With advantage, the dice drop first. The set or added number goes on the die that stays.

@@ -44,7 +44,6 @@ import {
 } from '#utils/damage/weaponAttack.js';
 import { keptAmountFor } from '#utils/heldChange/heldChange.js';
 import localize from '#utils/localize.js';
-import { activationRollsDice } from '#utils/rolls/activationRollsDice.js';
 import {
 	rollModeWithoutConditions,
 	tickedConditionRollModes,
@@ -66,6 +65,7 @@ import {
 	extractVariableChargeSpends,
 } from './itemActivationConfigDialogHelpers.js';
 import { resourceAmounts } from './resourceAmounts.svelte.ts';
+import { rollsDiceNow } from './rollsDiceNow.ts';
 import { useOptionSplits } from './useOptionSplits.svelte.ts';
 
 type ConditionalChoice = 'advantage' | 'damage' | 'none';
@@ -197,6 +197,7 @@ export function createItemActivationConfigDialogState(
 		activation?: Parameters<typeof attackConditionLines>[1];
 		properties?: { selected?: string[] };
 	};
+	const itemRolls = rollsDiceNow(item.type, itemSystem.activation?.effects) || !!weaponAttack;
 	const activationWith = (weapon: { attackType: string } | null) =>
 		weapon
 			? {
@@ -240,18 +241,21 @@ export function createItemActivationConfigDialogState(
 	// the dialog is open, the choice is not checked again at submit.
 	// One spend of a pool per attack: a bonus does not spend from a pool the use already spends from.
 	const poolsSpentByUse = new Set(fixedChargeCosts.map((cost) => cost.poolId));
+	// A use with nothing to roll is no attack, so it gets no bonus.
 	const conditionalBonusesFor = (weapon: WeaponOption | null) =>
-		getActiveConditionalBonuses(
-			actor as unknown as { rules?: unknown[]; getFlag(scope: string, key: string): unknown },
-			{
-				type: item.type,
-				identifier: (item as { identifier?: string }).identifier,
-				system: { activation: activationWith(weapon) as { targets?: { attackType?: string } } },
-			},
-			firstTargetActor,
-			weaponItemOf(weapon?.uuid),
-			options.attackOrigin,
-		).filter((option) => !option.charge || !poolsSpentByUse.has(option.charge.poolId));
+		!itemRolls
+			? []
+			: getActiveConditionalBonuses(
+					actor as unknown as { rules?: unknown[]; getFlag(scope: string, key: string): unknown },
+					{
+						type: item.type,
+						identifier: (item as { identifier?: string }).identifier,
+						system: { activation: activationWith(weapon) as { targets?: { attackType?: string } } },
+					},
+					firstTargetActor,
+					weaponItemOf(weapon?.uuid),
+					options.attackOrigin,
+				).filter((option) => !option.charge || !poolsSpentByUse.has(option.charge.poolId));
 	const initialConditionalBonusOptions = conditionalBonusesFor(weapons[0] ?? null);
 	let conditionalBonusOptions = $state<ConditionalBonusOption[]>(initialConditionalBonusOptions);
 	const conditionOptions = $derived(conditionRollModeOptions(conditionLines));
@@ -429,10 +433,8 @@ export function createItemActivationConfigDialogState(
 			.filter((charge) => !charge.hidden)
 			.map((charge) => ({ label: charge.label, amount: 1, current: charge.current })),
 	]);
+	const rollsNow = $derived(itemRolls || splits.rollsDamage);
 	// One line for every cost of the roll, charges with what is left after the roll.
-	const rollsNow = $derived(
-		activationRollsDice(itemSystem.activation?.effects) || !!weaponAttack || splits.rollsDamage,
-	);
 
 	const spendLine = $derived.by(() => {
 		const costParts = rollWindowCostParts([...resources.chosen(), ...splits.costs()]);
@@ -447,7 +449,7 @@ export function createItemActivationConfigDialogState(
 			options.spendsActions,
 			[...costParts.spends, ...charges],
 			costParts.sacrifices,
-			rollsNow,
+			{ rolls: rollsNow },
 		);
 	});
 	const consumedChargePools = $derived([
@@ -686,7 +688,7 @@ export function createItemActivationConfigDialogState(
 		get spendLine() {
 			return spendLine;
 		},
-		/** The use rolls dice now: with nothing to roll, the window has no dice fields. */
+		/** With nothing to roll, the window has no dice fields. */
 		get rollsNow() {
 			return rollsNow;
 		},

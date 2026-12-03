@@ -18,7 +18,6 @@ import { damageMultiplierOf } from '#utils/damage/damageMultiplier.js';
 import { maxDamageOffers } from '#utils/damage/maxDamageOffers.js';
 import { keptAmountFor } from '#utils/heldChange/heldChange.js';
 import localize from '#utils/localize.js';
-import { activationRollsDice } from '#utils/rolls/activationRollsDice.js';
 import {
 	rollModeWithoutConditions,
 	tickedConditionRollModes,
@@ -40,6 +39,7 @@ import { conditionRollModeOptions } from './components/conditionRollModeOptions.
 import { rollSpendLine } from './components/rollSpendLine.ts';
 import { heldChangeChoice } from './heldChangeChoice.svelte.ts';
 import { resourceAmounts } from './resourceAmounts.svelte.ts';
+import { rollsDiceNow } from './rollsDiceNow.ts';
 
 type EffectNode = { id?: string; type: string; formula?: string };
 
@@ -173,7 +173,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 	const spellItem = spell.parent ?? options.item?.() ?? null;
 	const activatedItem = { system: spell } as never;
 	const rollData = () => actor.getRollData() as NimbleRoll.Data;
-	const rollsNow = activationRollsDice(spell.activation?.effects);
+	const rollsNow = rollsDiceNow('spell', spell.activation?.effects);
 
 	const conditionLines = attackConditionLines(
 		actor as never,
@@ -384,7 +384,9 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 								: [],
 						).spends,
 					];
-		return rollSpendLine(actionsSpent, [...mana, ...parts.spends], parts.sacrifices, rollsNow);
+		return rollSpendLine(actionsSpent, [...mana, ...parts.spends], parts.sacrifices, {
+			rolls: rollsNow,
+		});
 	});
 
 	/** The spell's own cost, as its Spend button names it. */
@@ -789,7 +791,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 		get spendLine() {
 			return spendLine;
 		},
-		/** The cast rolls dice: with nothing to roll, the window has no dice fields. */
+		/** With nothing to roll, the window has no dice fields. */
 		rollsNow,
 		canHideRoll: canHideRoll(actor),
 		pinnedCastTier,
