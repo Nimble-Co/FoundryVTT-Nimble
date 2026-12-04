@@ -5,6 +5,7 @@ import { spacesBetween } from '../movement/spacesBetween.js';
 import { isRollUseRule, type RerollAlly, type RerollingActor } from './rerollEntries.js';
 
 interface ScannedActor extends RerollingActor {
+	name?: string | null;
 	type?: string;
 	hasPlayerOwner?: boolean;
 }

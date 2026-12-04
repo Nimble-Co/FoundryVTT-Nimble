@@ -45,7 +45,7 @@ describe('getSituationalRollModeOptions', () => {
 		it('passes the save key for saving throws', () => {
 			const rule = createRule();
 			getSituationalRollModeOptions(createActor([rule]), { type: 'savingThrow', saveKey: 'will' });
-			expect(rule.matchesRoll).toHaveBeenCalledWith('savingThrow', 'will');
+			expect(rule.matchesRoll).toHaveBeenCalledWith('savingThrow', 'will', []);
 		});
 
 		it('passes the ability key for ability checks', () => {
@@ -54,7 +54,7 @@ describe('getSituationalRollModeOptions', () => {
 				type: 'abilityCheck',
 				abilityKey: 'strength',
 			});
-			expect(rule.matchesRoll).toHaveBeenCalledWith('abilityCheck', 'strength');
+			expect(rule.matchesRoll).toHaveBeenCalledWith('abilityCheck', 'strength', []);
 		});
 
 		it('passes the skill key for skill checks', () => {
@@ -63,7 +63,7 @@ describe('getSituationalRollModeOptions', () => {
 				type: 'skillCheck',
 				skillKey: 'stealth',
 			});
-			expect(rule.matchesRoll).toHaveBeenCalledWith('skillCheck', 'stealth');
+			expect(rule.matchesRoll).toHaveBeenCalledWith('skillCheck', 'stealth', []);
 		});
 
 		// Initiative has no key of its own, and passing along whichever key happened to
@@ -74,7 +74,7 @@ describe('getSituationalRollModeOptions', () => {
 				type: 'initiative',
 				saveKey: 'will',
 			});
-			expect(rule.matchesRoll).toHaveBeenCalledWith('initiative', undefined);
+			expect(rule.matchesRoll).toHaveBeenCalledWith('initiative', undefined, []);
 		});
 	});
 
@@ -196,5 +196,171 @@ describe('the tags of the roll', () => {
 			rollTags: [keepTag],
 		});
 		expect(option.on).toBe(false);
+	});
+});
+
+describe('ticks from allies', () => {
+	const FRIENDLY = 1;
+	const NEUTRAL = 0;
+	const HOSTILE = -1;
+
+	type FakeToken = {
+		uuid: string;
+		hidden?: boolean;
+		disposition: number;
+		actor: Record<string, unknown> | null;
+		parent?: { tokens: FakeToken[] };
+	};
+
+	const leader = (reach = 6, overrides: Record<string, unknown> = {}) =>
+		createRule({
+			id: 'leader',
+			label: 'Against fear and charm',
+			parentDocument: { name: 'Leader of the Pack', uuid: 'Item.lotp' },
+			allyReach: vi.fn(() => reach),
+			...overrides,
+		});
+
+	/** A scene with the roller and these other tokens; `spaces` is each token's distance. */
+	function scene(
+		roller: { rules?: unknown[]; disposition?: number },
+		others: Array<{
+			name: string;
+			spaces: number;
+			disposition?: number;
+			hidden?: boolean;
+			rules: unknown[];
+		}>,
+	) {
+		const tokens: FakeToken[] = [];
+		const rollerActor: Record<string, unknown> = {
+			uuid: 'Actor.roller',
+			name: 'Roller',
+			rules: roller.rules ?? [],
+		};
+		const rollerToken: FakeToken = {
+			uuid: 'Scene.s.Token.roller',
+			disposition: roller.disposition ?? FRIENDLY,
+			actor: rollerActor,
+		};
+		rollerActor.token = rollerToken;
+		tokens.push(rollerToken);
+		const spaces = new Map<string, number>();
+		for (const other of others) {
+			const token: FakeToken = {
+				uuid: `Scene.s.Token.${other.name}`,
+				disposition: other.disposition ?? FRIENDLY,
+				hidden: other.hidden ?? false,
+				actor: { uuid: `Actor.${other.name}`, name: other.name, rules: other.rules },
+			};
+			spaces.set(token.uuid, other.spaces);
+			tokens.push(token);
+		}
+		for (const token of tokens) token.parent = { tokens };
+		const measure = (_a: unknown, b: { uuid: string }) => spaces.get(b.uuid) ?? 0;
+		return { actor: rollerActor as never, measure };
+	}
+
+	const labels = (options: { label: string }[]) => options.map((option) => option.label);
+
+	it("gives the tick of an ally within the rule's spaces, with the ally's name", () => {
+		const { actor, measure } = scene({}, [{ name: 'Kira', spaces: 6, rules: [leader()] }]);
+
+		const options = getSituationalRollModeOptions(actor, willSave, measure);
+
+		expect(labels(options)).toEqual(['Against fear and charm (from Kira)']);
+		expect(options[0]).toMatchObject({ value: 1, on: false });
+	});
+
+	it('gives no tick from an ally out of range, an enemy, a neutral creature or a hidden token', () => {
+		const { actor, measure } = scene({}, [
+			{ name: 'Far', spaces: 7, rules: [leader()] },
+			{ name: 'Foe', spaces: 1, disposition: HOSTILE, rules: [leader()] },
+			{ name: 'Deer', spaces: 1, disposition: NEUTRAL, rules: [leader()] },
+			{ name: 'Hidden', spaces: 1, hidden: true, rules: [leader()] },
+		]);
+
+		expect(getSituationalRollModeOptions(actor, willSave, measure)).toEqual([]);
+	});
+
+	it('gives no tick from a rule that is only for its owner', () => {
+		const { actor, measure } = scene({}, [{ name: 'Kira', spaces: 1, rules: [leader(0)] }]);
+
+		expect(getSituationalRollModeOptions(actor, willSave, measure)).toEqual([]);
+	});
+
+	it('gives one tick for each ally with the rule, so two heroes give two', () => {
+		const { actor, measure } = scene({}, [
+			{ name: 'Kira', spaces: 2, rules: [leader()] },
+			{ name: 'Bram', spaces: 3, rules: [leader()] },
+		]);
+
+		const options = getSituationalRollModeOptions(actor, willSave, measure);
+
+		expect(labels(options)).toEqual([
+			'Against fear and charm (from Kira)',
+			'Against fear and charm (from Bram)',
+		]);
+		expect(new Set(options.map((option) => option.key)).size).toBe(2);
+	});
+
+	it('gives the owner their own tick once, as they are not their own ally', () => {
+		const { actor, measure } = scene({ rules: [leader()] }, []);
+
+		expect(labels(getSituationalRollModeOptions(actor, willSave, measure))).toEqual([
+			'Against fear and charm',
+		]);
+	});
+
+	it("reads the ally rule's condition for its owner, and the kind of roll for the roller", () => {
+		const closed = leader(6, { appliesTo: vi.fn(() => false) });
+		const open = leader(6);
+		const { actor, measure } = scene({}, [
+			{ name: 'Kira', spaces: 1, rules: [closed] },
+			{ name: 'Bram', spaces: 1, rules: [open] },
+		]);
+
+		const options = getSituationalRollModeOptions(actor, willSave, measure);
+
+		expect(closed.appliesTo).toHaveBeenCalledWith();
+		expect(open.matchesRoll).toHaveBeenCalledWith('savingThrow', 'will', []);
+		expect(labels(options)).toEqual(['Against fear and charm (from Bram)']);
+	});
+
+	it('gives no ally tick and no error to a creature with no token', () => {
+		const rule = leader();
+		expect(getSituationalRollModeOptions(createActor([rule]), willSave)).toHaveLength(1);
+	});
+});
+
+describe('one reason gives advantage once', () => {
+	const keenSenses = { name: 'Keen Senses', uuid: 'Item.keen' };
+	const perceptionAdvantage = {
+		type: 'skillRollMode',
+		value: 1,
+		skills: ['perception'],
+		parentDocument: keenSenses,
+		appliesTo: vi.fn(() => true),
+	};
+	const assessTick = createRule({ id: 'assess', label: 'Assess', parentDocument: keenSenses });
+	const assess = (skillKey: string) =>
+		({ type: 'skillCheck', skillKey, rollTags: ['roll:assess'] }) as const;
+
+	it('leaves out the tick of a feature that already gives this roll advantage', () => {
+		const options = getSituationalRollModeOptions(
+			createActor([perceptionAdvantage, assessTick]),
+			assess('perception'),
+		);
+
+		expect(options).toEqual([]);
+	});
+
+	it('keeps the tick on a roll that the feature does not already give advantage', () => {
+		const options = getSituationalRollModeOptions(
+			createActor([perceptionAdvantage, assessTick]),
+			assess('insight'),
+		);
+
+		expect(options.map((option) => option.label)).toEqual(['Assess']);
 	});
 });

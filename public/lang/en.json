@@ -7807,7 +7807,8 @@
 				"heading": "Situational Modifiers",
 				"advantage": "Advantage × {count}",
 				"disadvantage": "Disadvantage × {count}",
-				"noEffect": "No effect"
+				"noEffect": "No effect",
+				"fromAlly": "{label} (from {name})"
 			}
 		},
 		"overdraftConsequences": {
