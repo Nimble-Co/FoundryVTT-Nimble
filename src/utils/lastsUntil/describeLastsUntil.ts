@@ -6,7 +6,7 @@ import {
 } from '../../models/activeEffect/nimbleEffectChoices.js';
 import getDamageTypeLabel from '../damage/getDamageTypeLabel.js';
 import { isRoundSpan } from './momentForm.js';
-import { type Moment, momentCount } from './momentReached.js';
+import { hasCondition, type Moment, momentCount } from './momentReached.js';
 
 const WORDS = 'NIMBLE.lastsUntilText';
 
@@ -257,10 +257,15 @@ function corePhrase(input: DescribeInput): string | null {
 	return null;
 }
 
-function phraseOf(moment: Moment, input: DescribeInput): string {
+function linePhrase(moment: Moment, input: DescribeInput): string {
 	if (moment.kind === 'turn') return turnPhrase(moment, input);
 	if (moment.kind === 'time') return timePhrase(moment, input);
 	return eventPhrase(moment, input);
+}
+
+function phraseOf(moment: Moment, input: DescribeInput): string {
+	const phrase = linePhrase(moment, input);
+	return hasCondition(moment) ? input.format(`${WORDS}.onlyIf`, { phrase }) : phrase;
 }
 
 /**

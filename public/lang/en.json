@@ -5210,6 +5210,7 @@
 			"escape": "Escape",
 			"effectEnds": "{name} ends",
 			"anotherEffectEnds": "another effect ends",
+			"onlyIf": "{phrase} (only if a condition is true)",
 			"combatEnds": "combat ends",
 			"combatEndsCount": {
 				"2": "the 2nd combat ends",
