@@ -239,6 +239,100 @@ describe('EffectLastsUntilTab', () => {
 		expect(field(container, 'effectName')).not.toBeNull();
 	});
 
+	describe('only if a condition is true', () => {
+		const TINY = { 'self:size': 'tiny' };
+		const takeDamage = { ...newMoment('event'), event: 'takeDamage' as const };
+		const choices = (container: HTMLElement) =>
+			[
+				...container.querySelectorAll(`[aria-label="${word(`${LU}.fields.onlyIf`)}"]`),
+			] as HTMLSelectElement[];
+		const conditionRows = (container: HTMLElement) =>
+			container.querySelectorAll('.nimble-predicate-builder__row');
+
+		it('each kind of line has the choice, and "in every case" is the default', () => {
+			const lines = (['turn', 'time', 'event', 'effectEnds', 'combatEnd'] as const).map(newMoment);
+			const { container } = renderTab(makeEffect(lines));
+
+			expect(choices(container)).toHaveLength(5);
+			for (const choice of choices(container)) {
+				expect(choice.value).toBe('always');
+				expect([...choice.options].map((option) => option.textContent?.trim())).toEqual([
+					word(`${LU}.onlyIf.always`),
+					word(`${LU}.onlyIf.condition`),
+				]);
+			}
+			expect(container.querySelector('.nimble-predicate-builder')).toBeNull();
+		});
+
+		it('shows the condition rows of a line that has them', () => {
+			const { container } = renderTab(
+				makeEffect([newMoment('turn'), { ...takeDamage, predicate: TINY }]),
+			);
+
+			expect(choices(container).map((choice) => choice.value)).toEqual(['always', 'condition']);
+			expect(conditionRows(container)).toHaveLength(1);
+			const [key, value] = conditionRows(container)[0].querySelectorAll('input');
+			expect(key.value).toBe('self:size');
+			expect(value.value).toBe('tiny');
+		});
+
+		it('"only if a condition is true" shows the condition rows, and a row saves the condition', async () => {
+			const effect = makeEffect([takeDamage]);
+			const { container, getByRole } = renderTab(effect);
+
+			await fireEvent.change(choices(container)[0], { target: { value: 'condition' } });
+			expect(effect.update).not.toHaveBeenCalled();
+			expect(container.textContent).toContain(word(`${LU}.conditionIntro`));
+
+			await fireEvent.click(
+				getByRole('button', { name: word('NIMBLE.rulesBuilder.predicateAddCondition') }),
+			);
+			const [key, value] = conditionRows(container)[0].querySelectorAll('input');
+			await fireEvent.input(key, { target: { value: 'self:size' } });
+			await fireEvent.change(key);
+			await fireEvent.input(value, { target: { value: 'tiny' } });
+			await fireEvent.change(value);
+
+			expect(saved(effect)).toEqual([{ ...takeDamage, predicate: TINY }]);
+			expect(choices(container)[0].value).toBe('condition');
+		});
+
+		it('"in every case" removes the condition', async () => {
+			const effect = makeEffect([{ ...takeDamage, predicate: TINY }]);
+			const { container } = renderTab(effect);
+
+			await fireEvent.change(choices(container)[0], { target: { value: 'always' } });
+
+			expect(saved(effect)).toEqual([{ ...takeDamage, predicate: {} }]);
+			expect(container.querySelector('.nimble-predicate-builder')).toBeNull();
+		});
+
+		it('a change to the line keeps its condition', async () => {
+			const effect = makeEffect([{ ...takeDamage, predicate: TINY }]);
+			const { container } = renderTab(effect);
+
+			await fireEvent.change(field(container, 'event'), { target: { value: 'attack' } });
+
+			expect(saved(effect)).toEqual([
+				{ ...takeDamage, event: 'attack', damageTypes: [], predicate: TINY },
+			]);
+		});
+
+		it('the choice moves up with its row when a row above is removed', async () => {
+			const effect = makeEffect([newMoment('turn'), takeDamage]);
+			const { container } = renderTab(effect);
+			await fireEvent.change(choices(container)[1], { target: { value: 'condition' } });
+
+			const [first] = container.querySelectorAll(
+				`[aria-label^="${word(`${LU}.remove`, { number: '1' }).slice(0, -1)}"]`,
+			);
+			await fireEvent.click(first);
+
+			expect(saved(effect)).toEqual([takeDamage]);
+			expect(choices(container).map((choice) => choice.value)).toEqual(['condition']);
+		});
+	});
+
 	it('the trash removes that moment only', async () => {
 		const effect = makeEffect([newMoment('turn'), newMoment('time')]);
 		const { container } = renderTab(effect);

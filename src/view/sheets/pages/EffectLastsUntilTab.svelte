@@ -30,6 +30,7 @@ The first moment that happens ends the effect. Escape lets the holder roll a sav
 	import type { SpanChoice } from '#types/lastsUntilForm.js';
 	import getDamageTypeLabel from '#utils/damage/getDamageTypeLabel.js';
 	import localize from '#utils/localize.js';
+	import PredicateBuilder from '#view/rulesBuilder/components/PredicateBuilder.svelte';
 	import {
 		CLOCKS,
 		ESCAPE_SAVES,
@@ -42,6 +43,8 @@ The first moment that happens ends the effect. Escape lets the holder roll a sav
 		createEffectLastsUntilTabState,
 		ESCAPE_WORDS,
 		GAIN_NAMED,
+		ONLY_IF_CHOICES,
+		type OnlyIfChoice,
 		eventLabel,
 		eventsFor,
 		lastsUntilWord as word,
@@ -64,6 +67,9 @@ The first moment that happens ends the effect. Escape lets the holder roll a sav
 		conditions,
 		gainChoiceOf,
 		pickGain,
+		onlyIfOf,
+		pickOnlyIf,
+		setCondition,
 	} = tab;
 	const moments = $derived(tab.moments);
 	const subjects = $derived(tab.subjects);
@@ -269,6 +275,15 @@ The first moment that happens ends the effect. Escape lets the holder roll a sav
 							{/if}
 						{/if}
 					{/if}
+					<select
+						aria-label={word('fields.onlyIf')}
+						value={onlyIfOf(index)}
+						onchange={({ currentTarget }) => pickOnlyIf(index, currentTarget.value as OnlyIfChoice)}
+					>
+						{#each ONLY_IF_CHOICES as choice (choice)}
+							<option value={choice}>{word(`onlyIf.${choice}`)}</option>
+						{/each}
+					</select>
 				</span>
 
 				<button
@@ -281,6 +296,19 @@ The first moment that happens ends the effect. Escape lets the holder roll a sav
 					<i class="fa-solid fa-trash" aria-hidden="true"></i>
 				</button>
 			</div>
+			{#if onlyIfOf(index) === 'condition'}
+				<div
+					class="nimble-lasts-until__conditions"
+					role="group"
+					aria-label={word('conditionsLabel', { number: String(index + 1) })}
+				>
+					<PredicateBuilder
+						value={moment.predicate ?? {}}
+						intro={word('conditionIntro')}
+						onChange={(next) => setCondition(index, next)}
+					/>
+				</div>
+			{/if}
 		{/each}
 
 		<div class="nimble-lasts-until__row">
@@ -428,6 +456,12 @@ The first moment that happens ends the effect. Escape lets the holder roll a sav
 
 		&__number {
 			width: 4rem;
+		}
+
+		&__conditions {
+			padding: 0.5rem;
+			border: 1px dashed var(--nimble-ui-ring);
+			border-radius: 6px;
 		}
 
 		&__name {

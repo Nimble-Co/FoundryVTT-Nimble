@@ -5380,8 +5380,15 @@
 					"event": "What happens",
 					"effectName": "The name of the other effect",
 					"combatCount": "Which combat end",
+					"onlyIf": "In every case or only if a condition is true",
 					"add": "Add a moment"
 				},
+				"onlyIf": {
+					"always": "in every case",
+					"condition": "only if a condition is true"
+				},
+				"conditionsLabel": "Conditions of moment {number}",
+				"conditionIntro": "The moment ends the effect only if every row is true of the creature that has the effect at that time.",
 				"effectNamePlaceholder": "Rage",
 				"ofType": "of a type:",
 				"gainPick": "a condition...",

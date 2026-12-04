@@ -11,12 +11,13 @@ import {
 	replaceAt,
 	withEffectName,
 } from '#utils/lastsUntil/momentForm.js';
-import type { Moment } from '#utils/lastsUntil/momentReached.js';
+import { hasCondition, type Moment } from '#utils/lastsUntil/momentReached.js';
 import {
 	untilRemoved as isUntilRemoved,
 	statusLastsUntil,
 } from '#utils/lastsUntil/statusLastsUntil.js';
 import localize from '#utils/localize.js';
+import type { RawPredicate } from '../../../etc/Predicate.js';
 import {
 	ESCAPE_SAVES,
 	ESCAPE_SKILLS,
@@ -85,6 +86,21 @@ export function eventsFor(moment: Moment): LastsUntilEvent[] {
 /** The "an effect named..." choice of a "gain" moment. */
 export const GAIN_NAMED = '__named';
 
+/** A line ends the effect in every case, or only if a condition is true. */
+export const ONLY_IF_CHOICES = ['always', 'condition'] as const;
+export type OnlyIfChoice = (typeof ONLY_IF_CHOICES)[number];
+
+/** The picks of the rows after a removed row move up with them. */
+function withoutRow(picks: Record<number, boolean>, index: number): Record<number, boolean> {
+	return Object.fromEntries(
+		Object.entries(picks).flatMap(([at, on]) => {
+			const row = Number(at);
+			if (row === index) return [];
+			return [[row > index ? row - 1 : row, on]];
+		}),
+	);
+}
+
 export function createEffectLastsUntilTabState(getEffect: () => NimbleActiveEffect) {
 	const conditions = (CONFIG.statusEffects ?? [])
 		.map((entry) => ({ id: entry.id, label: localize(String(entry.name ?? entry.id)) }))
@@ -93,6 +109,8 @@ export function createEffectLastsUntilTabState(getEffect: () => NimbleActiveEffe
 
 	/** Rows where "an effect named..." is picked and no name is typed yet. */
 	let namedRows = $state<Record<number, boolean>>({});
+	/** Rows where "only if a condition is true" is picked and no condition is set yet. */
+	let conditionRows = $state<Record<number, boolean>>({});
 
 	const system = $derived(getEffect().reactive.system as unknown as EffectSystem);
 	const moments = $derived(system.lastsUntil ?? []);
@@ -171,18 +189,29 @@ export function createEffectLastsUntilTabState(getEffect: () => NimbleActiveEffe
 		return change(index, withEffectName(moments[index], choice === GAIN_NAMED ? '' : choice));
 	}
 
+	function onlyIfOf(index: number): OnlyIfChoice {
+		const moment = moments[index];
+		return (moment && hasCondition(moment)) || conditionRows[index] ? 'condition' : 'always';
+	}
+
+	/** "in every case" removes the condition. */
+	function pickOnlyIf(index: number, choice: OnlyIfChoice) {
+		conditionRows[index] = choice === 'condition';
+		if (choice === 'condition' || !hasCondition(moments[index])) return;
+		return change(index, { ...moments[index], predicate: {} });
+	}
+
+	function setCondition(index: number, predicate: RawPredicate) {
+		return change(index, { ...moments[index], predicate });
+	}
+
 	/**
-	 * The turn counts of the moments after a removed moment move up with them, and so does their
-	 * "an effect named..." pick.
+	 * The turn counts of the moments after a removed moment move up with them, and so do their
+	 * "an effect named..." and "only if a condition is true" picks.
 	 */
 	function remove(index: number) {
-		namedRows = Object.fromEntries(
-			Object.entries(namedRows).flatMap(([at, on]) => {
-				const row = Number(at);
-				if (row === index) return [];
-				return [[row > index ? row - 1 : row, on]];
-			}),
-		);
+		namedRows = withoutRow(namedRows, index);
+		conditionRows = withoutRow(conditionRows, index);
 		const seen = turnsSeenOf(getEffect());
 		return getEffect().update({
 			'system.lastsUntil': removeAt(moments, index),
@@ -256,6 +285,9 @@ export function createEffectLastsUntilTabState(getEffect: () => NimbleActiveEffe
 		conditions,
 		gainChoiceOf,
 		pickGain,
+		onlyIfOf,
+		pickOnlyIf,
+		setCondition,
 		setUntilRemoved,
 		change,
 		remove,
