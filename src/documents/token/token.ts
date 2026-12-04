@@ -92,6 +92,13 @@ export class NimbleToken extends foundry.canvas.placeables.Token {
 		return cycleOfferedDragAction(actions, current, reverse);
 	}
 
+	/** Core's blink mode stops at walls; a drag under an offered teleport goes through them. */
+	_getDragConstrainOptions(): ConstrainOptions {
+		// @ts-expect-error - fvtt-types does not declare the v14 drag option seams
+		const options = super._getDragConstrainOptions() as ConstrainOptions;
+		return this.#dragOffer()?.kind === 'teleport' ? { ...options, ignoreWalls: true } : options;
+	}
+
 	/** Outlines the range while this token is dragged under an offered teleport, and only then. */
 	#refreshTeleportOutline(): void {
 		const offer = this.#dragOffer();

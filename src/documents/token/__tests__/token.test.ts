@@ -15,6 +15,7 @@ type TokenUnderTest = {
 	switchableDragOffer(): { id: string; messageId: string } | null;
 	nextDragAction(reverse?: boolean): string | null | undefined;
 	_getDragMovementAction(): string;
+	_getDragConstrainOptions(): { ignoreWalls: boolean; ignoreCost: boolean };
 	_prepareDragLeftDropUpdates(event: unknown): [object[], DropOptions];
 };
 type CoreToken = {
@@ -362,6 +363,20 @@ describe('a token that carries an offered teleport', () => {
 		layer._dragMovementAction = 'walk';
 		const [, options] = token._prepareDragLeftDropUpdates(dropEvent({ pip: token }));
 		expect(offerNamedOn(options, 'pip')).toBeUndefined();
+	});
+
+	it('passes through walls, so nothing stops the teleport', () => {
+		expect(makeToken(PIP, makeLayer())._getDragConstrainOptions()).toEqual({
+			ignoreWalls: true,
+			ignoreCost: false,
+		});
+	});
+
+	it('keeps walls for a push, and for a teleport drag the user switched to walk', () => {
+		expect(makeToken(GOBLIN, makeLayer())._getDragConstrainOptions().ignoreWalls).toBe(false);
+		const layer = makeLayer();
+		layer._dragMovementAction = 'walk';
+		expect(makeToken(PIP, layer)._getDragConstrainOptions().ignoreWalls).toBe(false);
 	});
 
 	it('has Blink only once in the cycle, as the offered teleport', () => {
