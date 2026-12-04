@@ -144,7 +144,7 @@ describe('a step with a largest size', () => {
 
 		await giveWoundsFromCard(card(['Scene.s.Token.tessa', 'Scene.s.Token.ogre']), {
 			...woundStep('targets'),
-			largestSize: 'medium',
+			largestTargetSize: 'medium',
 		});
 
 		expect(tessa.update).toHaveBeenCalled();

@@ -2394,7 +2394,7 @@
 				},
 				"largestSize": {
 					"label": "Largest size",
-					"hint": "Bigger creatures do not get the condition or the Wounds. Your size is the size you are now, also in a form.",
+					"hint": "Bigger creatures do not get the condition or the Wounds. Your size is the size you are now, also during a Transformation.",
 					"choices": {
 						"any": "Any",
 						"self": "Your size"

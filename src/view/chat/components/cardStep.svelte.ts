@@ -1,6 +1,6 @@
 import { getContext } from 'svelte';
 import type { NimbleChatMessage } from '#documents/chatMessage.ts';
-import { cardTargets, cardUser } from '#utils/chat/applyEffectFromCard.ts';
+import { stepRecipients } from '#utils/chat/applyEffectFromCard.ts';
 import { runCardAction } from '#utils/chat/cardActions.ts';
 import { changesCard, mayClickStep } from '#utils/chat/cardStepRun.ts';
 
@@ -15,13 +15,17 @@ export function createCardStep(nodeId: string, run: (card: NimbleChatMessage) =>
 
 	return {
 		/** Null when the row is not on a card. */
-		rowContext(recipient: 'self' | 'targets' | 'savers') {
+		/** The step's creatures: its user, or the card's targets that the step can give to. */
+		rowContext(node: {
+			recipient: 'self' | 'targets' | 'savers';
+			largestTargetSize?: string | null;
+		}) {
 			const card = messageDocument?.reactive;
 			if (!card) return null;
 			return {
 				card,
-				canApply: mayClickStep(card, recipient),
-				hasRecipient: recipient === 'self' ? !!cardUser(card) : cardTargets(card).length > 0,
+				canApply: mayClickStep(card, node.recipient),
+				hasRecipient: stepRecipients(card, node).length > 0,
 			};
 		},
 		get busy() {

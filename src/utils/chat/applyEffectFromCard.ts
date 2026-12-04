@@ -10,6 +10,7 @@ import {
 	payloadFromCondition,
 	payloadFromEffect,
 } from '#utils/actor/applyEffectToActor.js';
+import { isLargerThan, type SizedCreature, sizeOf } from '#utils/actor/creatureSize.js';
 import { heldActorFlags } from '#utils/actor/heldActor.js';
 import { tempHpChoiceEvent } from '#utils/actor/tempHpChoice.js';
 import { addCardEvents } from '#utils/chat/cardEvents.js';
@@ -27,7 +28,6 @@ import type { TransformationRefusal } from '#utils/transformation/transformation
 import { statusOf } from '#utils/treeManipulation/conditionsToItemEffects.js';
 import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.js';
 import type { ItemTransformation } from '../../models/activeEffect/nimbleEffectChoices.js';
-import { isLargerThan, type SizedCreature, sizeOf } from '../actor/sizeRank.js';
 import { APPLIED_EFFECTS_FLAG, appliedRecord } from './appliedEffectsFlag.js';
 
 interface CardItem {
@@ -130,10 +130,10 @@ export function cardTargets(card: EffectCard): CardActor[] {
 /** The creatures a step of the card goes to: its user, or the card's targets. */
 export function stepRecipients(
 	card: EffectCard,
-	node: { recipient: string; largestSize?: string | null },
+	node: { recipient: string; largestTargetSize?: string | null },
 ): CardActor[] {
 	if (node.recipient !== 'self') {
-		const largest = node.largestSize ?? null;
+		const largest = node.largestTargetSize ?? null;
 		return cardTargets(card).filter(
 			(target) => !isLargerThan(sizeOf(target as SizedCreature), largest),
 		);

@@ -1264,7 +1264,7 @@ describe('ApplyConditionRule', () => {
 					id: 'wound-test-apply-condition-id',
 					type: 'wound',
 					amount: 1,
-					largestSize: null,
+					largestTargetSize: null,
 					recipient: 'targets',
 					parentContext: null,
 					parentNode: null,
@@ -1786,10 +1786,10 @@ describe('ApplyConditionRule limits: Attacks and Largest size', () => {
 
 		expect(melee.getActivationCardNodes({ ...hit, delivery: 'ranged' })).toEqual([]);
 		expect(melee.getActivationCardNodes({ ...hit, delivery: 'melee' })).toEqual([
-			expect.objectContaining({ type: 'applyEffect', largestSize: 'medium' }),
+			expect.objectContaining({ type: 'applyEffect', largestTargetSize: 'medium' }),
 		]);
 		expect(limited(attacker, {}).getActivationCardNodes({ ...hit, delivery: null })).toEqual([
-			expect.objectContaining({ type: 'applyEffect', largestSize: null }),
+			expect.objectContaining({ type: 'applyEffect', largestTargetSize: null }),
 		]);
 	});
 });

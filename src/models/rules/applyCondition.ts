@@ -8,6 +8,7 @@ import {
 	applyEffectToActor,
 	payloadFromEffect,
 } from '#utils/actor/applyEffectToActor.js';
+import { isLargerThan, type SizedCreature, sizeOf } from '#utils/actor/creatureSize.js';
 import { UNDO_APPLICATION_OPTION } from '#utils/actor/effectStacks.js';
 import {
 	giveWounds,
@@ -18,7 +19,6 @@ import {
 import { heldActorFlags } from '#utils/actor/heldActor.js';
 import { isEnemyAttacker } from '#utils/actor/isEnemyAttacker.js';
 import { itemEffectOf } from '#utils/actor/itemEffectOf.js';
-import { isLargerThan, type SizedCreature, sizeOf } from '#utils/actor/sizeRank.js';
 import { recordAppliedEffects } from '#utils/chat/applyEffectFromCard.js';
 import { cardOf } from '#utils/chat/inlineUses.js';
 import { giveWoundsOnCard } from '#utils/chat/woundFromCard.js';
@@ -125,6 +125,10 @@ function conditionUsesHeld(conditionId: string): boolean {
 	return moments.some((moment) => moment.who === 'held');
 }
 
+/** Shows a field only for a trigger on an attack outcome. */
+const onAttackTrigger = (data: Record<string, unknown>) =>
+	isAttackOutcomeTrigger(String(data.trigger ?? 'onCrit'));
+
 function schema() {
 	const { fields } = foundry.data;
 
@@ -187,13 +191,10 @@ function schema() {
 		attackOrigin: new fields.StringField(
 			withWidget({
 				...attackOriginFieldOptions(),
-				showWhen: (data: Record<string, unknown>) =>
-					isAttackOutcomeTrigger(String(data.trigger ?? 'onCrit')),
+				showWhen: onAttackTrigger,
 			}),
 		),
-		originAttacker: originAttackerField((data: Record<string, unknown>) =>
-			isAttackOutcomeTrigger(String(data.trigger ?? 'onCrit')),
-		),
+		originAttacker: originAttackerField(onAttackTrigger),
 		attackDelivery: new fields.StringField(
 			withWidget({
 				required: true,
@@ -202,8 +203,7 @@ function schema() {
 				choices: choiceLabels('reroll', 'attackDelivery', ATTACK_DELIVERY_FILTERS),
 				label: 'NIMBLE.rules.applyCondition.attackDelivery.label',
 				hint: 'NIMBLE.rules.applyCondition.attackDelivery.hint',
-				showWhen: (data: Record<string, unknown>) =>
-					isAttackOutcomeTrigger(String(data.trigger ?? 'onCrit')),
+				showWhen: onAttackTrigger,
 			}),
 		),
 		largestSize: new fields.StringField(
@@ -214,8 +214,7 @@ function schema() {
 				choices: choiceLabels('applyCondition', 'largestSize', LARGEST_SIZES),
 				label: 'NIMBLE.rules.applyCondition.largestSize.label',
 				hint: 'NIMBLE.rules.applyCondition.largestSize.hint',
-				showWhen: (data: Record<string, unknown>) =>
-					isAttackOutcomeTrigger(String(data.trigger ?? 'onCrit')),
+				showWhen: onAttackTrigger,
 			}),
 		),
 		manaAtLeast: new fields.NumberField(
@@ -296,7 +295,7 @@ class ApplyConditionRule extends NimbleBaseRule<ApplyConditionRule.Schema> {
 		const targetActor = context.targetActor as unknown as ConditionTargetActor | null;
 		if (!targetActor) return;
 		if (!this.#matchesDelivery(this.#cardDelivery(context))) return;
-		if (isLargerThan(sizeOf(targetActor as SizedCreature), this.#largestSize())) return;
+		if (isLargerThan(sizeOf(targetActor as SizedCreature), this.#largestTargetSize())) return;
 		const actorUuid = (this.actor as unknown as { uuid?: string } | null)?.uuid;
 		await this.#applyConditionTo(
 			targetActor,
@@ -321,7 +320,7 @@ class ApplyConditionRule extends NimbleBaseRule<ApplyConditionRule.Schema> {
 				effectId: effect ? this.effectId : null,
 				effectItemUuid: effect ? (this.item?.uuid ?? null) : null,
 				condition: this.condition || null,
-				largestSize: this.#largestSize(),
+				largestTargetSize: this.#largestTargetSize(),
 				recipient: 'targets',
 				parentContext: null,
 				parentNode: null,
@@ -333,7 +332,7 @@ class ApplyConditionRule extends NimbleBaseRule<ApplyConditionRule.Schema> {
 				id: this.#woundNodeId(),
 				type: 'wound',
 				amount: this.wounds,
-				largestSize: this.#largestSize(),
+				largestTargetSize: this.#largestTargetSize(),
 				recipient: 'targets',
 				parentContext: null,
 				parentNode: null,
@@ -457,7 +456,7 @@ class ApplyConditionRule extends NimbleBaseRule<ApplyConditionRule.Schema> {
 	}
 
 	/** The rule creature's current size for Your size; null for Any. */
-	#largestSize(): string | null {
+	#largestTargetSize(): string | null {
 		return this.largestSize === 'self' ? sizeOf(this.actor as unknown as SizedCreature) : null;
 	}
 
