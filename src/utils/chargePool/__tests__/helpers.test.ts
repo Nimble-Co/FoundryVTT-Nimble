@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { ChargePoolRuleConfig } from '#utils/chargePool/chargePoolRuleConfig.js';
 import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { Predicate } from '../../../etc/Predicate.js';
+import { withDiceCountsWorkedOut } from '../../damage/firstDiceOf.js';
+import { formulaValue } from '../../rolls/displayFormula.js';
 import {
 	applyRecoveryTriggersToPools,
 	areChargePoolMapsEqual,
@@ -955,7 +957,7 @@ describe('getChargePoolRollData', () => {
 			}),
 		);
 
-		expect(getChargePoolRollData(actor)).toEqual({ 'combat-dice': { faces: 8 } });
+		expect(getChargePoolRollData(actor)).toEqual({ 'combat-dice': { faces: 8, current: 2 } });
 	});
 
 	it('gives the die face count of an item-scope pool', () => {
@@ -968,19 +970,34 @@ describe('getChargePoolRollData', () => {
 			),
 		]);
 
-		expect(getChargePoolRollData(actor)).toEqual({ 'mana-dice': { faces: 10 } });
+		expect(getChargePoolRollData(actor)).toEqual({ 'mana-dice': { faces: 10, current: 1 } });
 	});
 
-	it('gives no faces for a pool with no die', () => {
+	it('gives the charges, and no faces, of a pool with no die', () => {
 		const actor = createMockActor(
 			[createMockItem('item-1', 'Feature', [], storedFlags({ uses: { current: 1, max: 1 } }))],
 			{},
 			storedFlags({
-				'actor:charges': { identifier: 'charges', current: 1, max: 1, dieSize: null },
+				'actor:charges': { identifier: 'charges', current: 3, max: 5, dieSize: null },
 			}),
 		);
 
-		expect(getChargePoolRollData(actor)).toEqual({});
+		expect(getChargePoolRollData(actor)).toEqual({ uses: { current: 1 }, charges: { current: 3 } });
+	});
+
+	it('lets a formula read the charges of a pool, and 0 for a pool the actor does not have', () => {
+		const actor = createMockActor(
+			[],
+			{},
+			storedFlags({
+				'actor:thunder': { identifier: 'thunder', current: 2, max: 99, dieSize: null },
+			}),
+		);
+		const rollData = { pools: getChargePoolRollData(actor) };
+
+		expect(withDiceCountsWorkedOut('(@pools.thunder.current)d4', rollData)).toBe('2d4');
+		expect(withDiceCountsWorkedOut('(@pools.storm.current)d4', rollData)).toBe('0d4');
+		expect(formulaValue('@pools.thunder.current + @pools.storm.current', rollData)).toBe(2);
 	});
 
 	it('reads the rule die size of a pool nothing stored yet, and never resolves pool formulas', () => {
@@ -1023,8 +1040,8 @@ describe('getChargePoolRollData', () => {
 			storedFlags(synced as unknown as Record<string, Record<string, unknown>>),
 		);
 
-		expect(getChargePoolRollData(stale)).toEqual({ 'combat-dice': { faces: 6 } });
-		expect(getChargePoolRollData(stored)).toEqual({ 'combat-dice': { faces: 8 } });
+		expect(getChargePoolRollData(stale)).toEqual({ 'combat-dice': { faces: 6, current: 3 } });
+		expect(getChargePoolRollData(stored)).toEqual({ 'combat-dice': { faces: 8, current: 3 } });
 	});
 
 	/** A d6 dice pool with a max from @level, and three modifyPool rules: d12 fails, d10 and d8 apply. */

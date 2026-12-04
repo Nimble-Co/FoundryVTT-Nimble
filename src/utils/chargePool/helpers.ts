@@ -241,31 +241,38 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 	return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
-function addPoolDieFaces(
-	target: Record<string, { faces: number }>,
+/** Roll data of one pool: its die size, if it has a die, and its stored charges. */
+type PoolRollData = { faces?: number; current?: number };
+
+function addPoolRollData(
+	target: Record<string, PoolRollData>,
 	identifier: unknown,
 	dieSize: unknown,
+	current?: unknown,
 ): void {
 	const key = normalizeIdentifier(identifier);
+	if (key.length < 1) return;
 	const size = toChargePoolDieSize(dieSize);
-	if (key.length < 1 || size === null) return;
-	target[key] = { faces: Number(size.slice(1)) };
+	const entry: PoolRollData = {};
+	if (size !== null) entry.faces = Number(size.slice(1));
+	if (current !== undefined) entry.current = toFiniteNonNegativeInteger(current as NumericInput);
+	if (Object.keys(entry).length > 0) target[key] = entry;
 }
 
 /**
- * Roll data for `@pools.<identifier>.faces`. Reads the stored pool state, and
- * the die size of a pool rule nothing stored yet, then the dice pools; a charge
- * pool wins over a dice pool of the same identifier. It resolves no formula,
- * because pool max formulas resolve against roll data and must not recurse.
+ * Roll data for `@pools.<identifier>.faces` and `@pools.<identifier>.current`. Reads the stored
+ * pool state, and the die size of a pool rule nothing stored yet, then the dice pools; a charge
+ * pool wins over a dice pool of the same identifier. It resolves no formula, because pool max
+ * formulas resolve against roll data and must not recurse.
  */
-function getChargePoolRollData(actor: CharacterActorLike): Record<string, { faces: number }> {
-	const pools: Record<string, { faces: number }> = {};
+function getChargePoolRollData(actor: CharacterActorLike): Record<string, PoolRollData> {
+	const pools: Record<string, PoolRollData> = {};
 
 	const actorPools = foundry.utils.getProperty(actor, ChargePoolRuleConfig.flagPath);
 	if (isPlainRecord(actorPools)) {
 		for (const [poolId, pool] of Object.entries(actorPools)) {
 			if (!poolId.startsWith('actor:') || !isPlainRecord(pool)) continue;
-			addPoolDieFaces(pools, pool.identifier, pool.dieSize);
+			addPoolRollData(pools, pool.identifier, pool.dieSize, pool.current);
 		}
 	}
 
@@ -273,7 +280,7 @@ function getChargePoolRollData(actor: CharacterActorLike): Record<string, { face
 		const itemPools = foundry.utils.getProperty(item, ChargePoolRuleConfig.flagPath);
 		if (!isPlainRecord(itemPools)) continue;
 		for (const [identifier, pool] of Object.entries(itemPools)) {
-			if (isPlainRecord(pool)) addPoolDieFaces(pools, identifier, pool.dieSize);
+			if (isPlainRecord(pool)) addPoolRollData(pools, identifier, pool.dieSize, pool.current);
 		}
 	}
 
@@ -284,7 +291,7 @@ function getChargePoolRollData(actor: CharacterActorLike): Record<string, { face
 
 function addUnstoredPoolDieFaces(
 	actor: CharacterActorLike,
-	pools: Record<string, { faces: number }>,
+	pools: Record<string, PoolRollData>,
 ): void {
 	const modifiers = getChargePoolModifiers(actor);
 	for (const item of actor.items.contents) {
@@ -296,7 +303,7 @@ function addUnstoredPoolDieFaces(
 			const resized = (modifiers.get(identifier) ?? []).findLast((modifier) =>
 				Boolean(modifier.dieSize?.trim()),
 			);
-			addPoolDieFaces(pools, identifier, resized?.dieSize ?? poolRule.dieSize);
+			addPoolRollData(pools, identifier, resized?.dieSize ?? poolRule.dieSize);
 		}
 	}
 }

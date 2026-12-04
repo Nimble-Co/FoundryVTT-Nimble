@@ -24,7 +24,7 @@ function makeCharacterStub(chargePools: Record<string, Record<string, unknown>>)
 }
 
 describe('NimbleCharacter#getRollData - charge pool dice', () => {
-	it('exposes the die face count of a stored pool as pools.<identifier>.faces', () => {
+	it('exposes the die size and the charges of a stored pool as pools.<identifier>', () => {
 		const stub = makeCharacterStub({
 			'actor:combat-dice': { identifier: 'combat-dice', current: 2, max: 3, dieSize: 'd8' },
 			'actor:charges': { identifier: 'charges', current: 1, max: 1, dieSize: null },
@@ -32,7 +32,11 @@ describe('NimbleCharacter#getRollData - charge pool dice', () => {
 
 		const rollData = characterProto.getRollData.call(stub);
 
-		expect(rollData.pools).toEqual({ 'combat-dice': { faces: 8 } });
+		expect(rollData.pools).toEqual({
+			'combat-dice': { faces: 8, current: 2 },
+			charges: { current: 1 },
+		});
 		expect(foundry.utils.getProperty(rollData, 'pools.combat-dice.faces')).toBe(8);
+		expect(foundry.utils.getProperty(rollData, 'pools.charges.current')).toBe(1);
 	});
 });
