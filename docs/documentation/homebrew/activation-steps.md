@@ -40,7 +40,7 @@ A damage entry in a bucket can hold its own Damage Outcome, and the rule is the 
 :::
 
 ::: details Damage that the user takes
-The owner of the user or the GM clicks **Take the Damage**, once. It counts as taking damage, so rules that react to damage work. The button waits while a roll on the card has a result to keep. If a reroll turns a miss into a hit, the button under On Miss goes away. A damage entry after the first that throws no dice, such as `(@cost.mana)d8` at 0 mana, does not roll and is not on the card.
+The owner of the user or the GM clicks **Take the Damage**, once. It counts as taking damage, so rules that react to damage work, but it is not an attack: it does not trigger what reacts to an attack or a kill. The button waits while a roll on the card has a result to keep. If a reroll turns a miss into a hit, the button under On Miss goes away. A damage entry after the first that throws no dice, such as `(@cost.mana)d8` at 0 mana, does not roll and is not on the card.
 :::
 
 ## Healing

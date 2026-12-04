@@ -835,6 +835,25 @@ describe('events', () => {
 		expect(fireEventMock).toHaveBeenCalledWith('nextDamage', sourceActor, {}, null);
 	});
 
+	it('damage that the user deals to itself counts as taking damage, but not as its next damage', () => {
+		const user = { name: 'Tessa' };
+		speakerActorIs(user);
+		const card = { id: 'card1', speaker: { actor: 'tessa' } };
+
+		hook(systemHookName('damageApplied'))({
+			targetActor: user,
+			sourceActor: null,
+			card,
+			damageTypes: ['lightning'],
+			selfInflicted: true,
+		});
+
+		expect(fireEventMock.mock.calls).toEqual([
+			['takeDamage', user, { damageTypes: ['lightning'] }, card],
+		]);
+		expect(requestSavesMock).toHaveBeenCalledWith(card, user, 'takeDamage');
+	});
+
 	it('damage on a miss is not the next damage', () => {
 		hook(systemHookName('damageApplied'))({
 			targetActor: { name: 'Ogre' },

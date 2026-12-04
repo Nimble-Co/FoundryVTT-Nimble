@@ -66,6 +66,17 @@ describe('registerAttackedTriggerHooks', () => {
 		expect(applyRefillToActorIfEligible).not.toHaveBeenCalledWith(target, 'onCritReceived');
 	});
 
+	it('does not fire for damage that the creature deals to itself', async () => {
+		const callbacks = createHookCapture(globals().Hooks.on);
+		const { registerAttackedTriggerHooks } = await import('../attackedTrigger.js');
+		registerAttackedTriggerHooks();
+
+		const target = { id: 'hero', type: 'character' } as unknown as Actor.Implementation;
+		callbacks.get('nimble.damageApplied')?.({ targetActor: target, selfInflicted: true });
+
+		expect(applyRefillToActorIfEligible).not.toHaveBeenCalled();
+	});
+
 	it('fires onCritReceived for a crit that a reroll discarded when the reroll keeps its crit triggers', async () => {
 		const callbacks = createHookCapture(globals().Hooks.on);
 		const { registerAttackedTriggerHooks } = await import('../attackedTrigger.js');

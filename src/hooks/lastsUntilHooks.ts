@@ -257,6 +257,7 @@ function onDamageApplied(payload: {
 	isMiss?: boolean;
 	isCritical?: boolean;
 	damageTypes?: readonly string[];
+	selfInflicted?: boolean;
 }): void {
 	const card = payload?.card ?? null;
 	const target = (payload?.targetActor ?? null) as Parameters<typeof requestSaves>[1];
@@ -266,7 +267,7 @@ function onDamageApplied(payload: {
 		card,
 		sourceUuid: payload?.sourceActor?.uuid ?? null,
 	});
-	if (payload?.isMiss) return;
+	if (payload?.isMiss || payload.selfInflicted) return;
 	const dealer = card?.speaker
 		? (ChatMessage.getSpeakerActor(card.speaker) ?? payload.sourceActor)
 		: payload?.sourceActor;

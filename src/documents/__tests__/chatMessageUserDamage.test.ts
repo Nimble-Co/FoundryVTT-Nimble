@@ -151,14 +151,14 @@ describe('damage that the user takes on a miss', () => {
 	it('deals the same roll to the user, after their own resistance', async () => {
 		const card = supercharged();
 
-		expect(card.userDamage('super-miss')).toEqual({ amount: 5, taken: null });
+		expect(card.userDamage('super-miss')).toMatchObject({ amount: 5, taken: null, mayTake: true });
 		await card.applyUserDamage('super-miss');
 
 		// 9 lightning, halved by the hero's resistance and rounded up.
 		expect(hero.applyDamage).toHaveBeenCalledTimes(1);
 		expect(hero.applyDamage).toHaveBeenCalledWith(5);
 		expect(target.applyDamage).not.toHaveBeenCalled();
-		expect(card.userDamage('super-miss')).toEqual({ amount: 5, taken: 5 });
+		expect(card.userDamage('super-miss')).toMatchObject({ amount: 5, taken: 5 });
 	});
 
 	it('counts as taking damage, so other rules can react', async () => {
@@ -166,7 +166,29 @@ describe('damage that the user takes on a miss', () => {
 
 		expect(globals().Hooks.callAll).toHaveBeenCalledWith(
 			systemHookName('damageApplied'),
-			expect.objectContaining({ targetActor: hero, isMiss: true }),
+			expect.objectContaining({
+				targetActor: hero,
+				damageTypes: ['lightning'],
+				isMiss: false,
+				selfInflicted: true,
+			}),
+		);
+	});
+
+	it('is not an attack: no attacker, and no kill when it drops the user to 0', async () => {
+		hero.system.attributes.hp.value = 3;
+
+		await supercharged().applyUserDamage('super-miss');
+
+		expect(hero.applyDamage).toHaveBeenCalledWith(5);
+		expect(globals().Hooks.callAll).toHaveBeenCalledWith(
+			systemHookName('damageApplied'),
+			expect.objectContaining({ sourceActor: null, sourceItem: null }),
+		);
+		expect(globals().Hooks.call).not.toHaveBeenCalledWith(
+			'nimbleKillApplied',
+			expect.anything(),
+			expect.anything(),
 		);
 	});
 
@@ -213,5 +235,13 @@ describe('damage that the user takes on a miss', () => {
 
 		await card.applyUserDamageRequested('super-miss', { userId: 'owner', viaSocket: true });
 		expect(hero.applyDamage).toHaveBeenCalledWith(5);
+	});
+
+	it("lets only the GM and the user's owner click", () => {
+		globals().game.user = { id: 'other', isGM: false };
+		expect(supercharged().userDamage('super-miss')?.mayTake).toBe(false);
+
+		Object.assign(hero, { isOwner: true });
+		expect(supercharged().userDamage('super-miss')?.mayTake).toBe(true);
 	});
 });

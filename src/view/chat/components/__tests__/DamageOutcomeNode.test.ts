@@ -17,26 +17,22 @@ const userOutcome = {
 
 function card(
 	state: { amount: number | null; taken: number | null } | null,
-	{ keepWaits = false } = {},
+	{ waits = false, mayTake = true } = {},
 ) {
 	return {
 		id: 'card',
-		speaker: { actor: 'hero' },
 		system: { isMiss: true, actorType: 'character', permissions: {} },
-		cardRerolls: { pendingKeep: () => (keepWaits ? {} : null) },
-		userDamage: vi.fn(() => state),
+		userDamage: vi.fn(() => (state ? { ...state, userName: 'Hero', mayTake, waits } : null)),
 		applyUserDamage: vi.fn(),
 	};
 }
 
-type GameStub = { settings: unknown; user: { isGM?: boolean; id?: string } };
+type GameStub = { settings: unknown };
 const gameStub = () => game as unknown as GameStub;
 const rollStub = () => (globalThis as unknown as { Roll: { fromData: unknown } }).Roll;
-let saved: { settings: unknown; user: unknown; fromData: unknown; damageTypes: unknown };
+let saved: { settings: unknown; fromData: unknown; damageTypes: unknown };
 
-function show(message: ReturnType<typeof card>, { isGM = true, ownsUser = false } = {}) {
-	gameStub().user = { isGM, id: isGM ? 'gm' : 'player' };
-	vi.stubGlobal('ChatMessage', { getSpeakerActor: () => ({ name: 'Hero', isOwner: ownsUser }) });
+function show(message: ReturnType<typeof card>) {
 	return render(DamageNodeTestHarness, {
 		props: { messageDocument: message, node: userOutcome, component: DamageOutcomeNode },
 	});
@@ -47,7 +43,6 @@ const takeButton = () => screen.queryByRole('button', { name: /Take the Damage|D
 beforeEach(() => {
 	saved = {
 		settings: gameStub().settings,
-		user: gameStub().user,
 		fromData: rollStub().fromData,
 		damageTypes: CONFIG.NIMBLE.damageTypes,
 	};
@@ -58,10 +53,8 @@ beforeEach(() => {
 
 afterEach(() => {
 	gameStub().settings = saved.settings;
-	gameStub().user = saved.user as GameStub['user'];
 	rollStub().fromData = saved.fromData;
 	CONFIG.NIMBLE.damageTypes = saved.damageTypes as never;
-	vi.unstubAllGlobals();
 });
 
 describe('the damage that the user takes', () => {
@@ -85,7 +78,7 @@ describe('the damage that the user takes', () => {
 	});
 
 	it('waits while a roll of the card still has a result to keep', () => {
-		show(card({ amount: 5, taken: null }, { keepWaits: true }));
+		show(card({ amount: 5, taken: null }, { waits: true }));
 
 		const button = takeButton() as HTMLButtonElement;
 		expect(button.disabled).toBe(true);
@@ -100,13 +93,8 @@ describe('the damage that the user takes', () => {
 		expect(button.dataset.tooltip).toBe('The creature that used this has no token on the scene.');
 	});
 
-	it("is the user's owner's to click; another player only reads who takes it", () => {
-		show(card({ amount: 5, taken: null }), { isGM: false, ownsUser: true });
-		expect(takeButton()).not.toBeNull();
-	});
-
 	it('shows another player who takes it, with no button', () => {
-		show(card({ amount: 5, taken: null }), { isGM: false, ownsUser: false });
+		show(card({ amount: 5, taken: null }, { mayTake: false }));
 
 		expect(takeButton()).toBeNull();
 		expect(screen.getByText('Hero takes this damage.')).toBeTruthy();
