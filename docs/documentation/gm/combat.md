@@ -33,6 +33,7 @@ Items built with the Rules Builder can change how initiative behaves, and severa
 - **Initiative roll modes** make the character roll with advantage or disadvantage by default.
 - **Initiative messages** whisper a reminder to the player the moment they roll, perfect for "don't forget your feature triggers at the start of combat" notes.
 - **Combat mana** grants are also triggered by the initiative roll (see [Combat mana](#combat-mana) below).
+- **Extra starting actions** come from a feature that the roll uses for free (**Use an item for free**, triggered by "You roll Initiative") and that has an **Action Adjustment**. This works before and after **Begin Combat**. If the feature is used before the character rolls, its actions are added when they roll.
 
 ## The combat tracker
 

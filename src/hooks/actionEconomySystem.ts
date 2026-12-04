@@ -122,6 +122,18 @@ function resolveTargetCombatants(params: {
 	);
 }
 
+/** Initiative sets the starting actions, so a grant before it waits in the pending adjustment. */
+function awaitsInitiativeSeed(combat: Combat, combatant: Combatant.Implementation): boolean {
+	return !combat.started && combatant.initiative === null;
+}
+
+function deferToSeed(application: ActionDeltaApplication): ActionDeltaApplication {
+	return {
+		currentDelta: 0,
+		pendingDelta: application.currentDelta + application.pendingDelta,
+	};
+}
+
 function accumulateApplication(
 	accumulator: Map<string, ActionDeltaApplication>,
 	combatantId: string,
@@ -156,7 +168,7 @@ interface CardMessage {
  */
 function applyActionDeltas(item: RuleBearingItem, targets: UseItemTarget[]): unknown[] {
 	const combat = (game.combat as Combat | null) ?? null;
-	if (!combat?.started) return [];
+	if (!combat) return [];
 
 	const rules = getActionDeltaRules(item);
 	if (rules.length < 1) return [];
@@ -170,7 +182,11 @@ function applyActionDeltas(item: RuleBearingItem, targets: UseItemTarget[]): unk
 
 		for (const combatant of resolveTargetCombatants({ combat, rule, sourceCombatant, targets })) {
 			if (!combatant.id) continue;
-			accumulateApplication(applications, combatant.id, application);
+			accumulateApplication(
+				applications,
+				combatant.id,
+				awaitsInitiativeSeed(combat, combatant) ? deferToSeed(application) : application,
+			);
 		}
 	}
 

@@ -25,6 +25,7 @@ import {
 	spendLineCharges,
 } from '#utils/combat/grantedActionOffers.js';
 import { opportunityAttackLines } from '#utils/combat/opportunityAttackLines.js';
+import { requestCombatantActionDelta } from '#utils/combat/requestCombatantActionDelta.js';
 import { handleUseItem, resolveTargetCombatants } from '../actionEconomySystem.js';
 
 const FRIENDLY = 1;
@@ -232,5 +233,35 @@ describe('handleUseItem', () => {
 		handleUseItem(makeItem([]), { system: { grantedActionOffers: [] }, update }, { targets: [] });
 
 		expect(opportunityAttackLines).not.toHaveBeenCalled();
+	});
+
+	describe('before the combat starts', () => {
+		function setInitiative(initiative: number | null) {
+			const combat = (globalThis as Record<string, any>).game.combat;
+			combat.started = false;
+			for (const combatant of combat.combatants.contents) combatant.initiative = initiative;
+		}
+
+		function requestedDeltas() {
+			return vi.mocked(requestCombatantActionDelta).mock.calls.map(([params]) => params.deltas);
+		}
+
+		beforeEach(() => vi.mocked(requestCombatantActionDelta).mockClear());
+
+		it('adds the actions to the pool that Initiative gave', () => {
+			setInitiative(14);
+
+			handleUseItem(makeItem([makeDeltaRule('self')]), null, { targets: [] });
+
+			expect(requestedDeltas()).toEqual([{ currentDelta: 1, pendingDelta: 0 }]);
+		});
+
+		it('keeps the actions for the pool that Initiative will give', () => {
+			setInitiative(null);
+
+			handleUseItem(makeItem([makeDeltaRule('self')]), null, { targets: [] });
+
+			expect(requestedDeltas()).toEqual([{ currentDelta: 0, pendingDelta: 1 }]);
+		});
 	});
 });
