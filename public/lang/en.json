@@ -3664,6 +3664,10 @@
 				"skills": {
 					"label": "Apply to skills",
 					"hint": "Pick one or more skills. Use \"all\" to offer the option on every skill check."
+				},
+				"alliesWithin": {
+					"label": "Allies within (spaces)",
+					"hint": "A number or a formula of the owner, such as 6. The owner's allies within that many spaces, measured as Reach, get the option in their roll windows too, with the owner's name. Empty or 0: only the owner."
 				}
 			},
 			"attackOrigin": {
@@ -7794,7 +7798,9 @@
 			"abilityCheck": "Ability Check",
 			"savingThrow": "Saving Throw",
 			"skillCheck": "Skill Check",
-			"initiative": "Initiative"
+			"initiative": "Initiative",
+			"escape": "Escape",
+			"assess": "Assess"
 		},
 		"checkRollDialog": {
 			"situationalRollMode": {

@@ -144,6 +144,7 @@ describe('escapeEffect', () => {
 			dc: 13,
 			checkHint: 'Escape Grappled (DC 13)',
 			cardFlags: linkOf(),
+			rollTags: ['roll:escape'],
 		});
 		expect(consumeCombatantAction).toHaveBeenCalledWith(
 			expect.objectContaining({ combatantId: 'c1' }),
@@ -203,6 +204,7 @@ describe('escapeEffect', () => {
 		expect(actor.rollSavingThrowToChat).toHaveBeenCalledWith('strength', {
 			checkHint: 'Escape Grappled',
 			cardFlags: { escapeRoll: { ...linkOf().escapeRoll, noDc: true } },
+			rollTags: ['roll:escape'],
 		});
 	});
 
@@ -233,6 +235,7 @@ describe('escapeEffect', () => {
 			dc: 12,
 			checkHint: 'Escape Grappled (DC 12)',
 			cardFlags: linkOf(),
+			rollTags: ['roll:escape'],
 		});
 		expect(consumeCombatantAction).toHaveBeenCalled();
 	});
@@ -278,6 +281,7 @@ describe('escapeEffect', () => {
 			expect(actor.rollSavingThrowToChat).toHaveBeenCalledWith('strength', {
 				checkHint: 'Escape Grappled',
 				cardFlags: { escapeRoll: { ...linkOf().escapeRoll, noDc: true } },
+				rollTags: ['roll:escape'],
 			});
 			expect(addCardEvents).toHaveBeenCalledWith(card, [
 				expect.objectContaining({

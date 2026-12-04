@@ -598,6 +598,8 @@ const rollCheckTypes = {
 	savingThrow: 'NIMBLE.rollCheckTypes.savingThrow',
 	skillCheck: 'NIMBLE.rollCheckTypes.skillCheck',
 	initiative: 'NIMBLE.rollCheckTypes.initiative',
+	escape: 'NIMBLE.rollCheckTypes.escape',
+	assess: 'NIMBLE.rollCheckTypes.assess',
 };
 
 const saves = {
