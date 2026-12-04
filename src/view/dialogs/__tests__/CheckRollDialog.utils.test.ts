@@ -206,6 +206,7 @@ describe('ticks from allies', () => {
 
 	type FakeToken = {
 		uuid: string;
+		name?: string;
 		hidden?: boolean;
 		disposition: number;
 		actor: Record<string, unknown> | null;
@@ -251,7 +252,8 @@ describe('ticks from allies', () => {
 				uuid: `Scene.s.Token.${other.name}`,
 				disposition: other.disposition ?? FRIENDLY,
 				hidden: other.hidden ?? false,
-				actor: { uuid: `Actor.${other.name}`, name: other.name, rules: other.rules },
+				name: other.name,
+				actor: { uuid: `Actor.${other.name}`, name: `${other.name} (actor)`, rules: other.rules },
 			};
 			spaces.set(token.uuid, other.spaces);
 			tokens.push(token);
@@ -337,12 +339,15 @@ describe('one reason gives advantage once', () => {
 	const keenSenses = { name: 'Keen Senses', uuid: 'Item.keen' };
 	const perceptionAdvantage = {
 		type: 'skillRollMode',
-		value: 1,
-		skills: ['perception'],
 		parentDocument: keenSenses,
-		appliesTo: vi.fn(() => true),
+		stepFor: (skill: string) => (skill === 'perception' ? 1 : 0),
 	};
-	const assessTick = createRule({ id: 'assess', label: 'Assess', parentDocument: keenSenses });
+	const assessTick = createRule({
+		id: 'assess',
+		label: 'Assess',
+		checkType: 'assess',
+		parentDocument: keenSenses,
+	});
 	const assess = (skillKey: string) =>
 		({ type: 'skillCheck', skillKey, rollTags: ['roll:assess'] }) as const;
 
@@ -362,5 +367,58 @@ describe('one reason gives advantage once', () => {
 		);
 
 		expect(options.map((option) => option.label)).toEqual(['Assess']);
+	});
+});
+
+describe('old skill check ticks and Escape rolls', () => {
+	const feature = { name: 'Nimble Feet', uuid: 'Item.feet' };
+
+	it('keeps a skill check tick of a feature that also gives that skill advantage', () => {
+		const tick = createRule({
+			id: 'stealth',
+			label: 'In the dark',
+			checkType: 'skillCheck',
+			parentDocument: feature,
+		});
+		const fixed = { type: 'skillRollMode', parentDocument: feature, stepFor: () => 1 };
+
+		const options = getSituationalRollModeOptions(createActor([fixed, tick]), {
+			type: 'skillCheck',
+			skillKey: 'stealth',
+		});
+
+		expect(options.map((option) => option.label)).toEqual(['In the dark']);
+	});
+
+	it('gives a feature one tick on an Escape save, not its save tick too', () => {
+		const saveTick = createRule({
+			id: 'save',
+			label: 'Against Grappled',
+			checkType: 'savingThrow',
+			parentDocument: feature,
+		});
+		const escapeTick = createRule({
+			id: 'escape',
+			label: 'Against Grappled',
+			checkType: 'escape',
+			parentDocument: feature,
+			matchesRoll: vi.fn((_type: string, _key: string, tags: string[]) =>
+				tags.includes('roll:escape'),
+			),
+		});
+		const actor = createActor([saveTick, escapeTick]);
+
+		const onEscape = getSituationalRollModeOptions(actor, {
+			type: 'savingThrow',
+			saveKey: 'strength',
+			rollTags: ['roll:escape'],
+		});
+		const plain = getSituationalRollModeOptions(actor, {
+			type: 'savingThrow',
+			saveKey: 'strength',
+		});
+
+		expect(onEscape.map((option) => option.key)).toEqual(['Item.feet:escape']);
+		expect(plain.map((option) => option.key)).toEqual(['Item.feet:save']);
 	});
 });

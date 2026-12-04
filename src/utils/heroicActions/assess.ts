@@ -5,8 +5,8 @@ import { pendingCardLines } from '#utils/chat/cardEvents.js';
 import { getActiveCombatForCurrentScene } from '#utils/combat/combatState.js';
 import { consumeCombatantAction } from '#utils/combat/combatTurnActions.js';
 import localize from '#utils/localize.js';
+import { ASSESS_ROLL_TAG } from '#utils/rolls/rollTags.js';
 import { getTargetedTokens, getTargetName } from '#utils/tokens/targeting.js';
-import { ASSESS_ROLL_TAG } from '../../models/rules/situationalRollMode.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
 import {
 	createHeldChange,

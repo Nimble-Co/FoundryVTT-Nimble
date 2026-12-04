@@ -1,9 +1,14 @@
 import type { RollDialogType } from '#types/components/CheckRollDialog.d.ts';
-import type { MeasurableTokenDocument } from '#types/movement.js';
+import {
+	countsAsAlly,
+	type MeasureSpaces,
+	measureOnGrid,
+	rollerTokenOf,
+	type ScannedToken,
+} from '#utils/reroll/rerollAllies.js';
+import { ESCAPE_ROLL_TAG } from '#utils/rolls/rollTags.js';
 import type { SituationalRollModeRule } from '../../models/rules/situationalRollMode.js';
 import localize from '../../utils/localize.js';
-import { spacesBetween } from '../../utils/movement/spacesBetween.js';
-import { countsAsAlly, rollerTokenOf, type ScannedToken } from '../../utils/reroll/rerollAllies.js';
 
 /**
  * Discovery helper for the `situationalRollMode` rule. The check roll dialog uses it to
@@ -54,17 +59,15 @@ function targetKeyFor(context: SituationalRollContext): string | undefined {
 	}
 }
 
-type MeasureSpaces = (a: ScannedToken, b: ScannedToken) => number;
-
-const measureOnGrid: MeasureSpaces = (a, b) =>
-	spacesBetween(a as unknown as MeasurableTokenDocument, b as unknown as MeasurableTokenDocument);
-
 interface SkillRollModeLike {
 	type?: string;
-	value?: number;
-	skills?: string[];
 	parentDocument?: { uuid?: string } | null;
-	appliesTo?(): boolean;
+	stepFor?(skill: string): number;
+}
+
+interface AllyRule {
+	token: ScannedToken;
+	rule: SituationalRollModeRule;
 }
 
 function situationalRules(rules: readonly unknown[] | undefined): SituationalRollModeRule[] {
@@ -73,9 +76,9 @@ function situationalRules(rules: readonly unknown[] | undefined): SituationalRol
 	);
 }
 
-function optionOf(rule: SituationalRollModeRule, scope: string): SituationalRollModeOption {
+function optionOf(rule: SituationalRollModeRule, keyPrefix: string): SituationalRollModeOption {
 	return {
-		key: `${scope}:${rule.id}`,
+		key: `${keyPrefix}:${rule.id}`,
 		label:
 			rule.label || rule.parentDocument?.name || localize('NIMBLE.ruleTypes.situationalRollMode'),
 		icon: rule.iconPath(),
@@ -84,22 +87,36 @@ function optionOf(rule: SituationalRollModeRule, scope: string): SituationalRoll
 	};
 }
 
-/** A skill roll mode of the same feature already gives this skill check the same step. */
+/** An Assess tick whose feature already gives this skill check the same step with a Skill Roll Mode. */
 function featureAlreadyGives(
 	rules: readonly unknown[],
 	tick: SituationalRollModeRule,
 	context: SituationalRollContext,
 ): boolean {
-	if (context.type !== 'skillCheck' || !context.skillKey) return false;
+	if (tick.checkType !== 'assess' || context.type !== 'skillCheck' || !context.skillKey) {
+		return false;
+	}
 	const feature = tick.parentDocument?.uuid;
 	if (!feature) return false;
+	const skill = context.skillKey;
 	return (rules as SkillRollModeLike[]).some(
 		(rule) =>
 			rule.type === 'skillRollMode' &&
 			rule.parentDocument?.uuid === feature &&
-			Math.sign(rule.value ?? 0) === Math.sign(tick.value) &&
-			(rule.skills ?? []).some((skill) => skill === 'all' || skill === context.skillKey) &&
-			rule.appliesTo?.() !== false,
+			Math.sign(rule.stepFor?.(skill) ?? 0) === Math.sign(tick.value),
+	);
+}
+
+/** On an Escape roll, a feature's Escape tick stands for its save or check tick. */
+function escapeTickCovers(
+	rules: readonly SituationalRollModeRule[],
+	tick: SituationalRollModeRule,
+	tags: readonly string[],
+): boolean {
+	if (tick.checkType === 'escape' || !tags.includes(ESCAPE_ROLL_TAG)) return false;
+	const feature = tick.parentDocument?.uuid;
+	return rules.some(
+		(rule) => rule.checkType === 'escape' && !!feature && rule.parentDocument?.uuid === feature,
 	);
 }
 
@@ -108,15 +125,12 @@ function featureAlreadyGives(
  * hidden, on the roller's side, and within the rule's Allies within. The roller is no ally of
  * itself. A roller with no token has none.
  */
-function allyRules(
-	actor: unknown,
-	measure: MeasureSpaces,
-): { token: ScannedToken; rule: SituationalRollModeRule }[] {
+function allyRules(actor: unknown, measure: MeasureSpaces): AllyRule[] {
 	const rollerToken = rollerTokenOf(actor);
 	const sceneTokens = rollerToken?.parent?.tokens;
 	if (!rollerToken || !sceneTokens) return [];
 	const rollerActorUuid = rollerToken.actor?.uuid;
-	const found: { token: ScannedToken; rule: SituationalRollModeRule }[] = [];
+	const found: AllyRule[] = [];
 	for (const token of sceneTokens) {
 		const ally = token.actor;
 		if (!ally || token.hidden || token.uuid === rollerToken.uuid) continue;
@@ -149,8 +163,10 @@ export function getSituationalRollModeOptions(
 	const domain = tags.length ? [...(actor.getDomain?.() ?? []), ...tags] : undefined;
 
 	const options: SituationalRollModeOption[] = [];
-	for (const rule of situationalRules(actor.rules)) {
+	const own = situationalRules(actor.rules);
+	for (const rule of own) {
 		if (!rule.matchesRoll(context.type, targetKey, tags)) continue;
+		if (escapeTickCovers(own, rule, tags)) continue;
 		if (!rule.appliesTo(domain)) continue;
 		if (featureAlreadyGives(actor.rules ?? [], rule, context)) continue;
 		options.push({
@@ -167,7 +183,7 @@ export function getSituationalRollModeOptions(
 			...option,
 			label: localize('NIMBLE.checkRollDialog.situationalRollMode.fromAlly', {
 				label: option.label,
-				name: token.actor?.name ?? '',
+				name: token.name ?? token.actor?.name ?? '',
 			}),
 		});
 	}

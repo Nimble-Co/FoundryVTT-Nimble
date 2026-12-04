@@ -13,6 +13,7 @@ interface ScannedActor extends RerollingActor {
 interface ScannedToken {
 	id?: string | null;
 	uuid: string;
+	name?: string | null;
 	hidden?: boolean;
 	disposition?: number;
 	actor?: ScannedActor | null;
@@ -116,4 +117,12 @@ function alliesOnCard(entries: readonly IncomingReactionEntry[]): RerollAlly[] {
 	return allies;
 }
 
-export { alliesOnCard, countsAsAlly, rollerTokenOf, type ScannedToken, scanRerollAllies };
+export {
+	alliesOnCard,
+	countsAsAlly,
+	type MeasureSpaces,
+	measureOnGrid,
+	rollerTokenOf,
+	type ScannedToken,
+	scanRerollAllies,
+};

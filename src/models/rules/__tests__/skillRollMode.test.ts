@@ -106,6 +106,34 @@ describe('SkillRollModeRule', () => {
 		vi.clearAllMocks();
 	});
 
+	describe('stepFor', () => {
+		it('gives the step it adds to a skill it names, or to every skill with all', () => {
+			const actor = createMockActor({ perception: { defaultRollMode: 0 } });
+
+			expect(
+				createSkillRollModeRule({ value: 1, skills: ['perception'] }, actor).stepFor('perception'),
+			).toBe(1);
+			expect(
+				createSkillRollModeRule({ value: 1, skills: ['perception'] }, actor).stepFor('insight'),
+			).toBe(0);
+			expect(
+				createSkillRollModeRule({ value: -1, skills: ['all'] }, actor).stepFor('insight'),
+			).toBe(-1);
+		});
+
+		it('gives no step while its condition is false', () => {
+			const actor = createMockActor({ perception: { defaultRollMode: 0 } });
+			const closed = { size: 1, test: () => false };
+
+			expect(
+				createSkillRollModeRule(
+					{ value: 1, skills: ['perception'], predicate: closed },
+					actor,
+				).stepFor('perception'),
+			).toBe(0);
+		});
+	});
+
 	describe('afterPrepareData', () => {
 		it('should apply advantage to the targeted skill', () => {
 			const actor = createMockActor({ stealth: { defaultRollMode: 0 } });

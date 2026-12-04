@@ -1,12 +1,15 @@
 import type { RollDialogType } from '#types/components/CheckRollDialog.d.ts';
+import { ASSESS_ROLL_TAG, ESCAPE_ROLL_TAG } from '#utils/rolls/rollTags.js';
 import { NimbleBaseRule } from './base.js';
 
 /** Sentinel accepted by every target list, meaning "every key of that kind". */
 const ALL_TARGETS = 'all';
 
-/** The roll tags of an Escape roll and of an Assess roll. */
-const ESCAPE_ROLL_TAG = 'roll:escape';
-const ASSESS_ROLL_TAG = 'roll:assess';
+/** The tag a roll of each such kind carries: they take a roll of any key. */
+const ROLL_KIND_TAGS: Readonly<Record<string, string>> = {
+	escape: ESCAPE_ROLL_TAG,
+	assess: ASSESS_ROLL_TAG,
+};
 
 function schema() {
 	const { fields } = foundry.data;
@@ -180,8 +183,8 @@ class SituationalRollModeRule extends NimbleBaseRule<SituationalRollModeRule.Sch
 		targetKey: string | undefined,
 		rollTags: readonly string[] = [],
 	): boolean {
-		if (this.checkType === 'escape') return rollTags.includes(ESCAPE_ROLL_TAG);
-		if (this.checkType === 'assess') return rollTags.includes(ASSESS_ROLL_TAG);
+		const kindTag = ROLL_KIND_TAGS[this.checkType];
+		if (kindTag) return rollTags.includes(kindTag);
 		if (this.checkType !== checkType) return false;
 
 		switch (checkType) {
@@ -205,4 +208,4 @@ class SituationalRollModeRule extends NimbleBaseRule<SituationalRollModeRule.Sch
 	}
 }
 
-export { ASSESS_ROLL_TAG, ESCAPE_ROLL_TAG, SituationalRollModeRule };
+export { SituationalRollModeRule };

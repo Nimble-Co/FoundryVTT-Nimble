@@ -5,9 +5,9 @@ import { addCardEvents } from '#utils/chat/cardEvents.js';
 import { consumeCombatantAction } from '#utils/combat/combatTurnActions.js';
 import localize from '#utils/localize.js';
 import { checkResultOfCard } from '#utils/rolls/checkResult.js';
+import { ESCAPE_ROLL_TAG } from '#utils/rolls/rollTags.js';
 import { resolveSaveNodeDC } from '#utils/rolls/saveNodeDC.js';
 import { ESCAPE_SAVES, ESCAPE_SKILLS } from '../../models/activeEffect/nimbleEffectChoices.js';
-import { ESCAPE_ROLL_TAG } from '../../models/rules/situationalRollMode.js';
 import { ESCAPE_ROLL_FLAG, type EscapeRollLink, escapeRulingEvent } from './escapeFollow.js';
 
 interface EscapeData {
