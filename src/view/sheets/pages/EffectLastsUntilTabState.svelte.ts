@@ -11,7 +11,7 @@ import {
 	replaceAt,
 	withEffectName,
 } from '#utils/lastsUntil/momentForm.js';
-import { hasCondition, type Moment } from '#utils/lastsUntil/momentReached.js';
+import { hasPredicate, type Moment } from '#utils/lastsUntil/momentReached.js';
 import {
 	untilRemoved as isUntilRemoved,
 	statusLastsUntil,
@@ -110,7 +110,7 @@ export function createEffectLastsUntilTabState(getEffect: () => NimbleActiveEffe
 	/** Rows where "an effect named..." is picked and no name is typed yet. */
 	let namedRows = $state<Record<number, boolean>>({});
 	/** Rows where "only if a condition is true" is picked and no condition is set yet. */
-	let conditionRows = $state<Record<number, boolean>>({});
+	let onlyIfRows = $state<Record<number, boolean>>({});
 
 	const system = $derived(getEffect().reactive.system as unknown as EffectSystem);
 	const moments = $derived(system.lastsUntil ?? []);
@@ -191,17 +191,17 @@ export function createEffectLastsUntilTabState(getEffect: () => NimbleActiveEffe
 
 	function onlyIfOf(index: number): OnlyIfChoice {
 		const moment = moments[index];
-		return (moment && hasCondition(moment)) || conditionRows[index] ? 'condition' : 'always';
+		return (moment && hasPredicate(moment)) || onlyIfRows[index] ? 'condition' : 'always';
 	}
 
 	/** "in every case" removes the condition. */
 	function pickOnlyIf(index: number, choice: OnlyIfChoice) {
-		conditionRows[index] = choice === 'condition';
-		if (choice === 'condition' || !hasCondition(moments[index])) return;
+		onlyIfRows[index] = choice === 'condition';
+		if (choice === 'condition' || !hasPredicate(moments[index])) return;
 		return change(index, { ...moments[index], predicate: {} });
 	}
 
-	function setCondition(index: number, predicate: RawPredicate) {
+	function setPredicate(index: number, predicate: RawPredicate) {
 		return change(index, { ...moments[index], predicate });
 	}
 
@@ -211,7 +211,7 @@ export function createEffectLastsUntilTabState(getEffect: () => NimbleActiveEffe
 	 */
 	function remove(index: number) {
 		namedRows = withoutRow(namedRows, index);
-		conditionRows = withoutRow(conditionRows, index);
+		onlyIfRows = withoutRow(onlyIfRows, index);
 		const seen = turnsSeenOf(getEffect());
 		return getEffect().update({
 			'system.lastsUntil': removeAt(moments, index),
@@ -287,7 +287,7 @@ export function createEffectLastsUntilTabState(getEffect: () => NimbleActiveEffe
 		pickGain,
 		onlyIfOf,
 		pickOnlyIf,
-		setCondition,
+		setPredicate,
 		setUntilRemoved,
 		change,
 		remove,

@@ -69,7 +69,7 @@ The first moment that happens ends the effect. Escape lets the holder roll a sav
 		pickGain,
 		onlyIfOf,
 		pickOnlyIf,
-		setCondition,
+		setPredicate,
 	} = tab;
 	const moments = $derived(tab.moments);
 	const subjects = $derived(tab.subjects);
@@ -305,7 +305,7 @@ The first moment that happens ends the effect. Escape lets the holder roll a sav
 					<PredicateBuilder
 						value={moment.predicate ?? {}}
 						intro={word('conditionIntro')}
-						onChange={(next) => setCondition(index, next)}
+						onChange={(next) => setPredicate(index, next)}
 					/>
 				</div>
 			{/if}

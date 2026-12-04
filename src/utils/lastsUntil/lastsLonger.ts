@@ -1,5 +1,5 @@
 import { endsWithThisTurn } from '#utils/lastsUntil/endsWithThisTurn.js';
-import { hasCondition, type Moment, momentCount } from '#utils/lastsUntil/momentReached.js';
+import { hasPredicate, type Moment, momentCount } from '#utils/lastsUntil/momentReached.js';
 import type { TimeUnit } from '../../models/activeEffect/nimbleEffectChoices.js';
 
 /** What an estimate reads of one application of a condition. */
@@ -30,7 +30,7 @@ function turnRounds(moment: Moment): number {
 }
 
 function momentRounds(moment: Moment, elapsed: number, context: EstimateContext): number {
-	if (hasCondition(moment)) return Number.POSITIVE_INFINITY;
+	if (hasPredicate(moment)) return Number.POSITIVE_INFINITY;
 	if (moment.kind === 'turn') return turnRounds(moment);
 	if (moment.kind === 'time' && moment.units && moment.value) {
 		if (moment.units === 'rounds') return moment.value;
