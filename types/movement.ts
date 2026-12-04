@@ -88,7 +88,10 @@ export type MovementOfferState = 'open' | 'taken' | 'unused' | 'lapsed' | 'untra
  * the offer reaches.
  */
 export interface MovementOffer {
-	/** `<nodeId>.<tokenId>`, unique on its card. */
+	/**
+	 * `<nodeId>.<tokenId>`, unique on its card. A move for each creature that fails adds
+	 * `.<saveCardId>`: one offer for each failed save.
+	 */
 	id: string;
 	nodeId: string;
 	tokenUuid: string;

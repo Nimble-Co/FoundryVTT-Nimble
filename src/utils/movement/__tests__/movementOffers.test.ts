@@ -13,6 +13,7 @@ import {
 	type OfferToken,
 	offersWithAppliedRecord,
 	reconcileMovementOffers,
+	saverMoveOffers,
 	settleMovementOffer,
 	untrackMovementOffers,
 	withEventOffers,
@@ -743,5 +744,69 @@ describe('Forced Movement Distance on the moved creature', () => {
 
 		expect(offersTo(pushed('fly', rules))).toEqual([6]);
 		expect(offersTo(pushed('walk', rules))).toEqual([3]);
+	});
+});
+
+describe('a move for each creature that fails', () => {
+	const failerMove = moveNode({
+		recipient: 'savers',
+		parentNode: 's',
+		parentContext: 'failedSave',
+	});
+	const saveStep = { id: 's', type: 'savingThrow', on: { failedSave: [failerMove] } };
+	const gaze = (offers: MovementOffer[] = []) =>
+		card([saveStep], ['Scene.s.Token.gob', 'Scene.s.Token.ogre'], offers);
+	const save = (
+		messageId: string,
+		outcome: 'pass' | 'fail' | 'unknown',
+		tokenUuid = 'Scene.s.Token.gob',
+	) => ({
+		saveNodeId: 's',
+		messageId,
+		tokenUuid,
+		outcome,
+	});
+	const failed = (messageId: string, over: Partial<MovementOffer> = {}) =>
+		offer({ id: `n1.gob.${messageId}`, ...over });
+
+	it('makes no offer when the card is posted, and keeps the offers that saves made', () => {
+		expect(reconcileMovementOffers(gaze(), lookups)).toEqual([]);
+		expect(reconcileMovementOffers(gaze([failed('save1')]), lookups)).toEqual([failed('save1')]);
+	});
+
+	it('makes a new move for only the creature that failed, for each failed save', () => {
+		const first = saverMoveOffers(gaze(), save('save1', 'fail'), lookups);
+		expect(first).toEqual([failed('save1')]);
+
+		const second = saverMoveOffers(gaze(first ?? []), save('save2', 'fail'), lookups);
+		expect(second).toEqual([failed('save1'), failed('save2')]);
+	});
+
+	it('makes no move on a success, and nothing changes for the same result again', () => {
+		expect(saverMoveOffers(gaze(), save('save1', 'pass'), lookups)).toBeNull();
+		expect(saverMoveOffers(gaze([failed('save1')]), save('save1', 'fail'), lookups)).toBeNull();
+	});
+
+	it('takes back a move that was not used when its failed save becomes a success', () => {
+		expect(saverMoveOffers(gaze([failed('save1')]), save('save1', 'pass'), lookups)).toEqual([]);
+		expect(saverMoveOffers(gaze([failed('save1')]), save('save1', 'unknown'), lookups)).toEqual([]);
+	});
+
+	it('keeps a move that was already made', () => {
+		const taken = failed('save1', { state: 'taken', movedSpaces: 7 });
+		expect(saverMoveOffers(gaze([taken]), save('save1', 'pass'), lookups)).toBeNull();
+	});
+
+	it("never touches another creature's moves", () => {
+		const ogreMove = offer({ id: 'n1.ogre.save9', tokenUuid: 'Scene.s.Token.ogre', name: 'Ogre' });
+		expect(
+			saverMoveOffers(gaze([ogreMove, failed('save1')]), save('save1', 'pass'), lookups),
+		).toEqual([ogreMove]);
+	});
+
+	it('makes no move for a save that another step asked for', () => {
+		expect(
+			saverMoveOffers(gaze(), { ...save('save1', 'fail'), saveNodeId: 'other' }, lookups),
+		).toBeNull();
 	});
 });
