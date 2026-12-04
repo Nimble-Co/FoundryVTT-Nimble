@@ -112,6 +112,8 @@ With the **Movement Count** automation toggle on (the default), the system watch
 
 The system never moves a token for anyone and never stops a drag. It measures what happened and tells the features that care.
 
+Each move with Foundry's **Blink** action, also when a player picks it by hand in the Token HUD, plays a streak in the colour of the player who moved the token: a burst where the token was, a trail of sparks, and a burst and a ring where it lands. The token shows again when the streak lands. A **Displace** move, such as an Undo, plays nothing. Each player sees only the parts in their token's vision, and a hidden token shows nothing to players. Foundry's **Photosensitive Mode** turns off the bursts and the ring for that player; the trail still shows where the token went. The streak needs no module and has no setting, and it plays whether movement tracking is on or off.
+
 ## Moves on the ruler
 
 On a character's own turn, dragging its token shows its **Moves** on the ruler. No setting turns this off.
