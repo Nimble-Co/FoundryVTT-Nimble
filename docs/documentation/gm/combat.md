@@ -151,6 +151,18 @@ This toggle needs Movement Count, because only a recorded move can update the ca
 
 Some features let a creature move for free without being used, for example when a creature gains dice in a pool, gains charges, rolls Initiative, starts its turn or is crit. These are a line with a **Move** button in the **Events** strip of the card that caused them, or of the message for that moment, and the line says why the creature can move. It works the same as a move for free on a feature's card: the creature's next drag counts as that move, and its tag shows the result, or that the move was not used. A feature that moves allies too gives one move to each ally within the number of spaces the feature names, and each player moves their own token. These cards post only while Pushes, Pulls and Moves for Free is on, which needs Movement Count. The **Feature Effects** toggle does not turn them off. Everyone sees these cards, unless the feature is set to whisper its card. Then only the feature's owner, the players whose creatures get the move, and the GM see it.
 
+### Teleports
+
+A feature can also let a creature teleport. The card says so, for example "Can teleport up to 6 spaces in a straight line.", and the creature's next drag is the teleport. The drag uses Foundry's **Blink** movement, so the token jumps to the space where you drop it, and walls do not stop it.
+
+While you drag, an outline shows the spaces in range. Only the person who drags sees it. If the feature says "to a place you can see", the outline leaves out the spaces behind walls that block sight. You can still drop the token there: the outline is a guide, and the table decides.
+
+The tag then shows how far the creature teleported, for example **4/6**. A teleport past the range shows a warning sign, such as **8/6**. If you do not want to teleport, move the token another way or leave it where it is. Nothing else on the card waits for the teleport.
+
+::: details How a teleport works with the other moves
+A teleport is not Movement. It adds nothing to Spaces Moved This Turn or to the Moves on the ruler, and it starts no feature that reacts to movement. A walk or another normal move leaves a waiting teleport unused, the same as for a push. A teleport does nothing to a waiting push or move for free. A move that Foundry makes without a drag, such as Undo, does not use the teleport. A teleport waits until the turn ends, and follows the toggles, the same as the other moves.
+:::
+
 ## Features that react to movement
 
 With **Movement Count** on, in a started combat, a feature can react when its creature finishes a move, or when another creature finishes a move near it: an enemy that moves next to you, or a move of your own that ends next to a creature. Both creatures must be in the combat. Out of combat, these features post nothing. The system never uses the feature for you. It posts a card that says who moved, how many spaces that move covered and how many this turn, and names the creatures the move found, with a **Use** button for the feature's owner. The button targets the creatures the card names and then uses the feature as normal, so the player can still change the targets or cancel. Nothing is spent until the feature is used. The **Feature Effects** toggle does not turn these cards off.
