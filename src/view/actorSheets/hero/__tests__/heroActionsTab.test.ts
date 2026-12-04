@@ -75,6 +75,39 @@ describe('heroActionsTab', () => {
 			});
 		});
 
+		it('leaves a later damage step that throws no dice off the summary, and shows the count of the others', () => {
+			const form = { formId: 'packForm' };
+			const thunderfang = monsterAbility('thunderfang', 'Thunderfang', 'action', {
+				...form,
+				cost: { type: 'action', quantity: 1 },
+			});
+			thunderfang.system.activation = {
+				...(thunderfang.system.activation as object),
+				effects: [
+					{ type: 'damage', formula: '1d4+@level', damageType: 'piercing' },
+					{ type: 'damage', formula: '(@pools.thunderfang.current)d4', damageType: 'lightning' },
+					{ type: 'damage', formula: '(@cost.mana)d8', damageType: 'lightning' },
+				],
+			};
+			const summary = (dice: number) => {
+				const hero = blankHero({
+					form: { id: 'packForm', name: 'Beast of the Pack', canEnd: true },
+				});
+				hero.items = [thunderfang];
+				const values: Record<string, string> = {
+					level: '6',
+					'pools.thunderfang.current': String(dice),
+				};
+				const context = heroContext({
+					formula: (text) => text.replace(/@([\w.]+)/g, (_, key: string) => values[key] ?? '0'),
+				});
+				return row(heroActionsTab(hero, context).turnGroups, 'thunderfang')?.summary;
+			};
+
+			expect(summary(2)).toBe(`1d4+6 + 2d4, ${REACH_1}`);
+			expect(summary(0)).toBe(`1d4+6, ${REACH_1}`);
+		});
+
 		it('puts other monster actions with the features that act, and a monster reaction with the reactions', () => {
 			const hero = blankHero();
 			hero.items = [

@@ -1,5 +1,6 @@
 import type { RowCostProps } from '#types/components/actorSheets/RowCost.d.ts';
 import { deliveryOfAttack } from '#utils/damage/attackDelivery.js';
+import { throwsNoDice, withDiceCountsWorkedOut } from '#utils/damage/firstDiceOf.js';
 import type { RowUses, ViewOption } from '../parts/types.ts';
 import type { DragDescriptor } from '../shared/drag.ts';
 import {
@@ -252,11 +253,13 @@ export function damageWords(item: ItemLike, context: HeroSheetContext): string[]
 	);
 }
 
+/** The damage formulas with the hero's numbers; a later step that throws no dice is left off, as on the card. */
 function damageFormula(item: ItemLike, context: HeroSheetContext): string {
 	return damageNodes(item)
 		.map((node) => node.formula)
 		.filter(Boolean)
-		.map((formula) => context.formula(formula))
+		.map((formula) => withDiceCountsWorkedOut(context.formula(formula), {}))
+		.filter((formula, index) => index === 0 || !throwsNoDice(formula, {}))
 		.join(' + ');
 }
 
