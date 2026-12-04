@@ -143,6 +143,7 @@ beforeEach(() => {
 		scene: SCENE,
 		grid: { size: 100 },
 		visibility: {
+			tokenVision: true,
 			testVisibility: (point: { x: number }) => visibleUpTo === null || point.x <= visibleUpTo,
 		},
 		interface: canvasInterface,
@@ -301,6 +302,13 @@ describe('showTeleportStreaks', () => {
 		visibleUpTo = -1;
 		moved('blink');
 		expect(canvasInterface.children).toHaveLength(0);
+	});
+
+	it('plays for every player on a scene with no token vision, where they see the whole map', () => {
+		visibleUpTo = -1;
+		(canvas as unknown as { visibility: { tokenVision: boolean } }).visibility.tokenVision = false;
+		moved('blink');
+		expect(canvasInterface.children).toHaveLength(1);
 	});
 
 	it('always plays for the owner of the token', () => {

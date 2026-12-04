@@ -49,6 +49,7 @@ export function showTeleportStreaks(
 }
 
 function seesAnEnd(token: StreakToken, path: StreakPoint[]): boolean {
+	if (!canvas!.visibility!.tokenVision) return true;
 	const tolerance = (canvas?.grid?.size ?? 100) / 4;
 	return [path[0], path[path.length - 1]].some((point) =>
 		canvas!.visibility!.testVisibility(point, { tolerance, object: token as never }),
