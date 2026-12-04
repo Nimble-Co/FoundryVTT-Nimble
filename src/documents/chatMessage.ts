@@ -11,6 +11,7 @@ import { type ArmoredActor, actorArmorType } from '#utils/actor/actorArmorType.j
 import { runningRule } from '#utils/actor/actorRules.js';
 import { sideTokenOf } from '#utils/actor/isEnemyAttacker.js';
 import { tempHpChoiceEvent } from '#utils/actor/tempHpChoice.js';
+import { giveEnemyKillRecovery } from '#utils/chargePool/killRecovery.js';
 import { givenByAnEffect } from '#utils/chat/applyEffectFromCard.js';
 import { addCardEvents } from '#utils/chat/cardEvents.js';
 import { cardTargetTokens } from '#utils/chat/cardTargetTokens.js';
@@ -1857,6 +1858,7 @@ class NimbleChatMessage extends ChatMessage {
 		const recoil = this.cardDamageBack.recoilRules();
 		const hurt: Array<Parameters<CardDamageBack['afterDamage']>[0][number]> = [];
 		const records: AppliedDamageTarget[] = [];
+		const killed: unknown[] = [];
 		for (const entry of damageApplicationPlan.considered) {
 			const target = entry.application;
 			const previousHp = hpOf(entry.actor);
@@ -1898,6 +1900,7 @@ class NimbleChatMessage extends ChatMessage {
 				});
 
 				if (wasKilled) {
+					killed.push(fromUuidSync(target.tokenUuid));
 					await giveMarkedDeathRecovery(target.actor, sourceItem);
 					const attacker = (this as unknown as { actor: Actor.Implementation | null }).actor;
 					if (attacker) {
@@ -1935,6 +1938,13 @@ class NimbleChatMessage extends ChatMessage {
 			}
 		}
 
+		await giveEnemyKillRecovery(
+			this,
+			sourceActor,
+			this.#attackerToken(sourceActor) as { disposition?: number } | null,
+			killed as { disposition?: number }[],
+			sourceItem,
+		);
 		await this.#markDamageApplied(targets, recordApplied ? records : undefined);
 		return { damageApplicationPlan, hurt, recoil, sourceActor, sourceItem };
 	}

@@ -1763,8 +1763,8 @@ describe('resolveRerollReaction', () => {
 		const ATTACK_FLAGS = { itemUuid: 'Item.blade', chargeRecoveryGiven: CRIT_GAVE_ONE };
 
 		/** Give the attacker a pool that a crit refills by 1, holding `current`. */
-		function withCritPool(world: World, current: number) {
-			const recoveries = [{ trigger: 'onCriticalHit', mode: 'add', value: '1' }];
+		function withCritPool(world: World, current: number, trigger = 'onCriticalHit') {
+			const recoveries = [{ trigger, mode: 'add', value: '1' }];
 			const pool = {
 				id: 'actor:focus',
 				identifier: 'focus',
@@ -1825,6 +1825,26 @@ describe('resolveRerollReaction', () => {
 			expect(focus(world)).toBe(0);
 			expect(message.update).toHaveBeenCalledTimes(2);
 			expect(message.update.mock.calls[1][0]).toEqual({ 'flags.nimble.chargeRecoveryGiven': [] });
+		});
+
+		it('takes back crit or kill when a crit is rerolled to a hit, and keeps it after a kill', async () => {
+			const given = [{ poolId: 'actor:focus', trigger: 'onCritOrKill', change: 1 }];
+
+			const unkilled = setupWorld();
+			withCritPool(unkilled, 1, 'onCritOrKill');
+			await createMessage({
+				isCritical: true,
+				flags: { itemUuid: 'Item.blade', chargeRecoveryGiven: given },
+			}).cardRerolls.resolveRerollReaction('entry-1', 'gm-user');
+			expect(focus(unkilled)).toBe(0);
+
+			const killed = setupWorld();
+			withCritPool(killed, 1, 'onCritOrKill');
+			await createMessage({
+				isCritical: true,
+				flags: { itemUuid: 'Item.blade', chargeRecoveryGiven: given, chargeKillRecovery: [] },
+			}).cardRerolls.resolveRerollReaction('entry-1', 'gm-user');
+			expect(focus(killed)).toBe(1);
 		});
 
 		it('follows the roll on a card with no item, as an Unarmed Strike has', async () => {

@@ -13,6 +13,7 @@ import {
 	rerollChargeConsumption,
 } from '#utils/chargePool/chargePoolReroll.js';
 import { spentPoolIdsOf } from '#utils/chargePool/itemUseRecovery.js';
+import { withKillSettled } from '#utils/chargePool/killRecovery.js';
 import type { ChargeConsumptionDetail, ChargeRecoveryGiven } from '#utils/chargePool/types.js';
 import { mayActFor, rejectCardRequest } from '#utils/chat/cardOperations.js';
 import { cardOf } from '#utils/chat/inlineUses.js';
@@ -660,7 +661,8 @@ export class CardRerolls {
 			const actor =
 				typeof itemUuid === 'string' ? item?.actor : (this.#host.attacker() as Actor | null);
 			const recordedGiven = flags?.[RECOVERY_GIVEN_FLAG] as ChargeRecoveryGiven | undefined;
-			const result = await applyRerollRecoveryChange(actor, change, recordedGiven, {
+			const settled = withKillSettled({ flags: { [SYSTEM_ID]: flags } }, change);
+			const result = await applyRerollRecoveryChange(actor, settled, recordedGiven, {
 				domain: (flags?.[RECOVERY_DOMAIN_FLAG] as string[] | undefined) ?? [],
 				spentPoolIds: spentPoolIdsOf(item),
 			});
