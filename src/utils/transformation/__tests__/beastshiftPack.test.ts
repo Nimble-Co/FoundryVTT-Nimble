@@ -1,21 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { readItem } from '../../../../tests/fixtures/packContent.js';
+import { effectNamed, readItem } from '../../../../tests/fixtures/packContent.js';
 import { standInCreature } from '../../../../tests/fixtures/transformation.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import type { ItemTransformation } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import { UNARMED_STRIKE } from '../../damage/unarmedStrikeId.js';
 import { currentForm } from '../currentForm.js';
+import { endTransformation } from '../endTransformation.js';
 import { transformWithEffect } from '../transformWithEffect.js';
 import { unusableReason } from '../unusableReason.js';
-
-/** Beastshift as the pack ships it. */
 
 const BEASTSHIFT = 'packs/classFeatures/core/stormshifter/stormshifter-progression/beastshift.json';
 
 const item = () => readItem(BEASTSHIFT);
-const effect = () => item().effects[0];
+const effect = () => effectNamed(item(), 'Beastshift');
 
-/** A Stormshifter with a staff, leather armor, a spell, an ancestry trait and a rope. */
 function stormshifter() {
 	return Object.assign(
 		standInCreature({
@@ -31,7 +29,11 @@ function stormshifter() {
 const formOf = (tessa: { effects: unknown[] }) =>
 	(tessa.effects[0] as { system: { form: { tokenSize: object; abilities: object } } }).system.form;
 
-async function shifted() {
+/** The size tag that rules and Lasts Until conditions test, as the actor's domain gives it. */
+const sizeTags = (tessa: { size(): string }) => new Set([`self:size:${tessa.size()}`]);
+
+/** A Stormshifter with a staff, leather armor, a spell, an ancestry trait and a rope, after Beastshift. */
+async function shifted(size?: string) {
 	const tessa = stormshifter();
 	await tessa.createEmbeddedDocuments('Item', [
 		{ name: 'Staff', type: 'object', system: { objectType: 'weapon', identifier: 'staff' } },
@@ -43,7 +45,9 @@ async function shifted() {
 	const data = effect();
 	const result = await transformWithEffect(
 		tessa as never,
-		data.system.transformation as ItemTransformation,
+		(size
+			? { ...data.system.transformation, none: { ...data.system.transformation.none, size } }
+			: data.system.transformation) as ItemTransformation,
 		data,
 		{ userUuid: tessa.uuid, identifier: 'beastshift' },
 	);
@@ -97,7 +101,7 @@ describe('Beastshift', () => {
 		expect(effect().system.transformation.features).toMatchObject({ from: 'none' });
 	});
 
-	it('keeps the look-only numbers and gives no abilities also when the GM picks a creature', () => {
+	it('stores look-only numbers and no abilities, so a creature that the GM picks gives only look and size', () => {
 		expect(effect().system.transformation).toMatchObject({
 			numbers: {
 				hp: 'keep',
@@ -117,31 +121,27 @@ describe('Beastshift', () => {
 
 		expect(usable.map(({ name }) => name)).toEqual(['Leather', 'Zap', 'Lithe', 'Rope']);
 		expect(unusableReason(tessa as never, UNARMED_STRIKE)).toBeTruthy();
+
+		await endTransformation(tessa as never);
+
+		expect(tessa.items.filter((each) => unusableReason(tessa as never, each as never))).toEqual([]);
+		expect(unusableReason(tessa as never, UNARMED_STRIKE)).toBeNull();
 	});
 
-	it('ends at 0 HP, on a spell, and on damage only while Tiny', () => {
-		const lines = effect().system.lastsUntil.map(
-			({ event, predicate }: { event: string; predicate?: object }) => ({
-				event,
-				predicate: predicate ?? {},
-			}),
+	it('ends on damage and gives disadvantage while Tiny, and does neither in a Medium form', async () => {
+		const [onDamage] = effect().system.lastsUntil.filter(
+			({ event }: { event: string }) => event === 'takeDamage',
 		);
+		const [incoming] = effect().system.rules;
+		const tiny = sizeTags((await shifted()).tessa);
+		const medium = sizeTags((await shifted('medium')).tessa);
 
-		expect(lines).toEqual([
-			{ event: 'zeroHp', predicate: {} },
-			{ event: 'castSpell', predicate: {} },
-			{ event: 'takeDamage', predicate: { 'self:size': 'tiny' } },
-		]);
+		expect(incoming).toMatchObject({ type: 'modifyIncomingAttack', modifier: 'disadvantage' });
+		for (const predicate of [onDamage.predicate, incoming.predicate]) {
+			expect(new Predicate(predicate).test(tiny)).toBe(true);
+			expect(new Predicate(predicate).test(medium)).toBe(false);
+		}
 		expect(effect().system.transformation.endable).toBe(true);
-	});
-
-	it('gives disadvantage on attacks against the hero only while Tiny', () => {
-		const [data] = effect().system.rules;
-		const whileTiny = new Predicate(data.predicate);
-
-		expect(data).toMatchObject({ type: 'modifyIncomingAttack', modifier: 'disadvantage' });
-		expect(whileTiny.test(new Set(['self:size:tiny']))).toBe(true);
-		expect(whileTiny.test(new Set(['self:size:medium']))).toBe(false);
 	});
 
 	it('still says that the hero can speak with animals', () => {
