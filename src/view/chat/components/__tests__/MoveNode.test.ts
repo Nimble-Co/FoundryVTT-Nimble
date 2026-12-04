@@ -504,4 +504,28 @@ describe('MoveNode', () => {
 		renderNode([]);
 		expect(screen.queryByRole('button')).toBeNull();
 	});
+
+	describe('a move for each creature that fails', () => {
+		const failerNode = () =>
+			createNode({ recipient: 'savers', parentNode: 'save1', parentContext: 'failedSave' });
+
+		it('says who it moves before any creature fails', () => {
+			renderNode([], { node: failerNode(), targets: [GOBLIN_TOKEN] });
+			expect(
+				screen.getByText('Moves each creature that fails, once for each failed save.'),
+			).toBeTruthy();
+			expect(screen.queryByText('No creature to move.')).toBeNull();
+		});
+
+		it('lists a row for each failed save of a creature', () => {
+			const { container } = renderNode(
+				[
+					createOffer({ id: 'node1.tok1.s1', state: 'taken', movedSpaces: 2 }),
+					createOffer({ id: 'node1.tok1.s2' }),
+				],
+				{ node: failerNode() },
+			);
+			expect(rowNames(container)).toEqual(['Goblin Cutthroat', 'Goblin Cutthroat']);
+		});
+	});
 });
