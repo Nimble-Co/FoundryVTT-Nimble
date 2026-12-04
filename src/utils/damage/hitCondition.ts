@@ -79,6 +79,6 @@ function heldAlreadyDied(conditionId: string, held: Creature | undefined): boole
 /** The creature a Latched creature holds, read from the card's target. */
 export function latchedCreatureOf(target: Creature | null | undefined): HeldCreature | null {
 	if (!hasWorkingCondition(target, STATUS_EFFECT_IDS.latched)) return null;
-	const held = target.getFlag?.(SYSTEM_ID, HELD_CREATURE_FLAG) as HeldCreature | undefined;
+	const held = target?.getFlag?.(SYSTEM_ID, HELD_CREATURE_FLAG) as HeldCreature | undefined;
 	return held?.uuid ? held : null;
 }
