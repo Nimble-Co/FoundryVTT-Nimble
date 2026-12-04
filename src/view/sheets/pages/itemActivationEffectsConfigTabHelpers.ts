@@ -6,6 +6,7 @@ import type {
 import type { MoveNode } from '#types/effectTree.js';
 import { NEVER_ENDED } from '#utils/actor/endConditions.js';
 import localize from '#utils/localize.js';
+import { moveIsUpTo } from '#utils/movement/resolveMoveDistance.js';
 
 export const POOL_PREDICATE_PLACEHOLDER = '{ "level": { "min": 5 } }';
 
@@ -203,12 +204,13 @@ export function getMoveKinds(): LabeledOption[] {
 }
 
 /** Which fields of a Move step its kind shows. A teleport crosses no ground, so it has no difficult terrain. */
-export function moveStepFields(node: Pick<MoveNode, 'kind'>): {
+export function moveStepFields(node: Pick<MoveNode, 'kind' | 'upTo'>): {
 	ignoreDifficultTerrain: boolean;
 	sightOnly: boolean;
+	upTo: boolean;
 } {
 	const teleport = node.kind === 'teleport';
-	return { ignoreDifficultTerrain: !teleport, sightOnly: teleport };
+	return { ignoreDifficultTerrain: !teleport, sightOnly: teleport, upTo: moveIsUpTo(node) };
 }
 
 export function getMoveRecipients(): LabeledOption[] {

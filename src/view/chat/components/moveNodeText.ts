@@ -8,6 +8,7 @@ import {
 	movementOfferOutcome,
 	speakerTokenUuid,
 } from '#utils/movement/movementOffers.js';
+import { moveIsUpTo } from '#utils/movement/resolveMoveDistance.js';
 import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.js';
 
 /** The parts of a chat card that the move node text reads. */
@@ -116,8 +117,7 @@ export function moveNodeText(
 		node.recipient === 'self' || (offers.length === 1 && offers[0].tokenUuid === speakerUuid);
 	const isForced = node.kind === 'forced';
 
-	// A push is a flat distance in the book; a move for free or a teleport is "up to".
-	const isUpTo = node.upTo ?? !isForced;
+	const isUpTo = moveIsUpTo(node);
 	const kindKey = node.kind;
 	const cardText = node.cardText?.trim() ?? '';
 

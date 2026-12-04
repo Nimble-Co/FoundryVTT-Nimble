@@ -440,21 +440,13 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 	}
 
 	#node(): MovementOfferCardInput['node'] {
-		const distance = this.withStacks(this.distance);
-		if (this.kind === 'teleport') {
-			return {
-				kind: 'teleport',
-				distance,
-				direction: this.direction,
-				ignoreDifficultTerrain: true,
-				sightOnly: this.sightOnly,
-			};
-		}
+		const teleport = this.kind === 'teleport';
 		return {
-			kind: 'free',
-			distance,
+			kind: teleport ? 'teleport' : 'free',
+			distance: this.withStacks(this.distance),
 			direction: this.direction,
-			ignoreDifficultTerrain: this.ignoresDifficultTerrain,
+			ignoreDifficultTerrain: teleport || this.ignoresDifficultTerrain,
+			...(teleport ? { sightOnly: this.sightOnly } : {}),
 		};
 	}
 

@@ -167,15 +167,25 @@ describe('the Move step editor', () => {
 	});
 
 	it('shows the sight setting for a teleport, and hides difficult terrain', () => {
-		expect(moveStepFields({ kind: 'teleport' })).toEqual({
+		expect(moveStepFields({ kind: 'teleport' })).toMatchObject({
 			ignoreDifficultTerrain: false,
 			sightOnly: true,
 		});
 	});
 
+	it('ticks "up to" for a new move for free and teleport, as the card words them, and not for a push', () => {
+		expect(moveStepFields({ kind: 'teleport' }).upTo).toBe(true);
+		expect(moveStepFields({ kind: 'free' }).upTo).toBe(true);
+		expect(moveStepFields({ kind: 'forced' }).upTo).toBe(false);
+		expect(moveStepFields({ kind: 'teleport', upTo: false }).upTo).toBe(false);
+	});
+
 	it('shows difficult terrain for the other kinds, and no sight setting', () => {
 		for (const kind of ['free', 'forced'] as const) {
-			expect(moveStepFields({ kind })).toEqual({ ignoreDifficultTerrain: true, sightOnly: false });
+			expect(moveStepFields({ kind })).toMatchObject({
+				ignoreDifficultTerrain: true,
+				sightOnly: false,
+			});
 		}
 	});
 });

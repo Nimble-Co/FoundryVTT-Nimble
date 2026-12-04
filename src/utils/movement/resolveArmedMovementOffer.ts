@@ -96,6 +96,6 @@ function closeChoicesOfTaken(
 }
 
 function settledSpaces(offer: MovementOffer, record: MovementRecord): number {
-	if (offer.kind === 'teleport') return record.teleportSpaces ?? 0;
+	if (offer.kind === 'teleport') return record.teleportSpaces;
 	return movementOfferMeasure(offer) === 'cost' ? record.costSpaces : record.spaces;
 }

@@ -3,7 +3,7 @@ import { cycleOfferedDragAction } from '#utils/movement/cycleOfferedDragAction.j
 import { movementOfferAction } from '#utils/movement/movementActions.js';
 import { findArmedMovementOffer } from '#utils/movement/movementOffers.js';
 import { tagDragMovements } from '#utils/movement/movementOfferTag.js';
-import { TeleportRangeOutline } from './teleportRangeOutline.js';
+import { type OutlinedToken, TeleportRangeOutline } from './teleportRangeOutline.js';
 
 interface ConstrainOptions {
 	ignoreWalls?: boolean;
@@ -62,7 +62,8 @@ export class NimbleToken extends foundry.canvas.placeables.Token {
 	#dragOffer(): ArmedMovementOffer | null {
 		const picked = (this.layer as unknown as DraggingLayer)._dragMovementAction;
 		const offer = this.#availableDragOffer();
-		if (!picked || !offer) return picked ? null : offer;
+		if (!offer) return null;
+		if (!picked) return offer;
 		return picked === movementOfferAction(offer.kind) ? offer : null;
 	}
 
@@ -103,7 +104,8 @@ export class NimbleToken extends foundry.canvas.placeables.Token {
 	#refreshTeleportOutline(): void {
 		const offer = this.#dragOffer();
 		if (offer?.kind !== 'teleport') this.#teleportOutline.hide();
-		else if (!this.#teleportOutline.shown) this.#teleportOutline.show(this as never, offer);
+		else if (!this.#teleportOutline.shown)
+			this.#teleportOutline.show(this as unknown as OutlinedToken, offer);
 	}
 
 	/** Each dragged token of the system, from the drag contexts of core. */

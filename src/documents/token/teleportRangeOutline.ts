@@ -5,7 +5,7 @@ import {
 	teleportOutline,
 } from '#utils/movement/teleportOutline.js';
 
-interface OutlinedToken {
+export interface OutlinedToken {
 	document: TokenDocument & {
 		_source: { x: number; y: number; width: number; height: number; elevation?: number };
 		getOccupiedGridSpaceOffsets(position?: object): GridOffset[];

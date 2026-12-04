@@ -992,7 +992,7 @@
 				<label class="nimble-field">
 					<input
 						type="checkbox"
-						checked={node.upTo ?? node.kind === 'free'}
+						checked={moveStepFields(node).upTo}
 						onchange={({ target }) =>
 							updateEffectNode(document, effects, node, 'upTo', target.checked)}
 					/>
