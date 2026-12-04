@@ -2223,6 +2223,7 @@
 			"halveFirstAttack": "Halve the First Attack",
 			"dyingActionLimit": "Dying Action Limit",
 			"grantActivation": "Grant Activation",
+			"forcedMovementDistance": "Forced Movement Distance",
 			"freeMove": "Move for Free",
 			"freeSpellCost": "Free Spell Cost",
 			"spellManaCost": "Spell Mana Cost",
@@ -3090,6 +3091,20 @@
 					"hint": "When set, only the feature's owner and the GM see the card. When not set, everyone sees it."
 				},
 				"defaultMessage": "You can use this item now."
+			},
+			"forcedMovementDistance": {
+				"description": "Forced Movement moves this creature more or less far, also only in one movement mode, such as Fly.",
+				"multiplier": {
+					"label": "Multiplier",
+					"hint": "Forced Movement moves this creature this many times as far. With more than one such rule, the highest multiplier is used. A teleport and a move for free do not change."
+				},
+				"movementMode": {
+					"label": "Only in this movement mode",
+					"hint": "The mode that is set on the token when the push or pull is made. The player sets it in the Token HUD. Height and a fly Speed do not set it. Any is always.",
+					"choices": {
+						"any": "Any"
+					}
+				}
 			},
 			"grantMovement": {
 				"description": "Grant a base movement mode (walk, fly, climb, swim, or burrow). Multiple grants of the same mode take the highest base; speed bonuses stack on top.",
