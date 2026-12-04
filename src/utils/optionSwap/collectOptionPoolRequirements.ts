@@ -43,8 +43,8 @@ function duplicateAllowedUuids(rules: ReadonlyArray<Record<string, unknown>>): s
 /** The character's subclass, whose features can also ask for picks at a level. */
 export interface SubclassScope {
 	index: SubclassFeatureIndex;
-	/** The group of the subclass's features. */
-	identifier: string;
+	/** The `system.group` of the subclass's features. */
+	featureGroup: string;
 }
 
 /** Order-independent identity for an option pool, so the same groups always resolve to one bucket. */
@@ -101,7 +101,7 @@ export default async function collectOptionPoolRequirements(
 			? await getSubclassFeaturesFromIndex(
 					subclass.index,
 					classIdentifier,
-					subclass.identifier,
+					subclass.featureGroup,
 					level,
 				)
 			: [];

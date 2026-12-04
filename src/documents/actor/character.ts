@@ -24,6 +24,7 @@ import findMissingLevelSelections, {
 } from '#utils/classProgression/findMissingLevelSelections.ts';
 import { buildClassFeatureIndex } from '#utils/classProgression/getClassFeatures.ts';
 import type { ReleasedFeature, ReleasedPick } from '#utils/classProgression/planSubclassOptions.ts';
+import subclassFeatureGroup from '#utils/classProgression/subclassFeatureGroup.ts';
 import localize from '#utils/localize.js';
 import collectHeldPicks, {
 	countHeldPicks,
@@ -1569,20 +1570,15 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		);
 	}
 
-	/**
-	 * The character's subclass of the class, whose features can also ask for picks. Its key is
-	 * the slug of its name, as in the level-up window.
-	 */
+	/** The character's subclass of the class, whose features can also ask for picks. */
 	async #subclassScope(classIdentifier: string): Promise<SubclassScope | null> {
 		const subclass = this.items.find(
-			(item) =>
-				item.type === 'subclass' &&
-				(item.system as { parentClass?: string }).parentClass === classIdentifier,
+			(item) => item.isType('subclass') && item.system.parentClass === classIdentifier,
 		);
 		if (!subclass?.name) return null;
 		return {
 			index: await buildSubclassFeatureIndex(),
-			identifier: subclass.name.slugify({ strict: true }),
+			featureGroup: subclassFeatureGroup(subclass.name),
 		};
 	}
 

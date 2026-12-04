@@ -1678,6 +1678,7 @@ export const myStore = writable<MyStoreState>(initialState);
 | `cardSchemaHas()` | `src/utils/documents/cardSchemaHas.ts` | Whether the data model of a chat card type has a field, such as `incomingReactions` or `movementOffers`. Check it before a write of that field: Foundry drops a key the schema does not declare |
 | `identifierOf()` | `src/utils/documents/itemIdentifier.ts` | The identifier of an item, from item data or a document: its own `identifier`, else `system.identifier`, else an empty string |
 | `getSubclassChoices()` | `src/utils/classProgression/getSubclassChoices.ts` | Get available subclass options |
+| `subclassFeatureGroup()` | `src/utils/classProgression/subclassFeatureGroup.ts` | The `system.group` of a subclass's features: the slug of the subclass name. The level-up dialog and the character's option pools read it |
 | `planSubclassOptions()` | `src/utils/classProgression/planSubclassOptions.ts` | Split a level's subclass features into the option picker and the auto-grant list, and name the owned features a chosen option `releases` (the earliest of a group). The level-up dialog reads it |
 | `resolveItemActionCost()` | `src/utils/combat/resolveItemActionCost.ts` | Get an item's activation action cost (0 for non-action cost types; missing quantity defaults to 1) |
 | `resolveMinionAttackActionCost()` | `src/utils/combat/resolveMinionAttackActionCost.ts` | Action cost for group-attack activations; a missing or `none` cost defaults to 1 (legacy pack convention), an explicit zero stays free |
