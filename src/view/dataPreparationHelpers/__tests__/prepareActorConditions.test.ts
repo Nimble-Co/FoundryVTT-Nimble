@@ -54,6 +54,27 @@ describe('prepareActorConditions', () => {
 		expect(result.map((c) => c.id)).toEqual(['alpha', 'zeta']);
 	});
 
+	it('marks a condition that is on but dormant', () => {
+		(game.nimble.conditions as { get: (id: string) => unknown }).get = vi.fn((id: string) => ({
+			id,
+			name: id,
+			img: `${id}.svg`,
+		}));
+		const actor = {
+			conditionsMetadata: { active: new Set(['blinded', 'prone']), overlay: new Set<string>() },
+			effects: [],
+			statuses: new Set(['blinded', 'prone']),
+			system: { dormantConditions: new Set(['blinded']) },
+		} as unknown as Actor.Implementation;
+
+		const result = prepareActorConditions(actor);
+
+		expect(result.map((c) => [c.id, c.dormant])).toEqual([
+			['blinded', true],
+			['prone', false],
+		]);
+	});
+
 	it('marks overlay conditions, builds tooltip, and uses configured descriptions', () => {
 		(game.nimble.conditions as { get: (id: string) => unknown }).get = vi.fn((id: string) => ({
 			id,
@@ -141,6 +162,7 @@ describe('prepareActorConditions', () => {
 				img: 'fallback.svg',
 				descriptionHtml: '',
 				active: true,
+				dormant: false,
 				isOverlay: false,
 				durationLabel: '∞',
 				durationSortMs: null,

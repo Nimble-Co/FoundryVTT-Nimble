@@ -1,3 +1,4 @@
+import { isDormantCondition } from '../../utils/actor/dormantConditions.js';
 import { stacksOf } from '../../utils/actor/effectStacks.js';
 import { deriveDurationDetails, expandDurationLabel } from '../../utils/formatDuration.js';
 import localize from '../../utils/localize.js';
@@ -24,6 +25,8 @@ export type ActorCondition = {
 	escape: { dc: number | null } | null;
 	/** the stacks of that effect, when it has Stacks on */
 	stacks?: number;
+	/** on, but the creature is immune to it: it does nothing now */
+	dormant: boolean;
 	tooltipHtml: string;
 };
 
@@ -215,6 +218,7 @@ export default function prepareActorConditions(
 			effectId: bestEffect.effectId,
 			escape: bestEffect.escape,
 			stacks: bestEffect.stacks,
+			dormant: baseCondition.active && isDormantCondition(actor, conditionId),
 			tooltipHtml: buildConditionTooltip(baseCondition),
 		};
 	});

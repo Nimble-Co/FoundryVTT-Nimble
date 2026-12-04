@@ -26,4 +26,28 @@ describe('NimbleTokenHUD', () => {
 		expect(buttons.length).toBe(3);
 		expect(buttons.filter((button) => button.type !== 'button')).toEqual([]);
 	});
+
+	it('says under a dormant condition that it does nothing now', () => {
+		CONFIG.statusEffects = [
+			{ id: 'blinded', name: 'Blinded', img: 'blinded.svg' },
+			{ id: 'prone', name: 'Prone', img: 'prone.svg' },
+		] as never;
+		const HUD = {
+			actor: {
+				conditionsMetadata: { active: new Set(['blinded', 'prone']), overlay: new Set() },
+				system: { dormantConditions: new Set(['blinded']) },
+			},
+		};
+
+		const { container } = render(NimbleTokenHUD, { props: { HUD } });
+
+		const notes = [...container.querySelectorAll('.condition-container')].map((button) => [
+			button.querySelector('.condition-title')?.textContent?.trim(),
+			button.querySelector('.condition-dormant')?.textContent?.trim() ?? null,
+		]);
+		expect(notes).toEqual([
+			['Blinded', 'Does nothing now'],
+			['Prone', null],
+		]);
+	});
 });

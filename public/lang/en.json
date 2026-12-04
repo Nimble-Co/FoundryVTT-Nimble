@@ -406,12 +406,16 @@
 					"fromItem": "From {name}",
 					"untilItEnds": "Until it ends",
 					"stacks": "{count} stacks",
+					"dormant": "Does nothing now",
+					"stacksDormant": "{count} stacks - does nothing now",
+					"dormantFact": "Does nothing while you are immune to it. It works again when the immunity ends.",
 					"remove": "Remove",
 					"removeName": "Remove {name}",
 					"removeQuestion": "Remove {name}?",
 					"facts": {
 						"from": "From",
-						"lasts": "Lasts"
+						"lasts": "Lasts",
+						"now": "Now"
 					}
 				},
 				"unusable": {

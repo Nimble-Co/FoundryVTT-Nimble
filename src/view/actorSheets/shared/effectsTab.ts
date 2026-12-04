@@ -230,8 +230,24 @@ function effectRow(effect: EffectLike, input: EffectsTabInput, passive: boolean)
 	);
 }
 
+/** A dormant condition: the tag and a facts line say that it does nothing now. */
+function withDormantLine(
+	row: EffectRowView,
+	stacks: number,
+	input: EffectsTabInput,
+): EffectRowView {
+	return {
+		...row,
+		tag:
+			stacks > 1
+				? input.format(`${FX}.stacksDormant`, { count: String(stacks) })
+				: input.localize(`${FX}.dormant`),
+		facts: [...row.facts, [input.localize(`${FX}.facts.now`), input.localize(`${FX}.dormantFact`)]],
+	};
+}
+
 function conditionRow(condition: ConditionLike, input: EffectsTabInput): EffectRowView {
-	return stateRow(
+	const row = stateRow(
 		{
 			id: `condition-${condition.id}`,
 			name: condition.name,
@@ -262,6 +278,7 @@ function conditionRow(condition: ConditionLike, input: EffectsTabInput): EffectR
 				: null,
 		},
 	);
+	return condition.dormant ? withDormantLine(row, condition.stacks ?? 1, input) : row;
 }
 
 /** Leaves out the groups with no rows; with none left, `empty` is the one line that says so. */

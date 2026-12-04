@@ -189,6 +189,23 @@ describe('heroEffectsTab', () => {
 		expect(rowOf(view, 'condition-dazed').tag).toBe(`${FX}.stacks {"count":"2"}`);
 	});
 
+	it('says on the row of a dormant condition that it does nothing now', () => {
+		const context = effectsContext();
+		context.conditions = context.conditions.map((condition) =>
+			condition.id === 'dazed' ? { ...condition, dormant: true } : condition,
+		);
+		const row = rowOf(heroEffectsTab(effectsHero(), context), 'condition-dazed');
+
+		expect(row.tag).toBe(`${FX}.dormant`);
+		expect(row.facts).toContainEqual([`${FX}.facts.now`, `${FX}.dormantFact`]);
+
+		context.conditions = context.conditions.map((condition) =>
+			condition.id === 'dazed' ? { ...condition, stacks: 2 } : condition,
+		);
+		const stacked = rowOf(heroEffectsTab(effectsHero(), context), 'condition-dazed');
+		expect(stacked.tag).toBe(`${FX}.stacksDormant {"count":"2"}`);
+	});
+
 	it('gives an effect with an Escape DC an Escape button at the end of the row', () => {
 		const hero = effectsHero();
 		hero.effects.push(effectLike({ id: 'grab', name: 'Bound', escape: { dc: 13 } }));
