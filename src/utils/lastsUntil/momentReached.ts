@@ -1,3 +1,4 @@
+import { Predicate, type RawPredicate } from '../../etc/Predicate.js';
 import type {
 	Clock,
 	EventSubject,
@@ -20,6 +21,8 @@ export interface Moment {
 	effectName: string;
 	/** "Take damage" of these types only. Empty or missing: any type. */
 	damageTypes?: string[];
+	/** The line ends the effect only while these are true of its holder. Empty or missing: in every case. */
+	predicate?: RawPredicate;
 }
 
 /** Core's `start` of an effect: the turn in progress when it was applied. */
@@ -272,11 +275,21 @@ function subjectCreature(who: EventSubject | null, subject: MomentSubject): obje
 	return CREATURES[who ?? 'holder'](subject);
 }
 
-export function momentReached(
+export function hasCondition(moment: Moment): boolean {
+	return Object.keys(moment.predicate ?? {}).length > 0;
+}
+
+function conditionHolds(moment: Moment, subject: MomentSubject): boolean {
+	if (!hasCondition(moment)) return true;
+	const holder = subject.holder as { getDomain?: () => Set<string> } | null;
+	return new Predicate(moment.predicate ?? {}).test(new Set(holder?.getDomain?.() ?? []));
+}
+
+function eventOfMomentReached(
 	moment: Moment,
 	subject: MomentSubject,
 	check: LastsUntilCheck,
-	index = 0,
+	index: number,
 ): boolean {
 	switch (moment.kind) {
 		case 'turn':
@@ -288,6 +301,16 @@ export function momentReached(
 		default:
 			return false;
 	}
+}
+
+/** The moment happens, and its conditions are true of the holder at that time. */
+export function momentReached(
+	moment: Moment,
+	subject: MomentSubject,
+	check: LastsUntilCheck,
+	index = 0,
+): boolean {
+	return eventOfMomentReached(moment, subject, check, index) && conditionHolds(moment, subject);
 }
 
 /** The first moment wins: the effect ends when any one of its moments is reached. */

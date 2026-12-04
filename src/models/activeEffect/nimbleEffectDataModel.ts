@@ -115,6 +115,8 @@ const momentSchema = () =>
 			new fields.StringField({ required: true, nullable: false, blank: false }),
 			{ required: true, nullable: false, initial: () => [] },
 		),
+		/** The condition rows of "only if a condition is true". Empty: in every case. */
+		predicate: new fields.ObjectField({ required: true, nullable: false, initial: () => ({}) }),
 	});
 
 const KEEP_OR_FORM = ['keep', 'form'] as const;

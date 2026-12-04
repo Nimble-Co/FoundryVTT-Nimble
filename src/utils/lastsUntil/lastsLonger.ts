@@ -1,5 +1,5 @@
 import { endsWithThisTurn } from '#utils/lastsUntil/endsWithThisTurn.js';
-import { type Moment, momentCount } from '#utils/lastsUntil/momentReached.js';
+import { hasCondition, type Moment, momentCount } from '#utils/lastsUntil/momentReached.js';
 import type { TimeUnit } from '../../models/activeEffect/nimbleEffectChoices.js';
 
 /** What an estimate reads of one application of a condition. */
@@ -30,6 +30,7 @@ function turnRounds(moment: Moment): number {
 }
 
 function momentRounds(moment: Moment, elapsed: number, context: EstimateContext): number {
+	if (hasCondition(moment)) return Number.POSITIVE_INFINITY;
 	if (moment.kind === 'turn') return turnRounds(moment);
 	if (moment.kind === 'time' && moment.units && moment.value) {
 		if (moment.units === 'rounds') return moment.value;
@@ -49,7 +50,7 @@ function coreRounds(duration: Application['duration'], elapsed: number, context:
 
 /**
  * How long an application lasts, in rounds. The first moment wins,
- * so the shortest moment counts. An event, or no moment at all, has no end.
+ * so the shortest moment counts. An event, a line with a condition, or no moment at all, has no end.
  */
 export function estimateRounds(application: Application, context: EstimateContext): number {
 	const elapsed = application.elapsedSeconds ?? 0;
