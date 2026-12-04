@@ -18,6 +18,7 @@ import type { SkillKeyType } from '#types/skillKey.js';
 import type { ActionCostChange } from '#types/useOption.d.ts';
 import { type ArmoredActor, actorArmorType } from '#utils/actor/actorArmorType.js';
 import { getChargePoolRollData } from '#utils/chargePool/helpers.js';
+import buildSubclassFeatureIndex from '#utils/classProgression/buildSubclassFeatureIndex.ts';
 import findMissingLevelSelections, {
 	type MissingLevelSelection,
 } from '#utils/classProgression/findMissingLevelSelections.ts';
@@ -28,6 +29,7 @@ import collectHeldPicks, {
 	countHeldPicks,
 	type HeldFeature,
 } from '#utils/optionSwap/collectHeldPicks.ts';
+import type { SubclassScope } from '#utils/optionSwap/collectOptionPoolRequirements.ts';
 import collectSwappableOptions from '#utils/optionSwap/collectSwappableOptions.ts';
 import planOptionSwap, { type OptionSwapPlan } from '#utils/optionSwap/planOptionSwap.ts';
 import resolveOptionSwapOffer from '#utils/optionSwap/resolveOptionSwapOffer.ts';
@@ -1563,7 +1565,25 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			this.#sheetFeatures(),
 			this.system.levelUpHistory,
 			characterClass.system.groupIdentifiers,
+			await this.#subclassScope(characterClass.identifier),
 		);
+	}
+
+	/**
+	 * The character's subclass of the class, whose features can also ask for picks. Its key is
+	 * the slug of its name, as in the level-up window.
+	 */
+	async #subclassScope(classIdentifier: string): Promise<SubclassScope | null> {
+		const subclass = this.items.find(
+			(item) =>
+				item.type === 'subclass' &&
+				(item.system as { parentClass?: string }).parentClass === classIdentifier,
+		);
+		if (!subclass?.name) return null;
+		return {
+			index: await buildSubclassFeatureIndex(),
+			identifier: subclass.name.slugify({ strict: true }),
+		};
 	}
 
 	/** Every feature item on the sheet, which is where a pick is read from. */
@@ -1690,6 +1710,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 				this.system.levelUpHistory,
 				offer.allowedGroups,
 				characterClass.system.groupIdentifiers,
+				await this.#subclassScope(characterClass.identifier),
 			);
 
 			for (const pool of collected) {

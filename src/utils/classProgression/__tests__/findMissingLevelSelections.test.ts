@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-
+import type { SubclassFeatureIndex } from '#types/subclassFeatures.d.ts';
 import {
 	buildRealIndex,
 	loadAllClasses,
@@ -11,6 +11,7 @@ import collectOptionPoolEntitlement, {
 	type OptionPoolEntitlement,
 } from '../../optionSwap/collectOptionPoolEntitlement.ts';
 import collectSwappableOptions from '../../optionSwap/collectSwappableOptions.ts';
+import buildSubclassFeatureIndex from '../buildSubclassFeatureIndex.ts';
 import findMissingLevelSelections, {
 	type MissingLevelSelection,
 } from '../findMissingLevelSelections.ts';
@@ -254,5 +255,74 @@ describe('findMissingLevelSelections, characters holding every pick their levels
 		}
 
 		expect(failures).toEqual([]);
+	});
+});
+
+describe('Master of Forms (2): the 2 more Chimeric Boons of a Circle of Fang & Claw hero', () => {
+	const FANG = 'circle-of-fang-and-claw';
+	const SKY = 'circle-of-sky-and-storm';
+	let subclassIndex: SubclassFeatureIndex;
+
+	beforeAll(async () => {
+		subclassIndex = await buildSubclassFeatureIndex();
+	});
+
+	/** A hero who knows the first `count` boons. */
+	function boonHoldings(count: number): HeldFeature[] {
+		return poolMembers('chimeric-boon')
+			.slice(0, count)
+			.map((uuid, at) => heldFeature(`item-boon-${at}`, uuid));
+	}
+
+	/** The boon gap; the hero holds no other picks, so other pools are left out. */
+	async function boonGap(level: number, subclass: string, held: number) {
+		const gaps = await findMissingLevelSelections(
+			index,
+			'stormshifter',
+			level,
+			boonHoldings(held),
+			[],
+			[],
+			{ index: subclassIndex, identifier: subclass },
+		);
+		return findGap(gaps, 'chimeric-boon');
+	}
+
+	it('shows 2 missing boons at level 15 for a hero who knows the 4 that levels 6 to 12 give', async () => {
+		const gap = await boonGap(15, FANG, 4);
+
+		expect(gap).toMatchObject({
+			level: 15,
+			missingCount: 2,
+			optionLabel: 'Choose 2 Chimeric Boons',
+		});
+		expect(gap?.candidateUuids).toHaveLength(5);
+	});
+
+	it('shows no gap when the hero knows all 6 boons', async () => {
+		expect(await boonGap(15, FANG, 6)).toBeUndefined();
+	});
+
+	it('gives no such choice below level 15, or to a Circle of Sky & Storm hero', async () => {
+		expect(await boonGap(14, FANG, 4)).toBeUndefined();
+		expect(await boonGap(15, SKY, 4)).toBeUndefined();
+	});
+
+	it('lets Be Wild change the boons, with the 2 counted in the total', async () => {
+		const pools = await collectSwappableOptions(
+			index,
+			'stormshifter',
+			15,
+			boonHoldings(6),
+			[],
+			null,
+			[],
+			{ index: subclassIndex, identifier: FANG },
+		);
+		const boons = pools.find((pool) => pool.poolKey === 'chimeric-boon');
+
+		expect(boons).toMatchObject({ grantedCount: 6, heldCount: 6, levels: [6, 9, 12, 15] });
+		expect(boons?.displayName).toBe('Chimeric Boon');
+		expect(boons?.candidateUuids).toHaveLength(9);
 	});
 });
