@@ -173,6 +173,13 @@ describe('ConditionImmunityRule', () => {
 			expect(schema).toHaveProperty('label');
 		});
 
+		it('has "Also when you already have it", off by default', () => {
+			const schema = ConditionImmunityRule.defineSchema();
+			const field = schema.alsoWhenHeld as unknown as { initial: unknown; label: string };
+			expect(field.initial).toBe(false);
+			expect(field.label).toBe('NIMBLE.rules.conditionImmunity.alsoWhenHeld.label');
+		});
+
 		it('declares choices on the conditions array element', () => {
 			const schema = ConditionImmunityRule.defineSchema();
 			const arrayField = schema.conditions as unknown as { element: { choices: () => string[] } };
@@ -206,6 +213,17 @@ describe('conditionImmunityGuard', () => {
 		const result = conditionImmunityGuard({ target, condition: 'frightened' });
 		expect(result).toBeUndefined();
 	});
+
+	it('lets a held condition on, to stay and do nothing', () => {
+		const target = {
+			system: {
+				conditionImmunities: new Set(['blinded', 'frightened']),
+				conditionImmunitiesHeld: new Set(['blinded']),
+			},
+		};
+		expect(conditionImmunityGuard({ target, condition: 'blinded' })).toBeUndefined();
+		expect(conditionImmunityGuard({ target, condition: 'frightened' })).toBe(false);
+	});
 });
 
 describe('isConditionImmune', () => {
@@ -226,5 +244,15 @@ describe('isConditionImmune', () => {
 	it('should return false when actor has no immunities', () => {
 		const actor = { system: {} };
 		expect(isConditionImmune(actor, 'frightened')).toBe(false);
+	});
+
+	it('is false for a held condition, so the condition goes on and does nothing', () => {
+		const actor = {
+			system: {
+				conditionImmunities: new Set(['hampered']),
+				conditionImmunitiesHeld: new Set(['hampered']),
+			},
+		};
+		expect(isConditionImmune(actor, 'hampered')).toBe(false);
 	});
 });

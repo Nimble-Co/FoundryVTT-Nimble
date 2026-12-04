@@ -2685,6 +2685,10 @@
 				"conditions": {
 					"label": "Immune to",
 					"hint": "The actor is fully immune to these conditions and cannot be affected by them."
+				},
+				"alsoWhenHeld": {
+					"label": "Also when you already have it",
+					"hint": "Off: a new condition does not go on, and one the actor already has works as normal. On: the condition goes on or stays on, but does nothing while this rule applies. When the rule stops, the condition works again until its own end. Not for the states the system sets: Bloodied, Dying, Dead, Wounded, Last Stand and Concentration."
 				}
 			},
 			"conditionalBonus": {
