@@ -20,11 +20,11 @@ What each resource needs:
 
 The **Amount** can be a number, a formula such as `@level`, or a roll such as `1d4`. A roll is rolled at each use.
 
-**Example: Supercharge.** Spend 1 mana or more, up to your WIL.
+**Example: Supercharge.** Spend 0 mana or more, up to your WIL.
 
 - **Resource** → `Mana`
 - **Spend mode** → `Variable`
-- **Minimum** → `1`
+- **Minimum** → `0`
 - **Maximum** → `@will`
 
 The roll window asks for the amount. The amount starts at the minimum and stops at the maximum or at what the creature has, whichever is lower.
