@@ -59,6 +59,8 @@ export interface EffectLike {
 	poolsLost: string[];
 	/** the stacks of an effect with Stacks on; missing or 1 shows no count */
 	stacks?: number;
+	/** the rules of the effect, with the amounts that they applied */
+	rules?: RuleLike[];
 }
 
 /** A condition of the system, on the actor or not. */

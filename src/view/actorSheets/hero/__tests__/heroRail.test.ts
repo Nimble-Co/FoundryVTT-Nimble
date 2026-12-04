@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	blankHero,
+	effectLike,
 	heroContext,
 	heroItem,
 	heroTurn,
@@ -464,6 +465,29 @@ describe('heroRail', () => {
 			expect(view.armor.value).toBe(2);
 			expect([view.speed.value, view.speed.note]).toEqual([8, '+2']);
 			expect(view.speed.tooltip).not.toContain('Wings');
+		});
+
+		it("counts the Speed bonus of an effect on the hero, such as a form's, with its name", () => {
+			const speedRule = (amount: number) => ({
+				id: 'r',
+				type: 'speedBonus',
+				active: true,
+				amount,
+				fields: {},
+			});
+			const hero = blankHero({
+				system: { attributes: { movement: { walk: 10 } } },
+				items: [heroItem({ type: 'feature', name: 'Lithe', rules: [speedRule(1)] })],
+				effects: [
+					effectLike({ id: 'pack', name: 'Beast of the Pack', rules: [speedRule(3)] }),
+					effectLike({ id: 'off', name: 'Haste', disabled: true, rules: [speedRule(2)] }),
+				],
+			});
+			const view = heroRail(hero, heroContext());
+
+			expect([view.speed.value, view.speed.note]).toEqual([10, '+4']);
+			expect(view.speed.tooltip).toContain('Beast of the Pack');
+			expect(view.speed.tooltip).not.toContain('Haste');
 		});
 
 		it('shows no bonus of the hero on a Speed that its Form gives', () => {
