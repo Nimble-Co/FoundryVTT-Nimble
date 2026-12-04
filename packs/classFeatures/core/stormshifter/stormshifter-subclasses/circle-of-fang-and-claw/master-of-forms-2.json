@@ -67,6 +67,20 @@
 		"subclass": true,
 		"gainedAtLevels": [
 			15
+		],
+		"levelUpOptions": [
+			{
+				"id": "chimeric-boon",
+				"label": "Choose 2 Chimeric Boons",
+				"applyAtLevels": [
+					15
+				],
+				"rules": [],
+				"selectionGroups": [
+					"chimeric-boon"
+				],
+				"selectionCount": 2
+			}
 		]
 	},
 	"effects": [],
