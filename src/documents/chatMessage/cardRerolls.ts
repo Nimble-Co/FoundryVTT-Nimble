@@ -661,7 +661,7 @@ export class CardRerolls {
 			const actor =
 				typeof itemUuid === 'string' ? item?.actor : (this.#host.attacker() as Actor | null);
 			const recordedGiven = flags?.[RECOVERY_GIVEN_FLAG] as ChargeRecoveryGiven | undefined;
-			const settled = withKillSettled({ flags: { [SYSTEM_ID]: flags } }, change);
+			const settled = withKillSettled(flags, change);
 			const result = await applyRerollRecoveryChange(actor, settled, recordedGiven, {
 				domain: (flags?.[RECOVERY_DOMAIN_FLAG] as string[] | undefined) ?? [],
 				spentPoolIds: spentPoolIdsOf(item),

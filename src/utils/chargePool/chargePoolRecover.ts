@@ -13,6 +13,7 @@ import type {
 	CharacterActorLike,
 	ChargePoolMap,
 	ChargeRecoveryGiven,
+	ChargeRecoveryTrigger,
 	ChargeRestType,
 	ManualAdjustMode,
 	RecoveryUse,
@@ -29,24 +30,6 @@ function isEligibleForAutomaticRecovery(
 ): actor is CharacterActorLike {
 	return isCharacterActor(actor) && isResourceRecoveryAutomationEnabled();
 }
-
-type CombatTrigger = 'encounterStart' | 'encounterEnd';
-type CombatEventTrigger =
-	| 'onTurnStart'
-	| 'onTurnEnd'
-	| 'onAnyTurnStart'
-	| 'onRoundStart'
-	| 'onWound'
-	| 'onHealed'
-	| 'onKill'
-	| 'onEnemyKill'
-	| 'onCritOrKill'
-	| 'onBloodied'
-	| 'onInitiativeRolled'
-	| 'onMarkedDeath'
-	| 'onHit'
-	| 'onCriticalHit';
-type TriggerType = CombatTrigger | CombatEventTrigger;
 
 async function applyRestRecovery(
 	actor: Actor | null | undefined,
@@ -228,7 +211,7 @@ async function adjustPool(
 
 async function applyRecoveryToActorIfEligible(
 	actor: Actor | null | undefined,
-	trigger: TriggerType,
+	trigger: ChargeRecoveryTrigger,
 	_killTargetActor?: Actor.Implementation,
 	use?: RecoveryUse,
 	given?: ChargeRecoveryGiven,

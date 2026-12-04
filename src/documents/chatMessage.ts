@@ -1941,8 +1941,8 @@ class NimbleChatMessage extends ChatMessage {
 		await giveEnemyKillRecovery(
 			this,
 			sourceActor,
-			this.#attackerToken(sourceActor) as { disposition?: number } | null,
-			killed as { disposition?: number }[],
+			this.#attackerToken(sourceActor),
+			killed,
 			sourceItem,
 		);
 		await this.#markDamageApplied(targets, recordApplied ? records : undefined);

@@ -8,7 +8,7 @@ import {
 } from '../actor/toggledEffects.js';
 import { applyRecoveryToActorIfEligible } from './chargePoolRecover.js';
 import { RECOVERY_DOMAIN_FLAG, RECOVERY_GIVEN_FLAG } from './chargePoolReroll.js';
-import { getChargeConsumers } from './helpers.js';
+import { getApplicableUsageTriggers, getChargeConsumers } from './helpers.js';
 import type { CharacterActorLike, ChargeRecoveryGiven } from './types.js';
 
 const QUERY_NAME = `${SYSTEM_ID}.markedDeath`;
@@ -70,12 +70,8 @@ export async function giveUnarmedHitRecovery(
 ): Promise<Record<string, unknown>> {
 	const domain = recoveryDomainOf(actor, { targets: { attackType: 'reach' } }, targets, null);
 	const given: ChargeRecoveryGiven = [];
-	if (!roll.isMiss) {
-		const use = { domain };
-		await applyRecoveryToActorIfEligible(actor, 'onHit', undefined, use, given);
-		if (roll.isCritical) {
-			await applyRecoveryToActorIfEligible(actor, 'onCriticalHit', undefined, use, given);
-		}
+	for (const trigger of getApplicableUsageTriggers(roll)) {
+		await applyRecoveryToActorIfEligible(actor, trigger, undefined, { domain }, given);
 	}
 	return {
 		[`flags.${SYSTEM_ID}.${RECOVERY_GIVEN_FLAG}`]: given,

@@ -126,7 +126,7 @@ const rolled = (total: number) => ({
 });
 
 /** An attack card of the hero that deals 6 to each target. */
-function attack(targets: string[], { isCritical = false } = {}) {
+function attack(targets: string[], { isCritical = false, usedRefills = true } = {}) {
 	const card = new NimbleChatMessage({
 		type: 'feature',
 		speaker: { scene: 'scene', token: 'hero-token', actor: 'hero' },
@@ -160,7 +160,10 @@ function attack(targets: string[], { isCritical = false } = {}) {
 			},
 		},
 	} as unknown as ChatMessage.CreateData);
-	const flags: Record<string, Record<string, unknown>> = { [SYSTEM_ID]: {} };
+	// The item use writes what its refills gave; with spending automation off it writes nothing.
+	const flags: Record<string, Record<string, unknown>> = {
+		[SYSTEM_ID]: usedRefills ? { chargeRecoveryGiven: [] } : {},
+	};
 	Object.assign(card, {
 		id: 'card',
 		flags,
@@ -258,6 +261,18 @@ describe('a refill for killing enemies', () => {
 		attacker = hero([{ trigger: 'onCritOrKill', mode: 'add', value: '1' }], 1);
 		const card = attack([place('Scene.scene.Token.goblin', creature('Goblin'), HOSTILE)], {
 			isCritical: true,
+		});
+
+		await card.applyAllDamage();
+
+		expect(thunder()).toBe(1);
+	});
+
+	it('adds crit or kill for a crit that kills when the use gave no refills', async () => {
+		attacker = hero([{ trigger: 'onCritOrKill', mode: 'add', value: '1' }]);
+		const card = attack([place('Scene.scene.Token.goblin', creature('Goblin'), HOSTILE)], {
+			isCritical: true,
+			usedRefills: false,
 		});
 
 		await card.applyAllDamage();

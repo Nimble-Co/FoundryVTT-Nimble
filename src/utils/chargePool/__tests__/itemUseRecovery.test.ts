@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyRecoveryTriggersToPools } from '../helpers.js';
-import { recoveryDomainOf } from '../itemUseRecovery.js';
+import { giveUnarmedHitRecovery, recoveryDomainOf } from '../itemUseRecovery.js';
 
 const globals = globalThis as unknown as Record<string, any>;
 
@@ -174,5 +174,72 @@ describe('recoveryDomainOf', () => {
 				),
 			).toEqual(['attack:ranged']);
 		});
+	});
+});
+
+describe('the recoveries of an Unarmed Strike', () => {
+	afterEach(() => {
+		delete globals.game.settings;
+	});
+
+	function striker() {
+		const recoveries = [{ trigger: 'onCritOrKill', mode: 'add', value: '1' }];
+		const chargePools: Record<string, Record<string, unknown>> = {
+			'actor:thunder': {
+				id: 'actor:thunder',
+				identifier: 'thunder',
+				scope: 'actor',
+				sourceItemId: 'feature-1',
+				label: 'Thunder',
+				current: 0,
+				max: 99,
+				seeded: true,
+				recoveries,
+			},
+		};
+		const hero = {
+			type: 'character',
+			flags: { nimble: { chargePools } },
+			items: { contents: [] as unknown[], get: () => undefined },
+			getRollData: () => ({}),
+			getDomain: () => new Set<string>(),
+			getFlag: (_scope: string, key: string) => (key === 'chargePools' ? chargePools : undefined),
+			update: vi.fn(async (changes: Record<string, unknown>) => {
+				Object.assign(chargePools, changes['flags.nimble.chargePools']);
+				return hero;
+			}),
+		};
+		const rule = {
+			type: 'chargePool',
+			id: 'pool',
+			identifier: 'thunder',
+			scope: 'actor',
+			max: '99',
+			initial: 'zero',
+			recoveries,
+		};
+		hero.items.contents = [
+			{
+				id: 'feature-1',
+				name: 'Pack',
+				actor: hero,
+				rules: new Map([['0', rule]]),
+				flags: {},
+				update: vi.fn(),
+			},
+		];
+		return { hero, thunder: () => chargePools['actor:thunder'].current };
+	}
+
+	it('gives Crit or Kill on a crit, as an item use does', async () => {
+		globals.game.settings = { get: () => true };
+		const { hero, thunder } = striker();
+
+		const flags = await giveUnarmedHitRecovery(hero as never, { isCritical: true }, []);
+
+		expect(thunder()).toBe(1);
+		expect(flags['flags.nimble.chargeRecoveryGiven']).toEqual([
+			{ poolId: 'actor:thunder', trigger: 'onCritOrKill', change: 1 },
+		]);
 	});
 });
