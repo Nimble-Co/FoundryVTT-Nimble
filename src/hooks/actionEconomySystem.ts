@@ -122,12 +122,12 @@ function resolveTargetCombatants(params: {
 	);
 }
 
-/** Initiative sets the starting actions, so a grant before it waits in the pending adjustment. */
-function awaitsInitiativeSeed(combat: Combat, combatant: Combatant.Implementation): boolean {
+/** Initiative sets the starting actions, so a grant before the roll waits in the pending adjustment. */
+function awaitsInitiativeRoll(combat: Combat, combatant: Combatant.Implementation): boolean {
 	return !combat.started && combatant.initiative === null;
 }
 
-function deferToSeed(application: ActionDeltaApplication): ActionDeltaApplication {
+function deferToInitiativeRoll(application: ActionDeltaApplication): ActionDeltaApplication {
 	return {
 		currentDelta: 0,
 		pendingDelta: application.currentDelta + application.pendingDelta,
@@ -185,7 +185,7 @@ function applyActionDeltas(item: RuleBearingItem, targets: UseItemTarget[]): unk
 			accumulateApplication(
 				applications,
 				combatant.id,
-				awaitsInitiativeSeed(combat, combatant) ? deferToSeed(application) : application,
+				awaitsInitiativeRoll(combat, combatant) ? deferToInitiativeRoll(application) : application,
 			);
 		}
 	}
@@ -211,7 +211,7 @@ function applyActionDeltas(item: RuleBearingItem, targets: UseItemTarget[]): unk
 /**
  * The granted-activation offers to stamp onto the used item's chat card, where
  * the recipients' owners (or a GM) can accept them. Unlike the action deltas,
- * this does not require an active combat — an offered activation works
+ * this does not require a combat — an offered activation works
  * anywhere, and any in-combat action cost is resolved by the recipient's normal
  * activation flow.
  */
