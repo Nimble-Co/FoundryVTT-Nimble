@@ -135,6 +135,8 @@ The creature's next drag counts as that movement:
 
 Whoever owns the token still does the moving and picks the path and the final space. The label under the path says which movement the drag uses, for example **Move for free: 2 of 3**. To move the creature another way instead, press **Tab** during the drag. Each press goes to the next kind of movement the token has, such as Walk or Fly, and then back to the push or the move for free; **Shift+Tab** goes the other way. The label shows the key and the movement the next press gives. On a character's own turn, its own movement shows its Moves (see [Moves on the ruler](#moves-on-the-ruler)). A GM with Foundry's **Unconstrained Movement** setting on is placing the token, so the drag is not counted as the push or the move for free.
 
+A creature with a [Forced Movement Distance](../reference/rules-bonuses.md#forced-movement-distance) rule is pushed or pulled further, also only in one movement mode, such as Fly. The system reads the mode of its token when the push is made, so a flying creature's player sets Fly in the Token HUD.
+
 A push ignores difficult terrain; a move for free follows the feature's wording, and the card says when it ignores difficult terrain. When it does not, difficult terrain counts double on the ruler and on the card alike. The card shows the direction the feature names: "away from" or "toward" the feature's user, or "in any direction" for Forced Movement. Nothing enforces it, and the rules give a push no particular shape.
 
 When the creature finishes moving, its tag shows what happened:
