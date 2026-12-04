@@ -1,6 +1,7 @@
 import type { ReactionPanelStateOptions } from '#types/components/ReactionPanel.d.ts';
 import { collectInterposeOffers, spendLineCharges } from '#utils/combat/grantedActionOffers.js';
 import { openDefendWindowOnNewestCard } from '#utils/defend/openDefendWindow.js';
+import { refuseIfCannotUse } from '#utils/heroicActions/cannotUse.js';
 import showReactionConfirmation from '#utils/incomingReactions/showReactionConfirmation.js';
 import localize from '#utils/localize.js';
 import { getTargetedTokens, getTargetName } from '#utils/tokens/targeting.js';
@@ -37,6 +38,7 @@ export function createInterposePanelState(options: ReactionPanelStateOptions) {
 	});
 
 	async function handleInterpose(): Promise<void> {
+		if (refuseIfCannotUse(getActor(), ['interpose'])) return;
 		if (
 			(await openDefendWindowOnNewestCard(getActor() as Actor.Implementation, 'interpose')) !== null
 		) {

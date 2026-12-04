@@ -2197,6 +2197,7 @@
 			"combatMana": "Combat Mana",
 			"concentrationTrack": "Concentration Track",
 			"conditionalBonus": "Conditional Bonus",
+			"cannotUse": "Cannot Use",
 			"conditionImmunity": "Condition Immunity",
 			"damageBonus": "Damage Bonus",
 			"damageReduction": "Damage Reduction",
@@ -2670,6 +2671,13 @@
 				"schools": {
 					"label": "Tracked separately",
 					"hint": "Each school named here gets a concentration of its own. Naming schools splits the caster's single concentration rather than adding one, so casting in a school no rule names ends every concentration they hold."
+				}
+			},
+			"cannotUse": {
+				"description": "Stop the creature from using Defend, Interpose, Opportunity Attack or Help. The button stays, greyed, and names this item or effect.",
+				"actions": {
+					"label": "Cannot use",
+					"hint": "The reactions that the creature cannot use while this rule is on."
 				}
 			},
 			"conditionImmunity": {
@@ -6230,6 +6238,9 @@
 		},
 		"itemMacro": {
 			"command": "Command"
+		},
+		"cannotUse": {
+			"reason": "{source}: you cannot use {action}."
 		},
 		"chatTargets": {
 			"targets": "Targets",

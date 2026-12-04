@@ -1,3 +1,4 @@
+import { refuseIfCannotUse } from '#utils/heroicActions/cannotUse.js';
 import type { NimbleCharacter } from '../../../documents/actor/character.js';
 import showReactionConfirmation from '../../../utils/incomingReactions/showReactionConfirmation.js';
 import localize from '../../../utils/localize.js';
@@ -30,6 +31,7 @@ export function createHelpPanelState(
 	});
 
 	async function handleHelp(): Promise<void> {
+		if (refuseIfCannotUse(getActor(), ['help'])) return;
 		const isDisabled = getReactionDisabled();
 
 		if (isDisabled) {

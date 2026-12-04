@@ -2,6 +2,7 @@
 	import type { OpportunityAttackPanelProps } from '../../../../types/components/ReactionPanel.d.ts';
 	import { getContext } from 'svelte';
 	import getHeroicReactionCostLabel from '../../../utils/incomingReactions/heroicReactionCostLabel.js';
+	import { cannotUseReason } from '../../../utils/heroicActions/cannotUse.js';
 	import localize from '../../../utils/localize.js';
 	import { createOpportunityAttackPanelState } from './OpportunityAttackPanel.svelte.ts';
 	import { getPools, getPoolsForItem } from '#utils/chargePool/chargePoolSync.js';
@@ -38,6 +39,7 @@
 	const availableTargets = $derived(state.availableTargets);
 	const selectedTarget = $derived(state.selectedTarget);
 	const costLabel = $derived(getHeroicReactionCostLabel(actor.reactive, ['opportunityAttack']));
+	const blocked = $derived(cannotUseReason(actor.reactive, ['opportunityAttack']));
 	const {
 		sortItems,
 		getWeaponDamage,
@@ -99,6 +101,13 @@
 		targetBorderColor="var(--nimble-reaction-opportunity-secondary)"
 	/>
 
+	{#if blocked}
+		<p class="reaction-panel__tip">
+			<i class="fa-solid fa-ban"></i>
+			{blocked}
+		</p>
+	{/if}
+
 	<ul class="reaction-panel__weapons">
 		{#if showUnarmedStrike}
 			<WeaponCard
@@ -107,6 +116,7 @@
 				damage={getUnarmedDamageDisplay()}
 				properties={[localize('NIMBLE.npcSheet.melee')]}
 				showImage={false}
+				disabled={blocked !== null}
 				onclick={() => handleUnarmedStrike()}
 				ondragstart={handleUnarmedStrikeDragStart}
 			/>
@@ -122,6 +132,7 @@
 				itemId={item._id}
 				pools={getPoolsForItem(actor.reactive, item._id, allPools)}
 				{actor}
+				disabled={blocked !== null}
 				onclick={() => handleItemClick(item._id)}
 				ondragstart={(event) => sheet._onDragStart(event)}
 			/>

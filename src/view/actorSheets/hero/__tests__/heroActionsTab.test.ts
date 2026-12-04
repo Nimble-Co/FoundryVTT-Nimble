@@ -358,6 +358,31 @@ describe('heroActionsTab', () => {
 			]);
 		});
 
+		it('greys a reaction that a Cannot use rule stops, with its reason, and keeps the others', () => {
+			const hero = blankHero({
+				system: {
+					cannotUse: [{ actions: ['defend', 'opportunityAttack'], source: 'Heavy Chains' }],
+				},
+			});
+			const combat = heroTurn({ isTurn: false, reactionsSpent: ['defend'] });
+			const rows = heroActionsTab(hero, heroContext({ combat })).reactionGroups;
+
+			for (const [id, action] of [
+				['heroic-defend', 'Defend'],
+				['heroic-opportunity', 'Opportunity Attack'],
+			]) {
+				const reason = `Heavy Chains: you cannot use ${action}.`;
+				expect(row(rows, id)).toMatchObject({
+					state: 'out',
+					summary: reason,
+					use: { kind: 'blocked', reason },
+					choice: null,
+				});
+			}
+			expect(row(rows, 'heroic-interpose')).toMatchObject({ use: { kind: 'choose' } });
+			expect(row(rows, 'heroic-help')?.state).toBeUndefined();
+		});
+
 		it('marks a reaction used this round, and still lets you open it', () => {
 			const combat = heroTurn({ isTurn: false, reactionsSpent: ['defend'] });
 			const defend = row(

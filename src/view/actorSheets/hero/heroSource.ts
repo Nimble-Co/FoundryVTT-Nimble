@@ -1,6 +1,7 @@
 import type { AbilityKeyType } from '#types/abilityKey.js';
 import type { SaveKeyType } from '#types/saveKey.js';
 import type { SkillKeyType } from '#types/skillKey.js';
+import type { CannotUseEntry } from '#utils/heroicActions/cannotUse.js';
 import type { HeroicReactionKey } from '#utils/incomingReactions/heroicActions.js';
 import type { MonsterArmorType } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import type { FormLike } from '../shared/formView.ts';
@@ -58,6 +59,7 @@ export interface HeroActorLike {
 		};
 		levelUpHistory: unknown[];
 		conditionImmunities: string[];
+		cannotUse?: CannotUseEntry[];
 		currency: Record<string, number>;
 		inventory: {
 			totalSlots: number;

@@ -16,6 +16,7 @@ import { initiativeRollLock } from '#utils/combat/initiativeRollLock.js';
 import { getUnarmedDamageFormula } from '#utils/damage/attackUtils.js';
 import { getPools as getDicePools } from '#utils/dicePool/dicePoolSync.js';
 import getLanguageName from '#utils/documents/getLanguageName.js';
+import type { CannotUseEntry } from '#utils/heroicActions/cannotUse.js';
 import {
 	getHeroicReactionAvailability,
 	HEROIC_REACTIONS,
@@ -125,6 +126,7 @@ function actorLike(actor: NimbleCharacter): HeroActorLike {
 			},
 			levelUpHistory: [...(system.levelUpHistory ?? [])],
 			conditionImmunities: [...(system.conditionImmunities ?? [])],
+			cannotUse: [...((system as { cannotUse?: CannotUseEntry[] }).cannotUse ?? [])],
 			currency: { ...system.currency },
 			inventory: {
 				totalSlots: system.inventory.totalSlots ?? 0,

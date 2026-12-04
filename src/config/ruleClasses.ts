@@ -7,6 +7,7 @@ import { ArmorClassRule } from '../models/rules/armorClass.js';
 import { AttackOutcomeRule } from '../models/rules/attackOutcome.js';
 import { AttackRollModeRule } from '../models/rules/attackRollMode.js';
 import { AuraReachRule } from '../models/rules/auraReach.js';
+import { CannotUseRule } from '../models/rules/cannotUse.js';
 import { ChangeDieRule } from '../models/rules/changeDie.js';
 import { ChangeEffectRule } from '../models/rules/changeEffect.js';
 import { ChangeResultRule } from '../models/rules/changeResult.js';
@@ -126,6 +127,7 @@ export const RULE_CLASSES = {
 	combatMana: CombatManaRule,
 	concentrationTrack: ConcentrationTrackRule,
 	conditionalBonus: ConditionalBonusRule,
+	cannotUse: CannotUseRule,
 	conditionImmunity: ConditionImmunityRule,
 	damageBonus: DamageBonusRule,
 	damageFormulaChoice: DamageFormulaChoiceRule,

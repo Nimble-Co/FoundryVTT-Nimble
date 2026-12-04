@@ -2,6 +2,7 @@ import { SYSTEM_ID, systemHookName } from '#system';
 import { spendLineCharges } from '#utils/combat/grantedActionOffers.js';
 import { opportunityAttackLines } from '#utils/combat/opportunityAttackLines.js';
 import { UNARMED_STRIKE } from '#utils/damage/unarmedStrikeId.js';
+import { refuseIfCannotUse } from '#utils/heroicActions/cannotUse.js';
 import { fireAttackEvents } from '#utils/lastsUntil/lastsUntilEvents.js';
 import { withConditionSources } from '#utils/rolls/appliedConditionRollModes.js';
 import { attackRollModeOf, rollModeWith } from '#utils/rolls/attackRollMode.js';
@@ -134,6 +135,8 @@ export function createOpportunityAttackPanelState(
 	}
 
 	async function checkAndConfirmReaction(): Promise<{ confirmed: boolean; force: boolean }> {
+		if (refuseIfCannotUse(getActor(), ['opportunityAttack']))
+			return { confirmed: false, force: false };
 		if (getForceNextReactionUse()) {
 			return { confirmed: true, force: true };
 		}

@@ -118,6 +118,7 @@ export function createHeroicActionsTabState(getActor: () => NimbleCharacter) {
 				combat,
 				combatant,
 				reactionKeys: [reaction.reactionKey],
+				actor: getActor().reactive,
 			});
 			return acc;
 		}, {} as ReactionUsageStateMap);
@@ -129,6 +130,7 @@ export function createHeroicActionsTabState(getActor: () => NimbleCharacter) {
 			combat: getCombat(),
 			combatant: getCombatant(),
 			reactionKeys: ['interpose', 'defend'],
+			actor: getActor().reactive,
 		});
 	});
 
@@ -254,6 +256,7 @@ export function createHeroicActionsTabState(getActor: () => NimbleCharacter) {
 		const usageState = getReactionUsageState(reaction);
 		const label = localize(reaction.labelKey);
 
+		if (usageState.cannotUseReason) return usageState.cannotUseReason;
 		if (!usageState.isAvailable) {
 			return getHeroicReactionAvailabilityTitle(reaction.reactionKey, false);
 		}

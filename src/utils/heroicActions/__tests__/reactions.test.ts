@@ -195,6 +195,72 @@ describe('heroic reactions', () => {
 		});
 	});
 
+	describe('a Cannot use rule', () => {
+		const stopped = (actions: string[]) => {
+			const activateItem = vi.fn().mockResolvedValue({ id: 'weapon-card' });
+			const actor = createHeroicCharacter({
+				activateItem,
+				system: { cannotUse: [{ actions, source: 'Heavy Chains' }] },
+			});
+			const combatant = createHeroicCombatant(actor);
+			const useHeroicReactions = vi.fn().mockResolvedValue(true);
+			setHeroicCombat(combatant, { useHeroicReactions });
+			return { actor, activateItem, useHeroicReactions };
+		};
+
+		it('refuses the reaction with its reason, and spends and posts nothing', async () => {
+			const { actor, useHeroicReactions } = stopped(['defend', 'help']);
+
+			expect(await reactions.useChatReaction(actor, 'defend')).toBe(false);
+			expect(await reactions.useChatReaction(actor, 'help')).toBe(false);
+
+			expect(ui.notifications.warn).toHaveBeenCalledWith('Heavy Chains: you cannot use Defend.');
+			expect(ui.notifications.warn).toHaveBeenCalledWith('Heavy Chains: you cannot use Help.');
+			expect(openOnNewestCardMock).not.toHaveBeenCalled();
+			expect(useHeroicReactions).not.toHaveBeenCalled();
+			expect(ChatMessage.create).not.toHaveBeenCalled();
+		});
+
+		it('refuses Interpose and Defend when only one of them is stopped', async () => {
+			const { actor } = stopped(['defend']);
+
+			expect(await reactions.useChatReaction(actor, 'interposeAndDefend')).toBe(false);
+
+			expect(openOnNewestCardMock).not.toHaveBeenCalled();
+		});
+
+		it('lets the creature use a reaction that the rule does not stop', async () => {
+			const { actor } = stopped(['defend']);
+			openOnNewestCardMock.mockResolvedValue(true);
+
+			expect(await reactions.useChatReaction(actor, 'interpose')).toBe(true);
+		});
+
+		it('refuses an Opportunity Attack before the roll, also outside combat', async () => {
+			const { actor, activateItem, useHeroicReactions } = stopped(['opportunityAttack']);
+
+			expect(await reactions.useOpportunityAttack(actor, 'weapon-1')).toBe(false);
+
+			expect(ui.notifications.warn).toHaveBeenCalledWith(
+				'Heavy Chains: you cannot use Opportunity Attack.',
+			);
+			expect(activateItem).not.toHaveBeenCalled();
+			expect(useHeroicReactions).not.toHaveBeenCalled();
+		});
+
+		it('refuses at the confirmation step that the macro uses', async () => {
+			const { actor } = stopped(['opportunityAttack']);
+
+			expect(
+				await reactions.checkReactionConfirmation(
+					actor,
+					['opportunityAttack'],
+					'Opportunity Attack',
+				),
+			).toEqual({ confirmed: false, force: false });
+		});
+	});
+
 	describe('useOpportunityAttack', () => {
 		it('rolls the weapon at disadvantage, then uses the reaction', async () => {
 			const { actor, combatant, activateItem, useHeroicReactions } = inCombat();

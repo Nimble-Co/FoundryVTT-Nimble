@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { ReactionPanelProps } from '../../../../types/components/ReactionPanel.d.ts';
 	import getHeroicReactionCostLabel from '../../../utils/incomingReactions/heroicReactionCostLabel.js';
+	import { cannotUseReason } from '../../../utils/heroicActions/cannotUse.js';
 	import localize from '../../../utils/localize.js';
 	import { createDefendPanelState } from './DefendReactionPanel.svelte.ts';
 	import TargetSelector from './TargetSelector.svelte';
@@ -38,6 +39,8 @@
 	const combinedCostLabel = $derived(
 		getHeroicReactionCostLabel(actor.reactive, ['interpose', 'defend']),
 	);
+	const blocked = $derived(cannotUseReason(actor.reactive, ['defend']));
+	const combinedBlocked = $derived(cannotUseReason(actor.reactive, ['interpose', 'defend']));
 	const { getTargetName, handleDefend, handleInterposeAndDefend } = state;
 
 	function handleDefendDragStart(event: DragEvent) {
@@ -94,6 +97,8 @@
 		draggable="true"
 		ondragstart={handleDefendDragStart}
 		onclick={handleDefend}
+		aria-disabled={blocked !== null}
+		data-tooltip={blocked}
 	>
 		<i class="fa-solid fa-shield"></i>
 		{localize('NIMBLE.ui.heroicActions.reactions.defend.confirm')}
@@ -105,6 +110,8 @@
 			draggable="true"
 			ondragstart={handleInterposeAndDefendDragStart}
 			onclick={handleInterposeAndDefend}
+			aria-disabled={combinedBlocked !== null}
+			data-tooltip={combinedBlocked}
 		>
 			<i class="fa-solid fa-people-arrows"></i>
 			<i class="fa-solid fa-shield"></i>
