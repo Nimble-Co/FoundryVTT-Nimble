@@ -138,7 +138,7 @@ export function playTeleportStreak({
 			textures: [particleTexture('glow')],
 			tint: color,
 			lifetime: [life[1] * 0.56, life[1] * 0.7],
-			scale: [2.4 * size, 3.6 * size],
+			scale: [1.2 * size, 1.8 * size],
 			alpha: [0.3, 0.42],
 			velocity: { speed: [0, 8 * size], angle: [0, 360] },
 			area: { x: at.x, y: at.y, radius: 6 * size },
