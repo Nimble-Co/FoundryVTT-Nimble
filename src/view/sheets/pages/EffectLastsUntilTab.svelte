@@ -408,6 +408,7 @@ The first moment that happens ends the effect. Escape lets the holder roll a sav
 			display: flex;
 			flex-direction: column;
 			gap: 0.5rem;
+			min-inline-size: 0;
 			margin: 0;
 			padding: 0.5rem 0.75rem 0.75rem;
 			border: 1px solid var(--nimble-ui-ring);
@@ -459,6 +460,7 @@ The first moment that happens ends the effect. Escape lets the holder roll a sav
 		}
 
 		&__conditions {
+			overflow-x: auto;
 			padding: 0.5rem;
 			border: 1px dashed var(--nimble-ui-ring);
 			border-radius: 6px;
