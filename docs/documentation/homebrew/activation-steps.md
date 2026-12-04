@@ -30,13 +30,17 @@ Even with Can Crit on, some attacks never crit: template (AoE) attacks, attacks 
 
 A damage entry has three outcome buckets: **On Critical Hit**, **On Hit** and **On Miss**. Each bucket can hold child entries: more damage, a damage outcome, healing, an Apply Effect, an End Conditions, a Move, a Wound, a saving throw, or a note.
 
-- A **Damage Outcome** sets what the parent roll deals in that bucket, **Full Damage** or **Half Damage**. For example, the stock longsword has a Damage Outcome of Full Damage under On Hit.
+- A **Damage Outcome** sets what the parent roll deals in that bucket, **Full Damage** or **Half Damage**. For example, the stock longsword has a Damage Outcome of Full Damage under On Hit. **Who Takes It** is the targets, or **The creature that uses this**, for damage such as a spell that hurts its caster on a miss. That damage gets a **Take the Damage** button. It uses the same roll and the user's own defenses.
 - A **Note** is a text box on the chat card with a style of **General**, **Flavor**, **Reminder** or **Warning**.
 
 ::: details A crit card, and outcomes at every depth
 A critical hit is also a hit, so a crit card shows the children of both **On Critical Hit** and **On Hit**. The Damage Outcome is the one exception. If both buckets hold one, only the On Critical Hit outcome applies. Two outcomes would apply the same roll two times.
 
 A damage entry in a bucket can hold its own Damage Outcome, and the rule is the same at every depth. The roll shows once, through that outcome.
+:::
+
+::: details Damage that the user takes
+The owner of the user or the GM clicks **Take the Damage**, once. It counts as taking damage, so rules that react to damage work. The button waits while a roll on the card has a result to keep. If a reroll turns a miss into a hit, the button under On Miss goes away. A damage entry after the first that throws no dice, such as `(@cost.mana)d8` at 0 mana, does not roll and is not on the card.
 :::
 
 ## Healing
