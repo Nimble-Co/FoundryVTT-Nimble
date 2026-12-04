@@ -21,7 +21,8 @@ const effect = () => effectNamed(item(), 'Fearsome Beast');
 const beastshiftEffect = () => effectNamed(readItem(BEASTSHIFT), 'Beastshift');
 const transformation = () => effect().system.transformation as Json;
 const gore = () => (transformation().moreAbilities as Json[]).find(({ name }) => name === 'Gore');
-const effectRule = (type: string) => (effect().system.rules as Json[]).find((r) => r.type === type);
+const effectRule = (type: string) =>
+	(effect().system.rules as Json[]).find((rule) => rule.type === type);
 
 const sizeTags = (actor: { size(): string }) => new Set([`self:size:${actor.size()}`]);
 
@@ -93,7 +94,9 @@ describe('Fearsome Beast', () => {
 
 	it('has the two Tiny rules, which do nothing while it is Large', async () => {
 		const large = sizeTags(await shifted());
-		const onDamage = (effect().system.lastsUntil as Json[]).find((m) => m.event === 'takeDamage');
+		const onDamage = (effect().system.lastsUntil as Json[]).find(
+			(moment) => moment.event === 'takeDamage',
+		);
 		const incoming = effectRule('modifyIncomingAttack');
 
 		expect(incoming).toMatchObject({ modifier: 'disadvantage' });

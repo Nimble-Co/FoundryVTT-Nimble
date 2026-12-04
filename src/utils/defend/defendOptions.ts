@@ -150,7 +150,7 @@ export function tickCost(
 	return reroll?.rollUseCost ?? rule.optionCost;
 }
 
-/** Whether a Defend option uses the reroll beside it, on the same item or effect, so the reroll waits for the Defend window. */
+/** Whether a Defend option uses the reroll on its own item or effect, so the reroll waits for the Defend window. */
 export function rerollIsUsedByDefend(itemUuid: string | null | undefined): boolean {
 	const parent = runningRuleParent<DefendOptionRule>(itemUuid);
 	return [...(parent?.rules?.values() ?? [])].some(

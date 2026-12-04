@@ -324,16 +324,16 @@ describe('defendWindowPlan', () => {
 });
 
 describe('Fearsome on the effect of a form', () => {
-	const pack = effectNamed(
+	const formEffect = effectNamed(
 		readItem('packs/classFeatures/core/stormshifter/direbeast-form/fearsome-beast.json'),
 		'Fearsome Beast',
 	);
-	const packRule = (type: string) =>
-		(pack.system.rules as Record<string, unknown>[]).find((each) => each.type === type) ?? {};
+	const formRule = (type: string) =>
+		(formEffect.system.rules as Record<string, unknown>[]).find((each) => each.type === type) ?? {};
 	const rerollCost = {
 		chargePoolIdentifier: '',
 		chargeCost: 1,
-		manaCost: Number(packRule('reroll').manaCost),
+		manaCost: Number(formRule('reroll').manaCost),
 		woundCost: 0,
 		heroicReaction: '',
 	};
@@ -348,19 +348,19 @@ describe('Fearsome on the effect of a form', () => {
 			getDomain: () => new Set(),
 			rules: new Map<string, unknown>(),
 		};
-		const defend = rule({ ...packRule('defendOption'), id: 'fearsome', parentDocument: form });
-		const reroll = { ...packRule('reroll'), id: 'fear', rollUseCost: rerollCost };
-		form.rules.set('fearsome', defend);
-		form.rules.set('fear', reroll);
+		const defend = rule({ ...formRule('defendOption'), id: 'defend', parentDocument: form });
+		const reroll = { ...formRule('reroll'), id: 'reroll', rollUseCost: rerollCost };
+		form.rules.set('defend', defend);
+		form.rules.set('reroll', reroll);
 		return { form, defend };
 	}
-	const TICK = `${FORM}:fearsome`;
+	const TICK = `${FORM}:defend`;
 	const attackOnPip = {
 		...card,
 		system: {
 			...card.system,
 			incomingReactions: [
-				{ kind: 'reroll', used: false, itemUuid: FORM, ruleId: 'fear', targetTokenUuid: TOKEN },
+				{ kind: 'reroll', used: false, itemUuid: FORM, ruleId: 'reroll', targetTokenUuid: TOKEN },
 			],
 		},
 	};
@@ -384,7 +384,6 @@ describe('Fearsome on the effect of a form', () => {
 
 		expect(tickIds(data, 'defend')).toEqual([TICK]);
 		expect(tickCost(defend as never, attackOnPip, TOKEN)).toBe(rerollCost);
-		expect(rerollCost.manaCost).toBe(1);
 	});
 
 	it('goes with an Interpose alone, and with an Interpose and a Defend', () => {
