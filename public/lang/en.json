@@ -620,7 +620,7 @@
 				"results": { "pass": "Saved", "fail": "Failed", "unknown": "No DC" },
 				"result": "{result}: {total}",
 				"stopped": "Stopped: {text}",
-				"onlyUserStops": "Only the user or the GM can stop this."
+				"onlyUserStops": "Only the one who used this, or the GM, can stop this."
 			},
 			"cardMeta": {
 				"hit": "Hit",

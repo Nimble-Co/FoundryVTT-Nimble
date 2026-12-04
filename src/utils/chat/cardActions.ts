@@ -12,6 +12,7 @@ import {
 	rerollInitiativeManaDieOnCard,
 } from '#utils/combat/initiativeManaRoll.js';
 import { DEMAND_CONTROL_USED_FLAG } from '#utils/demandControl/demandControl.js';
+import { saveRunStopFlag } from '#utils/rolls/saveRuns.js';
 import { runCardStep } from './cardStepRun.js';
 import { cardOf } from './inlineUses.js';
 
@@ -24,6 +25,7 @@ export type CardAction =
 	| { name: 'demandControlUsed' }
 	| { name: 'initiativeManaReroll'; index: number }
 	| { name: 'initiativeManaRegain' }
+	| { name: 'saveRunStop'; nodeId: string; key: string }
 	| { name: 'step'; nodeId: string; undo?: boolean };
 
 interface ActionCard {
@@ -61,6 +63,9 @@ async function runHere(card: ActionCard, action: CardAction): Promise<void> {
 			return rerollInitiativeManaDieOnCard(card as never, action.index);
 		case 'initiativeManaRegain':
 			return regainInitiativeManaOnCard(card as never, actorOf(card));
+		case 'saveRunStop':
+			await card.setFlag?.(SYSTEM_ID, saveRunStopFlag(action.nodeId, action.key), true);
+			return;
 		case 'step':
 			return runCardStep(card as never, action.nodeId, action.undo);
 	}

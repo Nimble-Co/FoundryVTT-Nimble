@@ -53,10 +53,10 @@ A save entry asks for a saving throw. Pick the **Save Type** (Strength, Dexterit
 
 For a DC of 10 or the damage the monster took, whichever is higher (a Stink Cloud, for example), use `max(10, @damageTaken)`. The GM uses the feature after the hit, and the card keeps that DC.
 
-**Roll** gives the save advantage or disadvantage. It adds to the creature's own advantage and disadvantage, as any other source does. Turn on **Save again after each failed save** for a save that repeats until the creature succeeds. The card then has a row for each target with its results. After each failed save, On Failed Save happens, and the row's d20 button asks that creature's owner for the next save. No save rolls by itself. The repeats stop on a success, or when the user or the GM clicks the stop button. Write its text in **Stop Button**, such as "Can't Move Closer". Other players see the button but cannot use it.
+**Roll** gives the save advantage or disadvantage, added to the creature's own. **Save again after each failed save** repeats the save until the creature succeeds. The card then has a row for each target with its results and a d20 button for the next save. On Failed Save happens after each failure. The repeats stop on a success, or when the user or the GM clicks the button named in **Stop Button**, such as "Can't Move Closer".
 
-::: details A failed save that changes to a success
-A reroll or a changed result that makes a failed save a success counts as a success. That creature makes no more saves from the card, and a move from that failed save goes away if the token did not make it. A move that was made stays.
+::: details More about saves that repeat
+No save rolls by itself: the creature's owner or the GM clicks the d20 button. Other players see the stop button but cannot use it. A reroll or a changed result that makes a failed save a success counts as a success. That creature makes no more saves from the card, and a move from that failed save goes away if the token did not make it.
 :::
 
 A save entry has three sections:
@@ -97,7 +97,7 @@ The card leaves the direction out when only the user moves. A move for free that
 :::
 
 ::: details Under a save, and with the automation off
-**Each creature that fails** gives a move to each creature that fails its save from the card, and only to that creature. A save that repeats gives a new move for each failed save. For **The targets**, the card does not know each target's save. So under **On Failed Save** or **On Passed Save**, it shows the distance for each target but does not watch the drag. Move the token by hand when the save calls for it.
+**Each creature that fails** gives each failed save its own move, for that creature only. For **The targets**, the card does not know each target's save, so under a save it shows the distance for each target but does not watch the drag. Move the token by hand when the save calls for it.
 
 With the Pushes, Pulls and Moves for Free automation toggle off, the card shows the distance as text and you drag the token as usual.
 :::

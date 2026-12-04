@@ -87,9 +87,12 @@ describe('a save step that repeats', () => {
 
 	function showCard(
 		runs: Record<string, unknown>,
-		{ user = { id: 'gm', isGM: true }, author = 'hero-player' } = {},
+		{ user = { id: 'gm', isGM: true }, author = 'hero-player', ownsHero = false } = {},
 	) {
 		g.game.user = user;
+		vi.stubGlobal('ChatMessage', {
+			getSpeakerActor: () => ({ isOwner: ownsHero, getRollData: () => ({}) }),
+		});
 		const card = {
 			id: 'card1',
 			author: { id: author },
@@ -97,7 +100,8 @@ describe('a save step that repeats', () => {
 			flags: { [SYSTEM_ID]: { saveRuns: { save1: runs } } },
 			effectNodes: [[repeating]],
 			system: { targets: [GOB, OGRE], activation: { effects: [repeating] } },
-			update: vi.fn(async () => {}),
+			speaker: { actor: 'hero' },
+			setFlag: vi.fn(async () => {}),
 		};
 		render(ItemCardEffectsTestHarness, {
 			props: { messageDocument: card, effects: [repeating] },
@@ -197,9 +201,20 @@ describe('a save step that repeats', () => {
 		const ogreRow = screen.getByRole('listitem', { name: 'Ogre' });
 		await fireEvent.click(within(ogreRow).getByRole('button', { name: "Can't Move Closer" }));
 
-		expect(card.update).toHaveBeenCalledWith({
-			[`flags.${SYSTEM_ID}.saveRuns.save1.ogre.stopped`]: true,
-		});
+		expect(card.setFlag).toHaveBeenCalledWith(SYSTEM_ID, 'saveRuns.save1.ogre.stopped', true);
+	});
+
+	it('lets a player who owns the hero of the card use the stop button', () => {
+		showCard(
+			{ ogre: run(OGRE, [['s2', 'fail']]) },
+			{ user: { id: 'co-owner', isGM: false }, ownsHero: true },
+		);
+
+		const ogreRow = screen.getByRole('listitem', { name: 'Ogre' });
+		const stop = within(ogreRow).getByRole('button', {
+			name: "Can't Move Closer",
+		}) as HTMLButtonElement;
+		expect(stop.disabled).toBe(false);
 	});
 
 	it('does not let another player use the stop button', () => {

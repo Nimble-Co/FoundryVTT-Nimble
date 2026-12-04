@@ -10,6 +10,7 @@ import type {
 import { everyCard } from '#utils/chat/inlineUses.js';
 import { isMovementOffersAutomationEnabled } from '../../settings/automationSettings.js';
 import { appliedRecord, withAppliedRecord } from '../chat/appliedEffectsFlag.js';
+import type { SaveRunOutcome } from '../rolls/saveRuns.js';
 import { flattenEffectsTree } from '../treeManipulation/flattenEffectsTree.js';
 import { resolveMoveDistance } from './resolveMoveDistance.js';
 
@@ -276,7 +277,7 @@ export interface SaverMoveSave {
 	messageId: string;
 	/** The token of the creature that saved, or null when the card cannot tell. */
 	tokenUuid: string | null;
-	outcome: 'pass' | 'fail' | 'unknown';
+	outcome: SaveRunOutcome;
 }
 
 const BRANCH_OF_OUTCOME = { fail: 'failedSave', pass: 'passedSave' } as const;
@@ -334,8 +335,8 @@ function offerTimes(message: OfferCard): Map<string, number> {
 }
 
 /**
- * The newest open offer to each token, by when it was offered. On a tie the later card wins, and
- * on one card the first move.
+ * The newest open offer to each token, by when it was offered. On a tie the later card wins. On
+ * one card the first move wins, but of one move the later offer, as each failed save makes one.
  */
 function armedOffersByToken(messages: readonly OfferCard[]): Map<string, ArmedMovementOffer> {
 	const armed = new Map<string, ArmedMovementOffer & { at: number }>();
@@ -347,7 +348,10 @@ function armedOffersByToken(messages: readonly OfferCard[]): Map<string, ArmedMo
 			const at = times.get(offer.nodeId) ?? (Number(message.timestamp) || 0);
 			const current = armed.get(offer.tokenUuid);
 			const newer =
-				!current || at > current.at || (at === current.at && current.messageId !== message.id);
+				!current ||
+				at > current.at ||
+				(at === current.at &&
+					(current.messageId !== message.id || current.nodeId === offer.nodeId));
 			if (newer) armed.set(offer.tokenUuid, { ...offer, messageId: message.id, at });
 		}
 	}

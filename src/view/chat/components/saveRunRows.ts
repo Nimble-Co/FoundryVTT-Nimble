@@ -1,5 +1,11 @@
 import localize from '#utils/localize.js';
-import { isSaveRunOver, type SaveRun, saveRunKey, saveRunsOf } from '#utils/rolls/saveRuns.js';
+import {
+	isSaveRunOver,
+	type SaveRun,
+	type SaveRunOutcome,
+	saveRunKey,
+	saveRunsOf,
+} from '#utils/rolls/saveRuns.js';
 
 const KEY = 'NIMBLE.chat.saveRepeats';
 
@@ -11,7 +17,7 @@ const STATUS_ICONS = {
 
 export interface SaveRunChip {
 	messageId: string;
-	outcome: SaveRun['results'][number]['outcome'];
+	outcome: SaveRunOutcome;
 	icon: string;
 	label: string;
 }

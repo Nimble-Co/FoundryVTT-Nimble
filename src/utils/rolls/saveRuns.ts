@@ -50,6 +50,23 @@ export function isSaveRunOver(run: Pick<SaveRun, 'results' | 'stopped'>): boolea
 }
 
 /**
+ * Whether a save counts in its creature's run: a new save counts only until the run is over, and
+ * a change to a result that the run has always counts.
+ */
+export function countsInSaveRun(
+	card: FlaggedCard,
+	nodeId: string,
+	saverUuid: string | null,
+	messageId: string,
+): boolean {
+	if (!saverUuid) return true;
+	const run = saveRunsOf(card, nodeId).find((each) => each.key === saveRunKey(saverUuid));
+	return (
+		!run || run.results.some((result) => result.messageId === messageId) || !isSaveRunOver(run)
+	);
+}
+
+/**
  * The card changes that put a save's result in its creature's run: a new result goes at the end,
  * and a changed one stays in its place. Null when the run already has it.
  */
@@ -75,7 +92,7 @@ export function saveRunResultChanges(
 	};
 }
 
-/** The card change that stops a creature's run: it is asked for no more saves. */
-export function stopSaveRunChanges(nodeId: string, key: string): Record<string, unknown> {
-	return { [`${runPath(nodeId, key)}.stopped`]: true };
+/** The card flag that stops a creature's run, under the system's scope: it is asked for no more saves. */
+export function saveRunStopFlag(nodeId: string, key: string): string {
+	return `${FLAG}.${nodeId}.${key}.stopped`;
 }

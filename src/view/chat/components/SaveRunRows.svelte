@@ -1,29 +1,20 @@
 <script lang="ts">
-	import type { SavingThrowNode } from '#types/effectTree.js';
+	import type { SaveRunRowsProps } from '#types/components/SaveRunRows.d.ts';
 
 	import { untrack } from 'svelte';
 	import localize from '#utils/localize.js';
-	import { stopSaveRunChanges } from '#utils/rolls/saveRuns.js';
-	import { type SaveRunRow, saveRunRows, stopButtonText } from './saveRunRows.ts';
+	import { canActOnCard, runCardAction } from '#utils/chat/cardActions.js';
+	import { saveRunRows, stopButtonText } from './saveRunRows.ts';
 
-	interface Props {
-		node: SavingThrowNode;
-		card: {
-			flags?: Record<string, unknown>;
-			system?: unknown;
-			isAuthor?: boolean;
-			update?(changes: Record<string, unknown>): Promise<unknown>;
-		};
-		/** Rolls the next save of the row's creature. */
-		rollSave(row: SaveRunRow): void;
-	}
-
-	let { node, card, rollSave }: Props = $props();
+	let { node, card, rollSave }: SaveRunRowsProps = $props();
 
 	// Not reactive: Foundry mounts a new card on each message update.
 	const stopText = untrack(() => stopButtonText(node.stopText));
 	const rows = untrack(() => saveRunRows(card, node.id, stopText));
-	const mayStop = untrack(() => !!game.user?.isGM || card.isAuthor === true);
+	// The user: the author of the card, or a player who owns its hero.
+	const mayStop = untrack(() =>
+		canActOnCard(card, card.speaker ? ChatMessage.getSpeakerActor(card.speaker as never) : null),
+	);
 </script>
 
 {#if rows.length > 0}
@@ -66,7 +57,8 @@
 						type="button"
 						disabled={!mayStop}
 						data-tooltip={mayStop ? null : localize('NIMBLE.chat.saveRepeats.onlyUserStops')}
-						onclick={() => card.update?.(stopSaveRunChanges(node.id, row.key))}
+						onclick={() =>
+							runCardAction(card as never, { name: 'saveRunStop', nodeId: node.id, key: row.key })}
 					>
 						{stopText}
 					</button>

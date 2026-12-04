@@ -176,6 +176,30 @@ describe('a save step that repeats', () => {
 		expect(results(GOB)).toEqual(['fail']);
 		expect(moves()).toEqual([['pull.gob.s1', 'Goblin', 'open']]);
 	});
+	it('counts no new save once the run is over: after a success, or after a stop', async () => {
+		await saved('s1', OGRE, 'fail');
+		await saved('s2', OGRE, 'pass');
+		await saved('s3', OGRE, 'fail');
+		expect(results(OGRE)).toEqual(['fail', 'pass']);
+
+		await saved('s4', GOB, 'fail');
+		foundry.utils.setProperty(host, `flags.${SYSTEM_ID}.saveRuns.save1.gob.stopped`, true);
+		await saved('s5', GOB, 'fail');
+		expect(results(GOB)).toEqual(['fail']);
+		expect(moves()).toEqual([
+			['pull.ogre.s1', 'Ogre', 'open'],
+			['pull.gob.s4', 'Goblin', 'open'],
+		]);
+	});
+
+	it('still follows a change to a result that the run has, after it is over', async () => {
+		await saved('s1', OGRE, 'fail');
+		await saved('s2', OGRE, 'pass');
+		await saved('s1', OGRE, 'pass');
+
+		expect(results(OGRE)).toEqual(['pass', 'pass']);
+		expect(moves()).toEqual([]);
+	});
 });
 
 describe('a save step that does not repeat', () => {

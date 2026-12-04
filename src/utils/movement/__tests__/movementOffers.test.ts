@@ -417,6 +417,16 @@ describe('findArmedMovementOffer', () => {
 		expect(armed?.spaces).toBe(2);
 	});
 
+	it('takes the newest move of one step, as each failed save makes a new one', () => {
+		const first = offer({ id: 'n1.gob.save1', spaces: 2 });
+		const second = offer({ id: 'n1.gob.save2', spaces: 5 });
+		const armed = findArmedMovementOffer('Scene.s.Token.gob', {
+			messages: [{ ...message('m1', [first, second]), timestamp: 10 } as OfferCard],
+			enabled: true,
+		});
+		expect(armed?.id).toBe('n1.gob.save2');
+	});
+
 	it('takes the newest offer line when one card hosts two offers to the token', () => {
 		const first = offer({ id: 'n1.gob', nodeId: 'n1', spaces: 2 });
 		const second = offer({ id: 'n2.gob', nodeId: 'n2', spaces: 5 });

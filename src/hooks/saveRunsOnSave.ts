@@ -5,7 +5,7 @@ import { isActiveGM } from '#utils/isActiveGM.js';
 import { saverMoveOffers } from '#utils/movement/movementOffers.js';
 import { queueMovementOfferWrite } from '#utils/movement/queueMovementOfferWrite.js';
 import { askedByOf } from '#utils/rolls/saveFromCard.js';
-import { saveRunResultChanges } from '#utils/rolls/saveRuns.js';
+import { countsInSaveRun, saveRunResultChanges } from '#utils/rolls/saveRuns.js';
 import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.js';
 import type { NimbleSavePayload } from './ruleEventDispatch.js';
 
@@ -21,7 +21,8 @@ interface SaveCard {
 /**
  * Follows the result of a save that a card's save step asked for, on that card: a step that
  * repeats lists it in the saver's run, and each move for each creature that fails makes or takes
- * back the saver's move. Queued with the other writes to the offers of the cards.
+ * back the saver's move. A new save after the run is over counts for neither. Queued with the
+ * other writes to the offers of the cards.
  */
 export function followSaveRun(payload: NimbleSavePayload): Promise<void> {
 	return queueMovementOfferWrite(async () => {
@@ -38,6 +39,9 @@ export function followSaveRun(payload: NimbleSavePayload): Promise<void> {
 
 		const tokenUuid = asked.tokenUuid ?? saveCard.system?.tokenUuid ?? null;
 		const actorUuid = (payload.actor as { uuid?: string | null }).uuid ?? null;
+		if (step.repeat && !countsInSaveRun(host, step.id, tokenUuid ?? actorUuid, payload.messageId)) {
+			return;
+		}
 		const changes: Record<string, unknown> = {
 			...(step.repeat
 				? saveRunResultChanges(
