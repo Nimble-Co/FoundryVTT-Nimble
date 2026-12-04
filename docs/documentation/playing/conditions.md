@@ -83,7 +83,7 @@ After **Remove Only**, markers and rules point at an id that no condition has. T
 
 An item can make a character immune to a condition with a condition immunity rule (see the Rules Builder pages). The system then blocks every attempt to apply that condition, the automatic ones above too.
 
-With **Also when you already have it** on, the condition is not blocked. It stays on the creature, or goes on, and does nothing until the immunity ends: no tags, no roll modes, and no blindness or invisibility on the token. The sheet and the token panel show "Does nothing now" on it. When the immunity ends, it works again, and its own end still counts while it does nothing. See [Condition Immunity](../reference/rules-conditions.md#condition-immunity).
+With **Also when you already have it** on, the condition stays on, or goes on, and does nothing until the immunity ends. See [Condition Immunity](../reference/rules-conditions.md#condition-immunity).
 
 ## The condition automation toggles
 
