@@ -156,4 +156,36 @@ describe('a condition held by Condition Immunity', () => {
 		expect(actor.tags.has('self:blinded')).toBe(true);
 		expect(actor.system.heldConditions?.size).toBe(0);
 	});
+
+	it("makes the creature's tokens apply Blinded again when the hold starts and when it ends", async () => {
+		const applied: Array<[string, boolean]> = [];
+		const actor = prepare(['blinded'], []);
+		const token = {
+			document: { hasStatusEffect: (id: string) => !actor.system.heldConditions?.has(id) },
+			_onApplyStatusEffect: (id: string, active: boolean) => applied.push([id, active]),
+		};
+		actor.getActiveTokens = () => [token];
+		const again = (rules: RuleStub[]) => {
+			actor.rules = rules;
+			actor.tags = new Set();
+			const proto = NimbleBaseActor.prototype as unknown as {
+				_populateDerivedTags(this: ActorStub): void;
+				_holdConditions(this: ActorStub): void;
+			};
+			proto._populateDerivedTags.call(actor);
+			proto._holdConditions.call(actor);
+		};
+
+		again([immunity(['blinded'], true)]);
+		await Promise.resolve();
+		again([]);
+		await Promise.resolve();
+		again([]);
+		await Promise.resolve();
+
+		expect(applied).toEqual([
+			['blinded', false],
+			['blinded', true],
+		]);
+	});
 });

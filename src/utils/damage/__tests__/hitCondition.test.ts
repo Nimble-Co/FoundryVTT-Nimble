@@ -127,4 +127,13 @@ describe('applyHitConditions', () => {
 		});
 		expect(latchedCreatureOf({ statuses: new Set(), getFlag } as never)).toBeNull();
 	});
+
+	it('reads no creature while Latched is held', async () => {
+		const { latchedCreatureOf } = await load();
+		const getFlag = () => ({ uuid: 'Actor.h', name: 'Dagr' });
+		const system = { heldConditions: new Set(['latched']) };
+		expect(
+			latchedCreatureOf({ statuses: new Set(['latched']), system, getFlag } as never),
+		).toBeNull();
+	});
 });

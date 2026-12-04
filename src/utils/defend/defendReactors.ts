@@ -1,5 +1,6 @@
 import type { DefendCardLike, DefendReactor } from '#types/defend.d.ts';
 import { STATUS_EFFECT_IDS } from '../../config/registerConditionsConfig.js';
+import { hasWorkingCondition } from '../actor/heldConditions.js';
 import { cannotUseReason } from '../heroicActions/cannotUse.js';
 import type { HeroicReactionKey } from '../incomingReactions/heroicActions.js';
 import type { IncomingReactionEntry } from '../incomingReactions/incomingReactionEntry.js';
@@ -23,7 +24,7 @@ export function speakerActorOf(card: DefendCardLike): Actor.Implementation | nul
 
 /** Latched On: "Your attacks can't miss or be defended/Interposed against." */
 export function attackCannotBeDefended(card: DefendCardLike): boolean {
-	return speakerActorOf(card)?.statuses?.has(STATUS_EFFECT_IDS.latched) === true;
+	return hasWorkingCondition(speakerActorOf(card), STATUS_EFFECT_IDS.latched);
 }
 
 /**
