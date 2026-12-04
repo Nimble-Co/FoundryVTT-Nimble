@@ -8,61 +8,19 @@
 		"identifier": "",
 		"rules": [
 			{
-				"type": "reroll",
+				"type": "chargeConsumer",
 				"disabled": false,
-				"id": "wY3SJTfKWw7Ga3px",
+				"id": "ugJMMvyOxIRzdQwS",
 				"identifier": "",
-				"label": "Fearsome",
+				"label": "",
 				"predicate": {},
 				"priority": 1,
-				"suppressActivationCard": "auto",
-				"rolls": [
-					"attack"
-				],
-				"saves": [],
-				"skills": [],
-				"abilities": [],
-				"keep": "ownerChooses",
-				"usedBy": "target",
-				"outcome": "always",
-				"attackDelivery": "any",
-				"chargePoolIdentifier": "",
-				"chargeCost": 1,
-				"manaCost": 1,
-				"woundCost": 0,
-				"heroicReaction": "",
-				"rollModeChange": 0,
-				"primaryDieBonus": 0,
-				"extraDamage": "",
-				"automatic": false,
-				"discardedCritTriggers": false,
-				"oncePerRoll": true
-			},
-			{
-				"type": "defendOption",
-				"disabled": false,
-				"id": "nryMD4SgvPmMNR2s",
-				"identifier": "",
-				"label": "Fearsome",
-				"predicate": {},
-				"priority": 2,
-				"way": "withDefend",
-				"attackDelivery": "any",
-				"outcome": "none",
-				"armorBonus": "",
-				"useReroll": true,
-				"alsoInterpose": true,
-				"attackerEffectId": "",
-				"reminder": "",
-				"useItem": false,
-				"withInterpose": false,
-				"wholeRound": false,
-				"range": 2,
-				"chargePoolIdentifier": "",
-				"chargeCost": 1,
-				"actionCost": 0,
-				"manaCost": 0,
-				"woundCost": 0
+				"poolIdentifier": "beastshift",
+				"poolScope": "item",
+				"costMode": "fixed",
+				"cost": "1",
+				"maxCost": "",
+				"allowFree": true
 			}
 		],
 		"activation": {
@@ -78,7 +36,26 @@
 				"quantity": 1,
 				"type": "none"
 			},
-			"effects": [],
+			"effects": [
+				{
+					"id": "oM4AeqWmTappjpLJ",
+					"type": "healing",
+					"healingType": "tempHealing",
+					"formula": "@dexterity + @level",
+					"recipient": "self",
+					"parentContext": null,
+					"parentNode": null
+				},
+				{
+					"id": "MeUHw2cFGnnfq1dD",
+					"type": "applyEffect",
+					"effectId": "BcxsHEVtOx7FMQyY",
+					"recipient": "self",
+					"tempHealingNodeId": "oM4AeqWmTappjpLJ",
+					"parentContext": null,
+					"parentNode": null
+				}
+			],
 			"showDescription": true,
 			"targets": {
 				"count": 1,
@@ -101,7 +78,281 @@
 			2
 		]
 	},
-	"effects": [],
+	"effects": [
+		{
+			"_id": "BcxsHEVtOx7FMQyY",
+			"name": "Fearsome Beast",
+			"img": "icons/creatures/abilities/bear-roar-bite-brown.webp",
+			"type": "nimble",
+			"system": {
+				"changes": [],
+				"rules": [
+					{
+						"type": "reroll",
+						"disabled": false,
+						"id": "wY3SJTfKWw7Ga3px",
+						"identifier": "",
+						"label": "Fearsome",
+						"predicate": {},
+						"priority": 1,
+						"suppressActivationCard": "auto",
+						"rolls": [
+							"attack"
+						],
+						"saves": [],
+						"skills": [],
+						"abilities": [],
+						"keep": "ownerChooses",
+						"usedBy": "target",
+						"outcome": "always",
+						"attackDelivery": "any",
+						"chargePoolIdentifier": "",
+						"chargeCost": 1,
+						"manaCost": 1,
+						"woundCost": 0,
+						"heroicReaction": "",
+						"rollModeChange": 0,
+						"primaryDieBonus": 0,
+						"extraDamage": "",
+						"automatic": false,
+						"discardedCritTriggers": false,
+						"oncePerRoll": true
+					},
+					{
+						"type": "defendOption",
+						"disabled": false,
+						"id": "nryMD4SgvPmMNR2s",
+						"identifier": "",
+						"label": "Fearsome",
+						"predicate": {},
+						"priority": 2,
+						"way": "withDefend",
+						"attackDelivery": "any",
+						"outcome": "none",
+						"armorBonus": "",
+						"useReroll": true,
+						"alsoInterpose": true,
+						"attackerEffectId": "",
+						"reminder": "",
+						"useItem": false,
+						"withInterpose": false,
+						"wholeRound": false,
+						"range": 2,
+						"chargePoolIdentifier": "",
+						"chargeCost": 1,
+						"actionCost": 0,
+						"manaCost": 0,
+						"woundCost": 0
+					},
+					{
+						"type": "modifyIncomingAttack",
+						"disabled": false,
+						"id": "srL3vjcrm7sKnuH5",
+						"identifier": "",
+						"label": "Tiny beast",
+						"predicate": {
+							"self:size": "tiny"
+						},
+						"priority": 3,
+						"modifier": "disadvantage",
+						"range": "2",
+						"missThreshold": 2
+					}
+				],
+				"lastsUntil": [
+					{
+						"kind": "event",
+						"boundary": null,
+						"clock": null,
+						"span": null,
+						"value": null,
+						"units": null,
+						"who": "holder",
+						"event": "zeroHp",
+						"effectName": ""
+					},
+					{
+						"kind": "event",
+						"boundary": null,
+						"clock": null,
+						"span": null,
+						"value": null,
+						"units": null,
+						"who": "holder",
+						"event": "castSpell",
+						"effectName": ""
+					},
+					{
+						"kind": "event",
+						"boundary": null,
+						"clock": null,
+						"span": null,
+						"value": null,
+						"units": null,
+						"who": "holder",
+						"event": "takeDamage",
+						"effectName": "",
+						"predicate": {
+							"self:size": "tiny"
+						}
+					}
+				],
+				"escape": {
+					"dc": "",
+					"saves": [
+						"strength",
+						"dexterity"
+					]
+				},
+				"tempHp": null,
+				"minor": false,
+				"transformation": {
+					"creatureChoice": "none",
+					"creature": null,
+					"creatures": [],
+					"none": {
+						"img": "icons/creatures/abilities/bear-roar-bite-brown.webp",
+						"size": "large"
+					},
+					"look": {
+						"name": "own",
+						"art": "form",
+						"vision": "own",
+						"light": "own"
+					},
+					"numbers": {
+						"hp": "keep",
+						"armor": "keep",
+						"saves": "keep",
+						"speeds": "keep",
+						"size": "form",
+						"defenses": "keep"
+					},
+					"hp": {
+						"max": "creature",
+						"formula": "",
+						"endAtZero": true,
+						"extraDamage": false
+					},
+					"keepAtEnd": {
+						"hp": true,
+						"tempHp": true,
+						"wounds": true,
+						"pools": true
+					},
+					"keep": {
+						"classFeatures": true,
+						"spells": true,
+						"ancestry": true,
+						"boons": true,
+						"weapons": false,
+						"unarmedStrike": false,
+						"armor": true,
+						"otherItems": true,
+						"monsterAbilities": true
+					},
+					"always": [],
+					"never": [],
+					"abilities": {
+						"features": false,
+						"actions": false,
+						"bloodied": false,
+						"lastStand": false,
+						"actionCost": 1
+					},
+					"moreAbilities": [
+						{
+							"name": "Gore",
+							"type": "monsterFeature",
+							"img": "icons/creatures/mammals/bull-horned-blue.webp",
+							"system": {
+								"identifier": "gore",
+								"subtype": "action",
+								"rules": [],
+								"activation": {
+									"acquireTargetsFromTemplate": false,
+									"cost": {
+										"details": "",
+										"quantity": 1,
+										"type": "action",
+										"isReaction": false
+									},
+									"duration": {
+										"details": "",
+										"quantity": 1,
+										"type": "none"
+									},
+									"effects": [
+										{
+											"id": "41s0Ir30u6h2OxvG",
+											"type": "damage",
+											"damageType": "",
+											"formula": "1d6+@level",
+											"canCrit": true,
+											"canMiss": true,
+											"parentContext": null,
+											"parentNode": null,
+											"on": {
+												"hit": [
+													{
+														"id": "9tTurKjOZQnUDws3",
+														"type": "damageOutcome",
+														"outcome": "fullDamage",
+														"parentContext": "hit",
+														"parentNode": "41s0Ir30u6h2OxvG"
+													},
+													{
+														"id": "snzju3wGYDUn87d6",
+														"type": "healing",
+														"healingType": "tempHealing",
+														"formula": "@level",
+														"recipient": "self",
+														"parentContext": "hit",
+														"parentNode": "41s0Ir30u6h2OxvG"
+													}
+												]
+											}
+										}
+									],
+									"showDescription": true,
+									"targets": {
+										"count": 1,
+										"restrictions": "",
+										"attackType": "",
+										"distance": 1
+									},
+									"template": {
+										"length": 1,
+										"radius": 1,
+										"shape": "",
+										"width": 1
+									}
+								},
+								"description": "<p>Action: 1d6+LVL damage, on hit: Gain LVL temp HP.</p>"
+							},
+							"effects": [],
+							"flags": {}
+						}
+					],
+					"endable": true,
+					"keepTempHpOnChange": true,
+					"features": {
+						"from": "none",
+						"group": "",
+						"items": [],
+						"count": 1
+					}
+				}
+			},
+			"description": "You are a Large beast with Gore and Fearsome.",
+			"disabled": false,
+			"origin": null,
+			"transfer": false,
+			"statuses": [],
+			"flags": {},
+			"folder": null
+		}
+	],
 	"flags": {},
 	"_stats": {
 		"coreVersion": "13.347",
