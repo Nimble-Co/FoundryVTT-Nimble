@@ -1,5 +1,5 @@
-import { SYSTEM_PATH } from '#utils/systemId.js';
-import { type StreakFrame, streakFrame } from './streakFrame.js';
+import { SYSTEM_PATH } from '#system';
+import { END_BURST_LIFE, type StreakFrame, streakFrame } from './streakFrame.js';
 import { pathLength, pointAlong, type StreakPoint } from './teleportStreakPaths.js';
 
 type ParticleGenerator = foundry.canvas.animation.ParticleGenerator;
@@ -13,7 +13,7 @@ export interface StreakToken {
 	renderFlags: { set(flags: { refreshState: boolean }): void };
 }
 
-interface Run {
+interface StreakAnimation {
 	token: StreakToken;
 	container: PIXI.Container;
 	generators: ParticleGenerator[];
@@ -21,7 +21,7 @@ interface Run {
 	tokenAlpha: number;
 }
 
-const runs = new Set<Run>();
+const runs = new Set<StreakAnimation>();
 
 /** White textures from Kenney's Particle Pack (CC0), tinted in the player's colour. */
 const TEXTURES = {
@@ -61,6 +61,15 @@ function spriteTexture(name: TextureName): PIXI.Texture {
 const BASE_SIZE = 100;
 const SPARK_SPACING = 2.2;
 
+interface Burst {
+	count: number;
+	speed: [number, number];
+	life: [number, number];
+}
+
+const START_BURST: Burst = { count: 90, speed: [50, 260], life: [260, 540] };
+const END_BURST: Burst = { count: 120, speed: [80, 380], life: [320, END_BURST_LIFE] };
+
 /**
  * Plays a teleport streak along `path`, in `color`, above the map. A player sees only the parts in
  * their vision. With `fadeToken`, the token shows only when the streak lands.
@@ -99,7 +108,7 @@ export function playTeleportStreak({
 	let previous = -1;
 	let now = 0;
 
-	const run: Run = {
+	const run: StreakAnimation = {
 		token,
 		container,
 		generators: [],
@@ -128,12 +137,7 @@ export function playTeleportStreak({
 		run.generators.push(generator);
 		return generator;
 	};
-	const burst = (
-		at: StreakPoint,
-		count: number,
-		speed: [number, number],
-		life: [number, number],
-	) => {
+	const burst = (at: StreakPoint, { count, speed, life }: Burst) => {
 		spawn({
 			textures: [particleTexture('glow')],
 			tint: color,
@@ -217,8 +221,8 @@ export function playTeleportStreak({
 		const frame = streakFrame(previous, now, options);
 		previous = now;
 		now += ticker.deltaMS;
-		if (frame.bursts.includes('start')) burst(start, 90, [50, 260], [260, 540]);
-		if (frame.bursts.includes('end')) burst(end, 120, [80, 380], [320, 660]);
+		if (frame.bursts.includes('start')) burst(start, START_BURST);
+		if (frame.bursts.includes('end')) burst(end, END_BURST);
 		if (ghost) {
 			ghost.visible = !!frame.ghost;
 			if (frame.ghost) {
@@ -255,7 +259,7 @@ export function teleportStreakAlpha(token: object): number {
 	return alpha;
 }
 
-function finish(run: Run): void {
+function finish(run: StreakAnimation): void {
 	if (!runs.delete(run)) return;
 	canvas?.app?.ticker.remove(run.tick);
 	for (const generator of run.generators) generator.stop({ hard: true });

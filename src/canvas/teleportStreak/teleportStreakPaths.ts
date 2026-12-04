@@ -20,20 +20,20 @@ export function teleportStreakPaths<W>(
 ): { paths: StreakPoint[][]; onlyTeleports: boolean } {
 	const paths: StreakPoint[][] = [];
 	let previous = movement.origin;
-	let run: StreakPoint[] | null = null;
+	let chain: StreakPoint[] | null = null;
 	let onlyTeleports = true;
 	for (const waypoint of movement.passed.waypoints) {
 		if (waypoint.action === TELEPORT_STREAK_ACTION) {
-			run ??= [centerOf(previous)];
-			run.push(centerOf(waypoint));
+			chain ??= [centerOf(previous)];
+			chain.push(centerOf(waypoint));
 		} else {
 			onlyTeleports = false;
-			if (run) paths.push(run);
-			run = null;
+			if (chain) paths.push(chain);
+			chain = null;
 		}
 		previous = waypoint;
 	}
-	if (run) paths.push(run);
+	if (chain) paths.push(chain);
 	return { paths: paths.filter((path) => pathLength(path) > 0), onlyTeleports };
 }
 
@@ -53,8 +53,8 @@ export function pointAlong(path: StreakPoint[], progress: number): StreakPoint {
 		const to = path[i];
 		const step = Math.hypot(to.x - from.x, to.y - from.y);
 		if (left <= step && step > 0) {
-			const k = left / step;
-			return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
+			const share = left / step;
+			return { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share };
 		}
 		left -= step;
 	}
