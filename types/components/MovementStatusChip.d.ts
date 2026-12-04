@@ -1,7 +1,7 @@
 /**
  * What came of one Movement Offer, as the card tells it. `partial` is a Free
- * Move that stopped short by choice; `short` is a push that covered fewer
- * spaces, or a Free Move whose path was cut short. `untracked` is a move no
+ * Move or a teleport that stopped short by choice; `short` is a push that covered fewer
+ * spaces, or a Free Move whose path was cut short. `over` is a teleport past its range. `untracked` is a move no
  * drag settles, because tracking is off or a toggle changed while it waited.
  */
 export type MovementStatus =
@@ -9,6 +9,7 @@ export type MovementStatus =
 	| 'taken'
 	| 'partial'
 	| 'short'
+	| 'over'
 	| 'unused'
 	| 'lapsed'
 	| 'untracked'

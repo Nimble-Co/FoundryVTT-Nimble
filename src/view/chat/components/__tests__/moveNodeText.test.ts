@@ -398,3 +398,116 @@ describe('movementChipsFor', () => {
 		).toEqual([]);
 	});
 });
+
+describe('a teleport on the card', () => {
+	const teleportNode = (overrides: Record<string, unknown> = {}) =>
+		moveNode({
+			id: 'tp1',
+			kind: 'teleport',
+			recipient: 'self',
+			distance: '12',
+			direction: 'any',
+			...overrides,
+		});
+	const teleportOffer = (overrides: Record<string, unknown> = {}) =>
+		offer({
+			id: 'tp1.hero',
+			nodeId: 'tp1',
+			tokenUuid: SPEAKER_TOKEN,
+			name: 'Tessa',
+			kind: 'teleport',
+			spaces: 12,
+			sightOnly: false,
+			...overrides,
+		});
+
+	it('says the creature can teleport up to the range', () => {
+		expect(summaryOf(teleportNode(), [teleportOffer()])).toBe('Can teleport up to 12 spaces.');
+	});
+
+	it('names the kind Teleport', () => {
+		const text = moveNodeText(card([teleportOffer()], [teleportNode()]), teleportNode(), TRACKING);
+		expect(text.kindLabel).toBe('Teleport');
+	});
+
+	it('adds the text on the card after the distance', () => {
+		const node = teleportNode({ cardText: 'in a straight line' });
+		expect(summaryOf(node, [teleportOffer()])).toBe(
+			'Can teleport up to 12 spaces in a straight line.',
+		);
+	});
+
+	it('shows the range on the chip while the teleport waits', () => {
+		const chip = chipOf(teleportNode(), teleportOffer());
+		expect(chip).toMatchObject({ status: 'open', label: '12' });
+		expect(chip.tooltip).toBe('Can teleport up to 12 spaces.');
+	});
+
+	it('says how far the creature teleported', () => {
+		const chip = chipOf(teleportNode(), teleportOffer({ state: 'taken', movedSpaces: 5 }));
+		expect(chip).toMatchObject({ status: 'partial', label: '5/12' });
+		expect(chip.tooltip).toBe('Teleported 5 of 12 spaces.');
+	});
+
+	it('says how far a teleport past the range went', () => {
+		const chip = chipOf(teleportNode(), teleportOffer({ state: 'taken', movedSpaces: 14 }));
+		expect(chip).toMatchObject({ status: 'over', label: '14/12' });
+		expect(chip.tooltip).toBe('Teleported 14 spaces, past the range of 12 spaces.');
+	});
+
+	it('says the creature did not teleport after a normal move', () => {
+		const chip = chipOf(teleportNode(), teleportOffer({ state: 'unused' }));
+		expect(chip).toMatchObject({ status: 'unused', label: 'Not used' });
+		expect(chip.tooltip).toBe('Did not teleport. The token was moved another way.');
+	});
+
+	it('says the turn ended first', () => {
+		const chip = chipOf(teleportNode(), teleportOffer({ state: 'lapsed' }));
+		expect(chip.tooltip).toBe('Did not teleport. The turn ended first.');
+	});
+
+	it('states the teleport while tracking is off', () => {
+		const chip = chipOf(teleportNode(), teleportOffer(), { tracking: false });
+		expect(chip).toMatchObject({ status: 'untracked' });
+		expect(chip.tooltip).toBe('Can teleport up to 12 spaces.');
+	});
+
+	it('adds no damage line to a teleport past its range', () => {
+		const node = teleportNode();
+		const taken = teleportOffer({ state: 'taken', movedSpaces: 14 });
+		expect(moveNodeText(card([taken], [node]), node, TRACKING).obstacleDamage(taken)).toBeNull();
+	});
+});
+
+describe('the text on the card for the other kinds', () => {
+	it('goes after the distance of a move for free', () => {
+		const node = moveNode({
+			id: 'f1',
+			kind: 'free',
+			recipient: 'self',
+			distance: '6',
+			direction: 'any',
+			ignoreDifficultTerrain: false,
+			cardText: 'in a straight line',
+		});
+		const entry = offer({
+			id: 'f1.hero',
+			nodeId: 'f1',
+			tokenUuid: SPEAKER_TOKEN,
+			kind: 'free',
+			spaces: 6,
+		});
+		expect(summaryOf(node, [entry])).toBe('Can move up to 6 spaces in a straight line for free.');
+	});
+
+	it('goes after the direction of a push', () => {
+		const node = moveNode({ cardText: 'in a straight line' });
+		expect(summaryOf(node, [offer()])).toBe(
+			'Pushed 2 spaces away from Sir Brannon in a straight line.',
+		);
+	});
+
+	it('is left out when the step has none, as on an old step', () => {
+		expect(summaryOf(moveNode(), [offer()])).toBe('Pushed 2 spaces away from Sir Brannon.');
+	});
+});

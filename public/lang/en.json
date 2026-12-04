@@ -734,7 +734,7 @@
 				"loseActionsNextTurn": "{name} loses {count} actions at the start of their next turn"
 			},
 			"movementOffers": {
-				"kinds": { "free": "Move for free", "forced": "Forced Movement" },
+				"kinds": { "free": "Move for free", "forced": "Forced Movement", "teleport": "Teleport" },
 				"space": "{count} space",
 				"spaces": "{count} spaces",
 				"upTo": "up to {distance}",
@@ -759,7 +759,9 @@
 					"forcedBare": "{verb}.",
 					"free": "Can move {motion} {forFree}.",
 					"freeBare": "Can move {forFree}.",
-					"eachShowsSpaces": "Each creature shows its spaces."
+					"eachShowsSpaces": "Each creature shows its spaces.",
+					"teleport": "Can teleport {motion}.",
+					"teleportBare": "Can teleport."
 				},
 				"status": {
 					"forced": {
@@ -783,13 +785,25 @@
 						"failedSave": "Can move {motion} for free on a failed save.",
 						"passedSave": "Can move {motion} for free on a passed save.",
 						"otherSave": "Can move {motion} for free, depending on the save."
+					},
+					"teleport": {
+						"open": "Can teleport {motion}.",
+						"taken": "Teleported the full {offered}.",
+						"partial": "Teleported {moved} of {offered}.",
+						"over": "Teleported {movedSpaces}, past the range of {offered}.",
+						"unused": "Did not teleport. The token was moved another way.",
+						"lapsed": "Did not teleport. The turn ended first.",
+						"failedSave": "Can teleport {motion} on a failed save.",
+						"passedSave": "Can teleport {motion} on a passed save.",
+						"otherSave": "Can teleport {motion}, depending on the save."
 					}
 				},
 				"chip": { "notMoved": "Not {passive}", "notUsed": "Not used" },
 				"obstacleDamage": "If an obstacle stopped {name}, {name} takes {dice}d6 bludgeoning damage. If {name} hit another creature, the two creatures split this damage.",
 				"noRecipient": "No creature to move.",
 				"withEffect": "Comes with {name}.",
-				"withItsEffect": "Comes with its effect."
+				"withItsEffect": "Comes with its effect.",
+				"motionAndText": "{motion} {text}"
 			},
 			"movementTrigger": {
 				"use": "Use {name}",

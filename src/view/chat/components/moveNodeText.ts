@@ -24,7 +24,7 @@ interface MoveTextCardSystem {
 }
 
 export interface MoveNodeText {
-	/** "Forced Movement" or "Move for free". */
+	/** "Forced Movement", "Move for free" or "Teleport". */
 	kindLabel: string;
 	/** The offers of this node the card lists: each one with a distance. */
 	offers: MovementOffer[];
@@ -46,6 +46,7 @@ const STATUS_ICONS: Record<MovementStatus, string> = {
 	taken: 'fa-check',
 	partial: 'fa-check',
 	short: 'fa-triangle-exclamation',
+	over: 'fa-triangle-exclamation',
 	unused: 'fa-xmark',
 	lapsed: 'fa-clock',
 	untracked: 'fa-person-running',
@@ -58,6 +59,7 @@ function movementStatus(offer: MovementOffer, tracking: boolean): MovementStatus
 	switch (outcome.state) {
 		case 'taken':
 			if (outcome.shortfall > 0) return 'short';
+			if ((outcome.moved ?? 0) > outcome.offered) return 'over';
 			return (outcome.moved ?? 0) < outcome.offered ? 'partial' : 'taken';
 		case 'unused':
 		case 'lapsed':
@@ -114,9 +116,10 @@ export function moveNodeText(
 		node.recipient === 'self' || (offers.length === 1 && offers[0].tokenUuid === speakerUuid);
 	const isForced = node.kind === 'forced';
 
-	// A push is a flat distance in the book; a move for free is "up to".
+	// A push is a flat distance in the book; a move for free or a teleport is "up to".
 	const isUpTo = node.upTo ?? !isForced;
-	const kindKey = isForced ? 'forced' : 'free';
+	const kindKey = node.kind;
+	const cardText = node.cardText?.trim() ?? '';
 
 	const way = hidesDirection ? 'any' : node.direction;
 	let direction = '';
@@ -131,11 +134,15 @@ export function moveNodeText(
 
 	const distanceText = (count: number): string =>
 		isUpTo ? localize(`${KEY}.upTo`, { distance: spacesText(count) }) : spacesText(count);
-	/** The distance and the direction as one phrase, or the one that is there. */
-	const motionText = (distance: string): string =>
-		distance && direction
-			? localize(`${KEY}.distanceAndDirection`, { distance, direction })
-			: distance || direction;
+	/** The distance, the direction and the text on the card as one phrase, or the parts that are there. */
+	const motionText = (distance: string): string => {
+		const motion =
+			distance && direction
+				? localize(`${KEY}.distanceAndDirection`, { distance, direction })
+				: distance || direction;
+		if (!cardText) return motion;
+		return motion ? localize(`${KEY}.motionAndText`, { motion, text: cardText }) : cardText;
+	};
 	const verb = localize(`${KEY}.verbs.${way}.past`);
 	const passive = localize(`${KEY}.verbs.${way}.passive`);
 
@@ -171,6 +178,7 @@ export function moveNodeText(
 			forFree,
 			offered: spacesText(offer.spaces),
 			moved: String(movementOfferOutcome(offer).moved ?? 0),
+			movedSpaces: spacesText(movementOfferOutcome(offer).moved ?? 0),
 		};
 		const statusKey = `${KEY}.status.${kindKey}`;
 
@@ -194,6 +202,7 @@ export function moveNodeText(
 			case 'taken':
 			case 'partial':
 			case 'short':
+			case 'over':
 				label = `${data.moved}/${offer.spaces}`;
 				break;
 			case 'unused':
