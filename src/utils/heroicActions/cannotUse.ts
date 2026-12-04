@@ -12,14 +12,18 @@ export interface CannotUseEntry {
 	source: string;
 }
 
-function entriesOf(actor: { system?: unknown } | null | undefined): CannotUseEntry[] {
-	const entries = (actor?.system as Record<string, unknown> | undefined)?.[CANNOT_USE_PATH];
+type Holder = { system?: unknown; reactive?: { system?: unknown } } | null | undefined;
+
+/** The entries of the creature. A document is read through `reactive`, so a sheet or card updates when a rule goes. */
+function entriesOf(actor: Holder): CannotUseEntry[] {
+	const live = actor?.reactive ?? actor;
+	const entries = (live?.system as Record<string, unknown> | undefined)?.[CANNOT_USE_PATH];
 	return Array.isArray(entries) ? (entries as CannotUseEntry[]) : [];
 }
 
 /** Why the creature cannot use one of these reactions, or null when it can use them all. */
 export function cannotUseReason(
-	actor: { system?: unknown } | null | undefined,
+	actor: Holder,
 	actions: readonly HeroicReactionKey[],
 ): string | null {
 	const entries = entriesOf(actor);
@@ -36,11 +40,8 @@ export function cannotUseReason(
 }
 
 /** Warns with the reason when a Cannot use rule stops one of these reactions. True when it does. */
-export function refuseIfCannotUse(
-	actor: { system?: unknown } | null | undefined,
-	actions: readonly HeroicReactionKey[],
-): boolean {
+export function refuseIfCannotUse(actor: Holder, actions: readonly HeroicReactionKey[]): boolean {
 	const reason = cannotUseReason(actor, actions);
-	if (reason) ui.notifications.warn(reason);
+	if (reason) ui.notifications?.warn(reason);
 	return reason !== null;
 }

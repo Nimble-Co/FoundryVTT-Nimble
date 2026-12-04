@@ -24,6 +24,13 @@ describe('cannotUseReason', () => {
 		expect(cannotUseReason(held, ['help', 'opportunityAttack'])).toBeNull();
 	});
 
+	it('reads a document through reactive, so a sheet or card updates when the rule goes', () => {
+		const live = actor([{ actions: ['help'], source: 'Silenced' }]);
+		expect(cannotUseReason({ system: {}, reactive: live }, ['help'])).toBe(
+			'Silenced: you cannot use Help.',
+		);
+	});
+
 	it('gives no reason for a creature with no such rule, or no creature', () => {
 		expect(cannotUseReason(actor(), ['defend'])).toBeNull();
 		expect(cannotUseReason(null, ['defend'])).toBeNull();

@@ -7,6 +7,7 @@ import {
 	registerCombatStateHooks,
 } from '#utils/combat/combatState.js';
 import { consumeCombatantAction } from '#utils/combat/combatTurnActions.js';
+import { cannotUseReason } from '#utils/heroicActions/cannotUse.js';
 import { getHeroicReactionUsageState } from '#utils/incomingReactions/getHeroicReactionUsageState.js';
 import {
 	BUILT_IN_HEROIC_ACTIONS,
@@ -118,7 +119,6 @@ export function createHeroicActionsTabState(getActor: () => NimbleCharacter) {
 				combat,
 				combatant,
 				reactionKeys: [reaction.reactionKey],
-				actor: getActor().reactive,
 			});
 			return acc;
 		}, {} as ReactionUsageStateMap);
@@ -130,7 +130,6 @@ export function createHeroicActionsTabState(getActor: () => NimbleCharacter) {
 			combat: getCombat(),
 			combatant: getCombatant(),
 			reactionKeys: ['interpose', 'defend'],
-			actor: getActor().reactive,
 		});
 	});
 
@@ -173,6 +172,7 @@ export function createHeroicActionsTabState(getActor: () => NimbleCharacter) {
 	function canUseReaction(reactionKey: HeroicReactionKey): boolean {
 		const reaction = BUILT_IN_HEROIC_REACTIONS.find((entry) => entry.reactionKey === reactionKey);
 		if (!reaction) return false;
+		if (cannotUseReason(getActor().reactive, [reactionKey])) return false;
 		return getReactionUsageState(reaction).canUse;
 	}
 
@@ -256,7 +256,8 @@ export function createHeroicActionsTabState(getActor: () => NimbleCharacter) {
 		const usageState = getReactionUsageState(reaction);
 		const label = localize(reaction.labelKey);
 
-		if (usageState.cannotUseReason) return usageState.cannotUseReason;
+		const stopped = cannotUseReason(getActor().reactive, [reaction.reactionKey]);
+		if (stopped) return stopped;
 		if (!usageState.isAvailable) {
 			return getHeroicReactionAvailabilityTitle(reaction.reactionKey, false);
 		}
@@ -298,6 +299,7 @@ export function createHeroicActionsTabState(getActor: () => NimbleCharacter) {
 			return reactionUsageStates;
 		},
 		get canUseInterposeAndDefendCombo() {
+			if (cannotUseReason(getActor().reactive, ['interpose', 'defend'])) return false;
 			return interposeAndDefendUsageState.canUse;
 		},
 		get interposeAndDefendActiveTurnBlocked() {

@@ -1,7 +1,6 @@
 import { isActionTrackingAutomationEnabled } from '../../settings/automationSettings.js';
 import { isCombatantDead } from '../combat/isCombatantDead.js';
 import { isCombatStarted } from '../combat/isCombatStarted.js';
-import { cannotUseReason as reasonOfCannotUse } from '../heroicActions/cannotUse.js';
 import {
 	canOwnerUseHeroicReaction,
 	getHeroicReactionAvailability,
@@ -16,8 +15,7 @@ export type HeroicReactionUsageBlockedReason =
 	| 'notOwner'
 	| 'activeTurn'
 	| 'noActions'
-	| 'notUsable'
-	| 'cannotUse';
+	| 'notUsable';
 
 const SOFT_BLOCK_REASONS = new Set<HeroicReactionUsageBlockedReason>([
 	'spent',
@@ -33,8 +31,6 @@ interface GetHeroicReactionUsageStateParams {
 	combat: Combat | null;
 	combatant: Combatant.Implementation | null | undefined;
 	reactionKeys: HeroicReactionKey[];
-	/** The creature that reacts, when it has no combatant. Else the combatant's actor. */
-	actor?: { system?: unknown } | null;
 }
 
 function getCombatantId(combatant: Combatant.Implementation | null | undefined): string | null {
@@ -58,7 +54,6 @@ export function getHeroicReactionUsageState({
 	combat,
 	combatant,
 	reactionKeys,
-	actor,
 }: GetHeroicReactionUsageStateParams) {
 	const normalizedReactionKeys = normalizeReactionKeys(reactionKeys);
 	// Actor-dependent: the combatant's actor may carry `actionCost` rules that
@@ -85,11 +80,8 @@ export function getHeroicReactionUsageState({
 		activeCombatantId === combatantId;
 
 	let blockedReason: HeroicReactionUsageBlockedReason | null = null;
-	const cannotUseReason = reasonOfCannotUse(actor ?? combatant?.actor, normalizedReactionKeys);
 
-	if (cannotUseReason) {
-		blockedReason = 'cannotUse';
-	} else if (!combat || !combatant || !isCombatStarted(combat)) {
+	if (!combat || !combatant || !isCombatStarted(combat)) {
 		blockedReason = 'outsideCombat';
 	} else if (isCombatantDead(combatant)) {
 		blockedReason = 'dead';
@@ -110,7 +102,6 @@ export function getHeroicReactionUsageState({
 	return {
 		canUse: blockedReason === null,
 		blockedReason,
-		cannotUseReason,
 		currentActions,
 		isActiveTurn,
 		isAvailable,

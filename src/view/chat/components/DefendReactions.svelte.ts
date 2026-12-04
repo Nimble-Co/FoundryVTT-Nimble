@@ -1,6 +1,6 @@
 import { createSubscriber } from 'svelte/reactivity';
 import type { NimbleChatMessage } from '#documents/chatMessage.ts';
-import type { AllyDefendOffer, DefendReactor } from '#types/defend.d.ts';
+import type { AllyDefendOffer } from '#types/defend.d.ts';
 import { registerCombatStateHooks } from '#utils/combat/combatState.js';
 import { allyDefendOffers, useAllyDefendOffer } from '#utils/defend/allyDefendOffers.js';
 import {
@@ -79,11 +79,7 @@ export function createDefendReactionsState(getMessage: () => NimbleChatMessage) 
 		get opening() {
 			return opening;
 		},
-		/** Why the hero cannot react at all. Reads the reactive actor, so it updates when a rule goes. */
-		cannotUseReason(reactor: DefendReactor) {
-			const { reactive } = reactor.actor as { reactive?: Actor.Implementation };
-			return reactorCannotUseReason({ ...reactor, actor: reactive ?? reactor.actor });
-		},
+		cannotUseReason: reactorCannotUseReason,
 		react(actor: Actor.Implementation) {
 			return once(actor.uuid ?? '', () => openDefendWindow(getMessage(), actor));
 		},

@@ -88,44 +88,6 @@ describe('getHeroicReactionUsageState', () => {
 		expect(usageState.requiredActions).toBe(1);
 	});
 
-	it('blocks a reaction that a Cannot use rule stops, before every other reason, with its text', () => {
-		const actor = createCombatActorFixture({ hp: 8, woundsValue: 0, woundsMax: 6, isOwner: true });
-		(actor as { system: Record<string, unknown> }).system.cannotUse = [
-			{ actions: ['defend'], source: 'Heavy Chains' },
-		];
-		const combatant = createMockCombatant({
-			id: 'reacting-character',
-			type: 'character',
-			actionsCurrent: 2,
-			actionsMax: 3,
-			actor,
-		});
-		const outside = {
-			round: 0,
-			combatant: null,
-			combatants: createCombatantsCollectionFixture([combatant]),
-		};
-
-		for (const reactionKeys of [['defend'], ['interpose', 'defend']] as const) {
-			const usageState = getHeroicReactionUsageState({
-				combat: outside as unknown as Combat,
-				combatant,
-				reactionKeys: [...reactionKeys],
-			});
-			expect(usageState.canUse).toBe(false);
-			expect(usageState.blockedReason).toBe('cannotUse');
-			expect(usageState.cannotUseReason).toBe('Heavy Chains: you cannot use Defend.');
-		}
-
-		const interpose = getHeroicReactionUsageState({
-			combat: outside as unknown as Combat,
-			combatant,
-			reactionKeys: ['interpose'],
-		});
-		expect(interpose.blockedReason).toBe('outsideCombat');
-		expect(interpose.cannotUseReason).toBeNull();
-	});
-
 	it('blocks heroic reaction use outside started combat', () => {
 		const combatant = createMockCombatant({
 			id: 'reacting-character',

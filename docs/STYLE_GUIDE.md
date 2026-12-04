@@ -1638,6 +1638,7 @@ export const myStore = writable<MyStoreState>(initialState);
 | `collectInterposeOffers()`, `spendLineCharges()` | `src/utils/combat/grantedActionOffers.ts` | The granted attack lines that an actor's own rules give them when they Interpose. The 1 charge that each rule with a charge pool spends for the lines it put on a card. |
 | `opportunityAttackLines()` | `src/utils/combat/opportunityAttackLines.ts` | The lines that the attacker's allies in the combat get on the card of the attacker's opportunity attack. |
 | `strikeUnarmed()` | `src/utils/heroicActions/unarmedStrike.ts` | Roll an Unarmed Strike, then spend 1 action by the same rule as `activateItem`. |
+| `cannotUseReason()`, `refuseIfCannotUse()` | `src/utils/heroicActions/cannotUse.ts` | Why a Cannot Use rule stops one of the four reactions (Defend, Interpose, Opportunity Attack, Help), with the item or effect name; or warn with it and refuse. Reads a document through `reactive`. |
 | `useTargetChanges()` | `src/view/chat/utils/useTargetChanges.svelte.ts` | A number that goes up each time the user targets or untargets a token. Read it where a value depends on `game.user.targets`, so the value updates on a retarget. |
 | `dualWieldOfferFor()`, `dualWieldEntry()`, `keepChoiceOfWeapon()` | `src/utils/damage/dualWield.ts` | The dual wield tick and the two weapons of its roll. |
 | `rollInitiativeMana()`, `giveInitiativeMana()`, `endInitiativeMana()` | `src/utils/combat/initiativeManaRoll.ts` | The Initiative Mana dice on an Initiative card, and the mana they give. |

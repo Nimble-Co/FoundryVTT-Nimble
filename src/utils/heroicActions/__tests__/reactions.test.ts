@@ -200,8 +200,13 @@ describe('heroic reactions', () => {
 			const activateItem = vi.fn().mockResolvedValue({ id: 'weapon-card' });
 			const actor = createHeroicCharacter({
 				activateItem,
-				system: { cannotUse: [{ actions, source: 'Heavy Chains' }] },
+				system: {
+					attributes: { armor: { value: 15 } },
+					cannotUse: [{ actions, source: 'Heavy Chains' }],
+				},
 			});
+			// A real actor's `reactive` is the actor itself.
+			Object.assign(actor, { reactive: actor });
 			const combatant = createHeroicCombatant(actor);
 			const useHeroicReactions = vi.fn().mockResolvedValue(true);
 			setHeroicCombat(combatant, { useHeroicReactions });

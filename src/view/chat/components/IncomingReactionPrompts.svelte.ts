@@ -14,6 +14,7 @@ import { registerCombatStateHooks } from '#utils/combat/combatState.js';
 import { rerollIsUsedByDefend } from '#utils/defend/defendOptions.js';
 import { cardTakesDefends } from '#utils/defend/defendRecords.js';
 import { docLink, linkedParts } from '#utils/documents/docLink.ts';
+import { cannotUseReason } from '#utils/heroicActions/cannotUse.js';
 import {
 	requestIncomingAttackReaction,
 	requestResultRemoval,
@@ -28,7 +29,6 @@ import { pendingKeepOf, resultRemovalRefusal } from '#utils/rolls/cardRollState.
 import { resultChangesOf } from '#utils/rolls/resultChanges.ts';
 import { refuseUnusableSource } from '#utils/transformation/refuseUnusableSource.js';
 import type { PickableDie } from '../../../dice/oneDieReroll.ts';
-import { cannotUseReason } from '../../../utils/heroicActions/cannotUse.js';
 import localize from '../../../utils/localize.js';
 import { attackOutcomeTags, cardPrimaryRoll, conditionRollModeTags } from './attackOutcomeTags.ts';
 import { createChangeThisRollState } from './ChangeThisRoll.svelte.ts';
@@ -139,10 +139,11 @@ export function createIncomingReactionPromptsState(
 				)
 			: [],
 	);
-	/** Why the reacting hero cannot Interpose. Reads the reactive actor, so the row comes back when the rule goes. */
+	/** Why the reacting hero cannot Interpose. */
 	function interposeStopped(entry: IncomingReactionEntry): string | null {
-		const actor = fromUuidSync(entry.actorUuid) as { reactive?: object } | null;
-		return cannotUseReason(actor?.reactive ?? actor, ['interpose']);
+		return cannotUseReason(fromUuidSync(entry.actorUuid) as { system?: unknown } | null, [
+			'interpose',
+		]);
 	}
 
 	// The rows that show, and the reason of each that shows but cannot be used now.

@@ -247,17 +247,16 @@ export function createGrantedActionOffersState(getMessage: () => NimbleChatMessa
 		chosenByOffer[offer.id] = choice;
 	}
 
+	/** Why the creature cannot make this line's opportunity attack. */
+	function getStoppedReason(offer: GrantedActionOffer): string | null {
+		if (!offer.spendsReaction) return null;
+		return cannotUseReason(getRecipientActor(offer), ['opportunityAttack']);
+	}
+
 	/**
 	 * Make the attack of the line, then mark the line used with what it attacked with. A cancelled
 	 * attack leaves the line available.
 	 */
-	/** Why the creature cannot make this line's opportunity attack. Updates when the rule goes. */
-	function getStoppedReason(offer: GrantedActionOffer): string | null {
-		if (!offer.spendsReaction) return null;
-		const actor = getRecipientActor(offer) as { reactive?: object } | null;
-		return cannotUseReason(actor?.reactive ?? actor, ['opportunityAttack']);
-	}
-
 	async function attackWith(offer: GrantedActionOffer, choice: string) {
 		if (busy || !choice) return;
 		const stopped = getStoppedReason(offer);
