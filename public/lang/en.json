@@ -4963,6 +4963,8 @@
 				"onAnyTurnStart": "Start of Each Creature's Turn",
 				"onRoundStart": "Round Start",
 				"onKill": "Kill",
+				"onEnemyKill": "Kill an Enemy (once for each attack)",
+				"onCritOrKill": "Crit or Kill an Enemy (once for each attack)",
 				"onBloodied": "Bloodied",
 				"onMarkedDeath": "Marked creature dies"
 			},

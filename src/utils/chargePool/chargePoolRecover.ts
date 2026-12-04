@@ -39,6 +39,8 @@ type CombatEventTrigger =
 	| 'onWound'
 	| 'onHealed'
 	| 'onKill'
+	| 'onEnemyKill'
+	| 'onCritOrKill'
 	| 'onBloodied'
 	| 'onInitiativeRolled'
 	| 'onMarkedDeath'

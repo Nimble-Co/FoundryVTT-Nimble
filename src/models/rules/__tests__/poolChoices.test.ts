@@ -72,6 +72,17 @@ describe.each(RULES)('$name trigger and mode choices', ({ fields, triggers, mode
 	});
 });
 
+describe('Charge Pool kill refills', () => {
+	it('offers a kill of an enemy and a crit or kill, with labels that say once for each attack', () => {
+		const choices = entryFields(ChargePoolRule.defineSchema(), 'recoveries').trigger
+			.choices as Record<string, string>;
+
+		expect(langValue(choices.onEnemyKill)).toBe('Kill an Enemy (once for each attack)');
+		expect(langValue(choices.onCritOrKill)).toBe('Crit or Kill an Enemy (once for each attack)');
+		expect(langValue(choices.onKill)).toBe('Kill');
+	});
+});
+
 describe('Modify Pool entry choices', () => {
 	type ChoicesFor = (rule: Record<string, unknown>) => readonly string[];
 	const offered = (field: unknown, poolType: string) => [

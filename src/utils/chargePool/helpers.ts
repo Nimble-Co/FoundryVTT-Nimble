@@ -744,7 +744,7 @@ function getApplicableUsageTriggers(context: {
 
 	const triggers: ChargeRecoveryTrigger[] = ['onHit'];
 	if (context.isCritical === true) {
-		triggers.push('onCriticalHit');
+		triggers.push('onCriticalHit', 'onCritOrKill');
 	}
 
 	return triggers;
