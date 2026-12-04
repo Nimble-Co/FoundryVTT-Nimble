@@ -34,7 +34,7 @@
 			}
 		},
 		"description": {
-			"public": "<p><strong>Rarity:</strong> Legendary</p><hr><p>On Death: You are reborn as a golden fiery phoenix. Enemies within 6 spaces take [[/r (@level)d10]]{LVL d10} fire damage on a failed DC 10+KEY DEX save (half on save). Gain the following stats and abilities:</p><ul><li><p>Gain a fly speed of 10, 10 Armor, and 10×LVL HP.</p></li><li><p>Creatures that touch you take LVL fire damage.</p></li><li><p><strong>Fiery Talons:</strong> 1 Action, [[/r 1d10+@level]]{1d10+LVL} damage.</p></li></ul><p>After 10 minutes, this form ends, the helm is no more and you return with 0 HP and all but 1 round.</p>",
+			"public": "<p><strong>Rarity:</strong> Legendary</p><hr><p>On Death: You are reborn as a golden fiery phoenix. Enemies within 6 spaces take [[/r (@level)d10]]{LVL d10} fire damage on a failed DC 10+KEY DEX save (half on save). Gain the following stats and abilities:</p><ul><li><p>Gain a fly speed of 10, 10 Armor, and 10×LVL HP.</p></li><li><p>Creatures that touch you take LVL fire damage.</p></li><li><p><strong>Fiery Talons:</strong> 1 Action, [[/r 1d10+@level]]{1d10+LVL} damage.</p></li></ul><p>After 10 minutes, this form ends, the helm is no more and you return with 0 HP and all but 1 Wound.</p>",
 			"unidentified": "",
 			"secret": ""
 		},
