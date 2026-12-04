@@ -152,7 +152,8 @@
 			font-size: var(--nimble-sm-text);
 			font-weight: normal;
 			font-style: italic;
-			color: var(--nimble-light-text-color);
+			line-height: 1;
+			color: var(--nimble-condition-hud-selected-color);
 		}
 
 		img {
