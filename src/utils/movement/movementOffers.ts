@@ -11,11 +11,14 @@ import { everyCard } from '#utils/chat/inlineUses.js';
 import { isMovementOffersAutomationEnabled } from '../../settings/automationSettings.js';
 import { appliedRecord, withAppliedRecord } from '../chat/appliedEffectsFlag.js';
 import { flattenEffectsTree } from '../treeManipulation/flattenEffectsTree.js';
+import { forcedMovementMultiplier } from './forcedMovementMultiplier.js';
 import { resolveMoveDistance } from './resolveMoveDistance.js';
 
 export interface OfferToken {
 	name: string;
-	actor?: OfferActor | null;
+	/** The token's movement mode, as the player set it in the Token HUD. */
+	movementAction?: string | null;
+	actor?: (OfferActor & { rules?: Iterable<unknown> }) | null;
 }
 
 export interface OfferLookups {
@@ -129,6 +132,16 @@ function offeredMoveNodes(card: OfferCard): OfferedMoveNode[] {
 	return offered;
 }
 
+/**
+ * The distance of one offer. Forced Movement is multiplied by the moved creature's Forced
+ * Movement Distance for its token's mode now, before a wall or a creature shortens the move.
+ */
+function offeredSpaces(node: MoveNode, source: OfferActor, token: OfferToken): number {
+	const spaces = resolveMoveDistance(node, source, token.actor as OfferActor);
+	if (node.kind !== 'forced') return spaces;
+	return Math.floor(spaces * forcedMovementMultiplier(token.actor, token.movementAction));
+}
+
 /** The token uuids a move node applies to on this card. */
 export function moveNodeRecipients(card: OfferCard, node: MoveNode): string[] {
 	if (node.recipient === 'self') {
@@ -187,7 +200,7 @@ export function reconcileMovementOffers(
 				tokenUuid,
 				name: token.name,
 				kind: node.kind,
-				spaces: resolveMoveDistance(node, sourceActor, token.actor),
+				spaces: offeredSpaces(node, sourceActor, token),
 				ignoreDifficultTerrain: node.kind !== 'free' || node.ignoreDifficultTerrain,
 				...(node.kind === 'teleport' ? { sightOnly: !!node.sightOnly } : {}),
 				state: 'open',

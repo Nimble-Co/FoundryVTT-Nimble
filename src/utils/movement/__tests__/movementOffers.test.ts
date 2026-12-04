@@ -695,3 +695,37 @@ describe('on an Inline Use', () => {
 		expect(armed).toEqual({ ...offer(), messageId: 'inlineUse' });
 	});
 });
+
+describe('Forced Movement Distance on the moved creature', () => {
+	const rule = (multiplier: number, movementMode = 'any') => ({
+		type: 'forcedMovementDistance',
+		multiplier,
+		movementMode,
+		test: () => true,
+	});
+	function pushed(movementAction: string, rules: unknown[]): OfferToken {
+		return { name: 'Bird', movementAction, actor: { ...makeActor(0, 6), rules } } as OfferToken;
+	}
+	const offersTo = (token: OfferToken, node = moveNode({ distance: '3' })) =>
+		reconcileMovementOffers(card([node], ['Scene.s.Token.bird']), {
+			resolveToken: (uuid) => (uuid === 'Scene.s.Token.bird' ? token : (tokens[uuid] ?? null)),
+			resolveActor: () => null,
+		}).map((offer) => offer.spaces);
+
+	it('multiplies a push of a creature in the rule mode, read from its token when the push is made', () => {
+		expect(offersTo(pushed('fly', [rule(2, 'fly')]))).toEqual([6]);
+		expect(offersTo(pushed('walk', [rule(2, 'fly')]))).toEqual([3]);
+		expect(offersTo(pushed('walk', [rule(2)]))).toEqual([6]);
+	});
+
+	it('uses the highest multiplier, and never changes a move for free', () => {
+		expect(offersTo(pushed('fly', [rule(2, 'fly'), rule(3)]))).toEqual([9]);
+		expect(
+			offersTo(pushed('fly', [rule(2, 'fly')]), moveNode({ kind: 'free', distance: '3' })),
+		).toEqual([3]);
+	});
+
+	it('leaves out a rule that does not apply now', () => {
+		expect(offersTo(pushed('fly', [{ ...rule(2, 'fly'), test: () => false }]))).toEqual([3]);
+	});
+});
