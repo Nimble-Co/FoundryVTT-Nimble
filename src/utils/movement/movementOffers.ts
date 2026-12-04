@@ -188,7 +188,8 @@ export function reconcileMovementOffers(
 				name: token.name,
 				kind: node.kind,
 				spaces: resolveMoveDistance(node, sourceActor, token.actor),
-				ignoreDifficultTerrain: node.kind === 'forced' || node.ignoreDifficultTerrain,
+				ignoreDifficultTerrain: node.kind !== 'free' || node.ignoreDifficultTerrain,
+				...(node.kind === 'teleport' ? { sightOnly: !!node.sightOnly } : {}),
 				state: 'open',
 				usedBy: null,
 				movedSpaces: null,
@@ -285,6 +286,8 @@ export interface MovementOfferSettlement {
  * The card's offers after a Movement settled one of them, or null when that
  * offer is missing or already settled. A taken offer keeps the spaces covered,
  * never more than it offered: what the extra spaces mean is the table's call.
+ * A teleport keeps all of its spaces, so the card can say how far past the
+ * range it went.
  */
 export function settleMovementOffer(
 	offers: readonly MovementOffer[],
@@ -299,7 +302,11 @@ export function settleMovementOffer(
 		...offer,
 		state: taken ? 'taken' : 'unused',
 		usedBy: settlement.userId,
-		movedSpaces: taken ? Math.min(settlement.spaces, offer.spaces) : null,
+		movedSpaces: !taken
+			? null
+			: offer.kind === 'teleport'
+				? settlement.spaces
+				: Math.min(settlement.spaces, offer.spaces),
 		stopped: taken && settlement.stopped,
 	};
 	return offers.map((candidate) => (candidate.id === offerId ? settled : candidate));

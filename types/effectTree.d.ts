@@ -70,14 +70,14 @@ export type WoundNode = {
 };
 
 /**
- * A Movement Offer: a Free Move or Forced Movement the card offers to the
- * recipient's owner as a guided drag. `distance` is a formula against the
+ * A Movement Offer: a Free Move, Forced Movement or Teleport the card offers to
+ * the recipient's owner as a guided drag. `distance` is a formula against the
  * source's roll data, with `@speed` as the recipient's walk speed.
  */
 export type MoveNode = {
 	id: string;
 	type: 'move';
-	kind: 'free' | 'forced';
+	kind: 'free' | 'forced' | 'teleport';
 	recipient: 'self' | 'targets';
 	distance: string;
 	/** Per-size overrides of `distance`, keyed by the recipient's size category. */
@@ -88,6 +88,10 @@ export type MoveNode = {
 	direction: 'any' | 'away' | 'toward';
 	/** Who the direction is away from or toward. Unset: the actor of the card. */
 	sourceName?: string;
+	/** A teleport only to places the creature can see. Unset: anywhere in range. */
+	sightOnly?: boolean;
+	/** Words the card adds after the distance, for what the table checks. */
+	cardText?: string;
 	parentContext: string | null;
 	parentNode: string | null;
 };

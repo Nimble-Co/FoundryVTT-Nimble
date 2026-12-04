@@ -130,6 +130,40 @@ describe('reconcileMovementOffers', () => {
 		]);
 	});
 
+	it('makes a teleport offer with its range and its sight setting, fixed when it is made', () => {
+		const node = moveNode({
+			recipient: 'self',
+			kind: 'teleport',
+			distance: '12',
+			sightOnly: true,
+			ignoreDifficultTerrain: false,
+		});
+		expect(reconcileMovementOffers(card([node]), lookups)).toEqual([
+			offer({
+				id: 'n1.hero',
+				tokenUuid: 'Scene.s.Token.hero',
+				name: 'Hero',
+				kind: 'teleport',
+				spaces: 12,
+				ignoreDifficultTerrain: true,
+				sightOnly: true,
+			}),
+		]);
+	});
+
+	it('makes a teleport to any place in range when the step has no sight setting', () => {
+		const node = moveNode({ recipient: 'self', kind: 'teleport', distance: '6' });
+		expect(reconcileMovementOffers(card([node]), lookups)[0]).toMatchObject({
+			kind: 'teleport',
+			spaces: 6,
+			sightOnly: false,
+		});
+	});
+
+	it('keeps an old Move step with no new data as it was', () => {
+		expect(reconcileMovementOffers(card(), lookups)[0]).not.toHaveProperty('sightOnly');
+	});
+
 	it('uses the source the caller already holds', () => {
 		const offers = reconcileMovementOffers(card(), { ...lookups, source: makeActor(10, 0) });
 		expect(offers[0].spaces).toBe(14);
@@ -337,6 +371,15 @@ describe('findArmedMovementOffer', () => {
 		expect(armed).toEqual({ ...offer(), messageId: 'm1' });
 	});
 
+	it('arms an open teleport, as it arms the other kinds', () => {
+		const teleport = offer({ kind: 'teleport', spaces: 6 });
+		const armed = findArmedMovementOffer('Scene.s.Token.gob', {
+			messages: [message('m1', [teleport])],
+			enabled: true,
+		});
+		expect(armed).toEqual({ ...teleport, messageId: 'm1' });
+	});
+
 	it('prefers the newest card, so a second push supersedes the first', () => {
 		const armed = findArmedMovementOffer('Scene.s.Token.gob', {
 			messages: [message('old', [offer()]), message('new', [offer({ spaces: 3 })])],
@@ -515,6 +558,11 @@ describe('lapseMovementOffers', () => {
 		expect(lapsed?.map((o) => o.state)).toEqual(['lapsed', 'taken', 'open']);
 	});
 
+	it('lapses an open teleport at the end of the turn, as the other kinds', () => {
+		const lapsed = lapseMovementOffers([offer({ kind: 'teleport' })]);
+		expect(lapsed?.map((o) => o.state)).toEqual(['lapsed']);
+	});
+
 	it('is nothing to write when no open offer lapses', () => {
 		expect(lapseMovementOffers([offer({ state: 'unused' })])).toBeNull();
 		expect(lapseMovementOffers([offer({ conditional: true })])).toBeNull();
@@ -539,6 +587,12 @@ describe('untrackMovementOffers', () => {
 		]);
 	});
 
+	it('untracks an open teleport, as the other kinds', () => {
+		expect(untrackMovementOffers([offer({ kind: 'teleport' })])?.map((o) => o.state)).toEqual([
+			'untracked',
+		]);
+	});
+
 	it('is nothing to write when no offer is open', () => {
 		expect(untrackMovementOffers([offer({ state: 'taken' })])).toBeNull();
 		expect(untrackMovementOffers([])).toBeNull();
@@ -554,6 +608,19 @@ describe('movementOfferOutcome', () => {
 			moved: 3,
 			shortfall: 4,
 			damageOwed: true,
+		});
+	});
+
+	it('is no shortfall and no damage for a teleport past its range', () => {
+		const outcome = movementOfferOutcome(
+			offer({ kind: 'teleport', spaces: 6, state: 'taken', movedSpaces: 8 }),
+		);
+		expect(outcome).toEqual({
+			state: 'taken',
+			offered: 6,
+			moved: 8,
+			shortfall: 0,
+			damageOwed: false,
 		});
 	});
 

@@ -85,10 +85,14 @@ export function buildMovementRecord(
 	const costLegs = measureWaypointSpaces(token, known, 'cost');
 	let spaces = 0;
 	let costSpaces = 0;
+	let teleportSpaces = 0;
 	for (let index = originIndex; index < legs.length; index++) {
 		const destination = known[index + 1];
 		if (!chainIds.has(destination.movementId ?? '')) continue;
-		if (getMovementKind(destination.action) === 'teleport') continue;
+		if (getMovementKind(destination.action) === 'teleport') {
+			teleportSpaces += legs[index];
+			continue;
+		}
 		spaces += legs[index];
 		costSpaces += costLegs[index];
 	}
@@ -107,6 +111,7 @@ export function buildMovementRecord(
 		path,
 		spaces,
 		costSpaces,
+		teleportSpaces,
 		spacesThisTurn: inStartedCombat
 			? summariseMovementHistory(token, token.movementHistory).counted
 			: null,

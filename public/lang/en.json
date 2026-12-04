@@ -7831,7 +7831,8 @@
 			"ruler": {
 				"free": "Move for free: {spaces} of {limit}",
 				"forced": "Forced Movement: {spaces} of {limit}",
-				"switchTo": "{key}: switch to {movement}"
+				"switchTo": "{key}: switch to {movement}",
+				"teleport": "Teleport: {spaces} of {limit}"
 			}
 		},
 		"transformation": {

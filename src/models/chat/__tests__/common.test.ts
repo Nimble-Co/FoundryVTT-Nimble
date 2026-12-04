@@ -104,6 +104,7 @@ describe('movementOffers schema factory', () => {
 			movedSpaces: null,
 			stopped: false,
 			conditional: false,
+			sightOnly: false,
 		};
 		expect(Object.keys(field().element.fields).sort()).toEqual(Object.keys(stamped).sort());
 	});
@@ -112,7 +113,11 @@ describe('movementOffers schema factory', () => {
 		const { state, kind } = field().element.fields;
 		expect(state.options.initial).toBe('open');
 		expect(state.options.choices).toEqual(['open', 'taken', 'unused', 'lapsed', 'untracked']);
-		expect(kind.options.choices).toEqual(['free', 'forced']);
+		expect(kind.options.choices).toEqual(['free', 'forced', 'teleport']);
+	});
+
+	it('reads an old offer with no sight setting as a teleport to any place in range', () => {
+		expect(field().element.fields.sightOnly.options.initial).toBe(false);
 	});
 });
 

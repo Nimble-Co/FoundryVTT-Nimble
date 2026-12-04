@@ -61,6 +61,8 @@ export interface MovementRecord {
 	spaces: number;
 	/** What this Movement alone cost, in spaces: difficult terrain counts double. Zero for a teleport. */
 	costSpaces: number;
+	/** Spaces this Movement teleported, which never count as Movement. */
+	teleportSpaces: number;
 	/** Spaces Moved This Turn including this Movement, or null when no history is recorded. */
 	spacesThisTurn: number | null;
 	/** True when a wall, terrain, the mover or a disconnect cut the path short. */
@@ -70,7 +72,7 @@ export interface MovementRecord {
 	offer: MovementOfferTag | null;
 }
 
-export type MovementOfferKind = 'free' | 'forced';
+export type MovementOfferKind = 'free' | 'forced' | 'teleport';
 
 /**
  * Open until the token's next Movement settles it, taken or left unused. In
@@ -95,12 +97,14 @@ export interface MovementOffer {
 	kind: MovementOfferKind;
 	/** Offered distance in spaces. */
 	spaces: number;
-	/** Always true for forced. Free moves set it per feature. */
+	/** Always true for forced and teleport. Free moves set it per feature. */
 	ignoreDifficultTerrain: boolean;
+	/** A teleport only to places the creature can see: its outline leaves out what sight walls hide. */
+	sightOnly?: boolean;
 	state: MovementOfferState;
 	/** The user whose Movement settled the offer. */
 	usedBy: string | null;
-	/** Spaces covered under the offer, never more than offered. Set when taken. */
+	/** Spaces covered under the offer, never more than offered, except for a teleport. Set when taken. */
 	movedSpaces: number | null;
 	/** A wall, terrain or the mover cut the Movement short. */
 	stopped: boolean;
