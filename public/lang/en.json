@@ -3018,6 +3018,18 @@
 					"onReturnToNormal": "returned to normal form",
 					"onEndTransformation": "used End transformation"
 				},
+				"kind": {
+					"label": "Kind",
+					"hint": "A normal move or a teleport.",
+					"choices": {
+						"free": "Move for free",
+						"teleport": "Teleport"
+					}
+				},
+				"sightOnly": {
+					"label": "Only to places the creature can see",
+					"hint": "The outline leaves out the spaces behind walls that block sight. The player can still drag there."
+				},
 				"chooseOne": {
 					"label": "Choose one",
 					"hint": "Rules with the same name share one choice, such as this one and a Use an Item for Free. When the creature moves with this offer, the others go away, and when another is used, this move goes away."
@@ -6381,7 +6393,7 @@
 			},
 			"moveNode": {
 				"kind": "Kind",
-				"kinds": { "free": "Move for free", "forced": "Forced Movement" },
+				"kinds": { "free": "Move for free", "forced": "Forced Movement", "teleport": "Teleport" },
 				"recipient": "Who Moves",
 				"recipients": { "self": "The creature that uses this", "targets": "The targets" },
 				"distance": "Distance (spaces)",
@@ -6390,7 +6402,11 @@
 				"distanceBySize": "Distance by size (optional)",
 				"ignoreDifficultTerrain": "Ignore difficult terrain",
 				"direction": "Direction",
-				"directions": { "any": "Any", "away": "Away", "toward": "Toward" }
+				"directions": { "any": "Any", "away": "Away", "toward": "Toward" },
+				"sightOnly": "Only to places the creature can see",
+				"sightOnlyHint": "The outline leaves out the spaces behind walls that block sight. The player can still drag there.",
+				"cardText": "Text on the card",
+				"cardTextHint": "For what the table checks. The card shows it after the distance, as you type it."
 			},
 			"note": "Note",
 			"pool": "Pool",

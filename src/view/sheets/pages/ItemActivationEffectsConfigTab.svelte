@@ -20,6 +20,7 @@
 		getMoveKinds,
 		getMoveRecipients,
 		getNodeOptions,
+		moveStepFields,
 		getNoteTypes,
 		getPoolActions,
 		getPoolTypes,
@@ -974,17 +975,19 @@
 					{/each}
 				</details>
 
-				<label class="nimble-field">
-					<input
-						type="checkbox"
-						checked={node.ignoreDifficultTerrain}
-						onchange={({ target }) =>
-							updateEffectNode(document, effects, node, 'ignoreDifficultTerrain', target.checked)}
-					/>
-					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
-						{localize('NIMBLE.activationEffects.moveNode.ignoreDifficultTerrain')}
-					</h5>
-				</label>
+				{#if moveStepFields(node).ignoreDifficultTerrain}
+					<label class="nimble-field">
+						<input
+							type="checkbox"
+							checked={node.ignoreDifficultTerrain}
+							onchange={({ target }) =>
+								updateEffectNode(document, effects, node, 'ignoreDifficultTerrain', target.checked)}
+						/>
+						<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+							{localize('NIMBLE.activationEffects.moveNode.ignoreDifficultTerrain')}
+						</h5>
+					</label>
+				{/if}
 
 				<label class="nimble-field">
 					<input
@@ -996,6 +999,38 @@
 					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
 						{localize('NIMBLE.activationEffects.moveNode.upTo')}
 					</h5>
+				</label>
+
+				{#if moveStepFields(node).sightOnly}
+					<label class="nimble-field">
+						<input
+							type="checkbox"
+							checked={node.sightOnly ?? false}
+							onchange={({ target }) =>
+								updateEffectNode(document, effects, node, 'sightOnly', target.checked)}
+						/>
+						<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+							{localize('NIMBLE.activationEffects.moveNode.sightOnly')}
+						</h5>
+					</label>
+					<small class="nimble-hint">
+						{localize('NIMBLE.activationEffects.moveNode.sightOnlyHint')}
+					</small>
+				{/if}
+
+				<label class="nimble-field" data-field-variant="stacked">
+					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+						{localize('NIMBLE.activationEffects.moveNode.cardText')}
+					</h5>
+					<input
+						type="text"
+						value={node.cardText ?? ''}
+						onchange={({ target }) =>
+							updateEffectNode(document, effects, node, 'cardText', target.value)}
+					/>
+					<small class="nimble-hint">
+						{localize('NIMBLE.activationEffects.moveNode.cardTextHint')}
+					</small>
 				</label>
 
 				{#if node.recipient !== 'self'}

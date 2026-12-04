@@ -3,6 +3,7 @@ import type {
 	LabeledOption,
 	NodeOption,
 } from '#types/components/ItemActivationEffectsConfigTab.d.ts';
+import type { MoveNode } from '#types/effectTree.js';
 import { NEVER_ENDED } from '#utils/actor/endConditions.js';
 import localize from '#utils/localize.js';
 
@@ -197,7 +198,17 @@ export function getMoveKinds(): LabeledOption[] {
 	return [
 		{ value: 'free', label: localize('NIMBLE.activationEffects.moveNode.kinds.free') },
 		{ value: 'forced', label: localize('NIMBLE.activationEffects.moveNode.kinds.forced') },
+		{ value: 'teleport', label: localize('NIMBLE.activationEffects.moveNode.kinds.teleport') },
 	];
+}
+
+/** Which fields of a Move step its kind shows. A teleport crosses no ground, so it has no difficult terrain. */
+export function moveStepFields(node: Pick<MoveNode, 'kind'>): {
+	ignoreDifficultTerrain: boolean;
+	sightOnly: boolean;
+} {
+	const teleport = node.kind === 'teleport';
+	return { ignoreDifficultTerrain: !teleport, sightOnly: teleport };
 }
 
 export function getMoveRecipients(): LabeledOption[] {

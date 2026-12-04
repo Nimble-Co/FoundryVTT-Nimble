@@ -17,7 +17,10 @@ import { hasRuleCharge, withRuleCharge } from '../../utils/chargePool/ruleCharge
 import { type DeliveryCard, deliveryOfCard } from '../../utils/damage/attackDelivery.js';
 import { UNARMED_STRIKE } from '../../utils/damage/unarmedStrikeId.js';
 import { findInitiativeCard } from '../../utils/movement/findInitiativeCard.js';
-import { offerMovement } from '../../utils/movement/postMovementOfferCard.js';
+import {
+	type MovementOfferCardInput,
+	offerMovement,
+} from '../../utils/movement/postMovementOfferCard.js';
 import { withWidget } from './_widgetOption.js';
 import {
 	type FormEventContext,
@@ -49,6 +52,27 @@ function schema() {
 	const { fields } = foundry.data;
 
 	return {
+		kind: new fields.StringField({
+			required: true,
+			nullable: false,
+			initial: 'free',
+			choices: {
+				free: 'NIMBLE.rules.freeMove.kind.choices.free',
+				teleport: 'NIMBLE.rules.freeMove.kind.choices.teleport',
+			},
+			label: 'NIMBLE.rules.freeMove.kind.label',
+			hint: 'NIMBLE.rules.freeMove.kind.hint',
+		}),
+		sightOnly: new fields.BooleanField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: false,
+				label: 'NIMBLE.rules.freeMove.sightOnly.label',
+				hint: 'NIMBLE.rules.freeMove.sightOnly.hint',
+				showWhen: (data: Record<string, unknown>) => data.kind === 'teleport',
+			}),
+		),
 		trigger: new fields.StringField({
 			required: true,
 			nullable: false,
@@ -120,13 +144,16 @@ function schema() {
 				showWhen: (data: Record<string, unknown>) => data.recipient !== 'self',
 			}),
 		),
-		ignoresDifficultTerrain: new fields.BooleanField({
-			required: true,
-			nullable: false,
-			initial: false,
-			label: 'NIMBLE.rules.freeMove.ignoresDifficultTerrain.label',
-			hint: 'NIMBLE.rules.freeMove.ignoresDifficultTerrain.hint',
-		}),
+		ignoresDifficultTerrain: new fields.BooleanField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: false,
+				label: 'NIMBLE.rules.freeMove.ignoresDifficultTerrain.label',
+				hint: 'NIMBLE.rules.freeMove.ignoresDifficultTerrain.hint',
+				showWhen: (data: Record<string, unknown>) => data.kind !== 'teleport',
+			}),
+		),
 		chargePoolIdentifier: new fields.StringField(
 			withWidget({
 				required: true,
@@ -166,7 +193,7 @@ interface SceneTokens {
 const REASONS = 'NIMBLE.rules.freeMove.reasons';
 
 /**
- * Offers a Free Move when its trigger fires: a line with the move on the card of what set it off
+ * Offers a Free Move or a teleport when its trigger fires: a line with the move on the card of what set it off
  * (the item use, the attack, the Initiative roll, the turn start), or a Movement Offer card of its
  * own when there is none. It only offers the move; the player still decides where to go.
  */
@@ -186,6 +213,8 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 		'onFormEvent',
 	];
 
+	declare kind: 'free' | 'teleport';
+	declare sightOnly: boolean;
 	declare trigger: FreeMoveTrigger;
 	declare poolIdentifier: string;
 	declare chargePoolGainIdentifier: string;
@@ -208,6 +237,7 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 	override tooltipInfo(): string {
 		return super.tooltipInfo(
 			new Map([
+				['kind', 'string'],
 				['trigger', 'string'],
 				['poolIdentifier', 'string'],
 				['chargePoolGainIdentifier', 'string'],
@@ -393,12 +423,7 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 					name: this.label || this.parentDocument.name,
 					image: this.parentDocument.img ?? undefined,
 					reason,
-					node: {
-						kind: 'free',
-						distance: this.withStacks(this.distance),
-						direction: this.direction,
-						ignoreDifficultTerrain: this.ignoresDifficultTerrain,
-					},
+					node: this.#node(),
 					recipients,
 					whisper: this.whisper,
 					...this.#choice(),
@@ -412,6 +437,25 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 	#choice(): { choice?: LineChoice } {
 		const choice = lineChoice(this.chooseOne, this.actor);
 		return choice ? { choice } : {};
+	}
+
+	#node(): MovementOfferCardInput['node'] {
+		const distance = this.withStacks(this.distance);
+		if (this.kind === 'teleport') {
+			return {
+				kind: 'teleport',
+				distance,
+				direction: this.direction,
+				ignoreDifficultTerrain: true,
+				sightOnly: this.sightOnly,
+			};
+		}
+		return {
+			kind: 'free',
+			distance,
+			direction: this.direction,
+			ignoreDifficultTerrain: this.ignoresDifficultTerrain,
+		};
 	}
 
 	#recipients(source: TokenDocument): 'self' | string[] {

@@ -4,12 +4,15 @@ import {
 	damageTypeChoices,
 	getDamageOutcomeRecipients,
 	getEndableConditions,
+	getMoveKinds,
 	getNodeOptions,
 	getSelfAppliesOptions,
 	getUseItemFreeOf,
 	getUseItemWhen,
 	hasWhoTakesIt,
+	moveStepFields,
 	toggleInList,
+	toggleListedCondition,
 } from '../itemActivationEffectsConfigTabHelpers.js';
 
 const values = (node: { type?: string } | null) => getNodeOptions(node).map(({ value }) => value);
@@ -151,5 +154,28 @@ describe('the Who Takes It choice of a Damage Outcome step', () => {
 		expect(hasWhoTakesIt({ type: 'damage' })).toBe(true);
 		expect(hasWhoTakesIt({ type: 'savingThrow' })).toBe(false);
 		expect(hasWhoTakesIt(null)).toBe(false);
+	});
+});
+
+describe('the Move step editor', () => {
+	it('has Teleport as a kind, after the two kinds of today', () => {
+		expect(getMoveKinds().map(({ label }) => label)).toEqual([
+			'Move for free',
+			'Forced Movement',
+			'Teleport',
+		]);
+	});
+
+	it('shows the sight setting for a teleport, and hides difficult terrain', () => {
+		expect(moveStepFields({ kind: 'teleport' })).toEqual({
+			ignoreDifficultTerrain: false,
+			sightOnly: true,
+		});
+	});
+
+	it('shows difficult terrain for the other kinds, and no sight setting', () => {
+		for (const kind of ['free', 'forced'] as const) {
+			expect(moveStepFields({ kind })).toEqual({ ignoreDifficultTerrain: true, sightOnly: false });
+		}
 	});
 });
