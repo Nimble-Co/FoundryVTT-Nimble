@@ -548,6 +548,32 @@ describe('events', () => {
 		expect(named.statuses).toEqual(['stunned', 'incapacitated']);
 	});
 
+	it('a dormant condition is no gain: Stunned on a creature immune to it ends no Concentration', () => {
+		const holder = Object.create(Actor.prototype);
+		holder.system = { dormantImmunities: new Set(['stunned', 'incapacitated']) };
+		const stunned = {
+			parent: holder,
+			name: 'Stunned',
+			active: true,
+			statuses: new Set(['stunned']),
+		};
+		const plain = {
+			parent: holder,
+			name: 'Incapacitated',
+			active: true,
+			statuses: new Set(['incapacitated']),
+		};
+
+		hook('createActiveEffect')(stunned);
+		hook('createActiveEffect')(plain);
+
+		const gains = fireEventMock.mock.calls.filter(([event]) => event === 'gain');
+		expect(gains.map(([, , named]) => named)).toEqual([
+			expect.objectContaining({ effectName: '', statuses: [] }),
+			expect.objectContaining({ effectName: '', statuses: [] }),
+		]);
+	});
+
 	it('a new effect is a gain of its name and its statuses, with what they count as', () => {
 		const nimble = CONFIG.NIMBLE as { conditionCountsAs?: unknown };
 		const countsAs = nimble.conditionCountsAs;
