@@ -126,7 +126,10 @@ const rolled = (total: number) => ({
 });
 
 /** An attack card of the hero that deals 6 to each target. */
-function attack(targets: string[], { isCritical = false, usedRefills = true } = {}) {
+function attack(
+	targets: string[],
+	{ isCritical = false, given = [] as Array<Record<string, unknown>> } = {},
+) {
 	const card = new NimbleChatMessage({
 		type: 'feature',
 		speaker: { scene: 'scene', token: 'hero-token', actor: 'hero' },
@@ -160,9 +163,9 @@ function attack(targets: string[], { isCritical = false, usedRefills = true } = 
 			},
 		},
 	} as unknown as ChatMessage.CreateData);
-	// The item use writes what its refills gave; with spending automation off it writes nothing.
+	// The item use writes what its refills gave, only when they gave something.
 	const flags: Record<string, Record<string, unknown>> = {
-		[SYSTEM_ID]: usedRefills ? { chargeRecoveryGiven: [] } : {},
+		[SYSTEM_ID]: given.length > 0 ? { chargeRecoveryGiven: given } : {},
 	};
 	Object.assign(card, {
 		id: 'card',
@@ -261,6 +264,7 @@ describe('a refill for killing enemies', () => {
 		attacker = hero([{ trigger: 'onCritOrKill', mode: 'add', value: '1' }], 1);
 		const card = attack([place('Scene.scene.Token.goblin', creature('Goblin'), HOSTILE)], {
 			isCritical: true,
+			given: [{ poolId: 'actor:thunder', trigger: 'onCritOrKill', change: 1 }],
 		});
 
 		await card.applyAllDamage();
@@ -268,11 +272,22 @@ describe('a refill for killing enemies', () => {
 		expect(thunder()).toBe(1);
 	});
 
-	it('adds crit or kill for a crit that kills when the use gave no refills', async () => {
+	it('adds crit or kill for a crit that kills when the use did not give it', async () => {
 		attacker = hero([{ trigger: 'onCritOrKill', mode: 'add', value: '1' }]);
 		const card = attack([place('Scene.scene.Token.goblin', creature('Goblin'), HOSTILE)], {
 			isCritical: true,
-			usedRefills: false,
+		});
+
+		await card.applyAllDamage();
+
+		expect(thunder()).toBe(1);
+	});
+
+	it('adds crit or kill for a crit that kills when the use gave only other refills', async () => {
+		attacker = hero([{ trigger: 'onCritOrKill', mode: 'add', value: '1' }]);
+		const card = attack([place('Scene.scene.Token.goblin', creature('Goblin'), HOSTILE)], {
+			isCritical: true,
+			given: [{ poolId: 'actor:other', trigger: 'onHit', change: 1 }],
 		});
 
 		await card.applyAllDamage();

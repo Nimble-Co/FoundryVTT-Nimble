@@ -36,7 +36,7 @@ function killRecoveryRan(flags: CardFlags): boolean {
 
 /**
  * Gives the attacker's kill refills once for the card, when it killed one or more enemies. The use
- * of a crit already gave Crit or Kill, so the kill gives it only when the use did not.
+ * of a crit can already have given Crit or Kill; the kill gives it only when the use did not.
  */
 export async function giveEnemyKillRecovery(
 	card: KillCard,
@@ -50,8 +50,10 @@ export async function giveEnemyKillRecovery(
 	if (!killedTokens.some((token) => isEnemyOf(attackerToken, token))) return;
 
 	const triggers: Array<'onEnemyKill' | 'onCritOrKill'> = ['onEnemyKill'];
+	const useGave = (flags?.[RECOVERY_GIVEN_FLAG] as ChargeRecoveryGiven | undefined) ?? [];
 	const critGaveIt =
-		critTriggerOutcome(card.system ?? {}).isCritical && Array.isArray(flags?.[RECOVERY_GIVEN_FLAG]);
+		critTriggerOutcome(card.system ?? {}).isCritical &&
+		useGave.some((entry) => entry.trigger === 'onCritOrKill');
 	if (!critGaveIt) triggers.push('onCritOrKill');
 	const recoveryUse = {
 		domain: (flags?.[RECOVERY_DOMAIN_FLAG] as string[] | undefined) ?? [],
