@@ -20,6 +20,7 @@ import { isMovementTrackingAutomationEnabled } from '../../settings/automationSe
 import { type ConcentratingActor, heldConcentrations } from '../../utils/actor/concentration.js';
 import {
 	conditionsMadeDormant,
+	type DormantConditionData,
 	dormantStatuses,
 	isDormantConditionRule,
 	refreshDormantTokenStatuses,
@@ -196,7 +197,7 @@ class NimbleBaseActor<
 	declare initialized: boolean;
 
 	/** The dormant Foundry statuses of the last prepare, to refresh the tokens when they change. */
-	declare _dormantSpecialStatuses?: string;
+	declare _dormantSpecialStatuses?: ReadonlySet<string>;
 
 	declare rules: NimbleBaseRule[];
 
@@ -521,13 +522,11 @@ class NimbleBaseActor<
 	 * its own rules do not run, and Foundry does not see the status.
 	 */
 	_makeConditionsDormant(): void {
-		const system = this.system as unknown as {
-			dormantImmunities?: Set<string>;
-			dormantConditions?: Set<string>;
-		};
+		const system = this.system as unknown as DormantConditionData;
 		const statuses = (this.statuses as Set<string> | undefined) ?? new Set<string>();
 		system.dormantImmunities = conditionsMadeDormant(this.rules ?? []);
-		const dormant = dormantStatuses(statuses, system.dormantImmunities);
+		const effects = (this.appliedEffects ?? []) as Iterable<ActiveEffect>;
+		const dormant = dormantStatuses(statuses, system.dormantImmunities, effects);
 		system.dormantConditions = dormant;
 		if (dormant.size) {
 			const working = conditionTags(

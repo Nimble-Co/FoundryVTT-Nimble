@@ -46,7 +46,7 @@ interface ActorSystem {
  * Rule that grants immunity to one or more conditions.
  * Immune conditions are accumulated in a Set on the actor and checked
  * by the nimble.preApplyCondition hook listener to block application.
- * With `alsoWhenOn`, they become dormant instead (see `_makeConditionsDormant`).
+ * With `alsoWhenOn`, they become dormant instead: on the creature, but doing nothing.
  */
 class ConditionImmunityRule extends NimbleBaseRule<ConditionImmunityRule.Schema> {
 	static override group = 'conditions';

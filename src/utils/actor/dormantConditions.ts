@@ -1,3 +1,4 @@
+import { isDerivedConditionsAutomationEnabled } from '../../settings/automationSettings.js';
 import { NEVER_ENDED } from './endConditions.js';
 
 interface ImmunityRuleLike {
@@ -10,8 +11,17 @@ interface ImmunityRuleLike {
 	test?: () => boolean;
 }
 
+/** What the actor's prepare writes on `system`. */
 interface DormantConditionData {
-	dormantConditions?: ReadonlySet<string>;
+	/** the conditions that Condition Immunity rules make dormant, on the creature or not */
+	dormantImmunities?: Set<string>;
+	/** the creature's conditions that do nothing now */
+	dormantConditions?: Set<string>;
+}
+
+interface StatusEffectLike {
+	statuses?: ReadonlySet<string>;
+	origin?: string | null;
 }
 
 interface ConditionHolder {
@@ -21,6 +31,7 @@ interface ConditionHolder {
 
 interface TriggerConfig {
 	conditionTriggerRelationships?: Record<string, { triggeredBy: readonly string[] }>;
+	conditionLinkedConditions?: Record<string, readonly string[]>;
 	conditionRules?: Record<string, readonly { id?: string }[]>;
 }
 
@@ -43,19 +54,34 @@ function conditionsMadeDormant(rules: Iterable<ImmunityRuleLike>): Set<string> {
 }
 
 /**
- * The creature's conditions that do nothing now: each dormant one, and a condition that only
- * dormant conditions set, such as Hampered from a dormant Grappled.
+ * The creature's conditions that do nothing now: each dormant one, a condition that only a dormant
+ * one brings on its effect (Incapacitated with Petrified), and a Hampered that Linked Conditions
+ * set only for dormant conditions. A Hampered with a source, such as a spell, still works.
  */
 function dormantStatuses(
 	statuses: ReadonlySet<string>,
 	dormantByRules: ReadonlySet<string>,
+	effects: Iterable<StatusEffectLike> = [],
 ): Set<string> {
 	const dormant = new Set([...statuses].filter((status) => dormantByRules.has(status)));
 	if (!dormant.size) return dormant;
+	const all = [...effects];
+	const carriers = (status: string) => all.filter((effect) => effect.statuses?.has(status));
+	const linked = config().conditionLinkedConditions ?? {};
+	for (const status of statuses) {
+		const from = carriers(status);
+		const broughtByDormant = (effect: StatusEffectLike) =>
+			[...(effect.statuses ?? [])].some(
+				(other) => dormant.has(other) && (linked[other] ?? []).includes(status),
+			);
+		if (!dormant.has(status) && from.length && from.every(broughtByDormant)) dormant.add(status);
+	}
+	if (!isDerivedConditionsAutomationEnabled()) return dormant;
 	for (const [condition, relation] of Object.entries(
 		config().conditionTriggerRelationships ?? {},
 	)) {
 		if (!statuses.has(condition) || dormant.has(condition)) continue;
+		if (carriers(condition).some((effect) => effect.origin)) continue;
 		const setBy = relation.triggeredBy.filter((trigger) => statuses.has(trigger));
 		if (setBy.length && setBy.every((trigger) => dormant.has(trigger))) dormant.add(condition);
 	}
@@ -104,17 +130,16 @@ interface StatusToken {
 function refreshDormantTokenStatuses(
 	actor: { getActiveTokens?: () => unknown[] },
 	dormant: ReadonlySet<string>,
-	before: string | undefined,
-): string {
-	const special = [
+	before: ReadonlySet<string> | undefined,
+): ReadonlySet<string> {
+	const foundryStatuses = [
 		CONFIG.specialStatusEffects?.BLIND,
 		CONFIG.specialStatusEffects?.INVISIBLE,
 	].filter((id): id is string => !!id);
-	const now = special.filter((id) => dormant.has(id));
-	const key = now.join(',');
-	if (before === undefined || before === key) return key;
-	const was = new Set(before ? before.split(',') : []);
-	const changed = special.filter((id) => was.has(id) !== dormant.has(id));
+	const dormantNow = new Set(foundryStatuses.filter((id) => dormant.has(id)));
+	if (!before) return dormantNow;
+	const changed = foundryStatuses.filter((id) => before.has(id) !== dormantNow.has(id));
+	if (!changed.length) return before;
 	queueMicrotask(() => {
 		for (const token of (actor.getActiveTokens?.() ?? []) as StatusToken[]) {
 			for (const id of changed) {
@@ -122,11 +147,12 @@ function refreshDormantTokenStatuses(
 			}
 		}
 	});
-	return key;
+	return dormantNow;
 }
 
 export {
 	conditionsMadeDormant,
+	type DormantConditionData,
 	hasWorkingCondition,
 	dormantStatuses,
 	isDormantCondition,

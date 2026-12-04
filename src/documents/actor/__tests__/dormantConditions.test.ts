@@ -32,6 +32,12 @@ interface ActorStub {
 	getDomain(): Set<string>;
 	getTargetDomain(): Set<string>;
 	getActiveTokens(): unknown[];
+	appliedEffects: EffectStub[];
+}
+
+interface EffectStub {
+	statuses: Set<string>;
+	origin?: string | null;
 }
 
 function immunity(conditions: string[], alsoWhenOn: boolean, test = () => true): RuleStub {
@@ -45,7 +51,8 @@ function immunity(conditions: string[], alsoWhenOn: boolean, test = () => true):
 	};
 }
 
-function prepare(statuses: string[], rules: RuleStub[]): ActorStub {
+/** One effect for each status, as the Token HUD makes them, unless the test gives the effects. */
+function prepare(statuses: string[], rules: RuleStub[], effects?: EffectStub[]): ActorStub {
 	const actor: ActorStub = {
 		name: 'Wolf',
 		statuses: new Set(statuses),
@@ -59,6 +66,8 @@ function prepare(statuses: string[], rules: RuleStub[]): ActorStub {
 			return this.tags;
 		},
 		getActiveTokens: () => [],
+		appliedEffects:
+			effects ?? statuses.map((status) => ({ statuses: new Set([status]), origin: null })),
 	};
 	const proto = NimbleBaseActor.prototype as unknown as {
 		_populateDerivedTags(this: ActorStub): void;
@@ -69,7 +78,7 @@ function prepare(statuses: string[], rules: RuleStub[]): ActorStub {
 	return actor;
 }
 
-describe('a condition dormant by Condition Immunity', () => {
+describe('a condition that Condition Immunity makes dormant', () => {
 	it('keeps its tags when the rule does not make it dormant (the rule as before)', () => {
 		const actor = prepare(['blinded'], [immunity(['blinded'], false)]);
 
@@ -187,5 +196,45 @@ describe('a condition dormant by Condition Immunity', () => {
 			['blinded', false],
 			['blinded', true],
 		]);
+	});
+
+	it('makes the Incapacitated that a dormant Petrified brings dormant too', () => {
+		const petrified = { statuses: new Set(['petrified', 'incapacitated']), origin: null };
+		const actor = prepare(
+			['petrified', 'incapacitated'],
+			[immunity(['petrified'], true)],
+			[petrified],
+		);
+
+		expect(actor.tags.has('target:incapacitated')).toBe(false);
+
+		const stunned = { statuses: new Set(['incapacitated']), origin: 'Actor.x.Item.y' };
+		const both = prepare(
+			['petrified', 'incapacitated'],
+			[immunity(['petrified'], true)],
+			[petrified, stunned],
+		);
+		expect(both.tags.has('target:incapacitated')).toBe(true);
+	});
+
+	it('keeps a Hampered that a spell gave, and every Hampered with Linked Conditions off', () => {
+		const grappled = { statuses: new Set(['grappled']), origin: null };
+		const spell = { statuses: new Set(['hampered']), origin: 'Actor.caster.Item.spell' };
+		const actor = prepare(
+			['grappled', 'hampered'],
+			[immunity(['grappled'], true)],
+			[grappled, spell],
+		);
+		expect(actor.tags.has('self:hampered')).toBe(true);
+
+		const settings = (globalThis as unknown as { game: { settings: { get?: unknown } } }).game
+			.settings;
+		settings.get = () => false;
+		try {
+			const off = prepare(['grappled', 'hampered'], [immunity(['grappled'], true)]);
+			expect(off.tags.has('self:hampered')).toBe(true);
+		} finally {
+			delete settings.get;
+		}
 	});
 });
