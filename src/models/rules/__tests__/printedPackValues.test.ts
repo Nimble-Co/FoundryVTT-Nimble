@@ -2,8 +2,6 @@ import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { readActor, readItem } from '../../../../tests/fixtures/packContent.js';
 
-/** Pack values checked against the rulebook text, with the line each one comes from. */
-
 describe('Phoenix Helm (GMguide:635)', () => {
 	it('returns you with all but 1 Wound', () => {
 		const helm = readItem('packs/magicItems/core/coreRules/phoenix-helm.json');
@@ -13,7 +11,7 @@ describe('Phoenix Helm (GMguide:635)', () => {
 		expect(text).not.toContain('all but 1 round');
 	});
 
-	it('does not become a Transformation', () => {
+	it('has no Form, so it does not become a Transformation', () => {
 		const helm = readItem('packs/magicItems/core/coreRules/phoenix-helm.json');
 
 		expect(JSON.stringify(helm)).not.toMatch(/"form"\s*:\s*\{/);
@@ -27,7 +25,7 @@ describe('Dragonform (Core:1468)', () => {
 		expect(spell.system.activation.duration).toMatchObject({ quantity: 10, type: 'minute' });
 	});
 
-	it('does not become a Transformation', () => {
+	it('has no Form, so it does not become a Transformation', () => {
 		const spell = readItem('packs/spells/core/fire/dragonform.json');
 
 		expect(JSON.stringify(spell)).not.toMatch(/"form"\s*:\s*\{/);
@@ -47,7 +45,7 @@ const PRINTED_SPEEDS: Record<string, Partial<Record<'walk' | 'fly' | 'burrow', n
 	'hill-and-field/worg': { walk: 10 }, // GMguide:1640 "28 10"
 	'goblins/goblin-ratrider': { walk: 10 }, // GMguide:1464 "30 10"
 	'hill-and-field/hill-giant': { walk: 8 }, // GMguide:1649 "140 8"
-	'hill-and-field/bulette': { walk: 8 }, // GMguide:1672 "8", all that is left of the header
+	'hill-and-field/bulette': { walk: 8 }, // GMguide:1672 "8": the extracted text lost the rest of the header
 	'hill-and-field/troll': { walk: 8 }, // GMguide:1676 "M 100 8"
 	'hill-and-field/blue-drake': { fly: 12 }, // GMguide:1689 "34 Fly 12"
 	'hill-and-field/griffon': { fly: 12 }, // GMguide:1697 "50 Fly 12"
@@ -62,7 +60,7 @@ const DEFAULT_SPEEDS = { walk: 6, fly: 0, burrow: 0, climb: 0, swim: 0 };
 
 describe('monster speeds (GMguide, defaults at 979)', () => {
 	const files = readdirSync('packs/monsters/core', { recursive: true })
-		.map(String)
+		.map((file) => String(file).replaceAll('\\', '/'))
 		.filter((file) => file.endsWith('.json'));
 
 	it('has the printed speeds, with their types', () => {
