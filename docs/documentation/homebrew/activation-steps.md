@@ -53,6 +53,12 @@ A save entry asks for a saving throw. Pick the **Save Type** (Strength, Dexterit
 
 For a DC of 10 or the damage the monster took, whichever is higher (a Stink Cloud, for example), use `max(10, @damageTaken)`. The GM uses the feature after the hit, and the card keeps that DC.
 
+**Roll** gives the save advantage or disadvantage. It adds to the creature's own advantage and disadvantage, as any other source does. Turn on **Save again after each failed save** for a save that repeats until the creature succeeds. The card then has a row for each target with its results. After each failed save, On Failed Save happens, and the row's d20 button asks that creature's owner for the next save. No save rolls by itself. The repeats stop on a success, or when the user or the GM clicks the stop button. Write its text in **Stop Button**, such as "Can't Move Closer". Other players see the button but cannot use it.
+
+::: details A failed save that changes to a success
+A reroll or a changed result that makes a failed save a success counts as a success. That creature makes no more saves from the card, and a move from that failed save goes away if the token did not make it. A move that was made stays.
+:::
+
 A save entry has three sections:
 
 - **Shared Rolls** holds damage that is rolled once and then split by the outcome. For "half on a save", add a damage entry here. Then put a **Damage Outcome** of Full Damage under On Failed Save, and one of Half Damage under On Passed Save.
@@ -78,7 +84,7 @@ The link holds only while the temp HP are that effect's. It ends when the temp H
 
 Gives a creature a move for free, Forced Movement or a teleport. The card watches that creature's next drag. The drag counts as that movement, and the ruler shows how far the creature can go. There is nothing to click, and nothing stops a longer drag.
 
-Choose the **Kind** (Move for free, Forced Movement or Teleport), **Who Moves** (the creature that uses the feature, or the card's targets), and the **Distance**, a formula that reads the data of the feature's user. For example, `@abilities.strength.mod` is their Strength modifier, `2` a fixed number, and `@speed` the walk speed of the creature that moves (`@speed / 2` half of it). The system works out the distance once, when the card posts, or when the effect that gives the move applies. **Distance by size** can override the formula for a size category (a push that moves Small creatures twice as far, for example). Turn on **Ignore difficult terrain** for a move for free that says so. Forced Movement and a teleport always ignore it.
+Choose the **Kind** (Move for free, Forced Movement or Teleport), **Who Moves** (the creature that uses the feature, the card's targets, or under **On Failed Save**, **Each creature that fails**), and the **Distance**, a formula that reads the data of the feature's user. For example, `@abilities.strength.mod` is their Strength modifier, `2` a fixed number, and `@speed` the walk speed of the creature that moves (`@speed / 2` half of it). The system works out the distance once, when the card posts, or when the effect that gives the move applies. **Distance by size** can override the formula for a size category (a push that moves Small creatures twice as far, for example). Turn on **Ignore difficult terrain** for a move for free that says so. Forced Movement and a teleport always ignore it.
 
 For a Teleport, turn on **Only to places the creature can see** when the text says "to a place you can see". The outline of the range then leaves out the spaces behind walls that block sight. **Text on the card** adds your words after the distance, for a limit the table checks, such as `in a straight line`. Every kind of move has it. See [Teleports](../gm/combat.md#teleports).
 
@@ -91,7 +97,7 @@ The card leaves the direction out when only the user moves. A move for free that
 :::
 
 ::: details Under a save, and with the automation off
-The card does not record the saving throw of each target. So under **On Failed Save** or **On Passed Save**, the card shows the distance for each target but does not watch the drag. Move the token by hand when the save calls for it.
+**Each creature that fails** gives a move to each creature that fails its save from the card, and only to that creature. A save that repeats gives a new move for each failed save. For **The targets**, the card does not know each target's save. So under **On Failed Save** or **On Passed Save**, it shows the distance for each target but does not watch the drag. Move the token by hand when the save calls for it.
 
 With the Pushes, Pulls and Moves for Free automation toggle off, the card shows the distance as text and you drag the token as usual.
 :::
