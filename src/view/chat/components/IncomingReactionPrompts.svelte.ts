@@ -28,6 +28,7 @@ import { pendingKeepOf, resultRemovalRefusal } from '#utils/rolls/cardRollState.
 import { resultChangesOf } from '#utils/rolls/resultChanges.ts';
 import { refuseUnusableSource } from '#utils/transformation/refuseUnusableSource.js';
 import type { PickableDie } from '../../../dice/oneDieReroll.ts';
+import { cannotUseReason } from '../../../utils/heroicActions/cannotUse.js';
 import localize from '../../../utils/localize.js';
 import { attackOutcomeTags, cardPrimaryRoll, conditionRollModeTags } from './attackOutcomeTags.ts';
 import { createChangeThisRollState } from './ChangeThisRoll.svelte.ts';
@@ -138,6 +139,12 @@ export function createIncomingReactionPromptsState(
 				)
 			: [],
 	);
+	/** Why the reacting hero cannot Interpose. Reads the reactive actor, so the row comes back when the rule goes. */
+	function interposeStopped(entry: IncomingReactionEntry): string | null {
+		const actor = fromUuidSync(entry.actorUuid) as { reactive?: object } | null;
+		return cannotUseReason(actor?.reactive ?? actor, ['interpose']);
+	}
+
 	// The rows that show, and the reason of each that shows but cannot be used now.
 	const pendingRows = $derived.by(() => {
 		// A click or a Remove can bring a row back or take it away with no new entry.
@@ -154,6 +161,8 @@ export function createIncomingReactionPromptsState(
 					localize('NIMBLE.chat.incomingReactions.changeThisRoll.naturalOneFails'),
 				);
 			}
+			const stopped = entry.kind === 'redirectToSelf' ? interposeStopped(entry) : null;
+			if (stopped) blocked.set(entry.id, stopped);
 			shown.push(entry);
 		}
 		return { shown, blocked };

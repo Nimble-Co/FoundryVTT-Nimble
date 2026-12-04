@@ -112,6 +112,56 @@ function planWithDefendTicks() {
 }
 
 describe('defendWindowPlan', () => {
+	describe('a Cannot use rule', () => {
+		function stoppedPlan(actions: string[]) {
+			const actor = {
+				...hero([rule({ id: 'smoke', way: 'freeDefend' })]),
+				system: {
+					attributes: { armor: { value: 3 } },
+					cannotUse: [{ actions, source: 'Heavy Chains' }],
+				},
+			};
+			return defendWindowPlan(card as never, {
+				actor: actor as never,
+				targetTokenUuid: TOKEN,
+				interposes: [
+					{ id: 'e1', targetTokenUuid: 'Scene.s.Token.ally', tokenUuid: TOKEN } as never,
+				],
+				defend: null,
+			});
+		}
+		const blockedOf = (actions: string[]) =>
+			Object.fromEntries(
+				stoppedPlan(actions).data.options.map((option) => [option.id, option.blocked]),
+			);
+
+		it('greys each row that needs a stopped reaction, with the reason, and picks the first open row', () => {
+			const { data } = stoppedPlan(['defend']);
+
+			expect(blockedOf(['defend'])).toEqual({
+				defend: 'NIMBLE.cannotUse.reason',
+				'free:Item.smoke:smoke': 'NIMBLE.cannotUse.reason',
+				'interpose:e1': '',
+				'both:e1': 'NIMBLE.cannotUse.reason',
+			});
+			expect(data.picked).toBe('interpose:e1');
+		});
+
+		it('keeps Defend open when only Interpose is stopped', () => {
+			expect(blockedOf(['interpose'])).toMatchObject({
+				defend: '',
+				'interpose:e1': 'NIMBLE.cannotUse.reason',
+				'both:e1': 'NIMBLE.cannotUse.reason',
+			});
+		});
+
+		it('greys no row for a hero with no such rule', () => {
+			const { data } = plan([]);
+			expect(data.options.map((option) => option.blocked)).toEqual(['']);
+			expect(data.picked).toBeUndefined();
+		});
+	});
+
 	it('lists the "When you Defend" ticks', () => {
 		const { data } = planWithDefendTicks();
 

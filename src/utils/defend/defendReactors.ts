@@ -1,5 +1,7 @@
 import type { DefendCardLike, DefendReactor } from '#types/defend.d.ts';
 import { STATUS_EFFECT_IDS } from '../../config/registerConditionsConfig.js';
+import { cannotUseReason } from '../heroicActions/cannotUse.js';
+import type { HeroicReactionKey } from '../incomingReactions/heroicActions.js';
 import type { IncomingReactionEntry } from '../incomingReactions/incomingReactionEntry.js';
 import { cardTakesDefends, damageAppliedTo, defendFor } from './defendRecords.js';
 
@@ -76,4 +78,15 @@ export function defendReactors(card: DefendCardLike): DefendReactor[] {
 /** Whether this user may react for the hero: the GM, or an owner. */
 export function canReactFor(actor: Actor.Implementation): boolean {
 	return game.user?.isGM === true || actor.isOwner === true;
+}
+
+/** Why the hero cannot react at all: a Cannot use rule stops every way the hero has. Null when one is open. */
+export function reactorCannotUseReason(reactor: DefendReactor): string | null {
+	const ways: HeroicReactionKey[] = [
+		...(reactor.interposes.length > 0 ? (['interpose'] as const) : []),
+		...(reactor.targetTokenUuid ? (['defend'] as const) : []),
+	];
+	if (ways.length === 0) return null;
+	if (ways.some((way) => cannotUseReason(reactor.actor, [way]) === null)) return null;
+	return cannotUseReason(reactor.actor, ways);
 }

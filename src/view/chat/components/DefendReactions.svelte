@@ -26,11 +26,15 @@ buttons for allies who react to it show here.
 		{/if}
 		<div class="nimble-defend__heroes" class:nimble-defend__heroes--solo={reactions.solo}>
 			{#each reactions.open as reactor (reactor.actor.uuid)}
+				{@const stopped = reactions.cannotUseReason(reactor)}
 				<button
 					class="nimble-defend__hero"
 					type="button"
 					disabled={reactions.opening === reactor.actor.uuid}
-					onclick={() => reactions.react(reactor.actor)}
+					aria-disabled={stopped !== null}
+					data-tooltip={stopped}
+					onclick={() =>
+						stopped ? ui.notifications?.warn(stopped) : reactions.react(reactor.actor)}
 				>
 					<img src={reactor.actor.img || 'icons/svg/mystery-man.svg'} alt="" />
 					<span>
@@ -114,7 +118,7 @@ buttons for allies who react to it show here.
 				background-color 0.15s ease,
 				border-color 0.15s ease;
 
-			&:hover:not(:disabled) {
+			&:hover:not(:disabled, [aria-disabled='true']) {
 				color: inherit;
 				background: color-mix(in srgb, currentColor 8%, transparent);
 			}
@@ -124,7 +128,8 @@ buttons for allies who react to it show here.
 				outline-offset: 1px;
 			}
 
-			&:disabled {
+			&:disabled,
+			&[aria-disabled='true'] {
 				cursor: default;
 				opacity: 0.6;
 			}
