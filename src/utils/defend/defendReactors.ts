@@ -1,6 +1,6 @@
 import type { DefendCardLike, DefendReactor } from '#types/defend.d.ts';
 import { STATUS_EFFECT_IDS } from '../../config/registerConditionsConfig.js';
-import { hasWorkingCondition } from '../actor/heldConditions.js';
+import { hasWorkingCondition } from '../actor/dormantConditions.js';
 import { cannotUseReason } from '../heroicActions/cannotUse.js';
 import type { HeroicReactionKey } from '../incomingReactions/heroicActions.js';
 import type { IncomingReactionEntry } from '../incomingReactions/incomingReactionEntry.js';

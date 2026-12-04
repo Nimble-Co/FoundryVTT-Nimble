@@ -1,17 +1,17 @@
 import { NEVER_ENDED } from './endConditions.js';
 
-interface HoldingRule {
+interface ImmunityRuleLike {
 	id?: string;
 	type?: string;
 	conditions?: readonly string[];
-	alsoWhenHeld?: boolean;
+	alsoWhenOn?: boolean;
 	isOnActor?: boolean;
 	parentDocument?: unknown;
 	test?: () => boolean;
 }
 
-interface HeldConditionData {
-	heldConditions?: ReadonlySet<string>;
+interface DormantConditionData {
+	dormantConditions?: ReadonlySet<string>;
 }
 
 interface ConditionHolder {
@@ -27,67 +27,68 @@ interface TriggerConfig {
 const config = () => (CONFIG.NIMBLE ?? {}) as unknown as TriggerConfig;
 
 /**
- * The conditions that Condition Immunity rules with "Also when you already have it" hold:
- * they can stay on the creature and do nothing. The states the system sets are never held.
+ * The conditions that Condition Immunity rules with "Also when you already have it" make dormant:
+ * they can stay on the creature and do nothing. The states the system sets never become dormant.
  */
-function conditionsHeldByRules(rules: Iterable<HoldingRule>): Set<string> {
-	const held = new Set<string>();
+function conditionsMadeDormant(rules: Iterable<ImmunityRuleLike>): Set<string> {
+	const dormant = new Set<string>();
 	for (const rule of rules) {
-		if (rule.type !== 'conditionImmunity' || !rule.alsoWhenHeld || !rule.isOnActor) continue;
+		if (rule.type !== 'conditionImmunity' || !rule.alsoWhenOn || !rule.isOnActor) continue;
 		if (rule.test && !rule.test()) continue;
 		for (const condition of rule.conditions ?? []) {
-			if (!NEVER_ENDED.has(condition)) held.add(condition);
+			if (!NEVER_ENDED.has(condition)) dormant.add(condition);
 		}
 	}
-	return held;
+	return dormant;
 }
 
 /**
- * The creature's conditions that do nothing now: each held one, and a condition that only
- * held conditions set, such as Hampered from a held Grappled.
+ * The creature's conditions that do nothing now: each dormant one, and a condition that only
+ * dormant conditions set, such as Hampered from a dormant Grappled.
  */
-function heldStatuses(
+function dormantStatuses(
 	statuses: ReadonlySet<string>,
-	heldByRules: ReadonlySet<string>,
+	dormantByRules: ReadonlySet<string>,
 ): Set<string> {
-	const held = new Set([...statuses].filter((status) => heldByRules.has(status)));
-	if (!held.size) return held;
+	const dormant = new Set([...statuses].filter((status) => dormantByRules.has(status)));
+	if (!dormant.size) return dormant;
 	for (const [condition, relation] of Object.entries(
 		config().conditionTriggerRelationships ?? {},
 	)) {
-		if (!statuses.has(condition) || held.has(condition)) continue;
+		if (!statuses.has(condition) || dormant.has(condition)) continue;
 		const setBy = relation.triggeredBy.filter((trigger) => statuses.has(trigger));
-		if (setBy.length && setBy.every((trigger) => held.has(trigger))) held.add(condition);
+		if (setBy.length && setBy.every((trigger) => dormant.has(trigger))) dormant.add(condition);
 	}
-	return held;
+	return dormant;
 }
 
-/** A rule that a held condition's own effect gives, such as the damage of Swallowed. */
-function isHeldConditionRule(rule: HoldingRule, held: ReadonlySet<string>): boolean {
+/** A rule that a dormant condition's own effect gives, such as the damage of Swallowed. */
+function isDormantConditionRule(rule: ImmunityRuleLike, dormant: ReadonlySet<string>): boolean {
 	const statuses = (rule.parentDocument as { statuses?: ReadonlySet<string> } | null | undefined)
 		?.statuses;
 	if (!statuses || !rule.id) return false;
 	const rules = config().conditionRules ?? {};
 	return [...statuses].some(
-		(status) => held.has(status) && (rules[status] ?? []).some((own) => own.id === rule.id),
+		(status) => dormant.has(status) && (rules[status] ?? []).some((own) => own.id === rule.id),
 	);
 }
 
-function isHeldCondition(
+function isDormantCondition(
 	creature: ConditionHolder | null | undefined,
 	conditionId: string,
 ): boolean {
 	return (
-		(creature?.system as HeldConditionData | undefined)?.heldConditions?.has(conditionId) ?? false
+		(creature?.system as DormantConditionData | undefined)?.dormantConditions?.has(conditionId) ??
+		false
 	);
 }
 
-/** The creature has the condition, and it is not held. */
+/** The creature has the condition, and it is not dormant. */
 function hasWorkingCondition(
 	creature: ConditionHolder | null | undefined,
 	conditionId: string,
 ): boolean {
-	return !!creature?.statuses?.has(conditionId) && !isHeldCondition(creature, conditionId);
+	return !!creature?.statuses?.has(conditionId) && !isDormantCondition(creature, conditionId);
 }
 
 interface StatusToken {
@@ -97,23 +98,23 @@ interface StatusToken {
 
 /**
  * Foundry acts on Blinded and Invisible by itself (vision, detection, the invisible look).
- * When one of them starts or stops being held, the creature's tokens apply it again.
- * Returns the held ones, for the next prepare; the first prepare refreshes nothing.
+ * When one of them starts or stops being dormant, the creature's tokens apply it again.
+ * Returns the dormant ones, for the next prepare; the first prepare refreshes nothing.
  */
-function refreshHeldTokenStatuses(
+function refreshDormantTokenStatuses(
 	actor: { getActiveTokens?: () => unknown[] },
-	held: ReadonlySet<string>,
+	dormant: ReadonlySet<string>,
 	before: string | undefined,
 ): string {
 	const special = [
 		CONFIG.specialStatusEffects?.BLIND,
 		CONFIG.specialStatusEffects?.INVISIBLE,
 	].filter((id): id is string => !!id);
-	const now = special.filter((id) => held.has(id));
+	const now = special.filter((id) => dormant.has(id));
 	const key = now.join(',');
 	if (before === undefined || before === key) return key;
 	const was = new Set(before ? before.split(',') : []);
-	const changed = special.filter((id) => was.has(id) !== held.has(id));
+	const changed = special.filter((id) => was.has(id) !== dormant.has(id));
 	queueMicrotask(() => {
 		for (const token of (actor.getActiveTokens?.() ?? []) as StatusToken[]) {
 			for (const id of changed) {
@@ -125,10 +126,10 @@ function refreshHeldTokenStatuses(
 }
 
 export {
-	conditionsHeldByRules,
+	conditionsMadeDormant,
 	hasWorkingCondition,
-	heldStatuses,
-	isHeldCondition,
-	isHeldConditionRule,
-	refreshHeldTokenStatuses,
+	dormantStatuses,
+	isDormantCondition,
+	isDormantConditionRule,
+	refreshDormantTokenStatuses,
 };

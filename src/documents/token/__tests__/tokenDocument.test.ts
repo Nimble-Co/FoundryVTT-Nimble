@@ -930,13 +930,13 @@ describe('NimbleTokenDocument.hasStatusEffect', () => {
 		delete base.hasStatusEffect;
 	});
 
-	function tokenOf(held: string[]) {
+	function tokenOf(dormant: string[]) {
 		const token = new NimbleTokenDocument({ id: 't1' } as never) as unknown as {
 			actor: unknown;
 			hasStatusEffect(statusId: string): boolean;
 		};
 		Object.defineProperty(token, 'actor', {
-			value: { statuses: new Set(['blinded']), system: { heldConditions: new Set(held) } },
+			value: { statuses: new Set(['blinded']), system: { dormantConditions: new Set(dormant) } },
 		});
 		return token;
 	}
@@ -945,7 +945,7 @@ describe('NimbleTokenDocument.hasStatusEffect', () => {
 		expect(tokenOf([]).hasStatusEffect('blinded')).toBe(true);
 	});
 
-	it('tells Foundry that the creature is not blind while Blinded is held', () => {
+	it('tells Foundry that the creature is not blind while Blinded is dormant', () => {
 		expect(tokenOf(['blinded']).hasStatusEffect('blinded')).toBe(false);
 	});
 });

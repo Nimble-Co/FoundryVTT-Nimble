@@ -127,12 +127,12 @@ describe('attackCannotBeDefended', () => {
 		expect(attackCannotBeDefended(card({}, { actor: 'stirge' }))).toBe(true);
 	});
 
-	it('is false when the attacker holds Latched', () => {
-		const held = {
+	it('is false when Latched on the attacker is dormant', () => {
+		const dormant = {
 			statuses: new Set([STATUS_EFFECT_IDS.latched]),
-			system: { heldConditions: new Set([STATUS_EFFECT_IDS.latched]) },
+			system: { dormantConditions: new Set([STATUS_EFFECT_IDS.latched]) },
 		};
-		globals().game.actors = { get: vi.fn(() => held) };
+		globals().game.actors = { get: vi.fn(() => dormant) };
 
 		expect(attackCannotBeDefended(card({}, { actor: 'stirge' }))).toBe(false);
 	});

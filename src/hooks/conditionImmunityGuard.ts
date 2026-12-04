@@ -1,14 +1,12 @@
 interface ImmunityData {
 	conditionImmunities?: Set<string>;
-	conditionImmunitiesHeld?: Set<string>;
+	dormantImmunities?: Set<string>;
 }
 
-/** Immune and not held: a held condition goes on and does nothing. */
+/** Immune and not dormant: a dormant condition goes on and does nothing. */
 function blocks(system: unknown, conditionId: string): boolean {
 	const data = system as ImmunityData | undefined;
-	return (
-		!!data?.conditionImmunities?.has(conditionId) && !data.conditionImmunitiesHeld?.has(conditionId)
-	);
+	return !!data?.conditionImmunities?.has(conditionId) && !data.dormantImmunities?.has(conditionId);
 }
 
 /**

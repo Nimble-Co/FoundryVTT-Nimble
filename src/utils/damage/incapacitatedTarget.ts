@@ -1,4 +1,4 @@
-import { hasWorkingCondition } from '../actor/heldConditions.js';
+import { hasWorkingCondition } from '../actor/dormantConditions.js';
 import localize from '../localize.js';
 
 // The Incapacitated group, the most specific name first: a Petrified creature is also Incapacitated.

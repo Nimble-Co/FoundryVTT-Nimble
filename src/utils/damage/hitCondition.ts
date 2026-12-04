@@ -6,8 +6,8 @@ import { rulesOfType } from '../actor/actorRules.js';
 import applyConditionToActor, {
 	type ConditionTargetActor,
 } from '../actor/applyConditionToActor.js';
+import { hasWorkingCondition } from '../actor/dormantConditions.js';
 import { heldActorFlags } from '../actor/heldActor.js';
-import { hasWorkingCondition } from '../actor/heldConditions.js';
 
 const HELD_CREATURE_FLAG = 'heldCreature';
 

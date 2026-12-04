@@ -13,7 +13,7 @@ interface RuleStub {
 	id: string;
 	type: string;
 	conditions?: string[];
-	alsoWhenHeld?: boolean;
+	alsoWhenOn?: boolean;
 	isOnActor?: boolean;
 	parentDocument?: unknown;
 	test: () => boolean;
@@ -24,8 +24,8 @@ interface ActorStub {
 	statuses: Set<string>;
 	system: {
 		attributes: { hp: { value: number; max: number } };
-		heldConditions?: Set<string>;
-		conditionImmunitiesHeld?: Set<string>;
+		dormantConditions?: Set<string>;
+		dormantImmunities?: Set<string>;
 	};
 	tags: Set<string>;
 	rules: RuleStub[];
@@ -34,12 +34,12 @@ interface ActorStub {
 	getActiveTokens(): unknown[];
 }
 
-function immunity(conditions: string[], alsoWhenHeld: boolean, test = () => true): RuleStub {
+function immunity(conditions: string[], alsoWhenOn: boolean, test = () => true): RuleStub {
 	return {
 		id: 'immunity',
 		type: 'conditionImmunity',
 		conditions,
-		alsoWhenHeld,
+		alsoWhenOn,
 		isOnActor: true,
 		test,
 	};
@@ -62,28 +62,28 @@ function prepare(statuses: string[], rules: RuleStub[]): ActorStub {
 	};
 	const proto = NimbleBaseActor.prototype as unknown as {
 		_populateDerivedTags(this: ActorStub): void;
-		_holdConditions(this: ActorStub): void;
+		_makeConditionsDormant(this: ActorStub): void;
 	};
 	proto._populateDerivedTags.call(actor);
-	proto._holdConditions.call(actor);
+	proto._makeConditionsDormant.call(actor);
 	return actor;
 }
 
-describe('a condition held by Condition Immunity', () => {
-	it('keeps its tags when the rule does not hold it (the rule as before)', () => {
+describe('a condition dormant by Condition Immunity', () => {
+	it('keeps its tags when the rule does not make it dormant (the rule as before)', () => {
 		const actor = prepare(['blinded'], [immunity(['blinded'], false)]);
 
 		expect(actor.tags.has('self:blinded')).toBe(true);
 		expect(actor.tags.has('target:blinded')).toBe(true);
-		expect(actor.system.heldConditions?.size ?? 0).toBe(0);
+		expect(actor.system.dormantConditions?.size ?? 0).toBe(0);
 	});
 
-	it('gives no tags and no roll modes for or against the creature when the rule holds it', () => {
+	it('gives no tags and no roll modes for or against the creature when the rule makes it dormant', () => {
 		const actor = prepare(['blinded'], [immunity(['blinded'], true)]);
 
 		expect(actor.tags.has('self:blinded')).toBe(false);
 		expect(actor.tags.has('target:blinded')).toBe(false);
-		expect([...(actor.system.heldConditions ?? [])]).toEqual(['blinded']);
+		expect([...(actor.system.dormantConditions ?? [])]).toEqual(['blinded']);
 		expect(conditionRollModes({ kind: 'attack', roller: actor as never, target: null })).toEqual(
 			[],
 		);
@@ -101,16 +101,16 @@ describe('a condition held by Condition Immunity', () => {
 		expect(stunned.tags.has('self:incapacitated')).toBe(true);
 	});
 
-	it('holds the Hampered that only held conditions set, not one a working condition sets', () => {
-		const held = prepare(['grappled', 'hampered'], [immunity(['grappled'], true)]);
-		expect(held.tags.has('self:hampered')).toBe(false);
-		expect(held.system.heldConditions?.has('hampered')).toBe(true);
+	it('makes the Hampered dormant that only dormant conditions set, not one a working condition sets', () => {
+		const dormant = prepare(['grappled', 'hampered'], [immunity(['grappled'], true)]);
+		expect(dormant.tags.has('self:hampered')).toBe(false);
+		expect(dormant.system.dormantConditions?.has('hampered')).toBe(true);
 
 		const prone = prepare(['grappled', 'prone', 'hampered'], [immunity(['grappled'], true)]);
 		expect(prone.tags.has('self:hampered')).toBe(true);
 	});
 
-	it("leaves out the held condition's own rules and keeps the other rules", () => {
+	it("leaves out the dormant condition's own rules and keeps the other rules", () => {
 		const swallowed = { statuses: new Set(['swallowed']) };
 		const own: RuleStub = {
 			id: 'swallowedDamage',
@@ -130,16 +130,16 @@ describe('a condition held by Condition Immunity', () => {
 		expect(actor.rules).toEqual([rule, other]);
 	});
 
-	it('holds nothing when the rule does not apply now', () => {
+	it('makes nothing dormant when the rule does not apply now', () => {
 		const actor = prepare(['blinded'], [immunity(['blinded'], true, () => false)]);
 		expect(actor.tags.has('self:blinded')).toBe(true);
 	});
 
-	it('never holds a state the system sets', () => {
+	it('never makes a state dormant the system sets', () => {
 		const actor = prepare(['dying', 'concentration'], [immunity(['dying', 'concentration'], true)]);
 		expect(actor.tags.has('self:dying')).toBe(true);
 		expect(actor.tags.has('self:concentrating')).toBe(true);
-		expect(actor.system.heldConditions?.size).toBe(0);
+		expect(actor.system.dormantConditions?.size).toBe(0);
 	});
 
 	it('works again at the next prepare when the immunity ends', () => {
@@ -148,20 +148,20 @@ describe('a condition held by Condition Immunity', () => {
 		actor.tags = new Set();
 		const proto = NimbleBaseActor.prototype as unknown as {
 			_populateDerivedTags(this: ActorStub): void;
-			_holdConditions(this: ActorStub): void;
+			_makeConditionsDormant(this: ActorStub): void;
 		};
 		proto._populateDerivedTags.call(actor);
-		proto._holdConditions.call(actor);
+		proto._makeConditionsDormant.call(actor);
 
 		expect(actor.tags.has('self:blinded')).toBe(true);
-		expect(actor.system.heldConditions?.size).toBe(0);
+		expect(actor.system.dormantConditions?.size).toBe(0);
 	});
 
-	it("makes the creature's tokens apply Blinded again when the hold starts and when it ends", async () => {
+	it("makes the creature's tokens apply Blinded again when it becomes dormant and when it works again", async () => {
 		const applied: Array<[string, boolean]> = [];
 		const actor = prepare(['blinded'], []);
 		const token = {
-			document: { hasStatusEffect: (id: string) => !actor.system.heldConditions?.has(id) },
+			document: { hasStatusEffect: (id: string) => !actor.system.dormantConditions?.has(id) },
 			_onApplyStatusEffect: (id: string, active: boolean) => applied.push([id, active]),
 		};
 		actor.getActiveTokens = () => [token];
@@ -170,10 +170,10 @@ describe('a condition held by Condition Immunity', () => {
 			actor.tags = new Set();
 			const proto = NimbleBaseActor.prototype as unknown as {
 				_populateDerivedTags(this: ActorStub): void;
-				_holdConditions(this: ActorStub): void;
+				_makeConditionsDormant(this: ActorStub): void;
 			};
 			proto._populateDerivedTags.call(actor);
-			proto._holdConditions.call(actor);
+			proto._makeConditionsDormant.call(actor);
 		};
 
 		again([immunity(['blinded'], true)]);
