@@ -122,6 +122,18 @@ function resolveTargetCombatants(params: {
 	);
 }
 
+/** Initiative sets the starting actions, so a grant before the roll waits in the pending adjustment. */
+function awaitsInitiativeRoll(combat: Combat, combatant: Combatant.Implementation): boolean {
+	return !combat.started && combatant.initiative === null;
+}
+
+function deferToInitiativeRoll(application: ActionDeltaApplication): ActionDeltaApplication {
+	return {
+		currentDelta: 0,
+		pendingDelta: application.currentDelta + application.pendingDelta,
+	};
+}
+
 function accumulateApplication(
 	accumulator: Map<string, ActionDeltaApplication>,
 	combatantId: string,
@@ -156,7 +168,7 @@ interface CardMessage {
  */
 function applyActionDeltas(item: RuleBearingItem, targets: UseItemTarget[]): unknown[] {
 	const combat = (game.combat as Combat | null) ?? null;
-	if (!combat?.started) return [];
+	if (!combat) return [];
 
 	const rules = getActionDeltaRules(item);
 	if (rules.length < 1) return [];
@@ -170,7 +182,11 @@ function applyActionDeltas(item: RuleBearingItem, targets: UseItemTarget[]): unk
 
 		for (const combatant of resolveTargetCombatants({ combat, rule, sourceCombatant, targets })) {
 			if (!combatant.id) continue;
-			accumulateApplication(applications, combatant.id, application);
+			accumulateApplication(
+				applications,
+				combatant.id,
+				awaitsInitiativeRoll(combat, combatant) ? deferToInitiativeRoll(application) : application,
+			);
 		}
 	}
 
@@ -195,7 +211,7 @@ function applyActionDeltas(item: RuleBearingItem, targets: UseItemTarget[]): unk
 /**
  * The granted-activation offers to stamp onto the used item's chat card, where
  * the recipients' owners (or a GM) can accept them. Unlike the action deltas,
- * this does not require an active combat — an offered activation works
+ * this does not require a combat — an offered activation works
  * anywhere, and any in-combat action cost is resolved by the recipient's normal
  * activation flow.
  */
