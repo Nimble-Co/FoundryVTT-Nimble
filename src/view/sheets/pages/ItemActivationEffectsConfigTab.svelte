@@ -16,6 +16,7 @@
 		getEndableConditions,
 		getEndConditionsWhich,
 		getMoveDirections,
+		getDamageOutcomeRecipients,
 		getMoveKinds,
 		getMoveRecipients,
 		getNodeOptions,
@@ -25,6 +26,7 @@
 		getSelfAppliesOptions,
 		getUseItemFreeOf,
 		getUseItemWhen,
+		hasWhoTakesIt,
 		getValidActionConsequences,
 		prepareSavingThrowOptions,
 		toggleInList,
@@ -33,6 +35,7 @@
 	const { healingTypes, savingThrows, saves } = CONFIG.NIMBLE;
 
 	const damageOutcomes = getDamageOutcomes();
+	const damageOutcomeRecipients = getDamageOutcomeRecipients();
 	const dispositionOptions = getDispositionOptions();
 	const noteTypes = getNoteTypes();
 	const moveKinds = getMoveKinds();
@@ -744,6 +747,26 @@
 						{/each}
 					</select>
 				</label>
+
+				{#if hasWhoTakesIt(parentNode)}
+					<div style="width: 100%;">
+						<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+							{localize('NIMBLE.activationEffects.damageOutcomeNode.recipient')}
+						</h5>
+						<TagGroup
+							options={damageOutcomeRecipients}
+							selectedOptions={[node.recipient === 'self' ? 'self' : 'targets']}
+							toggleOption={(value) =>
+								updateEffectNode(
+									document,
+									effects,
+									node,
+									'recipient',
+									value === 'self' ? 'self' : null,
+								)}
+						/>
+					</div>
+				{/if}
 			</div>
 		</div>
 	</li>

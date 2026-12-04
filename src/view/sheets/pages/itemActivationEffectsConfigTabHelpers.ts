@@ -174,6 +174,25 @@ export function getPoolActions(): LabeledOption[] {
 	];
 }
 
+/** Who takes the damage of a Damage Outcome step. Unset is the targets. */
+export function getDamageOutcomeRecipients(): LabeledOption[] {
+	return [
+		{
+			value: 'targets',
+			label: localize('NIMBLE.activationEffects.damageOutcomeNode.recipients.targets'),
+		},
+		{
+			value: 'self',
+			label: localize('NIMBLE.activationEffects.damageOutcomeNode.recipients.self'),
+		},
+	];
+}
+
+/** Who Takes It is for the outcome of an attack, not of a save, whose damage goes by each save. */
+export function hasWhoTakesIt(parentNode: { type?: string } | null | undefined): boolean {
+	return parentNode?.type === 'damage';
+}
+
 export function getMoveKinds(): LabeledOption[] {
 	return [
 		{ value: 'free', label: localize('NIMBLE.activationEffects.moveNode.kinds.free') },

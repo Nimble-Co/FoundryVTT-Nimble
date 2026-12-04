@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { itemsAfterDrop } from '#utils/documents/itemsAfterDrop.js';
 import {
 	damageTypeChoices,
+	getDamageOutcomeRecipients,
 	getEndableConditions,
 	getNodeOptions,
 	getSelfAppliesOptions,
 	getUseItemFreeOf,
 	getUseItemWhen,
+	hasWhoTakesIt,
 	toggleInList,
 } from '../itemActivationEffectsConfigTabHelpers.js';
 
@@ -134,5 +136,20 @@ describe('the damage type of a damage step', () => {
 		expect(choices.slice(1).map(({ value }) => value)).toEqual(
 			Object.keys(CONFIG.NIMBLE.damageTypes),
 		);
+	});
+});
+
+describe('the Who Takes It choice of a Damage Outcome step', () => {
+	it('is the targets or the creature that uses this', () => {
+		expect(getDamageOutcomeRecipients()).toEqual([
+			{ value: 'targets', label: 'The targets' },
+			{ value: 'self', label: 'The creature that uses this' },
+		]);
+	});
+
+	it('shows under a damage step, and not under a save', () => {
+		expect(hasWhoTakesIt({ type: 'damage' })).toBe(true);
+		expect(hasWhoTakesIt({ type: 'savingThrow' })).toBe(false);
+		expect(hasWhoTakesIt(null)).toBe(false);
 	});
 });

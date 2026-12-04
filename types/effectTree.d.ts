@@ -241,6 +241,8 @@ export type DamageOutcomeNode = {
 	/** From the damage it is the outcome of: dice of the attack roll that another target takes. */
 	sharesAttackRoll?: boolean;
 	outcome: 'fullDamage' | 'halfDamage';
+	/** Who takes the damage: unset is the targets; `self` is the creature that uses this, with a button. */
+	recipient?: 'self';
 	roll?: Record<string, any>;
 	/** The feature that made the damage box, from its damage step. */
 	source?: DamageNodeSource;

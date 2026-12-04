@@ -604,6 +604,12 @@
 			"placementFailed": "Could not place the area of effect. See the console for details."
 		},
 		"chat": {
+			"userDamage": {
+				"apply": "Take the Damage",
+				"taken": "Damage Taken: {amount}",
+				"yours": "{name} takes this damage.",
+				"noToken": "The creature that used this has no token on the scene."
+			},
 			"cardMeta": {
 				"hit": "Hit",
 				"miss": "Miss",
@@ -6315,6 +6321,10 @@
 			},
 			"damage": "Damage",
 			"damageOutcome": "Damage Outcome",
+			"damageOutcomeNode": {
+				"recipient": "Who Takes It",
+				"recipients": { "targets": "The targets", "self": "The creature that uses this" }
+			},
 			"healing": "Healing",
 			"move": "Move",
 			"endConditions": "End Conditions",
