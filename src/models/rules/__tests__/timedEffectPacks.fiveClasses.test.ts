@@ -42,10 +42,10 @@ function expectOnFailedSave(item: Json, step: Json, saveId: string): void {
 }
 
 /** An effect that only the Apply Effect step gives: not on the owner, nine keys per moment. */
-function expectTimedEffect(effect: Json): void {
+function expectTimedEffect(effect: Json, ignore: string[] = []): void {
 	expect(effect.transfer).toBe(false);
 	expect(effect.type).toBe('nimble');
-	expectNineKeys(effect);
+	expectNineKeys(effect, ignore);
 }
 
 /** A pool of 1 use on the item with its consumer, as Hold the Line! has. */
@@ -362,8 +362,8 @@ describe('Beastshift', () => {
 	const item = readItem(FILES.beastshift);
 	const effect = effectNamed(item, 'Beastshift');
 
-	it('the form is a marker until you drop to 0 HP or cast a spell', () => {
-		expectTimedEffect(effect);
+	it('the form lasts until you drop to 0 HP, cast a spell, or take damage while Tiny', () => {
+		expectTimedEffect(effect, ['predicate']);
 		expect(effect.statuses).toEqual([]);
 		expect(effect.description).toBe(
 			'You are a harmless beast (squirrel, pigeon, etc.) and can speak with animals.',
@@ -371,6 +371,7 @@ describe('Beastshift', () => {
 		expect(effect.system.lastsUntil).toEqual([
 			exactMoment(onEvent('holder', 'zeroHp')),
 			exactMoment(onEvent('holder', 'castSpell')),
+			exactMoment(onEvent('holder', 'takeDamage', { predicate: { 'self:size': 'tiny' } })),
 		]);
 	});
 

@@ -242,6 +242,7 @@ export interface Moment {
 	event: LastsUntilEvent | null;
 	effectName: string;
 	damageTypes?: string[];
+	predicate?: Record<string, unknown>;
 }
 
 export type MomentKey = keyof Moment;

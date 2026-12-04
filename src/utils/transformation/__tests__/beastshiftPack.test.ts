@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readItem } from '../../../../tests/fixtures/packContent.js';
 import { standInCreature } from '../../../../tests/fixtures/transformation.js';
+import { Predicate } from '../../../etc/Predicate.js';
 import type { ItemTransformation } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import { UNARMED_STRIKE } from '../../damage/unarmedStrikeId.js';
 import { currentForm } from '../currentForm.js';
@@ -116,6 +117,31 @@ describe('Beastshift', () => {
 
 		expect(usable.map(({ name }) => name)).toEqual(['Leather', 'Zap', 'Lithe', 'Rope']);
 		expect(unusableReason(tessa as never, UNARMED_STRIKE)).toBeTruthy();
+	});
+
+	it('ends at 0 HP, on a spell, and on damage only while Tiny', () => {
+		const lines = effect().system.lastsUntil.map(
+			({ event, predicate }: { event: string; predicate?: object }) => ({
+				event,
+				predicate: predicate ?? {},
+			}),
+		);
+
+		expect(lines).toEqual([
+			{ event: 'zeroHp', predicate: {} },
+			{ event: 'castSpell', predicate: {} },
+			{ event: 'takeDamage', predicate: { 'self:size': 'tiny' } },
+		]);
+		expect(effect().system.transformation.endable).toBe(true);
+	});
+
+	it('gives disadvantage on attacks against the hero only while Tiny', () => {
+		const [data] = effect().system.rules;
+		const whileTiny = new Predicate(data.predicate);
+
+		expect(data).toMatchObject({ type: 'modifyIncomingAttack', modifier: 'disadvantage' });
+		expect(whileTiny.test(new Set(['self:size:tiny']))).toBe(true);
+		expect(whileTiny.test(new Set(['self:size:medium']))).toBe(false);
 	});
 
 	it('still says that the hero can speak with animals', () => {
