@@ -13,6 +13,8 @@ export interface WoundRowInput {
 	canApply: boolean;
 	/** the card has targets; a card for "you" has its user */
 	hasRecipient: boolean;
+	/** the card has targets, but all are larger than the step allows */
+	targetsTooLarge?: boolean;
 	localize: Localize;
 	format: Format;
 }

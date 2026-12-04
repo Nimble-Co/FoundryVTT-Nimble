@@ -650,6 +650,7 @@
 				"goesOnSavers": "Goes on each creature that makes the save",
 				"stays": "{name} stays on {holder}",
 				"noTargets": "This card has no targets.",
+				"targetsTooLarge": "Every target on this card is too large for this step.",
 				"noneTook": "{name} did not go on any creature.",
 				"missingName": "Effect not found",
 				"missing": "The item no longer has this effect."

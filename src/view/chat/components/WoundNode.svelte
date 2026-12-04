@@ -19,6 +19,7 @@
 			applied: appliedWounds(context.card, node.id),
 			canApply: context.canApply,
 			hasRecipient: context.hasRecipient,
+			targetsTooLarge: context.targetsTooLarge,
 			localize,
 			format: localize,
 		});
