@@ -19,6 +19,12 @@ import { getAdjacencySyncEnabled } from '../../settings/adjacencySettings.js';
 import { isMovementTrackingAutomationEnabled } from '../../settings/automationSettings.js';
 import { type ConcentratingActor, heldConcentrations } from '../../utils/actor/concentration.js';
 import { giveWounds } from '../../utils/actor/giveWounds.js';
+import {
+	conditionsHeldByRules,
+	heldStatuses,
+	isHeldConditionRule,
+	refreshHeldTokenStatuses,
+} from '../../utils/actor/heldConditions.js';
 import { markerEffectIds } from '../../utils/actor/markLifecycle.js';
 import { populateChargePoolTags } from '../../utils/chargePool/chargePoolTags.js';
 import { currentDamageCard, damageCardOption } from '../../utils/damage/damageCard.js';
@@ -188,6 +194,9 @@ class NimbleBaseActor<
 	declare type: ActorType;
 
 	declare initialized: boolean;
+
+	/** The held Foundry statuses of the last prepare, to refresh the tokens when they change. */
+	declare _heldSpecialStatuses?: string;
 
 	declare rules: NimbleBaseRule[];
 
@@ -499,11 +508,37 @@ class NimbleBaseActor<
 
 		// Populate derived tags before rules run so predicates can evaluate against them
 		this._populateDerivedTags();
+		this._holdConditions();
 
 		// Call rule hooks
 		this.rules.forEach((rule) => {
 			rule.prePrepareData?.();
 		});
+	}
+
+	/**
+	 * A condition that Condition Immunity holds stays on and does nothing: it gives no tags,
+	 * its own rules do not run, and Foundry does not see the status.
+	 */
+	_holdConditions(): void {
+		const system = this.system as unknown as {
+			conditionImmunitiesHeld?: Set<string>;
+			heldConditions?: Set<string>;
+		};
+		const statuses = (this.statuses as Set<string> | undefined) ?? new Set<string>();
+		system.conditionImmunitiesHeld = conditionsHeldByRules(this.rules ?? []);
+		const held = heldStatuses(statuses, system.conditionImmunitiesHeld);
+		system.heldConditions = held;
+		if (held.size) {
+			const working = conditionTags(new Set([...statuses].filter((status) => !held.has(status))));
+			for (const condition of conditionTags(statuses)) {
+				if (working.has(condition)) continue;
+				this.tags.delete(`self:${condition}`);
+				this.tags.delete(`target:${condition}`);
+			}
+			this.rules = this.rules.filter((rule) => !isHeldConditionRule(rule, held));
+		}
+		this._heldSpecialStatuses = refreshHeldTokenStatuses(this, held, this._heldSpecialStatuses);
 	}
 
 	/** Compute derived values that _populateDerivedTags() reads. Subclass hook. */
