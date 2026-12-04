@@ -606,7 +606,7 @@
 					{#if node.repeat}
 						<small class="nimble-hint">{localize('NIMBLE.activationEffects.repeatSaveHint')}</small>
 
-						<label>
+						<label style="width: 100%;">
 							<header class="nimble-header">
 								<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
 									{localize('NIMBLE.activationEffects.stopButton')}
