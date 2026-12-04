@@ -2387,6 +2387,18 @@
 				"wounds": {
 					"label": "Wounds",
 					"hint": "The Wounds the trigger also gives, up to the max of the track. A creature with no Wound track takes none. 0: no Wounds."
+				},
+				"attackDelivery": {
+					"label": "Attacks",
+					"hint": "Melee or ranged attacks only. Any is every attack, also one with no attack type. A monster attack with no attack type is melee."
+				},
+				"largestSize": {
+					"label": "Largest size",
+					"hint": "Bigger creatures do not get the condition or the Wounds. Your size is the size you are now, also in a form.",
+					"choices": {
+						"any": "Any",
+						"self": "Your size"
+					}
 				}
 			},
 			"armorClass": {

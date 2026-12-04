@@ -27,6 +27,7 @@ import type { TransformationRefusal } from '#utils/transformation/transformation
 import { statusOf } from '#utils/treeManipulation/conditionsToItemEffects.js';
 import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.js';
 import type { ItemTransformation } from '../../models/activeEffect/nimbleEffectChoices.js';
+import { isLargerThan, type SizedCreature, sizeOf } from '../actor/sizeRank.js';
 import { APPLIED_EFFECTS_FLAG, appliedRecord } from './appliedEffectsFlag.js';
 
 interface CardItem {
@@ -127,8 +128,16 @@ export function cardTargets(card: EffectCard): CardActor[] {
 }
 
 /** The creatures a step of the card goes to: its user, or the card's targets. */
-export function stepRecipients(card: EffectCard, node: { recipient: string }): CardActor[] {
-	if (node.recipient !== 'self') return cardTargets(card);
+export function stepRecipients(
+	card: EffectCard,
+	node: { recipient: string; largestSize?: string | null },
+): CardActor[] {
+	if (node.recipient !== 'self') {
+		const largest = node.largestSize ?? null;
+		return cardTargets(card).filter(
+			(target) => !isLargerThan(sizeOf(target as SizedCreature), largest),
+		);
+	}
 	const user = cardUser(card);
 	return user ? [user] : [];
 }

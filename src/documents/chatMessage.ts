@@ -1306,6 +1306,7 @@ class NimbleChatMessage extends ChatMessage {
 			isAttack: hasAttackRoll(systemData.activation),
 			sourceItem: this.#cardSourceItem(),
 			origin: originIdentifierOfCard(this),
+			delivery: this.#attackDelivery(),
 		});
 		if (ruleNodes.length > 0) {
 			nodes.push(ruleNodes);
@@ -1327,6 +1328,7 @@ class NimbleChatMessage extends ChatMessage {
 		isAttack: boolean;
 		sourceItem: { type?: string } | null;
 		origin: string | undefined;
+		delivery: AttackDelivery;
 	}): EffectNode[] {
 		type CardNodeRule = { getActivationCardNodes?: (ctx: typeof context) => EffectNode[] };
 		const actorId = this.speaker?.actor;

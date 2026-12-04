@@ -1264,6 +1264,7 @@ describe('ApplyConditionRule', () => {
 					id: 'wound-test-apply-condition-id',
 					type: 'wound',
 					amount: 1,
+					largestSize: null,
 					recipient: 'targets',
 					parentContext: null,
 					parentNode: null,
@@ -1701,5 +1702,94 @@ describe('ApplyConditionRule effect picker words', () => {
 
 	it('reads the Lasts Until for the rule actor on a self trigger', () => {
 		expect(recipientOf('onTurnStart')).toBe('self');
+	});
+});
+
+describe('ApplyConditionRule limits: Attacks and Largest size', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		hooksCall.mockReturnValue(true);
+		appliedEffects.length = 0;
+		fromStatusEffect.mockImplementation(async (condition: string) => ({
+			condition,
+			statuses: new Set([condition]),
+			sourceData: {},
+			updateSource: () => {},
+		}));
+		createEffect.mockImplementation(
+			async (effect: MockActiveEffect, { parent }: { parent: MockActor }) => {
+				appliedEffects.push({ target: parent, effect });
+				parent.effects.push(effect);
+				return effect;
+			},
+		);
+	});
+
+	const sized = (size: string) =>
+		Object.assign(createMockActor(), { system: { attributes: { sizeCategory: size } } });
+	const attackCard = (attackType: string) =>
+		({ system: { activation: { targets: { attackType } } } }) as never;
+	function limited(attacker: MockActor, limits: { attackDelivery?: string; largestSize?: string }) {
+		const rule = createApplyConditionRule({ condition: 'grappled', trigger: 'onHit' }, attacker);
+		Object.assign(rule, { attackDelivery: 'any', largestSize: 'any', ...limits });
+		return rule;
+	}
+
+	it('the defaults change nothing', async () => {
+		const attacker = sized('medium');
+		const target = sized('huge');
+		await limited(attacker, {}).onItemUsed({
+			...buildItemUsedContext(attacker, target),
+			card: attackCard('range'),
+		});
+		expect(conditionsAppliedTo(target)).toEqual(['grappled']);
+	});
+
+	it('Melee: a melee hit gives the condition, a ranged hit does not', async () => {
+		const attacker = sized('medium');
+		const near = sized('medium');
+		const far = sized('medium');
+		const rule = limited(attacker, { attackDelivery: 'melee' });
+		await rule.onItemUsed({ ...buildItemUsedContext(attacker, near), card: attackCard('reach') });
+		await rule.onItemUsed({ ...buildItemUsedContext(attacker, far), card: attackCard('range') });
+		expect(conditionsAppliedTo(near)).toEqual(['grappled']);
+		expect(conditionsAppliedTo(far)).toEqual([]);
+	});
+
+	it('Your size: a target of your current size or smaller gets it, a larger one does not', async () => {
+		const attacker = sized('medium');
+		const same = sized('medium');
+		const small = sized('small');
+		const large = sized('large');
+		const rule = limited(attacker, { largestSize: 'self' });
+		for (const target of [same, small, large]) {
+			await rule.onItemUsed({
+				...buildItemUsedContext(attacker, target),
+				card: attackCard('reach'),
+			});
+		}
+		expect([same, small, large].map((target) => conditionsAppliedTo(target).length)).toEqual([
+			1, 1, 0,
+		]);
+
+		(
+			attacker as unknown as { system: { attributes: { sizeCategory: string } } }
+		).system.attributes.sizeCategory = 'large';
+		await rule.onItemUsed({ ...buildItemUsedContext(attacker, large), card: attackCard('reach') });
+		expect(conditionsAppliedTo(large)).toEqual(['grappled']);
+	});
+
+	it('puts its card step only on an attack of its kind, with the largest size the step gives to', () => {
+		const attacker = sized('medium');
+		const hit = { isCritical: false, isMiss: false, isAttack: true };
+		const melee = limited(attacker, { attackDelivery: 'melee', largestSize: 'self' });
+
+		expect(melee.getActivationCardNodes({ ...hit, delivery: 'ranged' })).toEqual([]);
+		expect(melee.getActivationCardNodes({ ...hit, delivery: 'melee' })).toEqual([
+			expect.objectContaining({ type: 'applyEffect', largestSize: 'medium' }),
+		]);
+		expect(limited(attacker, {}).getActivationCardNodes({ ...hit, delivery: null })).toEqual([
+			expect.objectContaining({ type: 'applyEffect', largestSize: null }),
+		]);
 	});
 });

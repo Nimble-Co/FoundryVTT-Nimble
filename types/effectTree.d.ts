@@ -64,6 +64,8 @@ export type WoundNode = {
 	type: 'wound';
 	/** A whole number, 1 or more. */
 	amount: number;
+	/** A target larger than this size gets nothing (a rule's Largest size: Your size). */
+	largestSize?: string | null;
 	recipient: 'self' | 'targets';
 	parentContext: string | null;
 	parentNode: string | null;
@@ -152,6 +154,8 @@ export type ApplyEffectNode = {
 	effectId: string | null;
 	/** The item that has the effect, when it is not the card's item (a node that a rule gives). */
 	effectItemUuid?: string | null;
+	/** A target larger than this size gets nothing (a rule's Largest size: Your size). */
+	largestSize?: string | null;
 	condition?: string | null;
 	lastsUntil?: Moment[];
 	/** `savers`: each creature whose save from the card has the result of the step's branch. */

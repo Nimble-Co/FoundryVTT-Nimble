@@ -125,3 +125,29 @@ describe('appliedWounds', () => {
 		expect(appliedWounds(used, 'other')).toBeUndefined();
 	});
 });
+
+describe('a step with a largest size', () => {
+	it('gives nothing to a target larger than that size', async () => {
+		tessa.system.attributes = { wounds: { value: 1, max: 6 }, sizeCategory: 'medium' } as never;
+		const ogre = creature('Actor.ogre', 'Ogre', 0);
+		ogre.system.attributes = { wounds: { value: 0, max: 6 }, sizeCategory: 'large' } as never;
+		vi.stubGlobal(
+			'fromUuidSync',
+			vi.fn((uuid: string) =>
+				uuid === 'Scene.s.Token.ogre'
+					? { actor: ogre }
+					: uuid === 'Scene.s.Token.tessa'
+						? { actor: tessa }
+						: null,
+			),
+		);
+
+		await giveWoundsFromCard(card(['Scene.s.Token.tessa', 'Scene.s.Token.ogre']), {
+			...woundStep('targets'),
+			largestSize: 'medium',
+		});
+
+		expect(tessa.update).toHaveBeenCalled();
+		expect(ogre.update).not.toHaveBeenCalled();
+	});
+});
