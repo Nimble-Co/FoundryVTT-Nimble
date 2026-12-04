@@ -3774,8 +3774,8 @@
 					"hint": "A formula for the armor this Defend adds, for example @key. Empty adds none."
 				},
 				"useReroll": {
-					"label": "Use this item's reroll",
-					"hint": "Rerolls the attack with this item's Reroll rule. Its Change This Roll row does not show on the card."
+					"label": "Use the reroll beside it",
+					"hint": "Rerolls the attack with the Reroll rule on the same item or effect. Its Change This Roll row does not show on the card."
 				},
 				"attackerEffectId": {
 					"label": "Effect on the attacker",
