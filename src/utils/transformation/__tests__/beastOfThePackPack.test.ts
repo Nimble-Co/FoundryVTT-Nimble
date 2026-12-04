@@ -4,6 +4,7 @@ import { standInCreature } from '../../../../tests/fixtures/transformation.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import type { ItemTransformation } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import { SpeedBonusRule } from '../../../models/rules/speedBonus.js';
+import { payloadFromEffect } from '../../actor/applyEffectToActor.js';
 import { throwsNoDice, withDiceCountsWorkedOut } from '../../damage/firstDiceOf.js';
 import { currentForm } from '../currentForm.js';
 import { endTransformation } from '../endTransformation.js';
@@ -58,9 +59,21 @@ async function shifted() {
 	return tessa;
 }
 
-/** The walking speed of a hero with this DEX and Speed 6, after the form's Speed rule. */
+/** The form's Speed rule as the hero gets it, from a use with DEX 3. */
+function appliedSpeedRule(): Json | undefined {
+	const { data } = payloadFromEffect(
+		{ toObject: () => structuredClone(effect()) },
+		{
+			itemUuid: 'Item.pack',
+			user: { uuid: 'Actor.tessa', getRollData: () => ({ dexterity: 3 }) } as never,
+		},
+	);
+	return ((data.system as Json).rules as Json[]).find(({ type }) => type === 'speedBonus');
+}
+
+/** The walking speed of a hero with this DEX now and Speed 6, after the form's Speed rule. */
 function walkWithDex(dexterity: number): number {
-	const data = (effect().system.rules as Json[]).find(({ type }) => type === 'speedBonus');
+	const data = appliedSpeedRule();
 	const movement = { walk: 6 };
 	const actor = {
 		system: { attributes: { movement } },
@@ -117,7 +130,7 @@ describe('Beast of the Pack', () => {
 		expect(transformation()).toMatchObject({ endable: true, features: { from: 'none' } });
 	});
 
-	it('gives +DEX Speed: more with a positive DEX, none with 0, less with a negative DEX', () => {
+	it('gives +DEX Speed from the DEX the hero has now: more with a positive DEX, none with 0, less with a negative DEX', () => {
 		expect(walkWithDex(3)).toBe(9);
 		expect(walkWithDex(0)).toBe(6);
 		expect(walkWithDex(-2)).toBe(4);

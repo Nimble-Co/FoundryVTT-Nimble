@@ -189,6 +189,7 @@
 				},
 				"tempHp": null,
 				"minor": false,
+				"readsHolder": true,
 				"transformation": {
 					"creatureChoice": "none",
 					"creature": null,
