@@ -23,6 +23,8 @@ The tab reads as a sentence. Each row is one moment, and each word in a box is a
 
 "Their" is the holder, the creature that has the effect. "Your" is the creature that used the item that applied it, as the book uses the word. "The creature they hold" is a creature the effect was tied to when it went on, such as the one a stirge latched onto; the sheet names them once the effect is on a creature.
 
+Each row ends the effect **in every case**, or **only if a condition is true**. The second choice opens the rows of the [Condition box](../rules-builder/predicates.md) under the moment. The moment then ends the effect only if every row is true of the holder when the moment happens. For example, until **they** **take damage**, **only if a condition is true**, with the row `self:size` **is** `tiny`: damage ends the effect on a Tiny creature, but not on a Medium one. Cards and sheets add "(only if a condition is true)" to that moment. **in every case** removes the rows.
+
 The first moment that happens ends the effect. An effect with no moment stays until someone removes it. An effect with a condition takes the condition's own Lasts Until, such as "until the end of their next turn" for Dazed. Turn on **Stays until someone removes it** to keep the effect on. When an effect ends, a line in the **Events** part of a card says so, with **Undo**. See [How an effect works](effects.md#how-an-effect-works). With the **Feature Effects** automation setting off, the effect does not end by itself. Its line has an **End** button instead. See [When an effect ends](../playing/how-long-effects-last.md#when-an-effect-ends).
 
 ::: details "The next hero's" and "the" turn
@@ -45,6 +47,12 @@ They can attack, move, cast a spell, cast a tiered spell, make a roll (an attack
 - **Lose its temp HP** ends the effect when the temp HP it gave are gone. They are gone when they reach 0, or when another effect or a potion replaces them.
 - **Combat ends** counts each combat that the effect is part of. The effect is part of a combat when it went on in that combat, or when its holder or the creature that applied it is in that combat. The combat in progress when the effect goes on is the 1st. A combat that the GM deletes before round 1 counts for nothing and ends only the effects that went on in it.
 - An older effect can also have a core duration, such as 1 round. The tab shows it, and it still ends the effect.
+:::
+
+::: details Conditions on a moment
+- Use `self:size`, not `size`. `size` is the size before effects change it, so a form that makes the creature Tiny does not change it.
+- A turn, round or time moment whose condition is false when it comes does not end the effect then. It ends the effect at the first later turn, round or time check at which the condition is true.
+- When the same condition goes on again, a moment with a condition counts as one with no end, as an event does, because it may not end the effect. See [the same condition again](../playing/how-long-effects-last.md#the-same-condition-again).
 :::
 
 ## Stacks
