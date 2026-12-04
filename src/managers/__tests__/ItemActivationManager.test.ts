@@ -1178,6 +1178,71 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		});
 	});
 
+	describe('a damage step that throws no dice', () => {
+		const attack = {
+			id: 'fang',
+			type: 'damage',
+			damageType: 'piercing',
+			formula: '1d4',
+			canCrit: true,
+			canMiss: true,
+			parentContext: null,
+			parentNode: null,
+		} as EffectNode;
+		const supercharge = {
+			id: 'super',
+			type: 'damage',
+			damageType: 'lightning',
+			formula: '(@cost.mana)d8',
+			parentContext: null,
+			parentNode: null,
+		} as EffectNode;
+		const onMiss = {
+			id: 'super-miss',
+			type: 'damageOutcome',
+			outcome: 'fullDamage',
+			recipient: 'self',
+			parentContext: 'miss',
+			parentNode: 'super',
+		} as EffectNode;
+
+		async function useWithMana(mana: number) {
+			mockActor.getRollData = vi.fn(() => ({ level: 1, cost: { mana } }));
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
+			manager.activationData = {
+				effects: [attack, { ...supercharge, on: { miss: [onMiss] } } as EffectNode],
+			};
+			const roll = (total: number) => ({
+				evaluate: vi.fn().mockResolvedValue(undefined),
+				toJSON: vi.fn().mockReturnValue({ total }),
+			});
+			vi.mocked(DamageRoll).mockImplementation(createMockConstructorImplementation(roll(3)));
+			MockRoll.mockImplementation(function (this: unknown) {
+				return roll(9);
+			});
+			const result = await manager.getData();
+			const onCard = (mockReconstructEffectsTree.mock.calls.at(-1)?.[0] ?? []) as EffectNode[];
+			return { rolls: result.rolls ?? [], onCard: onCard.map((node) => node.id) };
+		}
+
+		it('does not roll at 0 mana, and is not on the card with its outcomes', async () => {
+			const { rolls, onCard } = await useWithMana(0);
+
+			expect(rolls).toHaveLength(1);
+			expect(onCard).toEqual(['fang']);
+		});
+
+		it('rolls when the mana gives dice', async () => {
+			const { rolls, onCard } = await useWithMana(2);
+
+			expect(rolls).toHaveLength(2);
+			expect(onCard).toEqual(['fang', 'super', 'super-miss']);
+		});
+	});
+
 	describe('Mixed effects', () => {
 		it('should handle multiple different effect types', async () => {
 			manager = new ItemActivationManager(

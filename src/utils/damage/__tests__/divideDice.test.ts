@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { EffectNode } from '#types/effectTree.js';
 import { divideDice as divideEffects } from '../divideDice.js';
 import { evenDiceShares } from '../evenDiceShares.js';
-import { firstDiceOf, withDiceCountsWorkedOut } from '../firstDiceOf.js';
+import { firstDiceOf, throwsNoDice, withDiceCountsWorkedOut } from '../firstDiceOf.js';
 
 interface Node {
 	id: string;
@@ -175,5 +175,20 @@ describe('withDiceCountsWorkedOut', () => {
 		expect(withDiceCountsWorkedOut('(2 + floor(@level / 5))d12 + 3', { level: 10 })).toBe(
 			'4d12 + 3',
 		);
+	});
+});
+
+describe('throwsNoDice', () => {
+	it('is true when every die of the formula comes to no dice, and nothing else is added', () => {
+		expect(throwsNoDice('(@cost.mana)d8', { cost: { mana: 0 } })).toBe(true);
+		expect(throwsNoDice('0d8', {})).toBe(true);
+	});
+
+	it('is false with a die, with a flat part, or with no dice at all', () => {
+		expect(throwsNoDice('(@cost.mana)d8', { cost: { mana: 2 } })).toBe(false);
+		expect(throwsNoDice('0d8 + 3', {})).toBe(false);
+		expect(throwsNoDice('1d4 + @level', { level: 2 })).toBe(false);
+		expect(throwsNoDice('5', {})).toBe(false);
+		expect(throwsNoDice('', {})).toBe(false);
 	});
 });

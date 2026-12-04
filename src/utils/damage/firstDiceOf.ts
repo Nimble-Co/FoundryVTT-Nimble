@@ -74,3 +74,22 @@ export function firstDiceOf(formula: string, rollData: Record<string, unknown>):
 	}
 	return null;
 }
+
+/**
+ * Whether the formula throws no dice at all: it has dice, each comes to a count of 0 with the roll
+ * data, and it adds nothing else. Such a damage step, as a cost of 0 mana makes, does not roll.
+ */
+export function throwsNoDice(formula: string, rollData: Record<string, unknown>): boolean {
+	const dice: [number, number][] = [];
+	for (const match of formula.matchAll(/d(\d+)/gi)) {
+		const dieIndex = match.index ?? 0;
+		if (/[a-z_@.]/i.test(formula[dieIndex - 1] ?? '')) continue;
+		const countStart = countStartOf(formula, dieIndex);
+		if (countOf(formula.slice(countStart, dieIndex), rollData) > 0) return false;
+		dice.push([countStart, dieIndex + match[0].length]);
+	}
+	if (dice.length === 0) return false;
+	let rest = formula;
+	for (const [start, end] of dice.reverse()) rest = `${rest.slice(0, start)}${rest.slice(end)}`;
+	return /^[\s+()]*$/.test(rest);
+}
