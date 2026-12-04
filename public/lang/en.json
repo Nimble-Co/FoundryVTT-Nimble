@@ -614,6 +614,14 @@
 				"yours": "{name} takes this damage.",
 				"noToken": "The creature that used this has no token on the scene."
 			},
+			"saveRepeats": {
+				"stop": "Stop",
+				"saveAgain": "Save again",
+				"results": { "pass": "Saved", "fail": "Failed", "unknown": "No DC" },
+				"result": "{result}: {total}",
+				"stopped": "Stopped: {text}",
+				"onlyUserStops": "Only the user or the GM can stop this."
+			},
 			"cardMeta": {
 				"hit": "Hit",
 				"miss": "Miss",
@@ -802,6 +810,7 @@
 				"chip": { "notMoved": "Not {passive}", "notUsed": "Not used" },
 				"obstacleDamage": "If an obstacle stopped {name}, {name} takes {dice}d6 bludgeoning damage. If {name} hit another creature, the two creatures split this damage.",
 				"noRecipient": "No creature to move.",
+				"forEachFailer": "Moves each creature that fails, once for each failed save.",
 				"withEffect": "Comes with {name}.",
 				"withItsEffect": "Comes with its effect.",
 				"motionAndText": "{motion} {text}"
@@ -6431,7 +6440,11 @@
 				"kind": "Kind",
 				"kinds": { "free": "Move for free", "forced": "Forced Movement", "teleport": "Teleport" },
 				"recipient": "Who Moves",
-				"recipients": { "self": "The creature that uses this", "targets": "The targets" },
+				"recipients": {
+					"self": "The creature that uses this",
+					"targets": "The targets",
+					"saversFail": "Each creature that fails"
+				},
 				"distance": "Distance (spaces)",
 				"distanceHint": "A formula against the data of the creature that uses this: @abilities.strength.mod is the Strength modifier of that creature. @speed is the walk speed of the creature that moves.",
 				"upTo": "Show the distance as \"up to\" (the creature can move less)",
@@ -6474,6 +6487,15 @@
 				"targets": "The targets",
 				"self": "The one who uses it"
 			},
+			"saveRollMode": "Roll",
+			"saveRollModes": {
+				"normal": "Normal",
+				"advantage": "Advantage",
+				"disadvantage": "Disadvantage"
+			},
+			"repeatSave": "Save again after each failed save",
+			"repeatSaveHint": "On Failed Save happens each time. It stops on a success, or when the user or the GM clicks the stop button.",
+			"stopButton": "Stop Button",
 			"customSaveDC": "Custom Save DC",
 			"customSaveDCHint": "A number or a formula against the data of the creature that uses this. When empty, a hero uses 10+@key and a monster has no DC.",
 			"sharedRolls": "Shared Rolls",

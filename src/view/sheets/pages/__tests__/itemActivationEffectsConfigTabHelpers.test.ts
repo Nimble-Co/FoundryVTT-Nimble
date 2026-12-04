@@ -5,7 +5,9 @@ import {
 	getDamageOutcomeRecipients,
 	getEndableConditions,
 	getMoveKinds,
+	getMoveRecipients,
 	getNodeOptions,
+	getSaveRollModes,
 	getSelfAppliesOptions,
 	getUseItemFreeOf,
 	getUseItemWhen,
@@ -186,5 +188,30 @@ describe('the Move step editor', () => {
 				sightOnly: false,
 			});
 		}
+	});
+});
+
+describe('the Who Moves choice of a Move step', () => {
+	const labels = (context?: string | null) => getMoveRecipients(context).map(({ label }) => label);
+
+	it('moves each creature that fails, under On Failed Save only', () => {
+		expect(labels('failedSave')).toEqual([
+			'The creature that uses this',
+			'The targets',
+			'Each creature that fails',
+		]);
+		expect(getMoveRecipients('failedSave').at(-1)?.value).toBe('savers');
+		expect(labels('passedSave')).toEqual(['The creature that uses this', 'The targets']);
+		expect(labels(null)).toEqual(['The creature that uses this', 'The targets']);
+	});
+});
+
+describe('the Roll choice of a Save step', () => {
+	it('is Normal, Advantage or Disadvantage', () => {
+		expect(getSaveRollModes()).toEqual([
+			{ value: 0, label: 'Normal' },
+			{ value: 1, label: 'Advantage' },
+			{ value: -1, label: 'Disadvantage' },
+		]);
 	});
 });

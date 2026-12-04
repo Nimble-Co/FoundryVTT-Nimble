@@ -19,6 +19,7 @@
 		getDamageOutcomeRecipients,
 		getMoveKinds,
 		getMoveRecipients,
+		getSaveRollModes,
 		getNodeOptions,
 		moveStepFields,
 		getNoteTypes,
@@ -41,6 +42,7 @@
 	const noteTypes = getNoteTypes();
 	const moveKinds = getMoveKinds();
 	const moveRecipients = getMoveRecipients();
+	const saveRollModes = getSaveRollModes();
 	const moveDirections = getMoveDirections();
 	const selfAppliesOptions = getSelfAppliesOptions();
 	const sizeCategories = Object.entries(CONFIG.NIMBLE.sizeCategories);
@@ -577,6 +579,49 @@
 							>{localize('NIMBLE.activationEffects.customSaveDCHint')}</small
 						>
 					</label>
+
+					<div style="width: 100%;">
+						<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+							{localize('NIMBLE.activationEffects.saveRollMode')}
+						</h5>
+						<TagGroup
+							options={saveRollModes}
+							selectedOptions={[node.rollMode ?? 0]}
+							toggleOption={(value) => updateEffectNode(document, effects, node, 'rollMode', value)}
+						/>
+					</div>
+
+					<label class="nimble-field">
+						<input
+							type="checkbox"
+							checked={node.repeat ?? false}
+							onchange={({ target }) =>
+								updateEffectNode(document, effects, node, 'repeat', target.checked)}
+						/>
+						<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+							{localize('NIMBLE.activationEffects.repeatSave')}
+						</h5>
+					</label>
+
+					{#if node.repeat}
+						<small class="nimble-hint">{localize('NIMBLE.activationEffects.repeatSaveHint')}</small>
+
+						<label>
+							<header class="nimble-header">
+								<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+									{localize('NIMBLE.activationEffects.stopButton')}
+								</h5>
+							</header>
+
+							<input
+								type="text"
+								value={node.stopText ?? ''}
+								placeholder={localize('NIMBLE.chat.saveRepeats.stop')}
+								onchange={({ target }) =>
+									updateEffectNode(document, effects, node, 'stopText', target.value)}
+							/>
+						</label>
+					{/if}
 				</div>
 			</div>
 
@@ -936,7 +981,7 @@
 						{localize('NIMBLE.activationEffects.moveNode.recipient')}
 					</h5>
 					<TagGroup
-						options={moveRecipients}
+						options={getMoveRecipients(node.parentContext)}
 						selectedOptions={[node.recipient]}
 						toggleOption={(value) => updateEffectNode(document, effects, node, 'recipient', value)}
 					/>

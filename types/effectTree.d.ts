@@ -82,7 +82,8 @@ export type MoveNode = {
 	id: string;
 	type: 'move';
 	kind: 'free' | 'forced' | 'teleport';
-	recipient: 'self' | 'targets';
+	/** `savers`: one move for each failed save of each creature, under On Failed Save. */
+	recipient: 'self' | 'targets' | 'savers';
 	distance: string;
 	/** Per-size overrides of `distance`, keyed by the recipient's size category. */
 	distanceBySize: Record<string, string>;
@@ -285,6 +286,12 @@ export type SavingThrowNode = {
 	savingThrowType: 'strength' | 'dexterity' | 'intelligence' | 'will';
 	sharedRolls?: DamageNode[];
 	on?: ActionConsequence;
+	/** Added to the saver's own roll mode: 1 advantage, -1 disadvantage. Unset: 0. */
+	rollMode?: number;
+	/** Each creature saves again after each failed save, until it succeeds or the run stops. */
+	repeat?: boolean;
+	/** The text of the button that stops the repeats. */
+	stopText?: string;
 	parentContext: string | null;
 	parentNode: string | null;
 	roll?: Record<string, unknown>;

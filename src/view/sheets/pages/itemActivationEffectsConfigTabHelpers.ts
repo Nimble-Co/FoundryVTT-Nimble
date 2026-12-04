@@ -213,10 +213,28 @@ export function moveStepFields(node: Pick<MoveNode, 'kind' | 'upTo'>): {
 	return { ignoreDifficultTerrain: !teleport, sightOnly: teleport, upTo: moveIsUpTo(node) };
 }
 
-export function getMoveRecipients(): LabeledOption[] {
+/** Who a step is for. Under On Failed Save, a Move step can also move each creature that fails. */
+export function getMoveRecipients(parentContext?: string | null): LabeledOption[] {
 	return [
 		{ value: 'self', label: localize('NIMBLE.activationEffects.moveNode.recipients.self') },
 		{ value: 'targets', label: localize('NIMBLE.activationEffects.moveNode.recipients.targets') },
+		...(parentContext === 'failedSave'
+			? [
+					{
+						value: 'savers',
+						label: localize('NIMBLE.activationEffects.moveNode.recipients.saversFail'),
+					},
+				]
+			: []),
+	];
+}
+
+/** The roll mode of a Save step, added to the saver's own advantage and disadvantage. */
+export function getSaveRollModes(): { value: number; label: string }[] {
+	return [
+		{ value: 0, label: localize('NIMBLE.activationEffects.saveRollModes.normal') },
+		{ value: 1, label: localize('NIMBLE.activationEffects.saveRollModes.advantage') },
+		{ value: -1, label: localize('NIMBLE.activationEffects.saveRollModes.disadvantage') },
 	];
 }
 
