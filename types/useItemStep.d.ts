@@ -8,7 +8,7 @@ export interface StepItem {
 	name: string;
 	img?: string | null;
 	type: string;
-	system?: { identifier?: string };
+	system?: { identifier?: string; tier?: number; school?: string };
 }
 
 /** The creature whose item has a Use an Item step. */

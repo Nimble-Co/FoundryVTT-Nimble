@@ -5,11 +5,18 @@ A list of options with a picture, a name and a short text. The player picks one.
 <script lang="ts">
 	import type { PickListProps } from '#types/components/PickList.d.ts';
 
-	let { label, options, picked, onpick }: PickListProps = $props();
+	let {
+		label,
+		options,
+		picked,
+		onpick,
+		compact = false,
+		labelHidden = false,
+	}: PickListProps = $props();
 </script>
 
-<div class="picks" role="radiogroup" aria-label={label}>
-	<span class="lb">{label}</span>
+<div class="picks" class:picks--compact={compact} role="radiogroup" aria-label={label}>
+	{#if !labelHidden}<span class="lb">{label}</span>{/if}
 	{#each options as option (option.id)}
 		{@const isPicked = picked === option.id}
 		<button
@@ -81,6 +88,30 @@ A list of options with a picture, a name and a short text. The player picks one.
 			font-size: 0.75rem;
 			font-weight: 500;
 			color: var(--nimble-ui-ink-muted);
+		}
+	}
+
+	.picks--compact .pick {
+		padding: 3px 8px;
+
+		img {
+			width: 24px;
+			height: 24px;
+		}
+
+		> span {
+			display: flex;
+			flex: 1;
+			align-items: baseline;
+			gap: 8px;
+		}
+
+		small {
+			margin-inline-start: auto;
+		}
+
+		.pick__tick {
+			margin-inline-start: 0;
 		}
 	}
 </style>

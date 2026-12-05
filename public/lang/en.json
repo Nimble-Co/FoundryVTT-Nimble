@@ -8036,6 +8036,8 @@
 			"chain": "{item}: {other} is already part of this use.",
 			"window": {
 				"items": "Item",
+				"spells": "Spell",
+				"tiers": "Spell tiers",
 				"use": "Use"
 			},
 			"card": {

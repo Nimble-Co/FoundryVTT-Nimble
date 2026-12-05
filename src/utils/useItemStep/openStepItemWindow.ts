@@ -1,10 +1,19 @@
 import ChoiceDialog from '#documents/dialogs/ChoiceDialog.svelte.js';
 import type { StepItem, StepSource } from '#types/useItemStep.d.ts';
+import localize from '#utils/localize.js';
 import StepItemWindow from '#view/dialogs/StepItemWindow.svelte';
 
-/** Asks the player which of the items a Use an Item step uses. Null when they close it. */
 const ICON = 'fa-solid fa-share-from-square';
 
+/** A spell also has its tier and school, so the window can show one tier at a time. */
+function optionOf({ id, name, img, type, system }: StepItem) {
+	const option = { id, name, img: img ?? null };
+	if (type !== 'spell' || typeof system?.tier !== 'number') return option;
+	const info = system.school ? localize(`NIMBLE.spells.schools.${system.school}`) : undefined;
+	return { ...option, tier: system.tier, ...(info ? { info } : {}) };
+}
+
+/** Asks the player which of the items a Use an Item step uses. Null when they close it. */
 export async function openStepItemWindow(
 	source: StepSource,
 	items: StepItem[],
@@ -16,7 +25,7 @@ export async function openStepItemWindow(
 		data: {
 			title: source.name,
 			icon: ICON,
-			items: items.map(({ id, name, img }) => ({ id, name, img: img ?? null })),
+			items: items.map(optionOf),
 		},
 	});
 	await dialog.render(true);
