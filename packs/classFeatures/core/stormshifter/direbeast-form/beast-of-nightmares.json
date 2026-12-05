@@ -6,7 +6,51 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "chargeConsumer",
+				"disabled": false,
+				"id": "C82rlKzCckSRnlhg",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 1,
+				"poolIdentifier": "beastshift",
+				"poolScope": "item",
+				"costMode": "fixed",
+				"cost": "1",
+				"maxCost": "",
+				"allowFree": true
+			},
+			{
+				"type": "chargePool",
+				"disabled": false,
+				"id": "FLyD5NQyLhlypmzE",
+				"identifier": "sting",
+				"label": "Sting",
+				"predicate": {},
+				"priority": 2,
+				"scope": "item",
+				"max": "1",
+				"dieSize": null,
+				"initial": "max",
+				"hidden": false,
+				"showAsResource": false,
+				"hideMax": false,
+				"spentByFeaturesOnly": false,
+				"recoveries": [
+					{
+						"trigger": "onRoundStart",
+						"mode": "refresh",
+						"value": "1",
+						"temporary": false,
+						"notWhenSpent": false,
+						"needsFeatureEffects": false,
+						"predicate": {}
+					}
+				]
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
@@ -22,13 +66,23 @@
 			},
 			"effects": [
 				{
+					"id": "eNqxuORHvvCEdDtb",
+					"type": "applyEffect",
+					"effectId": "gZNmHH9j0ry0qHdT",
+					"recipient": "self",
+					"tempHealingNodeId": null,
+					"parentContext": null,
+					"parentNode": null
+				},
+				{
 					"id": "AWSYzThdL6TwwAXN",
 					"type": "applyEffect",
 					"effectId": "b3LE6GHrQIKJltSQ",
 					"recipient": "self",
 					"tempHealingNodeId": null,
 					"parentContext": null,
-					"parentNode": null
+					"parentNode": null,
+					"waitsForClick": true
 				}
 			],
 			"showDescription": true,
@@ -55,25 +109,50 @@
 	},
 	"effects": [
 		{
-			"_id": "b3LE6GHrQIKJltSQ",
-			"name": "Silent But Deadly",
+			"_id": "gZNmHH9j0ry0qHdT",
+			"name": "Beast of Nightmares",
 			"img": "icons/creatures/invertebrates/spider-skull-green.webp",
 			"type": "nimble",
 			"system": {
-				"changes": [],
-				"rules": [],
-				"lastsUntil": [
+				"changes": [
 					{
-						"kind": "event",
-						"boundary": null,
-						"clock": null,
-						"span": null,
-						"value": null,
-						"units": null,
-						"who": "holder",
-						"event": "attack",
-						"effectName": ""
+						"key": "system.attributes.movement.walk",
+						"type": "override",
+						"value": "2",
+						"phase": "initial",
+						"priority": null
+					}
+				],
+				"rules": [
+					{
+						"type": "modifyIncomingAttack",
+						"disabled": false,
+						"id": "mSBedfmG6zW3gyLl",
+						"identifier": "",
+						"label": "Tiny beast",
+						"predicate": {
+							"self:size": "tiny"
+						},
+						"priority": 1,
+						"modifier": "disadvantage",
+						"range": "2",
+						"missThreshold": 2
 					},
+					{
+						"type": "cannotUse",
+						"disabled": false,
+						"id": "U2Lo7pJ4eLAOvMwg",
+						"identifier": "",
+						"label": "Beast of Nightmares",
+						"predicate": {},
+						"priority": 2,
+						"actions": [
+							"defend",
+							"interpose"
+						]
+					}
+				],
+				"lastsUntil": [
 					{
 						"kind": "event",
 						"boundary": null,
@@ -105,6 +184,235 @@
 						"units": null,
 						"who": "holder",
 						"event": "takeDamage",
+						"effectName": "",
+						"predicate": {
+							"self:size": "tiny"
+						}
+					}
+				],
+				"escape": {
+					"dc": "",
+					"saves": [
+						"strength",
+						"dexterity"
+					]
+				},
+				"tempHp": null,
+				"minor": false,
+				"transformation": {
+					"creatureChoice": "none",
+					"creature": null,
+					"creatures": [],
+					"none": {
+						"img": "icons/creatures/invertebrates/spider-skull-green.webp",
+						"size": "tiny"
+					},
+					"look": {
+						"name": "own",
+						"art": "form",
+						"vision": "own",
+						"light": "own"
+					},
+					"numbers": {
+						"hp": "keep",
+						"armor": "keep",
+						"saves": "keep",
+						"speeds": "keep",
+						"size": "form",
+						"defenses": "keep"
+					},
+					"hp": {
+						"max": "creature",
+						"formula": "",
+						"endAtZero": true,
+						"extraDamage": false
+					},
+					"keepAtEnd": {
+						"hp": true,
+						"tempHp": true,
+						"wounds": true,
+						"pools": true
+					},
+					"keep": {
+						"classFeatures": true,
+						"spells": true,
+						"ancestry": true,
+						"boons": true,
+						"weapons": false,
+						"unarmedStrike": false,
+						"armor": true,
+						"otherItems": true,
+						"monsterAbilities": true
+					},
+					"always": [],
+					"never": [],
+					"abilities": {
+						"features": false,
+						"actions": false,
+						"bloodied": false,
+						"lastStand": false,
+						"actionCost": 1
+					},
+					"moreAbilities": [
+						{
+							"name": "Sting",
+							"type": "monsterFeature",
+							"img": "icons/creatures/invertebrates/scorpion-yellow.webp",
+							"system": {
+								"identifier": "sting",
+								"subtype": "action",
+								"rules": [
+									{
+										"type": "chargeConsumer",
+										"disabled": false,
+										"id": "spdbSoEIivSeu82S",
+										"identifier": "",
+										"label": "",
+										"predicate": {},
+										"priority": 1,
+										"poolIdentifier": "sting",
+										"poolScope": "item",
+										"costMode": "fixed",
+										"cost": "1",
+										"maxCost": "",
+										"allowFree": false
+									}
+								],
+								"activation": {
+									"acquireTargetsFromTemplate": false,
+									"cost": {
+										"details": "",
+										"quantity": 1,
+										"type": "action",
+										"isReaction": false
+									},
+									"duration": {
+										"details": "",
+										"quantity": 1,
+										"type": "none"
+									},
+									"effects": [
+										{
+											"id": "tRWLt1ltO9TB3Qe7",
+											"type": "damage",
+											"damageType": "piercing",
+											"formula": "1d4",
+											"canCrit": true,
+											"canMiss": true,
+											"ignoreArmor": true,
+											"parentContext": null,
+											"parentNode": null,
+											"on": {
+												"hit": [
+													{
+														"id": "kz90CHhude0VV7Ar",
+														"type": "damageOutcome",
+														"outcome": "fullDamage",
+														"parentContext": "hit",
+														"parentNode": "tRWLt1ltO9TB3Qe7"
+													}
+												],
+												"criticalHit": [
+													{
+														"id": "qzfMP7JGT6xjATkI",
+														"type": "damage",
+														"damageType": "acid",
+														"formula": "@level",
+														"ignoreArmor": true,
+														"parentContext": "criticalHit",
+														"parentNode": "tRWLt1ltO9TB3Qe7",
+														"on": {
+															"hit": [
+																{
+																	"id": "Uale1H0Ovb670VS0",
+																	"type": "damageOutcome",
+																	"outcome": "fullDamage",
+																	"parentContext": "hit",
+																	"parentNode": "qzfMP7JGT6xjATkI"
+																}
+															]
+														}
+													}
+												]
+											}
+										},
+										{
+											"id": "WnRktzIqJIEW75TK",
+											"type": "damage",
+											"damageType": "acid",
+											"formula": "3 * @level",
+											"ignoreArmor": true,
+											"parentContext": null,
+											"parentNode": null,
+											"on": {
+												"hit": [
+													{
+														"id": "fmkGMxiktZFIFq8u",
+														"type": "damageOutcome",
+														"outcome": "fullDamage",
+														"parentContext": "hit",
+														"parentNode": "WnRktzIqJIEW75TK"
+													}
+												]
+											}
+										}
+									],
+									"showDescription": true,
+									"targets": {
+										"count": 1,
+										"restrictions": "",
+										"attackType": "reach",
+										"distance": 0
+									},
+									"template": {
+										"length": 1,
+										"radius": 1,
+										"shape": "",
+										"width": 1
+									}
+								},
+								"description": "<p>(1/round) Action: Reach: 0. 1d4 piercing + 3×LVL acid damage (ignoring armor), on crit: 4×LVL damage instead.</p>"
+							},
+							"effects": [],
+							"flags": {}
+						}
+					],
+					"endable": true,
+					"keepTempHpOnChange": false,
+					"features": {
+						"from": "none",
+						"group": "",
+						"items": [],
+						"count": 1
+					}
+				}
+			},
+			"description": "You are a horrible Tiny beast or insect with Speed 2 and Sting. You cannot Defend or Interpose.",
+			"disabled": false,
+			"origin": null,
+			"transfer": false,
+			"statuses": [],
+			"flags": {},
+			"folder": null
+		},
+		{
+			"_id": "b3LE6GHrQIKJltSQ",
+			"name": "Silent But Deadly",
+			"img": "icons/creatures/invertebrates/spider-skull-green.webp",
+			"type": "nimble",
+			"system": {
+				"changes": [],
+				"rules": [],
+				"lastsUntil": [
+					{
+						"kind": "event",
+						"boundary": null,
+						"clock": null,
+						"span": null,
+						"value": null,
+						"units": null,
+						"who": "holder",
+						"event": "attack",
 						"effectName": ""
 					}
 				],
