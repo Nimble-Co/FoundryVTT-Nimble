@@ -14,7 +14,11 @@
 
 A **Healed** recovery applies each time the character's hit points go up, from any source. Temporary hit points do not count, the hit points a level up adds do not count, and healing a character already at max HP heals nothing. **Only while** is checked when the trigger happens, so `self` **is** `fullHp` makes the entry apply only when the healing brings the character to max HP.
 
-**Kill an Enemy** and **Crit or Kill an Enemy** count once for each attack or spell, also when it kills several enemies, or crits and kills. A kill is a creature that drops to 0 HP from the card's damage. It counts only when it is an enemy: one token is Friendly and the other Hostile. A Neutral creature, an ally, or a creature that an ally summoned does not count. A crit gives Crit or Kill when the item is used; a kill gives it when the damage is applied. The older **Kill** recovery still applies once for each creature that dies, from any side. A damage formula reads the charges of a pool as `@pools.<identifier>.current`, so `(@pools.thunder.current)d4` rolls one d4 for each charge. The attack reads the charges before its own refill.
+A damage formula reads the charges of a pool as `@pools.<identifier>.current`, so `(@pools.thunder.current)d4` rolls one d4 for each charge. The attack reads the charges before its own refill.
+
+::: details Kill an Enemy and Crit or Kill an Enemy
+**Kill an Enemy** and **Crit or Kill an Enemy** count once for each attack or spell, also when it kills several enemies, or crits and kills. A kill is a creature that drops to 0 HP from the card's damage. It counts only when it is an enemy: one token is Friendly and the other Hostile. A Neutral creature, an ally, or a creature that an ally summoned does not count. A crit gives Crit or Kill when the item is used; a kill gives it when the damage is applied. The older **Kill** recovery still applies once for each creature that dies, from any side.
+:::
 
 **Temporary uses** on an Add recovery make the uses it adds last for the encounter only, as the Songweaver's Quick Wit does with Songweaver's Inspiration (a Modify Pool **Additional refills** entry has the same box). They are spent first and go away when the encounter ends. When the pool shows as a meter in the rail of the sheet, the meter names them, for example **+2 temporary**. An Initiative Rolled recovery applies one time for each combat, also when Initiative is rolled again.
 

@@ -610,7 +610,7 @@
 		"chat": {
 			"userDamage": {
 				"apply": "Take the Damage",
-				"taken": "Damage Taken: {amount}",
+				"taken": "Took {amount} damage",
 				"yours": "{name} takes this damage.",
 				"noToken": "The creature that used this has no token on the scene."
 			},
@@ -2645,7 +2645,7 @@
 				},
 				"bonusOnAttackDelivery": {
 					"label": "Attack delivery",
-					"hint": "Restrict this consumer to melee or ranged attacks. Applies to both an auto-bonus pool and a card offer. Leave empty (or pick \"any\") for no restriction. Beware: an activation with no attack type set counts as neither melee nor ranged, unless it is a monster ability, so most spells and utility features are excluded by any restriction here, with nothing shown to explain why."
+					"hint": "Restrict this consumer to melee or ranged attacks. Applies to both an auto-bonus pool and a spend on the attack card. Leave empty (or pick \"any\") for no restriction. Beware: an activation with no attack type set counts as neither melee nor ranged, unless it is a monster ability, so most spells and utility features are excluded by any restriction here, with nothing shown to explain why."
 				}
 			},
 			"chargePool": {
@@ -3066,7 +3066,7 @@
 				},
 				"chooseOne": {
 					"label": "Choose one",
-					"hint": "Rules with the same name share one choice, such as this one and a Use an Item for Free. When the creature moves with this offer, the others go away, and when another is used, this move goes away."
+					"hint": "Rules with the same name share one choice, such as this one and a Use an item for free. When the creature makes this move, the others go away, and when another is used, this move goes away."
 				}
 			},
 			"movementTrigger": {
@@ -3644,7 +3644,7 @@
 				},
 				"items": {
 					"label": "Items",
-					"hint": "Only the items the creature has and can use are offered."
+					"hint": "The player can pick only the items that the creature has and can use."
 				},
 				"how": {
 					"label": "How",
@@ -3678,7 +3678,7 @@
 				"normalLine": "For free ({feature})",
 				"spellTiers": {
 					"label": "Spell tiers",
-					"hint": "From the lowest to the highest. 0 is a cantrip. Only the spells that the creature knows, can use and has unlocked are offered. An upcast can go up to the highest tier, and no higher.",
+					"hint": "From the lowest to the highest. 0 is a cantrip. Only the spells that the creature knows, can use and has unlocked show in the list. An upcast can go up to the highest tier, and no higher.",
 					"lowest": "Lowest tier",
 					"highest": "Highest tier"
 				},
@@ -3919,7 +3919,7 @@
 				},
 				"interposeRange": {
 					"label": "Own Interpose range (spaces)",
-					"hint": "This row has its own Interpose, which works up to this many spaces from the ally. The row's own cost pays for it, and the Interpose still counts as used for the round. 0 uses the normal Interpose (2 spaces), which the row's cost does not pay."
+					"hint": "This row has its own Interpose, which works up to this many spaces from the ally. The row's own cost covers this Interpose, and the Interpose still counts as used for the round. 0 uses the normal Interpose (2 spaces), and the row's cost does not cover it."
 				},
 				"items": {
 					"label": "Use an item first",

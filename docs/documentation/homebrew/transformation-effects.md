@@ -4,7 +4,7 @@ title: "Transformation Effects"
 
 # Transformation Effects
 
-An item effect can turn the creature that takes it into another creature, as the [Transform window](../core-concepts.md#transformations) does. The effect holds all the settings of the form, with no link to a preset. For an item that goes to other worlds, drag the creature from a compendium: an actor of one world is not in another.
+An item effect can turn the creature that takes it into another creature, as the [Transform window](../transformations.md) does. The effect holds all the settings of the form, with no link to a preset. For an item that goes to other worlds, drag the creature from a compendium: an actor of one world is not in another.
 
 Example: a Potion of Owl Shape that turns the drinker into an owl for 1 hour.
 
@@ -68,7 +68,7 @@ If the new form cannot start after the old one ended, the creature is in its nor
 
 ## Rules that react to a form
 
-**Use an Item for Free** and **Move for Free** have four triggers for forms:
+**Use an item for free** and **Move for Free** have four triggers for forms:
 
 - **You transform**: the first form starts.
 - **You change form**: a change from one form to another. A change sends only this one.
@@ -82,12 +82,12 @@ The line of the free use or the move goes on the card that caused the event. An 
 ::: details More about form rules
 - An item's identifier comes from its name. After a rename, a condition with the old identifier no longer matches.
 - A form from the Transform window has no form condition, but `self:transformed` works.
-- Apply Condition has the same list of triggers as Use an Item for Free, but not the form triggers. The other rules with triggers do not have them either.
+- Apply Condition has the same list of triggers as Use an item for free, but not the form triggers. The other rules with triggers do not have them either.
 :::
 
 ## Related pages
 
 - [Effects](effects.md)
 - [Lasts Until, Stacks and Escape](lasts-until.md)
-- [Transformations](../core-concepts.md#transformations)
+- [Transformations](../transformations.md)
 - [Rules Builder](../rules-builder/index.md)

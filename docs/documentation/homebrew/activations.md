@@ -34,21 +34,28 @@ On items that are not monster features, **Attack with a weapon** makes the abili
 
 Tick **Half range** for an ability that attacks at half the weapon's range. The roll window shows the range halved, rounded down: "Range 8 (half range)" with a Longbow. The card shows "Range 8", as its description already says half range. Nothing checks how far the target is.
 
-On monster features only, an **Attack Type** dropdown (None / Reach / Range) and a **Distance** field set the attack's reach for the stat block. Reach 0 is an attack on a creature in the monster's own space. A monster attack with None is melee, because monster attacks have Reach 1 unless the stat block says otherwise (GM Guide). Every rule that is limited to melee or ranged attacks reads it that way. A monster area attack (AoE targeting on) with None is neither melee nor ranged. Set Range on a ranged monster attack. A monster feature is a monster attack also when a hero uses it. On any other hero item, an activation with no attack type is neither melee nor ranged.
+On monster features only, an **Attack Type** dropdown (None / Reach / Range) and a **Distance** field set the attack's reach for the stat block. Set Range on a ranged monster attack.
+
+::: details Reach 0, and no attack type
+- Reach 0 is an attack on a creature in the monster's own space.
+- A monster attack with None is melee, because monster attacks have Reach 1 unless the stat block says otherwise (GM Guide). Every rule that is limited to melee or ranged attacks reads it that way.
+- A monster area attack (AoE targeting on) with None is neither melee nor ranged.
+- A monster feature is a monster attack also when a hero uses it. On any other hero item, an activation with no attack type is neither melee nor ranged.
+:::
 
 ## The On use sub-tab: the step tree
 
 The steps that run when the item is used form a tree. Click the **+** button next to **On use** to add a top-level entry: **Damage**, **Healing**, **Apply Effect**, **End Conditions**, **Move**, **Pool**, **Save** or **Wound**. Damage and Save entries can hold child entries that run on a given outcome.
 
-[On Use Steps](activation-steps.md) covers the fields of each step type. In short:
+[Rolls and Saves](activation-steps.md) and [Effects, Moves and Items](activation-steps-effects.md) cover the fields of each step type. In short:
 
 - [Damage](activation-steps.md#damage) rolls damage. The first damage entry is the attack roll, and its **On Critical Hit**, **On Hit** and **On Miss** buckets hold the steps for each outcome.
 - [Healing](activation-steps.md#healing) gives healing or temp HP.
 - [Save](activation-steps.md#save) asks for a saving throw, with **On Failed Save** and **On Passed Save** buckets.
-- [Apply Effect](activation-steps.md#apply-effect), [Wound](activation-steps.md#wound) and [End Conditions](activation-steps.md#end-conditions) put an effect or Wounds on a creature, or end its conditions.
-- [Use an Item](activation-steps.md#use-an-item) uses another item of the same creature, before the card or from a button on it.
-- [Move](activation-steps.md#move) gives a move for free or Forced Movement.
-- [Pool](activation-steps.md#pool) changes a dice pool or a charge pool.
+- [Apply Effect](activation-steps-effects.md#apply-effect), [Wound](activation-steps-effects.md#wound) and [End Conditions](activation-steps-effects.md#end-conditions) put an effect or Wounds on a creature, or end its conditions.
+- [Use an Item](activation-steps-effects.md#use-an-item) uses another item of the same creature, before the card or from a button on it.
+- [Move](activation-steps-effects.md#move) gives a move for free or Forced Movement.
+- [Pool](activation-steps-effects.md#pool) changes a dice pool or a charge pool.
 
 ## Build A: the Frostbrand Dagger
 
@@ -83,11 +90,13 @@ Because the item heals, a drink with no target selected targets the drinker's ow
 - for a GM who uses an item of a non-player character, a **Hide From Players?** checkbox that whispers the card to GMs only,
 - a **Roll** button.
 
-A use with nothing to roll at once, such as one whose damage waits for a later roll or whose healing has no dice, has none of the dice fields, and its button says **Use**.
-
 Hold **Alt** when you click the item to skip the window and roll with the defaults.
 
 ![The activation roll window showing roll mode, the Add to Roll field, and the formula preview pills](/images/documentation/roll-dialog-simple-attack.png)
+
+::: details A use with nothing to roll
+A use with nothing to roll at once, such as one whose damage waits for a later roll or whose healing has no dice, has none of the dice fields, and its button says **Use**.
+:::
 
 **The chat card.** After the roll, the system posts a card with:
 
@@ -107,7 +116,8 @@ Every item also has a **Macro** tab. There you can attach a script that runs whe
 
 ## Related pages
 
-- [On Use Steps](activation-steps.md)
+- [On Use Steps: Rolls and Saves](activation-steps.md)
+- [On Use Steps: Effects, Moves and Items](activation-steps-effects.md)
 - [Weapons, Armor & Gear](items.md)
 - [Spells](spells.md)
 - [The Condition Box](../rules-builder/predicates.md)

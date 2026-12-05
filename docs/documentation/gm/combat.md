@@ -171,7 +171,7 @@ While you drag, an outline shows the spaces in range. Only the person who drags 
 The tag then shows how far the creature teleported, for example **4/6**. A teleport past the range shows a warning sign, such as **8/6**. If you do not want to teleport, move the token another way or leave it where it is. Nothing else on the card waits for the teleport.
 
 ::: details How a teleport works with the other moves
-A teleport is not Movement. It adds nothing to Spaces Moved This Turn or to the Moves on the ruler, and it starts no feature that reacts to movement. A walk or another normal move leaves a waiting teleport unused, the same as for a push. A teleport does nothing to a waiting push or move for free. A move that Foundry makes without a drag, such as Undo, does not use the teleport. A teleport waits until the turn ends, and follows the toggles, the same as the other moves.
+A teleport is not Movement. It adds nothing to Spaces Moved This Turn or to the Moves on the ruler, and it starts no feature that reacts to movement. A walk or another normal move ends a waiting teleport, the same as for a push. A teleport does nothing to a waiting push or move for free. A move that Foundry makes without a drag, such as Undo, does not use the teleport. A teleport waits until the turn ends, and follows the toggles, the same as the other moves.
 :::
 
 ## Features that react to movement

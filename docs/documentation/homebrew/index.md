@@ -52,7 +52,7 @@ The shipped content uses every method on these pages. To learn how to build some
 | To make... | Read |
 | --- | --- |
 | A weapon, armor, shield, or piece of gear | [Items & Equipment](items.md) |
-| An item or feature that *does* something when used | [Activations](activations.md) and [On Use Steps](activation-steps.md) |
+| An item or feature that *does* something when used | [Activations](activations.md) and On Use Steps ([rolls](activation-steps.md), [effects](activation-steps-effects.md)) |
 | An effect that an item or a step gives | [Effects](effects.md) |
 | An effect that ends at a turn, after a time, or when something happens | [Lasts Until, Stacks and Escape](lasts-until.md) |
 | An effect that changes a later attack, or deals damage each turn | [Held Changes and Damage Each Turn](held-changes.md) |

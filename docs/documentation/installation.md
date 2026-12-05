@@ -72,6 +72,10 @@ You can't undo a migration. Back up your world from the Foundry setup screen bef
 If Foundry closes partway through, or an error stops the run, the window comes back at the next GM login with a **Continue Migration** button. After an error, reload the world to carry on. The copies you kept out stay out, and that choice is locked by then. The report notes that the run picked up where an earlier one stopped.
 :::
 
+::: details Unlinked tokens made before this version
+A Foundry bug can lose a change to an unlinked token, such as its damage, after a reload. New tokens are safe. Each time a GM logs in, Nimble fixes the older unlinked tokens on every scene. Until then, a change to an older token can be gone after a reload. A scene that you import gets the fix at the next GM login.
+:::
+
 ## Before your first session
 
 Take five minutes to look through the system settings (**Game Settings**, then **Configure Settings**, under the **Nimble** heading). A few of them change how combat and automation behave for the whole table, and it's better to pick your preferences before play starts than mid-fight. The [Settings](gm/settings.md) page walks through the choices, and the [settings reference](reference/settings.md) lists every option.

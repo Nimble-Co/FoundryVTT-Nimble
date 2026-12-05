@@ -57,7 +57,7 @@ Each field saves when you change it.
 
 Every item sheet has an **Effects** tab, next to **Activation** or **Rules**. It has two lists, each with a **New effect** button:
 
-- **Given when something uses them** lists the effects with **Apply to the actor** off. An [Apply Effect](activation-steps.md#apply-effect) step or a rule of the item gives a copy of one to a creature.
+- **Given when something uses them** lists the effects with **Apply to the actor** off. An [Apply Effect](activation-steps-effects.md#apply-effect) step or a rule of the item gives a copy of one to a creature.
 - **Always on while you have this item** lists the effects with **Apply to the actor** on. The creature that has the item has these effects.
 
 Each row shows the Lasts Until of the effect and what uses it, such as "Used by: On use: Apply Effect", or "Nothing uses this effect.". The pen opens the effect window, and the trash button deletes the effect. When a step or a rule uses the effect, the confirm dialog names them, and the delete removes the effect from each of them.
