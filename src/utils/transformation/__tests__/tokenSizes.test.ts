@@ -252,6 +252,22 @@ describe('the place of a token that changes size', () => {
 		expect(placeOf(token)).toMatchObject({ x: 625, y: 525, width: 0.5 });
 	});
 
+	it('stays near the place of the second Form at the end when the token moved before a change of form', async () => {
+		const tessa = standInCreature();
+		const token = standInScene().place(tessa, { x: 300, y: 500, ...wide(1) });
+		await startTransformation(tessa, { creature: beast(2) });
+		Object.assign(token._source, { x: 900, y: 500 });
+		await startTransformation(tessa, { creature: beast(0.5) });
+		const during = placeOf(token);
+
+		await endTransformation(tessa);
+
+		const after = placeOf(token);
+		expect(after.width).toBe(1);
+		expect(Math.abs(after.x - during.x)).toBeLessThanOrEqual(100);
+		expect(Math.abs(after.y - during.y)).toBeLessThanOrEqual(100);
+	});
+
 	it('keeps the exact centre of a token that is not on the grid', async () => {
 		expect(await roundTrip({ x: 333, y: 512, spaces: 1 }, 2)).toEqual({
 			during: [283, 462],

@@ -54,14 +54,18 @@ export function syncTokenSizes(actor: ActorWithTokens): Promise<void> {
 
 const pointOf = ({ x, y }: Point): Point => ({ x, y });
 
+/** The own place of a token that is still where the Form put it. A token that moved has none. */
+function ownPlace(token: SceneToken): Point | null {
+	const places = storedTokenSize(token)?.places;
+	const { x, y } = token._source;
+	return places && x === places.given.x && y === places.given.y ? places.own : null;
+}
+
 /** At the end, a token that the Form put somewhere and that is still there goes back to its own place. */
 function nextPlace(token: SceneToken, size: TokenSize, stored: StoredTokenSize | null): TokenPlace {
-	const places = storedTokenSize(token)?.places;
-	const { _source: source } = token;
-	if (!stored && places && source.x === places.given.x && source.y === places.given.y) {
-		return { ...size, shape: source.shape, ...places.own };
-	}
-	return resizedPlace(token, source, size);
+	const own = stored ? null : ownPlace(token);
+	if (own) return { ...size, shape: token._source.shape, ...own };
+	return resizedPlace(token, token._source, size);
 }
 
 /** Core sees a change of size as a move. It does not stop, record or undo a move that is an undo. */
@@ -78,12 +82,10 @@ async function writeTokenSizes(actor: ActorWithTokens): Promise<void> {
 		}
 		const { _movementHistory: path } = token._source;
 		const place = nextPlace(token, next.size, next.stored);
+		const own = storedTokenSize(token) ? ownPlace(token) : pointOf(token._source);
 		const stored = next.stored && {
 			...next.stored,
-			places: {
-				own: storedTokenSize(token)?.places?.own ?? pointOf(token._source),
-				given: pointOf(place),
-			},
+			...(own && { places: { own, given: pointOf(place) } }),
 		};
 		write.updates.push({
 			_id: token.id,
