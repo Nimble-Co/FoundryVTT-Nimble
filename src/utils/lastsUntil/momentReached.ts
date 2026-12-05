@@ -69,6 +69,8 @@ export type LastsUntilCheck =
 			gained?: object | null;
 			/** For "its temp HP are gone": the effects whose temp HP are gone. */
 			effectIds?: readonly string[] | null;
+			/** The ids of effects that this event does not end, such as the Form that a free cast spares. */
+			spares?: readonly string[] | null;
 	  };
 
 /** What a moment reads of its effect, resolved when the check runs. */

@@ -388,6 +388,23 @@ describe('UseItemFreeRule', () => {
 			expect(useItemForFree).toHaveBeenCalledTimes(1);
 		});
 
+		it('links a use from a start or a change to the Form that it started, and one from an end to none', async () => {
+			const actor = makeActor();
+			const rule = freeRule(actor, {
+				triggers: ['onTransform', 'onChangeForm', 'onReturnToNormal'],
+			});
+			const started = (events: string[], startedForm?: string) =>
+				({ actor, events, host: { cardId: 'form-card' }, startedForm }) as never;
+
+			await rule.onFormEvent(started(['onTransform'], 'owl-form'));
+			await rule.onFormEvent(started(['onChangeForm'], 'rat-form'));
+			await rule.onFormEvent(started(['onReturnToNormal']));
+
+			expect(
+				useItemForFree.mock.calls.map((call) => (call[2] as { sparesForm?: string }).sparesForm),
+			).toEqual(['owl-form', 'rat-form', undefined]);
+		});
+
 		it("does nothing for another creature's events", async () => {
 			const rule = freeRule(makeActor(), { triggers: ['onTransform'] });
 
@@ -736,6 +753,27 @@ describe('UseItemFreeRule', () => {
 					},
 				},
 				text: 'Rage now?',
+			});
+		});
+
+		it('keeps the link to the Form that a start started on its button', async () => {
+			const actor = holder();
+			const rule = withFields(freeRule(actor, { triggers: ['onTransform'] }), {
+				uses: 'spell',
+				how: 'button',
+				spellTiers: { lowest: 0, highest: 4 },
+			});
+
+			await rule.onFormEvent({
+				actor,
+				events: ['onTransform'],
+				host: { cardId: 'form-card' },
+				startedForm: 'owl-form',
+			} as never);
+
+			expect(offerOf()?.[0]).toMatchObject({
+				spellTiers: { lowest: 0, highest: 4 },
+				free: { sparesForm: 'owl-form', highestTier: 4, upcast: true },
 			});
 		});
 

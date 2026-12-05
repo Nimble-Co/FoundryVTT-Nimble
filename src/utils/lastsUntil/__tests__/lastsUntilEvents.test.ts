@@ -77,6 +77,17 @@ describe('fireItemUseEvents', () => {
 		]);
 	});
 
+	it('a spell cast that spares a Form names it on the spell cast check only', () => {
+		fireItemUseEvents(item({ type: 'spell' }, [{ type: 'damage' }]), [], null, 'owl-form');
+
+		expect(effectsEndingAtMock.mock.calls.map(([check]) => check)).toEqual([
+			{ type: 'event', event: 'attack', actor: user },
+			{ type: 'event', event: 'nextRoll', actor: user },
+			{ type: 'event', event: 'castSpell', actor: user, spares: ['owl-form'] },
+			{ type: 'event', event: 'useAgain', actor: user, itemUuid: 'Actor.t.Item.i' },
+		]);
+	});
+
 	it('an effect that two events end goes with the first only', () => {
 		const effect = { id: 'e' };
 		effectsEndingAtMock.mockReturnValue([effect]);

@@ -195,6 +195,8 @@ export interface LineChoice {
 export interface FreeUseCause {
 	/** The rules whose free uses led to this one, as `ruleKey()` gives them. A rule does not set itself off again. */
 	causedBy?: string[];
+	/** The effect of the Form whose start gave this use. A spell cast with it does not end that Form. */
+	sparesForm?: string;
 }
 
 /** The spell tiers of a free spell. 0 is a cantrip. */

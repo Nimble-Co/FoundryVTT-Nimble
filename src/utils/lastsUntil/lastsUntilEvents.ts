@@ -133,13 +133,14 @@ function isTieredSpell(item: UsedItem): boolean {
 
 /**
  * The events of one item use: an attack (also a roll), a spell cast, a tiered spell cast, and a
- * use of the item again, with lines on the item card `host`. Resolves when the activity of the
- * user is saved.
+ * use of the item again, with lines on the item card `host`. The spell cast does not end the Form
+ * `sparesForm`. Resolves when the activity of the user is saved.
  */
 export function fireItemUseEvents(
 	item: UsedItem,
 	targetActors: readonly object[],
 	host?: EventHost,
+	sparesForm?: string,
 ): Promise<void> {
 	const actor = item.actor as { name?: string | null } | null;
 	if (!actor) return Promise.resolve();
@@ -159,7 +160,12 @@ export function fireItemUseEvents(
 	}
 	if (item.type === 'spell') {
 		events.push({
-			check: { type: 'event', event: 'castSpell', actor },
+			check: {
+				type: 'event',
+				event: 'castSpell',
+				actor,
+				...(sparesForm ? { spares: [sparesForm] } : {}),
+			},
 			heading: eventHeading('castSpell', { name }),
 		});
 	}

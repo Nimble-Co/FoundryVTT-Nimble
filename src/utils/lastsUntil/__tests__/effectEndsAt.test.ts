@@ -99,6 +99,22 @@ describe('effectEndsAt', () => {
 		expect(effectEndsAt(effect, turnEnd(goblinCombatant, 1), combat)).toBe(true);
 	});
 
+	it('does not end the effect that a check spares, and ends the others', () => {
+		const castOn = (actor: object, spares?: string[]): LastsUntilCheck => ({
+			type: 'event',
+			event: 'castSpell',
+			actor,
+			...(spares ? { spares } : {}),
+		});
+		const lastsUntil = [moment({ kind: 'event', who: 'holder', event: 'castSpell' })];
+		const owl = makeEffect({ id: 'owl-form', lastsUntil });
+		const other = makeEffect({ id: 'other', lastsUntil });
+
+		expect(effectEndsAt(owl, castOn(goblin, ['owl-form']), combat)).toBe(false);
+		expect(effectEndsAt(other, castOn(goblin, ['owl-form']), combat)).toBe(true);
+		expect(effectEndsAt(owl, castOn(goblin), combat)).toBe(true);
+	});
+
 	it('ends Latched On when the creature it latched onto dies', () => {
 		const dies = (actor: object): LastsUntilCheck => ({ type: 'event', event: 'die', actor });
 		const effect = makeEffect({

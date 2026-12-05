@@ -155,6 +155,8 @@ interface FormEventContext {
 	events: readonly FormEvent[];
 	/** The card of the action that caused the events, or the moment of their own card. */
 	host: FreeUseHost;
+	/** At a start or a change: the id of the effect of the Form that it started. */
+	startedForm?: string;
 }
 
 interface InitiativeRolledContext {

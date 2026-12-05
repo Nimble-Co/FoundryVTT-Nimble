@@ -65,6 +65,24 @@ describe('the events of a Form', () => {
 		expect(formsSeen).toEqual(['Owl']);
 	});
 
+	it('a start and a change name the Form that they start, and an end names none', async () => {
+		const { tessa } = tessaWithRules();
+		const started = () =>
+			vi
+				.mocked(Hooks.callAll)
+				.mock.calls.filter(([name]) => name === FORM_EVENT)
+				.map(([, payload]) => (payload as unknown as { startedForm?: string }).startedForm);
+
+		await startTransformation(tessa, { creature: standInOwl() });
+		const owl = currentForm(tessa)?.effectId;
+		await startTransformation(tessa, { creature: standInOwl({ name: 'Rat' }), change: true });
+		const rat = currentForm(tessa)?.effectId;
+		await endTransformation(tessa, { byEndTransformation: true });
+
+		expect(owl).toBeTruthy();
+		expect(started()).toEqual([owl, rat, undefined]);
+	});
+
 	it('a change sends only You change form', async () => {
 		const { tessa } = tessaWithRules();
 		await startTransformation(tessa, { creature: standInOwl() });

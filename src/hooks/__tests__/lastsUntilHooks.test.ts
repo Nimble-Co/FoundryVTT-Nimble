@@ -744,7 +744,19 @@ describe('events', () => {
 
 		hook(systemHookName('useItem'))(item, null, { targets: [{ actor: target }, null] });
 
-		expect(fireItemUseEventsMock).toHaveBeenCalledWith(item, [target], null);
+		expect(fireItemUseEventsMock).toHaveBeenCalledWith(item, [target], null, undefined);
+	});
+
+	it('a free use from the start of a Form hands on the Form that it spares', () => {
+		const item = { actor: { name: 'Tessa' } };
+		const card = { id: 'card1' };
+
+		hook(systemHookName('useItem'))(item, card, {
+			targets: [],
+			free: { of: ['action'], reason: { key: 'x' }, sparesForm: 'owl-form' },
+		});
+
+		expect(fireItemUseEventsMock).toHaveBeenCalledWith(item, [], card, 'owl-form');
 	});
 
 	it('an item use hands its card to the item use events, as the host of the lines', () => {
@@ -753,7 +765,7 @@ describe('events', () => {
 
 		hook(systemHookName('useItem'))(item, card, { targets: [] });
 
-		expect(fireItemUseEventsMock).toHaveBeenCalledWith(item, [], card);
+		expect(fireItemUseEventsMock).toHaveBeenCalledWith(item, [], card, undefined);
 	});
 
 	it('an item use with no card hands on where its lines went, so its ends go there too', () => {
@@ -765,7 +777,7 @@ describe('events', () => {
 
 		hook(systemHookName('useItem'))(item, null, { targets: [], eventHost });
 
-		expect(fireItemUseEventsMock).toHaveBeenCalledWith(item, [], eventHost);
+		expect(fireItemUseEventsMock).toHaveBeenCalledWith(item, [], eventHost, undefined);
 	});
 
 	it('damage on a miss is damage taken, but not the next damage of the attacker', () => {

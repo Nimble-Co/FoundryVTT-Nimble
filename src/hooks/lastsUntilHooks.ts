@@ -1,5 +1,5 @@
 import { systemHookName } from '#system';
-import type { EventHost, TurnMomentType, TurnPlace } from '#types/cardEvent.d.ts';
+import type { EventHost, FreeUseCause, TurnMomentType, TurnPlace } from '#types/cardEvent.d.ts';
 import { getActorHealthState } from '#utils/actor/actorHealthState.js';
 import {
 	ACTOR_HP_PATHS,
@@ -257,6 +257,7 @@ function onDeleteEffect(
 
 interface UseItemContext {
 	targets?: Array<{ actor?: object | null } | null>;
+	free?: FreeUseCause | null;
 	/** With no card: where the lines of the use went. */
 	eventHost?: EventHost;
 }
@@ -269,7 +270,12 @@ function onUseItem(
 	const targets = (context?.targets ?? []).flatMap((target) =>
 		target?.actor ? [target.actor] : [],
 	);
-	void fireItemUseEvents(item, targets, card ?? context?.eventHost ?? null);
+	void fireItemUseEvents(
+		item,
+		targets,
+		card ?? context?.eventHost ?? null,
+		context?.free?.sparesForm,
+	);
 }
 
 /** The ends go on the card whose Apply Damage was clicked. Damage on a miss is damage taken. */

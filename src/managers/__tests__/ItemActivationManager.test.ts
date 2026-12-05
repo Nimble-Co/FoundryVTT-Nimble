@@ -3176,6 +3176,15 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				expect(manager.free).toMatchObject({ host, lineId: 'line1' });
 			});
 
+			it('keeps the Form that the free use spares', () => {
+				manager = new ItemActivationManager(
+					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+					{ free: { of: ['mana'], reason: { key: 'For free' }, sparesForm: 'owl-form' } },
+				);
+
+				expect(manager.free?.sparesForm).toBe('owl-form');
+			});
+
 			it('still costs mana on a use free only of its uses', async () => {
 				pinCastTier(5);
 				mockItem.type = 'spell';

@@ -14,12 +14,17 @@ export type FormEvent = (typeof FORM_EVENTS)[number];
 
 /**
  * Sends the events of a Form to `rules`, which passed their conditions when the events happened. With
- * no host, their lines go on a card of their own, made only when a rule has something to use.
+ * no host, their lines go on a card of their own, made only when a rule has something to use. A start
+ * or a change names the effect of the Form that it started.
  */
 export function sendFormEvents(
 	actor: EventActor,
 	events: readonly FormEvent[],
-	{ rules = passingRules(actor), host }: { rules?: FormEventRule[]; host?: FreeUseHost } = {},
+	{
+		rules = passingRules(actor),
+		host,
+		startedForm,
+	}: { rules?: FormEventRule[]; host?: FreeUseHost; startedForm?: string } = {},
 ): void {
 	if (!events.length || !rules.length) return;
 	const heading = {
@@ -32,5 +37,6 @@ export function sendFormEvents(
 		events,
 		rules,
 		host: host ?? { moment: { key: `once:${foundry.utils.randomID()}`, heading } },
+		...(startedForm ? { startedForm } : {}),
 	});
 }

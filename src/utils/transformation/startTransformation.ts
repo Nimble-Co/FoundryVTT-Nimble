@@ -294,6 +294,7 @@ export function startTransformation(
 		const cardId = effectCardIdOf(choices.options);
 		sendFormEvents(actor, [current ? 'onChangeForm' : 'onTransform'], {
 			host: cardId ? { cardId } : undefined,
+			startedForm: made ?? undefined,
 		});
 		return null;
 	});

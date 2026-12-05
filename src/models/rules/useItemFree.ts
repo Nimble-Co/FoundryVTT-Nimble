@@ -448,9 +448,18 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	}
 
 	/** The conditions passed when the events happened, so they are not read again after an end. */
-	override async onFormEvent({ actor, events, host }: FormEventContext): Promise<void> {
+	override async onFormEvent({
+		actor,
+		events,
+		host,
+		startedForm,
+	}: FormEventContext): Promise<void> {
 		if (actor !== this.actor) return;
-		for (const event of events) await this.#use(event, { host, tested: true });
+		for (const event of events) {
+			const starts = event === 'onTransform' || event === 'onChangeForm';
+			const sparesForm = starts ? startedForm : undefined;
+			await this.#use(event, { host, tested: true, ...(sparesForm ? { sparesForm } : {}) });
+		}
 	}
 
 	/**
@@ -557,7 +566,11 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		reason: ItemActivationManager.FreeUse['reason'],
 		use: TriggeredUse,
 	): ItemActivationManager.FreeUse {
-		return { ...this.#free(reason), causedBy: [...(use.causedBy ?? []), ruleKey(this)] };
+		return {
+			...this.#free(reason),
+			causedBy: [...(use.causedBy ?? []), ruleKey(this)],
+			...(use.sparesForm ? { sparesForm: use.sparesForm } : {}),
+		};
 	}
 
 	async #use(trigger: Trigger, use: TriggeredUse = {}): Promise<void> {
@@ -643,6 +656,8 @@ interface TriggeredUse {
 	causedBy?: readonly string[];
 	/** The roll mode of the attack, for Same advantage or disadvantage. */
 	rollMode?: number;
+	/** The Form that a start or a change started. */
+	sparesForm?: string;
 }
 
 export { UseItemFreeRule };
