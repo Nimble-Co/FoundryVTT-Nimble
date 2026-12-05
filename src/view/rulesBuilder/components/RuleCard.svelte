@@ -18,12 +18,14 @@
 		onDelete,
 		collapsed = false,
 		onToggleCollapse,
+		isNew = false,
 		document,
 	}: RuleCardProps = $props();
 
 	const state = createRuleCardState(
 		() => rule,
 		() => manager,
+		() => isNew,
 	);
 
 	state.setupJsonSyncEffect();
@@ -248,6 +250,7 @@
 							>
 							<input
 								type="text"
+								aria-label={localize('NIMBLE.rulesBuilder.poolIdentifier')}
 								value={(rule.identifier as string) ?? ''}
 								onchange={(e) =>
 									state.emitFieldChange('identifier', (e.target as HTMLInputElement).value.trim())}

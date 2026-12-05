@@ -87,6 +87,7 @@
 							manager={ruleParent.rules}
 							previewDomain={state.previewDomain}
 							collapsed={state.collapsedIds.has(rule.id)}
+							isNew={state.addedIds.has(rule.id)}
 							onToggleCollapse={() => state.toggleCollapse(rule.id)}
 							onDelete={() => ruleParent.rules.deleteRule(rule.id)}
 							document={ruleParent}

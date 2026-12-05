@@ -30,13 +30,16 @@ function lastUpdate() {
 describe('the identifier of a pool rule', () => {
 	beforeEach(() => updateRule.mockClear());
 
-	it.each(['chargePool', 'dicePool'])('%s: a label fills an empty identifier', async (type) => {
-		const { container } = render(RuleCard, { rule: poolRule(type), manager });
+	it.each(['chargePool', 'dicePool'])(
+		'%s: a label fills the identifier of a new pool',
+		async (type) => {
+			const { container } = render(RuleCard, { rule: poolRule(type), manager, isNew: true });
 
-		await fireEvent.change(labelInput(container), { target: { value: 'Surge Pool' } });
+			await fireEvent.change(labelInput(container), { target: { value: 'Surge Pool' } });
 
-		expect(lastUpdate()).toMatchObject({ label: 'Surge Pool', identifier: 'surge-pool' });
-	});
+			expect(lastUpdate()).toMatchObject({ label: 'Surge Pool', identifier: 'surge-pool' });
+		},
+	);
 
 	it('a label does not change an identifier that is already set', async () => {
 		const { container } = render(RuleCard, {
@@ -67,6 +70,7 @@ describe('the identifier of a pool rule', () => {
 		});
 		const input = identifierInput(container);
 		expect(input?.value).toBe('surge-pool');
+		expect(input?.getAttribute('aria-label')).toBeTruthy();
 
 		await fireEvent.change(input as HTMLInputElement, { target: { value: 'surge' } });
 
@@ -77,6 +81,7 @@ describe('the identifier of a pool rule', () => {
 		const { container } = render(RuleCard, {
 			rule: { id: 'test-note', type: 'note', label: '', identifier: '' },
 			manager,
+			isNew: true,
 		});
 		expect(identifierInput(container)).toBeNull();
 

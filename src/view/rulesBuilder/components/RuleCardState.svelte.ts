@@ -20,6 +20,7 @@ const POOL_RULE_TYPES = new Set(['chargePool', 'dicePool']);
 export function createRuleCardState(
 	getRule: () => Record<string, unknown>,
 	getManager: () => RuleCardProps['manager'],
+	getIsNew: () => boolean = () => false,
 ) {
 	const { ruleDataModels, ruleTypes } = CONFIG.NIMBLE;
 	const RuleClass = $derived(ruleDataModels[getRule().type as string]);
@@ -98,7 +99,7 @@ export function createRuleCardState(
 	async function emitFieldChange(name: string, value: unknown) {
 		const rule = getRule();
 		const next = { ...rule, [name]: value };
-		if (name === 'label' && isPool && !rule.label && !rule.identifier) {
+		if (name === 'label' && isPool && getIsNew() && !rule.label && !rule.identifier) {
 			next.identifier = String(value ?? '').slugify({ strict: true });
 		}
 		await getManager().updateRule(rule.id as string, next);

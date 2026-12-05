@@ -97,6 +97,8 @@ export interface RuleCardProps {
 	/** Hide the body + advanced section, keeping just the header visible. */
 	collapsed?: boolean;
 	onToggleCollapse?: () => void;
+	/** Added in this window. Only a new pool takes its identifier from its first label. */
+	isNew?: boolean;
 	/** Rule holder — threaded through to rich-text widgets. */
 	document?: RuleHolder;
 }
