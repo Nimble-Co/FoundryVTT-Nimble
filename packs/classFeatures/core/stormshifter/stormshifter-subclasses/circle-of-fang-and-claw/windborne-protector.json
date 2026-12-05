@@ -23,6 +23,11 @@
 				"showAsResource": false,
 				"recoveries": [
 					{
+						"trigger": "encounterStart",
+						"mode": "refresh",
+						"value": "1"
+					},
+					{
 						"trigger": "encounterEnd",
 						"mode": "refresh",
 						"value": "1"
@@ -43,14 +48,23 @@
 				"armorBonus": "",
 				"useReroll": false,
 				"attackerEffectId": "",
-				"reminder": "Shift into a Fearsome Beast; you may Interpose from up to 12 spaces away.",
+				"reminder": "",
 				"useItem": false,
 				"withInterpose": true,
+				"interposeRange": "12",
+				"items": [
+					{
+						"identifier": "fearsome-beast",
+						"name": "Fearsome Beast",
+						"img": "icons/creatures/abilities/bear-roar-bite-brown.webp",
+						"uuid": "Compendium.nimble.nimble-class-features.Item.tZkAluN0peHdleIx"
+					}
+				],
 				"wholeRound": false,
 				"range": 2,
 				"chargePoolIdentifier": "windborne-protector",
 				"chargeCost": 1,
-				"actionCost": 0,
+				"actionCost": 1,
 				"manaCost": 2,
 				"woundCost": 0
 			}
