@@ -456,9 +456,8 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	}: FormEventContext): Promise<void> {
 		if (actor !== this.actor) return;
 		for (const event of events) {
-			const starts = event === 'onTransform' || event === 'onChangeForm';
-			const sparesForm = starts ? startedForm : undefined;
-			await this.#use(event, { host, tested: true, ...(sparesForm ? { sparesForm } : {}) });
+			const spares = startedForm ? { sparesForm: startedForm } : {};
+			await this.#use(event, { host, tested: true, ...spares });
 		}
 	}
 

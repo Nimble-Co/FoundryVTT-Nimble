@@ -57,8 +57,8 @@ declare namespace ChangeEffectRule {
 
 /**
  * Changes the Lasts Until of each effect that the named item gives to this rule's actor, or only
- * of its effect named `effectName`, when the effect is made. `src/hooks/changeEffectOnCreate.ts` applies it; effects already on the
- * actor stay as they are.
+ * of its effect named `effectName`, when the effect is made. `src/hooks/changeEffectOnCreate.ts`
+ * applies it; effects already on the actor stay as they are.
  */
 class ChangeEffectRule extends NimbleBaseRule<ChangeEffectRule.Schema> {
 	static override worksOnEffects = false;
@@ -101,7 +101,6 @@ class ChangeEffectRule extends NimbleBaseRule<ChangeEffectRule.Schema> {
 	changesEffectsOf(identifier: string, effectName = ''): boolean {
 		const own = this.itemIdentifier.trim();
 		if (!own || own !== identifier) return false;
-		// Rules from before Only this effect have no name.
 		const only = (this.effectName ?? '').trim();
 		if (only && only !== effectName.trim()) return false;
 		return this.isOnActor && this.test();
