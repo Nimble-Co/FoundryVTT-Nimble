@@ -268,7 +268,7 @@ describe('Beast of Nightmares', () => {
 		expect(fang.on.hit).toEqual([expect.objectContaining({ outcome: 'fullDamage' })]);
 	});
 
-	it('spends the 1/round use from a pool on the feature, which only the next round fills', () => {
+	it('spends the 1/round use from a pool on the feature, which the next round or the end of combat fills', () => {
 		const pool = ruleOf(item().system.rules, 'chargePool');
 
 		expect(pool).toMatchObject({
@@ -276,7 +276,10 @@ describe('Beast of Nightmares', () => {
 			scope: 'item',
 			max: '1',
 			initial: 'max',
-			recoveries: [expect.objectContaining({ trigger: 'onRoundStart', mode: 'refresh' })],
+			recoveries: [
+				expect.objectContaining({ trigger: 'onRoundStart', mode: 'refresh' }),
+				expect.objectContaining({ trigger: 'encounterEnd', mode: 'refresh' }),
+			],
 		});
 		expect(pool?.predicate ?? {}).toEqual({});
 		expect(ruleOf(sting().system.rules, 'chargeConsumer')).toMatchObject({
