@@ -5,6 +5,7 @@ import { cardEventText, replaceCardEvent } from '#utils/chat/cardEvents.js';
 import { mayActHere } from '#utils/chat/cardOperations.js';
 import type { LineCard } from '#utils/chat/lineClick.js';
 import { cardAttackRollMode } from '#utils/rolls/cardAttackOutcome.js';
+import { refuseUnusableSource } from '#utils/transformation/refuseUnusableSource.js';
 import { pickStepItem } from '#utils/useItemStep/pickStepItem.js';
 import { closeChoice } from './closeChoice.js';
 import { noChargeText } from './noChargeText.js';
@@ -18,6 +19,15 @@ const holderOf = (action: FreeUseAction) =>
 /** The owner of the creature, or a GM, uses the line. */
 export function canUseFreeLine(action: FreeUseAction): boolean {
 	return mayActHere(action.holderUuid);
+}
+
+/** The item whose rule made the line: the last rule that led to it, or the item of its effect. */
+function sourceItemUuid(action: FreeUseAction): string | null {
+	const key = action.free.causedBy?.at(-1);
+	if (!key) return null;
+	const parent = key.slice(0, key.lastIndexOf(':'));
+	const item = parent.match(/^(.*\.Item\.[^.]+)\.ActiveEffect\./);
+	return item ? item[1] : parent;
 }
 
 /** The items the button can use: its items, or the spells that fit its tiers now. */
@@ -63,6 +73,8 @@ export async function freeUseFromLine(card: LineCard, event: CardEvent): Promise
 	if (!canUseFreeLine(action)) return false;
 	const holder = holderOf(action);
 	if (!holder?.prepareItemUse) return false;
+	// A line from before a Form checks its feature again.
+	if (refuseUnusableSource(sourceItemUuid(action))) return false;
 	const blocked = freeUseBlockedReason(action);
 	if (blocked) {
 		ui.notifications?.warn(blocked);

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardEvent, FreeUseAction, LineChoice } from '#types/cardEvent.d.ts';
 import type { MovementOffer } from '#types/movement.js';
 import { cardEventsOf, cardEventText } from '#utils/chat/cardEvents.js';
+import { wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { type FreeUseOffer, freeUseLine } from '../offerFreeUse.js';
 
 const hasRuleCharge = vi.fn((..._args: unknown[]) => true);
@@ -153,6 +154,30 @@ describe('freeUseFromLine', () => {
 			onUsed: expect.any(Function),
 		});
 		expect(stateOf(card, line.id)).toBe('used');
+	});
+
+	it('from before a Form, is refused when the feature that made it is Unusable now', async () => {
+		const { actor } = grom();
+		const swift = {
+			uuid: 'Actor.grom.Item.swift',
+			name: 'Swiftshift',
+			type: 'feature',
+			system: { featureType: 'class' },
+			actor: { effects: [wolfForm({ classFeatures: false })] },
+		};
+		globals.fromUuidSync = (uuid: string) =>
+			uuid === actor.uuid ? actor : uuid === swift.uuid ? swift : null;
+		const free = { of: ['uses'], reason: REASON, causedBy: [`${swift.uuid}:rule`] };
+		const line = freeUseLine(offer({ free } as never));
+		const card = cardWith([line]);
+
+		expect(await freeUseFromLine(card, line)).toBe(false);
+		expect(actor.prepareItemUse).not.toHaveBeenCalled();
+		expect(ui.notifications?.warn).toHaveBeenCalledWith('Swiftshift: Unusable while transformed');
+		expect(stateOf(card, line.id)).toBe('waiting');
+
+		swift.actor.effects = [];
+		expect(await freeUseFromLine(card, line)).toBe(true);
 	});
 
 	it('leaves the button when the player closes the window', async () => {
