@@ -50,8 +50,17 @@ afterEach(() => {
 });
 
 describe('the place of the Transform window', () => {
+	/** The setup chooses a preset too; its move is not part of the test. */
+	const settled = async <T extends { dialog: { setPosition: ReturnType<typeof vi.fn> } }>(
+		made: T,
+	) => {
+		await tick();
+		made.dialog.setPosition.mockClear();
+		return made;
+	};
+
 	it('moves the window back onto the screen after Advanced opens or closes', async () => {
-		const { state, dialog } = stateOf(hero(), owl());
+		const { state, dialog } = await settled(stateOf(hero(), owl()));
 
 		state.toggleAdvanced();
 		await tick();
@@ -62,9 +71,18 @@ describe('the place of the Transform window', () => {
 		expect(dialog.setPosition).toHaveBeenCalledTimes(2);
 	});
 
+	it('moves the window back onto the screen after a preset is chosen', async () => {
+		const { state, dialog } = await settled(stateOf(hero(), owl()));
+
+		state.choosePreset('fullCreature');
+		await tick();
+
+		expect(dialog.setPosition).toHaveBeenCalledOnce();
+	});
+
 	it('moves the window back onto the screen after a creature is dropped in it', async () => {
 		vi.stubGlobal('fromUuid', async () => owl());
-		const { state, dialog } = stateOf();
+		const { state, dialog } = await settled(stateOf());
 
 		await state.drop(dropOf('Actor'));
 		await tick();

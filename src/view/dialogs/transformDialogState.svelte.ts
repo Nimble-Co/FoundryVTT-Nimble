@@ -547,6 +547,7 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 			if (!next) return;
 			chosen = id;
 			applySettings(next.settings);
+			keepOnScreen();
 		},
 		savePreset,
 		deletePreset,
