@@ -16,11 +16,11 @@
 			},
 			"sizeCategory": "large",
 			"movement": {
-				"burrow": 0,
+				"burrow": 8,
 				"climb": 0,
 				"fly": 0,
 				"swim": 0,
-				"walk": 8
+				"walk": 6
 			}
 		},
 		"description": "",

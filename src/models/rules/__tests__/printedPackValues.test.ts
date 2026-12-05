@@ -45,7 +45,7 @@ const PRINTED_SPEEDS: Record<string, Partial<Record<'walk' | 'fly' | 'burrow', n
 	'hill-and-field/worg': { walk: 10 }, // GMguide:1640 "28 10"
 	'goblins/goblin-ratrider': { walk: 10 }, // GMguide:1464 "30 10"
 	'hill-and-field/hill-giant': { walk: 8 }, // GMguide:1649 "140 8"
-	'hill-and-field/bulette': { walk: 8 }, // GMguide:1672 "8": the extracted text lost the rest of the header
+	'hill-and-field/bulette': { burrow: 8 }, // GMguide:1672 "8"; the printed header reads "H 74 Burrow"
 	'hill-and-field/troll': { walk: 8 }, // GMguide:1676 "M 100 8"
 	'hill-and-field/blue-drake': { fly: 12 }, // GMguide:1689 "34 Fly 12"
 	'hill-and-field/griffon': { fly: 12 }, // GMguide:1697 "50 Fly 12"
