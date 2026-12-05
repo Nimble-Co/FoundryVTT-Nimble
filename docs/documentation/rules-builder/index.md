@@ -53,7 +53,7 @@ Rules are listed in the order they apply. To reorder a rule, change its **Priori
 Whatever the type, every rule shares a few fields:
 
 - **Label**: your note to yourself. It names the rule in lists, and a few rule types display it to players as the source of the effect (an Armor Class rule's label shows up in the armor breakdown; a Charge Pool's label names the pool). Write something you will recognize later.
-- **Identifier**: a name other rules can refer to. For example, a Charge Consumer on one feature can spend from an actor-wide Charge Pool that another feature defined, by matching its identifier. It is only editable in the raw JSON view, and most rules can leave it empty.
+- **Identifier**: a name other rules can refer to. For example, a Charge Consumer on one feature can spend from an actor-wide Charge Pool that another feature defined, by matching its identifier. Charge Pool and Dice Pool rules show it under **Advanced**, and the first label you type on a new pool fills it: *Surge Pool* gives `surge-pool`. For other rules it is only editable in the raw JSON view, and most of them can leave it empty.
 - **The Condition box**: found under **Advanced** as "Applies when". It controls *when* the rule applies; leave it empty and the rule always applies. The Reroll, Change a Die, Change a Result, Primary Die Bonus and Attack Roll Mode rules show it in the form instead, as **Only while**. See [The Condition Box](predicates.md).
 - **Priority**: the application order. Lower numbers apply first. Leave it at the default (1) unless two rules interact and you need one to win. For example, an Armor Class rule set to "override" should have a higher priority number than the rules it is meant to replace.
 - **Disabled**: the on/off toggle described above.

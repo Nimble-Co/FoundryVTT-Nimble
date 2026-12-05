@@ -241,6 +241,23 @@
 				</summary>
 
 				<div class="nimble-rule-card__advanced-body">
+					{#if state.isPool}
+						<div class="nimble-field-row" data-field="identifier">
+							<span class="nimble-field-row__label"
+								>{localize('NIMBLE.rulesBuilder.poolIdentifier')}</span
+							>
+							<input
+								type="text"
+								value={(rule.identifier as string) ?? ''}
+								onchange={(e) =>
+									state.emitFieldChange('identifier', (e.target as HTMLInputElement).value.trim())}
+							/>
+							<small class="nimble-field-row__hint"
+								>{localize('NIMBLE.rulesBuilder.poolIdentifierHint')}</small
+							>
+						</div>
+					{/if}
+
 					{#if !state.predicateInForm}
 						<div class="nimble-field-row">
 							<span class="nimble-field-row__label"

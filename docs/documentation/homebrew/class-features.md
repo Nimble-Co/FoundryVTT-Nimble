@@ -64,11 +64,10 @@ Players click the feature on their character sheet, then click **Roll**. For dam
 
 This example gives **Grit Your Teeth** two uses, which come back on a Safe Rest. A Charge Pool holds the uses, and a Charge Consumer spends them. You need both.
 
-1. On the feature's **Rules** tab, click **Open Rules Builder** and add a **Charge Pool** rule. Click its name at the top of the rule and type *Grit*.
+1. On the feature's **Rules** tab, click **Open Rules Builder** and add a **Charge Pool** rule. Click its name at the top of the rule and type *Grit*. This also sets the pool's **Identifier** to `grit`, which you can see and change under **Advanced**.
 2. Set **Max charges** to `2`.
 3. Under **Recoveries**, click **Add entry**. Set **Trigger** to **Safe Rest** and **Mode** to **Refill to max**.
-4. At the top of the rule, click the `</>` button. Change `"identifier": ""` to `"identifier": "grit"`, then click **Save JSON**.
-5. Add a **Charge Consumer** rule. Set **Pool Identifier** to `grit`, and leave **Cost** at `1`.
+4. Add a **Charge Consumer** rule. Set **Pool Identifier** to `grit`, and leave **Cost** at `1`.
 
 The character sheet now shows **2/2 Safe Rest** next to the feature. Each use spends one. At 0, players can't use the feature until their next Safe Rest.
 
