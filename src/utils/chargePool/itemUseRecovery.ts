@@ -24,7 +24,13 @@ interface TargetToken {
 	actor?: { uuid?: string } | null;
 }
 
-/** What a recovery predicate reads of an attack: the first target and how it attacked. */
+/** The attacker's form tags at the use. A kill refill comes after the cast of a spell ends the form. */
+function formTagsOf(attacker: unknown): string[] {
+	const domain = (attacker as { getDomain?: () => Iterable<string> } | null)?.getDomain?.() ?? [];
+	return [...domain].filter((tag) => tag === 'self:transformed' || tag.startsWith('self:form:'));
+}
+
+/** What a recovery predicate reads of an attack: the attacker's form, the first target and how it attacked. */
 export function recoveryDomainOf(
 	attacker: unknown,
 	activation: AttackActivation | undefined,
@@ -32,7 +38,7 @@ export function recoveryDomainOf(
 	item: UsedItem | null,
 ): string[] {
 	const target = targets?.[0]?.actor;
-	const tags = [...getToggledTargetTags(attacker as never, target)];
+	const tags = [...formTagsOf(attacker), ...getToggledTargetTags(attacker as never, target)];
 	const delivery = deliveryOfAttack(activation, attacker as { type?: string } | null, item);
 	if (target) tags.push(...countedMarkTags(attacker as never, delivery));
 	const unique = [...new Set(tags)];

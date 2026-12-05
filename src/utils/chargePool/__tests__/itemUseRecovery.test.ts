@@ -72,6 +72,17 @@ describe('a recovery that reads the attack', () => {
 		expect(current).toBe(2);
 	});
 
+	it('gains for a refill in a form from the tags of the use, after the form has ended', () => {
+		const pools = pool({
+			trigger: 'onCritOrKill',
+			predicate: { 'self:form': 'beast-of-the-pack' },
+		});
+		expect(gainFrom(pools, ['onCritOrKill'], { domain: [] }).current).toBe(1);
+		expect(
+			gainFrom(pools, ['onCritOrKill'], { domain: ['self:form:beast-of-the-pack'] }).current,
+		).toBe(2);
+	});
+
 	it('gains nothing from a use that spent from this pool (H:757)', () => {
 		const pools = pool({ trigger: 'onHit', notWhenSpent: true });
 		expect(gainFrom(pools, ['onHit'], { spentPoolIds: new Set(['thrill']) }).current).toBe(1);
@@ -112,6 +123,17 @@ describe('recoveryDomainOf', () => {
 				null,
 			),
 		).toEqual(['target:quarry', 'attack:melee']);
+	});
+
+	it('names the form the attacker is in, so a refill later reads the form of the attack', () => {
+		const shifted = {
+			...hunter,
+			getDomain: () =>
+				new Set(['self:transformed', 'self:form:beast-of-the-pack', 'self:bloodied']),
+		};
+		const domain = recoveryDomainOf(shifted, { targets: { attackType: 'range' } }, [], null);
+
+		expect(domain).toEqual(['self:transformed', 'self:form:beast-of-the-pack', 'attack:ranged']);
 	});
 
 	it('names no mark on another creature', () => {
