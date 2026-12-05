@@ -3,7 +3,15 @@ The Defend Option rule is something the owner can do with a Defend. It shows in 
 **Shows as** picks the kind:
 
 - **With Defend**: a tick under "When you Defend". It works only with a row that Defends. **Only when you Interpose** shows the tick only on Interpose and Defend, not on a Defend alone.
-- **Free Defend**: a row of its own that Defends with no action. It still uses the Defend for the round. **Use this item** casts the item (a spell pays its own mana and action); **More armor per upcast** adds armor for each step the player upcasts it. **Only when you Interpose** shows the row only as Interpose and Defend.
+- **Free Defend**: a row of its own that Defends with no action. It still uses the Defend for the round. **Use this item** casts the item (a spell pays its own mana and action); **More armor per upcast** adds armor for each step the player upcasts it. **Only when you Interpose** shows the row only as Interpose and Defend. **Own Interpose range** then gives the row an Interpose of its own, up to that many spaces from the ally. The row's own cost pays it, and Interpose and Defend both count as used for the round. The normal Interpose (2 spaces) stays a row of its own. `0` uses the normal Interpose. **Use an item first** uses one of the items before the Interpose and the Defend, free of its action and its use limits.
+
+::: details How a row with an item first works
+1. The player picks the row and its ticks. The ticks of a Form that the item starts show already.
+2. The item's own window opens, for example for the boons of the Form. A cancel spends nothing.
+3. The row checks its cost, that Interpose and Defend are not used this round, Cannot use, and the range, with the size of the Form's token. When a check fails, nothing is spent.
+4. The row's cost is spent once, and the item is used. A Form that the hero is in ends first, so its own Cannot use does not stop this row.
+5. The hero Interposes, and then Defends with the ticks the hero has now, at the Armor after the item.
+:::
 - **Second Defend**: the owner can Defend one more time in a round, until their next turn begins.
 - **When an Ally Defends**: a button on the card for the owner after an ally within **Range** Defends. **Range** is a formula, so `@auraReach` follows the owner's aura.
 
@@ -27,3 +35,8 @@ The cost (charges, actions, mana, Wounds, and **Expend a dice pool**) is spent w
 **Example: Exploit.** Reaction (whenever an ally within your aura Defends), you may expend your Judgment Dice to force an enemy within your aura to Interpose.
 
 - A **Defend Option** rule: **Shows as** → `When an Ally Defends`, **Range** → `@auraReach`, **Expend a dice pool** → `judgment`, **Actions** → `1`, and a **Reminder** for the Interpose the table moves.
+
+**Example: Windborne Protector.** (1/encounter) Reaction: when an enemy attacks, spend 2 mana to shift into a Fearsome Beast. Then you may Interpose from up to 12 spaces away and Defend for free.
+
+- A **Charge Pool** rule of 1 that refills when an encounter starts and ends
+- A **Defend Option** rule: **Shows as** → `Free Defend`, **Only when you Interpose** → on, **Own Interpose range** → `12`, **Use an item first** → Fearsome Beast, **Actions** → `1`, **Mana** → `2`, and that charge pool

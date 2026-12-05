@@ -161,6 +161,7 @@ The **Defend** and **Interpose** rows on the sheet's Actions tab and the hotbar 
 - A Defend that covers every attack this round is an effect on the hero until the start of their next turn.
 - A free Defend that is a spell, such as Flame Barrier, has its own row. Cast from that row, its effect that hurts attackers also counts the attack you answer.
 - Medium Protect Me! asks whether the companion attacks the attacker for 1d4 plus your level. The attacker's armor applies.
+- A row with its own Interpose, such as Windborne Protector, works from farther away and its own cost pays the Interpose. It is not there when Interpose or Defend is already used this round. When it uses an item first, such as a Form, you make that item's choices before anything is spent, and the Form's ticks work for this Defend.
 :::
 
 ## The Initiative card
