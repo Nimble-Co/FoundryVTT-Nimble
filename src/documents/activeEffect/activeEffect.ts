@@ -1,5 +1,6 @@
 import { createSubscriber } from 'svelte/reactivity';
 import { RulesManager } from '#managers/RulesManager.js';
+import { holdsForm } from '#utils/transformation/currentForm.js';
 import { formOfOrigin } from '#utils/transformation/formOfOrigin.js';
 import { FORM_PART_PATH, formIdOf } from '#utils/transformation/formPart.js';
 import {
@@ -142,7 +143,9 @@ class NimbleActiveEffect extends ActiveEffect {
 		if (allowed === false) return false;
 
 		const source = this._source as EffectSource;
-		const formId = formIdOf(this) ? null : formOfOrigin(this.parent, this._source.origin);
+		const formId = formIdOf(this)
+			? null
+			: formOfOrigin(this.parent, this._source.origin, { isForm: holdsForm(source) });
 		if (formId) {
 			this.updateSource({
 				[FORM_PART_PATH]: formId,
