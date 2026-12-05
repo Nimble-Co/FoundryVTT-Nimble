@@ -3029,8 +3029,7 @@ class NimbleChatMessage extends ChatMessage {
 		else targets.push(protectorToken);
 
 		// The ally is no longer the target, so every other offer tied to them is
-		// stale. Their reroll offers are used; the other Interposes go, so a used
-		// Interpose always names the hero who took it.
+		// stale: their reroll offers are used, and the other Interposes go.
 		const updatedEntries = this.#markIncomingReactionsUsed(
 			(e) => e.id === entry.id || e.targetTokenUuid === entry.targetTokenUuid,
 		).filter(

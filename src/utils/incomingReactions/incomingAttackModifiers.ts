@@ -1,8 +1,12 @@
 import type { AutomaticRerollTarget } from '#types/automaticReroll.d.ts';
+import type { UseItemRef } from '#types/effectTree.d.ts';
+import type { StepActor } from '#types/useItemStep.d.ts';
 import { ruleLabel } from '#utils/actor/actorRules.js';
 import type { IncomingAttackModifier } from '../../models/rules/modifyIncomingAttack.js';
 import { appendExtraDamageToRoll } from '../damage/foldBonusIntoPrimaryDamage.js';
 import { DEFAULT_MISS_THRESHOLD } from '../damage/missThreshold.js';
+import { firstItemsOf } from '../defend/firstItem.js';
+import { reachesWithForm } from '../defend/reachesWithForm.js';
 import { chainAutomaticRerolls } from '../reroll/automaticRerolls.js';
 import { rollerTokenOf, scanRerollAllies } from '../reroll/rerollAllies.js';
 import {
@@ -253,6 +257,7 @@ interface DefendOptionLike {
 	withInterpose?: boolean;
 	disabled?: boolean;
 	resolveInterposeRange?: () => number;
+	items?: UseItemRef[];
 	parentDocument?: { name?: string; uuid?: string | null } | null;
 	appliesTo?: () => boolean;
 }
@@ -269,7 +274,8 @@ function ownInterposeRules(
 		}
 		if (rule.disabled || !rule.appliesTo?.()) return false;
 		const spaces = rule.resolveInterposeRange?.() ?? 0;
-		return spaces > 0 && areWithinSpaces(token, targetToken, spaces);
+		const items = firstItemsOf(actor as StepActor, { items: rule.items ?? [] });
+		return spaces > 0 && reachesWithForm(token, targetToken, spaces, items);
 	});
 }
 

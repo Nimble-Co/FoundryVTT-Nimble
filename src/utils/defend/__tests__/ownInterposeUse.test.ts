@@ -356,8 +356,8 @@ describe('a row with its own Interpose that uses a Form first', () => {
 			'prepare',
 			'pay:windborne',
 			'form',
-			'used:interpose',
 			'redirect:w1',
+			'used:interpose',
 			'used:defend',
 			'defend',
 			'redirect:r1',
@@ -457,6 +457,15 @@ describe('a row with its own Interpose that uses a Form first', () => {
 
 		expect(await openDefendWindow(card as never, reactor.actor as never)).toBe(false);
 		expect(log).toEqual([]);
+	});
+
+	it('gives the cost back, and leaves the Interpose open, when the Interpose cannot be sent', async () => {
+		playerChooses = () => ({ optionId: ROW, ticks: [] });
+		requestIncomingAttackReaction.mockImplementationOnce(async () => false);
+
+		expect(await openDefendWindow(card as never, reactor.actor as never)).toBe(false);
+		expect(log).toEqual(['prepare', 'pay:windborne', 'form', 'giveBack']);
+		expect(requestDefend).not.toHaveBeenCalled();
 	});
 
 	it('gives the cost back when the Form does not start', async () => {

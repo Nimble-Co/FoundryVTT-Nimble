@@ -2,12 +2,7 @@ import type { DefendOptionPick } from '#types/defend.d.ts';
 import type { UseItemNode } from '#types/effectTree.d.ts';
 import type { PreparedUse } from '#types/preparedUse.d.ts';
 import type { StepActor } from '#types/useItemStep.d.ts';
-import { SIZE_TO_TOKEN_DIMENSIONS } from '../../import/nimbleNexus/constants.js';
-import { LOOK_ONLY_NUMBERS } from '../../models/activeEffect/nimbleEffectChoices.js';
-import { areWithinSpaces } from '../tokens/tokenAdjacency.js';
 import { currentForm } from '../transformation/currentForm.js';
-import { type PlacedToken, resizedPlace } from '../transformation/resizedPlace.js';
-import type { TokenPlace, TokenSize } from '../transformation/tokenSize.js';
 import { pickStepItem } from '../useItemStep/pickStepItem.js';
 import { stepUseOptions } from '../useItemStep/stepUseOptions.js';
 import { type FirstItem, givesForm } from './firstItem.js';
@@ -20,10 +15,10 @@ export interface RowItemUse {
 	finish(): Promise<{ card: ChatMessage | null } | null>;
 }
 
-/** The row's own cost pays for the item it uses first. */
 /** How long a Form may take to start after its use, in ms. */
 const FORM_WAIT = 5000;
 
+/** The row's own cost pays for the item it uses first. */
 const FIRST_ITEM: Pick<UseItemNode, 'freeOf' | 'noTempHp'> = {
 	freeOf: ['action', 'uses'],
 	noTempHp: false,
@@ -86,53 +81,4 @@ export async function prepareRowItem(
 			return made ? { card: made } : null;
 		},
 	};
-}
-
-interface FormTransformation {
-	creatureChoice?: string;
-	none?: { size?: string } | null;
-	numbers?: { size?: string } | null;
-}
-
-/** The token size of the Form the item starts, when the item says it. Null keeps the current size. */
-export function formSizeOf(item: FirstItem | null): TokenSize | null {
-	for (const effect of item?.effects ?? []) {
-		const form = (effect.system as { transformation?: FormTransformation | null } | null)
-			?.transformation;
-		if (!form) continue;
-		const size = { ...LOOK_ONLY_NUMBERS, ...form.numbers }.size;
-		const dimensions =
-			form.creatureChoice === 'none' && size === 'form'
-				? SIZE_TO_TOKEN_DIMENSIONS[form.none?.size ?? '']
-				: null;
-		return dimensions ? { ...dimensions, depth: 1 } : null;
-	}
-	return null;
-}
-
-type MeasuredToken = PlacedToken & { id: string | null; _source: TokenPlace; object?: unknown };
-
-/**
- * The hero's token reaches the ally within `spaces`, with the size of the Form that the item starts.
- * A token that is not on the canvas is not measured.
- */
-export function reachesWithForm(
-	entry: { tokenUuid: string | null; targetTokenUuid: string | null },
-	spaces: number,
-	item: FirstItem | null,
-): boolean {
-	const tokenOf = (uuid: string | null) =>
-		uuid ? (fromUuidSync(uuid as never) as MeasuredToken | null) : null;
-	const hero = tokenOf(entry.tokenUuid);
-	const ally = tokenOf(entry.targetTokenUuid);
-	if (!hero?.object || !ally?.object) return true;
-	const size = formSizeOf(item);
-	const overrides =
-		size && hero.id ? new Map([[hero.id, resizedPlace(hero, hero._source, size)]]) : undefined;
-	return areWithinSpaces(
-		hero.object as Token.Implementation,
-		ally.object as Token.Implementation,
-		spaces,
-		overrides,
-	);
 }
