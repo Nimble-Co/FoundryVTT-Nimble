@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import type {
 	TransformDialogProps,
 	TransformLookLine,
@@ -59,6 +60,11 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		}));
 	});
 
+	/** Core keeps a window on the screen only when it is placed, not when its content grows. */
+	function keepOnScreen(): void {
+		void tick().then(() => getProps().dialog.setPosition?.({}));
+	}
+
 	async function drop(event: DragEvent): Promise<void> {
 		const data = droppedData(event.dataTransfer, 'Actor');
 		if (!data) return;
@@ -66,8 +72,12 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		event.stopPropagation();
 		const found = (await fromUuid(data.uuid as never)) as TransformableActor | null;
 		const refusal = transformationRefusal(actor, found);
-		if (refusal) warnRefusal(refusal, actor);
-		else creature = found;
+		if (refusal) {
+			warnRefusal(refusal, actor);
+			return;
+		}
+		creature = found;
+		keepOnScreen();
 	}
 
 	return {
@@ -91,6 +101,7 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		},
 		toggleAdvanced() {
 			advanced = !advanced;
+			keepOnScreen();
 		},
 		choose(part: keyof FormLook, value: string) {
 			look = { ...look, [part]: value };

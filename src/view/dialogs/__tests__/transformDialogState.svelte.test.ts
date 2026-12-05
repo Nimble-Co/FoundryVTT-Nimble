@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { standInCreature, standInOwl } from '../../../../tests/fixtures/transformation.js';
 import { startTransformation } from '../../../utils/transformation/startTransformation.js';
@@ -19,7 +20,7 @@ function owl(options: Parameters<typeof standInOwl>[0] = {}) {
 }
 
 function stateOf(actor: object = hero(), creature?: object) {
-	const dialog = { submitActivation: vi.fn(), close: vi.fn() };
+	const dialog = { submitActivation: vi.fn(), close: vi.fn(), setPosition: vi.fn() };
 	const state = createTransformDialogState(() => ({ actor, creature, dialog }) as Props);
 	return { state, dialog };
 }
@@ -42,6 +43,30 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.unstubAllGlobals();
+});
+
+describe('the place of the Transform window', () => {
+	it('moves the window back onto the screen after Advanced opens or closes', async () => {
+		const { state, dialog } = stateOf(hero(), owl());
+
+		state.toggleAdvanced();
+		await tick();
+		expect(dialog.setPosition).toHaveBeenCalledOnce();
+
+		state.toggleAdvanced();
+		await tick();
+		expect(dialog.setPosition).toHaveBeenCalledTimes(2);
+	});
+
+	it('moves the window back onto the screen after a creature is dropped in it', async () => {
+		vi.stubGlobal('fromUuid', async () => owl());
+		const { state, dialog } = stateOf();
+
+		await state.drop(dropOf('Actor'));
+		await tick();
+
+		expect(dialog.setPosition).toHaveBeenCalledOnce();
+	});
 });
 
 describe('the Transform window', () => {

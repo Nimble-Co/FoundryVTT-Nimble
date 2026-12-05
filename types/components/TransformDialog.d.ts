@@ -10,7 +10,11 @@ export interface TransformDialogProps {
 	actor: TransformableActor;
 	/** The creature that was dropped on the sheet. */
 	creature?: TransformableActor;
-	dialog: { submitActivation(choice: TransformChoice): void; close(): void };
+	dialog: {
+		submitActivation(choice: TransformChoice): void;
+		close(): void;
+		setPosition?(position: object): unknown;
+	};
 }
 
 /** One line of Look: what it changes, and whose it is. */
