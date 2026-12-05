@@ -24,7 +24,7 @@ reviews:
   collapse_walkthrough: true
 
   auto_review:
-    enabled: true
+    enabled: false
     drafts: false
     # PRs target dev, and stacked PRs target feature branches.
     base_branches:
