@@ -4,7 +4,7 @@ import { isMovementTrackingAutomationEnabled } from '../../settings/automationSe
 import { isActiveGM } from '../../utils/isActiveGM.js';
 import { buildMovementRecord } from '../../utils/movement/buildMovementRecord.js';
 import { isInStartedCombat } from '../../utils/movement/isInStartedCombat.js';
-import { type DeltaToken, hasNoOwnDelta } from '../../utils/token/ownDelta.js';
+import { type DeltaToken, hasNoOwnDelta } from '../../utils/tokens/ownDelta.js';
 import { currentForm, type FormHolder } from '../../utils/transformation/currentForm.js';
 import { nextTokenSize, type SizedToken } from '../../utils/transformation/nextTokenSize.js';
 import { type PlacedToken, resizedPlace } from '../../utils/transformation/resizedPlace.js';

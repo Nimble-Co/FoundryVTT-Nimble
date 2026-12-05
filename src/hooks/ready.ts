@@ -22,7 +22,7 @@ import { registerGrantedActionOfferSocketListener } from '../utils/combat/grante
 import { registerCombatantActionDeltaSocketListener } from '../utils/combat/requestCombatantActionDelta.js';
 import { isActiveGM } from '../utils/isActiveGM.js';
 import { registerPartyInventorySocketListener } from '../utils/partyInventory/requestItemTransfer.js';
-import { giveOwnDeltas } from '../utils/token/ownDelta.js';
+import { giveOwnDeltas } from '../utils/tokens/ownDelta.js';
 // Their modules define the card operations and notices the socket listener runs.
 import '../utils/defend/defendRequests.js';
 import '../utils/incomingReactions/incomingAttackReactions.js';
