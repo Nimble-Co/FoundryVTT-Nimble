@@ -84,12 +84,11 @@ export function findNodesByContexts(
 			}
 		}
 
+		// Only the branches of the outcome that happened: a node under another branch did not happen.
 		if (node.type === 'damage' && node.on) {
-			for (const key in node.on) {
-				if (Object.hasOwn(node.on, key)) {
-					for (const childNode of node.on[key]) {
-						traverse(childNode);
-					}
+			for (const context of contexts) {
+				for (const childNode of node.on[context] ?? []) {
+					traverse(childNode);
 				}
 			}
 		}

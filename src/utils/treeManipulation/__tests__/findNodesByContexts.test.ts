@@ -137,6 +137,38 @@ describe('findNodesByContexts', () => {
 		expect(found.map((node) => node.id)).toEqual(['nested-damage', 'nested-damage-hit']);
 	});
 
+	describe('a nested damage node with its own outcome child under On Critical Hit', () => {
+		const tree = () => [
+			damageNode({
+				on: {
+					hit: [outcomeChild('hit')],
+					criticalHit: [
+						damageNode({
+							id: 'crit-damage',
+							parentNode: 'root-damage',
+							parentContext: 'criticalHit',
+							roll: { class: 'DamageRoll', total: 6 },
+							on: { hit: [outcomeChild('hit', 'crit-damage')] },
+						}),
+					],
+				},
+			}),
+		];
+
+		it('leaves it off a hit that is not a crit', () => {
+			expect(findNodesByContexts(tree(), ['hit']).map((node) => node.id)).toEqual([
+				'root-damage-hit',
+			]);
+		});
+
+		it('surfaces it on a crit', () => {
+			expect(findNodesByContexts(tree(), ['criticalHit', 'hit']).map((node) => node.id)).toEqual([
+				'root-damage-hit',
+				'crit-damage-hit',
+			]);
+		});
+	});
+
 	it('lets a Damage Outcome under On Critical Hit override the one under On Hit', () => {
 		// A crit card reads both buckets, and both outcome children carry the same
 		// parent roll. Only the crit bucket's outcome may reach the card.

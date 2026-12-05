@@ -102,7 +102,10 @@ async function shifted() {
 	return tessa;
 }
 
-/** 1d4 (`die`, and `more` when it explodes) piercing, 3xLVL acid and, on a crit, 1xLVL acid, at level 3. */
+/**
+ * 1d4 (`die`, and `more` when it explodes) piercing, 3xLVL acid and 1xLVL acid at level 3. The use rolls
+ * every step, so the crit acid has a roll on a hit too.
+ */
 function stingCard({ die, more = null }: { die: number; more?: number | null }) {
 	const crit = more !== null;
 	const results = [die, ...(crit ? [more] : [])].map((result) => ({ result, active: true }));
@@ -118,10 +121,7 @@ function stingCard({ die, more = null }: { die: number; more?: number | null }) 
 		results.reduce((sum, { result }) => sum + result, 0),
 		[{ number: 1, faces: 4, results }],
 	);
-	fangWithRoll.on = {
-		...fang.on,
-		criticalHit: crit ? [withRoll(critAcid, 3, flat(3))] : [],
-	};
+	fangWithRoll.on = { ...fang.on, criticalHit: [withRoll(critAcid, 3, flat(3))] };
 	const card = new NimbleChatMessage({
 		type: 'feature',
 		system: {
@@ -308,7 +308,7 @@ describe('Beast of Nightmares', () => {
 			}));
 		});
 
-		it('deals the 1d4 and the halved acid in full past the armor on a hit', () => {
+		it('deals the 1d4 and the halved acid in full past the armor on a hit, with no crit acid', () => {
 			expect(stingCard({ die: 2 })).toBe(2 + 5);
 		});
 
