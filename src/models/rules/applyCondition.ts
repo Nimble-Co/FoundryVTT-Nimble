@@ -25,11 +25,11 @@ import { giveWoundsOnCard } from '#utils/chat/woundFromCard.js';
 import {
 	ATTACK_DELIVERY_FILTERS,
 	ATTACK_SOURCES,
-	type AttackActivation,
 	type AttackDelivery,
 	type AttackDeliveryFilter,
 	type AttackSourceFilter,
-	deliveryOfAttack,
+	type DeliveryCard,
+	deliveryOfCard,
 	matchesAttackDelivery,
 	matchesAttackSource,
 } from '#utils/damage/attackDelivery.js';
@@ -450,9 +450,8 @@ class ApplyConditionRule extends NimbleBaseRule<ApplyConditionRule.Schema> {
 
 	/** How the attack of the card was delivered. No card: none. */
 	#cardDelivery(context: ItemUsedContext): AttackDelivery {
-		const activation = (context.card as { system?: { activation?: AttackActivation } } | null)
-			?.system?.activation;
-		return activation ? deliveryOfAttack(activation, context.sourceActor) : null;
+		const card = (context.card as { system?: DeliveryCard } | null)?.system;
+		return card?.activation ? deliveryOfCard(card, context.sourceActor) : null;
 	}
 
 	/** The rule creature's current size for Your size; null for Any. */

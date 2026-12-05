@@ -12,7 +12,6 @@ import {
 	hasWhoTakesIt,
 	moveStepFields,
 	toggleInList,
-	toggleListedCondition,
 } from '../itemActivationEffectsConfigTabHelpers.js';
 
 const values = (node: { type?: string } | null) => getNodeOptions(node).map(({ value }) => value);
