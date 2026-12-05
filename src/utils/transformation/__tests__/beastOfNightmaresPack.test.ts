@@ -104,9 +104,18 @@ async function shifted() {
 
 /**
  * 1d4 (`die`, and `more` when it explodes) piercing, 3xLVL acid and 1xLVL acid at level 3. The use rolls
- * every step, so the crit acid has a roll on a hit too.
+ * every step, so the crit acid has a roll on a hit too. With `oneAcidPart`, a crit deals its acid as one
+ * 4xLVL part instead, as the book prints it.
  */
-function stingCard({ die, more = null }: { die: number; more?: number | null }) {
+function stingCard({
+	die,
+	more = null,
+	oneAcidPart = false,
+}: {
+	die: number;
+	more?: number | null;
+	oneAcidPart?: boolean;
+}) {
 	const crit = more !== null;
 	const results = [die, ...(crit ? [more] : [])].map((result) => ({ result, active: true }));
 	const withRoll = (step: Step, total: number, terms: object[]): Step => ({
@@ -121,14 +130,18 @@ function stingCard({ die, more = null }: { die: number; more?: number | null }) 
 		results.reduce((sum, { result }) => sum + result, 0),
 		[{ number: 1, faces: 4, results }],
 	);
-	fangWithRoll.on = { ...fang.on, criticalHit: [withRoll(critAcid, 3, flat(3))] };
+	fangWithRoll.on = {
+		...fang.on,
+		criticalHit: oneAcidPart ? [] : [withRoll(critAcid, 3, flat(3))],
+	};
+	const acidTotal = oneAcidPart ? 12 : 9;
 	const card = new NimbleChatMessage({
 		type: 'feature',
 		system: {
 			targets: ['Scene.s.Token.ogre'],
 			isCritical: crit,
 			isMiss: false,
-			activation: { effects: [fangWithRoll, withRoll(acid, 9, flat(9))] },
+			activation: { effects: [fangWithRoll, withRoll(acid, acidTotal, flat(acidTotal))] },
 		},
 	} as unknown as ChatMessage.CreateData);
 	return card.getDamageBreakdownForTarget('Scene.s.Token.ogre')?.total;
@@ -314,7 +327,7 @@ describe('Beast of Nightmares', () => {
 
 		it('deals 1 more on a crit than one 4xLVL acid part would, as accepted', () => {
 			expect(stingCard({ die: 4, more: 1 })).toBe(5 + 5 + 2);
-			expect(Math.ceil(12 / 2)).toBe(6);
+			expect(stingCard({ die: 4, more: 1, oneAcidPart: true })).toBe(5 + 6);
 		});
 	});
 });

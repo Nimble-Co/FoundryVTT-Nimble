@@ -396,23 +396,18 @@ describe('Beast of Nightmares', () => {
 	const item = readItem(FILES.beastOfNightmares);
 	const effect = effectNamed(item, 'Silent But Deadly');
 
-	it('is a marker until you attack, drop to 0 HP, cast a spell or take any damage (Tiny beast)', () => {
+	it('is a marker until you attack (the Form ends it too)', () => {
 		expectTimedEffect(effect);
 		expect(effect.statuses).toEqual([]);
 		expect(effect.description).toBe(
 			'Attackers cannot target you until you become conspicuous (for example, seen transforming or attacking).',
 		);
-		expect(effect.system.lastsUntil).toEqual([
-			exactMoment(onEvent('holder', 'attack')),
-			exactMoment(onEvent('holder', 'zeroHp')),
-			exactMoment(onEvent('holder', 'castSpell')),
-			exactMoment(onEvent('holder', 'takeDamage')),
-		]);
+		expect(effect.system.lastsUntil).toEqual([exactMoment(onEvent('holder', 'attack'))]);
 	});
 
-	it('applies to you at the root', () => {
+	it('applies to you at the root, from its button', () => {
 		const step = stepApplying(item, effect._id);
-		expect(step.recipient).toBe('self');
+		expect(step).toMatchObject({ recipient: 'self', waitsForClick: true });
 		expectAtRoot(item, step);
 	});
 });
