@@ -631,12 +631,15 @@ describe('NimbleTokenDocument._preCreate token texture', () => {
 		};
 	}
 
-	async function place(texture?: { src?: string | null }): Promise<ReturnType<typeof vi.fn>> {
+	async function place(
+		texture?: { src?: string | null },
+		more: Record<string, unknown> = { _source: { flags: {}, delta: {} } },
+	): Promise<ReturnType<typeof vi.fn>> {
 		const updateSource = vi.fn();
 		const data: Record<string, unknown> = {
 			actorId: 'actor-1',
-			_source: { flags: {} },
 			updateSource,
+			...more,
 		};
 		if (texture) data.texture = texture;
 		const token = new NimbleTokenDocument(data as never) as unknown as {
@@ -711,6 +714,20 @@ describe('NimbleTokenDocument._preCreate token texture', () => {
 		corePreCreate.mockResolvedValue(false);
 		const updateSource = await place({ src: MYSTERY_MAN });
 		expect(updateSource).not.toHaveBeenCalled();
+	});
+
+	it('gives an unlinked token with no own data empty own data', async () => {
+		const updateSource = await place(undefined, { _source: { flags: {}, delta: null } });
+		expect(updateSource).toHaveBeenCalledWith({ delta: {} });
+	});
+
+	it.each([
+		['a linked token', { actorLink: true, _source: { flags: {}, delta: null } }],
+		['a token with own data', { _source: { flags: {}, delta: { name: 'Rex' } } }],
+		['a token with no actor', { actorId: null, _source: { flags: {}, delta: null } }],
+	])('gives no own data to %s', async (_name, more) => {
+		const updateSource = await place(undefined, more);
+		expect(updateSource).not.toHaveBeenCalledWith({ delta: {} });
 	});
 });
 

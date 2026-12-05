@@ -20,7 +20,9 @@ import { registerCardSocketListener } from '../utils/chat/cardOperations.js';
 import { registerCombatTurnSocketListener } from '../utils/combat/combatTurnActions.js';
 import { registerGrantedActionOfferSocketListener } from '../utils/combat/grantedActionOffers.js';
 import { registerCombatantActionDeltaSocketListener } from '../utils/combat/requestCombatantActionDelta.js';
+import { isActiveGM } from '../utils/isActiveGM.js';
 import { registerPartyInventorySocketListener } from '../utils/partyInventory/requestItemTransfer.js';
+import { giveOwnDeltas } from '../utils/token/ownDelta.js';
 // Their modules define the card operations and notices the socket listener runs.
 import '../utils/defend/defendRequests.js';
 import '../utils/incomingReactions/incomingAttackReactions.js';
@@ -70,6 +72,7 @@ export default async function ready() {
 	registerCombatantActionDeltaSocketListener();
 	registerPartyInventorySocketListener();
 	void ensurePartyInventoryHolder();
+	if (isActiveGM()) void giveOwnDeltas(game.scenes as never);
 
 	const target = document.body;
 	const anchor = document.querySelector('#notifications');

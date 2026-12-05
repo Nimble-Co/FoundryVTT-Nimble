@@ -4,6 +4,7 @@ import { isMovementTrackingAutomationEnabled } from '../../settings/automationSe
 import { isActiveGM } from '../../utils/isActiveGM.js';
 import { buildMovementRecord } from '../../utils/movement/buildMovementRecord.js';
 import { isInStartedCombat } from '../../utils/movement/isInStartedCombat.js';
+import { type DeltaToken, hasNoOwnDelta } from '../../utils/token/ownDelta.js';
 import { currentForm, type FormHolder } from '../../utils/transformation/currentForm.js';
 import { nextTokenSize, type SizedToken } from '../../utils/transformation/nextTokenSize.js';
 import { type PlacedToken, resizedPlace } from '../../utils/transformation/resizedPlace.js';
@@ -109,6 +110,7 @@ export class NimbleTokenDocument extends TokenDocument {
 		if (allowed === false) return false;
 		this.#takeFormSize({ isNew: !(options as { isUndo?: boolean }).isUndo });
 		this.#takeStoredTexture();
+		if (hasNoOwnDelta(this as unknown as DeltaToken)) this.updateSource({ delta: {} });
 		return allowed;
 	}
 
