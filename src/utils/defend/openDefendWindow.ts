@@ -49,7 +49,6 @@ import {
 	defendOptionsOf,
 	defendOptionUse,
 	itemEffectTicks,
-	ownInterposeRule,
 	payDefendOption,
 	tickCost,
 } from './defendOptions.js';
@@ -59,6 +58,7 @@ import { applyAttackerEffects, requestDefend } from './defendRequests.js';
 import { extraDefendUsed, wholeRoundDefendOf } from './defendRound.js';
 import { type FirstItem, firstItemNote, firstItemsOf, givesForm } from './firstItem.js';
 import { newestDefendCard } from './newestDefendCard.js';
+import { formEndedBy, ownInterposeRule } from './ownInterpose.js';
 import { prepareRowItem, reachesWithForm } from './rowItemUse.js';
 import { ticksOfRow } from './ticksOfRow.js';
 
@@ -259,7 +259,6 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 	);
 	const bothTicks = keysOf(tickPicks);
 	const interposeTicks = keysOf(tickPicks.filter((pick) => pick.rule.alsoInterpose));
-	const formId = currentForm(actor as never)?.effectId ?? null;
 	const shiftTicks: DefendOptionPick[] = [];
 
 	const addRow = (
@@ -356,7 +355,7 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 		pick: DefendOptionPick,
 	) => {
 		const items = firstItemsOf(actor as never, pick.rule);
-		const exceptForm = items.some(givesForm) ? formId : null;
+		const exceptForm = formEndedBy(actor, pick.rule);
 		const shifted = itemEffectTicks(actor, card, items);
 		shiftTicks.push(...shifted);
 		const kept = tickPicks.filter((each) => !isOfForm(each, exceptForm));

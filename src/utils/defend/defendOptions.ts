@@ -88,22 +88,6 @@ export function itemEffectTicks(
 	return fittingOptions(rules, actor, card, 'withDefend');
 }
 
-/** The Defend Option row that an Interpose entry of the card belongs to: a row with its own range. */
-export function ownInterposeRule(
-	actor: Actor.Implementation,
-	entry: Pick<IncomingReactionEntry, 'source' | 'ruleId' | 'itemUuid'>,
-): DefendOptionRule | null {
-	if (entry.source !== 'rule' || !entry.ruleId) return null;
-	return (
-		actorRules<DefendOptionRule>(actor as { rules?: unknown }).find(
-			(rule) =>
-				rule.type === RULE_TYPE &&
-				rule.id === entry.ruleId &&
-				rule.parentDocument?.uuid === entry.itemUuid,
-		) ?? null
-	);
-}
-
 interface ItemWithEffects {
 	uuid?: string | null;
 	effects?: { get(id: string): { name?: string | null; transfer?: boolean } | undefined } | null;
