@@ -463,6 +463,29 @@ describe('the activation dialog tick for a use with no charge', () => {
 	it('does not show for an item that always spends its charge', () => {
 		expect(openWithConsumer(false).offersFreeUse).toBe(false);
 	});
+
+	it('lets the player roll with no charge left once it is ticked, and spends none', () => {
+		fixedCosts.mockImplementation(((
+			_actor: unknown,
+			_item: unknown,
+			options?: { freeUse?: boolean },
+		) =>
+			options?.freeUse
+				? []
+				: [{ poolId: 'beastshift', label: 'Beastshift charges', amount: 1, current: 0 }]) as never);
+		try {
+			const state = openWithConsumer(true);
+			expect(state.cannotRollReason).toBe('Beastshift charges: none left.');
+
+			state.freeUse = true;
+
+			expect(state.cannotRollReason).toBe('');
+			expect(state.chargeCosts).toEqual([]);
+		} finally {
+			fixedCosts.mockReset();
+			fixedCosts.mockReturnValue([]);
+		}
+	});
 });
 
 describe('the activation dialog kept amount', () => {
