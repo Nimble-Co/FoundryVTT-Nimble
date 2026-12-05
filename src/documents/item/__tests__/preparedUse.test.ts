@@ -566,12 +566,28 @@ describe('a use of an item whose Form comes from a list of creatures', () => {
 		'Actor.Owl': {
 			...owl,
 			type: 'npc',
-			system: { attributes: { sizeCategory: 'tiny' }, details: { level: '1/4' } },
+			system: {
+				attributes: {
+					sizeCategory: 'tiny',
+					armor: 'none',
+					hp: { max: 8 },
+					movement: { walk: 1, fly: 10 },
+				},
+				details: { level: '1/4' },
+			},
 		},
 		'Actor.Rat': {
 			...rat,
 			type: 'npc',
-			system: { attributes: { sizeCategory: 'tiny' }, details: { level: '1/4' } },
+			system: {
+				attributes: {
+					sizeCategory: 'tiny',
+					armor: 'none',
+					hp: { max: 4 },
+					movement: { walk: 4, climb: 4 },
+				},
+				details: { level: '1/4' },
+			},
 		},
 	};
 	const smallWindow = { opened: [] as Record<string, unknown>[], result: null as unknown };
@@ -633,6 +649,7 @@ describe('a use of an item whose Form comes from a list of creatures', () => {
 	});
 
 	it('asks in its own window, with the creatures that can be found, and the card has the choice', async () => {
+		// Each row: level, size, HP and each Speed other than Walk.
 		const { item } = shifter([owl, gone, rat], { withDamage: true });
 		dialog.result = { rollMode: 0, formCreatures: { apply: rat.uuid } };
 
@@ -642,8 +659,8 @@ describe('a use of an item whose Form comes from a list of creatures', () => {
 			{
 				nodeId: 'apply',
 				options: [
-					{ ...owl, info: 'Level 1/4, Tiny' },
-					{ ...rat, info: 'Level 1/4, Tiny' },
+					{ ...owl, info: 'Level 1/4, Tiny, HP 8, Fly 10' },
+					{ ...rat, info: 'Level 1/4, Tiny, HP 4, Climb 4' },
 				],
 			},
 		]);

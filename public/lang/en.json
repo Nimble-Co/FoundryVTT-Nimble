@@ -7635,6 +7635,8 @@
 			"endHint": "Ends the transformation and restores your actor.",
 			"title": "Transform {name}",
 			"info": "Level {level}, {size}",
+			"rowHp": "HP {hp}",
+			"transformInto": "Transform into",
 			"dragHere": "Drag a creature here",
 			"noCreatureName": "Form",
 			"noCreature": "First drag a creature into the box",

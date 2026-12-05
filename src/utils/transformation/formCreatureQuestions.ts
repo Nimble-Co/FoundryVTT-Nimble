@@ -2,7 +2,8 @@ import type { EffectNode } from '#types/effectTree.js';
 import type { FormQuestion } from '#types/transformation.d.ts';
 import localize from '../localize.js';
 import { flattenEffectsTree } from '../treeManipulation/flattenEffectsTree.js';
-import { creatureInfo, type LeveledActor } from './creatureInfo.js';
+import { creatureRowInfo, type LeveledActor } from './creatureInfo.js';
+import type { CreatureSystem } from './creatureStats.js';
 import { type FormCreatureChoiceOf, foundFormCreatures } from './foundFormCreatures.js';
 import type { TransformationRefusal } from './transformationRefusal.js';
 
@@ -16,7 +17,9 @@ interface EffectItem {
 	system?: unknown;
 }
 
-type SizedCreature = LeveledActor & { system: { attributes?: { sizeCategory?: string } } };
+type SizedCreature = LeveledActor & {
+	system: CreatureSystem & { attributes: { sizeCategory?: string } };
+};
 
 const activationOf = ({ system }: EffectItem) =>
 	(system as { activation?: { effects?: EffectNode[] } | null } | null | undefined)?.activation;
@@ -50,7 +53,7 @@ async function questionOf(
 	if (!found.length) return { refusal: 'creatureNotFound' };
 	const options = found.map(({ ref, actor }) => ({
 		...ref,
-		info: creatureInfo(actor, actor.system.attributes?.sizeCategory ?? 'medium'),
+		info: creatureRowInfo(actor, actor.system.attributes?.sizeCategory ?? 'medium'),
 	}));
 	return { question: { nodeId, options } };
 }

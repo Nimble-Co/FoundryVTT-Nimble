@@ -111,7 +111,7 @@ The step can also go to the targets, or to each creature that fails a save. The 
 On the **Form** tab, **Which creature?** has three choices:
 
 - **Always the same**: the creature in the box.
-- **The player chooses**: a list. Drag in creatures, or a folder to add all the creatures in it and in its subfolders. At each use the player picks one in the use window, or in a small window when the item has no other window. A list with one creature asks nothing.
+- **The player chooses**: a list. Drag in creatures, or a folder to add all the creatures in it and in its subfolders. At each use the player picks one in the use window, or in a small window when the item has no other window. Each row shows the creature's level, size, HP and speeds. A list with one creature asks nothing.
 - **None**: no creature. Set the image, the size and the **Abilities** that the actor has while transformed. The actor keeps its own numbers, so there are no presets, and **Advanced** has only the keep groups and the end.
 
 ::: details More about transformation effects

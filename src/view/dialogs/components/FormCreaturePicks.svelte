@@ -10,12 +10,8 @@ The creatures that a use can turn its targets into. The player picks one for eac
 </script>
 
 {#each picks.questions as question (question.nodeId)}
-	<div
-		class="picks"
-		role="radiogroup"
-		aria-label={localize('NIMBLE.transformation.formTab.creature')}
-	>
-		<span class="lb">{localize('NIMBLE.transformation.formTab.creature')}</span>
+	<div class="picks" role="radiogroup" aria-label={localize('NIMBLE.transformation.transformInto')}>
+		<span class="lb">{localize('NIMBLE.transformation.transformInto')}</span>
 		{#each question.options as option (option.uuid)}
 			{@const picked = picks.answers[question.nodeId] === option.uuid}
 			<button
@@ -31,6 +27,7 @@ The creatures that a use can turn its targets into. The player picks one for eac
 					<b>{option.name}</b>
 					<small>{option.info}</small>
 				</span>
+				{#if picked}<i class="pick__tick fa-solid fa-check" aria-hidden="true"></i>{/if}
 			</button>
 		{/each}
 	</div>
@@ -75,6 +72,11 @@ The creatures that a use can turn its targets into. The player picks one for eac
 			border: none;
 			border-radius: 4px;
 			object-fit: cover;
+		}
+
+		&__tick {
+			margin-inline-start: auto;
+			color: var(--nimble-ui-highlight);
 		}
 
 		small {
