@@ -153,9 +153,9 @@ export function createItemActivationConfigDialogState(
 	let dualWieldExtraDieOn = $state<'activated' | 'other'>('activated');
 
 	const spendsCharges = isResourceSpendingAutomationEnabled();
-	const paidChargeCosts = spendsCharges ? fixedChargeCostsOf(actor, item) : [];
+	const costsBeforeFreeUse = spendsCharges ? fixedChargeCostsOf(actor, item) : [];
 	const fixedChargeCosts = $derived(
-		freeUse && spendsCharges ? fixedChargeCostsOf(actor, item, { freeUse }) : paidChargeCosts,
+		freeUse && spendsCharges ? fixedChargeCostsOf(actor, item, { freeUse }) : costsBeforeFreeUse,
 	);
 	const held = heldChangeChoice(actor, item, options.ignoresDisadvantage, {
 		get: () => selectedRollMode,
@@ -248,7 +248,7 @@ export function createItemActivationConfigDialogState(
 	// targets, a bonus that tests the target is not offered. If the player retargets while
 	// the dialog is open, the choice is not checked again at submit.
 	// One spend of a pool per attack: a bonus does not spend from a pool the use already spends from.
-	const poolsSpentByUse = new Set(paidChargeCosts.map((cost) => cost.poolId));
+	const poolsSpentByUse = new Set(costsBeforeFreeUse.map((cost) => cost.poolId));
 	// A use with nothing to roll is no attack, so it gets no bonus.
 	const conditionalBonusesFor = (weapon: WeaponOption | null) =>
 		!itemRolls

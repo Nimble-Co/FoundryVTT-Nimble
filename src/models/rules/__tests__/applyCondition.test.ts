@@ -1756,6 +1756,22 @@ describe('ApplyConditionRule limits: Attacks and Largest size', () => {
 		expect(conditionsAppliedTo(far)).toEqual([]);
 	});
 
+	it('Melee: a monster ability with no attack type is a melee attack, a feature with none is not', async () => {
+		const attacker = sized('medium');
+		const bitten = sized('medium');
+		const touched = sized('medium');
+		const rule = limited(attacker, { attackDelivery: 'melee' });
+		const card = (featureType: string) =>
+			({ system: { featureType, activation: { targets: { attackType: '' } } } }) as never;
+		await rule.onItemUsed({
+			...buildItemUsedContext(attacker, bitten),
+			card: card('monsterFeature'),
+		});
+		await rule.onItemUsed({ ...buildItemUsedContext(attacker, touched), card: card('feature') });
+		expect(conditionsAppliedTo(bitten)).toEqual(['grappled']);
+		expect(conditionsAppliedTo(touched)).toEqual([]);
+	});
+
 	it('Your size: a target of your current size or smaller gets it, a larger one does not', async () => {
 		const attacker = sized('medium');
 		const same = sized('medium');

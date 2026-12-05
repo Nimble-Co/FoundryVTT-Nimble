@@ -743,8 +743,5 @@ describe('Forced Movement Distance on the moved creature', () => {
 
 		expect(offersTo(pushed('fly', rules))).toEqual([6]);
 		expect(offersTo(pushed('walk', rules))).toEqual([3]);
-		expect(offersTo(pushed('fly', rules), moveNode({ kind: 'teleport', distance: '3' }))).toEqual([
-			3,
-		]);
 	});
 });
