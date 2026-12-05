@@ -19,6 +19,8 @@ export function groupNodes(nodes: EffectNode[]) {
 	const poolNodes: EffectNode[] = [];
 	const savingThrowNodes: EffectNode[] = [];
 	const useItemNodes: EffectNode[] = [];
+	// A step after a save in the list shows after the saves, as the last line.
+	const useItemNodesAfterSaves: EffectNode[] = [];
 	const textNodes: Map<string, EffectNode[]> = new Map([
 		['flavor', []],
 		['warning', []],
@@ -50,7 +52,7 @@ export function groupNodes(nodes: EffectNode[]) {
 		} else if (node.type === 'savingThrow') {
 			savingThrowNodes.push(node);
 		} else if (node.type === 'useItem' && showsOnCard(node)) {
-			useItemNodes.push(node);
+			(savingThrowNodes.length > 0 ? useItemNodesAfterSaves : useItemNodes).push(node);
 		}
 	}
 
@@ -64,5 +66,6 @@ export function groupNodes(nodes: EffectNode[]) {
 		useItemNodes,
 		// To ensure each saving throw is in its own group, wrap each node in an array
 		...savingThrowNodes.map((node) => [node]),
+		useItemNodesAfterSaves,
 	];
 }
