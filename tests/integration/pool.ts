@@ -42,6 +42,14 @@ const defaultUser = 'Gamemaster';
 
 const testsDir = path.dirname(fileURLToPath(import.meta.url));
 
+/** One step of real input: a mouse move (in page pixels), a press or release, a key, or a wait in ms. */
+type InputStep =
+	| { move: [number, number]; steps?: number }
+	| { down: true; button?: 'left' | 'right' }
+	| { up: true; button?: 'left' | 'right' }
+	| { press: string }
+	| { wait: number };
+
 interface BrowserData {
 	viteUrl: string;
 	browser: Browser;
@@ -205,6 +213,18 @@ async function _setupBrowser(vitest: Vitest): Promise<BrowserData> {
 		} else {
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
 			(console as any)[type]?.(...args);
+		}
+	});
+
+	// Real pointer and key input, for a test that must drag a token or click as a person does.
+	await page.exposeFunction('__input__', async (steps: InputStep[]) => {
+		for (const step of steps) {
+			if ('move' in step)
+				await page.mouse.move(step.move[0], step.move[1], { steps: step.steps ?? 1 });
+			else if ('down' in step) await page.mouse.down({ button: step.button });
+			else if ('up' in step) await page.mouse.up({ button: step.button });
+			else if ('press' in step) await page.keyboard.press(step.press);
+			else await page.waitForTimeout(step.wait);
 		}
 	});
 

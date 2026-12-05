@@ -322,6 +322,59 @@ function oldSheetOf(actor: { type: string }): OldSheet {
 	return sheet;
 }
 
+type InputStep =
+	| { move: [number, number]; steps?: number }
+	| { down: true; button?: 'left' | 'right' }
+	| { up: true; button?: 'left' | 'right' }
+	| { press: string }
+	| { wait: number };
+
+/** Sends real pointer and key input through Playwright (see the pool). */
+function input(steps: InputStep[]): Promise<void> {
+	return (window as unknown as { __input__(steps: InputStep[]): Promise<void> }).__input__(steps);
+}
+
+/** The centre of an element on the page. */
+function centreOf(element: Element): [number, number] {
+	const { x, y, width, height } = element.getBoundingClientRect();
+	return [x + width / 2, y + height / 2];
+}
+
+/** A real click with the mouse at the centre of the element. */
+async function realClick(element: Element): Promise<void> {
+	element.scrollIntoView({ block: 'center' });
+	await settle(100);
+	const at = centreOf(element);
+	await input([{ move: at }, { down: true }, { up: true }]);
+	await settle(300);
+}
+
+/**
+ * A real drag of a token to a point on the canvas. A slow page turns a short first move into a
+ * long press, so the first move is 25 px in one step.
+ */
+async function realDrag(tokenDoc: TokenDocument, to: { x: number; y: number }): Promise<void> {
+	const token = placeableOf(tokenDoc);
+	token.control({ releaseOthers: true });
+	const toScreen = (point: { x: number; y: number }): [number, number] => {
+		const { x, y } = canvas.clientCoordinatesFromCanvas(point);
+		return [x, y];
+	};
+	const from = toScreen(token.center);
+	const end = toScreen(to);
+	await input([
+		{ move: [from[0] + 40, from[1] + 40] },
+		{ move: from },
+		{ wait: 200 },
+		{ down: true },
+		{ move: [from[0] + 25, from[1]] },
+		{ move: end, steps: 12 },
+		{ wait: 200 },
+		{ up: true },
+	]);
+	await settle(800);
+}
+
 export {
 	attackFeatureData,
 	clearTargets,
@@ -331,6 +384,7 @@ export {
 	getAutomationToggle,
 	getRuleAutomationEnabled,
 	GRID_SIZE,
+	input,
 	importPackItem,
 	messageFromFlow,
 	messageNode,
@@ -338,6 +392,8 @@ export {
 	placeableOf,
 	placeToken,
 	purgeTestDocuments,
+	realClick,
+	realDrag,
 	ruleFeatureData,
 	setAutomationToggle,
 	setRuleAutomationEnabled,
