@@ -31,6 +31,24 @@ describe('cannotUseReason', () => {
 		);
 	});
 
+	it('leaves out the rules of one Form when asked, and still reads the others', () => {
+		const held = {
+			system: {
+				cannotUse: [
+					{ actions: ['defend', 'interpose'], source: 'Beast of Nightmares', formId: 'nightmare' },
+					{ actions: ['interpose'], source: 'Heavy Chains' },
+				],
+			},
+		};
+		expect(cannotUseReason(held, ['defend'], { exceptForm: 'nightmare' })).toBeNull();
+		expect(cannotUseReason(held, ['interpose'], { exceptForm: 'nightmare' })).toBe(
+			'Heavy Chains: you cannot use Interpose.',
+		);
+		expect(cannotUseReason(held, ['defend'], { exceptForm: 'other' })).toBe(
+			'Beast of Nightmares: you cannot use Defend.',
+		);
+	});
+
 	it('gives no reason for a creature with no such rule, or no creature', () => {
 		expect(cannotUseReason(actor(), ['defend'])).toBeNull();
 		expect(cannotUseReason(null, ['defend'])).toBeNull();

@@ -12,7 +12,7 @@ interface StepUseExtras {
 /** The options of a use that a Use an Item step starts, and whether that use happened. */
 export function stepUseOptions(
 	source: StepSource,
-	node: UseItemNode,
+	node: Pick<UseItemNode, 'freeOf' | 'noTempHp'>,
 	chain: readonly string[],
 	{ host, spendsAction }: StepUseExtras = {},
 ) {

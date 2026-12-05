@@ -1,0 +1,541 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const TESSA = 'Scene.s.Token.tessa';
+const BRAM = 'Scene.s.Token.bram';
+const WINDBORNE = 'Actor.tessa.Item.windborne';
+const FEARSOME_ITEM = 'Actor.tessa.Item.fearsome';
+const FORM = 'Actor.tessa.ActiveEffect.form';
+const ROW = `freeboth:${WINDBORNE}:windborne:w1`;
+const FEARSOME_TICK = `${FEARSOME_ITEM}.ActiveEffect.fx:fearsome`;
+
+/** What happened, in order. */
+let log: string[] = [];
+let playerChooses: () => unknown = () => null;
+let reactor: Record<string, any>;
+let canPay = true;
+let withinRange = true;
+let current: Record<string, any>;
+
+const requestDefend = vi.fn(async (_request: Record<string, unknown>) => {
+	log.push('defend');
+});
+const payDefendOption = vi.fn(async (_actor: unknown, pick: { rule: { id: string } }) => {
+	log.push(`pay:${pick.rule.id}`);
+	return {
+		actorUuid: 'Actor.tessa',
+		ruleId: pick.rule.id,
+		cost: { manaCost: 2 },
+		paid: { mana: 2 },
+	};
+});
+const requestIncomingAttackReaction = vi.fn(async ({ entryId }: { entryId: string }) => {
+	log.push(`redirect:${entryId}`);
+	return true;
+});
+const spendInterpose = vi.fn(async () => {
+	log.push('spendInterpose');
+	return true;
+});
+const giveBack = vi.fn(async () => {
+	log.push('giveBack');
+});
+const areWithinSpaces = vi.fn(
+	(_hero: unknown, _ally: unknown, _spaces: number, _overrides?: Map<string, object>) =>
+		withinRange,
+);
+
+let openDefendWindow: typeof import('../openDefendWindow.js').openDefendWindow;
+
+// Setup loads this module through game.ts, so a hoisted vi.mock would miss it.
+beforeAll(async () => {
+	vi.resetModules();
+	vi.doMock('#documents/dialogs/ChoiceDialog.svelte.js', () => ({
+		default: class {
+			render = vi.fn();
+			promise = Promise.resolve(playerChooses());
+		},
+	}));
+	vi.doMock('../defendReactors.js', async (importOriginal) => ({
+		...(await importOriginal<object>()),
+		defendReactors: () => [reactor],
+	}));
+	vi.doMock('../defendRequests.js', () => ({ requestDefend, applyAttackerEffects: vi.fn() }));
+	vi.doMock('../defendOptionAttack.js', () => ({ offerDefendOptionAttacks: vi.fn() }));
+	vi.doMock('../defendOptions.js', async (importOriginal) => ({
+		...(await importOriginal<object>()),
+		payDefendOption,
+	}));
+	vi.doMock('../../incomingReactions/incomingAttackReactions.js', () => ({
+		requestIncomingAttackReaction,
+	}));
+	vi.doMock('../../../view/chat/components/spendInterpose.ts', () => ({ spendInterpose }));
+	vi.doMock('../../cost/costLedger.js', async (importOriginal) => ({
+		...(await importOriginal<object>()),
+		giveBack,
+	}));
+	vi.doMock('../../cost/useCost.js', async (importOriginal) => ({
+		...(await importOriginal<object>()),
+		canPayUseCost: () => canPay,
+	}));
+	vi.doMock('../../tokens/tokenAdjacency.js', async (importOriginal) => ({
+		...(await importOriginal<object>()),
+		areWithinSpaces,
+	}));
+	({ openDefendWindow } = await import('../openDefendWindow.js'));
+});
+
+function defendRule(fields: Record<string, unknown>) {
+	return {
+		id: String(fields.id),
+		type: 'defendOption',
+		label: String(fields.id),
+		parentDocument: {
+			documentName: 'Item',
+			uuid: `Item.${String(fields.id)}`,
+			name: String(fields.id),
+			type: 'feature',
+			system: { featureType: 'class' },
+			getDomain: () => new Set(),
+		},
+		way: 'withDefend',
+		attackDelivery: 'any',
+		outcome: 'none',
+		reminder: '',
+		attackerEffectId: '',
+		wholeRound: false,
+		withInterpose: false,
+		alsoInterpose: false,
+		useReroll: false,
+		useItem: false,
+		upcastArmor: 0,
+		items: [],
+		resolveInterposeRange: () => 0,
+		optionCost: {
+			chargePoolIdentifier: '',
+			chargeCost: 1,
+			manaCost: 0,
+			woundCost: 0,
+			actionCost: 0,
+			heroicReaction: '',
+		},
+		appliesTo: () => true,
+		resolveArmorBonus: () => 0,
+		...fields,
+	};
+}
+
+const windborne = defendRule({
+	id: 'windborne',
+	label: 'Windborne Protector',
+	way: 'freeDefend',
+	withInterpose: true,
+	parentDocument: {
+		documentName: 'Item',
+		uuid: WINDBORNE,
+		name: 'Windborne Protector',
+		type: 'feature',
+		system: { featureType: 'class' },
+		getDomain: () => new Set(),
+	},
+	resolveInterposeRange: () => 12,
+	items: [{ identifier: 'fearsome-beast', name: 'Fearsome Beast', img: null, uuid: null }],
+	optionCost: {
+		chargePoolIdentifier: 'windborne-protector',
+		chargeCost: 1,
+		manaCost: 2,
+		woundCost: 0,
+		actionCost: 1,
+		heroicReaction: '',
+	},
+});
+
+/** The Fearsome tick on an effect: on the item before the shift, or on the hero's Form after it. */
+function fearsomeOn(effect: Record<string, any>) {
+	const tick = defendRule({
+		id: 'fearsome',
+		label: 'Fearsome',
+		useReroll: true,
+		alsoInterpose: true,
+		parentDocument: effect,
+	});
+	effect.rules = new Map([['fearsome', tick]]);
+	return tick;
+}
+
+function fearsomeItem() {
+	const effect = {
+		id: 'fx',
+		uuid: `${FEARSOME_ITEM}.ActiveEffect.fx`,
+		documentName: 'ActiveEffect',
+		name: 'Fearsome Beast',
+		transfer: false,
+		system: {
+			transformation: {
+				creatureChoice: 'none',
+				none: { size: 'large' },
+				numbers: { size: 'form' },
+			},
+		},
+	};
+	fearsomeOn(effect);
+	return {
+		id: 'fearsome',
+		uuid: FEARSOME_ITEM,
+		name: 'Fearsome Beast',
+		type: 'feature',
+		system: { identifier: 'fearsome-beast', featureType: 'class' },
+		effects: [effect],
+	};
+}
+
+const formEffect = (id: string, name: string) => ({
+	id,
+	uuid: `Actor.tessa.ActiveEffect.${id}`,
+	documentName: 'ActiveEffect',
+	name,
+	active: true,
+	system: { form: { creature: { name }, identifier: id } },
+});
+
+/** Tessa, who knows Fearsome Beast. Its use starts the Form, with the Fearsome tick and Armor 6. */
+function tessa() {
+	const actor: Record<string, any> = {
+		uuid: 'Actor.tessa',
+		id: 'tessa',
+		name: 'Tessa',
+		type: 'character',
+		system: { attributes: { armor: { value: 5 } }, cannotUse: [] },
+		rules: [windborne],
+		items: [fearsomeItem()],
+		effects: [],
+	};
+	actor.prepareItemUse = vi.fn(async (_id: string, _options: object) => {
+		log.push('prepare');
+		return {
+			finish: async () => {
+				log.push('form');
+				const form = formEffect('form', 'Fearsome Beast');
+				actor.effects = [form];
+				actor.rules = [windborne, fearsomeOn(form)];
+				actor.system.cannotUse = [];
+				actor.system.attributes.armor.value = 6;
+				return { id: 'fearsome-card', system: {} };
+			},
+		};
+	});
+	return actor;
+}
+
+const entryFor = (id: string, fields: Record<string, unknown> = {}) => ({
+	id,
+	kind: 'redirectToSelf',
+	source: 'baseline',
+	actorUuid: 'Actor.tessa',
+	tokenUuid: TESSA,
+	targetTokenUuid: BRAM,
+	label: '',
+	ruleId: '',
+	itemUuid: '',
+	used: false,
+	...fields,
+});
+const ownEntry = entryFor('w1', {
+	source: 'rule',
+	ruleId: 'windborne',
+	itemUuid: WINDBORNE,
+	label: 'Windborne Protector',
+});
+
+const card = {
+	id: 'm1',
+	flavor: 'Rip Apart',
+	system: { activation: { targets: { attackType: 'reach' } } },
+	isMinionGroupAttackCard: () => false,
+	previewDamageFor: () => 7,
+};
+
+/** A token on a gridless scene, as the range check reads it. */
+function token(id: string, x: number) {
+	const place = { x, y: 0, width: 1, height: 1, depth: 1, shape: 0 };
+	const document = {
+		id,
+		...place,
+		_source: place,
+		parent: { grid: { isGridless: true } },
+		getCenterPoint: (at: typeof place) => ({ x: at.x + at.width * 50, y: at.y + at.height * 50 }),
+		getSnappedPosition: (at: typeof place) => at,
+	};
+	return Object.assign(document, { object: { document } });
+}
+
+const combatant = {
+	id: 'c-tessa',
+	tokenId: 'tessa',
+	actorId: 'tessa',
+	system: { actions: { base: { current: 3, max: 3 }, heroic: {} as Record<string, boolean> } },
+};
+
+let savedUser: unknown;
+
+beforeEach(() => {
+	const g = globalThis as Record<string, any>;
+	savedUser = g.game.user;
+	g.game.user = { isGM: true, id: 'gm' };
+	log = [];
+	canPay = true;
+	withinRange = true;
+	combatant.system.actions.heroic = {};
+	const tokens: Record<string, unknown> = {
+		[TESSA]: token('tessa', 0),
+		[BRAM]: token('bram', 600),
+	};
+	vi.stubGlobal('fromUuidSync', (uuid: string) => tokens[uuid] ?? null);
+	current = {
+		id: 'm1',
+		system: {
+			targets: [TESSA],
+			incomingReactions: [
+				{ ...ownEntry },
+				{
+					id: 'r1',
+					kind: 'reroll',
+					used: false,
+					itemUuid: FORM,
+					ruleId: 'reroll',
+					targetTokenUuid: TESSA,
+				},
+			],
+		},
+	};
+	vi.stubGlobal('game', {
+		...g.game,
+		user: { isGM: true, id: 'gm' },
+		messages: { get: () => current },
+		combat: {
+			started: true,
+			combatants: { find: (test: (each: unknown) => boolean) => [combatant].find(test) },
+			updateEmbeddedDocuments: vi.fn(async (_type: string, [update]: Record<string, unknown>[]) => {
+				for (const [path, value] of Object.entries(update)) {
+					if (path === '_id') continue;
+					log.push(`used:${path.split('.').at(-1)?.replace('Available', '')}`);
+					foundry.utils.setProperty(combatant, path, value);
+				}
+			}),
+		},
+	});
+	for (const mock of [
+		requestDefend,
+		payDefendOption,
+		requestIncomingAttackReaction,
+		spendInterpose,
+	]) {
+		mock.mockClear();
+	}
+	reactor = {
+		actor: tessa(),
+		targetTokenUuid: null,
+		interposes: [entryFor('n1'), ownEntry],
+		defend: null,
+	};
+});
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+	(globalThis as Record<string, any>).game.user = savedUser;
+});
+
+describe('a row with its own Interpose that uses a Form first', () => {
+	it('makes the choices, checks, spends once, starts the Form, Interposes, then Defends with the Form', async () => {
+		playerChooses = () => ({ optionId: ROW, ticks: [FEARSOME_TICK] });
+
+		const reacted = await openDefendWindow(card as never, reactor.actor as never);
+
+		expect(reacted).toBe(true);
+		expect(log).toEqual([
+			'prepare',
+			'pay:windborne',
+			'form',
+			'used:interpose',
+			'redirect:w1',
+			'used:defend',
+			'defend',
+			'redirect:r1',
+		]);
+		expect(reactor.actor.prepareItemUse).toHaveBeenCalledWith(
+			'fearsome',
+			expect.objectContaining({ free: expect.objectContaining({ of: ['action', 'uses'] }) }),
+		);
+		expect(requestDefend).toHaveBeenCalledWith(
+			expect.objectContaining({
+				tokenUuid: TESSA,
+				armor: 6,
+				way: 'free',
+				reactionKeys: ['defend'],
+				options: [
+					expect.objectContaining({ ruleId: 'windborne' }),
+					expect.objectContaining({ ruleId: 'fearsome', itemUuid: FORM }),
+				],
+			}),
+		);
+	});
+
+	it('checks the range with the size of the Form, from where the token is now', async () => {
+		playerChooses = () => ({ optionId: ROW, ticks: [] });
+
+		await openDefendWindow(card as never, reactor.actor as never);
+
+		const [hero, ally, spaces, overrides] = areWithinSpaces.mock.calls[0];
+		expect([(hero as any).document.id, (ally as any).document.id, spaces]).toEqual([
+			'tessa',
+			'bram',
+			12,
+		]);
+		expect(overrides?.get('tessa')).toMatchObject({ width: 2, height: 2 });
+	});
+
+	describe('spends nothing and starts no Form', () => {
+		const nothingSpent = () => {
+			expect(log.filter((step) => step !== 'prepare')).toEqual([]);
+			expect(requestDefend).not.toHaveBeenCalled();
+		};
+
+		it('when the player closes the window', async () => {
+			playerChooses = () => null;
+
+			expect(await openDefendWindow(card as never, reactor.actor as never)).toBe(false);
+			expect(log).toEqual([]);
+		});
+
+		it("when the player cancels the Form's own window", async () => {
+			playerChooses = () => ({ optionId: ROW, ticks: [] });
+			reactor.actor.prepareItemUse = vi.fn(async () => {
+				log.push('prepare');
+				return null;
+			});
+
+			expect(await openDefendWindow(card as never, reactor.actor as never)).toBe(false);
+			nothingSpent();
+		});
+
+		it.each([
+			['the cost cannot be paid', () => (canPay = false)],
+			['the ally is out of range', () => (withinRange = false)],
+			['another hero took this Interpose', () => (current.system.incomingReactions[0].used = true)],
+			[
+				'the Interpose was used this round while the window was open',
+				() => (combatant.system.actions.heroic.interposeAvailable = false),
+			],
+		])('when %s', async (_case, makeItFail) => {
+			playerChooses = () => {
+				makeItFail();
+				return { optionId: ROW, ticks: [] };
+			};
+
+			expect(await openDefendWindow(card as never, reactor.actor as never)).toBe(false);
+			nothingSpent();
+			expect(ui.notifications.warn).toHaveBeenCalled();
+		});
+	});
+
+	it('works in Beast of Nightmares, whose Cannot use ends with that Form', async () => {
+		reactor.actor.effects = [formEffect('nightmare', 'Beast of Nightmares')];
+		reactor.actor.system.cannotUse = [
+			{ actions: ['defend', 'interpose'], source: 'Beast of Nightmares', formId: 'nightmare' },
+		];
+		playerChooses = () => ({ optionId: ROW, ticks: [] });
+
+		expect(await openDefendWindow(card as never, reactor.actor as never)).toBe(true);
+		expect(log).toContain('defend');
+	});
+
+	it('is stopped by a Cannot use rule from anything else', async () => {
+		reactor.actor.system.cannotUse = [{ actions: ['defend'], source: 'Heavy Chains' }];
+		playerChooses = () => ({ optionId: ROW, ticks: [] });
+
+		expect(await openDefendWindow(card as never, reactor.actor as never)).toBe(false);
+		expect(log).toEqual([]);
+	});
+
+	it('gives the cost back when the Form does not start', async () => {
+		playerChooses = () => ({ optionId: ROW, ticks: [] });
+		reactor.actor.prepareItemUse = vi.fn(async () => ({ finish: async () => null }));
+
+		expect(await openDefendWindow(card as never, reactor.actor as never)).toBe(false);
+		expect(log).toEqual(['pay:windborne', 'giveBack']);
+	});
+});
+
+describe('the other free rows keep their results', () => {
+	it('a free Defend with the normal Interpose: the Interpose, then the row, then the Defend', async () => {
+		const paragon = defendRule({ id: 'paragon', way: 'freeDefend', withInterpose: true });
+		reactor = {
+			actor: { ...tessa(), rules: [paragon] },
+			targetTokenUuid: null,
+			interposes: [entryFor('n1')],
+			defend: null,
+		};
+		playerChooses = () => ({ optionId: 'freeboth:Item.paragon:paragon:n1', ticks: [] });
+
+		expect(await openDefendWindow(card as never, reactor.actor as never)).toBe(true);
+		expect(log).toEqual(['spendInterpose', 'redirect:n1', 'pay:paragon', 'used:defend', 'defend']);
+		expect(requestDefend).toHaveBeenCalledWith(
+			expect.objectContaining({
+				armor: 5,
+				way: 'free',
+				options: [expect.objectContaining({ ruleId: 'paragon' })],
+			}),
+		);
+	});
+
+	describe('a free Defend with the normal Interpose that uses its own item, such as a spell', () => {
+		function spellRow(finish: () => Promise<unknown>) {
+			const actor = tessa();
+			const shield = defendRule({
+				id: 'shield',
+				way: 'freeDefend',
+				withInterpose: true,
+				useItem: true,
+				upcastArmor: 2,
+				item: { id: 'shield', actor },
+			});
+			actor.rules = [shield];
+			actor.prepareItemUse = vi.fn(async () => {
+				log.push('prepare');
+				return { finish };
+			});
+			reactor = { actor, targetTokenUuid: null, interposes: [entryFor('n1')], defend: null };
+			playerChooses = () => ({ optionId: 'freeboth:Item.shield:shield:n1', ticks: [] });
+			return actor;
+		}
+
+		it('makes the choices of the spell before the Interpose is spent', async () => {
+			const actor = spellRow(async () => {
+				log.push('cast');
+				return { system: { upcast: { upcastSteps: 1 } } };
+			});
+
+			expect(await openDefendWindow(card as never, actor as never)).toBe(true);
+			expect(log).toEqual([
+				'prepare',
+				'spendInterpose',
+				'redirect:n1',
+				'cast',
+				'used:defend',
+				'defend',
+			]);
+			expect(actor.prepareItemUse).toHaveBeenCalledWith('shield', { answersCardId: 'm1' });
+			expect(requestDefend).toHaveBeenCalledWith(expect.objectContaining({ armorBonus: 2 }));
+		});
+
+		it('spends no Interpose when the player cancels the spell', async () => {
+			const actor = spellRow(async () => null);
+			actor.prepareItemUse = vi.fn(async () => {
+				log.push('prepare');
+				return null;
+			});
+
+			expect(await openDefendWindow(card as never, actor as never)).toBe(false);
+			expect(log).toEqual(['prepare']);
+		});
+	});
+});
