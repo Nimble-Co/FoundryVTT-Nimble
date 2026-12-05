@@ -1,6 +1,6 @@
 import type { RowUses } from '../parts/types.ts';
 import type { DragDescriptor } from '../shared/drag.ts';
-import { activationOf } from '../shared/itemFields.ts';
+import { activationOf, isMonsterFeature, rawDescriptionOf } from '../shared/itemFields.ts';
 import { plainText } from '../shared/plainText.ts';
 import type { MonsterIntent } from './monsterIntent.ts';
 import type { ReorderEntry } from './monsterReorder.ts';
@@ -96,7 +96,10 @@ export interface MonsterAbilitiesTabView {
 }
 
 const subtypeOf = (item: MonsterItemLike) => String(item.system.subtype || 'feature');
+const hasRoll = (item: MonsterItemLike) =>
+	((activationOf(item).effects ?? []) as unknown[]).length > 0;
 const groupOf = (item: MonsterItemLike): MonsterAbilityGroupId => {
+	if (!isMonsterFeature(item)) return hasRoll(item) ? 'action' : 'feature';
 	const subtype = subtypeOf(item);
 	return subtype === 'attackSequence' ? 'action' : (subtype as MonsterAbilityGroupId);
 };
@@ -175,7 +178,7 @@ function entryOf(
 	context: MonsterSheetContext,
 ): MonsterAbilityEntry {
 	const { format } = context;
-	const raw = String(item.system.description ?? '');
+	const raw = rawDescriptionOf(item);
 	const description = plainText(raw);
 	const sequence = subtypeOf(item) === 'attackSequence';
 	const base: EntryBase = {
@@ -187,7 +190,13 @@ function entryOf(
 		},
 		remove: removeOf(item, context),
 		drag: context.editable ? { kind: 'item', uuid: item.uuid } : null,
-		reorder: { id: item.id, group, sequence, parentId },
+		reorder: {
+			id: item.id,
+			group,
+			sequence,
+			parentId,
+			...(isMonsterFeature(item) ? {} : { cannotNest: true }),
+		},
 	};
 	if (sequence) {
 		return {
@@ -197,9 +206,8 @@ function entryOf(
 			html: context.enrichedDescriptions[item.id],
 		};
 	}
-	const effects = (activationOf(item).effects ?? []) as unknown[];
-	if (!description && effects.length === 0) return { ...base, kind: 'heading' };
-	const roll = effects.length > 0;
+	const roll = hasRoll(item);
+	if (!description && !roll) return { ...base, kind: 'heading' };
 	return {
 		...base,
 		kind: 'card',
@@ -225,9 +233,7 @@ export function monsterAbilitiesTab(
 	actor: MonsterActorLike,
 	context: MonsterSheetContext,
 ): MonsterAbilitiesTabView {
-	const abilities = actor.items.filter(
-		(item) => item.type === 'monsterFeature' && GROUPS.includes(groupOf(item)),
-	);
+	const abilities = actor.items.filter((item) => GROUPS.includes(groupOf(item)));
 	const groups = GROUPS.map((id): MonsterAbilityGroup => {
 		const items = abilities.filter((item) => groupOf(item) === id);
 		const ordered =

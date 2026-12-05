@@ -6,6 +6,7 @@ import {
 	openNpcSheetsNarrow,
 } from '../../../settings/actorSheetSettings.js';
 import { ActorSheetApplication } from '../shared/ActorSheetApplication.svelte.ts';
+import { rawDescriptionOf } from '../shared/itemFields.ts';
 import { isCardOpen, setCardsStartOpen } from '../shared/sheetUiState.ts';
 import MonsterSheetComponent from './MonsterSheet.svelte';
 import { createMonsterSource, type MonsterDocument } from './monsterAdapter.ts';
@@ -71,14 +72,8 @@ export default class MonsterSheet extends ActorSheetApplication<
 		const actor = this.sheetActor;
 		$effect(() => {
 			const wanted = actor.reactive.items
-				.filter((item) => item.type === 'monsterFeature' && isCardOpen(this.ui, item.id ?? ''))
-				.map(
-					(item) =>
-						[
-							item.id ?? '',
-							String((item.system as { description?: string }).description ?? ''),
-						] as const,
-				)
+				.filter((item) => isCardOpen(this.ui, item.id ?? ''))
+				.map((item) => [item.id ?? '', rawDescriptionOf(item)] as const)
 				.filter(([, raw]) => raw);
 			untrack(() => this.descriptions.want(wanted));
 		});
@@ -91,9 +86,8 @@ export default class MonsterSheet extends ActorSheetApplication<
 			sheet: this as unknown as foundry.applications.sheets.ActorSheetV2.Any,
 			data,
 		});
-		// only an ability has a card; other items land on the monster without one
 		const show = (rowId: string | null | undefined) => {
-			if (rowId && this.sheetActor.items.get(rowId)?.type === 'monsterFeature') {
+			if (rowId && this.sheetActor.items.get(rowId)) {
 				this.reveal({ tab: 'abilities', rowId, flash: true });
 			}
 		};

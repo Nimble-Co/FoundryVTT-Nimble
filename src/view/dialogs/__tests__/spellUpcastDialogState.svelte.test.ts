@@ -365,6 +365,13 @@ describe('the upcast dialog cast', () => {
 		expect(enforced.castWarning).toBe('Not enough mana. You have 1, but need 3.');
 	});
 
+	it('casts a spell that costs nothing, such as a monster spell, with no mana', () => {
+		const monster = { ...caster(), type: 'npc', system: { resources: {} } };
+		const state = open(monster, fireBolt(), { spellCost: { type: 'none' } });
+
+		expect(state.castWarning).toBe('');
+	});
+
 	it('is refused above the highest unlocked tier', () => {
 		settings(['automation.resourceSpending']);
 		const state = open(caster({ mana: 9, unlocked: 2 }));
@@ -509,6 +516,17 @@ describe('the upcast dialog Spell or Attack Options', () => {
 		state.chooseOption('spellshaper', stretchTime.key);
 
 		expect(state.spendLine).toBe('When you roll, it spends 1 action and 3 Mana.');
+	});
+
+	it('refuse a cantrip whose option mana is more than the caster has', () => {
+		const state = open(caster({ mana: 1 }), fireBolt({ tier: 0, scaling: { mode: 'none' } }), {
+			useOptionGroups: [spellshaper()],
+			spellCost: { type: 'none' },
+		});
+
+		state.chooseOption('spellshaper', stretchTime.key);
+
+		expect(state.castWarning).toBe('Not enough mana. You have 1, but need 2.');
 	});
 
 	it('mark the tiers that the option mana leaves short, and refuse such a tier', () => {

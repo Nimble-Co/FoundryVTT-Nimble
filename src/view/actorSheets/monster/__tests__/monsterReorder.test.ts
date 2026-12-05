@@ -72,6 +72,17 @@ describe('dropPlace', () => {
 		expect(dropPlace(entries, 'bite', 'bite', true)).toBeNull();
 		expect(dropPlace(entries, 'unknown', 'bite', true)).toBeNull();
 	});
+
+	it('keeps an item that cannot nest, such as a dropped spell, out of a sequence', () => {
+		const withSpell = [entry('spell', { cannotNest: true }), ...entries];
+
+		expect(dropPlace(withSpell, 'spell', 'sequence', false)).toBeNull();
+		expect(dropPlace(withSpell, 'spell', 'claw', true)).toBeNull();
+		expect(dropPlace(withSpell, 'spell', 'bite', false)).toEqual({
+			position: 'below',
+			parentId: null,
+		});
+	});
 });
 
 describe('reorderIntent', () => {

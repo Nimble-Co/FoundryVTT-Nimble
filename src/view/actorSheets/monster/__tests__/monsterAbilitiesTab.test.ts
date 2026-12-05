@@ -201,6 +201,49 @@ describe('monsterAbilitiesTab', () => {
 		).toBeNull();
 	});
 
+	it('shows an item of another type that is dropped on the monster by its kind: Actions when it rolls, else Features', () => {
+		const monster = goblin();
+		monster.items.push({
+			...monsterAbility(monster.id, 'explodeOnDeath01', 'Explode on Death', 'feature', 300000, {
+				description: '<p>When it dies, use Explode for free.</p>',
+			}),
+			type: 'feature',
+			system: { description: '<p>When it dies, use Explode for free.</p>', activation: {} },
+		});
+		monster.items.push({
+			...monsterAbility(monster.id, 'rope000000000001', 'Rope', 'feature', 50000),
+			type: 'object',
+			system: { activation: {} },
+		});
+		monster.items.push({
+			...monsterAbility(monster.id, 'fireBolt00000001', 'Fire Bolt', 'feature', 300000, {
+				damage: '1d10',
+			}),
+			type: 'spell',
+			system: {
+				description: {
+					baseEffect: '<p>A bolt of fire.</p>',
+					higherLevelEffect: '',
+					upcastEffect: '',
+				},
+				activation: { effects: [{ id: 'fireBoltDamage01', type: 'damage', formula: '1d10' }] },
+			},
+		});
+
+		const view = monsterAbilitiesTab(monster, monsterContext());
+
+		expect(layout(view)).toEqual([
+			['feature', ['heading:Rope', 'card:Haha, Missed Me!', 'card:Explode on Death']],
+			['action', ['card:Stab', 'card:Shoot', 'card:Fire Bolt']],
+		]);
+		expect(cardOf(view, 'fireBolt00000001').description).toBe('A bolt of fire.');
+		expect(cardOf(view, 'fireBolt00000001').reorder.cannotNest).toBe(true);
+		expect(cardOf(view, 'stab000000000001').reorder.cannotNest).toBeUndefined();
+		const explode = cardOf(view, 'explodeOnDeath01');
+		expect(explode.edit.intent).toEqual({ kind: 'openItem', itemId: 'explodeOnDeath01' });
+		expect(explode.remove?.intent).toEqual({ kind: 'deleteItem', itemId: 'explodeOnDeath01' });
+	});
+
 	it('lists the cards with text for Expand all, and says so when there are no abilities', () => {
 		const view = monsterAbilitiesTab(soloMonster(), monsterContext());
 
