@@ -488,6 +488,54 @@ describe('the activation dialog tick for a use with no charge', () => {
 	});
 });
 
+describe('the activation dialog of a use that a rule makes free of use limits', () => {
+	it('says no charge is spent and has no tick for a use with no charge', () => {
+		fixedCosts.mockReturnValue([
+			{ poolId: 'beastshift', label: 'Beastshift charges', amount: 1, current: 0 },
+		] as never);
+		try {
+			const state = openFreeOfUses();
+
+			expect(state.chargeCosts).toEqual([]);
+			expect(state.cannotRollReason).toBe('');
+			expect(state.offersFreeUse).toBe(false);
+		} finally {
+			fixedCosts.mockReset();
+			fixedCosts.mockReturnValue([]);
+		}
+	});
+
+	function openFreeOfUses() {
+		user.targets = new Set();
+		return createState({
+			freeOfUses: true,
+			actor: () =>
+				({
+					type: 'character',
+					rules: [],
+					system: {},
+					items: { contents: [] },
+					flags: {},
+					getFlag: () => undefined,
+					getRollData: () => ({}),
+				}) as never,
+			item: () =>
+				({
+					id: 'beastshift',
+					type: 'feature',
+					system: { activation: { effects: [] } },
+					rules: new Map([
+						[
+							'0',
+							{ type: 'chargeConsumer', poolIdentifier: 'beastshift', cost: '1', allowFree: true },
+						],
+					]),
+				}) as never,
+			hideRollsDefault: false,
+		});
+	}
+});
+
 describe('the activation dialog kept amount', () => {
 	const kept = {
 		id: 'kept',

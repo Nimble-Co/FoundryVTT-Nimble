@@ -1977,6 +1977,7 @@ class ItemActivationManager {
 			manaCostChange: this.manaCostChange,
 			highestTier: this.free?.highestTier,
 			formQuestions,
+			...(this.free?.of.includes('uses') ? { freeOfUses: true } : {}),
 		});
 		await dialog.render(true);
 		const result = await dialog.promise;
