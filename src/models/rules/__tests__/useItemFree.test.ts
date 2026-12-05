@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { formFromItem, setEffects } from '../../../../tests/fixtures/transformation.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import type { UseItemFreeRule as UseItemFreeRuleClass } from '../useItemFree.js';
 
@@ -684,10 +685,8 @@ describe('UseItemFreeRule', () => {
 
 		/** The actor is in a Form that the item with this identifier gave. */
 		function inForm<T extends object>(actor: T, identifier: string): T {
-			const form = { creature: { uuid: '', name: 'Beast' }, identifier };
-			return Object.assign(actor, {
-				effects: [{ id: 'form', active: true, flags: {}, system: { form } }],
-			});
+			setEffects(actor, formFromItem(identifier));
+			return actor;
 		}
 
 		const offerOf = (index = 0) =>

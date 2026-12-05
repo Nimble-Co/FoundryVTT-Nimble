@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardEvent, FreeUseAction, LineChoice } from '#types/cardEvent.d.ts';
 import type { MovementOffer } from '#types/movement.js';
 import { cardEventsOf, cardEventText } from '#utils/chat/cardEvents.js';
-import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { formFromItem, setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { type FreeUseOffer, freeUseLine } from '../offerFreeUse.js';
 
 const hasRuleCharge = vi.fn((..._args: unknown[]) => true);
@@ -222,8 +222,7 @@ describe('freeUseFromLine', () => {
 		const { actor } = grom();
 		live(actor);
 		const line = freeUseLine(offer({ items: [ref(RAGE), ref(HOWL)], notCurrentForm: true }));
-		const form = { creature: { uuid: '', name: 'Wolf' }, identifier: RAGE.system.identifier };
-		Object.assign(actor, { effects: [{ id: 'form', active: true, flags: {}, system: { form } }] });
+		setEffects(actor, formFromItem(RAGE.system.identifier));
 		dependencies.chooseStepItem = vi.fn(async (_source, items) => items[0]);
 
 		await freeUseFromLine(cardWith([line]), line);

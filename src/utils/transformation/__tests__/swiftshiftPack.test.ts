@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UseItemNode } from '#types/effectTree.d.ts';
 import { type Json, readItem } from '../../../../tests/fixtures/packContent.js';
+import { formFromItem } from '../../../../tests/fixtures/transformation.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import { pickStepItem, useItemStepDependencies } from '../../useItemStep/pickStepItem.js';
 import { passingRules } from '../passingRules.js';
@@ -32,7 +33,6 @@ const rulesOfType = (type: string) =>
 function hero({ knows = FORMS, form = '' } = {}) {
 	const actor = Object.create(Actor.prototype) as Json;
 	const domain = new Set(form ? ['self:transformed', `self:form:${form}`] : []);
-	const formData = { creature: { uuid: '', name: form }, identifier: form };
 	Object.assign(actor, {
 		type: 'character',
 		uuid: 'Actor.kira',
@@ -48,7 +48,7 @@ function hero({ knows = FORMS, form = '' } = {}) {
 			flags: {},
 			system: { identifier, featureType: 'class' },
 		})),
-		effects: form ? [{ id: 'form', active: true, flags: {}, system: { form: formData } }] : [],
+		effects: form ? [formFromItem(form)] : [],
 	});
 	actor.rules = rulesOfType('useItemFree').map((source) => {
 		const rule = new UseItemFreeRule(source as never, { strict: false } as never);

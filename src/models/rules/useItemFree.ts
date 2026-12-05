@@ -18,7 +18,7 @@ import { findInitiativeCard } from '#utils/movement/findInitiativeCard.js';
 import { firesCritTriggers } from '#utils/reroll/firesCritTriggers.js';
 import { cardAttackOutcome, cardAttackRollMode } from '#utils/rolls/cardAttackOutcome.js';
 import { isTieredSpell } from '#utils/spell/isTieredSpell.js';
-import { currentForm } from '#utils/transformation/currentForm.js';
+import { givesCurrentForm } from '#utils/transformation/currentForm.js';
 import { FORM_EVENTS, type FormEvent } from '#utils/transformation/formEvents.js';
 import { offerFreeUse } from '#utils/useItemFree/offerFreeUse.js';
 import { isSpellInTiers } from '#utils/useItemFree/spellsInTiers.js';
@@ -521,8 +521,8 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	/** With Not for the current form: the item gave the actor's current Form. */
 	#isCurrentForm(item: IdentifiedItem): boolean {
 		if (!this.notCurrentForm) return false;
-		const current = currentForm(this.actor as never)?.identifier ?? '';
-		return !!current && current === (item.identifier || item.system?.identifier || '');
+		const identifier = item.identifier || item.system?.identifier || '';
+		return givesCurrentForm(this.actor as never, identifier);
 	}
 
 	async #on(

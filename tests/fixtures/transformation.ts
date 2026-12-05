@@ -369,3 +369,13 @@ export function wolfForm(
 export function setEffects(actor: object, ...effects: object[]): void {
 	(actor as { effects: object[] }).effects = effects;
 }
+
+/** The effect of a Form that the item with this identifier gave, for a stand-in actor. */
+export function formFromItem(identifier: string, name = identifier) {
+	return {
+		id: 'form',
+		active: true,
+		flags: {},
+		system: { form: { creature: { uuid: '', name }, identifier } },
+	};
+}
