@@ -45,19 +45,26 @@ describe('groupNodes', () => {
 				parentNode: null,
 				parentContext: null,
 			}) as unknown as EffectNode;
-		const order = (nodes: EffectNode[]) =>
+		const groupIdsInCardOrder = (nodes: EffectNode[]) =>
 			groupNodes(nodes)
 				.filter((group) => group.length > 0)
 				.map((group) => group.map(({ id }) => id).join('+'));
 
 		it('comes after the saves when it is after them in the steps, as a last button', () => {
 			expect(
-				order([node('form', 'useItem'), node('save', 'savingThrow'), node('sting', 'useItem')]),
+				groupIdsInCardOrder([
+					node('form', 'useItem'),
+					node('save', 'savingThrow'),
+					node('sting', 'useItem'),
+				]),
 			).toEqual(['form', 'save', 'sting']);
 		});
 
 		it('stays before the saves when it is before them in the steps', () => {
-			expect(order([node('use', 'useItem'), node('save', 'savingThrow')])).toEqual(['use', 'save']);
+			expect(groupIdsInCardOrder([node('use', 'useItem'), node('save', 'savingThrow')])).toEqual([
+				'use',
+				'save',
+			]);
 		});
 	});
 });

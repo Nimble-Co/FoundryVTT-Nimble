@@ -52,7 +52,8 @@ export function groupNodes(nodes: EffectNode[]) {
 		} else if (node.type === 'savingThrow') {
 			savingThrowNodes.push(node);
 		} else if (node.type === 'useItem' && showsOnCard(node)) {
-			(savingThrowNodes.length > 0 ? useItemNodesAfterSaves : useItemNodes).push(node);
+			if (savingThrowNodes.length > 0) useItemNodesAfterSaves.push(node);
+			else useItemNodes.push(node);
 		}
 	}
 

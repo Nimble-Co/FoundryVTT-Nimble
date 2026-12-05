@@ -145,6 +145,7 @@ With **Before the card**, a cancel in either window spends nothing. The first it
 - The step finds items by identifier. A chain that comes back to an item stops before anything is spent.
 - With nothing to click, the second item is one line on the first card.
 - The step is only at the root. It also runs with Feature Effects off.
+- A button step that comes after a Save step in the list shows after the saves on the card, as the last line.
 :::
 
 ## Related pages

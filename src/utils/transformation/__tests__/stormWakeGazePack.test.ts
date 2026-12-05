@@ -1,8 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { EffectNode, MoveNode, SavingThrowNode, UseItemNode } from '#types/effectTree.d.ts';
-import type { OfferCard, OfferToken } from '#types/movement.js';
+import type { OfferCard } from '#types/movement.js';
 import { type Json, readItem } from '../../../../tests/fixtures/packContent.js';
-import { reconcileMovementOffers, saverMoveOffers } from '../../movement/movementOffers.js';
+import {
+	type OfferToken,
+	reconcileMovementOffers,
+	saverMoveOffers,
+} from '../../movement/movementOffers.js';
 
 const CIRCLE =
 	'packs/classFeatures/core/stormshifter/stormshifter-subclasses/circle-of-fang-and-claw';
@@ -134,30 +138,16 @@ describe('Venomous Gaze', () => {
 	});
 
 	it('pulls each creature that fails up to 2xWIL toward the hero, once for each failed save', () => {
-		const first = saverMoveOffers(
-			cardOf(GAZE),
-			{
-				saveNodeId: save().id,
-				messageId: 'save1',
-				tokenUuid: 'Scene.s.Token.worg',
-				outcome: 'fail',
-			},
-			lookups,
-		);
-		const card = {
-			...cardOf(GAZE),
-			system: { ...cardOf(GAZE).system, movementOffers: first ?? [] },
-		};
-		const second = saverMoveOffers(
-			card,
-			{
-				saveNodeId: save().id,
-				messageId: 'save2',
-				tokenUuid: 'Scene.s.Token.worg',
-				outcome: 'fail',
-			},
-			lookups,
-		);
+		const failed = (messageId: string) => ({
+			saveNodeId: save().id,
+			messageId,
+			tokenUuid: 'Scene.s.Token.worg',
+			outcome: 'fail' as const,
+		});
+		const card = cardOf(GAZE);
+		const first = saverMoveOffers(card, failed('save1'), lookups);
+		const afterFirst = { ...card, system: { ...card.system, movementOffers: first ?? [] } };
+		const second = saverMoveOffers(afterFirst, failed('save2'), lookups);
 		const pull = save().on?.failedSave?.[0] as MoveNode;
 
 		expect(pull).toMatchObject({
