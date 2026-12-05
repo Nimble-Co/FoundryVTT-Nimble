@@ -3643,6 +3643,10 @@
 					"label": "Gives no temp HP",
 					"hint": "The item gives no temp HP when it is used this way."
 				},
+				"notCurrentForm": {
+					"label": "Not for the current form",
+					"hint": "Leaves out the item that gave the creature's current form, so the use must start a different form."
+				},
 				"chooseOne": {
 					"label": "Choose one",
 					"hint": "Rules with the same name share one choice, such as this one and a Move for Free. Using one removes the others."
@@ -6541,6 +6545,7 @@
 					"mana": "Mana"
 				},
 				"noTempHp": "Gives no temp HP",
+				"notCurrentForm": "Not for the current form",
 				"text": "Text on the card",
 				"textHint": "For what the table checks."
 			}

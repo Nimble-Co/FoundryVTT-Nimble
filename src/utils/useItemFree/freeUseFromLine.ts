@@ -83,7 +83,8 @@ export async function freeUseFromLine(card: LineCard, event: CardEvent): Promise
 		return false;
 	}
 	const source = { uuid: holder.uuid, name: action.holderName, actor: holder };
-	const item = await pickStepItem(source, { items: itemsOf(action, holder) }, []);
+	const items = itemsOf(action, holder);
+	const item = await pickStepItem(source, { items, notCurrentForm: action.notCurrentForm }, []);
 	if (!item) return false;
 
 	let used = false;

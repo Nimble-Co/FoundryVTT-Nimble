@@ -218,6 +218,20 @@ describe('freeUseFromLine', () => {
 		expect(actor.prepareItemUse).toHaveBeenCalledWith('i-howl', expect.anything());
 	});
 
+	it('with Not for the current form, the click leaves out the item of the form the hero is in now', async () => {
+		const { actor } = grom();
+		live(actor);
+		const line = freeUseLine(offer({ items: [ref(RAGE), ref(HOWL)], notCurrentForm: true }));
+		const form = { creature: { uuid: '', name: 'Wolf' }, identifier: RAGE.system.identifier };
+		Object.assign(actor, { effects: [{ id: 'form', active: true, flags: {}, system: { form } }] });
+		dependencies.chooseStepItem = vi.fn(async (_source, items) => items[0]);
+
+		await freeUseFromLine(cardWith([line]), line);
+
+		expect(dependencies.chooseStepItem).not.toHaveBeenCalled();
+		expect(actor.prepareItemUse).toHaveBeenCalledWith('i-howl', expect.anything());
+	});
+
 	it('of two clicks at once, only one uses the item', async () => {
 		const { actor, use } = grom();
 		live(actor);

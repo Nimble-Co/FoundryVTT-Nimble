@@ -42,6 +42,8 @@ export type UseItemNode = {
 	freeOf: UseItemFreeOf[];
 	/** The use gives no temp HP. */
 	noTempHp: boolean;
+	/** Leaves out the item that gave the actor's current Form. Steps from before it have none. */
+	notCurrentForm?: boolean;
 	parentContext: string | null;
 	parentNode: string | null;
 };

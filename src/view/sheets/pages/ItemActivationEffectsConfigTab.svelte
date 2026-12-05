@@ -1201,6 +1201,18 @@
 					</h5>
 				</label>
 
+				<label class="nimble-field">
+					<input
+						type="checkbox"
+						checked={node.notCurrentForm ?? false}
+						onchange={({ target }) =>
+							updateEffectNode(document, effects, node, 'notCurrentForm', target.checked)}
+					/>
+					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+						{localize('NIMBLE.activationEffects.useItemNode.notCurrentForm')}
+					</h5>
+				</label>
+
 				<label class="nimble-field" data-field-variant="stacked">
 					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
 						{localize('NIMBLE.activationEffects.useItemNode.text')}

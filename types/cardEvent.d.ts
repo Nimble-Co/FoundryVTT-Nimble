@@ -225,6 +225,8 @@ export interface FreeUseAction extends HolderLine {
 	/** The use starts with the roll mode that the attack on this card has when it is used. */
 	sameRollMode?: boolean;
 	choice?: LineChoice;
+	/** The click leaves out the item that gave the holder's current Form. */
+	notCurrentForm?: boolean;
 	/** waiting: the button shows. using: a click is using it. used: done. */
 	state: 'waiting' | 'using' | 'used';
 }

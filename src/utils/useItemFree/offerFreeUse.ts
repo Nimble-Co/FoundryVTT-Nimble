@@ -25,6 +25,8 @@ export interface FreeUseOffer {
 	/** The use starts with the roll mode of the attack on the card. */
 	sameRollMode?: boolean;
 	choice?: LineChoice;
+	/** The click leaves out the item that gave the holder's current Form. */
+	notCurrentForm?: boolean;
 	/** The text of the line. Empty: it names the items. */
 	text: string;
 	/** The image of the line when it has more than one item. */
@@ -51,6 +53,7 @@ export function freeUseLine(offer: FreeUseOffer, at = Date.now()): CardEvent {
 		free: offer.free,
 		...(offer.sameRollMode ? { sameRollMode: true } : {}),
 		...(offer.choice ? { choice: offer.choice } : {}),
+		...(offer.notCurrentForm ? { notCurrentForm: true } : {}),
 		state: 'waiting',
 	};
 	return {
