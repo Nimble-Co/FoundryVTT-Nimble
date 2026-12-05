@@ -108,6 +108,30 @@ describe('heroActionsTab', () => {
 			expect(summary(0)).toBe(`1d4+6, ${REACH_1}`);
 		});
 
+		it('leaves the damage that only a crit adds off the summary', () => {
+			const sting = monsterAbility('sting', 'Sting', 'action', {
+				cost: { type: 'action', quantity: 1 },
+			});
+			sting.system.activation = {
+				...(sting.system.activation as object),
+				effects: [
+					{
+						type: 'damage',
+						formula: '1d4',
+						damageType: 'piercing',
+						on: { criticalHit: [{ type: 'damage', formula: '6', damageType: 'acid' }] },
+					},
+					{ type: 'damage', formula: '18', damageType: 'acid' },
+				],
+			};
+			const hero = blankHero();
+			hero.items = [sting];
+
+			expect(row(heroActionsTab(hero, heroContext()).turnGroups, 'sting')?.summary).toBe(
+				`1d4 + 18, ${REACH_1}`,
+			);
+		});
+
 		it('puts other monster actions with the features that act, and a monster reaction with the reactions', () => {
 			const hero = blankHero();
 			hero.items = [

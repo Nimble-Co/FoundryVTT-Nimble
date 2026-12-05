@@ -222,17 +222,21 @@ function gateReason(gate: ChargeGateLike, context: HeroSheetContext): string {
 
 type EffectNode = Record<string, unknown>;
 
-/** Every node of an activation effect tree, the `on` branches included. */
-function effectNodes(nodes: unknown): EffectNode[] {
+/** Every node of an activation effect tree, the `on` branches included, except the `skip` branches. */
+function effectNodes(nodes: unknown, skip: readonly string[] = []): EffectNode[] {
 	if (!Array.isArray(nodes)) return [];
 	return nodes.flatMap((node: EffectNode) => {
 		const on = (node?.on ?? {}) as Record<string, unknown>;
-		return [node, ...Object.values(on).flatMap((branch) => effectNodes(branch))];
+		const branches = Object.entries(on).filter(([context]) => !skip.includes(context));
+		return [node, ...branches.flatMap(([, branch]) => effectNodes(branch, skip))];
 	});
 }
 
-function damageNodes(item: ItemLike): { formula: string; damageType: string }[] {
-	return effectNodes(activationOf(item).effects)
+function damageNodes(
+	item: ItemLike,
+	skip: readonly string[] = [],
+): { formula: string; damageType: string }[] {
+	return effectNodes(activationOf(item).effects, skip)
 		.filter((node) => node.type === 'damage')
 		.map((node) => ({
 			formula: typeof node.formula === 'string' ? node.formula : '',
@@ -253,9 +257,12 @@ export function damageWords(item: ItemLike, context: HeroSheetContext): string[]
 	);
 }
 
-/** The damage formulas with the hero's numbers; a later step that throws no dice is left off. */
+/**
+ * The damage formulas with the hero's numbers; the damage that only a crit adds and a later step
+ * that throws no dice are left off.
+ */
 function damageFormula(item: ItemLike, context: HeroSheetContext): string {
-	const formulas = damageNodes(item)
+	const formulas = damageNodes(item, ['criticalHit'])
 		.map((node) => node.formula)
 		.filter(Boolean)
 		.map((formula) => withDiceCountsWorkedOut(context.formula(formula), {}));
