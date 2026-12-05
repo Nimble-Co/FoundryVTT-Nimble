@@ -170,7 +170,7 @@ describe('Beast of Nightmares', () => {
 		expect(form.tokenSize).toMatchObject({ width: 0.5, height: 0.5 });
 	});
 
-	it("keeps, ends and has the Tiny rules as Beastshift's, with no features to choose", () => {
+	it("keeps, ends and has the Tiny rules as Beastshift's, with a choice of Chimeric Boons", () => {
 		const beastshift = beastshiftEffect().system;
 		const tiny = (rules: Json[]) =>
 			rules.filter(({ type }) => type === 'modifyIncomingAttack').map(withoutId);
@@ -179,7 +179,10 @@ describe('Beast of Nightmares', () => {
 		expect(transformation().keepAtEnd).toEqual(beastshift.transformation.keepAtEnd);
 		expect(effect().system.lastsUntil).toEqual(beastshift.lastsUntil);
 		expect(tiny(effect().system.rules)).toEqual(tiny(beastshift.rules));
-		expect(transformation()).toMatchObject({ endable: true, features: { from: 'none' } });
+		expect(transformation()).toMatchObject({
+			endable: true,
+			features: { from: 'group', group: 'chimeric-boon' },
+		});
 	});
 
 	describe('Speed 2 as the base Speed', () => {

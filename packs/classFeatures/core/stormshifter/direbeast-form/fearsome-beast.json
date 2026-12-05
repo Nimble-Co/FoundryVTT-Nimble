@@ -337,8 +337,8 @@
 					"endable": true,
 					"keepTempHpOnChange": true,
 					"features": {
-						"from": "none",
-						"group": "",
+						"from": "group",
+						"group": "chimeric-boon",
 						"items": [],
 						"count": 1
 					}

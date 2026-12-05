@@ -84,12 +84,15 @@ describe('Fearsome Beast', () => {
 		});
 	});
 
-	it('keeps and ends as Beastshift does, with no features to choose', () => {
+	it('keeps and ends as Beastshift does, with a choice of Chimeric Boons', () => {
 		const { lastsUntil } = beastshiftEffect().system;
 
 		expect(transformation().keep).toEqual(beastshiftEffect().system.transformation.keep);
 		expect(effect().system.lastsUntil).toEqual(lastsUntil);
-		expect(transformation()).toMatchObject({ endable: true, features: { from: 'none' } });
+		expect(transformation()).toMatchObject({
+			endable: true,
+			features: { from: 'group', group: 'chimeric-boon' },
+		});
 	});
 
 	it('has the two Tiny rules, which do nothing while it is Large', async () => {

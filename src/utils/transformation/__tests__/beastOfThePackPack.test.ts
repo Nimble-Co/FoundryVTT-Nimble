@@ -118,7 +118,7 @@ describe('Beast of the Pack', () => {
 		expect(form.tokenSize).toMatchObject({ width: 1, height: 1 });
 	});
 
-	it("keeps, ends and has the Tiny rules as Fearsome Beast's, with no features to choose", () => {
+	it("keeps, ends and has the Tiny rules as Fearsome Beast's, with a choice of Chimeric Boons", () => {
 		const fearsome = fearsomeEffect().system;
 		const tiny = (rules: Json[]) =>
 			rules.filter(({ type }) => type === 'modifyIncomingAttack').map(withoutId);
@@ -127,7 +127,10 @@ describe('Beast of the Pack', () => {
 		expect(transformation().keepAtEnd).toEqual(fearsome.transformation.keepAtEnd);
 		expect(effect().system.lastsUntil).toEqual(fearsome.lastsUntil);
 		expect(tiny(effect().system.rules)).toEqual(tiny(fearsome.rules));
-		expect(transformation()).toMatchObject({ endable: true, features: { from: 'none' } });
+		expect(transformation()).toMatchObject({
+			endable: true,
+			features: { from: 'group', group: 'chimeric-boon' },
+		});
 	});
 
 	it('gives +DEX Speed from the DEX the hero has now: more with a positive DEX, none with 0, less with a negative DEX', () => {
