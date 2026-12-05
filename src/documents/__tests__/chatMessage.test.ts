@@ -3226,9 +3226,42 @@ describe('NimbleChatMessage.resolveRedirectReaction', () => {
 		);
 
 		expect(entriesById.get('redirect-1')?.used).toBe(true);
-		expect(entriesById.get('redirect-2')?.used).toBe(true);
 		expect(entriesById.get('reroll-1')?.used).toBe(true);
 		expect(entriesById.get('reroll-other-target')?.used).toBe(false);
+	});
+
+	it('takes off the other Interposes for that target, so the card names only the hero who Interposed', async () => {
+		const message = createReactionMessage({
+			entries: [
+				createRedirectEntry(),
+				// The same hero's row with its own Interpose, and another hero's Interpose.
+				createRedirectEntry({ id: 'redirect-own', source: 'rule', ruleId: 'windborne' }),
+				createRedirectEntry({
+					id: 'redirect-2',
+					actorUuid: 'Actor.other-protector',
+					tokenUuid: 'Scene.scene.Token.other-protector',
+				}),
+				createRedirectEntry({
+					id: 'redirect-other-target',
+					targetTokenUuid: 'Scene.scene.Token.other',
+				}),
+			],
+			targets: ['Scene.scene.Token.victim', 'Scene.scene.Token.other'],
+		});
+
+		await message.resolveRedirectReaction('redirect-1', 'gm-user');
+
+		const updatePayload = message.update.mock.calls[0][0] as {
+			system: { incomingReactions: ReactionEntryFixture[] };
+		};
+		expect(
+			updatePayload.system.incomingReactions
+				.filter((entry) => entry.kind === 'redirectToSelf')
+				.map(({ id, used }) => ({ id, used })),
+		).toEqual([
+			{ id: 'redirect-1', used: true },
+			{ id: 'redirect-other-target', used: false },
+		]);
 	});
 
 	describe('the Interpose line', () => {
