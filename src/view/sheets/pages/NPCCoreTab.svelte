@@ -188,11 +188,14 @@
 		return game.i18n.format(key, { distance: targets.distance });
 	}
 
+	function descriptionOf(item) {
+		return rawDescriptionOf(item.reactive?.system ? item.reactive : item);
+	}
+
 	function isHeaderItem(item) {
 		// Check if this item should be rendered as a header instead of a card
 		// Header items have no description and no activation effects
-		const hasDescription =
-			rawDescriptionOf(item.reactive?.system ? item.reactive : item).trim() !== '';
+		const hasDescription = descriptionOf(item).trim() !== '';
 		const hasEffects =
 			item.reactive?.system?.activation?.effects &&
 			item.reactive.system.activation.effects.length > 0;
@@ -268,6 +271,8 @@
 		const draggedCategory = mapMonsterFeatureToCategory(draggedItem);
 		const targetCategory = mapMonsterFeatureToCategory(targetItem);
 		if (draggedCategory !== targetCategory) return;
+		// Only a monster feature has a parent field, so other items never nest.
+		if (newParentId && draggedItem.type !== 'monsterFeature') return;
 
 		// For action category, use flat list for reordering
 		if (draggedCategory === 'action') {
@@ -761,7 +766,7 @@
 		}}
 	>
 		<div class="nimble-attack-sequence-description">
-			{#await foundry.applications.ux.TextEditor.implementation.enrichHTML(rawDescriptionOf(item.reactive?.system ? item.reactive : item)) then featureDescription}
+			{#await foundry.applications.ux.TextEditor.implementation.enrichHTML(descriptionOf(item)) then featureDescription}
 				{#if featureDescription}
 					{@html featureDescription}
 				{/if}
@@ -1006,7 +1011,7 @@
 			class:nimble-monster-feature-description-wrapper--collapsed={getItemCollapsed(item)}
 		>
 			<div class="nimble-monster-feature-description">
-				{#await foundry.applications.ux.TextEditor.implementation.enrichHTML(rawDescriptionOf(item)) then featureDescription}
+				{#await foundry.applications.ux.TextEditor.implementation.enrichHTML(descriptionOf(item)) then featureDescription}
 					{#if featureDescription}
 						{@html featureDescription}
 					{/if}
@@ -1184,7 +1189,7 @@
 			class:nimble-monster-feature-description-wrapper--collapsed={getItemCollapsed(item)}
 		>
 			<div class="nimble-monster-feature-description">
-				{#await foundry.applications.ux.TextEditor.implementation.enrichHTML(rawDescriptionOf(item)) then featureDescription}
+				{#await foundry.applications.ux.TextEditor.implementation.enrichHTML(descriptionOf(item)) then featureDescription}
 					{#if featureDescription}
 						{@html featureDescription}
 					{/if}

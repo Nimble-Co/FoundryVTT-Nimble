@@ -237,6 +237,8 @@ describe('monsterAbilitiesTab', () => {
 			['action', ['card:Stab', 'card:Shoot', 'card:Fire Bolt']],
 		]);
 		expect(cardOf(view, 'fireBolt00000001').description).toBe('A bolt of fire.');
+		expect(cardOf(view, 'fireBolt00000001').reorder.loose).toBe(true);
+		expect(cardOf(view, 'stab000000000001').reorder.loose).toBeUndefined();
 		const explode = cardOf(view, 'explodeOnDeath01');
 		expect(explode.edit.intent).toEqual({ kind: 'openItem', itemId: 'explodeOnDeath01' });
 		expect(explode.remove?.intent).toEqual({ kind: 'deleteItem', itemId: 'explodeOnDeath01' });

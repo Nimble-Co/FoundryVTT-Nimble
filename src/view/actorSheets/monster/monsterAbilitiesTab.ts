@@ -190,7 +190,13 @@ function entryOf(
 		},
 		remove: removeOf(item, context),
 		drag: context.editable ? { kind: 'item', uuid: item.uuid } : null,
-		reorder: { id: item.id, group, sequence, parentId },
+		reorder: {
+			id: item.id,
+			group,
+			sequence,
+			parentId,
+			...(item.type === 'monsterFeature' ? {} : { loose: true }),
+		},
 	};
 	if (sequence) {
 		return {

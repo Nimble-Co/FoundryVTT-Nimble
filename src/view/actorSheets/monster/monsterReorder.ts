@@ -9,6 +9,8 @@ export interface ReorderEntry {
 	sequence: boolean;
 	/** the attack sequence that holds the action; null for none */
 	parentId: string | null;
+	/** it has no parent field (an item that is not a monster feature), so it never nests */
+	loose?: boolean;
 }
 
 /** Where a drop puts the dragged ability: a line above or below the target, or nested in a sequence. */
@@ -24,6 +26,17 @@ export interface DropPlace {
  * an attack sequence drops only on another one, and an action below a sequence nests in it.
  */
 export function dropPlace(
+	entries: ReorderEntry[],
+	draggedId: string,
+	targetId: string,
+	above: boolean,
+): DropPlace | null {
+	const place = placeOfDrop(entries, draggedId, targetId, above);
+	const dragged = entries.find((entry) => entry.id === draggedId);
+	return place && dragged?.loose && place.parentId !== null ? null : place;
+}
+
+function placeOfDrop(
 	entries: ReorderEntry[],
 	draggedId: string,
 	targetId: string,
