@@ -50,7 +50,9 @@
 
 	function filterMonsterFeatures(actor) {
 		return actor.items.filter((item) => {
-			if (!validSubtypes.includes(item.system?.subtype)) return false;
+			if (item.type === 'monsterFeature' && !validSubtypes.includes(item.system?.subtype)) {
+				return false;
+			}
 
 			return item.name.toLocaleLowerCase();
 		});

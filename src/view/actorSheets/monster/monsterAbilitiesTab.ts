@@ -97,6 +97,7 @@ export interface MonsterAbilitiesTabView {
 
 const subtypeOf = (item: MonsterItemLike) => String(item.system.subtype || 'feature');
 const groupOf = (item: MonsterItemLike): MonsterAbilityGroupId => {
+	if (item.type !== 'monsterFeature') return 'feature';
 	const subtype = subtypeOf(item);
 	return subtype === 'attackSequence' ? 'action' : (subtype as MonsterAbilityGroupId);
 };
@@ -225,9 +226,7 @@ export function monsterAbilitiesTab(
 	actor: MonsterActorLike,
 	context: MonsterSheetContext,
 ): MonsterAbilitiesTabView {
-	const abilities = actor.items.filter(
-		(item) => item.type === 'monsterFeature' && GROUPS.includes(groupOf(item)),
-	);
+	const abilities = actor.items.filter((item) => GROUPS.includes(groupOf(item)));
 	const groups = GROUPS.map((id): MonsterAbilityGroup => {
 		const items = abilities.filter((item) => groupOf(item) === id);
 		const ordered =

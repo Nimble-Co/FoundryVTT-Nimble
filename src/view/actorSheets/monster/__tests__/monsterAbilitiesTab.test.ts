@@ -201,6 +201,32 @@ describe('monsterAbilitiesTab', () => {
 		).toBeNull();
 	});
 
+	it('shows an item of another type that is dropped on the monster in Features, with the pen and the trash button', () => {
+		const monster = goblin();
+		monster.items.push({
+			...monsterAbility(monster.id, 'explodeOnDeath01', 'Explode on Death', 'feature', 300000, {
+				description: '<p>When it dies, use Explode for free.</p>',
+			}),
+			type: 'feature',
+			system: { description: '<p>When it dies, use Explode for free.</p>', activation: {} },
+		});
+		monster.items.push({
+			...monsterAbility(monster.id, 'rope000000000001', 'Rope', 'feature', 50000),
+			type: 'object',
+			system: { activation: {} },
+		});
+
+		const view = monsterAbilitiesTab(monster, monsterContext());
+
+		expect(layout(view)[0]).toEqual([
+			'feature',
+			['heading:Rope', 'card:Haha, Missed Me!', 'card:Explode on Death'],
+		]);
+		const explode = cardOf(view, 'explodeOnDeath01');
+		expect(explode.edit.intent).toEqual({ kind: 'openItem', itemId: 'explodeOnDeath01' });
+		expect(explode.remove?.intent).toEqual({ kind: 'deleteItem', itemId: 'explodeOnDeath01' });
+	});
+
 	it('lists the cards with text for Expand all, and says so when there are no abilities', () => {
 		const view = monsterAbilitiesTab(soloMonster(), monsterContext());
 

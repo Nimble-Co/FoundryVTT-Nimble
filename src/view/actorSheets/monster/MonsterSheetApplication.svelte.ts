@@ -71,7 +71,7 @@ export default class MonsterSheet extends ActorSheetApplication<
 		const actor = this.sheetActor;
 		$effect(() => {
 			const wanted = actor.reactive.items
-				.filter((item) => item.type === 'monsterFeature' && isCardOpen(this.ui, item.id ?? ''))
+				.filter((item) => isCardOpen(this.ui, item.id ?? ''))
 				.map(
 					(item) =>
 						[
@@ -91,9 +91,8 @@ export default class MonsterSheet extends ActorSheetApplication<
 			sheet: this as unknown as foundry.applications.sheets.ActorSheetV2.Any,
 			data,
 		});
-		// only an ability has a card; other items land on the monster without one
 		const show = (rowId: string | null | undefined) => {
-			if (rowId && this.sheetActor.items.get(rowId)?.type === 'monsterFeature') {
+			if (rowId && this.sheetActor.items.get(rowId)) {
 				this.reveal({ tab: 'abilities', rowId, flash: true });
 			}
 		};
