@@ -23,6 +23,46 @@
 				],
 				"givesCrit": true,
 				"tempHpChoice": false
+			},
+			{
+				"type": "useItemFree",
+				"disabled": false,
+				"id": "3J2JpZ3GmOeQ1oGd",
+				"identifier": "",
+				"label": "Stormborn (2)",
+				"predicate": {
+					"$or": [
+						"self:form:beastshift",
+						"self:form:fearsome-beast",
+						"self:form:beast-of-the-pack",
+						"self:form:beast-of-nightmares"
+					]
+				},
+				"priority": 1,
+				"uses": "spell",
+				"itemIdentifier": "",
+				"items": [],
+				"spellTiers": {
+					"lowest": 0,
+					"highest": 0
+				},
+				"triggers": [
+					"onEndTransformation"
+				],
+				"how": "button",
+				"manaAtLeast": 0,
+				"freeOf": [
+					"uses",
+					"mana"
+				],
+				"upcast": false,
+				"againstQuarry": false,
+				"tieredSpellsOnly": false,
+				"sameRollMode": false,
+				"chargePoolIdentifier": "",
+				"noTempHp": false,
+				"chooseOne": "",
+				"cardText": ""
 			}
 		],
 		"activation": {
