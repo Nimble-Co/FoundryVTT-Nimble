@@ -3906,6 +3906,14 @@
 					"label": "Only when you Interpose",
 					"hint": "The free Defend shows only with an Interpose, as Interpose and Defend. On a tick: the tick shows only on a row with an Interpose, not on a Defend alone."
 				},
+				"interposeRange": {
+					"label": "Own Interpose range (spaces)",
+					"hint": "This row has its own Interpose, which works up to this many spaces from the ally. The row's own cost pays for it, and the Interpose still counts as used for the round. 0 uses the normal Interpose (2 spaces), which the row's cost does not pay."
+				},
+				"items": {
+					"label": "Use an item first",
+					"hint": "Before the Interpose and the Defend, the hero uses one of these items, free of its action and its use limits. The player makes its choices first, and a cancel spends nothing. The ticks of a Form that the item gives show in the window, and work for this Defend."
+				},
 				"wholeRound": {
 					"label": "Every attack this round",
 					"hint": "This Defend also covers each later attack on the hero this round, with nothing more to spend."

@@ -24,6 +24,7 @@ import { offerFreeUse } from '#utils/useItemFree/offerFreeUse.js';
 import { isSpellInTiers } from '#utils/useItemFree/spellsInTiers.js';
 import { usableItemsOf } from '#utils/useItemStep/pickStepItem.js';
 import type { ItemActivationManager } from '../../managers/ItemActivationManager.js';
+import { itemRefsField } from './_itemRefsField.js';
 import { choiceLabels } from './_rollUseRule.js';
 import {
 	attackOutcomeMatches,
@@ -130,23 +131,11 @@ function schema() {
 				showWhen: (data: Record<string, unknown>) => !isChoice(data),
 			}),
 		),
-		items: new fields.ArrayField(
-			new fields.SchemaField({
-				identifier: new fields.StringField({ required: true, nullable: false, initial: '' }),
-				name: new fields.StringField({ required: true, nullable: false, initial: '' }),
-				img: new fields.StringField({ required: false, nullable: true, initial: null }),
-				uuid: new fields.StringField({ required: false, nullable: true, initial: null }),
-			}),
-			withWidget({
-				required: true,
-				nullable: false,
-				initial: [],
-				label: `${WORDS}.items.label`,
-				hint: `${WORDS}.items.hint`,
-				widget: 'itemRefs',
-				showWhen: (data: Record<string, unknown>) => data.uses === 'items',
-			}) as unknown as never,
-		),
+		items: itemRefsField({
+			label: `${WORDS}.items.label`,
+			hint: `${WORDS}.items.hint`,
+			showWhen: (data: Record<string, unknown>) => data.uses === 'items',
+		}),
 		spellTiers: new fields.SchemaField(
 			{ lowest: tierField('lowest'), highest: tierField('highest') },
 			withWidget({
