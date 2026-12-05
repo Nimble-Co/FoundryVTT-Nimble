@@ -6,7 +6,7 @@
 	import localize from '#utils/localize.js';
 	import sortItems from '#utils/documents/sortItems.js';
 	import { SYSTEM_ID } from '#system';
-	import { rawDescriptionOf } from '#view/actorSheets/shared/itemFields.ts';
+	import { isMonsterFeature, rawDescriptionOf } from '#view/actorSheets/shared/itemFields.ts';
 	import ChargeIndicator from '#view/components/ChargeIndicator.svelte';
 	import ArmorClass from '#view/sheets/components/ArmorClass.svelte';
 	import MovementSpeed from '#view/sheets/components/MovementSpeed.svelte';
@@ -51,7 +51,7 @@
 
 	function filterMonsterFeatures(actor) {
 		return actor.items.filter((item) => {
-			if (item.type === 'monsterFeature' && !validSubtypes.includes(item.system?.subtype)) {
+			if (isMonsterFeature(item) && !validSubtypes.includes(item.system?.subtype)) {
 				return false;
 			}
 
@@ -60,7 +60,7 @@
 	}
 
 	function mapMonsterFeatureToType(item) {
-		if (item.type !== 'monsterFeature') {
+		if (!isMonsterFeature(item)) {
 			return item.system?.activation?.effects?.length ? 'action' : 'feature';
 		}
 		return item.system?.subtype || 'feature';
@@ -80,7 +80,7 @@
 	}
 
 	function isActionItem(item) {
-		if (item.type !== 'monsterFeature') return mapMonsterFeatureToType(item) === 'action';
+		if (!isMonsterFeature(item)) return mapMonsterFeatureToType(item) === 'action';
 		const subtype = item.system?.subtype || item.reactive?.system?.subtype;
 		return subtype === 'action';
 	}
@@ -272,7 +272,7 @@
 		const targetCategory = mapMonsterFeatureToCategory(targetItem);
 		if (draggedCategory !== targetCategory) return;
 		// Only a monster feature has a parent field, so other items never nest.
-		if (newParentId && draggedItem.type !== 'monsterFeature') return;
+		if (newParentId && !isMonsterFeature(draggedItem)) return;
 
 		// For action category, use flat list for reordering
 		if (draggedCategory === 'action') {

@@ -13,6 +13,10 @@ export interface ActivationCost {
 	isReaction: boolean;
 }
 
+export function isMonsterFeature(item: { type?: string }): boolean {
+	return item.type === 'monsterFeature';
+}
+
 /** The description HTML that a row shows: a spell shows its base effect, an object its public text. */
 export function rawDescriptionOf(item: { system: object }): string {
 	const { description } = item.system as { description?: unknown };

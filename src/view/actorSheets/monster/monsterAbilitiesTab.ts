@@ -1,6 +1,6 @@
 import type { RowUses } from '../parts/types.ts';
 import type { DragDescriptor } from '../shared/drag.ts';
-import { activationOf, rawDescriptionOf } from '../shared/itemFields.ts';
+import { activationOf, isMonsterFeature, rawDescriptionOf } from '../shared/itemFields.ts';
 import { plainText } from '../shared/plainText.ts';
 import type { MonsterIntent } from './monsterIntent.ts';
 import type { ReorderEntry } from './monsterReorder.ts';
@@ -96,10 +96,10 @@ export interface MonsterAbilitiesTabView {
 }
 
 const subtypeOf = (item: MonsterItemLike) => String(item.system.subtype || 'feature');
-const rolls = (item: MonsterItemLike) =>
+const hasRoll = (item: MonsterItemLike) =>
 	((activationOf(item).effects ?? []) as unknown[]).length > 0;
 const groupOf = (item: MonsterItemLike): MonsterAbilityGroupId => {
-	if (item.type !== 'monsterFeature') return rolls(item) ? 'action' : 'feature';
+	if (!isMonsterFeature(item)) return hasRoll(item) ? 'action' : 'feature';
 	const subtype = subtypeOf(item);
 	return subtype === 'attackSequence' ? 'action' : (subtype as MonsterAbilityGroupId);
 };
@@ -195,7 +195,7 @@ function entryOf(
 			group,
 			sequence,
 			parentId,
-			...(item.type === 'monsterFeature' ? {} : { loose: true }),
+			...(isMonsterFeature(item) ? {} : { cannotNest: true }),
 		},
 	};
 	if (sequence) {
@@ -206,7 +206,7 @@ function entryOf(
 			html: context.enrichedDescriptions[item.id],
 		};
 	}
-	const roll = rolls(item);
+	const roll = hasRoll(item);
 	if (!description && !roll) return { ...base, kind: 'heading' };
 	return {
 		...base,
