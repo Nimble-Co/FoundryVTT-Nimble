@@ -739,7 +739,7 @@ describe('the built Incendiary Shot with a weapon that has its own on-hit damage
 	const PACK = 'packs/classFeatures/core/hunter/thrill-of-the-hunt/incendiary-shot.json';
 
 	it('has the weapon damage, the fire of the shot and the rider of the weapon, and cannot miss', async () => {
-		const actor = hero();
+		const actor = Object.assign(hero(), { getRollData: () => ({ will: 2 }) });
 		longbow(actor, {
 			effects: [
 				{
