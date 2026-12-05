@@ -26,7 +26,7 @@ interface RuleStub {
 	type: string;
 	removeMoments: string[];
 	addMoments: string[];
-	changesEffectsOf(identifier: string): boolean;
+	changesEffectsOf(identifier: string, effectName: string): boolean;
 }
 
 function changeRule(
@@ -52,9 +52,14 @@ const rage = Object.assign(Object.create(Item.prototype), {
 	system: { identifier: '' },
 });
 
-function newEffect(parent: unknown, lastsUntil: Moment[], origin = 'Actor.a.Item.rage') {
+function newEffect(
+	parent: unknown,
+	lastsUntil: Moment[],
+	origin = 'Actor.a.Item.rage',
+	name = 'Rage',
+) {
 	const updateSource = vi.fn();
-	return { parent, origin, system: { lastsUntil }, updateSource };
+	return { parent, origin, name, system: { lastsUntil }, updateSource };
 }
 
 describe('changeNewEffect', () => {
@@ -78,6 +83,16 @@ describe('changeNewEffect', () => {
 		expect(effect.updateSource).toHaveBeenCalledWith({
 			'system.lastsUntil': [minute, eventMoment('inactiveRound')],
 		});
+	});
+
+	it("asks the rule about the new effect's own name, for Only this effect", () => {
+		const only = { ...changeRule('rage', ['zeroHp']), changesEffectsOf: vi.fn(() => false) };
+		const effect = newEffect(holderWith([only]), [eventMoment('zeroHp')], undefined, 'Raging Fury');
+
+		changeNewEffect(effect);
+
+		expect(only.changesEffectsOf).toHaveBeenCalledWith('rage', 'Raging Fury');
+		expect(effect.updateSource).not.toHaveBeenCalled();
 	});
 
 	it('adds an event moment for each id that is not there yet, never "another effect ends"', () => {

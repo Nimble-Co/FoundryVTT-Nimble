@@ -10,13 +10,19 @@ function makeActor(domain: string[] = []) {
 
 function changeRule(
 	actor: object | null,
-	source: { itemIdentifier: string; disabled?: boolean; predicate?: Record<string, unknown> },
+	source: {
+		itemIdentifier: string;
+		effectName?: string;
+		disabled?: boolean;
+		predicate?: Record<string, unknown>;
+	},
 ): ChangeEffectRule {
 	const rule = new ChangeEffectRule({ type: 'changeEffect' } as never, { strict: false });
 	const item = { actor, isEmbedded: !!actor, name: 'Feature', getDomain: () => new Set() };
 	Object.defineProperty(rule, 'parent', { value: item, configurable: true });
 	Object.assign(rule, {
 		itemIdentifier: source.itemIdentifier,
+		effectName: source.effectName ?? '',
 		removeMoments: ['zeroHp'],
 		addMoments: [],
 		disabled: source.disabled ?? false,
@@ -40,6 +46,10 @@ describe('ChangeEffectRule', () => {
 		expect(Object.keys(schema.addMoments.element?.choices ?? {})).toContain('inactiveRound');
 		expect(Object.keys(schema.addMoments.element?.choices ?? {})).not.toContain('effectEnds');
 		expect(Object.keys(schema.removeMoments.element?.choices ?? {})).toContain('effectEnds');
+		expect(schema.effectName).toMatchObject({
+			initial: '',
+			label: 'NIMBLE.rules.changeEffect.effectName.label',
+		});
 		for (const named of ['gain', 'applyEffect']) {
 			expect(Object.keys(schema.addMoments.element?.choices ?? {})).not.toContain(named);
 			expect(Object.keys(schema.removeMoments.element?.choices ?? {})).toContain(named);
@@ -51,6 +61,24 @@ describe('ChangeEffectRule', () => {
 
 		expect(rule.changesEffectsOf('rage')).toBe(true);
 		expect(rule.changesEffectsOf('frenzy')).toBe(false);
+	});
+
+	it('with Only this effect, changes only the effect of that name', () => {
+		const rule = changeRule(makeActor(), {
+			itemIdentifier: 'beast-of-nightmares',
+			effectName: ' Beast of Nightmares ',
+		});
+
+		expect(rule.changesEffectsOf('beast-of-nightmares', 'Beast of Nightmares')).toBe(true);
+		expect(rule.changesEffectsOf('beast-of-nightmares', 'Silent But Deadly')).toBe(false);
+	});
+
+	it('with no Only this effect, changes every effect of the item, as rules from before it do', () => {
+		const rule = changeRule(makeActor(), { itemIdentifier: 'rage' });
+		delete (rule as unknown as { effectName?: string }).effectName;
+
+		expect(rule.changesEffectsOf('rage', 'Rage')).toBe(true);
+		expect(rule.changesEffectsOf('rage', 'Raging Fury')).toBe(true);
 	});
 
 	it('changes nothing with no identifier, off an actor, or when disabled', () => {

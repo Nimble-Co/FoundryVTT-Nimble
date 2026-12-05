@@ -3369,6 +3369,10 @@
 					"label": "Item identifier",
 					"hint": "The identifier of the item that gives the effects."
 				},
+				"effectName": {
+					"label": "Only this effect",
+					"hint": "Optional. The name of one effect of that item. Only that effect changes. Leave it blank to change every effect of the item."
+				},
 				"removeMoments": {
 					"label": "Does not end when",
 					"hint": "These moments are taken out of the effect. Its other moments stay."
