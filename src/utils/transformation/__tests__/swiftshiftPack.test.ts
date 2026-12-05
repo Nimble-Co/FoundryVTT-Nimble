@@ -107,6 +107,7 @@ describe('Swiftshift on Initiative', () => {
 		]);
 		expect(offer.free).toMatchObject({ of: ['uses'], noTempHp: true });
 		expect(offer.choice).toMatchObject({ name: 'swiftshift' });
+		expect(offer.text).toBe('Beastshift for free. You gain no temp HP.');
 	});
 
 	it('shares one choice with a move for free up to the Speed', () => {
