@@ -383,7 +383,7 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 				{ label: localize(`${SUMMARY}.size`), value: result.size ?? '' },
 				{
 					label: localize(`${SUMMARY}.abilities`),
-					value: given.map(({ name }) => name).join(', ') || none,
+					value: given.map(({ name }) => name.replace(/\.$/, '')).join(', ') || none,
 				},
 				{ label: localize(`${SUMMARY}.unusable`), value: itemCount(unusableCount) },
 			],

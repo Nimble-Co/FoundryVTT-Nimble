@@ -1042,6 +1042,23 @@ describe('the presets of the Transform window', () => {
 		expect(summaryOf(state)).toMatchObject({ Abilities: 'Frenzy', Unusable: '1 item' });
 	});
 
+	it('names each ability without the full stop that the book prints after it', () => {
+		const action = (_id: string, name: string) => ({
+			_id,
+			name,
+			type: 'monsterFeature',
+			system: { subtype: 'action', parentItemId: '' },
+		});
+		const gnoll = numberedOwl(undefined, [
+			action('ravage', 'Ravage (2×).'),
+			action('shoot', 'Shoot.'),
+		]);
+		const { state } = stateOf(tessa(), gnoll, null);
+		state.choosePreset('fullCreature');
+
+		expect(summaryOf(state)).toMatchObject({ Abilities: 'Ravage (2×), Shoot' });
+	});
+
 	it('has no summary before a creature is in its box', () => {
 		const { state } = stateOf(tessa(), undefined, null);
 
