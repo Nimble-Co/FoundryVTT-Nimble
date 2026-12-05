@@ -518,6 +518,17 @@ describe('the upcast dialog Spell or Attack Options', () => {
 		expect(state.spendLine).toBe('When you roll, it spends 1 action and 3 Mana.');
 	});
 
+	it('refuse a cantrip whose option mana is more than the caster has', () => {
+		const state = open(caster({ mana: 1 }), fireBolt({ tier: 0, scaling: { mode: 'none' } }), {
+			useOptionGroups: [spellshaper()],
+			spellCost: { type: 'none' },
+		});
+
+		state.chooseOption('spellshaper', stretchTime.key);
+
+		expect(state.castWarning).toBe('Not enough mana. You have 1, but need 2.');
+	});
+
 	it('mark the tiers that the option mana leaves short, and refuse such a tier', () => {
 		const state = open(caster({ mana: 3, unlocked: 3 }), fireBolt(), {
 			useOptionGroups: [spellshaper()],

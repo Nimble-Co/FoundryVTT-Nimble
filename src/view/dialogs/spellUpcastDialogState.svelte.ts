@@ -1,3 +1,4 @@
+import { isMonsterActorType } from '#documents/actor/monsterActorTypes.js';
 import type { AppliedTicks } from '#types/conditionRollMode.d.ts';
 import type { MaxDamageChoice, MaxDamageOffer } from '#types/maxDamage.d.ts';
 import type { ResourceCost, ResourceCostKind } from '#types/resourceCost.d.ts';
@@ -213,9 +214,11 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 	let primaryDieModifier = $state<number | null | undefined>();
 	let shouldRollBeHidden = $state(hideRollsDefault);
 
-	// With resource spending automation off, or a cast that costs nothing (a
-	// monster's spell), available mana neither bounds the tiers nor blocks the cast.
-	const enforceManaCost = isResourceSpendingAutomationEnabled() && spellCost?.type !== 'none';
+	// With resource spending automation off, or for a monster (it has no mana),
+	// available mana neither bounds the tiers nor blocks the cast.
+	const enforceManaCost =
+		isResourceSpendingAutomationEnabled() &&
+		!isMonsterActorType((actor as { type?: string } | null)?.type);
 
 	// A pinned tier only lifts a spell that scales to it; any other spell
 	// casts, and is labelled, at its own tier.
