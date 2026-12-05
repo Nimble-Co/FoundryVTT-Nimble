@@ -188,6 +188,17 @@ describe('resolveSpellCost', () => {
 		expect(resolveSpellCost(actor, createSpell(3))).toEqual({ type: 'mana', amount: 3 });
 	});
 
+	it('resolves no cost for a monster, which has no mana, and keeps the mana cost of a hero with no mana', () => {
+		for (const type of ['npc', 'minion', 'soloMonster']) {
+			const monster = createMockActor({});
+			(monster as { type: string }).type = type;
+			expect(resolveSpellCost(monster, createSpell(2))).toEqual({ type: 'none' });
+		}
+
+		const hero = createMockActor({ mana: { current: 0, max: 0 } });
+		expect(resolveSpellCost(hero, createSpell(2))).toEqual({ type: 'mana', amount: 2 });
+	});
+
 	it('charges the chosen cast tier in mana when one is supplied', () => {
 		const actor = createMockActor({ mana: { current: 5, max: 10 } });
 		expect(resolveSpellCost(actor, createSpell(2), { castTier: 4 })).toEqual({

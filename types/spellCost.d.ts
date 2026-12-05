@@ -20,6 +20,8 @@ export interface ClassSpellcastingDeclaration {
  * tests) can satisfy it without a full document.
  */
 export interface SpellCostActorLike {
+	/** The actor type: a monster pays no spell cost. */
+	type?: string;
 	levels?: { character?: number; classes?: Record<string, number> };
 	/** `identifier` is the item document's getter, which falls back to the name slug. */
 	items?: { contents?: Array<{ type?: string; identifier?: string; system?: unknown }> };

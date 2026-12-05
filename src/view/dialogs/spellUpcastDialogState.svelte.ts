@@ -213,9 +213,9 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 	let primaryDieModifier = $state<number | null | undefined>();
 	let shouldRollBeHidden = $state(hideRollsDefault);
 
-	// With resource spending automation off, costs stay visible but available
-	// mana neither bounds the tiers nor blocks the cast.
-	const enforceManaCost = isResourceSpendingAutomationEnabled();
+	// With resource spending automation off, or a cast that costs nothing (a
+	// monster's spell), available mana neither bounds the tiers nor blocks the cast.
+	const enforceManaCost = isResourceSpendingAutomationEnabled() && spellCost?.type !== 'none';
 
 	// A pinned tier only lifts a spell that scales to it; any other spell
 	// casts, and is labelled, at its own tier.

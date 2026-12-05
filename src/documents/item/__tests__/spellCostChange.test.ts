@@ -168,6 +168,21 @@ function notices(): string[] {
 	].map(([message]) => String(message));
 }
 
+describe('a tiered spell that a monster casts', () => {
+	it('costs no mana, because a monster has no mana', async () => {
+		const actor = hero();
+		actor.type = 'npc';
+		actor.system.resources = {} as never;
+		const item = spell(actor, 'Fire Bolt', 3);
+		castAt(3);
+
+		await item.activate();
+
+		expect(notices()).toEqual([]);
+		expect(item._createActivationCard).toHaveBeenCalled();
+	});
+});
+
 describe('a tiered spell cast while an effect lowers its mana cost', () => {
 	it('spends 5 fewer mana, down to 0, and the card stores the mana spent', async () => {
 		const actor = hero({ mana: 5 });

@@ -365,6 +365,13 @@ describe('the upcast dialog cast', () => {
 		expect(enforced.castWarning).toBe('Not enough mana. You have 1, but need 3.');
 	});
 
+	it('casts a spell that costs nothing, such as a monster spell, with no mana', () => {
+		const monster = { ...caster(), type: 'npc', system: { resources: {} } };
+		const state = open(monster, fireBolt(), { spellCost: { type: 'none' } });
+
+		expect(state.castWarning).toBe('');
+	});
+
 	it('is refused above the highest unlocked tier', () => {
 		settings(['automation.resourceSpending']);
 		const state = open(caster({ mana: 9, unlocked: 2 }));

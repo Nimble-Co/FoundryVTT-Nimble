@@ -637,11 +637,13 @@ class ItemActivationManager {
 			const spellSystem = this.#item.system as any;
 			const actorSystem = this.actor!.system as any;
 			// Mana affordability only applies when mana is what the cast
-			// costs; a class-declared pool cost is validated at spend time.
+			// costs; a class-declared pool cost is validated at spend time,
+			// and a cast that costs nothing (a monster's spell) is not checked.
 			const flatCost = this.spellCost?.type === 'pool';
 			const enforceManaCost =
 				isResourceSpendingAutomationEnabled() &&
 				!flatCost &&
+				this.spellCost?.type !== 'none' &&
 				!this.#wholeCastFree() &&
 				!castCostChange.replacesSpellCost;
 			const bounds = computeUpcastBounds({

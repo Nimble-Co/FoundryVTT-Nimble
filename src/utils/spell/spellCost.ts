@@ -1,5 +1,5 @@
+import { isMonsterActorType } from '#documents/actor/monsterActorTypes.js';
 import type { FormulaOwner } from '#types/formulaReferences.d.ts';
-import { rulesOfType } from '#utils/actor/actorRules.js';
 import type {
 	ClassSpellcastingDeclaration,
 	ResolvedSpellCost,
@@ -7,6 +7,7 @@ import type {
 	SpellLike,
 	UpcastSelection,
 } from '#types/spellCost.d.ts';
+import { rulesOfType } from '#utils/actor/actorRules.js';
 import {
 	buildEffectiveChargePoolMap,
 	findChargePoolByIdentifier,
@@ -114,7 +115,8 @@ export function createSpellCostResolver(
 
 	return (spell, { castTier }: SpellCostOptions = {}) => {
 		const tier = spell?.system?.tier ?? 0;
-		if (tier <= 0) return { type: 'none' };
+		// A monster has no mana, so its spells cost nothing.
+		if (tier <= 0 || isMonsterActorType(actor?.type)) return { type: 'none' };
 
 		const declaring = getDeclaringClass(actor, spell);
 		const spellcasting = declaring?.spellcasting;
