@@ -27,6 +27,7 @@ export function createRulesBuilderWindowState(getRuleParent: () => RuleHolder) {
 
 	let pickerOpen = $state(false);
 	const collapsedIds = $state<Set<string>>(new SvelteSet());
+	const addedIds = new SvelteSet<string>();
 
 	const allCollapsed = $derived(rules.length > 0 && rules.every((r) => collapsedIds.has(r.id)));
 
@@ -46,7 +47,10 @@ export function createRulesBuilderWindowState(getRuleParent: () => RuleHolder) {
 	}
 
 	async function pickRule(ruleKey: string) {
-		await getRuleParent().rules.addRule({ type: ruleKey });
+		const added = (await getRuleParent().rules.addRule({ type: ruleKey })) as
+			| { id?: string }
+			| undefined;
+		if (added?.id) addedIds.add(added.id);
 		pickerOpen = false;
 	}
 
@@ -83,6 +87,9 @@ export function createRulesBuilderWindowState(getRuleParent: () => RuleHolder) {
 		},
 		get collapsedIds() {
 			return collapsedIds;
+		},
+		get addedIds() {
+			return addedIds;
 		},
 		setPickerOpen,
 		toggleCollapse,

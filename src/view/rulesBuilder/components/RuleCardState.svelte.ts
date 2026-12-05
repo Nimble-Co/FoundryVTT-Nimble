@@ -15,9 +15,12 @@ export const FIXED_FIELDS = new Set([
 	'suppressActivationCard',
 ]);
 
+const POOL_RULE_TYPES = new Set(['chargePool', 'dicePool']);
+
 export function createRuleCardState(
 	getRule: () => Record<string, unknown>,
 	getManager: () => RuleCardProps['manager'],
+	getIsNew: () => boolean = () => false,
 ) {
 	const { ruleDataModels, ruleTypes } = CONFIG.NIMBLE;
 	const RuleClass = $derived(ruleDataModels[getRule().type as string]);
@@ -91,9 +94,15 @@ export function createRuleCardState(
 		});
 	}
 
+	const isPool = $derived(POOL_RULE_TYPES.has(getRule().type as string));
+
 	async function emitFieldChange(name: string, value: unknown) {
 		const rule = getRule();
-		await getManager().updateRule(rule.id as string, { ...rule, [name]: value });
+		const next = { ...rule, [name]: value };
+		if (name === 'label' && isPool && getIsNew() && !rule.label && !rule.identifier) {
+			next.identifier = String(value ?? '').slugify({ strict: true });
+		}
+		await getManager().updateRule(rule.id as string, next);
 	}
 
 	function toggleJson() {
@@ -169,6 +178,9 @@ export function createRuleCardState(
 		},
 		get ruleLabel() {
 			return ruleLabel;
+		},
+		get isPool() {
+			return isPool;
 		},
 		get schema() {
 			return schema;

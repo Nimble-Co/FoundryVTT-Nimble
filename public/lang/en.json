@@ -2039,6 +2039,8 @@
 				"noItem": "This rule is not on an item, so there are no effects to list"
 			},
 			"poolIdentifierPlaceholder": "Type a pool identifier",
+			"poolIdentifier": "Identifier",
+			"poolIdentifierHint": "The name other rules use to find this pool. On a new pool, the first label you type fills it.",
 			"poolPickerNoActor": "This item is not on an actor, so its pools cannot be listed",
 			"templateValueHintBefore": "Use",
 			"templateValueHintAfter": "to insert the formula result.",
