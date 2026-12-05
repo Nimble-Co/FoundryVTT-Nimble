@@ -49,7 +49,80 @@
 			"6": 2
 		}
 	},
-	"effects": [],
+	"effects": [
+		{
+			"_id": "d3UwMuOevLVv8La6",
+			"name": "Phasebeast",
+			"img": "icons/creatures/abilities/dragon-breath-purple.webp",
+			"type": "nimble",
+			"system": {
+				"changes": [],
+				"rules": [
+					{
+						"type": "freeMove",
+						"disabled": false,
+						"id": "dF8672PSFuDfs3DO",
+						"identifier": "",
+						"label": "Phasebeast",
+						"predicate": {},
+						"priority": 1,
+						"kind": "teleport",
+						"sightOnly": true,
+						"trigger": "onTransform",
+						"poolIdentifier": "",
+						"chargePoolGainIdentifier": "",
+						"distance": "6",
+						"recipient": "self",
+						"within": 12,
+						"direction": "any",
+						"ignoresDifficultTerrain": false,
+						"chargePoolIdentifier": "",
+						"whisper": false,
+						"chooseOne": ""
+					},
+					{
+						"type": "freeMove",
+						"disabled": false,
+						"id": "UXovURO3swRNcswJ",
+						"identifier": "",
+						"label": "Phasebeast",
+						"predicate": {},
+						"priority": 1,
+						"kind": "teleport",
+						"sightOnly": true,
+						"trigger": "onReturnToNormal",
+						"poolIdentifier": "",
+						"chargePoolGainIdentifier": "",
+						"distance": "6",
+						"recipient": "self",
+						"within": 12,
+						"direction": "any",
+						"ignoresDifficultTerrain": false,
+						"chargePoolIdentifier": "",
+						"whisper": false,
+						"chooseOne": ""
+					}
+				],
+				"lastsUntil": [],
+				"escape": {
+					"dc": "",
+					"saves": [
+						"strength",
+						"dexterity"
+					]
+				},
+				"tempHp": null,
+				"minor": false
+			},
+			"description": "When you shift into this form, and when you shift back to your normal form, you may teleport up to 6 spaces to a place you can see.",
+			"disabled": false,
+			"origin": null,
+			"transfer": false,
+			"statuses": [],
+			"flags": {},
+			"folder": null
+		}
+	],
 	"flags": {},
 	"_stats": {
 		"coreVersion": "13.347",

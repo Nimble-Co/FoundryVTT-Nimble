@@ -3,6 +3,7 @@ import { SYSTEM_ID } from '#system';
 import type { MoveNode } from '#types/effectTree.js';
 import type { MovementOffer, OfferCard } from '#types/movement.js';
 import { type InlineUseFixture, inlineUseFixture } from '../../../../tests/fixtures/inlineUse.js';
+import { type Json, readItem } from '../../../../tests/fixtures/packContent.js';
 import {
 	findArmedMovementOffer,
 	forgetArmedMovementOffers,
@@ -727,5 +728,23 @@ describe('Forced Movement Distance on the moved creature', () => {
 
 	it('leaves out a rule that does not apply now', () => {
 		expect(offersTo(pushed('fly', [{ ...rule(2, 'fly'), test: () => false }]))).toEqual([3]);
+	});
+
+	it('never changes a teleport', () => {
+		const teleport = moveNode({ kind: 'teleport', distance: '3', sightOnly: true });
+		expect(offersTo(pushed('fly', [rule(2, 'fly'), rule(3)]), teleport)).toEqual([3]);
+	});
+
+	it('doubles a push of a hero with Winged in Fly mode, and not in walk mode', () => {
+		const winged = readItem('packs/classFeatures/core/stormshifter/chimeric-boon/winged.json');
+		const rules = (winged.effects as Json[]).flatMap((effect) =>
+			(effect.system.rules as Json[]).map((source) => ({ ...source, test: () => true })),
+		);
+
+		expect(offersTo(pushed('fly', rules))).toEqual([6]);
+		expect(offersTo(pushed('walk', rules))).toEqual([3]);
+		expect(offersTo(pushed('fly', rules), moveNode({ kind: 'teleport', distance: '3' }))).toEqual([
+			3,
+		]);
 	});
 });

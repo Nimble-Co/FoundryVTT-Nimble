@@ -6,6 +6,7 @@ import { Predicate } from '../../../etc/Predicate.js';
 import type { ItemTransformation } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import { getSituationalRollModeOptions } from '../../../view/dialogs/CheckRollDialog.utils.js';
 import { conditionsMadeDormant } from '../../actor/dormantConditions.js';
+import { deliveryOfAttack } from '../../damage/attackDelivery.js';
 import { ESCAPE_ROLL_TAG } from '../../rolls/rollTags.js';
 import { currentForm } from '../currentForm.js';
 import { endTransformation } from '../endTransformation.js';
@@ -29,6 +30,9 @@ const BOON_FILES = {
 	Earthwalker: `${BOONS}/earthwalker.json`,
 	'Keen Senses': `${BOONS}/keen-senses.json`,
 	'Leader of the Pack': `${BOONS}/leader-of-the-pack.json`,
+	Phasebeast: `${BOONS}/phasebeast.json`,
+	'Prehensile Tail': `${BOONS}/prehensile-tail.json`,
+	Winged: `${BOONS}/winged.json`,
 } as const;
 type BoonName = keyof typeof BOON_FILES;
 const BOON_NAMES = Object.keys(BOON_FILES) as BoonName[];
@@ -48,7 +52,7 @@ const masterOfForms = (file: string) =>
 /** A creature for the rules: the effects' rules of these boons, on the creature as Foundry has them. */
 function creatureWith(
 	sources: { effect: Json; name: string }[],
-	{ walk = 6, dexterity = 0, type = 'character' } = {},
+	{ walk = 6, dexterity = 0, type = 'character', size = 'medium' } = {},
 ) {
 	const movement = { walk, climb: 0, swim: 0, burrow: 0, fly: 0 };
 	const actor = Object.create(Actor.prototype) as Json;
@@ -56,7 +60,7 @@ function creatureWith(
 		type,
 		uuid: 'Actor.tessa',
 		name: 'Tessa',
-		system: { attributes: { movement, armor: { components: [] as Json[] } } },
+		system: { attributes: { movement, sizeCategory: size, armor: { components: [] as Json[] } } },
 		_source: { system: { attributes: { movement: { ...movement } } } },
 		getRollData: () => ({ dexterity, level: 6, attributes: { movement } }),
 		getDomain: () => new Set<string>(),
@@ -318,6 +322,12 @@ describe('Chimeric Boons', () => {
 			expect(speeds(['Earthwalker'], 'Beast of Nightmares').burrow).toBe(1);
 		});
 
+		it('gives Winged a fly Speed equal to your Speed, after Fleet Footed, and 2 in Beast of Nightmares', () => {
+			expect(speeds(['Winged'])).toMatchObject({ walk: 6, fly: 6 });
+			expect(speeds(['Winged', 'Fleet Footed'])).toMatchObject({ walk: 8, fly: 8 });
+			expect(speeds(['Winged'], 'Beast of Nightmares')).toMatchObject({ walk: 2, fly: 2 });
+		});
+
 		it("reads Beast of the Pack's +DEX before the boon Speeds", () => {
 			expect(
 				speeds(['Fleet Footed', 'Climber'], 'Beast of the Pack', { dexterity: 3 }),
@@ -402,6 +412,56 @@ describe('Chimeric Boons', () => {
 
 			expect([...conditionsMadeDormant(actor.rules)]).toEqual(['blinded']);
 			expect([...conditionsMadeDormant(creatureWith(withBoons(['Climber'])).rules)]).toEqual([]);
+		});
+
+		describe('Prehensile Tail', () => {
+			const hit = { isCritical: false, isMiss: false, isAttack: true };
+			const crit = { isCritical: true, isMiss: false, isAttack: true };
+			const formAttack = (form: FormName) =>
+				formEffect(form).system.transformation.moreAbilities[0] as Json;
+			/** The steps that Prehensile Tail puts on the card of an attack. */
+			const tailSteps = (
+				context: { isCritical: boolean; isMiss: boolean; isAttack: boolean },
+				delivery: string | null,
+				size = 'medium',
+			) =>
+				creatureWith(withBoons(['Prehensile Tail']), { size }).rules.flatMap((rule: Json) =>
+					rule.getActivationCardNodes({ ...context, delivery }),
+				);
+
+			it.each([
+				['Fearsome Beast', 'Gore'],
+				['Beast of the Pack', 'Thunderfang'],
+				['Beast of Nightmares', 'Sting'],
+			] as const)('makes a hit or a crit with %s (%s) Grapple the target', (form, name) => {
+				const attack = formAttack(form);
+				const delivery = deliveryOfAttack(attack.system.activation, { type: 'character' }, attack);
+
+				expect(attack.name).toBe(name);
+				for (const context of [hit, crit]) {
+					expect(tailSteps(context, delivery)).toEqual([
+						expect.objectContaining({ type: 'applyEffect', condition: 'grappled' }),
+					]);
+				}
+			});
+
+			it('works for a spell with Reach, and not for a ranged attack or a miss', () => {
+				const spell = (attackType: string) =>
+					deliveryOfAttack({ targets: { attackType } }, { type: 'character' }, { type: 'spell' });
+
+				expect(tailSteps(hit, spell('reach'))).toHaveLength(1);
+				expect(tailSteps(hit, spell('range'))).toEqual([]);
+				expect(tailSteps({ ...hit, isMiss: true }, spell('reach'))).toEqual([]);
+			});
+
+			it("gives the step only to targets of the hero's current size or smaller", () => {
+				expect(tailSteps(hit, 'melee')).toEqual([
+					expect.objectContaining({ largestTargetSize: 'medium' }),
+				]);
+				expect(tailSteps(hit, 'melee', 'tiny')).toEqual([
+					expect.objectContaining({ largestTargetSize: 'tiny' }),
+				]);
+			});
 		});
 
 		it('offers a tick against fear and charm on WIL saves, to allies within 6 spaces too (Leader of the Pack)', () => {
