@@ -235,8 +235,21 @@ describe('the place of a token that changes size', () => {
 		['Medium to Huge', { x: 300, y: 500, spaces: 1 }, 3, [200, 400]],
 		['Medium to Gargantuan', { x: 300, y: 500, spaces: 1 }, 4, [200, 400]],
 		['Tiny in the middle of its space to Medium', { x: 325, y: 525, spaces: 0.5 }, 1, [300, 500]],
+		['Tiny in a corner of its space to Medium', { x: 300, y: 500, spaces: 0.5 }, 1, [300, 500]],
+		['Tiny in a corner of its space to Large', { x: 350, y: 550, spaces: 0.5 }, 2, [300, 500]],
 	])('keeps it on the grid: %s', async (_case, from, spaces, during) => {
 		expect(await roundTrip(from, spaces)).toEqual({ during, after: [from.x, from.y] });
+	});
+
+	it('goes to the centre rule at the end when the token moved during the Form', async () => {
+		const tessa = standInCreature();
+		const token = standInScene().place(tessa, { x: 300, y: 500, ...wide(0.5) });
+		await startTransformation(tessa, { creature: beast(1) });
+		Object.assign(token._source, { x: 600, y: 500 });
+
+		await endTransformation(tessa);
+
+		expect(placeOf(token)).toMatchObject({ x: 625, y: 525, width: 0.5 });
 	});
 
 	it('keeps the exact centre of a token that is not on the grid', async () => {

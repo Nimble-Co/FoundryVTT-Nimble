@@ -20,6 +20,16 @@ export interface StoredTokenSize {
 	own: TokenSize | null;
 	/** The size that the Form gave it. */
 	given: TokenSize;
+	/**
+	 * Where the token was before the Form, and where the Form put it. A token that is still there goes
+	 * back to its own place, also in a part of its space that the centre rule does not give.
+	 */
+	places?: { own: Point; given: Point };
+}
+
+export interface Point {
+	x: number;
+	y: number;
 }
 
 type Flags = Record<string, Record<string, unknown> | undefined>;
