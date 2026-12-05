@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { effectNamed, type Json, readItem } from '../../../../tests/fixtures/packContent.js';
 import { standInCreature } from '../../../../tests/fixtures/transformation.js';
 import { RULE_CLASSES } from '../../../config/ruleClasses.js';
@@ -161,7 +161,29 @@ async function shifted(form: FormName, known: BoonName[], chosen: BoonName[]) {
 	return tessa;
 }
 
+/** The shared stand-in Roll, with the Math functions that Foundry's Roll knows by name, such as floor(). */
+function rollWithMath() {
+	const StandIn = (globalThis as unknown as { Roll: new (...args: unknown[]) => Json }).Roll;
+	return class RollWithMath extends StandIn {
+		evaluateSync(options?: object) {
+			this._formula = String(this._formula).replace(
+				/\b(floor|ceil|round|abs|min|max)\(/g,
+				'Math.$1(',
+			);
+			return super.evaluateSync(options);
+		}
+	};
+}
+
 describe('Chimeric Boons', () => {
+	beforeAll(() => {
+		vi.stubGlobal('Roll', rollWithMath());
+	});
+
+	afterAll(() => {
+		vi.unstubAllGlobals();
+	});
+
 	describe('the choice', () => {
 		it.each(Object.keys(FORMS) as FormName[])('%s lets the player choose 1 boon', (form) => {
 			expect(formEffect(form).system.transformation.features).toMatchObject({
@@ -357,6 +379,22 @@ describe('Chimeric Boons', () => {
 
 			expect(assess('insight')).toEqual(['Keen Senses on Assess']);
 			expect(assess('perception')).toEqual([]);
+		});
+
+		it('lets Blinded work again when the Form ends (Keen Senses)', async () => {
+			const tessa = await shifted('Fearsome Beast', ['Keen Senses'], ['Keen Senses']);
+			const dormant = () => [
+				...conditionsMadeDormant(
+					creatureWith((tessa.effects as Json[]).map((effect) => ({ effect, name: effect.name })))
+						.rules,
+				),
+			];
+
+			expect(dormant()).toEqual(['blinded']);
+
+			await endTransformation(tessa as never);
+
+			expect(dormant()).toEqual([]);
 		});
 
 		it('makes Blinded do nothing, also when the hero already has it (Keen Senses)', () => {
