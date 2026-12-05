@@ -8,6 +8,7 @@
 	import { SYSTEM_ID } from '#system';
 	import { createDiceDivisionState } from './diceDivisionState.svelte.ts';
 	import { createItemActivationConfigDialogState } from './itemActivationConfigDialogState.svelte.ts';
+	import { damagePreviewsWithDice, previewRollData } from './itemActivationConfigDialogHelpers.ts';
 	import AmountStepper from './components/AmountStepper.svelte';
 	import DualWieldField from './components/DualWieldField.svelte';
 	import FormCreaturePicks from './components/FormCreaturePicks.svelte';
@@ -68,6 +69,8 @@
 			item,
 		),
 	);
+
+	const previewData = $derived(previewRollData(rollData, state.chosenResourceCosts));
 
 	function onSubmit() {
 		if (state.situationalModifiers !== '') {
@@ -520,12 +523,12 @@
 		</div>
 	{/if}
 
-	{#each state.damagePreviews as damageEffect}
+	{#each damagePreviewsWithDice(state.damagePreviews, previewData) as damageEffect}
 		<div class="frm">
 			{#if damageEffect.damageType}
 				{game.i18n.localize(damageTypes[damageEffect.damageType] || damageEffect.damageType)}:
 			{/if}
-			{displayFormula(damageEffect.formula, rollData)}
+			{displayFormula(damageEffect.formula, previewData)}
 		</div>
 	{/each}
 

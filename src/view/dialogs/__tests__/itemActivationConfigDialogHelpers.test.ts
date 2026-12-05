@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import {
+	damagePreviewsWithDice,
 	extractDamageEffectsFromItem,
 	extractVariableChargeSpends,
+	previewRollData,
 } from '../itemActivationConfigDialogHelpers.js';
 
 type Rule = Record<string, unknown> & { type: string };
@@ -153,5 +155,37 @@ describe('extractDamageEffectsFromItem', () => {
 		expect(extractDamageEffectsFromItem(itemWithEffects(effects))).toEqual([
 			{ formula: '1d8', damageType: 'slashing' },
 		]);
+	});
+});
+
+describe('the damage lines of the roll window', () => {
+	const thunderfang = [
+		{ formula: '1d4+@level', damageType: 'piercing' },
+		{ formula: '(@pools.thunderfang.current)d4', damageType: 'lightning' },
+		{ formula: '(@cost.mana)d8', damageType: 'lightning' },
+	];
+	const mana = (amount: number) => [
+		{
+			kind: 'mana' as const,
+			amount,
+			spend: { mode: 'variable' as const },
+			beyond: 'notAllowed' as const,
+		},
+	];
+
+	it('read the mana that the player chose as @cost', () => {
+		expect(previewRollData({ level: 6 }, mana(2))).toMatchObject({ level: 6, cost: { mana: 2 } });
+	});
+
+	it('leave off a later step that throws no dice, and keep the first step', () => {
+		const lines = (dice: number, chosen: number) =>
+			damagePreviewsWithDice(
+				thunderfang,
+				previewRollData({ pools: { thunderfang: { current: dice } } }, mana(chosen)),
+			).map(({ formula }) => formula);
+
+		expect(lines(0, 2)).toEqual(['1d4+@level', '(@cost.mana)d8']);
+		expect(lines(3, 0)).toEqual(['1d4+@level', '(@pools.thunderfang.current)d4']);
+		expect(lines(0, 0)).toEqual(['1d4+@level']);
 	});
 });
