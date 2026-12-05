@@ -6,6 +6,7 @@
 	import localize from '#utils/localize.js';
 	import sortItems from '#utils/documents/sortItems.js';
 	import { SYSTEM_ID } from '#system';
+	import { rawDescriptionOf } from '#view/actorSheets/shared/itemFields.ts';
 	import ChargeIndicator from '#view/components/ChargeIndicator.svelte';
 	import ArmorClass from '#view/sheets/components/ArmorClass.svelte';
 	import MovementSpeed from '#view/sheets/components/MovementSpeed.svelte';
@@ -59,11 +60,14 @@
 	}
 
 	function mapMonsterFeatureToType(item) {
+		if (item.type !== 'monsterFeature') {
+			return item.system?.activation?.effects?.length ? 'action' : 'feature';
+		}
 		return item.system?.subtype || 'feature';
 	}
 
 	function mapMonsterFeatureToCategory(item) {
-		const subtype = item.system?.subtype || 'feature';
+		const subtype = mapMonsterFeatureToType(item);
 		// Group attackSequence items with action items
 		if (subtype === 'attackSequence') return 'action';
 		// Actions with a parent are still in the action category
@@ -76,6 +80,7 @@
 	}
 
 	function isActionItem(item) {
+		if (item.type !== 'monsterFeature') return mapMonsterFeatureToType(item) === 'action';
 		const subtype = item.system?.subtype || item.reactive?.system?.subtype;
 		return subtype === 'action';
 	}
@@ -187,7 +192,7 @@
 		// Check if this item should be rendered as a header instead of a card
 		// Header items have no description and no activation effects
 		const hasDescription =
-			item.reactive?.system?.description && item.reactive.system.description.trim() !== '';
+			rawDescriptionOf(item.reactive?.system ? item.reactive : item).trim() !== '';
 		const hasEffects =
 			item.reactive?.system?.activation?.effects &&
 			item.reactive.system.activation.effects.length > 0;
@@ -756,7 +761,7 @@
 		}}
 	>
 		<div class="nimble-attack-sequence-description">
-			{#await foundry.applications.ux.TextEditor.implementation.enrichHTML(item.reactive?.system?.description || item.system?.description || '') then featureDescription}
+			{#await foundry.applications.ux.TextEditor.implementation.enrichHTML(rawDescriptionOf(item.reactive?.system ? item.reactive : item)) then featureDescription}
 				{#if featureDescription}
 					{@html featureDescription}
 				{/if}
@@ -1001,7 +1006,7 @@
 			class:nimble-monster-feature-description-wrapper--collapsed={getItemCollapsed(item)}
 		>
 			<div class="nimble-monster-feature-description">
-				{#await foundry.applications.ux.TextEditor.implementation.enrichHTML(item.system.description) then featureDescription}
+				{#await foundry.applications.ux.TextEditor.implementation.enrichHTML(rawDescriptionOf(item)) then featureDescription}
 					{#if featureDescription}
 						{@html featureDescription}
 					{/if}
@@ -1179,7 +1184,7 @@
 			class:nimble-monster-feature-description-wrapper--collapsed={getItemCollapsed(item)}
 		>
 			<div class="nimble-monster-feature-description">
-				{#await foundry.applications.ux.TextEditor.implementation.enrichHTML(item.system.description) then featureDescription}
+				{#await foundry.applications.ux.TextEditor.implementation.enrichHTML(rawDescriptionOf(item)) then featureDescription}
 					{#if featureDescription}
 						{@html featureDescription}
 					{/if}

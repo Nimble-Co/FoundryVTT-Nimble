@@ -6,6 +6,7 @@ import {
 	openNpcSheetsNarrow,
 } from '../../../settings/actorSheetSettings.js';
 import { ActorSheetApplication } from '../shared/ActorSheetApplication.svelte.ts';
+import { rawDescriptionOf } from '../shared/itemFields.ts';
 import { isCardOpen, setCardsStartOpen } from '../shared/sheetUiState.ts';
 import MonsterSheetComponent from './MonsterSheet.svelte';
 import { createMonsterSource, type MonsterDocument } from './monsterAdapter.ts';
@@ -72,13 +73,7 @@ export default class MonsterSheet extends ActorSheetApplication<
 		$effect(() => {
 			const wanted = actor.reactive.items
 				.filter((item) => isCardOpen(this.ui, item.id ?? ''))
-				.map(
-					(item) =>
-						[
-							item.id ?? '',
-							String((item.system as { description?: string }).description ?? ''),
-						] as const,
-				)
+				.map((item) => [item.id ?? '', rawDescriptionOf(item)] as const)
 				.filter(([, raw]) => raw);
 			untrack(() => this.descriptions.want(wanted));
 		});

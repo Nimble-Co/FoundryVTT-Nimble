@@ -62,7 +62,7 @@ The text of each card starts open. To start with the cards closed, turn on **Col
 
 Drag a card to change the order, or drop an action on an attack sequence to nest it. On a touch screen you can drag only in edit mode.
 
-You can also drop other items on a monster, such as a feature that you built with rules in the Items tab. They show in the **Features** group. The pen opens the item's own window, where you can edit its rules, so a monster can use a rule like **Use an item for free** to act by itself when it dies or becomes Bloodied.
+You can also drop other items on a monster, such as a feature that you built with rules in the Items tab. An item that rolls, such as a spell or a weapon, shows in **Actions**. Other items show in **Features**. The pen opens the item's own window, where you can edit its rules, so a monster can use a rule like **Use an item for free** to act by itself, for example when it dies.
 
 ::: tip Don't open sheets mid-fight if you don't have to
 During combat, the **Combat System** panel can roll monster and minion actions straight from the canvas: select the token, pick the action, roll. See [Running Combat](combat.md).

@@ -4,6 +4,7 @@ import type { DragDescriptor } from '../shared/drag.ts';
 import {
 	activationCost,
 	activationOf,
+	rawDescriptionOf,
 	selectedProperties,
 	spellTier,
 } from '../shared/itemFields.ts';
@@ -276,14 +277,6 @@ export function rangeWords(item: ItemLike, context: HeroSheetContext): string {
 		return words('reach', targets.distance || spanEnd(properties.reach));
 	}
 	return '';
-}
-
-/** The description HTML that a row shows: a spell shows its base effect. */
-export function rawDescriptionOf(item: { system: object }): string {
-	const { description } = item.system as { description?: unknown };
-	if (typeof description === 'string') return description;
-	const parts = (description ?? {}) as Record<string, unknown>;
-	return String(parts.baseEffect ?? parts.public ?? '');
 }
 
 /** The trigger of a reaction ("When an ally is hit"), from the cost details. */

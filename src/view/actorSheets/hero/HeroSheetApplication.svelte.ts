@@ -8,12 +8,12 @@ import {
 } from '#utils/actor/combatManaRules.js';
 import type { MissingLevelSelection } from '#utils/classProgression/findMissingLevelSelections.ts';
 import { ActorSheetApplication } from '../shared/ActorSheetApplication.svelte.ts';
+import { rawDescriptionOf } from '../shared/itemFields.ts';
 import HeroSheetComponent from './HeroSheet.svelte';
 import { createHeroSource } from './heroAdapter.ts';
 import { dropAction, tabOfItemType } from './heroDrop.ts';
 import type { HeroPerform } from './heroIntent.ts';
 import { createHeroPerform } from './heroPerform.ts';
-import { rawDescriptionOf } from './heroRows.ts';
 import type { HeroSource } from './heroSource.ts';
 
 /** What the level choice audit depends on: the class, its level, and the feature sources. */
