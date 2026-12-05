@@ -1427,6 +1427,20 @@ describe('the activation dialog of an item with nothing to roll', () => {
 		expect(open([save([{ id: 'd', type: 'damage', formula: '2d6' }])]).rollsNow).toBe(true);
 	});
 
+	it('does not roll for a healing or temp HP step with no dice, such as Fearsome Beast', () => {
+		expect(
+			open([
+				{
+					id: 't',
+					type: 'healing',
+					healingType: 'temporaryHealing',
+					formula: '@dexterity + @level',
+				},
+			]).rollsNow,
+		).toBe(false);
+		expect(open([{ id: 'h', type: 'healing', formula: '(@will)d8' }]).rollsNow).toBe(true);
+	});
+
 	it('does not roll when its only damage rolls later', () => {
 		expect(open([{ id: 'd', type: 'damage', formula: '1d6', deferredRoll: true }]).rollsNow).toBe(
 			false,
