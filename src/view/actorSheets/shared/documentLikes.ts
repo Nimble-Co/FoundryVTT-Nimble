@@ -112,6 +112,7 @@ export function effectLike(effect: EffectDocument): EffectLike {
 		name: effect.name ?? '',
 		img: effect.img ?? '',
 		disabled: effect.disabled === true,
+		suppressed: effect.isSuppressed === true,
 		statuses: [...(effect.statuses ?? [])],
 		origin: (effect.origin as string | null) ?? null,
 		itemId,

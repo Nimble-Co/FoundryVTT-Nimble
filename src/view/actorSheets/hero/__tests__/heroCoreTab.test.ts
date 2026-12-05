@@ -172,6 +172,34 @@ describe('heroCoreTab', () => {
 		expect(view.proficiencies.some((p) => p.label.endsWith('.speed'))).toBe(false);
 	});
 
+	it('leaves out the Speed bonus of an effect that is off because its item is Unusable in a Form', () => {
+		const effect = (id: string, suppressed: boolean) => ({
+			id,
+			name: `Cloak ${id}`,
+			img: '',
+			disabled: false,
+			suppressed,
+			statuses: [],
+			origin: null,
+			itemId: 'cloak',
+			temporary: false,
+			duration: '',
+			lastsUntil: '',
+			sourceName: '',
+			escape: null,
+			description: '',
+			poolsLost: [],
+			rules: [
+				{ id: 'r', type: 'speedBonus', active: true, amount: 2, fields: { movementType: null } },
+			],
+		});
+		const hero = blankHero({ effects: [effect('off', true), effect('on', false)] as never });
+
+		expect(heroCoreTab(hero, heroContext()).speeds[0].note).toBe(
+			'NIMBLE.actorSheet.hero.core.speedNote {"amount":"+2","source":"Cloak on"}',
+		);
+	});
+
 	it('adds a Conditions line only for condition immunities', () => {
 		const none = heroCoreTab(blankHero(), heroContext());
 		expect(none.proficiencies.some((p) => p.label.endsWith('.conditions'))).toBe(false);

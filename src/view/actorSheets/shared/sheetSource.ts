@@ -39,6 +39,8 @@ export interface EffectLike {
 	name: string;
 	img: string;
 	disabled: boolean;
+	/** on, but off for now, such as the effect of an item that is Unusable in a Form */
+	suppressed?: boolean;
 	statuses: string[];
 	/** the uuid of the document that made the effect */
 	origin: string | null;
