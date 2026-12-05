@@ -9,7 +9,7 @@ import { getPools as getChargePools } from '#utils/chargePool/chargePoolSync.js'
 import { getChargeConsumers, getFixedChargeCostsByPool } from '#utils/chargePool/helpers.js';
 import type { CharacterActorLike, RuleBackedItem } from '#utils/chargePool/types.js';
 import { resourceCostRollData } from '#utils/cost/itemResourceCosts.js';
-import { throwsNoDice } from '#utils/damage/firstDiceOf.js';
+import { stepsThatThrowDice } from '#utils/damage/firstDiceOf.js';
 import { getPools as getDicePools } from '#utils/dicePool/dicePoolSync.js';
 import { flattenEffectsTree } from '../../utils/treeManipulation/flattenEffectsTree.js';
 
@@ -181,12 +181,10 @@ export function previewRollData(
 	return { ...rollData, cost: resourceCostRollData(costs) };
 }
 
-/** The damage lines the roll will throw: a later step that throws no dice is left off, as on the card. */
+/** The damage lines the roll will throw: a later step that throws no dice is left off. */
 export function damagePreviewsWithDice<T extends { formula: string }>(
 	previews: readonly T[],
 	rollData: Record<string, unknown>,
 ): T[] {
-	return previews.filter(
-		(preview, index) => index === 0 || !throwsNoDice(preview.formula, rollData),
-	);
+	return stepsThatThrowDice(previews, ({ formula }) => formula, rollData);
 }

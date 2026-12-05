@@ -93,3 +93,12 @@ export function throwsNoDice(formula: string, rollData: Record<string, unknown>)
 	for (const [start, end] of dice.reverse()) rest = `${rest.slice(0, start)}${rest.slice(end)}`;
 	return /^[\s+()]*$/.test(rest);
 }
+
+/** The damage steps that throw dice: the first one always, and each later one that throws any. */
+export function stepsThatThrowDice<T>(
+	steps: readonly T[],
+	formulaOf: (step: T) => string,
+	rollData: Record<string, unknown>,
+): T[] {
+	return steps.filter((step, index) => index === 0 || !throwsNoDice(formulaOf(step), rollData));
+}

@@ -19,12 +19,7 @@ export function shownMovementTypes(actor: HeroActorLike): string[] {
  */
 export function speedBonuses(actor: HeroActorLike): SpeedBonus[] {
 	const given = actor.form?.givenSpeeds ?? [];
-	const sources = [
-		...actor.items,
-		...actor.effects
-			.filter((effect) => !effect.disabled)
-			.map(({ name, rules = [] }) => ({ name, rules })),
-	];
+	const sources = [...actor.items, ...actor.effects.filter((effect) => !effect.disabled)];
 	return sources
 		.flatMap(({ name, rules }) =>
 			rules

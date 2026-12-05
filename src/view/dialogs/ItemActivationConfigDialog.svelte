@@ -71,6 +71,7 @@
 	);
 
 	const previewData = $derived(previewRollData(rollData, state.chosenResourceCosts));
+	const damageLines = $derived(damagePreviewsWithDice(state.damagePreviews, previewData));
 
 	function onSubmit() {
 		if (state.situationalModifiers !== '') {
@@ -523,7 +524,7 @@
 		</div>
 	{/if}
 
-	{#each damagePreviewsWithDice(state.damagePreviews, previewData) as damageEffect}
+	{#each damageLines as damageEffect}
 		<div class="frm">
 			{#if damageEffect.damageType}
 				{game.i18n.localize(damageTypes[damageEffect.damageType] || damageEffect.damageType)}:

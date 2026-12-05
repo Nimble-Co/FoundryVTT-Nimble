@@ -61,6 +61,7 @@ describe('monsterEffectsTab', () => {
 				escape: null,
 				description: '',
 				poolsLost: ['Shadow Dice'],
+				rules: [],
 			},
 		];
 
