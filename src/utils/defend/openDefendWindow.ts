@@ -839,7 +839,8 @@ export async function openDefendWindow(
 		} else if (row.pick.rule.useItem) {
 			const used = await rowItem?.finish();
 			if (!used) return Boolean(entry);
-			upcastArmor = upcastStepsOf(used) * Math.max(0, Number(row.pick.rule.upcastArmor) || 0);
+			const steps = used.card ? upcastStepsOf(used.card) : 0;
+			upcastArmor = steps * Math.max(0, Number(row.pick.rule.upcastArmor) || 0);
 			uses.push(defendOptionUse(actor, row.pick));
 		} else {
 			const use = await payDefendOption(actor, row.pick);

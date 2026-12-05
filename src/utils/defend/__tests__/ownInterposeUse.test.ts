@@ -188,13 +188,13 @@ function fearsomeItem() {
 	};
 }
 
-const formEffect = (id: string, name: string) => ({
+const formEffect = (id: string, name: string, identifier: string) => ({
 	id,
 	uuid: `Actor.tessa.ActiveEffect.${id}`,
 	documentName: 'ActiveEffect',
 	name,
 	active: true,
-	system: { form: { creature: { name }, identifier: id } },
+	system: { form: { creature: { name }, identifier } },
 });
 
 /** Tessa, who knows Fearsome Beast. Its use starts the Form, with the Fearsome tick and Armor 6. */
@@ -209,12 +209,13 @@ function tessa() {
 		items: [fearsomeItem()],
 		effects: [],
 	};
-	actor.prepareItemUse = vi.fn(async (_id: string, _options: object) => {
+	actor.prepareItemUse = vi.fn(async (_id: string, options: { onUsed?: () => void }) => {
 		log.push('prepare');
 		return {
 			finish: async () => {
 				log.push('form');
-				const form = formEffect('form', 'Fearsome Beast');
+				options.onUsed?.();
+				const form = formEffect('form', 'Fearsome Beast', 'fearsome-beast');
 				actor.effects = [form];
 				actor.rules = [windborne, fearsomeOn(form)];
 				actor.system.cannotUse = [];
@@ -363,7 +364,9 @@ describe('a row with its own Interpose that uses a Form first', () => {
 		]);
 		expect(reactor.actor.prepareItemUse).toHaveBeenCalledWith(
 			'fearsome',
-			expect.objectContaining({ free: expect.objectContaining({ of: ['action', 'uses'] }) }),
+			expect.objectContaining({
+				free: expect.objectContaining({ of: ['action', 'uses'], host: { cardId: 'm1' } }),
+			}),
 		);
 		expect(requestDefend).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -438,7 +441,7 @@ describe('a row with its own Interpose that uses a Form first', () => {
 	});
 
 	it('works in Beast of Nightmares, whose Cannot use ends with that Form', async () => {
-		reactor.actor.effects = [formEffect('nightmare', 'Beast of Nightmares')];
+		reactor.actor.effects = [formEffect('nightmare', 'Beast of Nightmares', 'beast-of-nightmares')];
 		reactor.actor.system.cannotUse = [
 			{ actions: ['defend', 'interpose'], source: 'Beast of Nightmares', formId: 'nightmare' },
 		];
