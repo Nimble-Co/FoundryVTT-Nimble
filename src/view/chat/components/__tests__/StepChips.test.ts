@@ -49,8 +49,7 @@ describe('a step as a chip', () => {
 
 		const chip = screen.getByRole('button', { name: 'Dazed: Goblin' });
 		expect(chip).toHaveAttribute('aria-disabled', 'true');
-		expect(chip.querySelector('.fa-check')).not.toBeNull();
-		expect(container.querySelector('.nimble-step-chip--done')).not.toBeNull();
+		expect(container.querySelector('.nimble-step-chip--done > .fa-check')).not.toBeNull();
 
 		await fireEvent.click(chip);
 		expect(props.onApply).not.toHaveBeenCalled();

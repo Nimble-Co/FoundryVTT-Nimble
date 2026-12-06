@@ -197,7 +197,7 @@
 		&__group {
 			display: flex;
 			flex-direction: column;
-			gap: 0.2rem;
+			gap: 0.25rem;
 		}
 
 		&__who {
@@ -263,11 +263,14 @@
 			}
 		}
 
+		// The chips start under the name, not under the faces.
 		&__chips {
 			display: flex;
 			flex-wrap: wrap;
+			align-items: center;
 			gap: 0.25rem;
 			min-width: 0;
+			padding-inline-start: calc(1.375rem + 0.375rem);
 		}
 
 		&__note {

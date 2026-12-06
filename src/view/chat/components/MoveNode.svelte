@@ -51,6 +51,30 @@
 	);
 
 	const chips = inStepChips();
+	const SETTLED = new Set(['taken', 'partial', 'short', 'unused', 'lapsed']);
+	const chipSpaces = $derived.by(() => {
+		const spaces = new Set(text.offers.map((offer) => offer.spaces));
+		if (spaces.size === 1) return [...spaces][0];
+		const flat = Number(node.distance);
+		return spaces.size === 0 && node.distance?.trim() && Number.isFinite(flat) ? flat : null;
+	});
+	const chipText = $derived(
+		localize(
+			`NIMBLE.chat.events.inlineUse.${node.kind === 'forced' ? 'moveForced' : 'move'}${chipSpaces === null ? 'Bare' : ''}`,
+			{ spaces: String(chipSpaces ?? '') },
+		),
+	);
+	const chipDone = $derived(
+		text.offers.length > 0 && text.offers.every((offer) => SETTLED.has(text.chip(offer).status)),
+	);
+	const chipLabel = $derived(
+		[
+			`${text.kindLabel}: ${text.summary}`,
+			...text.offers.map((offer) => `${offer.name}: ${text.chip(offer).tooltip}`),
+		]
+			.filter(Boolean)
+			.join('. '),
+	);
 
 	function tokenImage(uuid: string): string {
 		const token = fromUuidSync(uuid, { strict: false }) as
@@ -62,17 +86,7 @@
 </script>
 
 {#if chips}
-	<StepChip
-		icon="fa-solid fa-person-running"
-		text={text.summary}
-		label={`${text.kindLabel}: ${text.summary}`}
-	/>
-	{#each rowOffers as offer (offer.id)}
-		<span class="nimble-move-node__chip" data-tooltip={offer.name}>
-			<img class="nimble-move-node__img" src={tokenImage(offer.tokenUuid)} alt={offer.name} />
-			<MovementStatusChip chip={text.chip(offer)} />
-		</span>
-	{/each}
+	<StepChip icon="fa-solid fa-person-running" text={chipText} label={chipLabel} done={chipDone} />
 	{#each damageLines as { id, line } (id)}
 		<p class="nimble-move-node__damage nimble-move-node__damage--chips">{line}</p>
 	{/each}
@@ -122,12 +136,6 @@
 {/if}
 
 <style lang="scss">
-	.nimble-move-node__chip {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25rem;
-	}
-
 	.nimble-move-node__damage--chips {
 		flex: 1 0 100%;
 		margin: 0;
