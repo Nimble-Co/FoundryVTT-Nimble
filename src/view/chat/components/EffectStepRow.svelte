@@ -79,12 +79,13 @@
 			object-fit: cover;
 		}
 
+		// Never narrower than its longest word: the button goes to the next line first.
 		&__text {
 			display: flex;
 			flex: 1 1 0;
 			flex-direction: column;
 			gap: 0.125rem;
-			min-width: 0;
+			min-width: min-content;
 		}
 
 		&__name {
