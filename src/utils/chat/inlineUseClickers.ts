@@ -13,12 +13,25 @@ export interface ClickerLookup {
 	usePlayers(card: unknown): string[];
 }
 
-/** Damage and saves go to the owners of the targets; every other step to the player of the use. */
+/** A step on a target goes to the owners of the targets; a step on the user to the player of the use. */
 function goesToTargetOwners(node: EffectNode): boolean {
-	return node.type === 'damage' || node.type === 'damageOutcome' || node.type === 'savingThrow';
+	switch (node.type) {
+		case 'damage':
+		case 'damageOutcome':
+		case 'savingThrow':
+			return true;
+		case 'applyEffect':
+		case 'wound':
+		case 'endConditions':
+		case 'move':
+		case 'healing':
+			return node.recipient !== 'self';
+		default:
+			return false;
+	}
 }
 
-/** The GM is to click a step only when no player can. */
+/** The owner of the creature a step changes clicks it: the GM for a creature that no player owns. */
 export function clickersOf(node: EffectNode, card: unknown, lookup: ClickerLookup): Clickers {
 	const players = goesToTargetOwners(node) ? lookup.targetPlayers(card) : lookup.usePlayers(card);
 	return players.length > 0 ? { gm: false, userIds: players } : { gm: true, userIds: [] };

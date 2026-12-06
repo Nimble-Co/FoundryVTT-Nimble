@@ -23,13 +23,26 @@ describe('clickersOf', () => {
 		expect(clickersOf(step('savingThrow'), {}, at)).toEqual({ gm: false, userIds: ['p3'] });
 	});
 
-	it('gives every other step to the player of the use, or to the GM when there is none', () => {
-		for (const type of ['applyEffect', 'wound', 'endConditions', 'healing', 'move', 'useItem']) {
-			expect(clickersOf(step(type), {}, lookup([], ['p2']))).toEqual({
-				gm: false,
-				userIds: ['p2'],
-			});
-			expect(clickersOf(step(type), {}, lookup([], []))).toEqual({ gm: true, userIds: [] });
+	it('gives a condition, a Wound, an end of conditions, healing and a push on a target to its owners', () => {
+		for (const type of ['applyEffect', 'wound', 'endConditions', 'healing', 'move']) {
+			const node = step(type, { recipient: 'targets' });
+			expect(clickersOf(node, {}, lookup([], ['p2']))).toEqual({ gm: true, userIds: [] });
+			expect(clickersOf(node, {}, lookup(['p3'], ['p2']))).toEqual({ gm: false, userIds: ['p3'] });
+		}
+		const savers = step('applyEffect', { recipient: 'savers' });
+		expect(clickersOf(savers, {}, lookup([], ['p2']))).toEqual({ gm: true, userIds: [] });
+	});
+
+	it('gives the steps on the user to the player of the use, or to the GM when there is none', () => {
+		const onUser = [
+			...['applyEffect', 'wound', 'endConditions', 'healing', 'move'].map((type) =>
+				step(type, { recipient: 'self' }),
+			),
+			step('useItem'),
+		];
+		for (const node of onUser) {
+			expect(clickersOf(node, {}, lookup(['p3'], ['p2']))).toEqual({ gm: false, userIds: ['p2'] });
+			expect(clickersOf(node, {}, lookup(['p3'], []))).toEqual({ gm: true, userIds: [] });
 		}
 	});
 });
