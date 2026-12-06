@@ -311,6 +311,7 @@ class ItemActivationManager {
 				: [...new Set<ItemActivationManager.FreeOf>(['action', ...free.of])],
 			reason: free.reason,
 			...(free.host ? { host: free.host } : {}),
+			...(free.lineId ? { lineId: free.lineId } : {}),
 			...(free.upcast ? { upcast: true } : {}),
 			...(free.spendsAction ? { spendsAction: true } : {}),
 			...(free.aimed ? { aimed: true } : {}),

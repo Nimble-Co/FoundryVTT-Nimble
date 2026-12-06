@@ -3101,6 +3101,16 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				expect(manager.free).toEqual({ of: ['action', 'mana'], reason: { key: 'For free' } });
 			});
 
+			it('keeps the host card and the line whose button made the use', () => {
+				const host = { cardId: 'card' };
+				manager = new ItemActivationManager(
+					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+					{ free: { of: ['uses'], reason: { key: 'For free' }, host, lineId: 'line1' } },
+				);
+
+				expect(manager.free).toMatchObject({ host, lineId: 'line1' });
+			});
+
 			it('still costs mana on a use free only of its uses', async () => {
 				pinCastTier(5);
 				mockItem.type = 'spell';
