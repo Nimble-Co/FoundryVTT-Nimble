@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import EffectStepRow from '../EffectStepRow.svelte';
 import HealingNode from '../HealingNode.svelte';
+import SavingThrowNode from '../SavingThrowNode.svelte';
 import StepChips from './StepChips.testHarness.svelte';
 
 type GameStub = { user: { isGM?: boolean; id?: string } };
@@ -120,5 +121,75 @@ describe('a healing step as a chip', () => {
 		);
 		await fireEvent.click(screen.getByRole('button', { name: 'Undo Healing' }));
 		expect(message.undoHealing).toHaveBeenCalledWith('heal');
+	});
+});
+
+describe('a save step as a chip', () => {
+	const node = {
+		id: 'save',
+		type: 'savingThrow',
+		savingThrowType: 'will',
+		saveDC: 12,
+		parentNode: null,
+		parentContext: null,
+		on: {},
+	};
+	const g = globalThis as unknown as { game: { messages?: unknown } };
+	let messages: unknown;
+
+	beforeEach(() => {
+		messages = g.game.messages;
+		vi.stubGlobal('Roll', {
+			replaceFormulaData: (formula: string) => formula,
+			safeEval: (formula: string) => Number(formula),
+		});
+		vi.stubGlobal(
+			'fromUuidSync',
+			vi.fn(() => null),
+		);
+	});
+
+	afterEach(() => {
+		g.game.messages = messages;
+		vi.unstubAllGlobals();
+	});
+
+	const saveCard = (id: string, actorName: string, result: string | null) => ({
+		id,
+		type: 'savingThrow',
+		flags: { nimble: { askedBy: { cardId: 'use1', nodeId: 'save' } } },
+		system: { actorName, actorUuid: null, reportedSaveResult: result },
+	});
+
+	it('rolls the save, and names each saver with the result of their save card', async () => {
+		g.game.messages = {
+			contents: [
+				saveCard('s1', 'Goblin', 'failed'),
+				saveCard('s2', 'Ogre', 'succeeded'),
+				saveCard('s3', 'Wolf', null),
+				{
+					...saveCard('s4', 'Bat', 'failed'),
+					flags: { nimble: { askedBy: { cardId: 'other', nodeId: 'save' } } },
+				},
+			],
+		};
+		const card = {
+			id: 'use1',
+			flags: {},
+			system: { activation: { effects: [node] } },
+			speaker: null,
+		};
+		render(StepChips, { props: { component: SavingThrowNode, messageDocument: card, node } });
+
+		expect(screen.getByRole('button', { name: /^Roll Save: .*DC 12$/ })).toBeTruthy();
+		const results = [...document.querySelectorAll('.nimble-save-chips__result')].map((el) => [
+			el.textContent?.replace(/\s+/g, ' ').trim(),
+			el.classList.contains('nimble-save-chips__result--failed'),
+		]);
+		expect(results).toEqual([
+			['Goblin Failed', true],
+			['Ogre Saved', false],
+			['Wolf', false],
+		]);
 	});
 });
