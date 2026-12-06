@@ -3,6 +3,7 @@ import type { StepActor } from '#types/useItemStep.d.ts';
 import { hasRuleCharge } from '#utils/chargePool/ruleChargeGate.js';
 import { cardEventText, replaceCardEvent } from '#utils/chat/cardEvents.js';
 import { mayActHere } from '#utils/chat/cardOperations.js';
+import { isInlineUse } from '#utils/chat/inlineUses.js';
 import type { LineCard } from '#utils/chat/lineClick.js';
 import { cardAttackRollMode } from '#utils/rolls/cardAttackOutcome.js';
 import { refuseUnusableSource } from '#utils/transformation/refuseUnusableSource.js';
@@ -65,7 +66,8 @@ const withState = (event: CardEvent, state: FreeUseAction['state']): CardEvent =
 /**
  * The click on the button of a free use: the player chooses the item, and uses it in its normal
  * window, with their targets and no action. A cancel leaves the button. Once used, the line says so
- * and the other lines of its Choose one name go away. True when the item was used.
+ * and heads the Inline Use, and the other lines of its Choose one name go away. True when the item
+ * was used.
  */
 export async function freeUseFromLine(card: LineCard, event: CardEvent): Promise<boolean> {
 	const action = event.action;
@@ -90,6 +92,7 @@ export async function freeUseFromLine(card: LineCard, event: CardEvent): Promise
 			...action.free,
 			aimed: true,
 			host: { cardId: card.id },
+			lineId: event.id,
 			...(action.sameRollMode ? { rollMode: cardAttackRollMode(card as never) } : {}),
 		},
 		onUsed: () => {
@@ -100,10 +103,12 @@ export async function freeUseFromLine(card: LineCard, event: CardEvent): Promise
 	const using = withState(event, 'using');
 	const marked = await replaceCardEvent(card as never, event.id, using, { ifState: 'waiting' });
 	if (!marked) return false;
+	let made: unknown = null;
 	try {
-		await use.finish();
+		made = await use.finish();
 	} finally {
-		const next = used ? withState(event, 'used') : event;
+		const useId = isInlineUse(made) ? (made as { id: string }).id : null;
+		const next = used ? { ...withState(event, 'used'), ...(useId ? { useId } : {}) } : event;
 		await replaceCardEvent(card as never, event.id, next, { ifState: 'using' });
 	}
 	if (!used) return false;

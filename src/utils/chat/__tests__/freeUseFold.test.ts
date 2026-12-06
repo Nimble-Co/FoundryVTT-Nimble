@@ -6,9 +6,11 @@ import {
 	freeUseEvent,
 	freeUseEventHost,
 	freeUseSink,
+	inlineUsePlace,
 	useCardHasSomethingToClick,
 	useResults,
 } from '../freeUseFold.js';
+import { forgetInlineUses, syncInlineUses } from '../inlineUses.js';
 
 type Globals = Record<string, any>;
 const globals = globalThis as Globals;
@@ -192,5 +194,175 @@ describe('a free use that is a step of another use', () => {
 		).toBeNull();
 		openActivationEvents(actor);
 		expect(freeUseSink({ parentUse: true }, { gmOnly: true, actor })).toBeNull();
+	});
+});
+
+describe('inlineUsePlace', () => {
+	interface HostCard {
+		id: string;
+		type: string;
+		whisper: string[];
+		author: { id: string; isGM: boolean };
+		flags: Record<string, any>;
+		canUserModify: () => boolean;
+		update: ReturnType<typeof vi.fn>;
+	}
+	let previous: Record<string, unknown>;
+	let cards: Map<string, HostCard>;
+
+	const hostCard = (id: string, fields: Partial<HostCard> = {}): HostCard => {
+		const card: HostCard = {
+			id,
+			type: 'base',
+			whisper: [],
+			author: { id: 'player1', isGM: false },
+			flags: {},
+			canUserModify: () => true,
+			update: vi.fn(async () => undefined),
+			...fields,
+		};
+		cards.set(id, card);
+		return card;
+	};
+	const source = (id = 'use1') => ({ _id: id, type: 'base', author: 'player1', system: {} });
+	const publicUse = { gmOnly: false, readers: { whisper: [], author: 'player1' } };
+	const storedUse = (card: HostCard) =>
+		card.update.mock.calls.map(([change]) => change?.flags?.[SYSTEM_ID]?.inlineUses).find(Boolean);
+	const storedLines = (card: HostCard) =>
+		card.update.mock.calls.map(([change]) => change[`flags.${SYSTEM_ID}.events`]).find(Boolean);
+
+	beforeEach(() => {
+		forgetInlineUses();
+		cards = new Map();
+		previous = {
+			messages: globals.game.messages,
+			users: globals.game.users,
+			user: globals.game.user,
+		};
+		const gm = { id: 'gm', isGM: true };
+		const users = [gm, { id: 'player1', isGM: false }];
+		globals.game.messages = {
+			get: (id: string) => cards.get(id),
+			get contents() {
+				return [...cards.values()];
+			},
+		};
+		globals.game.users = Object.assign(users, {
+			get: (id: string) => users.find((user) => user.id === id),
+			activeGM: null,
+		});
+		globals.game.user = { id: 'gm', isGM: true, isActiveGM: true };
+	});
+
+	afterEach(() => {
+		Object.assign(globals.game, previous);
+	});
+
+	it('stores the use on the host card, then its lines', async () => {
+		const card = hostCard('host');
+		const line = freeUseEvent({ actorName: 'Hero', item: { name: 'Rage' }, reason });
+
+		const place = inlineUsePlace({ cardId: 'host' }, publicUse);
+		expect(await place?.store(source(), [line])).toBe(true);
+
+		expect(storedUse(card)).toEqual({ use1: source() });
+		expect(storedLines(card)).toEqual([line]);
+		expect(place?.eventHost).toEqual({ id: 'host' });
+	});
+
+	it('is null when the host card is gone, or is read by other users than the use', () => {
+		hostCard('whispered', { whisper: ['gm'] });
+		hostCard('public');
+
+		expect(inlineUsePlace({ cardId: 'missing' }, publicUse)).toBeNull();
+		expect(inlineUsePlace({ cardId: 'whispered' }, publicUse)).toBeNull();
+		expect(
+			inlineUsePlace({ cardId: 'public' }, { gmOnly: true, readers: { whisper: ['gm'] } }),
+		).toBeNull();
+		expect(
+			inlineUsePlace(
+				{ cardId: 'whispered' },
+				{ gmOnly: false, readers: { whisper: ['player1'], author: 'player1' } },
+			),
+		).toBeNull();
+	});
+
+	it('puts a use for the GMs only on a card that only GMs read', () => {
+		hostCard('gmCard', { whisper: ['gm'], author: { id: 'gm', isGM: true } });
+
+		const place = inlineUsePlace(
+			{ cardId: 'gmCard' },
+			{ gmOnly: true, readers: { whisper: ['gm'], author: 'player1' } },
+		);
+
+		expect(place).not.toBeNull();
+	});
+
+	it('puts a whispered use on a card whispered to the same users', () => {
+		hostCard('self', { whisper: ['player1'] });
+
+		const place = inlineUsePlace(
+			{ cardId: 'self' },
+			{ gmOnly: false, readers: { whisper: ['player1'], author: 'player1' } },
+		);
+
+		expect(place).not.toBeNull();
+	});
+
+	it('puts a use that an Inline Use started on the host card of that Inline Use', async () => {
+		const card = hostCard('host', {
+			flags: { [SYSTEM_ID]: { inlineUses: { first: source('first') } } },
+		});
+		const previousConfig = globals.CONFIG.ChatMessage;
+		globals.CONFIG.ChatMessage = {
+			...previousConfig,
+			documentClass: class {
+				_id = '';
+				constructor(data: object) {
+					Object.assign(this, data);
+				}
+				get id() {
+					return this._id;
+				}
+			},
+		};
+		try {
+			syncInlineUses(card as never, { quiet: true });
+
+			const place = inlineUsePlace({ cardId: 'first' }, publicUse);
+			await place?.store(source('second'), []);
+
+			expect(place?.eventHost).toEqual({ id: 'host' });
+			expect(storedUse(card)).toEqual({ second: source('second') });
+		} finally {
+			globals.CONFIG.ChatMessage = previousConfig;
+		}
+	});
+
+	it('with no host card, puts the line on the card of the moment and stores the use there', async () => {
+		const moment = { key: 'turnStart:Actor.hero', heading: { key: 'heading' } };
+		const created: Record<string, any>[] = [];
+		const create = vi.fn(async (data: Record<string, any>) => {
+			created.push(data);
+			hostCard('moment', { type: 'effectsEnded', flags: data.flags, system: data.system } as never);
+		});
+		const previousCreate = globals.ChatMessage.create;
+		globals.ChatMessage.create = create;
+		try {
+			const line = freeUseEvent({ actorName: 'Hero', item: { name: 'Rage' }, reason });
+
+			const place = inlineUsePlace({ moment }, publicUse);
+			expect(await place?.store(source(), [line])).toBe(true);
+
+			expect(created[0].flags[SYSTEM_ID].events).toEqual([line]);
+			expect(storedUse(cards.get('moment') as HostCard)).toEqual({ use1: source() });
+			expect(place?.eventHost).toEqual({ moment, whisper: [] });
+		} finally {
+			globals.ChatMessage.create = previousCreate;
+		}
+	});
+
+	it('is null for a step of another use', () => {
+		expect(inlineUsePlace({ parentUse: true }, publicUse)).toBeNull();
 	});
 });

@@ -19,7 +19,7 @@ import { describeLastsUntil, holderReader } from '#utils/lastsUntil/describeLast
 import { endedEffectEvent } from '#utils/lastsUntil/endedEffectEvent.js';
 import localize from '#utils/localize.js';
 import { queueMovementOfferWrite } from '#utils/movement/queueMovementOfferWrite.js';
-import { cardOf } from './inlineUses.js';
+import { cardOf, hostOfInlineUse, isInlineUse } from './inlineUses.js';
 
 const QUERY_NAME = `${SYSTEM_ID}.cardEvents`;
 const MOMENT_CARD_TYPE = 'effectsEnded';
@@ -319,9 +319,14 @@ export function cardHoldingEvent<Card extends EventCard>(
 	return recent.reverse().find(holds);
 }
 
-/** The public card of a moment, among the recent cards. */
-export function momentCard(key: string): EventCard | undefined {
-	return findMomentCard(key, []);
+/** The card of a moment for these readers (empty: everyone), among the recent cards. */
+export function momentCard(key: string, whisper: readonly string[] = []): EventCard | undefined {
+	return findMomentCard(key, whisper);
+}
+
+/** An Inline Use shows its lines on its host card. */
+function lineCard(card: EventCard): EventCard | null {
+	return isInlineUse(card) ? (hostOfInlineUse(card) as EventCard | null) : card;
 }
 
 /** The ids of the lines on the public card of a moment, so a second pass does not add a line twice. */
@@ -387,12 +392,13 @@ async function askGm(data: QueryData): Promise<boolean> {
 }
 
 /**
- * Add lines to the Events strip of a card. The active GM writes every line, so two writes never
- * race; another client asks it. Lines of one batch go in one update. Resolves false when no GM
- * is online or the write failed.
+ * Add lines to the Events strip of a card; the lines of an Inline Use go on its host card. The
+ * active GM writes every line, so two writes never race; another client asks it. Lines of one
+ * batch go in one update. Resolves false when no GM is online or the write failed.
  */
-export async function addCardEvents(card: EventCard, events: CardEvent[]): Promise<boolean> {
-	if (events.length < 1 || !card.id) return false;
+export async function addCardEvents(on: EventCard, events: CardEvent[]): Promise<boolean> {
+	const card = lineCard(on);
+	if (events.length < 1 || !card?.id) return false;
 	try {
 		const { here, elsewhere } = splitByReaders(card, events);
 		const moved = elsewhere.length > 0 ? await postUnreadLines(elsewhere) : true;
@@ -412,12 +418,13 @@ export async function addCardEvents(card: EventCard, events: CardEvent[]): Promi
  * only while the action of the stored line is in that state, so of two writes at once one wins.
  */
 export async function replaceCardEvent(
-	card: EventCard,
+	on: EventCard,
 	eventId: string,
 	next: CardEvent | null,
 	{ ifState }: { ifState?: string } = {},
 ): Promise<boolean> {
-	if (!card.id) return false;
+	const card = lineCard(on);
+	if (!card?.id) return false;
 	try {
 		if (game.user?.isActiveGM) return await replaceHere(card, eventId, next, ifState);
 		return await askGm({

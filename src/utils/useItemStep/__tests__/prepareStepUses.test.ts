@@ -37,4 +37,20 @@ describe('prepareStepUses', () => {
 		expect((await prepareStepUses(stormWake([])))?.actions).toBe(2);
 		expect((await prepareStepUses(stormWake([{ delta: -1, minimum: 0 }])))?.actions).toBe(1);
 	});
+
+	it('puts the use of a step on the host card of an Inline Use, else in the lines of its use', async () => {
+		const hostOf = async (free?: object) => {
+			const source = stormWake([]);
+			await prepareStepUses(source, free ? { free } : {});
+			const [, options] = vi.mocked(source.actor.prepareItemUse).mock.calls[0] as unknown as [
+				string,
+				{ free: { host: unknown } },
+			];
+			return options.free.host;
+		};
+
+		expect(await hostOf({ host: { cardId: 'attack' } })).toEqual({ cardId: 'attack' });
+		expect(await hostOf({ host: { parentUse: true } })).toEqual({ parentUse: true });
+		expect(await hostOf()).toEqual({ parentUse: true });
+	});
 });

@@ -256,6 +256,8 @@ export type CardEvent = CardEventPlate & {
 	text: CardEventText;
 	cause?: CardEventText;
 	action?: CardEventAction;
+	/** The Inline Use that the line heads. */
+	useId?: string;
 	/** When it happened, in ms. The lines show in this order. */
 	at: number;
 };

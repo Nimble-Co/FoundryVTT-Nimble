@@ -1,4 +1,5 @@
 import resolveCharacterItemActionCost from '#documents/actor/resolveCharacterItemActionCost.js';
+import type { FreeUseHost } from '#types/cardEvent.d.ts';
 import type { StepSource } from '#types/useItemStep.d.ts';
 import { withCostChange } from '#utils/combat/withCostChange.js';
 import { beforeCardSteps } from './beforeCardSteps.js';
@@ -15,6 +16,11 @@ export interface StepUses {
 	finish(): Promise<boolean>;
 }
 
+/** A step of an Inline Use goes on the same host card; a step of a card goes in the use's lines. */
+function stepHost(host: FreeUseHost | undefined): FreeUseHost {
+	return host && !('parentUse' in host) ? host : { parentUse: true };
+}
+
 const NO_STEPS: StepUses = { none: true, actions: 0, finish: async () => true };
 
 /**
@@ -23,7 +29,10 @@ const NO_STEPS: StepUses = { none: true, actions: 0, finish: async () => true };
  */
 export async function prepareStepUses(
 	source: StepSource & Parameters<typeof beforeCardSteps>[0],
-	{ useChain = [] }: { useChain?: readonly string[] } = {},
+	{
+		useChain = [],
+		free,
+	}: { useChain?: readonly string[]; free?: { host?: FreeUseHost } | null } = {},
 ): Promise<StepUses | null> {
 	const nodes = beforeCardSteps(source);
 	if (nodes.length < 1) return NO_STEPS;
@@ -35,7 +44,7 @@ export async function prepareStepUses(
 	for (const node of nodes) {
 		const item = await pickStepItem(source, node, chain);
 		if (!item) return null;
-		const { options, used } = stepUseOptions(source, node, chain, { host: { parentUse: true } });
+		const { options, used } = stepUseOptions(source, node, chain, { host: stepHost(free?.host) });
 		const use = await actor.prepareItemUse(item.id, options);
 		if (!use) return null;
 		if (!node.freeOf.includes('action')) {

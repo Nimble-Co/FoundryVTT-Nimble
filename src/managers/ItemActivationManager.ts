@@ -2238,8 +2238,10 @@ namespace ItemActivationManager {
 		of: FreeOf[];
 		/** The line the card shows for it. */
 		reason: FreeUseReason;
-		/** The card that shows the use as one line, when its own card would have nothing to click. */
+		/** The card that holds the use as an Inline Use, or the use it is one line of. */
 		host?: FreeUseHost;
+		/** The line on the host card whose button made the use: it heads the Inline Use. */
+		lineId?: string;
 		/** The use opens its window, so a spell can be upcast. */
 		upcast?: boolean;
 		/** The use still spends its actions. */

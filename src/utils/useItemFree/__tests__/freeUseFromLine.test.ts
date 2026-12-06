@@ -150,6 +150,7 @@ describe('freeUseFromLine', () => {
 				noTempHp: true,
 				aimed: true,
 				host: { cardId: 'turn-card' },
+				lineId: line.id,
 			},
 			onUsed: expect.any(Function),
 		});

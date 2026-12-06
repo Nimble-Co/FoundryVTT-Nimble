@@ -1,5 +1,6 @@
 import type {
 	CardEvent,
+	CardEventMoment,
 	CardEventText,
 	CardEventValue,
 	EventHost,
@@ -14,9 +15,17 @@ import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.j
 import { showsOnCard } from '#utils/useItemStep/showsOnCard.js';
 import { activationEventsOf, cardEventId } from './activationEvents.js';
 import { cardEventLink } from './cardEventLink.ts';
-import { addCardEvents, addMomentEvents, canHost, gmReaders } from './cardEvents.js';
+import {
+	addCardEvents,
+	addMomentEvents,
+	type CardReaders,
+	canHost,
+	gmReaders,
+	momentCard,
+	replaceCardEvent,
+} from './cardEvents.js';
 import type { FreeUseReason } from './freeUseReason.js';
-import { cardOf } from './inlineUses.js';
+import { addInlineUse, cardOf, type InlineUseSource, rootCardOf } from './inlineUses.js';
 
 const WORDS = 'NIMBLE.chat.events.freeUse';
 
@@ -112,9 +121,11 @@ export interface FreeUseLineInput {
 	effects?: EffectNode[];
 	/** The use spent some of its costs, so the line does not say "for free". */
 	paid?: boolean;
+	/** The Inline Use that the line heads. */
+	useId?: string;
 }
 
-/** The one line of a free use whose card would have nothing to click. */
+/** The one line of a free use: it heads its Inline Use, or stands for a use with nothing to click. */
 export function freeUseEvent(input: FreeUseLineInput): CardEvent {
 	const cause = causeOf(input.reason);
 	const results = useResults(input.effects);
@@ -127,6 +138,7 @@ export function freeUseEvent(input: FreeUseLineInput): CardEvent {
 			data: { name: input.actorName, item: cardEventLink(input.item.name, input.item.uuid) },
 		},
 		cause: results ? { key: `${WORDS}.causeWithResults`, data: { cause, results } } : cause,
+		...(input.useId ? { useId: input.useId } : {}),
 		at: Date.now(),
 	};
 }
@@ -172,4 +184,89 @@ export function freeUseEventHost(host: FreeUseHost, { gmOnly }: { gmOnly: boolea
 	if ('parentUse' in host) return {};
 	if ('cardId' in host) return { id: host.cardId };
 	return { moment: host.moment, whisper: gmOnly ? gmReaders() : [] };
+}
+
+/** Who reads a card: null for everyone, else its whisper list and its author. */
+function readersOf(card: CardReaders): Set<string> | null {
+	const whisper = (card.whisper ?? []).filter((id): id is string => !!id);
+	if (whisper.length < 1) return null;
+	const author = typeof card.author === 'string' ? card.author : card.author?.id;
+	return new Set(author ? [...whisper, author] : whisper);
+}
+
+function sameReaders(card: CardReaders, use: CardReaders): boolean {
+	const host = readersOf(card);
+	const own = readersOf(use);
+	if (!host || !own) return host === own;
+	return host.size === own.size && [...own].every((id) => host.has(id));
+}
+
+function whisperOf(readers: CardReaders): string[] {
+	return (readers.whisper ?? []).filter((id): id is string => !!id);
+}
+
+interface InlineUseContext {
+	gmOnly: boolean;
+	/** Who reads the use: its whisper list and its author. */
+	readers: CardReaders;
+}
+
+/** Where a free use is stored as an Inline Use, with its lines. */
+export interface InlineUsePlace {
+	/** Stores the use, then its lines. False when nothing was stored: the use keeps its own card. */
+	store(source: InlineUseSource, lines: CardEvent[]): Promise<boolean>;
+	/** Where the lines that come later go. */
+	sink: EventSink;
+	/** Where what the use ends goes. */
+	eventHost: EventHost;
+}
+
+function cardPlace(card: EventHostCard & { id: string }): InlineUsePlace {
+	const sink: EventSink = (events) => addCardEvents(card, events);
+	return {
+		sink,
+		eventHost: { id: card.id },
+		async store(source, lines) {
+			if (hasOfferLine(lines) && !cardSchemaHas(card.type, 'movementOffers')) return false;
+			if (!(await addInlineUse(card as never, source))) return false;
+			if (lines.length > 0) await sink(lines);
+			return true;
+		},
+	};
+}
+
+/** The card of the moment is made by its first line, so the use is stored after that line. */
+function momentPlace(moment: CardEventMoment, whisper: string[]): InlineUsePlace {
+	const sink: EventSink = (events) => addMomentEvents(moment, events, { whisper });
+	return {
+		sink,
+		eventHost: { moment, whisper },
+		async store(source, [first, ...rest]) {
+			if (!first || !(await sink([first]))) return false;
+			const card = momentCard(moment.key, whisper);
+			if (!card || !(await addInlineUse(card as never, source))) {
+				if (card) await replaceCardEvent(card, first.id, null);
+				return false;
+			}
+			if (rest.length > 0) await sink(rest);
+			return true;
+		},
+	};
+}
+
+/**
+ * Where a free use goes as an Inline Use: on its host card, or on the card of its host moment. A use
+ * that an Inline Use started goes on the same host card. Null when the host card is gone or is read
+ * by other users than the use, or the use is a step of another use.
+ */
+export function inlineUsePlace(
+	host: FreeUseHost,
+	{ gmOnly, readers }: InlineUseContext,
+): InlineUsePlace | null {
+	if ('parentUse' in host) return null;
+	if ('moment' in host) return momentPlace(host.moment, gmOnly ? gmReaders() : whisperOf(readers));
+	const card = rootCardOf<EventHostCard>(host.cardId);
+	if (!card?.id) return null;
+	const fits = gmOnly ? canHost(card, { gmOnly }) : sameReaders(card as CardReaders, readers);
+	return fits ? cardPlace(card as EventHostCard & { id: string }) : null;
 }

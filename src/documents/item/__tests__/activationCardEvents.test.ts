@@ -9,6 +9,8 @@ const globals = globalThis as Globals;
 
 let NimbleBaseItem: typeof import('../base.svelte.js').NimbleBaseItem;
 let openActivationEvents: typeof import('#utils/chat/activationEvents.js').openActivationEvents;
+let syncInlineUses: typeof import('#utils/chat/inlineUses.js').syncInlineUses;
+let forgetInlineUses: typeof import('#utils/chat/inlineUses.js').forgetInlineUses;
 
 // Setup loads the item through init, so a hoisted vi.mock would miss it.
 beforeAll(async () => {
@@ -19,6 +21,7 @@ beforeAll(async () => {
 	}));
 	({ NimbleBaseItem } = await import('../base.svelte.js'));
 	({ openActivationEvents } = await import('#utils/chat/activationEvents.js'));
+	({ syncInlineUses, forgetInlineUses } = await import('#utils/chat/inlineUses.js'));
 });
 
 type ActivationCardHost = {
@@ -178,7 +181,7 @@ describe('the lines of an item use', () => {
 	});
 });
 
-describe('a free use with nothing to click', () => {
+describe('a free use with a host card', () => {
 	const selfStep = {
 		id: 'self',
 		type: 'applyEffect',
@@ -187,106 +190,141 @@ describe('a free use with nothing to click', () => {
 		parentNode: null,
 		parentContext: null,
 	};
+	const damage = { id: 'dmg', type: 'damage', formula: '1', parentNode: null, parentContext: null };
+	let savedClass: unknown;
 
-	it('is one line on its host with the lines of the use, and posts no card', async () => {
+	/** The host card takes a write as Foundry does, and its update hook follows its Inline Uses. */
+	function writable(card: Record<string, any>) {
+		card.canUserModify = () => true;
+		card.update = vi.fn(async (changes: Record<string, any>) => {
+			const uses = changes.flags?.[SYSTEM_ID]?.inlineUses;
+			if (uses) {
+				const stored = card.flags[SYSTEM_ID] ?? {};
+				card.flags = {
+					...card.flags,
+					[SYSTEM_ID]: { ...stored, inlineUses: { ...stored.inlineUses, ...uses } },
+				};
+				syncInlineUses(card as never, { change: changes });
+			}
+			const events = changes[`flags.${SYSTEM_ID}.events`];
+			if (events) card.flags[SYSTEM_ID] = { ...card.flags[SYSTEM_ID], events };
+		});
+		return card;
+	}
+
+	const storedUses = (card: { update: ReturnType<typeof vi.fn> }) =>
+		card.update.mock.calls.map(([changes]) => changes.flags?.[SYSTEM_ID]?.inlineUses).find(Boolean);
+
+	beforeEach(() => {
+		forgetInlineUses();
+		writable(host);
+		savedClass = globals.CONFIG.ChatMessage.documentClass;
+		globals.CONFIG.ChatMessage.documentClass = class {
+			_id = '';
+			constructor(data: object) {
+				Object.assign(this, data);
+			}
+			get id() {
+				return this._id;
+			}
+		};
+	});
+
+	afterEach(() => {
+		globals.CONFIG.ChatMessage.documentClass = savedClass;
+	});
+
+	it('is an Inline Use on its host card, headed by its line, with the lines of the use', async () => {
 		const events = openActivationEvents(actor);
 		await events?.add([line('pool')]);
 
-		const card = await itemStub()._createActivationCard(
+		const card = (await itemStub()._createActivationCard(
 			chatDataWith([selfStep]),
 			[],
 			{ effects: [selfStep] },
 			{ free },
 			{ events, free, hidden: false },
-		);
+		)) as { id: string; system: unknown };
 
-		expect(card).toBeNull();
 		expect(globals.ChatMessage.create).not.toHaveBeenCalled();
+		const [useId] = Object.keys(storedUses(host));
+		expect(card).toMatchObject({ id: useId, type: 'feature' });
+		expect(card.system).toMatchObject({ targets: [], activation: { effects: [selfStep] } });
 		const written = hostEvents();
 		expect(written.map((event) => event.id)).toContain('pool');
 		expect(written.find((event) => event.kind === 'freeUse')).toMatchObject({
 			kind: 'freeUse',
 			img: 'rage.webp',
+			useId,
 			text: {
 				key: 'NIMBLE.chat.events.freeUse.text',
 				data: { name: 'Hero', item: { link: expect.objectContaining({ name: 'Rage' }) } },
 			},
-			cause: { key: 'NIMBLE.chat.events.freeUse.cause' },
 		});
-		expect(applyEffectFromCard).toHaveBeenCalledWith(
-			expect.objectContaining({ id: null }),
-			expect.objectContaining({ id: 'self' }),
-		);
+		expect(applyEffectFromCard).not.toHaveBeenCalled();
 		expect(Hooks.callAll).toHaveBeenCalledWith(
 			systemHookName('useItem'),
 			expect.anything(),
-			null,
-			expect.objectContaining({ free }),
+			card,
+			expect.objectContaining({ free, eventHost: { id: 'attack' } }),
 		);
 	});
 
-	it('hands its host card to the useItem hook, so what the use ends goes on that card', async () => {
-		await itemStub()._createActivationCard(
-			chatDataWith([]),
+	it('is an Inline Use when it has steps to click, too', async () => {
+		const card = await itemStub()._createActivationCard(
+			chatDataWith([damage], ['Token.goblin']),
 			[],
-			{ effects: [] },
-			{ free },
+			{ effects: [damage] },
+			{},
 			{ events: null, free, hidden: false },
 		);
 
-		expect(Hooks.callAll).toHaveBeenCalledWith(
-			systemHookName('useItem'),
-			expect.anything(),
-			null,
-			expect.objectContaining({ eventHost: { id: 'attack' } }),
-		);
+		expect(globals.ChatMessage.create).not.toHaveBeenCalled();
+		expect(card).toMatchObject({ system: { targets: ['Token.goblin'] } });
 	});
 
-	it('hands its moment card to the useItem hook, with the key and readers of that card', async () => {
-		const moment = {
-			key: 'combat1:2:cHero:turnStart',
-			heading: { key: 'NIMBLE.lastsUntil.chat.heading.turnStart', data: { name: 'Hero' } },
-		};
-		const atMoment = { ...free, host: { moment } };
-
-		await itemStub()._createActivationCard(
-			chatDataWith([]),
-			[],
-			{ effects: [] },
-			{},
-			{ events: null, free: atMoment, hidden: false },
-		);
-
-		expect(Hooks.callAll).toHaveBeenCalledWith(
-			systemHookName('useItem'),
-			expect.anything(),
-			null,
-			expect.objectContaining({ eventHost: { moment, whisper: [] } }),
-		);
-	});
-
-	it('posts its card as before when the card has something to click', async () => {
-		const damage = {
-			id: 'dmg',
-			type: 'damage',
-			formula: '1',
-			parentNode: null,
-			parentContext: null,
-		};
+	it('made by the button of a line, is headed by that line and adds no line of its own', async () => {
 		await itemStub()._createActivationCard(
 			chatDataWith([damage]),
 			[],
 			{ effects: [damage] },
 			{},
-			{
-				events: null,
-				free,
-				hidden: false,
-			},
+			{ events: null, free: { ...free, lineId: 'button' }, hidden: false },
 		);
 
-		expect(globals.ChatMessage.create).toHaveBeenCalledTimes(1);
-		expect(host.update).not.toHaveBeenCalled();
+		expect(storedUses(host)).toBeDefined();
+		expect(host.update).toHaveBeenCalledTimes(1);
+	});
+
+	it('with no host card, is an Inline Use on the card of its moment', async () => {
+		const moment = {
+			key: 'combat1:2:cHero:turnStart',
+			heading: { key: 'NIMBLE.lastsUntil.chat.heading.turnStart', data: { name: 'Hero' } },
+		};
+		const made: Record<string, any>[] = [];
+		globals.game.messages = { get: (id: string) => made.find((c) => c.id === id), contents: made };
+		globals.ChatMessage.create = vi.fn(async (data: Record<string, any>) => {
+			const card = writable({ ...data, id: 'momentCard', whisper: data.whisper ?? [] });
+			made.push(card);
+			return card;
+		});
+
+		const card = await itemStub()._createActivationCard(
+			chatDataWith([damage]),
+			[],
+			{ effects: [damage] },
+			{},
+			{ events: null, free: { ...free, host: { moment } }, hidden: false },
+		);
+
+		expect(made).toHaveLength(1);
+		expect(storedUses(made[0] as never)).toBeDefined();
+		expect(Hooks.callAll).toHaveBeenCalledWith(
+			systemHookName('useItem'),
+			expect.anything(),
+			card,
+			expect.objectContaining({ eventHost: { moment, whisper: [] } }),
+		);
 	});
 
 	it('posts its card when the use is for the GMs only and the host card is public', async () => {

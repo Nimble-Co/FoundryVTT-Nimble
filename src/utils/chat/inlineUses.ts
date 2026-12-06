@@ -183,6 +183,18 @@ export function hostOfInlineUse(card: unknown): InlineUseHost | null {
 	return hostId ? ((game.messages?.get(hostId) as unknown as InlineUseHost) ?? null) : null;
 }
 
+/**
+ * The card that holds a card id: the chat message with that id, or the host card of the Inline Use
+ * with that id. Undefined for an unknown id.
+ */
+export function rootCardOf<T = ChatMessage.Implementation>(
+	id: string | null | undefined,
+): T | undefined {
+	const card = cardOf(id);
+	if (!card || !isInlineUse(card)) return card as T | undefined;
+	return (hostOfInlineUse(card) ?? undefined) as T | undefined;
+}
+
 /** The Inline Uses of a host card, in the order they are stored. */
 export function inlineUsesOf<T = unknown>(host: InlineUseHost | null | undefined): T[] {
 	if (!host?.id) return [];
