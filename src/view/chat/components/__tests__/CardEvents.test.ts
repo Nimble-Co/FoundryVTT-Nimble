@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { createSubscriber } from 'svelte/reactivity';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import type { CardEvent } from '#types/cardEvent.d.ts';
+import { openDoneLines } from '../../../../../tests/fixtures/openDoneLines.js';
 // @ts-expect-error - Svelte component default export is provided by the Svelte compiler
 import CardEvents from '../CardEvents.svelte';
 
@@ -233,8 +234,18 @@ afterEach(() => {
 	globals.game.user = previous.user;
 });
 
-const renderEvents = (card: ReturnType<typeof makeCard>, labelled?: boolean) =>
-	render(CardEvents, { props: { messageDocument: card as never, labelled } });
+/** The first button of a line, not the fold buttons of the part. */
+const lineButton = () => document.querySelector<HTMLElement>('.nimble-card-events__line button');
+/** Text in a line, not in the names of the done lines. */
+const LINE = { selector: '.nimble-card-events__line *' };
+const lineText = (text: string | RegExp) => screen.getByText(text, LINE);
+const queryLineText = (text: string | RegExp) => screen.queryByText(text, LINE);
+
+function renderEvents(card: ReturnType<typeof makeCard>, labelled?: boolean) {
+	const view = render(CardEvents, { props: { messageDocument: card as never, labelled } });
+	openDoneLines(view.container);
+	return view;
+}
 
 /** What Foundry does on every client when an effect is made. */
 function effectCreated() {
@@ -253,8 +264,9 @@ describe('CardEvents', () => {
 		renderEvents(makeCard([ended('e1', 'Actor.tessa', 'Tessa', 1), poolLine('n1', 2)]));
 
 		const strip = screen.getByRole('region', { name: 'Events' });
-		const heading = screen.getByRole('heading', { name: 'Events' });
-		expect(strip).toHaveAttribute('aria-labelledby', heading.id);
+		const toggle = screen.getByRole('button', { name: /^Events 2/ });
+		expect(toggle).toHaveAttribute('aria-expanded', 'true');
+		expect(screen.getByRole('heading')).toContainElement(toggle);
 		expect(strip).not.toHaveAttribute('aria-label');
 		const lines = screen.getAllByRole('listitem');
 		expect(lines.map((line) => line.dataset.eventKind)).toEqual(['effectEnded', 'poolGain']);
@@ -281,8 +293,8 @@ describe('CardEvents', () => {
 		(rolled.action as { saveMessageId?: string }).saveMessageId = 's1';
 		renderEvents(makeCard([rolled]));
 
-		expect(screen.queryByRole('button')).toBeNull();
-		expect(screen.getByText('Waiting for Tessa')).toBeInTheDocument();
+		expect(lineButton()).toBeNull();
+		expect(lineText('Waiting for Tessa')).toBeInTheDocument();
 	});
 
 	it('other players see no line about a creature they do not own', () => {
@@ -291,7 +303,7 @@ describe('CardEvents', () => {
 		renderEvents(makeCard([saveLine('waiting'), escapeLine('waiting')]));
 
 		expect(screen.queryByRole('region', { name: 'Events' })).toBeNull();
-		expect(screen.queryByText('Waiting for Tessa')).toBeNull();
+		expect(queryLineText('Waiting for Tessa')).toBeNull();
 	});
 
 	it('an Escape with no DC has Escapes for the owner of the creature and the GM', async () => {
@@ -311,8 +323,8 @@ describe('CardEvents', () => {
 	it('a failed Escape has no button', () => {
 		renderEvents(makeCard([escapeLine('failed')]));
 
-		expect(screen.queryByRole('button')).toBeNull();
-		expect(screen.getByText('Tessa fails to escape Grappled')).toBeInTheDocument();
+		expect(lineButton()).toBeNull();
+		expect(lineText('Tessa fails to escape Grappled')).toBeInTheDocument();
 	});
 
 	it('a temp HP choice has Keep and Take for the owner, and nothing to click once made', async () => {
@@ -344,7 +356,7 @@ describe('CardEvents', () => {
 		unmount();
 
 		renderEvents(makeCard([choice('kept')]));
-		expect(screen.queryByRole('button')).toBeNull();
+		expect(lineButton()).toBeNull();
 	});
 
 	it('a turn damage line has Take Damage while it waits, Undo once dealt, and a badge once undone', async () => {
@@ -377,7 +389,7 @@ describe('CardEvents', () => {
 		globals.game.user = { isGM: false };
 
 		const waiting = renderEvents(makeCard([damage('waiting')]));
-		expect(screen.getByText('Tessa takes 7 damage')).toBeInTheDocument();
+		expect(lineText('Tessa takes 7 damage')).toBeInTheDocument();
 		await fireEvent.click(screen.getByRole('button', { name: /Tessa takes the damage/ }));
 		expect(takeTurnDamage).toHaveBeenCalledWith(
 			expect.objectContaining({ id: 'card' }),
@@ -391,11 +403,11 @@ describe('CardEvents', () => {
 		dealt.unmount();
 
 		const other = renderEvents(makeCard([damage('dealt', 'Actor.goblin')]));
-		expect(screen.queryByRole('button')).toBeNull();
+		expect(lineButton()).toBeNull();
 		other.unmount();
 
 		renderEvents(makeCard([damage('undone')]));
-		expect(screen.queryByRole('button')).toBeNull();
+		expect(lineButton()).toBeNull();
 		expect(screen.getByRole('status')).toHaveTextContent('Undone');
 	});
 
@@ -425,7 +437,7 @@ describe('CardEvents', () => {
 		globals.game.user = { isGM: false };
 
 		const waiting = renderEvents(makeCard([waitingEnd('waiting')]));
-		expect(screen.getByText('Blinded ends on Tessa')).toBeInTheDocument();
+		expect(lineText('Blinded ends on Tessa')).toBeInTheDocument();
 		const end = screen.getByRole('button', { name: 'End Blinded on Tessa' });
 		expect(end).toHaveTextContent('End');
 		await fireEvent.click(end);
@@ -436,16 +448,16 @@ describe('CardEvents', () => {
 		waiting.unmount();
 
 		const other = renderEvents(makeCard([waitingEnd('waiting', 'Actor.goblin')]));
-		expect(screen.queryByRole('button')).toBeNull();
+		expect(lineButton()).toBeNull();
 		other.unmount();
 
 		const ending = renderEvents(makeCard([waitingEnd('ending')]));
-		expect(screen.queryByRole('button')).toBeNull();
+		expect(lineButton()).toBeNull();
 		ending.unmount();
 
 		renderEvents(makeCard([waitingEnd('gone')]));
-		expect(screen.getByText('Blinded is no longer on Tessa')).toBeInTheDocument();
-		expect(screen.queryByRole('button')).toBeNull();
+		expect(lineText('Blinded is no longer on Tessa')).toBeInTheDocument();
+		expect(lineButton()).toBeNull();
 	});
 
 	it('a pool line has Empty while it waits, and no button once emptied', async () => {
@@ -474,7 +486,7 @@ describe('CardEvents', () => {
 		waiting.unmount();
 
 		renderEvents(makeCard([poolWaits('emptied')]));
-		expect(screen.queryByRole('button')).toBeNull();
+		expect(lineButton()).toBeNull();
 	});
 
 	it('a free use line has Use while it waits, says why with no charge, and Used once used', async () => {
@@ -496,7 +508,7 @@ describe('CardEvents', () => {
 		});
 
 		const waiting = renderEvents(makeCard([freeUse('waiting')]));
-		expect(screen.getByText('Use Rage for free')).toBeTruthy();
+		expect(lineText('Use Rage for free')).toBeTruthy();
 		await fireEvent.click(screen.getByRole('button', { name: 'Tessa: Use Rage for free' }));
 		expect(freeUseFromLine).toHaveBeenCalledWith(
 			expect.objectContaining({ id: 'card' }),
@@ -506,20 +518,20 @@ describe('CardEvents', () => {
 
 		freeUseBlockedReason.mockReturnValue('No Swift charges left');
 		const blocked = renderEvents(makeCard([freeUse('waiting')]));
-		expect(screen.queryByRole('button')).toBeNull();
+		expect(lineButton()).toBeNull();
 		expect(screen.getByRole('status').textContent).toContain('No Swift charges left');
 		blocked.unmount();
 		freeUseBlockedReason.mockReturnValue(null);
 
 		const used = renderEvents(makeCard([freeUse('used')]));
-		expect(screen.queryByRole('button')).toBeNull();
+		expect(lineButton()).toBeNull();
 		expect(screen.getByRole('status').textContent).toContain('Used');
 		used.unmount();
 
 		globals.game.user = { isGM: false };
 		holders['Actor.tessa'].isOwner = false;
 		renderEvents(makeCard([freeUse('waiting')]));
-		expect(screen.queryByRole('button')).toBeNull();
+		expect(lineButton()).toBeNull();
 	});
 
 	it('a free spell line reads its reason again when the creature gains a spell', async () => {
@@ -579,7 +591,7 @@ describe('CardEvents', () => {
 		waiting.unmount();
 
 		renderEvents(makeCard([critLine('done')]));
-		expect(screen.queryByRole('button')).toBeNull();
+		expect(lineButton()).toBeNull();
 	});
 
 	it('a stack line has Apply while it waits, Undo once gained, and a badge once undone', async () => {
@@ -608,7 +620,7 @@ describe('CardEvents', () => {
 		globals.game.user = { isGM: false };
 
 		const waiting = renderEvents(makeCard([stackLine('waiting')]));
-		expect(screen.getByText('Tessa has 3 stacks of Dazed')).toBeInTheDocument();
+		expect(lineText('Tessa has 3 stacks of Dazed')).toBeInTheDocument();
 		await fireEvent.click(screen.getByRole('button', { name: 'Apply Petrified to Tessa' }));
 		expect(actOnStackGain).toHaveBeenCalledWith(
 			expect.objectContaining({ id: 'card' }),
@@ -617,17 +629,17 @@ describe('CardEvents', () => {
 		waiting.unmount();
 
 		const gained = renderEvents(makeCard([stackLine('gained')]));
-		expect(screen.getByText('Tessa gains Petrified: 3 stacks of Dazed')).toBeInTheDocument();
+		expect(lineText('Tessa gains Petrified: 3 stacks of Dazed')).toBeInTheDocument();
 		await fireEvent.click(screen.getByRole('button', { name: /take Petrified off Tessa/ }));
 		expect(actOnStackGain).toHaveBeenCalledTimes(2);
 		gained.unmount();
 
 		const other = renderEvents(makeCard([stackLine('gained', 'Actor.goblin')]));
-		expect(screen.queryByRole('button')).toBeNull();
+		expect(lineButton()).toBeNull();
 		other.unmount();
 
 		renderEvents(makeCard([stackLine('undone')]));
-		expect(screen.queryByRole('button')).toBeNull();
+		expect(lineButton()).toBeNull();
 		expect(screen.getByRole('status')).toHaveTextContent('Undone');
 	});
 
@@ -653,7 +665,7 @@ describe('CardEvents', () => {
 		globals.game.user = { isGM: false };
 
 		const waiting = renderEvents(makeCard([zeroLine('waiting')]));
-		expect(screen.getByText('Tessa drops to 0 HP')).toBeInTheDocument();
+		expect(lineText('Tessa drops to 0 HP')).toBeInTheDocument();
 		const drop = screen.getByRole('button', { name: 'Tessa drops to 0 HP: Dragonform ended' });
 		expect(drop).toHaveTextContent('Drop to 0 HP');
 		await fireEvent.click(drop);
@@ -669,11 +681,11 @@ describe('CardEvents', () => {
 		dropped.unmount();
 
 		const other = renderEvents(makeCard([zeroLine('dropped', 'Actor.goblin')]));
-		expect(screen.queryByRole('button')).toBeNull();
+		expect(lineButton()).toBeNull();
 		other.unmount();
 
 		renderEvents(makeCard([zeroLine('undone')]));
-		expect(screen.queryByRole('button')).toBeNull();
+		expect(lineButton()).toBeNull();
 		expect(screen.getByRole('status')).toHaveTextContent('Undone');
 	});
 
@@ -693,7 +705,7 @@ describe('CardEvents', () => {
 		await tick();
 
 		expect(screen.getAllByRole('listitem')).toHaveLength(2);
-		expect(screen.getByText('Tessa n2 rested')).toBeInTheDocument();
+		expect(lineText('Tessa n2 rested')).toBeInTheDocument();
 	});
 
 	it('a GM can undo every ended effect', () => {
@@ -786,7 +798,7 @@ describe('CardEvents', () => {
 		event.cause = { key: 'an enemy hit you' };
 		renderEvents(makeCard([event]));
 
-		expect(screen.getByText('an enemy hit you')).toHaveClass('nimble-card-events__cause');
+		expect(lineText('an enemy hit you')).toHaveClass('nimble-card-events__cause');
 	});
 
 	it('an effect that is back on its creature shows where, with no Undo', () => {
@@ -795,7 +807,7 @@ describe('CardEvents', () => {
 		renderEvents(makeCard([ended('e1', 'Actor.tessa', 'Tessa')]));
 
 		expect(screen.getByRole('status')).toHaveTextContent('On Tessa');
-		expect(screen.queryByRole('button')).toBeNull();
+		expect(lineButton()).toBeNull();
 	});
 });
 
@@ -849,5 +861,54 @@ describe('CardEvents movement line', () => {
 		const move = line.querySelector('.nimble-card-events__move .nimble-move-node');
 		expect(move).not.toBeNull();
 		expect(move).toHaveTextContent('Hero');
+	});
+});
+
+describe('the folds of the Events part', () => {
+	/** A card of its own: the folds are kept per card on this client. */
+	function renderFresh(id: string, events: CardEvent[]) {
+		const card = Object.assign(makeCard(events), { id });
+		return render(CardEvents, { props: { messageDocument: card as never } });
+	}
+
+	it('shows the lines that wait, and folds the others behind one line that names them', async () => {
+		renderFresh('fold1', [
+			ended('e1', 'Actor.tessa', 'Tessa', 1),
+			saveLine('waiting'),
+			poolLine('n1', 2),
+		]);
+
+		const lines = () => screen.getAllByRole('listitem').map((line) => line.dataset.eventKind);
+		expect(lines()).toEqual(['saveRequest']);
+		const done = screen.getByRole('button', { name: /^Done \(2\):/ });
+		expect(done).toHaveTextContent('Done (2): Despair ended, Tessa n1 rested');
+		expect(done).toHaveAttribute('aria-expanded', 'false');
+
+		await fireEvent.click(done);
+
+		expect(lines()).toEqual(['saveRequest', 'effectEnded', 'poolGain']);
+		expect(done).toHaveAttribute('aria-expanded', 'true');
+	});
+
+	it('the heading folds the whole part to one line that counts what waits', async () => {
+		renderFresh('fold2', [saveLine('waiting'), poolLine('n1', 2)]);
+		const toggle = screen.getByRole('button', { name: /^Events 2/ });
+		expect(toggle).toHaveTextContent('1 left');
+
+		await fireEvent.click(toggle);
+
+		expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		expect(screen.queryAllByRole('listitem')).toEqual([]);
+		expect(screen.queryByRole('button', { name: /^Done/ })).toBeNull();
+		expect(toggle.querySelectorAll('.nimble-card-events__plate')).toHaveLength(2);
+	});
+
+	it('has no Done line when every line waits, and no count when none waits', () => {
+		renderFresh('fold3', [saveLine('waiting')]);
+		expect(screen.queryByRole('button', { name: /^Done/ })).toBeNull();
+		cleanup();
+
+		renderFresh('fold4', [poolLine('n1', 2)]);
+		expect(screen.getByRole('button', { name: /^Events 1/ })).not.toHaveTextContent('left');
 	});
 });

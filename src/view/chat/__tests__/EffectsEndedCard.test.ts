@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { openDoneLines } from '../../../../tests/fixtures/openDoneLines.js';
 
 const { undoEndedEffect } = vi.hoisted(() => ({
 	undoEndedEffect: vi.fn(async (..._args: unknown[]) => true),
@@ -51,7 +52,9 @@ function renderCard(fields: Record<string, unknown> = {}) {
 		...fields,
 	};
 	message.reactive = message;
-	return render(EffectsEndedCard, { props: { messageDocument: message as never } });
+	const view = render(EffectsEndedCard, { props: { messageDocument: message as never } });
+	openDoneLines(view.container);
+	return view;
 }
 
 interface Holder {

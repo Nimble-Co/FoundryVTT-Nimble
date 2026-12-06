@@ -948,6 +948,9 @@
 			},
 			"events": {
 				"label": "Events",
+				"left": "{count} left",
+				"done": "Done ({count}):",
+				"ended": "{name} ended",
 				"undo": "Undo",
 				"undoLabel": "Undo: put {effect} back on {name}",
 				"backOn": "On {name}",

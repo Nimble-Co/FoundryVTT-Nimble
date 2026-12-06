@@ -7,6 +7,7 @@ import {
 	type InlineUseFixture,
 	inlineUseFixture,
 } from '../../../../../tests/fixtures/inlineUse.js';
+import { openDoneLines } from '../../../../../tests/fixtures/openDoneLines.js';
 // @ts-expect-error - Svelte component default export is provided by the Svelte compiler
 import CardEvents from '../CardEvents.svelte';
 
@@ -71,7 +72,8 @@ describe('a line that heads an Inline Use', () => {
 	});
 
 	it('folds once nothing waits, says what the use did, and Show shows the steps again', async () => {
-		renderHost('done', true);
+		const view = renderHost('done', true);
+		openDoneLines(view.container);
 
 		expect(screen.queryByRole('group')).toBeNull();
 		expect(screen.getByText('Applied: 3 damage to Goblin')).toBeTruthy();

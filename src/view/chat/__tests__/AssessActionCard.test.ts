@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/svelte';
 import { SYSTEM_ID } from '#system';
 import { cardToken } from '../../../../tests/fixtures/cardToken.js';
+import { openDoneLines } from '../../../../tests/fixtures/openDoneLines.js';
 import AssessActionCard from '../AssessActionCard.svelte';
 
 type Globals = Record<string, any>;
@@ -82,6 +83,7 @@ describe('the Assess card', () => {
 		user.isGM = true;
 		render(AssessActionCard, { props: { messageDocument: message as never } });
 
+		openDoneLines();
 		const strip = screen.getByRole('region', { name: 'Events' });
 		expect(strip).toHaveTextContent('Pip rested');
 		user.isGM = wasGM;

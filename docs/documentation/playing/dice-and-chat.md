@@ -177,6 +177,8 @@ A free use that a card caused gets no card of its own. A free use from an event 
 
 A player sees only the lines about their own creatures, and no **Events** strip when a card has none. The GM sees every line.
 
+The lines that wait for a click show first. The other lines fold behind one line, such as "Done (3): Rage, Kinetic Barrage, Dazed ended". Click it to see them. Click **Events** to fold the whole strip to one line, with the images of its lines and the number that still wait, such as "1 left". The folds change only your screen.
+
 **Undo** on an ended effect puts it back. See [How an effect works](../homebrew/effects.md#how-an-effect-works). Some lines ask a creature's owner to choose or roll, with buttons only the owner and the GM see.
 
 - **A save.** "Tessa saves to keep Concentration", with **Roll**. Rerolls work on its save card. A failure ends the effect, and a reroll to a success puts it back.
