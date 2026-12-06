@@ -1,6 +1,7 @@
 import { SYSTEM_ID } from '#system';
 import type { UseItemNode } from '#types/effectTree.d.ts';
 import type { StepSource } from '#types/useItemStep.d.ts';
+import { isInlineUse } from '#utils/chat/inlineUses.js';
 import localize from '#utils/localize.js';
 import { pickStepItem } from './pickStepItem.js';
 import { stepUseOptions } from './stepUseOptions.js';
@@ -51,8 +52,9 @@ export async function useItemFromCard(card: StepCard, node: UseItemNode): Promis
 	if (!item) return false;
 
 	const freeOfAction = node.freeOf.includes('action');
+	const onHost = freeOfAction || isInlineUse(card);
 	const { options, used } = stepUseOptions(source, node, chain, {
-		...(freeOfAction && card.id ? { host: { cardId: card.id } } : {}),
+		...(onHost && card.id ? { host: { cardId: card.id } } : {}),
 		spendsAction: !freeOfAction,
 	});
 	const use = await source.actor.prepareItemUse(item.id, options);

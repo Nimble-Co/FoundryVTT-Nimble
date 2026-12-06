@@ -153,4 +153,18 @@ describe('on an Inline Use', () => {
 		expect(fixture.stored().flags.nimble.usedItemSteps).toEqual({ 'sting-step': true });
 		expect(itemStepUsed(fixture.use, 'sting-step')).toBe(true);
 	});
+
+	it('puts the use on the same host card, also when the step is not free of the action', async () => {
+		const { actor, card } = setup();
+		fixture = inlineUseFixture({ type: 'feature', flags: card.flags });
+		globals.game.user = { id: 'gm', isGM: true };
+
+		await useItemFromCard(fixture.use, step({ freeOf: ['uses'] }));
+
+		const [, options] = actor.prepareItemUse.mock.calls[0] as unknown as [
+			string,
+			{ free: { host?: unknown; spendsAction?: boolean } },
+		];
+		expect(options.free).toMatchObject({ host: { cardId: 'inlineUse' }, spendsAction: true });
+	});
 });
