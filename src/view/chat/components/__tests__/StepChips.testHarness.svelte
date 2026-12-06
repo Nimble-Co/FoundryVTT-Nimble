@@ -7,7 +7,11 @@
 		component: Step,
 		messageDocument = null,
 		...props
-	}: { component: Component<any>; messageDocument?: unknown; [key: string]: unknown } = $props();
+	}: {
+		component: Component<Record<string, unknown>>;
+		messageDocument?: unknown;
+		[key: string]: unknown;
+	} = $props();
 
 	setContext(
 		'messageDocument',
