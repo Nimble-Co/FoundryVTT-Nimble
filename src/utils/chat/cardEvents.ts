@@ -19,6 +19,7 @@ import { describeLastsUntil, holderReader } from '#utils/lastsUntil/describeLast
 import { endedEffectEvent } from '#utils/lastsUntil/endedEffectEvent.js';
 import localize from '#utils/localize.js';
 import { queueMovementOfferWrite } from '#utils/movement/queueMovementOfferWrite.js';
+import { cardOf } from './inlineUses.js';
 
 const QUERY_NAME = `${SYSTEM_ID}.cardEvents`;
 const MOMENT_CARD_TYPE = 'effectsEnded';
@@ -461,7 +462,7 @@ export function registerCardEventsQuery(): void {
 		const queries = CONFIG.queries as unknown as Record<string, (data: never) => Promise<boolean>>;
 		queries[QUERY_NAME] = async (data: QueryData) => {
 			if (data.op === 'moment') return momentHere(data.moment, data.events, data.options ?? {});
-			const card = game.messages?.get(data.messageId) as unknown as EventCard | undefined;
+			const card = cardOf(data.messageId) as unknown as EventCard | undefined;
 			if (!card) return false;
 			if (data.op === 'replace') return replaceHere(card, data.eventId, data.next, data.ifState);
 			return appendHere(card, data.events);

@@ -1,4 +1,5 @@
 import { SYSTEM_ID } from '#system';
+import { cardOf } from '#utils/chat/inlineUses.js';
 import type {
 	AfterMoveCheck,
 	GrantedActivationTrigger,
@@ -329,7 +330,7 @@ interface OfferBearingMessage {
 
 function getMessageById(messageId: string | null | undefined): OfferBearingMessage | null {
 	if (!messageId) return null;
-	return (game.messages?.get(messageId) as unknown as OfferBearingMessage | null) ?? null;
+	return (cardOf(messageId) as unknown as OfferBearingMessage | null) ?? null;
 }
 
 /**

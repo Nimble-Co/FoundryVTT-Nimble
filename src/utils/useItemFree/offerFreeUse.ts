@@ -9,6 +9,7 @@ import type {
 import type { UseItemRef } from '#types/effectTree.d.ts';
 import { cardEventId } from '#utils/chat/activationEvents.js';
 import { addCardEvents, addMomentEvents } from '#utils/chat/cardEvents.js';
+import { cardOf } from '#utils/chat/inlineUses.js';
 import { spellTiersText } from './spellsInTiers.js';
 
 const WORDS = 'NIMBLE.chat.freeUse';
@@ -71,6 +72,6 @@ export async function offerFreeUse(offer: FreeUseOffer, host: FreeUseHost): Prom
 	const event = freeUseLine(offer);
 	if ('moment' in host) return addMomentEvents(host.moment, [event]);
 	if (!('cardId' in host)) return false;
-	const card = game.messages?.get(host.cardId);
+	const card = cardOf(host.cardId);
 	return card ? addCardEvents(card as never, [event]) : false;
 }

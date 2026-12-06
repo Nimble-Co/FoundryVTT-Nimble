@@ -5,6 +5,7 @@ import {
 	canHost,
 	replaceCardEvent,
 } from '#utils/chat/cardEvents.js';
+import { cardOf } from '#utils/chat/inlineUses.js';
 import { endingMoment } from '#utils/lastsUntil/effectEndsAt.js';
 import { sourceOf } from '#utils/lastsUntil/effectSubject.js';
 import type { LastsUntilCheck, Moment } from '#utils/lastsUntil/momentReached.js';
@@ -62,7 +63,7 @@ export function withEndedBy(effects: ActiveEffect[], moment: EndMoment, at?: End
  * the readers of a whispered host card. The first line can take the place of a waiting line.
  */
 export async function postEnded(moment: EndMoment, events: CardEvent[]): Promise<boolean> {
-	const host = moment.hostId ? game.messages?.get(moment.hostId) : null;
+	const host = moment.hostId ? cardOf(moment.hostId) : null;
 	if (host && moment.replaces && canHost(host as never)) {
 		const [first, ...rest] = events;
 		if (await replaceCardEvent(host as never, moment.replaces.eventId, first)) {

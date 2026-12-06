@@ -15,6 +15,7 @@ import {
 import { spentPoolIdsOf } from '#utils/chargePool/itemUseRecovery.js';
 import type { ChargeConsumptionDetail, ChargeRecoveryGiven } from '#utils/chargePool/types.js';
 import { mayActFor, rejectCardRequest } from '#utils/chat/cardOperations.js';
+import { cardOf } from '#utils/chat/inlineUses.js';
 import { inFlightSpendOffers, queueReactionWrite } from '#utils/chat/reactionWriteQueue.js';
 import { followInitiativeCard } from '#utils/combat/followInitiativeCard.js';
 import { giveBack, payCost } from '#utils/cost/costLedger.js';
@@ -586,7 +587,7 @@ export class CardRerolls {
 	/** Give creatures what this use gave, once the new roll is on the card or waits for a keep. */
 	async #applyGrants(reroll: RerollRecord, rule: RerollRuleLike): Promise<void> {
 		if (!reroll.grants?.length) return;
-		const card = game.messages?.get(this.#host.id() ?? '') ?? null;
+		const card = cardOf(this.#host.id() ?? '') ?? null;
 		await applyGrants(reroll.grants, rule.parentDocument?.uuid ?? '', { card });
 	}
 

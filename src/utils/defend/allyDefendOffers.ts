@@ -1,4 +1,5 @@
 import type { AllyDefendOffer, DefendCardLike } from '#types/defend.d.ts';
+import { cardOf } from '#utils/chat/inlineUses.js';
 import { getPrimaryActiveGmId } from '../getPrimaryActiveGmId.js';
 import localize from '../localize.js';
 import { areAllies, areWithinSpaces } from '../tokens/tokenAdjacency.js';
@@ -55,7 +56,7 @@ export async function useAllyDefendOffer(
 	}
 	const use = await payDefendOption(offer.actor, offer.pick);
 	if (!use) return false;
-	const card = (game.messages?.get(messageId) ?? null) as ChatMessage | null;
+	const card = (cardOf(messageId) ?? null) as ChatMessage | null;
 	await offerDefendOptionAttacks({
 		rules: [offer.pick.rule],
 		actor: offer.actor,

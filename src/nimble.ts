@@ -70,6 +70,7 @@ import { registerMarkedDeathQuery } from './utils/chargePool/itemUseRecovery.js'
 import { registerSpendRuleChargeQuery } from './utils/chargePool/ruleChargeGate.js';
 import { registerCardActionQuery } from './utils/chat/cardActions.js';
 import { registerCardEventsQuery } from './utils/chat/cardEvents.js';
+import { registerInlineUses } from './utils/chat/inlineUses.js';
 import { registerHeldChangeQuery } from './utils/heldChange/heldChange.js';
 import { registerEndTimedEffectsQuery } from './utils/lastsUntil/endEffects.js';
 import { registerEndWaitingQuery } from './utils/lastsUntil/endWaiting.js';
@@ -215,6 +216,7 @@ registerFirstAttackHalveHooks();
 registerEndTimedEffectsQuery();
 registerEndWaitingQuery();
 registerCardEventsQuery();
+registerInlineUses();
 registerApplyEffectQuery();
 registerGiveWoundsQuery();
 registerSpendRuleChargeQuery();

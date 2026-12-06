@@ -5,6 +5,7 @@ import type {
 	DefendRecord,
 	WholeRoundDefend,
 } from '#types/defend.d.ts';
+import { cardOf as findCard } from '#utils/chat/inlineUses.js';
 import { CONDITION_REPLACED_OPTION } from '../actor/applyConditionToActor.js';
 import { applyEffectHere, payloadFromEffect } from '../actor/applyEffectToActor.js';
 import { itemEffectOf } from '../actor/itemEffectOf.js';
@@ -46,7 +47,7 @@ type DefendCard = ChatMessage.Implementation & {
 };
 
 function cardOf(messageId: string): DefendCard | null {
-	return (game.messages?.get(messageId) as DefendCard | undefined) ?? null;
+	return (findCard(messageId) as DefendCard | undefined) ?? null;
 }
 
 /** Why the GM refuses this Defend, or null when it can be written. */

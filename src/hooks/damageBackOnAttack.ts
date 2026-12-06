@@ -1,6 +1,7 @@
 import type { AttackedCreature, CardDamageBack } from '#documents/chatMessage/cardDamageBack.js';
 import { SYSTEM_ID } from '#system';
 import { cardTargetTokens } from '#utils/chat/cardTargetTokens.js';
+import { cardOf } from '#utils/chat/inlineUses.js';
 import { effectCardIdOf } from '#utils/damage/damageCard.js';
 import { isActiveGM } from '#utils/isActiveGM.js';
 import { isAttackUse } from '#utils/lastsUntil/lastsUntilEvents.js';
@@ -69,10 +70,10 @@ interface NewEffect {
 export async function answerAttackOfEffect(effect: NewEffect, options: unknown): Promise<void> {
 	if (!isActiveGM() || !effect.id || !(effect.parent instanceof Actor)) return;
 	const useCardId = effectCardIdOf(options);
-	const useCard = useCardId ? (game.messages?.get(useCardId) as AttackCard | undefined) : null;
+	const useCard = useCardId ? (cardOf(useCardId) as AttackCard | undefined) : null;
 	const attackCardId = useCard?.flags?.[SYSTEM_ID]?.[ANSWERS_CARD_FLAG];
 	if (typeof attackCardId !== 'string') return;
-	const attackCard = game.messages?.get(attackCardId) as AttackCard | undefined;
+	const attackCard = cardOf(attackCardId) as AttackCard | undefined;
 	if (!attackCard?.cardDamageBack) return;
 	const holder = effect.parent as unknown as AttackedCreature['actor'];
 	const named = attackedOn(attackCard).find((each) => each.actor === holder);

@@ -3,6 +3,7 @@ import type { CardEventText, LineChoice, MovementOfferHost } from '#types/cardEv
 import type { OfferCard } from '#types/movement.js';
 import { ruleLabel } from '#utils/actor/actorRules.js';
 import { activationEventsOf } from '#utils/chat/activationEvents.js';
+import { cardOf } from '#utils/chat/inlineUses.js';
 import { lineChoice } from '#utils/chat/lineChoice.js';
 import { turnMoment } from '#utils/lastsUntil/turnMoment.js';
 import { alliesWithin } from '#utils/movement/alliesWithin.js';
@@ -289,7 +290,7 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 	/** The conditions passed when the events happened, so they are not read again after an end. */
 	override async onFormEvent({ actor, events, host }: FormEventContext): Promise<void> {
 		if (actor !== this.actor || !events.includes(this.trigger as FormEvent)) return;
-		const card = 'cardId' in host ? game.messages?.get(host.cardId) : null;
+		const card = 'cardId' in host ? cardOf(host.cardId) : null;
 		await this.#offer(
 			{ key: `${REASONS}.${this.trigger}` },
 			null,

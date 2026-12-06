@@ -1,4 +1,5 @@
 import { SYSTEM_ID, systemHookName } from '#system';
+import { cardOf } from '#utils/chat/inlineUses.js';
 import {
 	registerCritDiceSaveLineQuery,
 	showCritDiceSaveLine,
@@ -15,7 +16,7 @@ import type { NimbleSavePayload } from './ruleEventDispatch.js';
  */
 async function followSave(payload: NimbleSavePayload): Promise<void> {
 	if (!game.user?.isGM) return;
-	const saveCard = game.messages?.get(payload.messageId ?? '') as
+	const saveCard = cardOf(payload.messageId ?? '') as
 		| { id?: string | null; getFlag(scope: string, key: string): unknown }
 		| undefined;
 	const link = saveCard?.getFlag(SYSTEM_ID, 'critDiceSave') as CritDiceSaveLink | undefined;

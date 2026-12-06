@@ -7,6 +7,7 @@ import {
 	replaceCardEvent,
 } from '#utils/chat/cardEvents.js';
 import { mayActHere } from '#utils/chat/cardOperations.js';
+import { cardOf } from '#utils/chat/inlineUses.js';
 import { activeGmLine, type LineCard, runMarked } from '#utils/chat/lineClick.js';
 import {
 	type CritDiceSaveLink,
@@ -57,7 +58,7 @@ export async function showCritDiceSaveLine(
 	link: CritDiceSaveLink,
 	outcome: Outcome,
 ): Promise<void> {
-	const attack = game.messages?.get(link.attackMessageId) as
+	const attack = cardOf(link.attackMessageId) as
 		| { getFlag(scope: string, key: string): unknown }
 		| undefined;
 	if (!attack || !saveCard.id) return;
@@ -108,7 +109,7 @@ async function settleHere(card: LineCard, eventId: string): Promise<boolean> {
 	const line = cardEventsOf(card as never).find((event) => event.id === eventId);
 	const action = line?.action;
 	if (!line || action?.kind !== 'critDiceSave' || action.state !== 'waiting') return false;
-	const saveCard = game.messages?.get(action.saveMessageId) as LineCard | undefined;
+	const saveCard = cardOf(action.saveMessageId) as LineCard | undefined;
 	const link = saveCard?.getFlag?.(SYSTEM_ID, 'critDiceSave') as CritDiceSaveLink | undefined;
 	if (!link) return false;
 	const done: CritDiceSaveAction = { ...action, state: 'done' };

@@ -2,6 +2,7 @@ import { SYSTEM_ID } from '#system';
 import type { EndedEffectRow } from '#types/cardEvent.d.ts';
 import { EFFECT_RECREATED_OPTION } from '#utils/actor/applyConditionToActor.js';
 import { everyActor } from '#utils/actor/everyActor.js';
+import { cardOf } from '#utils/chat/inlineUses.js';
 import { END_LINES_OPTION, emptyPoolEvents } from '#utils/dicePool/emptyPoolLine.js';
 import { keyedQueue } from '#utils/keyedQueue.js';
 import { effectEndsAt } from '#utils/lastsUntil/effectEndsAt.js';
@@ -58,7 +59,7 @@ async function endHere(effects: ActiveEffect[], endMoment: EndMoment): Promise<v
 	const key = endMoment.key ?? `once:${foundry.utils.randomID()}`;
 	const moment = { ...endMoment, key };
 	const formEndHost =
-		moment.hostId && game.messages?.get(moment.hostId)
+		moment.hostId && cardOf(moment.hostId)
 			? { cardId: moment.hostId }
 			: { moment: { key, heading: moment.heading } };
 	const live = effects.filter((effect) => {

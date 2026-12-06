@@ -20,6 +20,7 @@ import {
 	TEMP_HP_KEPT_OPTION,
 	takeBackTempHp,
 } from '#utils/actor/effectTempHp.js';
+import { cardOf } from '#utils/chat/inlineUses.js';
 import { effectCardIdOf } from '#utils/damage/damageCard.js';
 import { dealTurnDamage } from '#utils/damage/turnDamage.js';
 import { seatOf, sourceOf } from '#utils/lastsUntil/effectSubject.js';
@@ -189,7 +190,7 @@ function gainedStatuses(effect: ActiveEffect): string[] {
 function fireGained(effect: ActiveEffect, options?: Record<string, unknown>): void {
 	if (!isActiveGm() || !(effect.parent instanceof Actor) || !effect.active) return;
 	const cardId = effectCardIdOf(options);
-	const card = cardId ? (game.messages?.get(cardId) ?? null) : null;
+	const card = cardId ? (cardOf(cardId) ?? null) : null;
 	const named = {
 		effectName: effect.name,
 		statuses: gainedStatuses(effect),

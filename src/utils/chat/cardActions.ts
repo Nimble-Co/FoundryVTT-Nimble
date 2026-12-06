@@ -12,6 +12,7 @@ import {
 	rerollInitiativeManaDieOnCard,
 } from '#utils/combat/initiativeManaRoll.js';
 import { DEMAND_CONTROL_USED_FLAG } from '#utils/demandControl/demandControl.js';
+import { cardOf } from './inlineUses.js';
 
 const QUERY_NAME = `${SYSTEM_ID}.cardAction`;
 
@@ -71,7 +72,7 @@ export function registerCardActionQuery(): void {
 	Hooks.once('init', () => {
 		const queries = CONFIG.queries as unknown as Record<string, (data: never) => Promise<boolean>>;
 		queries[QUERY_NAME] = async (data: { messageId: string; action: CardAction }) => {
-			const card = game.messages?.get(data.messageId) as unknown as ActionCard | undefined;
+			const card = cardOf(data.messageId) as unknown as ActionCard | undefined;
 			if (!card) return false;
 			await runHere(card, data.action);
 			return true;

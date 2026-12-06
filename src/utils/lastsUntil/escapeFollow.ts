@@ -9,6 +9,7 @@ import {
 	splitByReaders,
 } from '#utils/chat/cardEvents.js';
 import { mayActHere } from '#utils/chat/cardOperations.js';
+import { cardOf } from '#utils/chat/inlineUses.js';
 import {
 	dealEscapeDamage,
 	escapeDamageRulesOf,
@@ -189,7 +190,7 @@ interface MarkedLine {
 
 /** A reroll to a fail takes the marked line off, or puts a ruling line in its place. */
 function stillMarked({ hostId, eventId }: MarkedLine): boolean {
-	const host = game.messages?.get(hostId);
+	const host = cardOf(hostId);
 	const line = host ? cardEventsOf(host as never).find((event) => event.id === eventId) : undefined;
 	return line?.action?.kind === 'waitingEnd' && line.action.state === 'ending';
 }
@@ -206,7 +207,7 @@ export function escapeOnEnd(
 	marked: MarkedLine,
 	replaces?: EndMoment['replaces'],
 ): Promise<boolean> {
-	const card = game.messages?.get(rollMessageId) as unknown as EscapeCard | undefined;
+	const card = cardOf(rollMessageId) as unknown as EscapeCard | undefined;
 	if (!card?.id) return Promise.resolve(false);
 	return queue.run(card.id, async () =>
 		stillMarked(marked) ? escapeNow(card, target, reason, replaces) : false,
@@ -224,7 +225,7 @@ export async function followEscape(payload: {
 	outcome: string;
 }): Promise<boolean> {
 	if (!game.user?.isActiveGM) return false;
-	const card = game.messages?.get(payload.messageId ?? '') as unknown as EscapeCard | undefined;
+	const card = cardOf(payload.messageId ?? '') as unknown as EscapeCard | undefined;
 	const link = linkOf(card);
 	if (!card?.id || !link) return false;
 	return queue.run(card.id, () => follow(card, link, payload.outcome));
@@ -257,7 +258,7 @@ function ruleHere(
 	const rollCard =
 		!rollMessageId || rollMessageId === card.id
 			? card
-			: (game.messages?.get(rollMessageId) as unknown as EscapeCard | undefined);
+			: (cardOf(rollMessageId) as unknown as EscapeCard | undefined);
 	return queue.run(rollCard?.id ?? card.id ?? '', async () => {
 		const line = cardEventsOf(card as never).find((each) => each.id === eventId);
 		const action = line?.action;
@@ -409,7 +410,7 @@ export function registerEscapeHooks(): void {
 			eventId?: string;
 			rollMessageId?: string;
 		}) => {
-			const card = game.messages?.get(data.messageId ?? '') as unknown as EscapeCard | undefined;
+			const card = cardOf(data.messageId ?? '') as unknown as EscapeCard | undefined;
 			if (!card?.id || !data.eventId) return false;
 			return ruleHere(card, data.eventId, data.rollMessageId);
 		};

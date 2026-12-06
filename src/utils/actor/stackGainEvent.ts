@@ -2,6 +2,7 @@ import type { CardEvent, CardEventText, StackGainAction } from '#types/cardEvent
 import type { StackReached } from '#types/effectPayload.d.ts';
 import { cardEventLink } from '#utils/chat/cardEventLink.ts';
 import { addCardEvents, addMomentEvents } from '#utils/chat/cardEvents.js';
+import { cardOf } from '#utils/chat/inlineUses.js';
 
 const WORDS = 'NIMBLE.chat.stackGain';
 
@@ -62,7 +63,7 @@ export async function postStackGain(
 	cardId: string | null | undefined,
 ): Promise<boolean> {
 	const line = stackGainEvent(holder, reached);
-	const card = cardId ? game.messages?.get(cardId) : null;
+	const card = cardId ? cardOf(cardId) : null;
 	if (card) return addCardEvents(card as never, [line]);
 	if (!line.action) return false;
 	const heading = { key: 'NIMBLE.chat.events.forHeading', data: { names: holder.name ?? '' } };

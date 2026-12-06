@@ -16,6 +16,7 @@ import { activationEventsOf, cardEventId } from './activationEvents.js';
 import { cardEventLink } from './cardEventLink.ts';
 import { addCardEvents, addMomentEvents, canHost, gmReaders } from './cardEvents.js';
 import type { FreeUseReason } from './freeUseReason.js';
+import { cardOf } from './inlineUses.js';
 
 const WORDS = 'NIMBLE.chat.events.freeUse';
 
@@ -151,7 +152,7 @@ export function freeUseSink(host: FreeUseHost, { gmOnly, actor }: SinkContext): 
 		return parent ? (events) => parent.add(events) : null;
 	}
 	if ('cardId' in host) {
-		const card = game.messages?.get(host.cardId) as unknown as EventHostCard | undefined;
+		const card = cardOf(host.cardId) as unknown as EventHostCard | undefined;
 		if (!card || !canHost(card, { gmOnly })) return null;
 		if (!gmOnly && (card.whisper?.length ?? 0) > 0) return null;
 		return async (events) => {

@@ -3,6 +3,7 @@ import type { CardEvent, LineChoice } from '#types/cardEvent.d.ts';
 import type { MovementOffer } from '#types/movement.js';
 import { askActiveGm } from '#utils/askActiveGm.js';
 import { cardEventsOf, replaceCardEvent } from '#utils/chat/cardEvents.js';
+import { cardOf } from '#utils/chat/inlineUses.js';
 import type { LineCard } from '#utils/chat/lineClick.js';
 import { lapseMovementOffers } from '#utils/movement/movementOffers.js';
 import { queueMovementOfferWrite } from '#utils/movement/queueMovementOfferWrite.js';
@@ -77,7 +78,7 @@ export function registerCloseChoiceQuery(): void {
 	Hooks.once('init', () => {
 		const queries = CONFIG.queries as unknown as Record<string, (data: never) => Promise<unknown>>;
 		queries[QUERY_NAME] = async (data: CloseRequest) => {
-			const card = game.messages?.get(data.messageId) as unknown as ChoiceCard | undefined;
+			const card = cardOf(data.messageId) as unknown as ChoiceCard | undefined;
 			if (!card?.id) return false;
 			return closeHere(card, data.keepEventId, data.choice);
 		};
