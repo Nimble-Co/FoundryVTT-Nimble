@@ -147,17 +147,18 @@
 
 		&__check {
 			flex: none;
-			width: var(--chip-glyph);
-			margin-inline-start: 0.25rem;
-			text-align: center;
+			margin-inline-start: var(--chip-pad);
 			font-size: 0.6875rem;
 			color: var(--nimble-roll-success-color, #4a8a3a);
 		}
 
 		// A check takes the place of the start padding of the next part.
-		&__check + &__main,
+		&__check + &__main {
+			padding-inline-start: 0.3125rem;
+		}
+
 		&__check + &__value--button {
-			padding-inline-start: 0.125rem;
+			margin-inline-start: 0.3125rem;
 		}
 
 		&__value {
@@ -200,9 +201,11 @@
 			height: var(--chip-glyph);
 		}
 
+		// The plate of the Events lines, so a white icon shows in both themes.
 		&__img {
 			border: 0;
 			border-radius: 2px;
+			background: var(--nimble-card-status-icon-plate);
 			object-fit: cover;
 		}
 
