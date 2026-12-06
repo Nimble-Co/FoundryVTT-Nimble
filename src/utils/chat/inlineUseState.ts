@@ -116,6 +116,11 @@ export function inlineUseLeft(use: UseCard): number {
 	return Math.max(1, count);
 }
 
+/** The steps that wait for a click until the first click, as `inlineUseLeft` counts them. */
+export function inlineUseClickSteps(use: UseCard): EffectNode[] {
+	return inlineUseWaits(use) ? stepsOf(use).filter(isClickStep) : [];
+}
+
 /** The name of the item that the use card is of. */
 export function useItemName(system: unknown): string {
 	const { spellName, name } = (system ?? {}) as {

@@ -43,11 +43,13 @@ const savedUser = game.user;
 afterEach(() => {
 	fixture?.restore();
 	game.user = savedUser;
+	vi.unstubAllGlobals();
 });
 
 /** Show and Hide are kept per use on this client, so each test has a use of its own. */
 function renderHost(useId: string, applied: boolean) {
 	game.user = { ...(savedUser as object), isGM: true };
+	vi.stubGlobal('fromUuidSync', () => null);
 	const events = [{ ...line, useId }];
 	fixture = inlineUseFixture(damageUse(applied), {
 		useId,
@@ -65,7 +67,7 @@ describe('a line that heads an Inline Use', () => {
 		expect(head).toHaveAttribute('aria-expanded', 'false');
 		expect(head).toHaveTextContent('Primordial Force');
 		expect(head).toHaveTextContent('Free');
-		expect(head).toHaveTextContent('1 left');
+		expect(head).toHaveTextContent('1 for you');
 		expect(screen.queryByRole('group', { name: 'The steps of Primordial Force' })).toBeNull();
 
 		await fireEvent.click(head);

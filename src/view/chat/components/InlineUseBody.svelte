@@ -4,6 +4,12 @@
 	import { setContext, untrack } from 'svelte';
 	import { cardUser } from '#utils/chat/applyEffectFromCard.ts';
 	import { type LookToken, lookOnCard } from '#utils/chat/cardLook.ts';
+	import {
+		type Clickers,
+		clickersOf,
+		foundryClickers,
+		isViewersStep,
+	} from '#utils/chat/inlineUseClickers.ts';
 	import { useItemName } from '#utils/chat/inlineUseState.js';
 	import localize from '#utils/localize.js';
 	import { getNodeComponent } from '../../dataPreparationHelpers/effectTree/getNodeComponent.js';
@@ -17,7 +23,15 @@
 	import IncomingReactionPrompts from './IncomingReactionPrompts.svelte';
 	import TemplateSection from './TemplateSection.svelte';
 	import { cardPrimaryRoll } from './attackOutcomeTags.ts';
-	import { inlineUseGroups } from './inlineUseGroups.ts';
+	import { chipName } from './chipName.ts';
+	import { othersShown } from './eventsFoldState.ts';
+	import {
+		chipNode,
+		inlineUseGroups,
+		splitByViewer,
+		type UseChip,
+		type UsePart,
+	} from './inlineUseGroups.ts';
 	import { setStepChips } from './stepChips.ts';
 	import { setTargetsSectionShown } from '../targetsSection.ts';
 
@@ -42,7 +56,43 @@
 			return token ? [{ uuid, ...lookOnCard(card, token) }] : [];
 		}),
 	);
-	const user = $derived(cardUser(card as never) as { img?: string; name?: string } | null);
+	const user = $derived(
+		cardUser(card as never) as { img?: string; name?: string; isOwner?: boolean } | null,
+	);
+	const userName = $derived(
+		!game.user?.isGM && user?.isOwner ? localize(`${W}.you`) : (user?.name ?? localize(`${W}.you`)),
+	);
+
+	const viewer = { id: game.user?.id, isGM: game.user?.isGM === true };
+	const clickersOfChip = (chip: UseChip): Clickers =>
+		clickersOf(chipNode(chip), card, foundryClickers);
+	const split = $derived(
+		splitByViewer(groups, (chip) => isViewersStep(clickersOfChip(chip), viewer)),
+	);
+	const areaMine = $derived(
+		isViewersStep(
+			foundryClickers.usePlayers(card).length > 0
+				? { gm: false, userIds: foundryClickers.usePlayers(card) }
+				: { gm: true, userIds: [] },
+			viewer,
+		),
+	);
+	const theirChips = $derived([...split.theirs.targets, ...split.theirs.self]);
+	const mineCount = $derived(split.mine.targets.length + split.mine.self.length);
+	const others = $derived.by(() => {
+		const clickers = theirChips.map(clickersOfChip);
+		const gm = clickers.some((each) => each.gm);
+		const users = [...new Set(clickers.flatMap((each) => each.userIds))]
+			.map((id) => game.users?.get(id))
+			.filter((each) => !!each);
+		const names = [...(gm ? [localize(`${W}.gm`)] : []), ...users.map((each) => each.name)];
+		const first = users[0] ?? (gm ? game.users?.activeGM : null);
+		const color = (first?.color as { css?: string } | undefined)?.css ?? String(first?.color ?? '');
+		return { names: names.join(', '), color };
+	});
+	const useId = untrack(() => use.id ?? '');
+	const othersOpen = $derived(othersShown.get(useId) ?? false);
+	const othersId = $props.id();
 	const isAoE = $derived(
 		!!(card.system as { activation?: { acquireTargetsFromTemplate?: boolean } }).activation
 			?.acquireTargetsFromTemplate,
@@ -83,12 +133,8 @@
 	{/each}
 {/snippet}
 
-<div class="nimble-inline-use" role="group" aria-label={label}>
-	{#each groups.notes as note (note.id)}
-		<p class="nimble-inline-use__note">{note.text}</p>
-	{/each}
-
-	{#if groups.targets.length > 0 || isAoE}
+{#snippet part(part: UsePart, withArea: boolean)}
+	{#if part.targets.length > 0 || withArea}
 		{@const names = targets.map((target) => target.actorName).join(', ')}
 		<div
 			class="nimble-inline-use__group"
@@ -122,30 +168,68 @@
 				{/if}
 			</span>
 			<div class="nimble-inline-use__chips">
-				<TemplateSection messageDocument={use} name={itemName} />
-				{@render chips(groups.targets)}
+				{#if withArea}<TemplateSection messageDocument={use} name={itemName} />{/if}
+				{@render chips(part.targets)}
 			</div>
 		</div>
 	{/if}
 
-	{#if groups.self.length > 0}
-		<div
-			class="nimble-inline-use__group"
-			role="group"
-			aria-label={user?.name ?? localize(`${W}.you`)}
-		>
+	{#if part.self.length > 0}
+		<div class="nimble-inline-use__group" role="group" aria-label={userName}>
 			<span class="nimble-inline-use__who">
 				<span class="nimble-inline-use__faces">
 					<img src={user?.img || 'icons/svg/mystery-man.svg'} alt="" />
 				</span>
-				<span class="nimble-inline-use__names" data-tooltip={user?.name}
-					>{localize(`${W}.you`)}</span
-				>
+				<span class="nimble-inline-use__names" data-tooltip={user?.name}>{userName}</span>
 			</span>
 			<div class="nimble-inline-use__chips">
-				{@render chips(groups.self)}
+				{@render chips(part.self)}
 			</div>
 		</div>
+	{/if}
+{/snippet}
+
+<div class="nimble-inline-use" role="group" aria-label={label}>
+	{#each groups.notes as note (note.id)}
+		<p class="nimble-inline-use__note">{note.text}</p>
+	{/each}
+
+	{#if theirChips.length === 0}
+		{@render part(split.mine, isAoE)}
+	{:else}
+		{#if mineCount > 0 || (isAoE && areaMine)}
+			<p class="nimble-inline-use__for">{localize(`${W}.forYou`)}</p>
+			{@render part(split.mine, isAoE && areaMine)}
+		{/if}
+		<button
+			class="nimble-inline-use__others"
+			type="button"
+			aria-expanded={othersOpen}
+			aria-controls={othersOpen ? othersId : undefined}
+			aria-label={localize(othersOpen ? `${W}.othersHide` : `${W}.othersShow`, {
+				names: others.names,
+			})}
+			onclick={() => othersShown.set(useId, !othersOpen)}
+		>
+			<i class="fa-solid fa-chevron-down nimble-inline-use__chevron" aria-hidden="true"></i>
+			{#if others.color}
+				<span class="nimble-inline-use__dot" style:background={others.color}></span>
+			{/if}
+			<strong
+				>{localize(`${W}.others`, {
+					names: others.names,
+					count: String(theirChips.length),
+				})}</strong
+			>
+			<span class="nimble-inline-use__names"
+				>{theirChips.map((chip) => chipName(chip, card)).join(', ')}</span
+			>
+		</button>
+		{#if othersOpen}
+			<div class="nimble-inline-use__part" id={othersId}>
+				{@render part(split.theirs, isAoE && !areaMine)}
+			</div>
+		{/if}
 	{/if}
 
 	{#if !showsSteps}
@@ -272,6 +356,69 @@
 			gap: 0.25rem;
 			min-width: 0;
 			padding-inline-start: calc(1.375rem + 0.375rem);
+		}
+
+		&__part {
+			display: flex;
+			flex-direction: column;
+			gap: 0.375rem;
+		}
+
+		&__for {
+			margin: 0;
+			font-size: var(--nimble-xs-text);
+			font-weight: 700;
+			letter-spacing: 0.02em;
+			text-transform: uppercase;
+			color: var(--nimble-medium-text-color);
+		}
+
+		// The chips of other users fold behind one line, as the done lines of the Events part do.
+		&__others {
+			all: unset;
+			box-sizing: border-box;
+			display: flex;
+			align-items: center;
+			gap: 0.375rem;
+			width: 100%;
+			min-height: 1.5rem;
+			padding-top: 0.25rem;
+			border-top: 1px solid var(--nimble-card-border-color);
+			font-size: var(--nimble-xs-text);
+			color: var(--nimble-medium-text-color);
+			cursor: pointer;
+
+			strong {
+				flex: none;
+				color: var(--nimble-card-text-color);
+				font-weight: 700;
+			}
+
+			&:focus-visible {
+				outline: 2px solid var(--nimble-card-text-color);
+				outline-offset: 1px;
+			}
+		}
+
+		&__chevron {
+			flex: none;
+			font-size: 0.625rem;
+			transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+
+			[aria-expanded='false'] > & {
+				transform: rotate(-90deg);
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				transition: none;
+			}
+		}
+
+		&__dot {
+			flex: none;
+			width: 0.5rem;
+			height: 0.5rem;
+			border-radius: 50%;
 		}
 
 		&__note {

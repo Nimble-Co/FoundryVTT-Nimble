@@ -30,3 +30,6 @@ export function eventsFold(cardId: () => string): EventsFold {
 		},
 	};
 }
+
+/** The chips of other users in an open use, shown on this client, by use id. Folded by default. */
+export const othersShown = new SvelteMap<string, boolean>();

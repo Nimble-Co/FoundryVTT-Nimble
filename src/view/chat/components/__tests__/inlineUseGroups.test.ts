@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EffectNode } from '#types/effectTree.js';
-import { inlineUseGroups } from '../inlineUseGroups.ts';
+import { chipNode, inlineUseGroups, splitByViewer } from '../inlineUseGroups.ts';
 
 const step = (fields: Record<string, unknown>) =>
 	({
@@ -46,5 +46,23 @@ describe('inlineUseGroups', () => {
 
 	it('skips empty groups', () => {
 		expect(inlineUseGroups([[], []])).toEqual({ targets: [], self: [], notes: [] });
+	});
+});
+
+describe('splitByViewer', () => {
+	it('keeps step order in each part, with the viewer chips apart from the others', () => {
+		const damage = step({ type: 'damage' });
+		const dazed = step({ type: 'applyEffect', id: 'dazed', recipient: 'targets' });
+		const save = step({ type: 'savingThrow', savingThrowType: 'will' });
+		const temp = step({ type: 'healing', id: 'temp', recipient: 'self' });
+		const groups = inlineUseGroups([[damage], [dazed, save, temp]]);
+
+		const gmSteps = new Set(['damage', 'savingThrow']);
+		const { mine, theirs } = splitByViewer(groups, (chip) => gmSteps.has(chipNode(chip).type));
+
+		expect(mine.targets.map((chip) => chipNode(chip).id)).toEqual(['damage', 'savingThrow']);
+		expect(mine.self).toEqual([]);
+		expect(theirs.targets.map((chip) => chipNode(chip).id)).toEqual(['dazed']);
+		expect(theirs.self.map((chip) => chipNode(chip).id)).toEqual(['temp']);
 	});
 });

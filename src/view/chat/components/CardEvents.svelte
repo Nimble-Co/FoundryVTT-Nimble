@@ -130,7 +130,11 @@
 					>
 				{/if}
 			</span>
-			{#if inline.left > 0}
+			{#if inline.mine > 0}
+				<span class="nimble-card-events__left nimble-card-events__left--mine">
+					{localize('NIMBLE.chat.events.inlineUse.forYouCount', { count: String(inline.mine) })}
+				</span>
+			{:else if inline.left > 0}
 				<span class="nimble-card-events__left">
 					{localize('NIMBLE.chat.events.left', { count: String(inline.left) })}
 				</span>
@@ -559,6 +563,10 @@
 			text-transform: none;
 			letter-spacing: normal;
 			white-space: nowrap;
+		}
+
+		&__left--mine {
+			box-shadow: inset 0 0 0 1px currentColor;
 		}
 
 		&__chevron {
