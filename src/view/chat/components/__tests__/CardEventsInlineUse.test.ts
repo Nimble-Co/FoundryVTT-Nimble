@@ -36,11 +36,17 @@ const damageUse = (applied: boolean) => ({
 });
 
 let fixture: InlineUseFixture;
+const game = (globalThis as unknown as { game: { user: unknown } }).game;
+const savedUser = game.user;
 
-afterEach(() => fixture?.restore());
+afterEach(() => {
+	fixture?.restore();
+	game.user = savedUser;
+});
 
 /** Show and Hide are kept per use on this client, so each test has a use of its own. */
 function renderHost(useId: string, applied: boolean) {
+	game.user = { ...(savedUser as object), isGM: true };
 	const events = [{ ...line, useId }];
 	fixture = inlineUseFixture(damageUse(applied), {
 		useId,

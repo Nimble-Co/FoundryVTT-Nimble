@@ -5,6 +5,7 @@
 	import MoveNode from './MoveNode.svelte';
 	import LinkedText from '../../components/LinkedText.svelte';
 	import { cardEventParts, cardEventText } from '#utils/chat/cardEvents.js';
+	import { currentViewer, eventsForViewer, inlineUseActor } from '#utils/chat/eventsForViewer.js';
 	import localize from '#utils/localize.js';
 	import { createCardEventsState } from './CardEvents.svelte.ts';
 	import { inlineUseLine } from './inlineUseLine.ts';
@@ -13,6 +14,7 @@
 
 	const headingId = $props.id();
 	const strip = createCardEventsState(() => messageDocument);
+	const shown = $derived(eventsForViewer(strip.events, currentViewer(), inlineUseActor));
 	const {
 		isBusy,
 		isBack,
@@ -64,7 +66,7 @@
 	</button>
 {/snippet}
 
-{#if strip.events.length > 0}
+{#if shown.length > 0}
 	<section
 		class="nimble-card-section nimble-card-events"
 		class:nimble-card-events--labelled={labelled}
@@ -80,7 +82,7 @@
 		{/if}
 
 		<ul class="nimble-card-events__lines">
-			{#each strip.events as event (event.id)}
+			{#each shown as event (event.id)}
 				{@const inline = inlineUseLine(event)}
 				<li class="nimble-card-events__line" data-event-kind={event.kind}>
 					<span class="nimble-card-events__plate" aria-hidden="true">
@@ -168,11 +170,6 @@
 								text: localize('NIMBLE.escape.chat.escapes'),
 								onclick: () => rule(event),
 							})}
-						{:else}
-							<span class="nimble-card-events__back">
-								<i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
-								{localize('NIMBLE.escape.chat.waiting')}
-							</span>
 						{/if}
 					{/if}
 

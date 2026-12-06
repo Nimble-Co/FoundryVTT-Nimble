@@ -175,6 +175,8 @@ What a roll or a use causes shows as a line in the **Events** strip at the botto
 
 A free use that a card caused gets no card of its own. A free use from an event with no card, such as a turn start or a rest, goes on the card of that moment. Its line heads its steps, one compact row each, with the step's normal button: Apply Damage, Apply Healing, Apply to Targets, a save, a move. Click the value of a roll to see its dice and the die tools. The rows show while a step waits for a click. Then the line folds and says what the use did, such as "Applied: 3 temp HP to Mig Sky 20". **Show** and **Hide** open and close the rows on your screen only. A use that a free use starts goes on the same card, as the next line.
 
+A player sees only the lines about their own creatures, and no **Events** strip when a card has none. The GM sees every line.
+
 **Undo** on an ended effect puts it back. See [How an effect works](../homebrew/effects.md#how-an-effect-works). Some lines ask a creature's owner to choose or roll, with buttons only the owner and the GM see.
 
 - **A save.** "Tessa saves to keep Concentration", with **Roll**. Rerolls work on its save card. A failure ends the effect, and a reroll to a success puts it back.

@@ -43,9 +43,14 @@ describe('the Move card', () => {
 				at: 1,
 			},
 		]);
+		// A line that names no creature shows only to a GM.
+		const user = (globalThis as unknown as { game: { user: { isGM?: boolean } } }).game.user;
+		const wasGM = user.isGM;
+		user.isGM = true;
 		render(MoveActionCard, { props: { messageDocument: message as never } });
 
 		expect(screen.getByRole('region', { name: 'Events' })).toHaveTextContent('Pip rested');
+		user.isGM = wasGM;
 	});
 
 	it('shows no Events strip with no lines', () => {

@@ -76,10 +76,15 @@ describe('the Assess card', () => {
 				],
 			},
 		};
+		// A line that names no creature shows only to a GM.
+		const user = (globalThis as unknown as { game: { user: { isGM?: boolean } } }).game.user;
+		const wasGM = user.isGM;
+		user.isGM = true;
 		render(AssessActionCard, { props: { messageDocument: message as never } });
 
 		const strip = screen.getByRole('region', { name: 'Events' });
 		expect(strip).toHaveTextContent('Pip rested');
+		user.isGM = wasGM;
 	});
 
 	it('keeps the own image of a target that transforms after the Assess', async () => {

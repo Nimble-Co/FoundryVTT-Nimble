@@ -285,18 +285,13 @@ describe('CardEvents', () => {
 		expect(screen.getByText('Waiting for Tessa')).toBeInTheDocument();
 	});
 
-	it('other players see who the save waits for, and then that it was kept', () => {
+	it('other players see no line about a creature they do not own', () => {
 		globals.game.user = { isGM: false };
 		holders['Actor.tessa'].isOwner = false;
-		const { unmount } = renderEvents(makeCard([saveLine('waiting')]));
+		renderEvents(makeCard([saveLine('waiting'), escapeLine('waiting')]));
 
-		expect(screen.queryByRole('button')).toBeNull();
-		expect(screen.getByText('Waiting for Tessa')).toBeInTheDocument();
-		expect(screen.queryByRole('status')).toBeNull();
-		unmount();
-
-		renderEvents(makeCard([saveLine('kept')]));
-		expect(screen.getByRole('status')).toHaveTextContent('Kept');
+		expect(screen.queryByRole('region', { name: 'Events' })).toBeNull();
+		expect(screen.queryByText('Waiting for Tessa')).toBeNull();
 	});
 
 	it('an Escape with no DC has Escapes for the owner of the creature and the GM', async () => {
@@ -313,17 +308,9 @@ describe('CardEvents', () => {
 		);
 	});
 
-	it('other players see that the Escape waits for the GM, and a failed one has no button', () => {
-		globals.game.user = { isGM: false };
-		holders['Actor.tessa'].isOwner = false;
-		const { unmount } = renderEvents(makeCard([escapeLine('waiting')]));
-
-		expect(screen.queryByRole('button')).toBeNull();
-		expect(screen.getByText('Waiting for the GM')).toBeInTheDocument();
-		unmount();
-
-		globals.game.user = { isGM: true };
+	it('a failed Escape has no button', () => {
 		renderEvents(makeCard([escapeLine('failed')]));
+
 		expect(screen.queryByRole('button')).toBeNull();
 		expect(screen.getByText('Tessa fails to escape Grappled')).toBeInTheDocument();
 	});

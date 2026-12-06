@@ -5156,8 +5156,7 @@
 				"noDc": "No DC: the GM decides",
 				"escapes": "Escapes",
 				"escapesLabel": "{name} escapes {effect}",
-				"failed": "{name} fails to escape {effect}",
-				"waiting": "Waiting for the GM"
+				"failed": "{name} fails to escape {effect}"
 			}
 		},
 		"lastsUntilText": {
