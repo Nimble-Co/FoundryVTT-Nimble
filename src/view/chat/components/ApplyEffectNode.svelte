@@ -13,7 +13,7 @@
 
 	let { node }: ApplyEffectNodeProps = $props();
 
-	const step = createCardStep((card) => applyEffectFromCard(card, node));
+	const step = createCardStep(node.id, (card) => applyEffectFromCard(card, node));
 
 	const row = $derived.by(() => {
 		const context = step.rowContext(node.recipient);

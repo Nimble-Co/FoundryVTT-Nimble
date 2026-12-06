@@ -1,12 +1,15 @@
 import { getContext } from 'svelte';
 import type { NimbleChatMessage } from '#documents/chatMessage.ts';
 import { cardTargets, cardUser } from '#utils/chat/applyEffectFromCard.ts';
+import { runCardAction } from '#utils/chat/cardActions.ts';
+import { changesCard, mayClickStep } from '#utils/chat/cardStepRun.ts';
 
 /**
  * A step row on a card: the card, whether this user may click the step, whether it has a
- * creature to go to, and one click at a time. Call it while the component starts.
+ * creature to go to, and one click at a time. A player who may click it but cannot change
+ * the card asks the GM to run it. Call it while the component starts.
  */
-export function createCardStep(run: (card: NimbleChatMessage) => Promise<unknown>) {
+export function createCardStep(nodeId: string, run: (card: NimbleChatMessage) => Promise<unknown>) {
 	const messageDocument = getContext<NimbleChatMessage | undefined>('messageDocument');
 	let busy = $state(false);
 
@@ -17,7 +20,7 @@ export function createCardStep(run: (card: NimbleChatMessage) => Promise<unknown
 			if (!card) return null;
 			return {
 				card,
-				canApply: !!game.user?.isGM || card.author?.id === game.user?.id,
+				canApply: mayClickStep(card, recipient),
 				hasRecipient: recipient === 'self' ? !!cardUser(card) : cardTargets(card).length > 0,
 			};
 		},
@@ -28,7 +31,8 @@ export function createCardStep(run: (card: NimbleChatMessage) => Promise<unknown
 			if (!messageDocument || busy) return;
 			busy = true;
 			try {
-				await run(messageDocument);
+				if (changesCard(messageDocument)) await run(messageDocument);
+				else await runCardAction(messageDocument, { name: 'step', nodeId });
 			} finally {
 				busy = false;
 			}

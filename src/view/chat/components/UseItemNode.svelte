@@ -8,7 +8,7 @@
 	let { node }: UseItemNodeProps = $props();
 
 	const WORDS = 'NIMBLE.useItemStep.card';
-	const step = createCardStep((card) => useItemFromCard(card, node));
+	const step = createCardStep(node.id, (card) => useItemFromCard(card, node));
 
 	const name = $derived(
 		node.items.length === 1

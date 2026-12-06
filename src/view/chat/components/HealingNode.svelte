@@ -6,6 +6,8 @@
 	import { hasDispositionTarget } from '#utils/treeManipulation/hasDispositionTarget.ts';
 	import { useDispositionState } from '../utils/useDispositionState.svelte.ts';
 	import { givenByAnEffect } from '#utils/chat/applyEffectFromCard.ts';
+	import { runCardAction } from '#utils/chat/cardActions.ts';
+	import { changesCard, mayClickStep } from '#utils/chat/cardStepRun.ts';
 	import StepChip from './StepChip.svelte';
 	import { inStepChips } from './stepChips.ts';
 
@@ -34,8 +36,7 @@
 	let isApplied = $derived(!!appliedHealingData?.[effectId]);
 	let healingRecord = $derived(appliedHealingData?.[effectId]);
 
-	// Permission check - only GM or the message author can interact with healing buttons
-	let canInteract = $derived(game.user?.isGM || messageDocument.author?.id === game.user?.id);
+	let canInteract = $derived(mayClickStep(messageDocument.reactive, node.recipient ?? 'targets'));
 	let givenByEffect = $derived(givenByAnEffect(messageDocument.reactive, effectId));
 
 	let targetDisposition = $derived(
@@ -51,11 +52,14 @@
 	const chatText = (key: string) => localize(`NIMBLE.chat.${key}`);
 
 	function handleApplyHealing() {
-		messageDocument?.applyHealing(roll.total, healingType, effectId, node.recipient);
+		if (changesCard(messageDocument))
+			messageDocument?.applyHealing(roll.total, healingType, effectId, node.recipient);
+		else runCardAction(messageDocument, { name: 'step', nodeId: effectId });
 	}
 
 	function handleUndoHealing() {
-		messageDocument?.undoHealing(effectId);
+		if (changesCard(messageDocument)) messageDocument?.undoHealing(effectId);
+		else runCardAction(messageDocument, { name: 'step', nodeId: effectId, undo: true });
 	}
 
 	const chips = inStepChips();

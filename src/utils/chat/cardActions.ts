@@ -12,6 +12,7 @@ import {
 	rerollInitiativeManaDieOnCard,
 } from '#utils/combat/initiativeManaRoll.js';
 import { DEMAND_CONTROL_USED_FLAG } from '#utils/demandControl/demandControl.js';
+import { runCardStep } from './cardStepRun.js';
 import { cardOf } from './inlineUses.js';
 
 const QUERY_NAME = `${SYSTEM_ID}.cardAction`;
@@ -22,7 +23,8 @@ export type CardAction =
 	| { name: 'chaosInvoke' }
 	| { name: 'demandControlUsed' }
 	| { name: 'initiativeManaReroll'; index: number }
-	| { name: 'initiativeManaRegain' };
+	| { name: 'initiativeManaRegain' }
+	| { name: 'step'; nodeId: string; undo?: boolean };
 
 interface ActionCard {
 	id?: string | null;
@@ -59,6 +61,8 @@ async function runHere(card: ActionCard, action: CardAction): Promise<void> {
 			return rerollInitiativeManaDieOnCard(card as never, action.index);
 		case 'initiativeManaRegain':
 			return regainInitiativeManaOnCard(card as never, actorOf(card));
+		case 'step':
+			return runCardStep(card as never, action.nodeId, action.undo);
 	}
 }
 
