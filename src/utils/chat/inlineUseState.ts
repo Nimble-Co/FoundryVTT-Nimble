@@ -107,6 +107,15 @@ export function inlineUseWaits(use: UseCard): boolean {
 	return areaWaits(use) || offers.some((offer) => offer.state === 'open') || clickSteps.length > 0;
 }
 
+/** The steps, moves and area that wait for a click, until the first click. 0 once the use is done. */
+export function inlineUseLeft(use: UseCard): number {
+	if (!inlineUseWaits(use)) return 0;
+	const openOffers = (use.system?.movementOffers ?? []).filter((offer) => offer.state === 'open');
+	const count =
+		stepsOf(use).filter(isClickStep).length + openOffers.length + (areaWaits(use) ? 1 : 0);
+	return Math.max(1, count);
+}
+
 /** The name of the item that the use card is of. */
 export function useItemName(system: unknown): string {
 	const { spellName, name } = (system ?? {}) as {

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { placeAoERegion } from '../../../canvas/placeAoERegion.js';
 	import localize from '../../../utils/localize.js';
+	import StepChip from './StepChip.svelte';
+	import { inStepChips } from './stepChips.ts';
 
 	const SHAPE_ICONS: Record<string, string> = {
 		circle: 'fa-regular fa-circle',
@@ -44,10 +46,22 @@
 		if (shape === 'square') return template.width;
 		return template.length;
 	});
+	const chips = inStepChips();
+	let placed = $derived((messageDocument.reactive.system.targets?.length ?? 0) > 0);
+
 	let label = $derived(shape ? localize(`NIMBLE.aoe.place.${shape}`, { size: String(size) }) : '');
 </script>
 
-{#if shape}
+{#if shape && chips}
+	<StepChip
+		icon={SHAPE_ICONS[shape] ?? 'fa-solid fa-bullseye'}
+		text={label}
+		{label}
+		done={placed}
+		busy={placing}
+		onclick={placeTemplate}
+	/>
+{:else if shape}
 	<section class="nimble-card-section nimble-card-section--template">
 		<button class="nimble-aoe-place-button" disabled={placing} onclick={() => placeTemplate()}>
 			<i class={SHAPE_ICONS[shape] ?? 'fa-solid fa-bullseye'}></i>

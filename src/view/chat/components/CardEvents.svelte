@@ -13,7 +13,7 @@
 	import localize from '#utils/localize.js';
 	import { createCardEventsState } from './CardEvents.svelte.ts';
 	import { eventsFold } from './eventsFoldState.ts';
-	import { inlineUseLine } from './inlineUseLine.ts';
+	import { type InlineUseLine, inlineUseLine } from './inlineUseLine.ts';
 
 	let { messageDocument, labelled = true }: CardEventsProps = $props();
 
@@ -101,302 +101,321 @@
 	</span>
 {/snippet}
 
-{#snippet lineItem(event: CardEvent)}
-	{@const inline = inlineUseLine(event)}
-	<li class="nimble-card-events__line" data-event-kind={event.kind}>
-		{@render plate(event)}
-
-		<span class="nimble-card-events__text">
-			<strong><LinkedText parts={cardEventParts(event.text)} /></strong>
-			{#if event.cause}
-				<small class="nimble-card-events__cause"
-					><LinkedText parts={cardEventParts(event.cause)} /></small
+{#snippet useLine(event: CardEvent, inline: InlineUseLine)}
+	{@const stepsId = `${headingId}-${event.id}`}
+	{@const sub = inline.summary ?? event.cause}
+	<li class="nimble-card-events__line nimble-card-events__line--use" data-event-kind={event.kind}>
+		<button
+			class="nimble-card-events__use-head"
+			type="button"
+			aria-expanded={inline.open}
+			aria-controls={inline.open ? stepsId : undefined}
+			aria-label={localize(
+				inline.open
+					? 'NIMBLE.chat.events.inlineUse.hideLabel'
+					: 'NIMBLE.chat.events.inlineUse.showLabel',
+				{ item: inline.name },
+			)}
+			onclick={inline.toggle}
+		>
+			{@render plate(event)}
+			<span class="nimble-card-events__text">
+				<strong
+					><span class="nimble-card-events__use-name">{inline.name}</span><span
+						class="nimble-card-events__free">{localize('NIMBLE.chat.events.inlineUse.free')}</span
+					></strong
 				>
-			{/if}
-			{#if inline?.summary}
-				<small class="nimble-card-events__cause"
-					><LinkedText parts={cardEventParts(inline.summary)} /></small
-				>
-			{/if}
-		</span>
-
-		{#if event.action?.kind === 'undoEnd'}
-			{@const row = event.action.row}
-			{#if isBack(row)}
-				<span
-					class="nimble-card-events__back"
-					role="status"
-					tabindex="-1"
-					{@attach backStatus(event.id)}
-				>
-					<i class="fa-solid fa-check" aria-hidden="true"></i>
-					{localize('NIMBLE.chat.events.backOn', { name: row.holderName })}
-				</span>
-			{:else if canUndo(row)}
-				{@render lineAction(event.id, {
-					label: localize('NIMBLE.chat.events.undoLabel', {
-						effect: row.name,
-						name: row.holderName,
-					}),
-					icon: 'fa-rotate-left',
-					text: localize('NIMBLE.chat.events.undo'),
-					onclick: () => undo(event, row),
-				})}
-			{/if}
-		{/if}
-
-		{#if event.action?.kind === 'saveRequest'}
-			{@const request = event.action}
-			{@const save = localize(`NIMBLE.effectSheet.escape.saves.${request.save}`)}
-			{#if request.state === 'kept'}
-				<span class="nimble-card-events__back" role="status">
-					<i class="fa-solid fa-check" aria-hidden="true"></i>
-					{localize('NIMBLE.chat.saveRequest.keptBadge')}
-				</span>
-			{:else if canRollSave(request)}
-				{@render lineAction(event.id, {
-					label: localize('NIMBLE.chat.saveRequest.rollLabel', {
-						save,
-						name: request.holderName,
-					}),
-					icon: 'fa-dice-d20',
-					text: localize('NIMBLE.chat.saveRequest.roll'),
-					onclick: () => rollSave(event),
-				})}
-			{:else}
-				<span class="nimble-card-events__back">
-					<i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
-					{localize('NIMBLE.chat.events.waitingFor', { name: request.holderName })}
-				</span>
-			{/if}
-		{/if}
-
-		{#if event.action?.kind === 'escapeRuling' && event.action.state === 'waiting'}
-			{@const ruling = event.action}
-			{#if canRule(ruling)}
-				{@render lineAction(event.id, {
-					label: localize('NIMBLE.escape.chat.escapesLabel', {
-						name: ruling.holderName,
-						effect: ruling.effectName,
-					}),
-					icon: 'fa-person-running',
-					text: localize('NIMBLE.escape.chat.escapes'),
-					onclick: () => rule(event),
-				})}
-			{/if}
-		{/if}
-
-		{#if event.action?.kind === 'tempHpChoice' && event.action.state === 'waiting'}
-			{@const choice = event.action}
-			{#if canChoose(choice)}
-				<span class="nimble-card-events__choice">
-					{@render lineAction(event.id, {
-						label: localize('NIMBLE.chat.tempHpChoice.keepLabel', {
-							name: choice.holderName,
-							amount: String(choice.had),
-						}),
-						text: localize('NIMBLE.chat.tempHpChoice.keep', { amount: String(choice.had) }),
-						onclick: () => choose(event, false),
-					})}
-					{@render lineAction(event.id, {
-						label: localize('NIMBLE.chat.tempHpChoice.takeLabel', {
-							name: choice.holderName,
-							amount: String(choice.amount),
-						}),
-						text: localize('NIMBLE.chat.tempHpChoice.take', {
-							amount: String(choice.amount),
-						}),
-						onclick: () => choose(event, true),
-					})}
-				</span>
-			{:else}
-				<span class="nimble-card-events__back">
-					<i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
-					{localize('NIMBLE.chat.events.waitingFor', { name: choice.holderName })}
-				</span>
-			{/if}
-		{/if}
-
-		{#if event.action?.kind === 'turnDamage'}
-			{@const damage = event.action}
-			{#if damage.state === 'undone'}
-				<span class="nimble-card-events__back" role="status">
-					<i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-					{localize('NIMBLE.chat.turnDamage.undone')}
-				</span>
-			{:else if canActOnDamage(damage)}
-				{@render lineAction(event.id, {
-					label: localize(
-						damage.state === 'waiting'
-							? 'NIMBLE.chat.turnDamage.takeLabel'
-							: 'NIMBLE.chat.turnDamage.undoLabel',
-						{ name: damage.holderName },
-					),
-					icon: damage.state === 'waiting' ? 'fa-heart-crack' : 'fa-rotate-left',
-					text: localize(
-						damage.state === 'waiting' ? 'NIMBLE.chat.turnDamage.take' : 'NIMBLE.chat.events.undo',
-					),
-					onclick: () => actOnDamage(event),
-				})}
-			{/if}
-		{/if}
-
-		{#if event.action?.kind === 'stackGain'}
-			{@const stack = event.action}
-			{@const names = { effect: stack.gainedName, name: stack.holderName }}
-			{#if stack.state === 'undone'}
-				<span class="nimble-card-events__back" role="status">
-					<i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-					{localize('NIMBLE.chat.stackGain.undone')}
-				</span>
-			{:else if canActOnStack(stack)}
-				{@render lineAction(event.id, {
-					label: localize(
-						stack.state === 'waiting'
-							? 'NIMBLE.chat.stackGain.applyLabel'
-							: 'NIMBLE.chat.stackGain.undoLabel',
-						names,
-					),
-					icon: stack.state === 'waiting' ? 'fa-wand-magic-sparkles' : 'fa-rotate-left',
-					text:
-						stack.state === 'waiting'
-							? localize('NIMBLE.chat.stackGain.apply', { effect: stack.gainedName })
-							: localize('NIMBLE.chat.events.undo'),
-					onclick: () => actOnStack(event),
-				})}
-			{/if}
-		{/if}
-
-		{#if event.action?.kind === 'waitingEnd' && event.action.state === 'waiting'}
-			{@const waiting = event.action}
-			{#if canEnd(waiting)}
-				{@render lineAction(event.id, {
-					label: localize('NIMBLE.lastsUntil.chat.endLabel', {
-						effect: waiting.effectName,
-						name: waiting.holderName,
-					}),
-					icon: 'fa-hourglass-end',
-					text: localize('NIMBLE.lastsUntil.chat.end'),
-					onclick: () => end(event),
-				})}
-			{/if}
-		{/if}
-
-		{#if event.action?.kind === 'emptyPool' && event.action.state === 'waiting'}
-			{@const pool = event.action}
-			{#if canEmpty(pool)}
-				{@render lineAction(event.id, {
-					label: localize('NIMBLE.chat.emptyPool.emptyLabel', {
-						pool: pool.poolLabel,
-						name: pool.holderName,
-					}),
-					icon: 'fa-dice',
-					text: localize('NIMBLE.chat.emptyPool.empty'),
-					onclick: () => empty(event),
-				})}
-			{/if}
-		{/if}
-
-		{#if event.action?.kind === 'freeUse'}
-			{@const use = event.action}
-			{#if use.state === 'used' && !inline}
-				<span class="nimble-card-events__back" role="status">
-					<i class="fa-solid fa-check" aria-hidden="true"></i>
-					{localize('NIMBLE.chat.freeUse.used')}
-				</span>
-			{:else if use.state === 'waiting' && canUseFree(use)}
-				{@const blocked = freeUseBlocked(use)}
-				{#if blocked}
-					<span class="nimble-card-events__back" role="status">
-						<i class="fa-solid fa-ban" aria-hidden="true"></i>
-						{blocked}
-					</span>
-				{:else}
-					{@render lineAction(event.id, {
-						label: localize('NIMBLE.chat.freeUse.useLabel', {
-							name: use.holderName,
-							text: cardEventText(event.text),
-						}),
-						icon: 'fa-forward',
-						text: localize('NIMBLE.chat.freeUse.use'),
-						onclick: () => useFree(event),
-					})}
+				{#if sub}
+					<small class="nimble-card-events__cause"><LinkedText parts={cardEventParts(sub)} /></small
+					>
 				{/if}
-			{/if}
-		{/if}
-
-		{#if event.action?.kind === 'critDiceSave' && event.action.state === 'waiting'}
-			{#if canSettleCrit(event.action)}
-				{@render lineAction(event.id, {
-					label: cardEventText(event.text),
-					icon: 'fa-dice-d20',
-					text: localize('NIMBLE.chat.critDiceSave.apply'),
-					onclick: () => settleCrit(event),
-				})}
-			{/if}
-		{/if}
-
-		{#if event.action?.kind === 'zeroHp'}
-			{@const zero = event.action}
-			{#if zero.state === 'undone'}
-				<span class="nimble-card-events__back" role="status">
-					<i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-					{localize('NIMBLE.chat.zeroHpAtEnd.undone')}
+			</span>
+			{#if inline.left > 0}
+				<span class="nimble-card-events__left">
+					{localize('NIMBLE.chat.events.left', { count: String(inline.left) })}
 				</span>
-			{:else if canActOnZero(zero)}
-				{@render lineAction(event.id, {
-					label: localize(
-						zero.state === 'waiting'
-							? 'NIMBLE.chat.zeroHpAtEnd.dropLabel'
-							: 'NIMBLE.chat.zeroHpAtEnd.undoLabel',
-						{ name: zero.holderName, effect: zero.effectName },
-					),
-					icon: zero.state === 'waiting' ? 'fa-heart-crack' : 'fa-rotate-left',
-					text: localize(
-						zero.state === 'waiting' ? 'NIMBLE.chat.zeroHpAtEnd.drop' : 'NIMBLE.chat.events.undo',
-					),
-					onclick: () => actOnZero(event),
-				})}
+			{:else}
+				<i class="fa-solid fa-check nimble-card-events__done-mark" aria-hidden="true"></i>
 			{/if}
-		{/if}
-
-		{#if inline}
-			{@const stepsId = `${headingId}-${event.id}`}
-			<button
-				class="nimble-card-events__action"
-				type="button"
-				aria-expanded={inline.open}
-				aria-controls={inline.open ? stepsId : undefined}
-				aria-label={localize(
-					inline.open
-						? 'NIMBLE.chat.events.inlineUse.hideLabel'
-						: 'NIMBLE.chat.events.inlineUse.showLabel',
-					{ item: inline.name },
-				)}
-				onclick={inline.toggle}
-			>
-				<i class="fa-solid {inline.open ? 'fa-chevron-up' : 'fa-chevron-down'}" aria-hidden="true"
-				></i>
-				{localize(
-					inline.open ? 'NIMBLE.chat.events.inlineUse.hide' : 'NIMBLE.chat.events.inlineUse.show',
-				)}
-			</button>
-			{#if inline.open}
-				<div class="nimble-card-events__use" id={stepsId}>
-					<InlineUseBody
-						use={inline.use}
-						label={localize('NIMBLE.chat.events.inlineUse.steps', { item: inline.name })}
-					/>
-				</div>
-			{/if}
-		{/if}
-
-		{#if event.action?.kind === 'movementOffer'}
-			<div class="nimble-card-events__move">
-				<MoveNode node={event.action.node} card={messageDocument} allRows />
+			<i class="fa-solid fa-chevron-down nimble-card-events__chevron" aria-hidden="true"></i>
+		</button>
+		{#if inline.open}
+			<div class="nimble-card-events__use" id={stepsId}>
+				<InlineUseBody
+					use={inline.use}
+					label={localize('NIMBLE.chat.events.inlineUse.steps', { item: inline.name })}
+				/>
 			</div>
 		{/if}
 	</li>
+{/snippet}
+
+{#snippet lineItem(event: CardEvent)}
+	{@const inline = inlineUseLine(event)}
+	{#if inline}
+		{@render useLine(event, inline)}
+	{:else}
+		<li class="nimble-card-events__line" data-event-kind={event.kind}>
+			{@render plate(event)}
+
+			<span class="nimble-card-events__text">
+				<strong><LinkedText parts={cardEventParts(event.text)} /></strong>
+				{#if event.cause}
+					<small class="nimble-card-events__cause"
+						><LinkedText parts={cardEventParts(event.cause)} /></small
+					>
+				{/if}
+			</span>
+
+			{#if event.action?.kind === 'undoEnd'}
+				{@const row = event.action.row}
+				{#if isBack(row)}
+					<span
+						class="nimble-card-events__back"
+						role="status"
+						tabindex="-1"
+						{@attach backStatus(event.id)}
+					>
+						<i class="fa-solid fa-check" aria-hidden="true"></i>
+						{localize('NIMBLE.chat.events.backOn', { name: row.holderName })}
+					</span>
+				{:else if canUndo(row)}
+					{@render lineAction(event.id, {
+						label: localize('NIMBLE.chat.events.undoLabel', {
+							effect: row.name,
+							name: row.holderName,
+						}),
+						icon: 'fa-rotate-left',
+						text: localize('NIMBLE.chat.events.undo'),
+						onclick: () => undo(event, row),
+					})}
+				{/if}
+			{/if}
+
+			{#if event.action?.kind === 'saveRequest'}
+				{@const request = event.action}
+				{@const save = localize(`NIMBLE.effectSheet.escape.saves.${request.save}`)}
+				{#if request.state === 'kept'}
+					<span class="nimble-card-events__back" role="status">
+						<i class="fa-solid fa-check" aria-hidden="true"></i>
+						{localize('NIMBLE.chat.saveRequest.keptBadge')}
+					</span>
+				{:else if canRollSave(request)}
+					{@render lineAction(event.id, {
+						label: localize('NIMBLE.chat.saveRequest.rollLabel', {
+							save,
+							name: request.holderName,
+						}),
+						icon: 'fa-dice-d20',
+						text: localize('NIMBLE.chat.saveRequest.roll'),
+						onclick: () => rollSave(event),
+					})}
+				{:else}
+					<span class="nimble-card-events__back">
+						<i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
+						{localize('NIMBLE.chat.events.waitingFor', { name: request.holderName })}
+					</span>
+				{/if}
+			{/if}
+
+			{#if event.action?.kind === 'escapeRuling' && event.action.state === 'waiting'}
+				{@const ruling = event.action}
+				{#if canRule(ruling)}
+					{@render lineAction(event.id, {
+						label: localize('NIMBLE.escape.chat.escapesLabel', {
+							name: ruling.holderName,
+							effect: ruling.effectName,
+						}),
+						icon: 'fa-person-running',
+						text: localize('NIMBLE.escape.chat.escapes'),
+						onclick: () => rule(event),
+					})}
+				{/if}
+			{/if}
+
+			{#if event.action?.kind === 'tempHpChoice' && event.action.state === 'waiting'}
+				{@const choice = event.action}
+				{#if canChoose(choice)}
+					<span class="nimble-card-events__choice">
+						{@render lineAction(event.id, {
+							label: localize('NIMBLE.chat.tempHpChoice.keepLabel', {
+								name: choice.holderName,
+								amount: String(choice.had),
+							}),
+							text: localize('NIMBLE.chat.tempHpChoice.keep', { amount: String(choice.had) }),
+							onclick: () => choose(event, false),
+						})}
+						{@render lineAction(event.id, {
+							label: localize('NIMBLE.chat.tempHpChoice.takeLabel', {
+								name: choice.holderName,
+								amount: String(choice.amount),
+							}),
+							text: localize('NIMBLE.chat.tempHpChoice.take', {
+								amount: String(choice.amount),
+							}),
+							onclick: () => choose(event, true),
+						})}
+					</span>
+				{:else}
+					<span class="nimble-card-events__back">
+						<i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
+						{localize('NIMBLE.chat.events.waitingFor', { name: choice.holderName })}
+					</span>
+				{/if}
+			{/if}
+
+			{#if event.action?.kind === 'turnDamage'}
+				{@const damage = event.action}
+				{#if damage.state === 'undone'}
+					<span class="nimble-card-events__back" role="status">
+						<i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+						{localize('NIMBLE.chat.turnDamage.undone')}
+					</span>
+				{:else if canActOnDamage(damage)}
+					{@render lineAction(event.id, {
+						label: localize(
+							damage.state === 'waiting'
+								? 'NIMBLE.chat.turnDamage.takeLabel'
+								: 'NIMBLE.chat.turnDamage.undoLabel',
+							{ name: damage.holderName },
+						),
+						icon: damage.state === 'waiting' ? 'fa-heart-crack' : 'fa-rotate-left',
+						text: localize(
+							damage.state === 'waiting'
+								? 'NIMBLE.chat.turnDamage.take'
+								: 'NIMBLE.chat.events.undo',
+						),
+						onclick: () => actOnDamage(event),
+					})}
+				{/if}
+			{/if}
+
+			{#if event.action?.kind === 'stackGain'}
+				{@const stack = event.action}
+				{@const names = { effect: stack.gainedName, name: stack.holderName }}
+				{#if stack.state === 'undone'}
+					<span class="nimble-card-events__back" role="status">
+						<i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+						{localize('NIMBLE.chat.stackGain.undone')}
+					</span>
+				{:else if canActOnStack(stack)}
+					{@render lineAction(event.id, {
+						label: localize(
+							stack.state === 'waiting'
+								? 'NIMBLE.chat.stackGain.applyLabel'
+								: 'NIMBLE.chat.stackGain.undoLabel',
+							names,
+						),
+						icon: stack.state === 'waiting' ? 'fa-wand-magic-sparkles' : 'fa-rotate-left',
+						text:
+							stack.state === 'waiting'
+								? localize('NIMBLE.chat.stackGain.apply', { effect: stack.gainedName })
+								: localize('NIMBLE.chat.events.undo'),
+						onclick: () => actOnStack(event),
+					})}
+				{/if}
+			{/if}
+
+			{#if event.action?.kind === 'waitingEnd' && event.action.state === 'waiting'}
+				{@const waiting = event.action}
+				{#if canEnd(waiting)}
+					{@render lineAction(event.id, {
+						label: localize('NIMBLE.lastsUntil.chat.endLabel', {
+							effect: waiting.effectName,
+							name: waiting.holderName,
+						}),
+						icon: 'fa-hourglass-end',
+						text: localize('NIMBLE.lastsUntil.chat.end'),
+						onclick: () => end(event),
+					})}
+				{/if}
+			{/if}
+
+			{#if event.action?.kind === 'emptyPool' && event.action.state === 'waiting'}
+				{@const pool = event.action}
+				{#if canEmpty(pool)}
+					{@render lineAction(event.id, {
+						label: localize('NIMBLE.chat.emptyPool.emptyLabel', {
+							pool: pool.poolLabel,
+							name: pool.holderName,
+						}),
+						icon: 'fa-dice',
+						text: localize('NIMBLE.chat.emptyPool.empty'),
+						onclick: () => empty(event),
+					})}
+				{/if}
+			{/if}
+
+			{#if event.action?.kind === 'freeUse'}
+				{@const use = event.action}
+				{#if use.state === 'used'}
+					<span class="nimble-card-events__back" role="status">
+						<i class="fa-solid fa-check" aria-hidden="true"></i>
+						{localize('NIMBLE.chat.freeUse.used')}
+					</span>
+				{:else if use.state === 'waiting' && canUseFree(use)}
+					{@const blocked = freeUseBlocked(use)}
+					{#if blocked}
+						<span class="nimble-card-events__back" role="status">
+							<i class="fa-solid fa-ban" aria-hidden="true"></i>
+							{blocked}
+						</span>
+					{:else}
+						{@render lineAction(event.id, {
+							label: localize('NIMBLE.chat.freeUse.useLabel', {
+								name: use.holderName,
+								text: cardEventText(event.text),
+							}),
+							icon: 'fa-forward',
+							text: localize('NIMBLE.chat.freeUse.use'),
+							onclick: () => useFree(event),
+						})}
+					{/if}
+				{/if}
+			{/if}
+
+			{#if event.action?.kind === 'critDiceSave' && event.action.state === 'waiting'}
+				{#if canSettleCrit(event.action)}
+					{@render lineAction(event.id, {
+						label: cardEventText(event.text),
+						icon: 'fa-dice-d20',
+						text: localize('NIMBLE.chat.critDiceSave.apply'),
+						onclick: () => settleCrit(event),
+					})}
+				{/if}
+			{/if}
+
+			{#if event.action?.kind === 'zeroHp'}
+				{@const zero = event.action}
+				{#if zero.state === 'undone'}
+					<span class="nimble-card-events__back" role="status">
+						<i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+						{localize('NIMBLE.chat.zeroHpAtEnd.undone')}
+					</span>
+				{:else if canActOnZero(zero)}
+					{@render lineAction(event.id, {
+						label: localize(
+							zero.state === 'waiting'
+								? 'NIMBLE.chat.zeroHpAtEnd.dropLabel'
+								: 'NIMBLE.chat.zeroHpAtEnd.undoLabel',
+							{ name: zero.holderName, effect: zero.effectName },
+						),
+						icon: zero.state === 'waiting' ? 'fa-heart-crack' : 'fa-rotate-left',
+						text: localize(
+							zero.state === 'waiting' ? 'NIMBLE.chat.zeroHpAtEnd.drop' : 'NIMBLE.chat.events.undo',
+						),
+						onclick: () => actOnZero(event),
+					})}
+				{/if}
+			{/if}
+
+			{#if event.action?.kind === 'movementOffer'}
+				<div class="nimble-card-events__move">
+					<MoveNode node={event.action.node} card={messageDocument} allRows />
+				</div>
+			{/if}
+		</li>
+	{/if}
 {/snippet}
 
 {#if shown.length > 0}
@@ -699,6 +718,76 @@
 		&__move,
 		&__use {
 			grid-column: 1 / -1;
+		}
+
+		// The head of a use is one button that folds its chips.
+		&__line--use {
+			display: flex;
+			flex-direction: column;
+			gap: 0.25rem;
+		}
+
+		&__use-head {
+			all: unset;
+			box-sizing: border-box;
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr) auto auto;
+			align-items: center;
+			gap: 0.4375rem;
+			width: 100%;
+			border-radius: 4px;
+			cursor: pointer;
+
+			&:hover {
+				background: var(--nimble-ui-hover, hsla(41, 18%, 54%, 0.12));
+			}
+
+			&:focus-visible {
+				outline: 2px solid var(--nimble-card-text-color);
+				outline-offset: 1px;
+			}
+
+			strong {
+				display: flex;
+				align-items: baseline;
+				min-width: 0;
+			}
+
+			.nimble-card-events__cause {
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+
+			.nimble-card-events__left,
+			.nimble-card-events__chevron {
+				margin-inline-start: 0;
+			}
+		}
+
+		&__use-name {
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		&__free {
+			flex: none;
+			margin-inline-start: 0.3rem;
+			padding: 0 0.3rem;
+			border-radius: 3px;
+			background: color-mix(in srgb, var(--nimble-card-border-color) 35%, transparent);
+			color: var(--nimble-medium-text-color);
+			font-size: 0.625rem;
+			font-weight: 700;
+			letter-spacing: 0.02em;
+			text-transform: uppercase;
+		}
+
+		&__done-mark {
+			color: var(--nimble-roll-success-color);
+			font-size: var(--nimble-xs-text);
 		}
 
 		&__choice {

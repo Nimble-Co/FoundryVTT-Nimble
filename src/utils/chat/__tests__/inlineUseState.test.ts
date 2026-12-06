@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SYSTEM_ID } from '#system';
-import { inlineUseSummary, inlineUseWaits } from '../inlineUseState.js';
+import { inlineUseLeft, inlineUseSummary, inlineUseWaits } from '../inlineUseState.js';
 
 const node = (fields: Record<string, unknown>) => ({
 	id: String(fields.id ?? fields.type),
@@ -167,5 +167,22 @@ describe('inlineUseSummary', () => {
 
 	it('is null when the use did nothing yet', () => {
 		expect(inlineUseSummary(useWith([node({ type: 'damage' })]))).toBeNull();
+	});
+});
+
+describe('inlineUseLeft', () => {
+	it('counts the steps, moves and area that wait for a click', () => {
+		const use = useWith([node({ type: 'damage' }), node({ type: 'healing', id: 'heal' })], {
+			system: { movementOffers: [{ state: 'open' }] },
+		});
+		expect(inlineUseLeft(use)).toBe(3);
+	});
+
+	it('is 0 after the first click, and 0 for a use with nothing to click', () => {
+		const used = useWith([node({ type: 'damage' }), node({ type: 'healing', id: 'heal' })], {
+			system: { appliedHealing: { heal: { healingType: 'healing', amount: 2, targets: [] } } },
+		});
+		expect(inlineUseLeft(used)).toBe(0);
+		expect(inlineUseLeft(useWith([node({ type: 'note', text: 'Read me' })]))).toBe(0);
 	});
 });

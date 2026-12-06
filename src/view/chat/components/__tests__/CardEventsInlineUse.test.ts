@@ -58,31 +58,31 @@ function renderHost(useId: string, applied: boolean) {
 }
 
 describe('a line that heads an Inline Use', () => {
-	it('shows the steps under the line while a step waits for a click, and Hide hides them', async () => {
+	it('is one folded button with the name, a Free tag and the steps that wait', async () => {
 		renderHost('waiting', false);
 
-		expect(screen.getByRole('group', { name: 'The steps of Primordial Force' })).toBeTruthy();
-		const hide = screen.getByRole('button', { name: 'Hide the steps of Primordial Force' });
-		expect(hide.getAttribute('aria-expanded')).toBe('true');
+		const head = screen.getByRole('button', { name: 'Show the steps of Primordial Force' });
+		expect(head).toHaveAttribute('aria-expanded', 'false');
+		expect(head).toHaveTextContent('Primordial Force');
+		expect(head).toHaveTextContent('Free');
+		expect(head).toHaveTextContent('1 left');
+		expect(screen.queryByRole('group', { name: 'The steps of Primordial Force' })).toBeNull();
 
-		await fireEvent.click(hide);
+		await fireEvent.click(head);
 		await tick();
 
-		expect(screen.queryByRole('group', { name: 'The steps of Primordial Force' })).toBeNull();
+		expect(head).toHaveAttribute('aria-expanded', 'true');
+		expect(head).toHaveAccessibleName('Hide the steps of Primordial Force');
+		expect(screen.getByRole('group', { name: 'The steps of Primordial Force' })).toBeTruthy();
 	});
 
-	it('folds once nothing waits, says what the use did, and Show shows the steps again', async () => {
+	it('says what the use did once nothing waits, with a check in place of the count', () => {
 		const view = renderHost('done', true);
 		openDoneLines(view.container);
 
-		expect(screen.queryByRole('group')).toBeNull();
-		expect(screen.getByText('Applied: 3 damage to Goblin')).toBeTruthy();
-
-		await fireEvent.click(
-			screen.getByRole('button', { name: 'Show the steps of Primordial Force' }),
-		);
-		await tick();
-
-		expect(screen.getByRole('group', { name: 'The steps of Primordial Force' })).toBeTruthy();
+		const head = screen.getByRole('button', { name: 'Show the steps of Primordial Force' });
+		expect(head).toHaveTextContent('Applied: 3 damage to Goblin');
+		expect(head).not.toHaveTextContent('left');
+		expect(head.querySelector('.fa-check')).not.toBeNull();
 	});
 });

@@ -2,27 +2,51 @@
 	import type { InlineUseBodyProps } from '#types/components/InlineUseBody.d.ts';
 
 	import { setContext, untrack } from 'svelte';
+	import { cardUser } from '#utils/chat/applyEffectFromCard.ts';
+	import { type LookToken, lookOnCard } from '#utils/chat/cardLook.ts';
 	import { useItemName } from '#utils/chat/inlineUseState.js';
 	import localize from '#utils/localize.js';
+	import { getNodeComponent } from '../../dataPreparationHelpers/effectTree/getNodeComponent.js';
 	import ActionDeltaSummaryNode from './ActionDeltaSummaryNode.svelte';
 	import ChaosButton from './ChaosButton.svelte';
 	import ChargeConsumptionNode from './ChargeConsumptionNode.svelte';
 	import ConcentrationNode from './ConcentrationNode.svelte';
+	import DamageChip from './DamageChip.svelte';
+	import DefendReactions from './DefendReactions.svelte';
 	import GrantedActionOffers from './GrantedActionOffers.svelte';
 	import IncomingReactionPrompts from './IncomingReactionPrompts.svelte';
-	import ItemCardEffects from './ItemCardEffects.svelte';
-	import Targets from './Targets.svelte';
 	import TemplateSection from './TemplateSection.svelte';
 	import { cardPrimaryRoll } from './attackOutcomeTags.ts';
+	import { inlineUseGroups } from './inlineUseGroups.ts';
+	import { setStepChips } from './stepChips.ts';
 	import { setTargetsSectionShown } from '../targetsSection.ts';
 
 	let { use, label }: InlineUseBodyProps = $props();
 
+	const W = 'NIMBLE.chat.events.inlineUse';
 	const system = untrack(() => use.system as { featureType?: string });
 	const itemName = untrack(() => useItemName(use.system));
 	const isFeature = untrack(() => use.type === 'feature');
 	const showsSteps =
 		!isFeature || system.featureType === 'feature' || system.featureType === 'monsterFeature';
+	const groups = untrack(() =>
+		showsSteps ? inlineUseGroups(use.effectNodes ?? []) : { targets: [], self: [], notes: [] },
+	);
+	const hasDamage = groups.targets.some((chip) => chip.kind === 'damage');
+
+	const card = $derived(use.reactive);
+	const canAim = $derived(!!game.user?.isGM || card.author?.id === game.user?.id);
+	const targets = $derived(
+		((card.system as { targets?: string[] }).targets ?? []).flatMap((uuid) => {
+			const token = fromUuidSync(uuid as never, { strict: false }) as LookToken | null;
+			return token ? [{ uuid, ...lookOnCard(card, token) }] : [];
+		}),
+	);
+	const user = $derived(cardUser(card as never) as { img?: string; name?: string } | null);
+	const isAoE = $derived(
+		!!(card.system as { activation?: { acquireTargetsFromTemplate?: boolean } }).activation
+			?.acquireTargetsFromTemplate,
+	);
 
 	const upcast = $derived(
 		(
@@ -34,7 +58,6 @@
 	const upcastText = $derived.by(() => {
 		if (!upcast?.isUpcast) return null;
 		const level = String(upcast.manaSpent ?? 0);
-		const W = 'NIMBLE.chat.events.inlineUse';
 		return upcast.choiceLabel
 			? localize(`${W}.upcastWith`, { level, choice: upcast.choiceLabel })
 			: localize(`${W}.upcast`, { level });
@@ -44,18 +67,93 @@
 		'messageDocument',
 		untrack(() => use),
 	);
-	setTargetsSectionShown(showsSteps);
+	setContext('getNodeComponent', getNodeComponent);
+	setStepChips();
+	setTargetsSectionShown(false);
 </script>
 
+{#snippet chips(list: typeof groups.targets)}
+	{#each list as chip (chip.kind === 'damage' ? chip.nodes[0]?.id : chip.node.id)}
+		{#if chip.kind === 'damage'}
+			<DamageChip nodes={chip.nodes} />
+		{:else}
+			{@const Component = getNodeComponent(chip.node.type)}
+			{#if Component}<Component node={chip.node as never} />{/if}
+		{/if}
+	{/each}
+{/snippet}
+
 <div class="nimble-inline-use" role="group" aria-label={label}>
-	{#if showsSteps}
-		<Targets />
+	{#each groups.notes as note (note.id)}
+		<p class="nimble-inline-use__note">{note.text}</p>
+	{/each}
+
+	{#if groups.targets.length > 0 || isAoE}
+		{@const names = targets.map((target) => target.actorName).join(', ')}
+		<div
+			class="nimble-inline-use__group"
+			role="group"
+			aria-label={names || localize('NIMBLE.chatTargets.targets')}
+		>
+			<span class="nimble-inline-use__who">
+				{#if targets.length > 0}
+					<span class="nimble-inline-use__faces">
+						{#each targets.slice(0, 3) as target (target.uuid)}
+							<img src={target.img || 'icons/svg/mystery-man.svg'} alt="" />
+						{/each}
+					</span>
+					<span class="nimble-inline-use__names" data-tooltip={names}>{names}</span>
+				{:else}
+					<i class="fa-solid fa-crosshairs nimble-inline-use__no-face" aria-hidden="true"></i>
+					<span class="nimble-inline-use__names"
+						>{localize('NIMBLE.chatTargets.noTargetsSelected')}</span
+					>
+				{/if}
+				{#if canAim}
+					<button
+						class="nimble-inline-use__aim"
+						type="button"
+						aria-label={localize('NIMBLE.chatTargets.addTargetedTokensAsTargets')}
+						data-tooltip={localize('NIMBLE.chatTargets.addTargetedTokensAsTargets')}
+						onclick={() => use.addTargetedTokensAsTargets()}
+					>
+						<i class="fa-solid fa-crosshairs" aria-hidden="true"></i>
+					</button>
+				{/if}
+			</span>
+			<div class="nimble-inline-use__chips">
+				<TemplateSection messageDocument={use} name={itemName} />
+				{@render chips(groups.targets)}
+			</div>
+		</div>
 	{/if}
 
-	<TemplateSection messageDocument={use} name={itemName} />
+	{#if groups.self.length > 0}
+		<div
+			class="nimble-inline-use__group"
+			role="group"
+			aria-label={user?.name ?? localize(`${W}.you`)}
+		>
+			<span class="nimble-inline-use__who">
+				<span class="nimble-inline-use__faces">
+					<img src={user?.img || 'icons/svg/mystery-man.svg'} alt="" />
+				</span>
+				<span class="nimble-inline-use__names" data-tooltip={user?.name}
+					>{localize(`${W}.you`)}</span
+				>
+			</span>
+			<div class="nimble-inline-use__chips">
+				{@render chips(groups.self)}
+			</div>
+		</div>
+	{/if}
 
-	{#if showsSteps}
-		<ItemCardEffects />
+	{#if !showsSteps}
+		<TemplateSection messageDocument={use} name={itemName} />
+	{/if}
+
+	{#if hasDamage}
+		<DefendReactions />
 	{/if}
 
 	<GrantedActionOffers />
@@ -80,15 +178,14 @@
 </div>
 
 <style lang="scss">
-	// The steps of the use as compact rows under its line: a value or an image, its words, and its
-	// normal button on one row, with no section frames.
+	// The steps of the use as chips, grouped under the creatures they go to.
 	.nimble-inline-use {
 		--nimble-card-section-padding: 0.125rem 0;
 
 		display: flex;
 		flex-direction: column;
-		gap: 0.25rem;
-		margin-inline-start: calc(1.375rem + 0.4375rem);
+		gap: 0.375rem;
+		margin-inline-start: 2rem;
 		padding-block: 0.125rem 0.25rem;
 		font-size: var(--nimble-sm-text);
 
@@ -97,87 +194,87 @@
 			border: 0;
 		}
 
-		:global(.nimble-card-section--apply-effects > .nimble-section-header) {
-			display: none;
-		}
-
-		:global(.nimble-card-section--apply-effects) {
-			gap: 0.25rem;
-		}
-
-		:global(.nimble-effect) {
-			padding: 0;
-		}
-
-		// One damage row and its Apply Damage button share a row.
-		:global(.nimble-card-section:has(> .nimble-effect:nth-of-type(2) .nimble-apply-damage)) {
-			display: grid;
-			grid-template-columns: minmax(0, 1fr) auto;
-			align-items: center;
-			column-gap: 0.4375rem;
-		}
-
-		:global(.nimble-card-section:has(> .nimble-effect:nth-of-type(2) .nimble-apply-damage) > *) {
-			grid-column: 1 / -1;
-		}
-
-		:global(
-			.nimble-card-section:has(> .nimble-effect:nth-of-type(2) .nimble-apply-damage)
-				> .nimble-effect
-		) {
-			grid-column: auto;
-		}
-
-		:global(.nimble-apply-damage) {
+		&__group {
 			display: flex;
-			justify-content: flex-end;
+			flex-direction: column;
+			gap: 0.2rem;
 		}
 
-		:global(.nimble-effect:has(> .healing-actions > .nimble-button--apply-healing)) {
+		&__who {
 			display: flex;
-			flex-wrap: wrap;
 			align-items: center;
-			gap: 0.25rem 0.4375rem;
-		}
-
-		:global(.nimble-effect:has(> .healing-actions > .nimble-button--apply-healing) > .roll) {
-			flex: 1;
+			gap: 0.375rem;
 			min-width: 0;
-		}
-
-		:global(.roll__total) {
-			width: 1.75rem;
-			height: 1.5rem;
-			font-size: var(--nimble-sm-text);
-		}
-
-		:global(.roll__label) {
-			font-size: var(--nimble-sm-text);
-			font-weight: 700;
-		}
-
-		:global(.nimble-apply-effect__img) {
-			width: 1.5rem;
-			height: 1.5rem;
-		}
-
-		// The buttons are as small as the buttons of the lines.
-		:global(
-			:is(.nimble-button--apply-damage, .nimble-button--apply-healing, .nimble-apply-effect__button)
-		) {
-			flex: none;
-			width: auto;
-			height: auto;
-			min-height: 1.5rem;
-			padding: 0 0.5625rem;
 			font-size: var(--nimble-xs-text);
-			font-weight: 600;
-			line-height: 1.4;
+			font-weight: 700;
+			color: var(--nimble-medium-text-color);
+		}
+
+		&__faces {
+			display: inline-flex;
+			flex: none;
+
+			img {
+				width: 1.375rem;
+				height: 1.375rem;
+				border: 0;
+				border-radius: 50%;
+				object-fit: cover;
+			}
+
+			img + img {
+				margin-inline-start: -0.5rem;
+				outline: 2px solid var(--nimble-card-background-color, transparent);
+			}
+		}
+
+		&__no-face {
+			width: 1.375rem;
+			text-align: center;
+		}
+
+		&__names {
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
 			white-space: nowrap;
 		}
 
-		:global(.nimble-move-node) {
+		&__aim {
+			all: unset;
+			box-sizing: border-box;
+			display: inline-grid;
+			flex: none;
+			place-items: center;
+			width: 1.25rem;
+			height: 1.25rem;
+			border-radius: 3px;
+			font-size: 0.7rem;
+			color: var(--nimble-medium-text-color);
+			cursor: pointer;
+
+			&:hover {
+				color: var(--nimble-dark-text-color);
+				background: var(--nimble-ui-hover, hsla(41, 18%, 54%, 0.18));
+			}
+
+			&:focus-visible {
+				outline: 2px solid var(--nimble-ui-focus, var(--color-warm-2, #c9a24a));
+			}
+		}
+
+		&__chips {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.25rem;
+			min-width: 0;
+		}
+
+		&__note {
+			margin: 0;
 			font-size: var(--nimble-xs-text);
+			font-style: italic;
+			color: var(--nimble-medium-text-color);
 		}
 
 		&__upcast {

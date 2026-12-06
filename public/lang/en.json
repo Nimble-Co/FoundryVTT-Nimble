@@ -975,8 +975,6 @@
 					"textPaid": "{name} uses {item}"
 				},
 				"inlineUse": {
-					"show": "Show",
-					"hide": "Hide",
 					"showLabel": "Show the steps of {item}",
 					"hideLabel": "Hide the steps of {item}",
 					"steps": "The steps of {item}",
@@ -990,7 +988,15 @@
 					"wounds": "Wounds to {name}",
 					"ended": "the end of {effects} on {name}",
 					"upcast": "Upcast to level {level}",
-					"upcastWith": "Upcast to level {level}, {choice}"
+					"upcastWith": "Upcast to level {level}, {choice}",
+					"free": "Free",
+					"you": "You",
+					"tempHpChip": "Temp HP",
+					"chip": "{action}: {name}",
+					"dice": "The dice of {name}",
+					"save": "{save} DC {dc}",
+					"saved": "Saved",
+					"failed": "Failed"
 				},
 				"poolRoll": {
 					"text": "Rolled {faces} for {pool}"

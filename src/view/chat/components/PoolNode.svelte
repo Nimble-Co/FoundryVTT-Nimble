@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PoolNodeProps } from '#types/components/PoolNode.d.ts';
 	import localize from '#utils/localize.js';
+	import { inStepChips } from './stepChips.ts';
 
 	let { node }: PoolNodeProps = $props();
 
@@ -28,10 +29,11 @@
 	// at low levels). Hide silently from the card; the dispatcher posts a
 	// debug-mode notification instead when authors want to confirm gating.
 	let hideSkippedNode = $derived(skipReason === 'predicate');
+	const chips = inStepChips();
 </script>
 
 {#if !hideSkippedNode}
-	<div class="pool-node">
+	<div class="pool-node" class:pool-node--chip={chips}>
 		<i class="fa-solid fa-dice-d6 pool-node__icon"></i>
 		<span class="pool-node__label">{label}</span>
 
@@ -78,6 +80,15 @@
 		gap: 0.35rem;
 		padding: 0.25rem 0.5rem;
 		font-size: 0.875rem;
+
+		&--chip {
+			gap: 0.3rem;
+			height: 1.625rem;
+			padding: 0 0.5rem 0 0.3rem;
+			border: 1px dashed var(--nimble-card-border-color);
+			border-radius: 4px;
+			font-size: var(--nimble-xs-text);
+		}
 
 		&__icon {
 			color: var(--nimble-dark-text-color, currentColor);

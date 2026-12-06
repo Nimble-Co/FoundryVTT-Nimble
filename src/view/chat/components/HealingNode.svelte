@@ -6,6 +6,8 @@
 	import { hasDispositionTarget } from '#utils/treeManipulation/hasDispositionTarget.ts';
 	import { useDispositionState } from '../utils/useDispositionState.svelte.ts';
 	import { givenByAnEffect } from '#utils/chat/applyEffectFromCard.ts';
+	import StepChip from './StepChip.svelte';
+	import { inStepChips } from './stepChips.ts';
 
 	const messageDocument = getContext('messageDocument') as NimbleChatMessage;
 	const { actorType, permissions } = messageDocument.system as {
@@ -55,90 +57,124 @@
 	function handleUndoHealing() {
 		messageDocument?.undoHealing(effectId);
 	}
+
+	const chips = inStepChips();
+	const chipText = $derived(
+		healingType === 'tempHealing'
+			? localize('NIMBLE.chat.events.inlineUse.tempHpChip')
+			: chatText('healing'),
+	);
+	const chipLabel = $derived.by(() => {
+		const name = `${roll.total} ${chipText}`;
+		if (isApplied) {
+			const names = (healingRecord?.targets ?? []).map((target) => target.tokenName).join(', ');
+			return [chatText('healingApplied'), name, names].filter(Boolean).join(': ');
+		}
+		if (givenByEffect) return `${name}: ${chatText('tempHpGivenByEffect')}`;
+		return localize('NIMBLE.chat.events.inlineUse.chip', {
+			action: chatText('applyHealing'),
+			name,
+		});
+	});
 </script>
 
-<div class="roll" class:roll--no-roll-mode={!secondaryInfo}>
-	<div
-		class="roll__total"
-		data-tooltip={prepareRollTooltip(actorType, permissions, Roll.fromData(roll))}
-		data-tooltip-class="nimble-tooltip nimble-tooltip--roll"
-		data-tooltip-direction="LEFT"
-	>
-		{roll.total}
-	</div>
+{#if chips}
+	<StepChip
+		value={roll.total}
+		valueTooltip={prepareRollTooltip(actorType, permissions, Roll.fromData(roll))}
+		text={chipText}
+		label={chipLabel}
+		done={isApplied || givenByEffect}
+		disabled={!canInteract}
+		onclick={handleApplyHealing}
+		undo={isApplied && canInteract
+			? { label: chatText('undoHealing'), onclick: handleUndoHealing }
+			: null}
+	/>
+{:else}
+	<div class="roll" class:roll--no-roll-mode={!secondaryInfo}>
+		<div
+			class="roll__total"
+			data-tooltip={prepareRollTooltip(actorType, permissions, Roll.fromData(roll))}
+			data-tooltip-class="nimble-tooltip nimble-tooltip--roll"
+			data-tooltip-direction="LEFT"
+		>
+			{roll.total}
+		</div>
 
-	<h3 class="roll__label">{chatText('healing')}</h3>
+		<h3 class="roll__label">{chatText('healing')}</h3>
 
-	{#if secondaryInfo}
-		<span class="roll__mode">
-			{secondaryInfo}
-		</span>
-	{/if}
-</div>
-
-{#if node.maxDamageBy}
-	<div
-		class="healing-max-damage"
-		data-tooltip={localize('NIMBLE.chat.incomingReactions.outcomeTags.maxDamageTooltip', {
-			feature: node.maxDamageBy,
-		})}
-	>
-		{localize('NIMBLE.chat.incomingReactions.outcomeTags.maxHealing', {
-			feature: node.maxDamageBy,
-		})}
-	</div>
-{/if}
-
-{#if givenByEffect}
-	<p class="healing-given-by-effect">{chatText('tempHpGivenByEffect')}</p>
-{:else if canInteract}
-	<div class="healing-actions">
-		{#if isApplied}
-			<div class="healing-applied">
-				<div class="healing-applied__content">
-					<div class="healing-applied__status">
-						<i class="fa-solid fa-check healing-applied__icon" aria-hidden="true"></i>
-						<span class="healing-applied__text">{chatText('healingApplied')}</span>
-					</div>
-					{#if healingRecord?.targets?.length}
-						<div class="healing-applied__targets">
-							{#each healingRecord.targets as target}
-								<span class="healing-applied__target">
-									{#if healingRecord.healingType === 'tempHealing'}
-										{target.tokenName}: {target.previousTempHp} → {target.newTempHp} Temp HP
-									{:else}
-										{target.tokenName}: {target.previousHp} → {target.newHp} HP
-									{/if}
-								</span>
-							{/each}
-						</div>
-					{/if}
-				</div>
-				<button
-					class="healing-applied__undo"
-					aria-label={chatText('undoHealing')}
-					data-tooltip={chatText('undoHealing')}
-					data-tooltip-direction="UP"
-					onclick={handleUndoHealing}
-				>
-					<i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-				</button>
-			</div>
-		{:else}
-			<button
-				class="nimble-button nimble-button--apply-healing"
-				class:nimble-button--recommended={dispositionState === 'recommended'}
-				class:nimble-button--discouraged={dispositionState === 'discouraged'}
-				aria-label={chatText('applyHealing')}
-				data-tooltip={chatText('applyHealing')}
-				data-tooltip-direction="UP"
-				onclick={handleApplyHealing}
-			>
-				<i class="fa-solid fa-heart" aria-hidden="true"></i>
-				{chatText('applyHealing')}
-			</button>
+		{#if secondaryInfo}
+			<span class="roll__mode">
+				{secondaryInfo}
+			</span>
 		{/if}
 	</div>
+
+	{#if node.maxDamageBy}
+		<div
+			class="healing-max-damage"
+			data-tooltip={localize('NIMBLE.chat.incomingReactions.outcomeTags.maxDamageTooltip', {
+				feature: node.maxDamageBy,
+			})}
+		>
+			{localize('NIMBLE.chat.incomingReactions.outcomeTags.maxHealing', {
+				feature: node.maxDamageBy,
+			})}
+		</div>
+	{/if}
+
+	{#if givenByEffect}
+		<p class="healing-given-by-effect">{chatText('tempHpGivenByEffect')}</p>
+	{:else if canInteract}
+		<div class="healing-actions">
+			{#if isApplied}
+				<div class="healing-applied">
+					<div class="healing-applied__content">
+						<div class="healing-applied__status">
+							<i class="fa-solid fa-check healing-applied__icon" aria-hidden="true"></i>
+							<span class="healing-applied__text">{chatText('healingApplied')}</span>
+						</div>
+						{#if healingRecord?.targets?.length}
+							<div class="healing-applied__targets">
+								{#each healingRecord.targets as target}
+									<span class="healing-applied__target">
+										{#if healingRecord.healingType === 'tempHealing'}
+											{target.tokenName}: {target.previousTempHp} → {target.newTempHp} Temp HP
+										{:else}
+											{target.tokenName}: {target.previousHp} → {target.newHp} HP
+										{/if}
+									</span>
+								{/each}
+							</div>
+						{/if}
+					</div>
+					<button
+						class="healing-applied__undo"
+						aria-label={chatText('undoHealing')}
+						data-tooltip={chatText('undoHealing')}
+						data-tooltip-direction="UP"
+						onclick={handleUndoHealing}
+					>
+						<i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+					</button>
+				</div>
+			{:else}
+				<button
+					class="nimble-button nimble-button--apply-healing"
+					class:nimble-button--recommended={dispositionState === 'recommended'}
+					class:nimble-button--discouraged={dispositionState === 'discouraged'}
+					aria-label={chatText('applyHealing')}
+					data-tooltip={chatText('applyHealing')}
+					data-tooltip-direction="UP"
+					onclick={handleApplyHealing}
+				>
+					<i class="fa-solid fa-heart" aria-hidden="true"></i>
+					{chatText('applyHealing')}
+				</button>
+			{/if}
+		</div>
+	{/if}
 {/if}
 
 <style lang="scss">

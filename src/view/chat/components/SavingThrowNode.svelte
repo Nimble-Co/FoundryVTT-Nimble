@@ -1,7 +1,10 @@
 <script>
-	import { getContext } from 'svelte';
+	import { getContext, onMount } from 'svelte';
 	import localize from '#utils/localize.js';
-	import { saveFromCardOptions } from '#utils/rolls/saveFromCard.ts';
+	import { checkResultOfCard } from '#utils/rolls/checkResult.ts';
+	import { askedByOf, saveFromCardOptions } from '#utils/rolls/saveFromCard.ts';
+	import StepChip from './StepChip.svelte';
+	import { inStepChips } from './stepChips.ts';
 	import { resolveSaveNodeDC } from '#utils/rolls/saveNodeDC.ts';
 	import { getRelevantNodes } from '../../dataPreparationHelpers/effectTree/getRelevantNodes.js';
 	import ApplyDamageButton from './ApplyDamageButton.svelte';
@@ -88,67 +91,225 @@
 
 	const effects = getContext('effects');
 	const messageDocument = getContext('messageDocument');
+
+	const chips = inStepChips();
+	const W = 'NIMBLE.chat.events.inlineUse';
+	const BRANCHES = [
+		['failedSave', `${W}.failed`],
+		['passedSave', `${W}.saved`],
+	];
+	const saveKey = $derived(node.saveType ?? node.savingThrowType);
+	const saveText = $derived.by(() => {
+		const itemUser = messageDocument?.speaker
+			? ChatMessage.getSpeakerActor(messageDocument.speaker)
+			: null;
+		const dc = resolveSaveNodeDC(node.saveDC, itemUser);
+		const save = getSavingThrowLabel(saveKey);
+		return dc ? localize(`${W}.save`, { save, dc: String(dc) }) : save;
+	});
+
+	// The save cards are other messages, so a new or changed one renders the results again.
+	let messagesChanged = $state(0);
+	onMount(() => {
+		if (!chips) return;
+		const bump = () => (messagesChanged += 1);
+		const hooks = ['createChatMessage', 'updateChatMessage', 'deleteChatMessage'].map((hook) => [
+			hook,
+			Hooks.on(hook, bump),
+		]);
+		return () => {
+			for (const [hook, id] of hooks) Hooks.off(hook, id);
+		};
+	});
+	const results = $derived.by(() => {
+		void messagesChanged;
+		if (!chips || !messageDocument) return [];
+		return (game.messages?.contents ?? []).flatMap((card) => {
+			const asked = askedByOf(card);
+			if (asked?.cardId !== messageDocument.id || asked.nodeId !== node.id) return [];
+			const actor = ChatMessage.getSpeakerActor(card.speaker);
+			const result = checkResultOfCard(card.type, card.system ?? {}, card.rolls?.[0]);
+			return [
+				{
+					id: card.id,
+					name: actor?.name ?? card.speaker?.alias ?? '',
+					img: actor?.img ?? null,
+					failed: result?.result === 'failed',
+					known: !!result,
+				},
+			];
+		});
+	});
+
+	function damageText(childNode) {
+		const type = CONFIG.NIMBLE.damageTypes[childNode.damageType] ?? '';
+		return type || localize('NIMBLE.chat.applyDamage');
+	}
 </script>
 
-<header class="nimble-section-header">
-	<h4 class="nimble-heading" data-heading-variant="section">
-		{getSavingThrowLabel(node.saveType ?? node.savingThrowType)}
-	</h4>
-
-	<button
-		class="nimble-button"
-		type="button"
-		aria-label={localize('NIMBLE.prompts.rollSavingThrow')}
-		data-button-variant="icon"
-		data-tooltip="NIMBLE.prompts.rollSavingThrow"
-		onclick={() => rollSavingThrowForSelectedTokens(node.saveType ?? node.savingThrowType)}
-	>
-		<i class="fa-solid fa-dice-d20"></i>
-	</button>
-</header>
-
-{#each [['failedSave', 'On Failed Save:'], ['passedSave', 'On Successful Save:']] as [context, label]}
-	{@const relevantNodes = getRelevantNodes([node], [context], { fullTree: effects }).filter(
-		(nodeGroup) => nodeGroup.some((node) => node.type !== 'savingThrow'),
-	)}
-
-	{#if relevantNodes.some((nodeGroup) => nodeGroup.length)}
-		<section class="nimble-effect-context">
-			<header class="nimble-section-header">
-				<h5 class="nimble-heading" data-heading-variant="field">
-					{label}
-				</h5>
-			</header>
-
-			{#each relevantNodes as nodeGroup}
-				{#if nodeGroup.length}
-					<section class="nimble-effect-group">
-						{#each nodeGroup as childNode}
-							{#if childNode.type !== 'savingThrow'}
-								{@const Component = getNodeComponent(childNode.type)}
-								{@const packet =
-									game.user?.isGM &&
-									(childNode.type === 'damage' || childNode.type === 'damageOutcome')
-										? damagePacket(childNode)
-										: null}
-
-								<section class="nimble-effect">
-									<Component node={childNode} />
-
-									{#if packet}
-										<ApplyDamageButton {packet} />
-									{/if}
-								</section>
-							{/if}
-						{/each}
-					</section>
+{#snippet chipBranches()}
+	{#each BRANCHES as [context, labelKey]}
+		{@const children = getRelevantNodes([node], [context], { fullTree: effects })
+			.flat()
+			.filter((childNode) => childNode.type !== 'savingThrow')}
+		{#if children.length}
+			<span class="nimble-save-chips__branch">{localize(labelKey)}:</span>
+			{#each children as childNode (childNode.id)}
+				{#if childNode.type === 'damage' || childNode.type === 'damageOutcome'}
+					{@const packet = damagePacket(childNode)}
+					{#if packet}
+						<StepChip
+							value={packet.total}
+							text={damageText(childNode)}
+							label={localize(`${W}.chip`, {
+								action: localize('NIMBLE.chat.applyDamage'),
+								name: `${packet.total} ${damageText(childNode)}`,
+							})}
+							disabled={!game.user?.isGM}
+							onclick={() => messageDocument?.applyDamage(packet.total, packet.options)}
+						/>
+					{/if}
+				{:else}
+					{@const Component = getNodeComponent(childNode.type)}
+					<Component node={childNode} />
 				{/if}
 			{/each}
-		</section>
-	{/if}
-{/each}
+		{/if}
+	{/each}
+{/snippet}
+
+{#if chips}
+	<StepChip
+		icon="fa-solid fa-dice-d20"
+		text={saveText}
+		label={localize(`${W}.chip`, {
+			action: localize('NIMBLE.prompts.rollSavingThrow'),
+			name: saveText,
+		})}
+		onclick={() => rollSavingThrowForSelectedTokens(saveKey)}
+	/>
+	{#each results as result (result.id)}
+		<span
+			class="nimble-save-chips__result"
+			class:nimble-save-chips__result--failed={result.failed}
+			data-tooltip={result.known
+				? `${result.name}: ${localize(result.failed ? `${W}.failed` : `${W}.saved`)}`
+				: result.name}
+		>
+			{#if result.img}<img src={result.img} alt="" />{/if}
+			<span>{result.name}</span>
+			{#if result.known}
+				<i class="fa-solid {result.failed ? 'fa-xmark' : 'fa-check'}" aria-hidden="true"></i>
+				<span class="nimble-save-chips__sr"
+					>{localize(result.failed ? `${W}.failed` : `${W}.saved`)}</span
+				>
+			{/if}
+		</span>
+	{/each}
+	{@render chipBranches()}
+{:else}
+	<header class="nimble-section-header">
+		<h4 class="nimble-heading" data-heading-variant="section">
+			{getSavingThrowLabel(node.saveType ?? node.savingThrowType)}
+		</h4>
+
+		<button
+			class="nimble-button"
+			type="button"
+			aria-label={localize('NIMBLE.prompts.rollSavingThrow')}
+			data-button-variant="icon"
+			data-tooltip="NIMBLE.prompts.rollSavingThrow"
+			onclick={() => rollSavingThrowForSelectedTokens(node.saveType ?? node.savingThrowType)}
+		>
+			<i class="fa-solid fa-dice-d20"></i>
+		</button>
+	</header>
+
+	{#each [['failedSave', 'On Failed Save:'], ['passedSave', 'On Successful Save:']] as [context, label]}
+		{@const relevantNodes = getRelevantNodes([node], [context], { fullTree: effects }).filter(
+			(nodeGroup) => nodeGroup.some((node) => node.type !== 'savingThrow'),
+		)}
+
+		{#if relevantNodes.some((nodeGroup) => nodeGroup.length)}
+			<section class="nimble-effect-context">
+				<header class="nimble-section-header">
+					<h5 class="nimble-heading" data-heading-variant="field">
+						{label}
+					</h5>
+				</header>
+
+				{#each relevantNodes as nodeGroup}
+					{#if nodeGroup.length}
+						<section class="nimble-effect-group">
+							{#each nodeGroup as childNode}
+								{#if childNode.type !== 'savingThrow'}
+									{@const Component = getNodeComponent(childNode.type)}
+									{@const packet =
+										game.user?.isGM &&
+										(childNode.type === 'damage' || childNode.type === 'damageOutcome')
+											? damagePacket(childNode)
+											: null}
+
+									<section class="nimble-effect">
+										<Component node={childNode} />
+
+										{#if packet}
+											<ApplyDamageButton {packet} />
+										{/if}
+									</section>
+								{/if}
+							{/each}
+						</section>
+					{/if}
+				{/each}
+			</section>
+		{/if}
+	{/each}
+{/if}
 
 <style lang="scss">
+	.nimble-save-chips__result {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		height: 1.625rem;
+		padding: 0 0.4rem 0 0.2rem;
+		font-size: var(--nimble-xs-text);
+		font-weight: 600;
+		color: var(--nimble-roll-success-color, #4a8a3a);
+
+		img {
+			width: 1.125rem;
+			height: 1.125rem;
+			border: 0;
+			border-radius: 50%;
+		}
+
+		span:first-of-type {
+			color: var(--nimble-dark-text-color);
+		}
+
+		&--failed {
+			color: var(--nimble-roll-failure-color, #a33);
+		}
+	}
+
+	.nimble-save-chips__branch {
+		align-self: center;
+		font-size: var(--nimble-xs-text);
+		font-weight: 700;
+		color: var(--nimble-medium-text-color);
+	}
+
+	.nimble-save-chips__sr {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
 	.nimble-section-header {
 		--nimble-header-margin-block-end: 0.5rem;
 	}
