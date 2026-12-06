@@ -1,6 +1,7 @@
 import { systemHookName } from '#system';
 import type { EffectNode, SavingThrowNode } from '#types/effectTree.js';
 import type { OfferCard } from '#types/movement.js';
+import { cardOf } from '#utils/chat/inlineUses.js';
 import { isActiveGM } from '#utils/isActiveGM.js';
 import { saverMoveOffers } from '#utils/movement/movementOffers.js';
 import { queueMovementOfferWrite } from '#utils/movement/queueMovementOfferWrite.js';
@@ -28,9 +29,7 @@ export function followSaveRun(payload: NimbleSavePayload): Promise<void> {
 	return queueMovementOfferWrite(async () => {
 		const saveCard = game.messages?.get(payload.messageId) as unknown as SaveCard | undefined;
 		const asked = askedByOf(saveCard as never);
-		const host = asked
-			? (game.messages?.get(asked.cardId) as unknown as HostCard | undefined)
-			: undefined;
+		const host = asked ? cardOf<HostCard>(asked.cardId) : undefined;
 		if (!saveCard || !asked || !host) return;
 		const step = flattenEffectsTree((host.system?.activation?.effects ?? []) as EffectNode[]).find(
 			(node): node is SavingThrowNode => node.id === asked.nodeId && node.type === 'savingThrow',

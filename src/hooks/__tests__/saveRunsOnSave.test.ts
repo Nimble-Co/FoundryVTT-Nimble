@@ -218,3 +218,44 @@ describe('a save step that does not repeat', () => {
 		expect(host.update).not.toHaveBeenCalled();
 	});
 });
+
+describe('a save step on an Inline Use', () => {
+	it('follows the result on the use, in the flags of its host card', async () => {
+		const { inlineUseFixture } = await import('../../../tests/fixtures/inlineUse.js');
+		const fixture = inlineUseFixture({
+			type: 'spell',
+			speaker: { scene: 's', token: 'hero', actor: 'hero' },
+			system: { targets: [GOB, OGRE], activation: { effects: [saveStep()] }, movementOffers: [] },
+		});
+		try {
+			const messages = game.messages as unknown as { get(id: string): unknown };
+			const hostOf = messages.get.bind(messages);
+			messages.get = (id: string) => saveCards.get(id) ?? hostOf(id);
+			saveCards.set(
+				's1',
+				cardWith(
+					's1',
+					{ tokenUuid: null },
+					{ askedBy: { cardId: fixture.use.id, nodeId: 'save1', tokenUuid: OGRE } },
+				),
+			);
+
+			await followSaveRun({
+				actor: tokens[OGRE].actor as never,
+				saveType: 'will',
+				outcome: 'fail',
+				messageId: 's1',
+			});
+
+			const stored = fixture.stored();
+			expect(saveRunsOf(stored as never, 'save1').map(({ results }) => results.length)).toEqual([
+				1,
+			]);
+			expect((stored.system.movementOffers as MovementOffer[]).map(({ id }) => id)).toEqual([
+				'pull.ogre.s1',
+			]);
+		} finally {
+			fixture.restore();
+		}
+	});
+});
