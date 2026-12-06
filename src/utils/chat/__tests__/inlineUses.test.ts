@@ -122,6 +122,17 @@ describe('cardOf', () => {
 	});
 });
 
+describe('after a reload', () => {
+	it('finds an Inline Use that its host card stores, before the ready hook ran', () => {
+		const host = makeHost('host1', { use1: useSource('use1') });
+		messages.set('host1', host);
+		globals.game.messages.contents = [host];
+
+		expect(cardOf('use1')).toMatchObject({ id: 'use1' });
+		expect(Hooks.callAll).not.toHaveBeenCalled();
+	});
+});
+
 describe('everyCard', () => {
 	it('lists the chat messages and the Inline Uses in the order they were made', () => {
 		const host = Object.assign(makeHost('host1', { use1: useSource('use1', { timestamp: 20 }) }), {

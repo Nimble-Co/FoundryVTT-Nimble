@@ -51,6 +51,7 @@ const uses = new Map<string, InlineUseDocument>();
 const hostOfUse = new Map<string, string>();
 const usesOfHost = new Map<string, Set<string>>();
 let inlineClass: DocumentClass | null = null;
+let loaded = false;
 
 function sourcesOf(host: InlineUseHost): Record<string, InlineUseSource> {
 	const stored = (host.flags?.[SYSTEM_ID] as { inlineUses?: unknown } | undefined)?.inlineUses;
@@ -166,6 +167,15 @@ export function syncInlineUses(host: InlineUseHost, options: SyncOptions = {}): 
 	}
 }
 
+/** The chat log renders before the ready hook, so the first read finds the stored uses. */
+function loadStored(): void {
+	if (loaded || !game.messages) return;
+	loaded = true;
+	for (const message of game.messages.contents ?? []) {
+		syncInlineUses(message as unknown as InlineUseHost, { quiet: true });
+	}
+}
+
 /** A chat message by its id, or the Inline Use with that id. Undefined for an unknown id. */
 export function cardOf<T = ChatMessage.Implementation>(
 	id: string | null | undefined,
@@ -173,6 +183,7 @@ export function cardOf<T = ChatMessage.Implementation>(
 	if (!id) return undefined;
 	const message = game.messages?.get(id);
 	if (message) return message as unknown as T;
+	loadStored();
 	return uses.get(id) as unknown as T | undefined;
 }
 
@@ -180,6 +191,7 @@ const timeOf = (card: unknown) => Number((card as { timestamp?: unknown }).times
 
 /** Every chat message and every Inline Use, in the order they were made. */
 export function everyCard<T = ChatMessage.Implementation>(): T[] {
+	loadStored();
 	const cards: unknown[] = [...(game.messages?.contents ?? []), ...uses.values()];
 	return cards.sort((a, b) => timeOf(a) - timeOf(b)) as T[];
 }
@@ -210,6 +222,7 @@ export function rootCardOf<T = ChatMessage.Implementation>(
 /** The Inline Uses of a host card, in the order they are stored. */
 export function inlineUsesOf<T = unknown>(host: InlineUseHost | null | undefined): T[] {
 	if (!host?.id) return [];
+	loadStored();
 	return Object.keys(sourcesOf(host))
 		.map((useId) => uses.get(useId))
 		.filter((doc): doc is InlineUseDocument => !!doc) as unknown as T[];
@@ -259,11 +272,7 @@ function registerQuery(): void {
 export function registerInlineUses(): void {
 	registerQuery();
 	if (!(CONFIG as unknown as { queries?: unknown }).queries) Hooks.once('init', registerQuery);
-	Hooks.once('ready', () => {
-		for (const message of game.messages?.contents ?? []) {
-			syncInlineUses(message as unknown as InlineUseHost, { quiet: true });
-		}
-	});
+	Hooks.once('ready', loadStored);
 	Hooks.on('createChatMessage', (message: unknown, _options: unknown, userId: string) => {
 		if (isInlineUse(message)) return;
 		syncInlineUses(message as InlineUseHost, { userId });
@@ -292,4 +301,5 @@ export function forgetInlineUses(): void {
 	hostOfUse.clear();
 	usesOfHost.clear();
 	inlineClass = null;
+	loaded = false;
 }
