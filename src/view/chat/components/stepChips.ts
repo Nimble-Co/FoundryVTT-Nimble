@@ -10,3 +10,11 @@ export function setStepChips(): void {
 export function inStepChips(): boolean {
 	return getContext<boolean | undefined>(KEY) === true;
 }
+
+/** The full words of a chip from its parts, one sentence each, with no doubled full stop. */
+export function chipWords(parts: readonly (string | null | undefined)[]): string {
+	return parts
+		.map((part) => part?.trim().replace(/\.$/, '') ?? '')
+		.filter(Boolean)
+		.join('. ');
+}

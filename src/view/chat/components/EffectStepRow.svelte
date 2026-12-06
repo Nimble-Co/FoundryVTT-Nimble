@@ -6,7 +6,7 @@
 	import DocumentLink from '../../components/DocumentLink.svelte';
 	import LinkedText from '../../components/LinkedText.svelte';
 	import StepChip from './StepChip.svelte';
-	import { inStepChips } from './stepChips.ts';
+	import { chipWords, inStepChips } from './stepChips.ts';
 
 	let {
 		img,
@@ -29,7 +29,7 @@
 			: button
 				? localize('NIMBLE.chat.events.inlineUse.chip', { action: button.label, name })
 				: name;
-		return [words, button?.tooltip, lasts, ...notes].filter(Boolean).join('. ');
+		return chipWords([words, button?.tooltip, lasts, ...notes]);
 	});
 </script>
 

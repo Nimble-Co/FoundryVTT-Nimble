@@ -12,7 +12,7 @@
 	import { isTargetsSectionShown } from '../targetsSection.ts';
 	import MovementStatusChip from './MovementStatusChip.svelte';
 	import StepChip from './StepChip.svelte';
-	import { inStepChips } from './stepChips.ts';
+	import { chipWords, inStepChips } from './stepChips.ts';
 	import { moveGiver, moveNodeText } from './moveNodeText.ts';
 
 	let { node, card, allRows = false }: MoveNodeProps = $props();
@@ -68,12 +68,10 @@
 		text.offers.length > 0 && text.offers.every((offer) => SETTLED.has(text.chip(offer).status)),
 	);
 	const chipLabel = $derived(
-		[
+		chipWords([
 			`${text.kindLabel}: ${text.summary}`,
 			...text.offers.map((offer) => `${offer.name}: ${text.chip(offer).tooltip}`),
-		]
-			.filter(Boolean)
-			.join('. '),
+		]),
 	);
 
 	function tokenImage(uuid: string): string {

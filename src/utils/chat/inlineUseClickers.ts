@@ -1,5 +1,4 @@
 import type { EffectNode } from '#types/effectTree.js';
-import { cardUser } from './applyEffectFromCard.js';
 
 /** Who is to click a step: the GM, or these players. */
 export interface Clickers {
@@ -10,7 +9,7 @@ export interface Clickers {
 export interface ClickerLookup {
 	/** The players who own a target of the card. */
 	targetPlayers(card: unknown): string[];
-	/** The player who used the item: the author, or else the players who own its creature. */
+	/** The player who used the item: the author of the use, when not a GM. Only they can click its steps. */
 	usePlayers(card: unknown): string[];
 }
 
@@ -56,7 +55,6 @@ export const foundryClickers: ClickerLookup = {
 	},
 	usePlayers(card) {
 		const author = (card as { author?: { id?: string; isGM?: boolean } | null }).author;
-		if (author?.id && !author.isGM) return [author.id];
-		return playersOwning(cardUser(card as never) as OwnedDoc | null);
+		return author?.id && !author.isGM ? [author.id] : [];
 	},
 };
