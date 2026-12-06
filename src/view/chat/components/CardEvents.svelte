@@ -7,7 +7,7 @@
 	import { cardEventParts, cardEventText } from '#utils/chat/cardEvents.js';
 	import localize from '#utils/localize.js';
 	import { createCardEventsState } from './CardEvents.svelte.ts';
-	import { inlineUseLine } from './inlineUseLine.svelte.ts';
+	import { inlineUseLine } from './inlineUseLine.ts';
 
 	let { messageDocument, labelled = true }: CardEventsProps = $props();
 

@@ -20,6 +20,16 @@ export function inlineUseOfClass<T>(fixture: InlineUseFixture, Base: DocumentCla
 		if (descriptor) Object.defineProperty(InlineUseBase.prototype, key, descriptor);
 	}
 	config.ChatMessage.documentClass = InlineUseBase;
+	// The Foundry mock has no create or update checks, which the Nimble class calls first.
+	const core = Object.getPrototypeOf(Base.prototype) as Record<string, unknown>;
+	const saved = { _preCreate: core._preCreate, _preUpdate: core._preUpdate };
+	core._preCreate ??= async () => true;
+	core._preUpdate ??= async () => true;
+	const restore = fixture.restore;
+	fixture.restore = () => {
+		Object.assign(core, saved);
+		restore();
+	};
 	forgetInlineUses();
 	syncInlineUses(fixture.host as never, { quiet: true });
 	return cardOf(useId) as T;

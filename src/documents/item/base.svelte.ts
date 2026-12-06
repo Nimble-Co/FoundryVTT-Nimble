@@ -28,6 +28,7 @@ import { inlineUseSource, throwInlineUseDice } from '#utils/chat/inlineUseSource
 import { cardOf, hostOfInlineUse } from '#utils/chat/inlineUses.js';
 import { cardSchemaHas } from '#utils/documents/cardSchemaHas.js';
 import { reconcileMovementOffers } from '#utils/movement/movementOffers.js';
+import { causingCardTargets } from '#utils/useItemFree/causingCardTargets.js';
 import { placeAoEForMessage } from '../../canvas/placeAoEForMessage.js';
 import { DamageRoll } from '../../dice/DamageRoll.js';
 import { ANSWERS_CARD_FLAG } from '../../hooks/damageBackOnAttack.js';
@@ -53,7 +54,6 @@ import { formCreatureQuestions } from '../../utils/transformation/formCreatureQu
 import { FORM_PART_PATH, formIdOf } from '../../utils/transformation/formPart.js';
 import { isFormPartCreate } from '../../utils/transformation/formPartCreate.js';
 import { refuseUnusable } from '../../utils/transformation/refuseUnusable.js';
-import { causingCardTargets } from '../../utils/useItemFree/causingCardTargets.js';
 import { prepareStepUses, type StepUses } from '../../utils/useItemStep/prepareStepUses.js';
 
 /** What the activation card needs to know of the use beyond its data. */

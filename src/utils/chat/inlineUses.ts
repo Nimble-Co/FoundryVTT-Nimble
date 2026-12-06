@@ -31,6 +31,9 @@ export interface InlineUseHost {
 interface InlineUseDocument {
 	readonly id: string;
 	updateSource?(changes: object, options?: object): unknown;
+	toObject?(): InlineUseSource;
+	_preCreate?(data: object, options: object, user: unknown): Promise<unknown>;
+	_preUpdate?(changed: object, options: object, user: unknown): Promise<unknown>;
 }
 
 type DocumentClass = new (data: object, context?: object) => InlineUseDocument;
@@ -38,7 +41,8 @@ type DocumentClass = new (data: object, context?: object) => InlineUseDocument;
 interface WriteQuery {
 	hostId: string;
 	useId: string;
-	changes: Changes;
+	/** The changes of the use, or null to delete it. */
+	changes: Changes | null;
 }
 
 const queue = keyedQueue();
@@ -58,8 +62,17 @@ function sourcesOf(host: InlineUseHost): Record<string, InlineUseSource> {
 	return stored && typeof stored === 'object' ? (stored as Record<string, InlineUseSource>) : {};
 }
 
-function storeChange(useId: string, changes: Changes): Changes {
+function storeChange(useId: string, changes: Changes | null): Changes {
+	if (!changes) {
+		const deletion = new foundry.data.operators.ForcedDeletion();
+		return { [`flags.${SYSTEM_ID}.${INLINE_USES_FLAG}.${useId}`]: deletion };
+	}
 	return { flags: { [SYSTEM_ID]: { [INLINE_USES_FLAG]: { [useId]: changes } } } };
+}
+
+/** A chat message keeps its rolls as data, and so does the store. */
+export function rollData(roll: unknown): string {
+	return typeof roll === 'string' ? roll : JSON.stringify(roll);
 }
 
 /** The change of one use inside a change of its host card, or null when the change missed it. */
@@ -76,18 +89,19 @@ function documentClass(): DocumentClass {
 	const Base = (CONFIG as unknown as { ChatMessage: { documentClass: DocumentClass } }).ChatMessage
 		.documentClass;
 	inlineClass = class InlineUse extends Base {
+		/** The change goes through the checks of the document class, as a card update does. */
 		async update(changes: Changes = {}): Promise<this | undefined> {
 			const host = hostOfInlineUse(this);
 			if (!host) return undefined;
-			return (await writeInlineUse(host, this.id, withRollData(changes))) ? this : undefined;
+			const changed = foundry.utils.expandObject(withRollData(changes)) as Changes;
+			if ((await this._preUpdate?.(changed, {}, game.user)) === false) return undefined;
+			return (await writeInlineUse(host, this.id, changed)) ? this : undefined;
 		}
 
 		async delete(): Promise<this | undefined> {
 			const host = hostOfInlineUse(this);
-			if (!host?.id) return undefined;
-			const deletion = new foundry.data.operators.ForcedDeletion();
-			await writeStore(host, { [`flags.${SYSTEM_ID}.${INLINE_USES_FLAG}.${this.id}`]: deletion });
-			return this;
+			if (!host) return undefined;
+			return (await writeInlineUse(host, this.id, null)) ? this : undefined;
 		}
 	} as unknown as DocumentClass;
 	return inlineClass;
@@ -96,25 +110,22 @@ function documentClass(): DocumentClass {
 /** The store is flags, so rolls go in as the data a chat message keeps of them. */
 function withRollData(changes: Changes): Changes {
 	if (!Array.isArray(changes.rolls)) return changes;
-	const rolls = changes.rolls.map((roll) =>
-		typeof roll === 'string' ? roll : JSON.stringify(roll),
-	);
-	return { ...changes, rolls };
+	return { ...changes, rolls: changes.rolls.map(rollData) };
 }
 
-function refresh(doc: InlineUseDocument, source: InlineUseSource): void {
+function refresh(use: InlineUseDocument, source: InlineUseSource): void {
 	const data = foundry.utils.deepClone(source);
-	if (typeof doc.updateSource === 'function') doc.updateSource(data, { recursive: false });
-	else Object.assign(doc, data);
+	if (typeof use.updateSource === 'function') use.updateSource(data, { recursive: false });
+	else Object.assign(use, data);
 }
 
 function drop(useId: string): InlineUseDocument | undefined {
-	const doc = uses.get(useId);
+	const use = uses.get(useId);
 	uses.delete(useId);
 	const hostId = hostOfUse.get(useId);
 	hostOfUse.delete(useId);
 	if (hostId) usesOfHost.get(hostId)?.delete(useId);
-	return doc;
+	return use;
 }
 
 interface SyncOptions {
@@ -139,8 +150,8 @@ export function syncInlineUses(host: InlineUseHost, options: SyncOptions = {}): 
 	const known = usesOfHost.get(hostId) ?? new Set<string>();
 	for (const useId of [...known]) {
 		if (useId in sources) continue;
-		const doc = drop(useId);
-		if (doc && !options.quiet) callHook('deleteChatMessage', doc, { ...HOOK_OPTIONS }, userId);
+		const gone = drop(useId);
+		if (gone && !options.quiet) callHook('deleteChatMessage', gone, { ...HOOK_OPTIONS }, userId);
 	}
 	const ids = new Set<string>();
 	usesOfHost.set(hostId, ids);
@@ -149,12 +160,12 @@ export function syncInlineUses(host: InlineUseHost, options: SyncOptions = {}): 
 		ids.add(useId);
 		const existing = uses.get(useId);
 		if (!existing) {
-			const Cls = documentClass();
-			const doc = new Cls(foundry.utils.deepClone({ ...source, _id: useId }));
-			uses.set(useId, doc);
+			const InlineUse = documentClass();
+			const use = new InlineUse(foundry.utils.deepClone({ ...source, _id: useId }));
+			uses.set(useId, use);
 			hostOfUse.set(useId, hostId);
 			if (!options.quiet) {
-				callHook('createChatMessage', doc, { ...HOOK_OPTIONS }, source.author ?? userId);
+				callHook('createChatMessage', use, { ...HOOK_OPTIONS }, source.author ?? userId);
 			}
 			continue;
 		}
@@ -168,10 +179,10 @@ export function syncInlineUses(host: InlineUseHost, options: SyncOptions = {}): 
 }
 
 /** The chat log renders before the ready hook, so the first read finds the stored uses. */
-function loadStored(): void {
+function loadStored(messages?: readonly unknown[]): void {
 	if (loaded || !game.messages) return;
 	loaded = true;
-	for (const message of game.messages.contents ?? []) {
+	for (const message of messages ?? game.messages.contents ?? []) {
 		syncInlineUses(message as unknown as InlineUseHost, { quiet: true });
 	}
 }
@@ -191,8 +202,9 @@ const timeOf = (card: unknown) => Number((card as { timestamp?: unknown }).times
 
 /** Every chat message and every Inline Use, in the order they were made. */
 export function everyCard<T = ChatMessage.Implementation>(): T[] {
-	loadStored();
-	const cards: unknown[] = [...(game.messages?.contents ?? []), ...uses.values()];
+	const messages = game.messages?.contents ?? [];
+	loadStored(messages);
+	const cards: unknown[] = [...messages, ...uses.values()];
 	return cards.sort((a, b) => timeOf(a) - timeOf(b)) as T[];
 }
 
@@ -225,28 +237,30 @@ export function inlineUsesOf<T = unknown>(host: InlineUseHost | null | undefined
 	loadStored();
 	return Object.keys(sourcesOf(host))
 		.map((useId) => uses.get(useId))
-		.filter((doc): doc is InlineUseDocument => !!doc) as unknown as T[];
+		.filter((use): use is InlineUseDocument => !!use) as unknown as T[];
 }
 
-async function writeStore(host: InlineUseHost, changes: Changes): Promise<boolean> {
+async function writeStore(
+	host: InlineUseHost,
+	useId: string,
+	changes: Changes | null,
+): Promise<boolean> {
 	if (!host.id) return false;
-	await queue.run(`inline:${host.id}`, () => host.update(changes));
+	await queue.run(`inline:${host.id}`, () => host.update(storeChange(useId, changes)));
 	return true;
 }
 
 /**
- * Writes a change of an Inline Use into its host card. A user who cannot edit the host card asks
- * the active GM. Resolves false when nobody can write it.
+ * Writes a change of an Inline Use into its host card, or deletes the use with null. A user who
+ * cannot edit the host card asks the active GM. Resolves false when nobody can write it.
  */
 export async function writeInlineUse(
 	host: InlineUseHost,
 	useId: string,
-	changes: Changes,
+	changes: Changes | null,
 ): Promise<boolean> {
 	if (!host.id) return false;
-	if (host.canUserModify?.(game.user, 'update')) {
-		return writeStore(host, storeChange(useId, changes));
-	}
+	if (host.canUserModify?.(game.user, 'update')) return writeStore(host, useId, changes);
 	const gm = (game.users as unknown as { activeGM?: { query(n: string, d: object): unknown } })
 		?.activeGM;
 	if (!gm) return false;
@@ -254,9 +268,17 @@ export async function writeInlineUse(
 	return (await gm.query(QUERY_NAME, query)) === true;
 }
 
-/** Stores a new Inline Use on a host card. */
-export function addInlineUse(host: InlineUseHost, source: InlineUseSource): Promise<boolean> {
-	return writeInlineUse(host, source._id, source);
+/**
+ * Stores a new Inline Use on a host card. Its data goes through the create checks of the document
+ * class first, as the data of a new card does.
+ */
+export async function addInlineUse(host: InlineUseHost, source: InlineUseSource): Promise<boolean> {
+	const use = new (documentClass())(foundry.utils.deepClone(source));
+	if ((await use._preCreate?.(foundry.utils.deepClone(source), {}, game.user)) === false) {
+		return false;
+	}
+	const { sound: _sound, ...prepared } = use.toObject?.() ?? source;
+	return writeInlineUse(host, source._id, { ...prepared, _id: source._id });
 }
 
 function registerQuery(): void {
@@ -265,14 +287,14 @@ function registerQuery(): void {
 	queries[QUERY_NAME] = async (data: WriteQuery) => {
 		const host = game.messages?.get(data.hostId) as unknown as InlineUseHost | undefined;
 		if (!host) return false;
-		return writeStore(host, storeChange(data.useId, data.changes));
+		return writeStore(host, data.useId, data.changes);
 	};
 }
 
 export function registerInlineUses(): void {
 	registerQuery();
 	if (!(CONFIG as unknown as { queries?: unknown }).queries) Hooks.once('init', registerQuery);
-	Hooks.once('ready', loadStored);
+	Hooks.once('ready', () => loadStored());
 	Hooks.on('createChatMessage', (message: unknown, _options: unknown, userId: string) => {
 		if (isInlineUse(message)) return;
 		syncInlineUses(message as InlineUseHost, { userId });

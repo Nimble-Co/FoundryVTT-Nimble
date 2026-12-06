@@ -231,8 +231,20 @@ describe('inlineUsePlace', () => {
 	const storedLines = (card: HostCard) =>
 		card.update.mock.calls.map(([change]) => change[`flags.${SYSTEM_ID}.events`]).find(Boolean);
 
+	let savedClass: unknown;
+
 	beforeEach(() => {
 		forgetInlineUses();
+		savedClass = globals.CONFIG.ChatMessage.documentClass;
+		globals.CONFIG.ChatMessage.documentClass = class {
+			_id = '';
+			constructor(data: object) {
+				Object.assign(this, data);
+			}
+			get id() {
+				return this._id;
+			}
+		};
 		cards = new Map();
 		previous = {
 			messages: globals.game.messages,
@@ -256,6 +268,7 @@ describe('inlineUsePlace', () => {
 
 	afterEach(() => {
 		Object.assign(globals.game, previous);
+		globals.CONFIG.ChatMessage.documentClass = savedClass;
 	});
 
 	it('stores the use on the host card, then its lines', async () => {
@@ -268,6 +281,18 @@ describe('inlineUsePlace', () => {
 		expect(storedUse(card)).toEqual({ use1: source() });
 		expect(storedLines(card)).toEqual([line]);
 		expect(place?.eventHost).toEqual({ id: 'host' });
+	});
+
+	it('takes the use away again when its line cannot go on the host card', async () => {
+		const card = hostCard('host');
+		globals.game.user = { id: 'player1', isGM: false, isActiveGM: false };
+		const line = freeUseEvent({ actorName: 'Hero', item: { name: 'Rage' }, reason });
+
+		const place = inlineUsePlace({ cardId: 'host' }, publicUse);
+		expect(await place?.store(source(), [line])).toBe(false);
+
+		const removal = card.update.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+		expect(Object.keys(removal)).toEqual([`flags.${SYSTEM_ID}.inlineUses.use1`]);
 	});
 
 	it('is null when the host card is gone, or is read by other users than the use', () => {

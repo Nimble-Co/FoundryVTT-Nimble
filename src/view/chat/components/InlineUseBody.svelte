@@ -1,7 +1,10 @@
 <script lang="ts">
-	import type { NimbleChatMessage } from '#documents/chatMessage.ts';
+	import type { InlineUseBodyProps } from '#types/components/InlineUseBody.d.ts';
 
 	import { setContext, untrack } from 'svelte';
+	import { useItemName } from '#utils/chat/inlineUseState.js';
+	import localize from '#utils/localize.js';
+	import ActionDeltaSummaryNode from './ActionDeltaSummaryNode.svelte';
 	import ChaosButton from './ChaosButton.svelte';
 	import ChargeConsumptionNode from './ChargeConsumptionNode.svelte';
 	import ConcentrationNode from './ConcentrationNode.svelte';
@@ -13,21 +16,29 @@
 	import { cardPrimaryRoll } from './attackOutcomeTags.ts';
 	import { setTargetsSectionShown } from '../targetsSection.ts';
 
-	let { use, label }: { use: NimbleChatMessage; label: string } = $props();
+	let { use, label }: InlineUseBodyProps = $props();
 
-	const system = untrack(
-		() =>
-			use.system as {
-				featureType?: string;
-				spellName?: string;
-				name?: string | { public?: string };
-			},
-	);
-	const itemName =
-		system.spellName ?? (typeof system.name === 'string' ? system.name : system.name?.public) ?? '';
+	const system = untrack(() => use.system as { featureType?: string });
+	const itemName = untrack(() => useItemName(use.system));
 	const isFeature = untrack(() => use.type === 'feature');
 	const showsSteps =
 		!isFeature || system.featureType === 'feature' || system.featureType === 'monsterFeature';
+
+	const upcast = $derived(
+		(
+			use.reactive.system as {
+				upcast?: { isUpcast?: boolean; manaSpent?: number; choiceLabel?: string };
+			}
+		).upcast,
+	);
+	const upcastText = $derived.by(() => {
+		if (!upcast?.isUpcast) return null;
+		const level = String(upcast.manaSpent ?? 0);
+		const W = 'NIMBLE.chat.events.inlineUse';
+		return upcast.choiceLabel
+			? localize(`${W}.upcastWith`, { level, choice: upcast.choiceLabel })
+			: localize(`${W}.upcast`, { level });
+	});
 
 	setContext(
 		'messageDocument',
@@ -49,14 +60,23 @@
 
 	<GrantedActionOffers />
 
-	{#if !cardPrimaryRoll(use.reactive.system as never)}
+	{#if use.type !== 'object' && !cardPrimaryRoll(use.reactive.system as never)}
 		<ChaosButton />
 	{/if}
 	<IncomingReactionPrompts place="options" />
 
 	<ChargeConsumptionNode />
 
+	<ActionDeltaSummaryNode />
+
 	<ConcentrationNode />
+
+	{#if upcastText}
+		<p class="nimble-inline-use__upcast">
+			<i class="fa-solid fa-arrow-up-right-dots" aria-hidden="true"></i>
+			{upcastText}
+		</p>
+	{/if}
 </div>
 
 <style lang="scss">
@@ -158,6 +178,16 @@
 
 		:global(.nimble-move-node) {
 			font-size: var(--nimble-xs-text);
+		}
+
+		&__upcast {
+			display: flex;
+			align-items: center;
+			gap: 0.4375rem;
+			margin: 0;
+			color: var(--nimble-chat-upcast-color);
+			font-size: var(--nimble-xs-text);
+			font-weight: 600;
 		}
 	}
 </style>

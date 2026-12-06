@@ -1,7 +1,7 @@
 import { SvelteMap } from 'svelte/reactivity';
 import type { NimbleChatMessage } from '#documents/chatMessage.ts';
 import type { CardEvent, CardEventText } from '#types/cardEvent.d.ts';
-import { inlineUseSummary, inlineUseWaits } from '#utils/chat/inlineUseState.js';
+import { inlineUseSummary, inlineUseWaits, useItemName } from '#utils/chat/inlineUseState.js';
 import { cardOf } from '#utils/chat/inlineUses.js';
 
 /** Show or Hide of each Inline Use on this client. Not stored: a reload goes back to the default. */
@@ -25,9 +25,7 @@ export function inlineUseLine(event: CardEvent): InlineUseLine | null {
 	if (!useId || !use) return null;
 	const card = use.reactive;
 	const open = shown.get(useId) ?? inlineUseWaits(card as never);
-	const system = card.system as { spellName?: string; name?: string | { public?: string } };
-	const name =
-		system.spellName ?? (typeof system.name === 'string' ? system.name : system.name?.public) ?? '';
+	const name = useItemName(card.system);
 	return {
 		use,
 		name,

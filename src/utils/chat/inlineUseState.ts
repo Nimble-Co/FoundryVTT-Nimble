@@ -46,38 +46,15 @@ function stepsOf(use: UseCard): EffectNode[] {
 	return flattenEffectsTree((use.system?.activation?.effects ?? []) as EffectNode[]);
 }
 
-function stepWaits(use: UseCard, node: EffectNode): boolean {
-	const system = use.system ?? {};
-	switch (node.type) {
-		case 'damage':
-			return (system.appliedDamage?.targets?.length ?? 0) < 1;
-		case 'healing':
-			return !system.appliedHealing?.[node.id];
-		case 'applyEffect':
-			if (node.recipient === 'self' && !node.waitsForClick) return false;
-			return (appliedRecord(use.flags, node.id)?.length ?? 0) < 1;
-		case 'wound':
-			return node.recipient !== 'self' && !recordsOf(use, APPLIED_WOUNDS_FLAG)[node.id];
-		case 'endConditions':
-			return node.recipient !== 'self' && !recordsOf(use, ENDED_CONDITIONS_FLAG)[node.id];
-		case 'useItem':
-			return node.when === 'button' && !itemStepUsed(use as never, node.id);
-		default:
-			return false;
-	}
-}
-
-function areaWaits(use: UseCard): boolean {
-	const activation = use.system?.activation;
-	if (!activation?.acquireTargetsFromTemplate || !activation.template?.shape) return false;
-	return (use.system?.targets?.length ?? 0) < 1;
-}
-
-/** A step with a button that the reader clicks, not one the use applied by itself. */
+/**
+ * A step with a button that the reader clicks, not one the use applied by itself. A save step
+ * rolls the saves of the targets.
+ */
 function isClickStep(node: EffectNode): boolean {
 	switch (node.type) {
 		case 'damage':
 		case 'healing':
+		case 'savingThrow':
 			return true;
 		case 'applyEffect':
 			return node.recipient !== 'self' || !!node.waitsForClick;
@@ -91,23 +68,55 @@ function isClickStep(node: EffectNode): boolean {
 	}
 }
 
-/** Whether the reader already clicked a step: a use can offer steps to choose from. */
-function clickedAStep(use: UseCard): boolean {
-	if ((use.system?.movementOffers ?? []).some((offer) => offer.state === 'taken')) return true;
-	return stepsOf(use).some((node) => isClickStep(node) && !stepWaits(use, node));
+/** Whether the use card records that the step was used. The saves are on cards of their own. */
+function stepUsed(use: UseCard, node: EffectNode): boolean {
+	const system = use.system ?? {};
+	switch (node.type) {
+		case 'damage':
+			return (system.appliedDamage?.targets?.length ?? 0) > 0;
+		case 'healing':
+			return !!system.appliedHealing?.[node.id];
+		case 'applyEffect':
+			return (appliedRecord(use.flags, node.id)?.length ?? 0) > 0;
+		case 'wound':
+			return !!recordsOf(use, APPLIED_WOUNDS_FLAG)[node.id];
+		case 'endConditions':
+			return !!recordsOf(use, ENDED_CONDITIONS_FLAG)[node.id];
+		case 'useItem':
+			return itemStepUsed(use as never, node.id);
+		default:
+			return false;
+	}
+}
+
+function areaWaits(use: UseCard): boolean {
+	const activation = use.system?.activation;
+	if (!activation?.acquireTargetsFromTemplate || !activation.template?.shape) return false;
+	return (use.system?.targets?.length ?? 0) < 1;
 }
 
 /**
  * Whether the use waits for a click, so its rows stay open: a step, a move or its area waits, and
- * the reader has not clicked a step yet.
+ * the reader has not clicked a step yet. A use can offer steps to choose from, so one click folds it.
  */
 export function inlineUseWaits(use: UseCard): boolean {
-	const open = (use.system?.movementOffers ?? []).some((offer) => offer.state === 'open');
-	const waits = areaWaits(use) || open || stepsOf(use).some((node) => stepWaits(use, node));
-	return waits && !clickedAStep(use);
+	const offers = use.system?.movementOffers ?? [];
+	if (offers.some((offer) => offer.state === 'taken')) return false;
+	const clickSteps = stepsOf(use).filter(isClickStep);
+	if (clickSteps.some((node) => stepUsed(use, node))) return false;
+	return areaWaits(use) || offers.some((offer) => offer.state === 'open') || clickSteps.length > 0;
 }
 
-function done(use: UseCard, effectName: (uuid: string) => string): CardEventText[] {
+/** The name of the item that the use card is of. */
+export function useItemName(system: unknown): string {
+	const { spellName, name } = (system ?? {}) as {
+		spellName?: string;
+		name?: string | { public?: string };
+	};
+	return spellName ?? (typeof name === 'string' ? name : name?.public) ?? '';
+}
+
+function summaryParts(use: UseCard, effectName: (uuid: string) => string): CardEventText[] {
 	const system = use.system ?? {};
 	const parts: CardEventText[] = [];
 	for (const target of system.appliedDamage?.targets ?? []) {
@@ -166,7 +175,7 @@ export function inlineUseSummary(
 	use: UseCard,
 	{ effectName = nameOfEffect }: { effectName?: (uuid: string) => string } = {},
 ): CardEventText | null {
-	const parts = done(use, effectName);
+	const parts = summaryParts(use, effectName);
 	if (parts.length < 1) return null;
 	const list = parts.reduce((first, second) => ({ key: `${WORDS}.list`, data: { first, second } }));
 	return { key: `${WORDS}.summary`, data: { list } };

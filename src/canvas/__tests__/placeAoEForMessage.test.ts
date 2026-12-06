@@ -49,6 +49,7 @@ describe('on an Inline Use', () => {
 	it('adds the tokens inside the placed area to the targets of the use, on its host card', async () => {
 		const ogre = { document: { uuid: OGRE, hidden: false, elevation: 0 }, center: { x: 0, y: 0 } };
 		vi.stubGlobal('canvas', { ready: true, scene: {}, tokens: { placeables: [ogre] } });
+		vi.stubGlobal('fromUuidSync', () => null);
 		const use = areaUse();
 
 		await placeAoEForMessage(use as never);

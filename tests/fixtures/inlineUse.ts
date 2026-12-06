@@ -25,6 +25,19 @@ function expand(data: Data): Data {
 	return out;
 }
 
+/**
+ * Gives the Foundry mock the `expandObject` of real Foundry, which an Inline Use update calls.
+ * Returns the undo.
+ */
+export function installExpandObject(): () => void {
+	const utils = foundry.utils as unknown as Data;
+	const before = utils.expandObject;
+	utils.expandObject ??= expand;
+	return () => {
+		utils.expandObject = before;
+	};
+}
+
 /** An update merged into its data as Foundry does: objects merge, a deletion removes its key. */
 function merge(target: Data, change: Data): Data {
 	const out: Data = { ...target };
@@ -110,6 +123,7 @@ export function inlineUseFixture<Use = any>(
 		documentClass: (CONFIG as Data).ChatMessage?.documentClass,
 	};
 	forgetInlineUses();
+	const removeExpand = installExpandObject();
 	(CONFIG as Data).ChatMessage = { ...(CONFIG as Data).ChatMessage, documentClass: FixtureMessage };
 	const host = {
 		id: hostId,
@@ -145,6 +159,7 @@ export function inlineUseFixture<Use = any>(
 		stored: () => host.flags[SYSTEM_ID].inlineUses[useId],
 		restore() {
 			forgetInlineUses();
+			removeExpand();
 			(game as Data).messages = saved.messages;
 			(CONFIG as Data).ChatMessage.documentClass = saved.documentClass;
 		},

@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import { appliedEffects, recordAppliedEffects } from '#utils/chat/applyEffectFromCard.js';
 import { addCardEvents } from '#utils/chat/cardEvents.js';
+import { endConditionsFromCard, endedConditions } from '#utils/chat/endConditionsFromCard.js';
 import { appliedWounds, giveWoundsOnCard } from '#utils/chat/woundFromCard.js';
 import { type InlineUseFixture, inlineUseFixture } from '../../../../tests/fixtures/inlineUse.js';
 
@@ -36,6 +37,31 @@ describe('the steps of an Inline Use', () => {
 
 		expect(appliedWounds(fixture.use, 'wound1')).toEqual({
 			Actor_goblin: expect.objectContaining({ actorName: 'Goblin' }),
+		});
+	});
+
+	it('record what End Conditions ended in the use', async () => {
+		fixture = inlineUseFixture(source);
+		const goblin = { uuid: 'Actor.goblin', name: 'Goblin', effects: [] };
+		vi.stubGlobal('fromUuidSync', (uuid: string) =>
+			uuid === 'Scene.s.Token.goblin' ? { actor: goblin } : null,
+		);
+		const node = {
+			id: 'end1',
+			type: 'endConditions',
+			recipient: 'targets',
+			conditions: ['prone'],
+			parentNode: null,
+			parentContext: null,
+		};
+		try {
+			await endConditionsFromCard(fixture.use, node as never);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+
+		expect(endedConditions(fixture.use, 'end1')).toEqual({
+			Actor_goblin: { actorName: 'Goblin', ended: [] },
 		});
 	});
 

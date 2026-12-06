@@ -92,6 +92,10 @@ describe('inlineUseWaits', () => {
 		);
 	});
 
+	it('waits with only a save step, as the targets roll their saves from it', () => {
+		expect(inlineUseWaits(useWith([node({ type: 'savingThrow' })]))).toBe(true);
+	});
+
 	it('waits while its area is not placed', () => {
 		const area = {
 			system: {

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { installExpandObject } from '../../../../tests/fixtures/inlineUse.js';
 import {
+	addInlineUse,
 	cardOf,
 	everyCard,
 	forgetInlineUses,
@@ -75,8 +77,10 @@ let messages: Map<string, TestHost>;
 let query: ReturnType<typeof vi.fn>;
 let queries: Record<string, (data: never) => Promise<unknown>>;
 let previous: Record<string, unknown>;
+let removeExpand: () => void;
 
 beforeEach(() => {
+	removeExpand = installExpandObject();
 	forgetInlineUses();
 	messages = new Map();
 	query = vi.fn(async () => true);
@@ -97,6 +101,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	removeExpand();
 	globals.game = previous.game;
 	globals.CONFIG = previous.CONFIG;
 });
@@ -227,7 +232,7 @@ describe('writes of an Inline Use', () => {
 		});
 
 		expect(host.update).toHaveBeenCalledWith({
-			flags: { [SYSTEM_ID]: { inlineUses: { use1: { 'system.isMiss': true } } } },
+			flags: { [SYSTEM_ID]: { inlineUses: { use1: { system: { isMiss: true } } } } },
 		});
 		expect(query).not.toHaveBeenCalled();
 	});
@@ -251,6 +256,65 @@ describe('writes of an Inline Use', () => {
 		expect(host.update).toHaveBeenCalledWith({
 			flags: { [SYSTEM_ID]: { inlineUses: { use1: expect.objectContaining({}) } } },
 		});
+	});
+
+	it('runs the create checks of the document class on a new use, as on a new card', async () => {
+		class CheckedMessage extends TestMessage {
+			declare system: Record<string, unknown>;
+			async _preCreate() {
+				this.system = { ...this.system, incomingReactions: ['row'] };
+			}
+			toObject() {
+				return { _id: this._id, system: this.system };
+			}
+		}
+		globals.CONFIG.ChatMessage.documentClass = CheckedMessage;
+		const host = makeHost('host1');
+		messages.set('host1', host);
+
+		await addInlineUse(host as never, { _id: 'use1', system: { actorName: 'Tessa' } });
+
+		expect(host.flags[SYSTEM_ID].inlineUses.use1.system).toEqual({
+			actorName: 'Tessa',
+			incomingReactions: ['row'],
+		});
+	});
+
+	it('runs the update checks of the document class on a change, as on a card', async () => {
+		class CheckedMessage extends TestMessage {
+			async _preUpdate(changed: Record<string, any>) {
+				changed.flags = { [SYSTEM_ID]: { checked: true } };
+			}
+		}
+		globals.CONFIG.ChatMessage.documentClass = CheckedMessage;
+		const host = makeHost('host1', { use1: useSource('use1') });
+		messages.set('host1', host);
+		syncInlineUses(host as never, { quiet: true });
+
+		await (cardOf('use1') as unknown as { update(c: object): Promise<unknown> }).update({
+			'system.isMiss': true,
+		});
+
+		expect(host.update).toHaveBeenCalledWith({
+			flags: {
+				[SYSTEM_ID]: {
+					inlineUses: {
+						use1: { system: { isMiss: true }, flags: { [SYSTEM_ID]: { checked: true } } },
+					},
+				},
+			},
+		});
+	});
+
+	it('asks the active GM to delete a use when the user cannot edit the host card', async () => {
+		const host = makeHost('host1', { use1: useSource('use1') }, false);
+		messages.set('host1', host);
+		syncInlineUses(host as never, { quiet: true });
+
+		await (cardOf('use1') as unknown as { delete(): Promise<unknown> }).delete();
+
+		expect(host.update).not.toHaveBeenCalled();
+		expect(query.mock.calls[0][1]).toEqual({ hostId: 'host1', useId: 'use1', changes: null });
 	});
 
 	it('stores rolls as data', async () => {

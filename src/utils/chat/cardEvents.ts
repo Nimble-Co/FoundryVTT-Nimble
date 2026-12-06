@@ -396,8 +396,8 @@ async function askGm(data: QueryData): Promise<boolean> {
  * active GM writes every line, so two writes never race; another client asks it. Lines of one
  * batch go in one update. Resolves false when no GM is online or the write failed.
  */
-export async function addCardEvents(on: EventCard, events: CardEvent[]): Promise<boolean> {
-	const card = lineCard(on);
+export async function addCardEvents(given: EventCard, events: CardEvent[]): Promise<boolean> {
+	const card = lineCard(given);
 	if (events.length < 1 || !card?.id) return false;
 	try {
 		const { here, elsewhere } = splitByReaders(card, events);
@@ -418,12 +418,12 @@ export async function addCardEvents(on: EventCard, events: CardEvent[]): Promise
  * only while the action of the stored line is in that state, so of two writes at once one wins.
  */
 export async function replaceCardEvent(
-	on: EventCard,
+	given: EventCard,
 	eventId: string,
 	next: CardEvent | null,
 	{ ifState }: { ifState?: string } = {},
 ): Promise<boolean> {
-	const card = lineCard(on);
+	const card = lineCard(given);
 	if (!card?.id) return false;
 	try {
 		if (game.user?.isActiveGM) return await replaceHere(card, eventId, next, ifState);

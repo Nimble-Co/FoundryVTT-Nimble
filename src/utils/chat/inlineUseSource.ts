@@ -1,13 +1,11 @@
 import { showDiceAnimation } from '#utils/rolls/showDiceAnimation.js';
-import type { InlineUseSource } from './inlineUses.js';
+import { type InlineUseSource, rollData } from './inlineUses.js';
 
 interface UseChatData {
 	rolls?: unknown[];
 	flags?: Record<string, unknown>;
 	[key: string]: unknown;
 }
-
-const rollData = (roll: unknown) => (typeof roll === 'string' ? roll : JSON.stringify(roll));
 
 /**
  * The stored data of an Inline Use: the card data of the use as plain data. Dice So Nice skips it,

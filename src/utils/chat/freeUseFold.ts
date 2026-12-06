@@ -25,7 +25,13 @@ import {
 	replaceCardEvent,
 } from './cardEvents.js';
 import type { FreeUseReason } from './freeUseReason.js';
-import { addInlineUse, cardOf, type InlineUseSource, rootCardOf } from './inlineUses.js';
+import {
+	addInlineUse,
+	cardOf,
+	type InlineUseSource,
+	rootCardOf,
+	writeInlineUse,
+} from './inlineUses.js';
 
 const WORDS = 'NIMBLE.chat.events.freeUse';
 
@@ -188,7 +194,7 @@ export function freeUseEventHost(host: FreeUseHost, { gmOnly }: { gmOnly: boolea
 
 /** Who reads a card: null for everyone, else its whisper list and its author. */
 function readersOf(card: CardReaders): Set<string> | null {
-	const whisper = (card.whisper ?? []).filter((id): id is string => !!id);
+	const whisper = whisperOf(card);
 	if (whisper.length < 1) return null;
 	const author = typeof card.author === 'string' ? card.author : card.author?.id;
 	return new Set(author ? [...whisper, author] : whisper);
@@ -229,8 +235,10 @@ function cardPlace(card: EventHostCard & { id: string }): InlineUsePlace {
 		async store(source, lines) {
 			if (hasOfferLine(lines) && !cardSchemaHas(card.type, 'movementOffers')) return false;
 			if (!(await addInlineUse(card as never, source))) return false;
-			if (lines.length > 0) await sink(lines);
-			return true;
+			if (lines.length < 1 || (await sink(lines))) return true;
+			// A use with no line to head it is not seen, so it keeps a card of its own.
+			await writeInlineUse(card as never, source._id, null);
+			return false;
 		},
 	};
 }
