@@ -110,3 +110,4 @@ export { Migration109ShadowmancerReadyLines } from './Migration109ShadowmancerRe
 export { Migration110AttunedToNature } from './Migration110AttunedToNature.js';
 export { Migration111ShepherdInitiativeRefills } from './Migration111ShepherdInitiativeRefills.js';
 export { Migration112SavageArsenal } from './Migration112SavageArsenal.js';
+export { Migration113TransformationsContent } from './Migration113TransformationsContent.js';
