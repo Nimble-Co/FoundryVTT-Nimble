@@ -219,6 +219,7 @@
 				height: 1.375rem;
 				border: 0;
 				border-radius: 50%;
+				background: var(--nimble-card-status-icon-plate);
 				object-fit: cover;
 			}
 
