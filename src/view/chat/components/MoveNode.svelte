@@ -90,51 +90,50 @@
 		<p class="nimble-move-node__damage nimble-move-node__damage--chips">{line}</p>
 	{/each}
 {:else}
-<div class="nimble-move-node">
-	<p class="nimble-move-node__line">
-		<i
-			class="fa-solid fa-person-running"
-			role="img"
-			aria-label={text.kindLabel}
-			data-tooltip={text.kindLabel}
-		></i>
-		<span>{text.summary}</span>
-	</p>
-
-	{#if node.recipient === 'savers'}
-		<p class="nimble-move-node__hint">{localize('NIMBLE.chat.movementOffers.forEachFailer')}</p>
-	{:else if text.offers.length === 0 && giver}
-		<p class="nimble-move-node__hint">
-			{#if giverSource?.name}
-				<LinkedText
-					key="NIMBLE.chat.movementOffers.withEffect"
-					data={{ name: docLink(giverSource.name, giverSource.uuid) }}
-				/>
-			{:else}
-				{localize('NIMBLE.chat.movementOffers.withItsEffect')}
-			{/if}
+	<div class="nimble-move-node">
+		<p class="nimble-move-node__line">
+			<i
+				class="fa-solid fa-person-running"
+				role="img"
+				aria-label={text.kindLabel}
+				data-tooltip={text.kindLabel}
+			></i>
+			<span>{text.summary}</span>
 		</p>
-	{:else if text.offers.length === 0}
-		<p class="nimble-move-node__hint">{localize('NIMBLE.chat.movementOffers.noRecipient')}</p>
-	{/if}
 
-	{#if rowOffers.length > 0}
-		<ul class="nimble-move-node__rows">
-			{#each rowOffers as offer (offer.id)}
-				<li class="nimble-move-node__row">
-					<img class="nimble-move-node__img" src={tokenImage(offer.tokenUuid)} alt="" />
-					<span class="nimble-move-node__name" data-tooltip={offer.name}>{offer.name}</span>
-					<MovementStatusChip chip={text.chip(offer)} />
-				</li>
-			{/each}
-		</ul>
-	{/if}
+		{#if node.recipient === 'savers'}
+			<p class="nimble-move-node__hint">{localize('NIMBLE.chat.movementOffers.forEachFailer')}</p>
+		{:else if text.offers.length === 0 && giver}
+			<p class="nimble-move-node__hint">
+				{#if giverSource?.name}
+					<LinkedText
+						key="NIMBLE.chat.movementOffers.withEffect"
+						data={{ name: docLink(giverSource.name, giverSource.uuid) }}
+					/>
+				{:else}
+					{localize('NIMBLE.chat.movementOffers.withItsEffect')}
+				{/if}
+			</p>
+		{:else if text.offers.length === 0}
+			<p class="nimble-move-node__hint">{localize('NIMBLE.chat.movementOffers.noRecipient')}</p>
+		{/if}
 
-	{#each damageLines as { id, line } (id)}
-		<p class="nimble-move-node__damage">{line}</p>
-	{/each}
-</div>
+		{#if rowOffers.length > 0}
+			<ul class="nimble-move-node__rows">
+				{#each rowOffers as offer (offer.id)}
+					<li class="nimble-move-node__row">
+						<img class="nimble-move-node__img" src={tokenImage(offer.tokenUuid)} alt="" />
+						<span class="nimble-move-node__name" data-tooltip={offer.name}>{offer.name}</span>
+						<MovementStatusChip chip={text.chip(offer)} />
+					</li>
+				{/each}
+			</ul>
+		{/if}
 
+		{#each damageLines as { id, line } (id)}
+			<p class="nimble-move-node__damage">{line}</p>
+		{/each}
+	</div>
 {/if}
 
 <style lang="scss">

@@ -223,68 +223,67 @@
 	{/if}
 	{@render chipBranches()}
 {:else}
-<header class="nimble-section-header">
-	<h4 class="nimble-heading" data-heading-variant="section">
-		{getSavingThrowLabel(node.saveType ?? node.savingThrowType)}
-	</h4>
+	<header class="nimble-section-header">
+		<h4 class="nimble-heading" data-heading-variant="section">
+			{getSavingThrowLabel(node.saveType ?? node.savingThrowType)}
+		</h4>
 
-	<button
-		class="nimble-button"
-		type="button"
-		aria-label={localize('NIMBLE.prompts.rollSavingThrow')}
-		data-button-variant="icon"
-		data-tooltip="NIMBLE.prompts.rollSavingThrow"
-		onclick={rollSavingThrowForSelectedTokens}
-	>
-		<i class="fa-solid fa-dice-d20"></i>
-	</button>
-</header>
+		<button
+			class="nimble-button"
+			type="button"
+			aria-label={localize('NIMBLE.prompts.rollSavingThrow')}
+			data-button-variant="icon"
+			data-tooltip="NIMBLE.prompts.rollSavingThrow"
+			onclick={rollSavingThrowForSelectedTokens}
+		>
+			<i class="fa-solid fa-dice-d20"></i>
+		</button>
+	</header>
 
-{#if node.repeat && messageDocument}
-	<SaveRunRows {node} card={messageDocument} rollSave={rollSaveOfRow} />
-{/if}
-
-{#each [['failedSave', 'On Failed Save:'], ['passedSave', 'On Successful Save:']] as [context, label]}
-	{@const relevantNodes = getRelevantNodes([node], [context], { fullTree: effects }).filter(
-		(nodeGroup) => nodeGroup.some((node) => node.type !== 'savingThrow'),
-	)}
-
-	{#if relevantNodes.some((nodeGroup) => nodeGroup.length)}
-		<section class="nimble-effect-context">
-			<header class="nimble-section-header">
-				<h5 class="nimble-heading" data-heading-variant="field">
-					{label}
-				</h5>
-			</header>
-
-			{#each relevantNodes as nodeGroup}
-				{#if nodeGroup.length}
-					<section class="nimble-effect-group">
-						{#each nodeGroup as childNode}
-							{#if childNode.type !== 'savingThrow'}
-								{@const Component = getNodeComponent(childNode.type)}
-								{@const packet =
-									game.user?.isGM &&
-									(childNode.type === 'damage' || childNode.type === 'damageOutcome')
-										? damagePacket(childNode)
-										: null}
-
-								<section class="nimble-effect">
-									<Component node={childNode} />
-
-									{#if packet}
-										<ApplyDamageButton {packet} />
-									{/if}
-								</section>
-							{/if}
-						{/each}
-					</section>
-				{/if}
-			{/each}
-		</section>
+	{#if node.repeat && messageDocument}
+		<SaveRunRows {node} card={messageDocument} rollSave={rollSaveOfRow} />
 	{/if}
-{/each}
 
+	{#each [['failedSave', 'On Failed Save:'], ['passedSave', 'On Successful Save:']] as [context, label]}
+		{@const relevantNodes = getRelevantNodes([node], [context], { fullTree: effects }).filter(
+			(nodeGroup) => nodeGroup.some((node) => node.type !== 'savingThrow'),
+		)}
+
+		{#if relevantNodes.some((nodeGroup) => nodeGroup.length)}
+			<section class="nimble-effect-context">
+				<header class="nimble-section-header">
+					<h5 class="nimble-heading" data-heading-variant="field">
+						{label}
+					</h5>
+				</header>
+
+				{#each relevantNodes as nodeGroup}
+					{#if nodeGroup.length}
+						<section class="nimble-effect-group">
+							{#each nodeGroup as childNode}
+								{#if childNode.type !== 'savingThrow'}
+									{@const Component = getNodeComponent(childNode.type)}
+									{@const packet =
+										game.user?.isGM &&
+										(childNode.type === 'damage' || childNode.type === 'damageOutcome')
+											? damagePacket(childNode)
+											: null}
+
+									<section class="nimble-effect">
+										<Component node={childNode} />
+
+										{#if packet}
+											<ApplyDamageButton {packet} />
+										{/if}
+									</section>
+								{/if}
+							{/each}
+						</section>
+					{/if}
+				{/each}
+			</section>
+		{/if}
+	{/each}
 {/if}
 
 <style lang="scss">
