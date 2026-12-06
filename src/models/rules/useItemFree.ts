@@ -582,13 +582,24 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		use: TriggeredUse,
 	): Promise<void> {
 		if (!hasRuleCharge(this.actor, this.#pool())) return;
+		const host = await this.#hostOf(use);
 		const free: ItemActivationManager.FreeUse = {
 			...this.#triggeredFree(reason, use),
-			...(use.host ? { host: use.host } : {}),
+			...(host ? { host } : {}),
 			...(this.upcast ? { upcast: true } : {}),
 			...(use.rollMode !== undefined ? { rollMode: use.rollMode } : {}),
 		};
 		await useItemForFree(this.actor as never, this.itemIdentifier.trim(), free);
+	}
+
+	/** The card that caused the use, else the card of the event, else a card of that event. */
+	async #hostOf(use: TriggeredUse): Promise<FreeUseHost | null> {
+		const actor = this.actor as unknown as { name?: string | null };
+		return (
+			use.host ??
+			(await use.eventCard?.()) ??
+			(use.event ? { moment: eventMoment(use.event, actor) } : null)
+		);
 	}
 
 	/** A line with a button on the card of the event; with no card, on a card of the event. */
@@ -597,10 +608,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		const spellTiers = this.uses === 'spell' ? this.#tiers() : null;
 		const items = spellTiers ? [] : usableItemsOf(actor, this.#refs());
 		if (!spellTiers && items.length < 1) return;
-		const host =
-			use.host ??
-			(await use.eventCard?.()) ??
-			(use.event ? { moment: eventMoment(use.event, actor) } : null);
+		const host = await this.#hostOf(use);
 		if (!host) return;
 		const choice = lineChoice(this.chooseOne, actor);
 		await offerFreeUse(

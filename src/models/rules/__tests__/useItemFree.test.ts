@@ -462,16 +462,31 @@ describe('UseItemFreeRule', () => {
 			expect(JSON.parse(JSON.stringify(hostOf()))).toEqual(hostOf());
 		});
 
-		it('a turn outside a combat, or another trigger: no host', async () => {
+		it('a turn outside a combat, or an event with no card: a card of that event', async () => {
 			const actor = makeActor();
 
 			await freeRule(actor, { triggers: ['onTurnStart'] }).onActiveGmTurnStart(turn(actor));
 			await freeRule(actor, { triggers: ['onRest'] }).onRest({ actor, restType: 'safe' } as never);
 
-			expect(useItemForFree.mock.calls.map((call) => 'host' in (call[2] as object))).toEqual([
-				false,
-				false,
+			const hosts = [hostOf(0), hostOf(1)] as Array<{ moment: { key: string } }>;
+			expect(hosts.map((host) => host.moment.key)).toEqual([
+				expect.stringMatching(/^once:/),
+				expect.stringMatching(/^once:/),
 			]);
+			expect(hosts[1].moment.key).not.toBe(hosts[0].moment.key);
+		});
+
+		it('an Initiative roll: the Initiative card', async () => {
+			const actor = makeActor();
+			findInitiativeCard.mockResolvedValue({ id: 'init-card' });
+
+			await freeRule(actor, { triggers: ['onInitiative'] }).onInitiativeRolled({
+				actor,
+				combatant: { id: 'c1' },
+				rollId: 'r1',
+			} as never);
+
+			expect(hostOf()).toEqual({ cardId: 'init-card' });
 		});
 	});
 
@@ -539,7 +554,9 @@ describe('UseItemFreeRule', () => {
 			await any.onItemActivated(cast(actor, 0, null));
 
 			expect(useItemForFree).toHaveBeenCalledTimes(2);
-			expect((useItemForFree.mock.calls[1]?.[2] as { host?: unknown }).host).toBeUndefined();
+			expect((useItemForFree.mock.calls[1]?.[2] as { host?: unknown }).host).toEqual({
+				moment: expect.objectContaining({ key: expect.stringMatching(/^once:/) }),
+			});
 		});
 	});
 
