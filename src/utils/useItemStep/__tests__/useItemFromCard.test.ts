@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UseItemNode } from '#types/effectTree.js';
+import { type InlineUseFixture, inlineUseFixture } from '../../../../tests/fixtures/inlineUse.js';
 import { itemStepUsed, useItemFromCard } from '../useItemFromCard.js';
 
 type Globals = Record<string, any>;
@@ -134,5 +135,22 @@ describe('a Use an Item button on a card', () => {
 		expect(vi.mocked(ui.notifications!.warn).mock.calls[0]?.[0]).toBe(
 			'Venomous Gaze: Sting is already part of this use.',
 		);
+	});
+});
+
+describe('on an Inline Use', () => {
+	let fixture: InlineUseFixture | undefined;
+
+	afterEach(() => fixture?.restore());
+
+	it('marks the step used in the use, on its host card', async () => {
+		const { card } = setup();
+		fixture = inlineUseFixture({ type: 'feature', flags: card.flags });
+		globals.game.user = { id: 'gm', isGM: true };
+
+		expect(await useItemFromCard(fixture.use, step())).toBe(true);
+
+		expect(fixture.stored().flags.nimble.usedItemSteps).toEqual({ 'sting-step': true });
+		expect(itemStepUsed(fixture.use, 'sting-step')).toBe(true);
 	});
 });

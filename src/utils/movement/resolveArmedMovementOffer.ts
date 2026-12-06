@@ -1,6 +1,7 @@
 import { SYSTEM_ID } from '#system';
 import type { CardEvent } from '#types/cardEvent.d.ts';
 import type { MovementOffer, MovementRecord } from '#types/movement.js';
+import { everyCard } from '#utils/chat/inlineUses.js';
 import { isMovementOffersAutomationEnabled } from '../../settings/automationSettings.js';
 import { getPrimaryActiveGmId } from '../getPrimaryActiveGmId.js';
 import { closeChoice } from '../useItemFree/closeChoice.js';
@@ -39,7 +40,7 @@ async function settleOffersTo(record: MovementRecord): Promise<void> {
 	if (!tokenUuid) return;
 
 	const named = record.offer;
-	const messages = (game.messages?.contents ?? []) as unknown as OfferBearingMessage[];
+	const messages = everyCard<OfferBearingMessage>();
 	for (const message of messages) {
 		const current = message.system?.movementOffers ?? [];
 		let offers = current;

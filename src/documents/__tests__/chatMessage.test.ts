@@ -4,6 +4,8 @@ import {
 	FIRST_ATTACK_HALVE_FLAG,
 	HALVE_FIRST_ATTACK_PATH,
 } from '#utils/damage/firstAttackHalve.js';
+import { type InlineUseFixture, inlineUseFixture } from '../../../tests/fixtures/inlineUse.js';
+import { inlineUseOfClass } from '../../../tests/fixtures/nimbleInlineUse.js';
 import { monsterArmorForm } from '../../../tests/fixtures/transformation.js';
 import { ApplyConditionRule } from '../../models/rules/applyCondition.js';
 import { NimbleChatMessage } from '../chatMessage.js';
@@ -327,6 +329,51 @@ describe('NimbleChatMessage.undoHealing', () => {
 		await message.undoHealing('nonexistent-effect');
 
 		expect(globals().ui.notifications.warn).toHaveBeenCalledWith('No healing record found to undo');
+	});
+});
+
+describe('healing on an Inline Use', () => {
+	let fixture: InlineUseFixture;
+
+	beforeEach(() => {
+		globals().fromUuidSync = vi.fn();
+	});
+
+	afterEach(() => fixture?.restore());
+
+	it('records the healing in the use on its host card, and undo takes it away', async () => {
+		const hp = { value: 5, temp: 0, max: 10 };
+		const actor = {
+			applyHealing: vi.fn(async (amount: number) => {
+				hp.value += amount;
+			}),
+			setCurrentHP: vi.fn().mockResolvedValue(undefined),
+			system: { attributes: { hp } },
+		};
+		globals().fromUuidSync.mockReturnValue({ actor, name: 'Test Token' });
+		fixture = inlineUseFixture({
+			type: 'spell',
+			system: {
+				targets: ['Scene.scene.Token.token'],
+				isCritical: false,
+				isMiss: false,
+				activation: { effects: [] },
+			},
+		});
+		const use = inlineUseOfClass<NimbleChatMessage>(fixture, NimbleChatMessage);
+
+		await use.applyHealing(5, 'healing', 'effect-123');
+
+		expect(fixture.stored().system.appliedHealing['effect-123'].targets).toEqual([
+			expect.objectContaining({ uuid: 'Scene.scene.Token.token', previousHp: 5, newHp: 10 }),
+		]);
+		expect(use.isHealingApplied('effect-123')).toBe(true);
+
+		await use.undoHealing('effect-123');
+
+		expect(actor.setCurrentHP).toHaveBeenCalledWith(5);
+		expect(fixture.stored().system.appliedHealing).not.toHaveProperty('effect-123');
+		expect(use.isHealingApplied('effect-123')).toBe(false);
 	});
 });
 

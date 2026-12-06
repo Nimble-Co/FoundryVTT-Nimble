@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { cardOf } from '#utils/chat/inlineUses.js';
+import { inlineUseFixture } from '../../../../tests/fixtures/inlineUse.js';
 import { askedByOf, saveFromCardOptions } from '../saveFromCard.js';
 
 const card = (itemUuid?: string) => ({
@@ -50,5 +52,24 @@ describe('askedByOf', () => {
 		expect(askedByOf({ flags: { [SYSTEM_ID]: { askedBy: asked } } })).toEqual(asked);
 		expect(askedByOf({ flags: {} })).toBeNull();
 		expect(askedByOf(null)).toBeNull();
+	});
+});
+
+describe('on an Inline Use', () => {
+	it('a save rolled from the save step of the use finds the use again', () => {
+		vi.stubGlobal(
+			'fromUuidSync',
+			vi.fn(() => null),
+		);
+		const fixture = inlineUseFixture({ type: 'spell', system: {} });
+		try {
+			const { cardFlags } = saveFromCardOptions(fixture.use, 'save1');
+			const asked = askedByOf({ flags: { [SYSTEM_ID]: cardFlags } });
+
+			expect(asked).toEqual({ cardId: fixture.use.id, nodeId: 'save1' });
+			expect(cardOf(asked?.cardId)).toBe(fixture.use);
+		} finally {
+			fixture.restore();
+		}
 	});
 });

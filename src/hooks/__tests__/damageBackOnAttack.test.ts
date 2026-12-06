@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import { effectCardOption } from '#utils/damage/damageCard.js';
+import { type InlineUseFixture, inlineUseFixture } from '../../../tests/fixtures/inlineUse.js';
 import { answerAttackCard, answerAttackOfEffect } from '../damageBackOnAttack.js';
 
 const globals = globalThis as unknown as { [key: string]: any };
@@ -98,5 +99,29 @@ describe('an effect from a use that answers an attack', () => {
 		await answerAttackOfEffect(flameBarrier, {});
 
 		expect(attack.cardDamageBack.afterAttack).not.toHaveBeenCalled();
+	});
+});
+
+describe('on an Inline Use', () => {
+	let fixture: InlineUseFixture | undefined;
+
+	afterEach(() => fixture?.restore());
+
+	it('covers an attack stored on an Inline Use that the reaction answers', async () => {
+		const { type, flags, system, cardDamageBack } = attackCard();
+		fixture = inlineUseFixture({ type, flags, system }, { useId: 'attack-use' });
+		fixture.use.cardDamageBack = cardDamageBack;
+		const reaction = { flags: { [SYSTEM_ID]: { answersCardId: 'attack-use' } } };
+		const hostOnly = globals.game.messages;
+		globals.game.messages = {
+			get: (id: string) => (id === 'reaction-card' ? reaction : hostOnly.get(id)),
+			contents: hostOnly.contents,
+		};
+
+		await answerAttackOfEffect({ id: 'eFlame', parent: mira }, effectCardOption('reaction-card'));
+
+		expect(cardDamageBack.afterAttack).toHaveBeenCalledWith([{ actor: mira, token: miraToken }], {
+			effectId: 'eFlame',
+		});
 	});
 });

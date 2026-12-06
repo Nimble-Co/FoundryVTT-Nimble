@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import type { InlineUseFixture } from '../../../../tests/fixtures/inlineUse.js';
 
 // Setup loads these modules before a hoisted mock could apply.
 const replaceCardEvent = vi.fn(async () => true);
@@ -21,6 +22,7 @@ const {
 	rollRequestedSave,
 	saveRequestEvents,
 } = await import('../saveRequests.js');
+const { inlineUseFixture } = await import('../../../../tests/fixtures/inlineUse.js');
 
 const concentrating = {
 	id: 'eConc',
@@ -292,5 +294,60 @@ describe('save requests', () => {
 				expect(replaceCardEvent).not.toHaveBeenCalled();
 			});
 		});
+	});
+});
+
+describe('save requests on an Inline Use', () => {
+	let fixture: InlineUseFixture;
+	let wasActiveGM: boolean | undefined;
+	const user = () => game.user as { isActiveGM?: boolean };
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		(globalThis as { fromUuidSync?: unknown }).fromUuidSync = vi.fn(() => tessa);
+		wasActiveGM = user().isActiveGM;
+		user().isActiveGM = true;
+		addCardEvents.mockImplementation(cardEvents.addCardEvents as never);
+		replaceCardEvent.mockImplementation(cardEvents.replaceCardEvent as never);
+		fixture = inlineUseFixture({ type: 'feature', system: {} });
+	});
+
+	afterEach(() => {
+		fixture.restore();
+		user().isActiveGM = wasActiveGM;
+		addCardEvents.mockImplementation(async () => true);
+		replaceCardEvent.mockImplementation(async () => true);
+	});
+
+	const hostLines = () => fixture.host.flags[SYSTEM_ID].events as Array<Record<string, any>>;
+
+	it('the save lines of the use go on its host card', async () => {
+		await requestSaves(fixture.use, tessa as never, 'critReceived');
+
+		expect(hostLines()).toEqual([expect.objectContaining({ kind: 'saveRequest' })]);
+		expect(fixture.stored().flags?.[SYSTEM_ID]?.events).toBeUndefined();
+	});
+
+	it('a save rolled from that line writes its result on the host card', async () => {
+		await requestSaves(fixture.use, tessa as never, 'critReceived');
+		const [line] = hostLines();
+
+		await rollRequestedSave(fixture.host, line as never);
+		const calls = tessa.rollSavingThrowToChat.mock.calls as unknown as Array<
+			[string, { cardFlags: Record<string, unknown> }]
+		>;
+		const { cardFlags } = calls[0][1];
+		const saveCard = { id: 's1', rolls: [{ total: 14 }], flags: { [SYSTEM_ID]: cardFlags } };
+		const messages = game.messages as unknown as { get(id: string): unknown };
+		const hostOf = messages.get.bind(messages);
+		messages.get = (id: string) => (id === 's1' ? saveCard : hostOf(id));
+		await followSaveRequest({ messageId: 's1', outcome: 'pass' });
+
+		expect(hostLines()).toEqual([
+			expect.objectContaining({
+				id: line.id,
+				action: expect.objectContaining({ state: 'kept', total: 14, saveMessageId: 's1' }),
+			}),
+		]);
 	});
 });

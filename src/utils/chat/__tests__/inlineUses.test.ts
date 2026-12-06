@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import {
 	cardOf,
+	everyCard,
 	forgetInlineUses,
 	hostOfInlineUse,
 	isInlineUse,
@@ -121,6 +122,25 @@ describe('cardOf', () => {
 	});
 });
 
+describe('everyCard', () => {
+	it('lists the chat messages and the Inline Uses in the order they were made', () => {
+		const host = Object.assign(makeHost('host1', { use1: useSource('use1', { timestamp: 20 }) }), {
+			timestamp: 10,
+		});
+		const later = Object.assign(makeHost('later'), { timestamp: 30 });
+		messages.set('host1', host);
+		messages.set('later', later);
+		globals.game.messages.contents = [host, later];
+		syncInlineUses(host as never, { quiet: true });
+
+		expect(everyCard().map((card) => (card as unknown as { id: string }).id)).toEqual([
+			'host1',
+			'use1',
+			'later',
+		]);
+	});
+});
+
 describe('syncInlineUses', () => {
 	it('runs the create hook for a new use, with its author, and the update hook with its change', () => {
 		const host = makeHost('host1');
@@ -219,6 +239,25 @@ describe('writes of an Inline Use', () => {
 		await handler(JSON.parse(JSON.stringify(data)));
 		expect(host.update).toHaveBeenCalledWith({
 			flags: { [SYSTEM_ID]: { inlineUses: { use1: expect.objectContaining({}) } } },
+		});
+	});
+
+	it('stores rolls as data', async () => {
+		const host = makeHost('host1', { use1: useSource('use1') });
+		messages.set('host1', host);
+		syncInlineUses(host as never, { quiet: true });
+		const roll = { toJSON: () => ({ class: 'Roll', formula: '1d4' }) };
+
+		await (cardOf('use1') as unknown as { update(c: object): Promise<unknown> }).update({
+			rolls: [roll, '{"class":"Roll"}'],
+		});
+
+		expect(host.update).toHaveBeenCalledWith({
+			flags: {
+				[SYSTEM_ID]: {
+					inlineUses: { use1: { rolls: ['{"class":"Roll","formula":"1d4"}', '{"class":"Roll"}'] } },
+				},
+			},
 		});
 	});
 

@@ -1,4 +1,5 @@
 import type { MovementOffer } from '#types/movement.js';
+import { everyCard } from '#utils/chat/inlineUses.js';
 import { isMovementOffersAutomationEnabled } from '../../settings/automationSettings.js';
 import { getPrimaryActiveGmId } from '../getPrimaryActiveGmId.js';
 import { lapseMovementOffers, untrackMovementOffers } from './movementOffers.js';
@@ -28,7 +29,7 @@ function writeClosedMovementOffers(
 	return queueMovementOfferWrite(async () => {
 		if (!game.user?.isGM || (game.user.id ?? null) !== getPrimaryActiveGmId()) return;
 
-		const messages = (game.messages?.contents ?? []) as unknown as OfferBearingMessage[];
+		const messages = everyCard<OfferBearingMessage>();
 		for (const message of messages) {
 			const offers = close(message.system?.movementOffers ?? []);
 			if (offers && message.update) await message.update({ system: { movementOffers: offers } });

@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type InlineUseFixture, inlineUseFixture } from '../../../tests/fixtures/inlineUse.js';
+import { inlineUseOfClass } from '../../../tests/fixtures/nimbleInlineUse.js';
 import { DamageRoll } from '../../dice/DamageRoll.js';
 import { NimbleChatMessage } from '../chatMessage.js';
 
@@ -682,5 +684,35 @@ describe('rollDeferredDamage', () => {
 			expect(pool.focus()).toBe(1);
 			expect(given(message)).toEqual(HIT_GAVE_ONE);
 		});
+	});
+});
+
+describe('on an Inline Use', () => {
+	let fixture: InlineUseFixture;
+
+	afterEach(() => fixture?.restore());
+
+	it('writes the rolled damage into the use on its host card', async () => {
+		fixture = inlineUseFixture({
+			type: 'spell',
+			author: { id: 'caster-user' },
+			speaker: { actor: 'actor-shadowmancer' },
+			system: {
+				targets: ['Scene.scene.Token.victim'],
+				isCritical: false,
+				isMiss: false,
+				activation: { effects: [deferredDamageNode()], targets: { count: 1 } },
+			},
+		});
+		const use = inlineUseOfClass<NimbleChatMessage>(fixture, NimbleChatMessage);
+		(use as unknown as { _source: { rolls: string[] } })._source = { rolls: [] };
+
+		await use.rollDeferredDamage('trap-damage');
+
+		const stored = fixture.stored();
+		expect(stored.rolls).toHaveLength(1);
+		expect(JSON.parse(stored.rolls[0])).toMatchObject({ class: 'DamageRoll' });
+		expect(stored.system.activation.effects[0].roll).toMatchObject({ class: 'DamageRoll' });
+		expect(fixture.host).not.toHaveProperty('rolls');
 	});
 });

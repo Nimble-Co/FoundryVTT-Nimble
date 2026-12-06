@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { SYSTEM_ID } from '#system';
 import type { MoveNode } from '#types/effectTree.js';
 import type { MovementOffer, OfferCard } from '#types/movement.js';
+import { type InlineUseFixture, inlineUseFixture } from '../../../../tests/fixtures/inlineUse.js';
 import {
 	findArmedMovementOffer,
 	forgetArmedMovementOffers,
@@ -607,5 +608,23 @@ describe('offers of an Events line', () => {
 		expect(withEventOffers([offer()], events)).toEqual([offer(), lineOffer]);
 		expect(withEventOffers([offer(), lineOffer], events)).toBeNull();
 		expect(withEventOffers([], [{ action: { kind: 'undoEnd' } }])).toBeNull();
+	});
+});
+
+describe('on an Inline Use', () => {
+	let fixture: InlineUseFixture | undefined;
+
+	afterEach(() => {
+		fixture?.restore();
+		forgetArmedMovementOffers();
+	});
+
+	it('arms the token with an open offer stored on an Inline Use', () => {
+		fixture = inlineUseFixture({ type: 'feature', system: { movementOffers: [offer()] } });
+		forgetArmedMovementOffers();
+
+		const armed = findArmedMovementOffer('Scene.s.Token.gob', { enabled: true });
+
+		expect(armed).toEqual({ ...offer(), messageId: 'inlineUse' });
 	});
 });

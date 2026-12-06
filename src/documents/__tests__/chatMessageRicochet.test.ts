@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { type InlineUseFixture, inlineUseFixture } from '../../../tests/fixtures/inlineUse.js';
+import { inlineUseOfClass } from '../../../tests/fixtures/nimbleInlineUse.js';
 import { NimbleChatMessage } from '../chatMessage.js';
 
 type Globals = Record<string, any>;
@@ -206,5 +208,28 @@ describe('the ricochet damage', () => {
 		await card.cardRicochet.setTarget(KOBOLD);
 
 		expect(card.setFlag).toHaveBeenCalledWith(SYSTEM_ID, 'ricochet', { targetUuid: KOBOLD });
+	});
+});
+
+describe('on an Inline Use', () => {
+	let fixture: InlineUseFixture | undefined;
+
+	afterEach(() => fixture?.restore());
+
+	it('applies the ricochet once, and stores it in the use on its host card', async () => {
+		const { kobold } = world();
+		const { type, speaker, flags, system } = daggerCard();
+		fixture = inlineUseFixture({ type, speaker, flags, system });
+		const use = inlineUseOfClass<NimbleChatMessage>(fixture, NimbleChatMessage);
+
+		await use.cardRicochet.applyDamage(KOBOLD);
+		await use.cardRicochet.applyDamage(KOBOLD);
+
+		expect(kobold.applyDamage).toHaveBeenCalledOnce();
+		expect(fixture.stored().flags[SYSTEM_ID].ricochet).toEqual({
+			targetUuid: KOBOLD,
+			applied: true,
+			amount: 3,
+		});
 	});
 });

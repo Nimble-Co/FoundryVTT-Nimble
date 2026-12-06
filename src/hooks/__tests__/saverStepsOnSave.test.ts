@@ -310,3 +310,32 @@ describe('followSaverSteps', () => {
 		expect(applyEffectFromCard).not.toHaveBeenCalled();
 	});
 });
+
+describe('followSaverSteps on an Inline Use', () => {
+	it('puts on the steps of the use whose save step asked for the save', async () => {
+		const { inlineUseFixture } = await import('../../../tests/fixtures/inlineUse.js');
+		const fixture = inlineUseFixture({
+			type: 'spell',
+			system: { activation: { effects: [saveNode] } },
+		});
+		try {
+			saveCard.flags[SYSTEM_ID].askedBy = { cardId: fixture.use.id, nodeId: 'save1' };
+			const messages = game.messages as unknown as { get(id: string): unknown };
+			const hostOf = messages.get.bind(messages);
+			messages.get = (id: string) => (id === 'save-card' ? saveCard : hostOf(id));
+
+			await resolved('fail');
+
+			expect(applyEffectFromCard).toHaveBeenCalledWith(
+				fixture.use,
+				expect.objectContaining({ id: 'counter' }),
+				{ recipients: [tessa] },
+			);
+			expect(saveCard.flags[SYSTEM_ID].saverSteps).toEqual([
+				{ stepId: 'counter', effectUuid: counterEffect.uuid },
+			]);
+		} finally {
+			fixture.restore();
+		}
+	});
+});

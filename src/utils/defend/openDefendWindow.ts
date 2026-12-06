@@ -14,7 +14,7 @@ import type {
 	DefendWay,
 	WholeRoundDefend,
 } from '#types/defend.d.ts';
-import { cardOf } from '#utils/chat/inlineUses.js';
+import { cardOf, everyCard } from '#utils/chat/inlineUses.js';
 import { isEffectParent } from '../../models/rules/_ruleParent.js';
 import { useCostParts } from '../../view/chat/components/incomingReactionCost.js';
 import { spendInterpose } from '../../view/chat/components/spendInterpose.ts';
@@ -724,7 +724,7 @@ export async function openDefendWindowOnNewestCard(
 	const combat = game.combat;
 	if (!combat?.started) return null;
 	const since = Number(foundry.utils.getProperty(combat, '_stats.createdTime') ?? 0);
-	const cards = (game.messages?.contents ?? []) as unknown as NimbleChatMessage[];
+	const cards = everyCard<NimbleChatMessage>();
 	const card = newestDefendCard(cards, actor, way, since);
 	return card ? openDefendWindow(card, actor, way) : null;
 }

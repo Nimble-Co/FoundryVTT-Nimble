@@ -8,6 +8,7 @@ const closeChoice = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => true))
 vi.mock('../../useItemFree/closeChoice.js', () => ({ closeChoice }));
 vi.mock('../../../settings/automationSettings.js', () => ({ isMovementOffersAutomationEnabled }));
 
+import { type InlineUseFixture, inlineUseFixture } from '../../../../tests/fixtures/inlineUse.js';
 import { markWaypointsPastOffer } from '../markWaypointsPastOffer.js';
 import { FREE_MOVEMENT_ACTION } from '../movementActions.js';
 import { resolveArmedMovementOffer } from '../resolveArmedMovementOffer.js';
@@ -283,5 +284,23 @@ describe('a taken move with a Choose one name', () => {
 		await new Promise((resolve) => setTimeout(resolve, 0));
 
 		expect(closeChoice).not.toHaveBeenCalled();
+	});
+});
+
+describe('on an Inline Use', () => {
+	let fixture: InlineUseFixture | undefined;
+
+	afterEach(() => fixture?.restore());
+
+	it('writes the taken offer into the use, on its host card', async () => {
+		fixture = inlineUseFixture({ type: 'feature', system: { movementOffers: [offer()] } });
+
+		await resolveArmedMovementOffer(
+			record({ spaces: 2, offer: { messageId: 'inlineUse', offerId: 'n.gob' } }),
+		);
+
+		expect(fixture.stored().system.movementOffers).toEqual([
+			expect.objectContaining({ state: 'taken', usedBy: 'p1', movedSpaces: 2 }),
+		]);
 	});
 });

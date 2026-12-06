@@ -78,7 +78,7 @@ function documentClass(): DocumentClass {
 		async update(changes: Changes = {}): Promise<this | undefined> {
 			const host = hostOfInlineUse(this);
 			if (!host) return undefined;
-			return (await writeInlineUse(host, this.id, changes)) ? this : undefined;
+			return (await writeInlineUse(host, this.id, withRollData(changes))) ? this : undefined;
 		}
 
 		async delete(): Promise<this | undefined> {
@@ -90,6 +90,15 @@ function documentClass(): DocumentClass {
 		}
 	} as unknown as DocumentClass;
 	return inlineClass;
+}
+
+/** The store is flags, so rolls go in as the data a chat message keeps of them. */
+function withRollData(changes: Changes): Changes {
+	if (!Array.isArray(changes.rolls)) return changes;
+	const rolls = changes.rolls.map((roll) =>
+		typeof roll === 'string' ? roll : JSON.stringify(roll),
+	);
+	return { ...changes, rolls };
 }
 
 function refresh(doc: InlineUseDocument, source: InlineUseSource): void {
@@ -167,9 +176,12 @@ export function cardOf<T = ChatMessage.Implementation>(
 	return uses.get(id) as unknown as T | undefined;
 }
 
-/** Every chat message and every Inline Use. */
+const timeOf = (card: unknown) => Number((card as { timestamp?: unknown }).timestamp) || 0;
+
+/** Every chat message and every Inline Use, in the order they were made. */
 export function everyCard<T = ChatMessage.Implementation>(): T[] {
-	return [...(game.messages?.contents ?? []), ...uses.values()] as unknown as T[];
+	const cards: unknown[] = [...(game.messages?.contents ?? []), ...uses.values()];
+	return cards.sort((a, b) => timeOf(a) - timeOf(b)) as T[];
 }
 
 export function isInlineUse(card: unknown): boolean {
