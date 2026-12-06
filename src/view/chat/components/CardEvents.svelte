@@ -1,11 +1,13 @@
 <script lang="ts">
 	import type { CardEventsProps } from '#types/components/CardEvents.d.ts';
 
+	import InlineUseBody from './InlineUseBody.svelte';
 	import MoveNode from './MoveNode.svelte';
 	import LinkedText from '../../components/LinkedText.svelte';
 	import { cardEventParts, cardEventText } from '#utils/chat/cardEvents.js';
 	import localize from '#utils/localize.js';
 	import { createCardEventsState } from './CardEvents.svelte.ts';
+	import { inlineUseLine } from './inlineUseLine.svelte.ts';
 
 	let { messageDocument, labelled = true }: CardEventsProps = $props();
 
@@ -79,6 +81,7 @@
 
 		<ul class="nimble-card-events__lines">
 			{#each strip.events as event (event.id)}
+				{@const inline = inlineUseLine(event)}
 				<li class="nimble-card-events__line" data-event-kind={event.kind}>
 					<span class="nimble-card-events__plate" aria-hidden="true">
 						{#if event.img}
@@ -93,6 +96,11 @@
 						{#if event.cause}
 							<small class="nimble-card-events__cause"
 								><LinkedText parts={cardEventParts(event.cause)} /></small
+							>
+						{/if}
+						{#if inline?.summary}
+							<small class="nimble-card-events__cause"
+								><LinkedText parts={cardEventParts(inline.summary)} /></small
 							>
 						{/if}
 					</span>
@@ -283,7 +291,7 @@
 
 					{#if event.action?.kind === 'freeUse'}
 						{@const use = event.action}
-						{#if use.state === 'used'}
+						{#if use.state === 'used' && !inline}
 							<span class="nimble-card-events__back" role="status">
 								<i class="fa-solid fa-check" aria-hidden="true"></i>
 								{localize('NIMBLE.chat.freeUse.used')}
@@ -343,6 +351,41 @@
 								),
 								onclick: () => actOnZero(event),
 							})}
+						{/if}
+					{/if}
+
+					{#if inline}
+						{@const stepsId = `${headingId}-${event.id}`}
+						<button
+							class="nimble-card-events__action"
+							type="button"
+							aria-expanded={inline.open}
+							aria-controls={inline.open ? stepsId : undefined}
+							aria-label={localize(
+								inline.open
+									? 'NIMBLE.chat.events.inlineUse.hideLabel'
+									: 'NIMBLE.chat.events.inlineUse.showLabel',
+								{ item: inline.name },
+							)}
+							onclick={inline.toggle}
+						>
+							<i
+								class="fa-solid {inline.open ? 'fa-chevron-up' : 'fa-chevron-down'}"
+								aria-hidden="true"
+							></i>
+							{localize(
+								inline.open
+									? 'NIMBLE.chat.events.inlineUse.hide'
+									: 'NIMBLE.chat.events.inlineUse.show',
+							)}
+						</button>
+						{#if inline.open}
+							<div class="nimble-card-events__use" id={stepsId}>
+								<InlineUseBody
+									use={inline.use}
+									label={localize('NIMBLE.chat.events.inlineUse.steps', { item: inline.name })}
+								/>
+							</div>
 						{/if}
 					{/if}
 
@@ -455,7 +498,8 @@
 			}
 		}
 
-		&__move {
+		&__move,
+		&__use {
 			grid-column: 1 / -1;
 		}
 

@@ -57,6 +57,10 @@ class FixtureMessage {
 		return this._id;
 	}
 
+	get reactive() {
+		return this;
+	}
+
 	get isAuthor() {
 		return !!this.author && this.author === game.user?.id;
 	}

@@ -971,6 +971,22 @@
 					"results": "{first}; {second}",
 					"textPaid": "{name} uses {item}"
 				},
+				"inlineUse": {
+					"show": "Show",
+					"hide": "Hide",
+					"showLabel": "Show the steps of {item}",
+					"hideLabel": "Hide the steps of {item}",
+					"steps": "The steps of {item}",
+					"summary": "Applied: {list}",
+					"list": "{first}; {second}",
+					"damage": "{amount} damage to {name}",
+					"tempHp": "{amount} temp HP to {name}",
+					"healing": "{amount} healing to {name}",
+					"effect": "{effect} on {name}",
+					"effectUnnamed": "an effect on {name}",
+					"wounds": "Wounds to {name}",
+					"ended": "the end of {effects} on {name}"
+				},
 				"poolRoll": {
 					"text": "Rolled {faces} for {pool}"
 				},

@@ -173,13 +173,15 @@ What a roll or a use causes shows as a line in the **Events** strip at the botto
 
 ![Events on a crit: Grug uses Rage for free](/images/documentation/events-free-use.png)
 
+A free use that a card caused gets no card of its own. Its line heads its steps, one compact row each, with the step's normal button: Apply Damage, Apply Healing, Apply to Targets, a save, a move. Click the value of a roll to see its dice and the die tools. The rows show while a step waits for a click. Then the line folds and says what the use did, such as "Applied: 3 temp HP to Mig Sky 20". **Show** and **Hide** open and close the rows on your screen only. A use that a free use starts goes on the same card, as the next line.
+
 **Undo** on an ended effect puts it back. See [How an effect works](../homebrew/effects.md#how-an-effect-works). Some lines ask a creature's owner to choose or roll, with buttons only the owner and the GM see.
 
 - **A save.** "Tessa saves to keep Concentration", with **Roll**. Rerolls work on its save card. A failure ends the effect, and a reroll to a success puts it back.
 - **Temp HP.** Temp HP do not add up. When a creature would gain no more than it has, the line asks, such as **Keep 5** or **Take 3**.
 
 ::: details Where a line goes
-A GM-only line goes on a card only the GM sees. A line that asks a player to act goes on a card that player sees, or on its own message for that player and the GMs. Lines of one moment share one message among the last 20.
+A GM-only line goes on a card only the GM sees. A line that asks a player to act goes on a card that player sees, or on its own message for that player and the GMs. Lines of one moment share one message among the last 20. A free use keeps a card of its own only when the card that caused it has other readers, such as a whispered card.
 :::
 
 ## Targeting and roll visibility

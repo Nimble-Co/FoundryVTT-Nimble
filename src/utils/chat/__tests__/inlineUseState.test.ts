@@ -1,0 +1,167 @@
+import { describe, expect, it } from 'vitest';
+import { SYSTEM_ID } from '#system';
+import { inlineUseSummary, inlineUseWaits } from '../inlineUseState.js';
+
+const node = (fields: Record<string, unknown>) => ({
+	id: String(fields.id ?? fields.type),
+	parentNode: null,
+	parentContext: null,
+	...fields,
+});
+
+const useWith = (effects: unknown[], extra: Record<string, any> = {}) => ({
+	system: { targets: ['Scene.s.Token.goblin'], activation: { effects }, ...extra.system },
+	flags: { [SYSTEM_ID]: { ...extra.flags } },
+});
+
+const W = 'NIMBLE.chat.events.inlineUse';
+
+describe('inlineUseWaits', () => {
+	it('waits while a damage, healing, target effect, Wound or End Conditions step has not been used', () => {
+		expect(inlineUseWaits(useWith([node({ type: 'damage' })]))).toBe(true);
+		expect(inlineUseWaits(useWith([node({ type: 'healing' })]))).toBe(true);
+		expect(inlineUseWaits(useWith([node({ type: 'applyEffect', recipient: 'targets' })]))).toBe(
+			true,
+		);
+		expect(inlineUseWaits(useWith([node({ type: 'wound', recipient: 'targets' })]))).toBe(true);
+		expect(inlineUseWaits(useWith([node({ type: 'endConditions', recipient: 'targets' })]))).toBe(
+			true,
+		);
+		expect(inlineUseWaits(useWith([node({ type: 'useItem', when: 'button', text: '' })]))).toBe(
+			true,
+		);
+	});
+
+	it('does not wait once each step was used, or for a step with nothing to click', () => {
+		const effects = [
+			node({ type: 'damage' }),
+			node({ type: 'healing', id: 'heal' }),
+			node({ type: 'applyEffect', id: 'fx', recipient: 'targets' }),
+			node({ type: 'applyEffect', id: 'self', recipient: 'self' }),
+			node({ type: 'note', text: 'Read me' }),
+			node({ type: 'pool' }),
+		];
+		const used = useWith(effects, {
+			system: {
+				appliedDamage: { targets: [{ uuid: 'T', tokenName: 'Goblin', amount: 3 }] },
+				appliedHealing: { heal: { healingType: 'healing', amount: 2, targets: [] } },
+			},
+			flags: { appliedEffects: { fx: [{ effectUuid: 'E', actorName: 'Goblin' }] } },
+		});
+
+		expect(inlineUseWaits(used)).toBe(false);
+	});
+
+	it('folds once the reader used one step, as a use such as Primordial Force offers several', () => {
+		const effects = [
+			node({ type: 'healing', id: 'temp' }),
+			node({ type: 'damage' }),
+			node({ type: 'applyEffect', id: 'wind', recipient: 'self', waitsForClick: true }),
+		];
+		const used = useWith(effects, {
+			system: { appliedHealing: { temp: { healingType: 'tempHealing', amount: 3, targets: [] } } },
+		});
+
+		expect(inlineUseWaits(useWith(effects))).toBe(true);
+		expect(inlineUseWaits(used)).toBe(false);
+	});
+
+	it('still waits when only a self effect that needs no click was applied', () => {
+		const effects = [
+			node({ type: 'applyEffect', id: 'rage', recipient: 'self' }),
+			node({ type: 'damage' }),
+		];
+		const auto = useWith(effects, {
+			flags: { appliedEffects: { rage: [{ effectUuid: 'E', actorName: 'Hero' }] } },
+		});
+
+		expect(inlineUseWaits(auto)).toBe(true);
+	});
+
+	it('waits while a self effect that waits for a click has not been applied, or a move is open', () => {
+		expect(
+			inlineUseWaits(
+				useWith([node({ type: 'applyEffect', recipient: 'self', waitsForClick: true })]),
+			),
+		).toBe(true);
+		expect(inlineUseWaits(useWith([], { system: { movementOffers: [{ state: 'open' }] } }))).toBe(
+			true,
+		);
+		expect(inlineUseWaits(useWith([], { system: { movementOffers: [{ state: 'taken' }] } }))).toBe(
+			false,
+		);
+	});
+
+	it('waits while its area is not placed', () => {
+		const area = {
+			system: {
+				targets: [],
+				activation: {
+					effects: [],
+					acquireTargetsFromTemplate: true,
+					template: { shape: 'circle' },
+				},
+			},
+		};
+		expect(inlineUseWaits(area)).toBe(true);
+	});
+});
+
+describe('inlineUseSummary', () => {
+	it('says what the use did, in order: damage, healing, effects, Wounds, ended conditions', () => {
+		const use = useWith([node({ type: 'applyEffect', id: 'fx', recipient: 'targets' })], {
+			system: {
+				appliedDamage: { targets: [{ uuid: 'T', tokenName: 'Goblin', amount: 3 }] },
+				appliedHealing: {
+					heal: {
+						healingType: 'tempHealing',
+						amount: 4,
+						targets: [{ uuid: 'H', tokenName: 'Mig Sky 20' }],
+					},
+				},
+			},
+			flags: {
+				appliedEffects: { fx: [{ effectUuid: 'E', actorName: 'Goblin' }] },
+				appliedWounds: { w: { Actor_goblin: { actorName: 'Goblin', before: 0, after: 1 } } },
+				endedConditions: { e: { Actor_goblin: { actorName: 'Goblin', ended: ['Prone'] } } },
+			},
+		});
+
+		const summary = inlineUseSummary(use, { effectName: () => 'Shocked' });
+
+		expect(summary).toEqual({
+			key: `${W}.summary`,
+			data: {
+				list: {
+					key: `${W}.list`,
+					data: {
+						first: {
+							key: `${W}.list`,
+							data: {
+								first: {
+									key: `${W}.list`,
+									data: {
+										first: {
+											key: `${W}.list`,
+											data: {
+												first: { key: `${W}.damage`, data: { amount: 3, name: 'Goblin' } },
+												second: { key: `${W}.tempHp`, data: { amount: 4, name: 'Mig Sky 20' } },
+											},
+										},
+										second: { key: `${W}.effect`, data: { effect: 'Shocked', name: 'Goblin' } },
+									},
+								},
+								second: { key: `${W}.wounds`, data: { name: 'Goblin' } },
+							},
+						},
+						second: { key: `${W}.ended`, data: { effects: 'Prone', name: 'Goblin' } },
+					},
+				},
+			},
+		});
+	});
+
+	it('is null when the use did nothing yet', () => {
+		expect(inlineUseSummary(useWith([node({ type: 'damage' })]))).toBeNull();
+	});
+});
