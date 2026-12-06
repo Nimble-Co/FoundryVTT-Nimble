@@ -1,7 +1,6 @@
 <script>
 	import { getContext, onMount } from 'svelte';
 	import localize from '#utils/localize.js';
-	import { checkResultOfCard } from '#utils/rolls/checkResult.ts';
 	import { askedByOf, saveFromCardOptions } from '#utils/rolls/saveFromCard.ts';
 	import StepChip from './StepChip.svelte';
 	import { inStepChips } from './stepChips.ts';
@@ -127,15 +126,16 @@
 		return (game.messages?.contents ?? []).flatMap((card) => {
 			const asked = askedByOf(card);
 			if (asked?.cardId !== messageDocument.id || asked.nodeId !== node.id) return [];
-			const actor = ChatMessage.getSpeakerActor(card.speaker);
-			const result = checkResultOfCard(card.type, card.system ?? {}, card.rolls?.[0]);
+			const system = card.system ?? {};
+			const actor = system.actorUuid ? fromUuidSync(system.actorUuid, { strict: false }) : null;
+			const result = system.reportedSaveResult;
 			return [
 				{
 					id: card.id,
-					name: actor?.name ?? card.speaker?.alias ?? '',
+					name: system.actorName ?? actor?.name ?? '',
 					img: actor?.img ?? null,
-					failed: result?.result === 'failed',
-					known: !!result,
+					failed: result === 'failed',
+					known: result === 'failed' || result === 'succeeded',
 				},
 			];
 		});
