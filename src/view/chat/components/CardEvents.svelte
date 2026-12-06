@@ -724,6 +724,7 @@
 		&__line--use {
 			display: flex;
 			flex-direction: column;
+			align-items: stretch;
 			gap: 0.25rem;
 		}
 

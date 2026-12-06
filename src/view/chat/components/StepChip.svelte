@@ -142,6 +142,11 @@
 		&__value--button {
 			align-self: center;
 			margin-inline-start: 0.3rem;
+
+			& + .nimble-step-chip__main {
+				padding-inline-start: 0.35rem;
+			}
+
 			cursor: pointer;
 
 			&:hover,
