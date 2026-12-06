@@ -53,6 +53,7 @@ import { formCreatureQuestions } from '../../utils/transformation/formCreatureQu
 import { FORM_PART_PATH, formIdOf } from '../../utils/transformation/formPart.js';
 import { isFormPartCreate } from '../../utils/transformation/formPartCreate.js';
 import { refuseUnusable } from '../../utils/transformation/refuseUnusable.js';
+import { causingCardTargets } from '../../utils/useItemFree/causingCardTargets.js';
 import { prepareStepUses, type StepUses } from '../../utils/useItemStep/prepareStepUses.js';
 
 /** What the activation card needs to know of the use beyond its data. */
@@ -595,6 +596,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			const shouldHide = rollHidden && canHideRoll(this.actor);
 
 			let targets = manager.targets.map((token) => token.document.uuid);
+			if (targets.length === 0) targets = causingCardTargets(manager.free, this.actor);
 			const hasHealingEffect = activation.effects?.some(
 				(effect: { type: string }) => effect.type === 'healing',
 			);
