@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SYSTEM_ID } from '#system';
-import { NOTHING_KEPT, wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON } from '#utils/transformation/unusableReason.js';
 
 import { NimbleBaseItem } from '../base.svelte.js';
 import { NimbleObjectItem } from '../object.js';
@@ -395,8 +395,10 @@ describe('NimbleObjectItem.activate', () => {
 	});
 
 	describe('a scroll that is Unusable', () => {
-		const inWolfForm = (scroll: ReturnType<typeof createScroll>) =>
-			Object.assign(scroll.actor, { effects: [wolfForm(NOTHING_KEPT)] });
+		/** As the actor's preparation marks it when a Form that keeps no item starts. */
+		const inWolfForm = (scroll: ReturnType<typeof createScroll>) => {
+			scroll.unusable = UNUSABLE_REASON;
+		};
 		const REFUSAL = 'Scroll of Fireball: Unusable while transformed';
 
 		it('is refused before its prompt, and the scroll stays', async () => {
@@ -410,7 +412,7 @@ describe('NimbleObjectItem.activate', () => {
 			expect(confirmDialog()).not.toHaveBeenCalled();
 			expect(scroll.delete).not.toHaveBeenCalled();
 
-			Object.assign(scroll.actor, { effects: [] });
+			scroll.unusable = null;
 			await scroll.activate();
 			expect(confirmDialog()).toHaveBeenCalled();
 		});

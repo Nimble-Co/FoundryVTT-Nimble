@@ -10,12 +10,13 @@ import { currentRoundId } from '#utils/combat/perTurnUse.js';
 import type { RerollRecord } from '../incomingReactions/incomingReactionEntry.js';
 import type { FormHolder } from '../transformation/currentForm.js';
 import type { FormPart } from '../transformation/formPart.js';
-import { unusableReason } from '../transformation/unusableReason.js';
+import type { UnusableReason } from '../transformation/unusableReason.js';
 
 const FLAG = 'dualWieldRound';
 
 interface WeaponItem extends Pick<FormPart, 'flags'> {
 	id?: string | null;
+	unusable?: UnusableReason | null;
 	uuid?: string;
 	name?: string;
 	type?: string;
@@ -78,10 +79,7 @@ export function dualWieldOfferFor(
 
 	const others = Array.from(actor.items ?? []).filter(
 		(each) =>
-			each.id !== item.id &&
-			isEquippedWeapon(each) &&
-			!!firstDamage(each) &&
-			!unusableReason(actor, each),
+			each.id !== item.id && isEquippedWeapon(each) && !!firstDamage(each) && !each.unusable,
 	);
 	if ((item.system?.quantity ?? 1) >= 2) others.push(item);
 	const [other] = others;

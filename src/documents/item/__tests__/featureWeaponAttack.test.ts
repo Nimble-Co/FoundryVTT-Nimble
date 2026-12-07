@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { AttackOutcomeRule } from '../../../models/rules/attackOutcome.js';
@@ -10,6 +9,10 @@ import { OfferAttackBonusRule } from '../../../models/rules/offerAttackBonus.js'
 import { PrimaryDieBonusRule } from '../../../models/rules/primaryDieBonus.js';
 import { RerollRule } from '../../../models/rules/reroll.js';
 import { SYSTEM_ID } from '../../../utils/systemId.js';
+import {
+	UNUSABLE_REASON,
+	type UnusableReason,
+} from '../../../utils/transformation/unusableReason.js';
 import { NimbleFeatureItem } from '../feature.js';
 
 type Globals = Record<string, any>;
@@ -93,6 +96,7 @@ function longbow(actor: Hero, spec: WeaponSpec = {}) {
 		isEmbedded: true,
 		getDomain: () => new Set<string>(),
 		flags: {},
+		unusable: null as UnusableReason | null,
 		rules: spec.rules ?? new Map(),
 		system: {
 			objectType: 'weapon',
@@ -251,17 +255,17 @@ function findItems(actor: Hero) {
 describe('a feature attack in a Form that leaves it no weapon', () => {
 	it('is refused with the Unusable reason, and works again after the Form', async () => {
 		const actor = hero();
-		longbow(actor);
+		const bow = longbow(actor);
 		findItems(actor);
 		const item = incendiaryShot(actor);
-		setEffects(actor, wolfForm({ weapons: false }));
+		bow.unusable = UNUSABLE_REASON;
 		vi.mocked(ui.notifications!.warn).mockClear();
 
 		expect(await item.activate()).toBeNull();
 		expect(ui.notifications!.warn).toHaveBeenCalledWith('Longbow: Unusable while transformed');
 		expect(dialog.opened).toBeNull();
 
-		setEffects(actor);
+		bow.unusable = null;
 		await item.activate();
 		expect(dialog.opened).not.toBeNull();
 	});
@@ -270,10 +274,12 @@ describe('a feature attack in a Form that leaves it no weapon', () => {
 describe('a feature attack whose weapon becomes Unusable while its window is open', () => {
 	it('is refused with the reason, and posts nothing', async () => {
 		const actor = hero();
-		longbow(actor);
+		const bow = longbow(actor);
 		findItems(actor);
 		const item = incendiaryShot(actor);
-		dialog.whileOpen = () => setEffects(actor, wolfForm({ weapons: false }));
+		dialog.whileOpen = () => {
+			bow.unusable = UNUSABLE_REASON;
+		};
 		vi.mocked(ui.notifications!.warn).mockClear();
 
 		expect(await item.activate()).toBeNull();

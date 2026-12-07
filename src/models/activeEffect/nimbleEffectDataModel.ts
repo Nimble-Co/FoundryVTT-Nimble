@@ -1,6 +1,6 @@
 import { isEffectWithoutItsForm } from '../../utils/transformation/currentForm.js';
-import { isEffectOfUnusableItem } from '../../utils/transformation/isEffectOfUnusableItem.js';
 import { isReplacedForm } from '../../utils/transformation/isReplacedForm.js';
+import type { UnusableReason } from '../../utils/transformation/unusableReason.js';
 import { rules } from '../item/common.js';
 import {
 	CLOCKS,
@@ -444,10 +444,14 @@ class NimbleEffectData extends foundry.abstract.TypeDataModel<
 	/** Undefined leaves it to core, which suppresses an expired effect. */
 	get isSuppressed(): true | undefined {
 		const effect = this.parent as unknown as Parameters<typeof isReplacedForm>[0] &
-			Parameters<typeof isEffectWithoutItsForm>[0] &
-			Parameters<typeof isEffectOfUnusableItem>[0];
+			Parameters<typeof isEffectWithoutItsForm>[0] & {
+				transfer?: boolean;
+				parent: { unusable?: UnusableReason | null } | null;
+			};
 		if (this.form) return isReplacedForm(effect) || undefined;
-		return isEffectWithoutItsForm(effect) || isEffectOfUnusableItem(effect) || undefined;
+		// An always-on effect follows its item. Effects that were applied to the actor stay on.
+		const ofUnusableItem = !!effect.transfer && !!effect.parent?.unusable;
+		return isEffectWithoutItsForm(effect) || ofUnusableItem || undefined;
 	}
 }
 

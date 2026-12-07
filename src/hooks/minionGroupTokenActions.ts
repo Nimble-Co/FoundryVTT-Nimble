@@ -28,8 +28,7 @@ import {
 } from '../utils/minions/minionGroupAttackSession.js';
 import { isMinionCombatant } from '../utils/minions/minionGrouping.js';
 import { tokenHoverIn, tokenHoverOut } from '../utils/tokens/tokenHoverHighlight.js';
-import type { FormHolder } from '../utils/transformation/currentForm.js';
-import { unusableReason } from '../utils/transformation/unusableReason.js';
+import type { UnusableReason } from '../utils/transformation/unusableReason.js';
 
 const NCSW_PANEL_ID = 'nimble-minion-group-attack-panel';
 const MINION_GROUP_TOKEN_UI_DEBUG_ENABLED_KEY = 'NIMBLE_ENABLE_GROUP_TOKEN_UI_LOGS';
@@ -132,6 +131,7 @@ interface GroupAttackSessionSyncResult {
 
 interface MonsterFeatureActionItemLike {
 	id?: string;
+	unusable?: UnusableReason | null;
 	name?: string;
 	type?: string;
 	system?: {
@@ -464,7 +464,7 @@ function getActorActionItems(actor: ActorWithActionItems | null): MonsterFeature
 			item?.type === 'monsterFeature' &&
 			item?.system?.subtype === 'action' &&
 			!!item.id &&
-			!unusableReason(actor as FormHolder, item),
+			!item.unusable,
 	);
 }
 

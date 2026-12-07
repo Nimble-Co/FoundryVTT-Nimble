@@ -2,7 +2,7 @@ import type { RuleOf, RuleType } from '#types/ruleTypes.d.ts';
 import { type DocLink, docLink } from '#utils/documents/docLink.ts';
 import { isEffectParent } from '../../models/rules/_ruleParent.js';
 import type { FormHolder } from '../transformation/currentForm.js';
-import { type UsableItem, unusableReason } from '../transformation/unusableReason.js';
+import type { UsableItem } from '../transformation/unusableReason.js';
 
 /** The rules of an actor as an array. Empty when it has no rules to read. */
 export function actorRules<T>(actor: { rules?: unknown } | null | undefined): T[] {
@@ -61,7 +61,7 @@ export function runningRuleParent<T>(uuid: string | null | undefined): RuleParen
 	}) as RuleParentLike<T> | null;
 	if (!parent?.rules) return null;
 	if (isEffectParent(parent)) return parent.modifiesActor ? parent : null;
-	return unusableReason(parent.actor ?? {}, parent) ? null : parent;
+	return parent.unusable ? null : parent;
 }
 
 /** A rule found from the uuid of its parent and its id, while it runs. */

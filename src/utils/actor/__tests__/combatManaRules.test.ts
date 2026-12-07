@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON } from '../../transformation/unusableReason.js';
 import {
 	getActorCombatManaRules,
 	getCombatManaGrantForCombat,
@@ -71,10 +71,11 @@ describe('combatManaRules utilities', () => {
 			rules: [createRule()],
 			systemRules: [createRule({ id: 'stored' })],
 		});
-		setEffects(actor, wolfForm({ otherItems: false }));
+		const [item] = actor.items as unknown as { unusable: string | null }[];
+		item.unusable = UNUSABLE_REASON;
 		expect(getActorCombatManaRules(actor)).toEqual([]);
 
-		setEffects(actor);
+		item.unusable = null;
 		expect(getActorCombatManaRules(actor)).toHaveLength(2);
 	});
 

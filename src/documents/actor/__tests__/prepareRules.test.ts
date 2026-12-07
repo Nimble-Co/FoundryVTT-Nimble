@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import { FORM_PART_FLAG } from '#utils/transformation/formPart.js';
+import { UNUSABLE_REASON } from '#utils/transformation/unusableReason.js';
 import { NOTHING_KEPT, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import type { FormNumberChoices } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import { NimbleBaseActor } from '../base.svelte.js';
@@ -23,18 +24,41 @@ function effect(rules: RuleStub[], modifiesActor = true) {
 	return { rules: rulesOf(...rules), modifiesActor };
 }
 
-function prepareRules(items: object[], effects: object[], ownEffects: object[] = []): string[] {
-	const stub = {
-		items: { contents: items },
+const core = Object.getPrototypeOf(NimbleBaseActor.prototype) as {
+	applyActiveEffects?: (phase: string) => void;
+};
+
+/** Core's `applyActiveEffects` reads which item effects are on. */
+let coreSaw: unknown[] = [];
+
+beforeEach(() => {
+	coreSaw = [];
+	core.applyActiveEffects = function (this: { items: { unusable?: unknown }[] }) {
+		coreSaw = this.items.map((item) => item.unusable);
+	};
+});
+
+afterEach(() => {
+	delete core.applyActiveEffects;
+});
+
+/** As data preparation: the initial phase of the effects, then the rules. */
+function prepareActor(items: object[], effects: object[], ownEffects: object[] = []) {
+	const actor = Object.assign(Object.create(NimbleBaseActor.prototype), {
+		items: Object.assign([...items], { contents: items }),
 		effects: ownEffects,
 		*allApplicableEffects() {
 			yield* effects;
 		},
-	};
-	const prepare = (
-		NimbleBaseActor.prototype as unknown as { prepareRules(this: unknown): RuleStub[] }
-	).prepareRules;
-	return prepare.call(stub).map((r) => r.id);
+	}) as { applyActiveEffects(phase: string): void; prepareRules(): RuleStub[] };
+	actor.applyActiveEffects('initial');
+	return actor;
+}
+
+function prepareRules(items: object[], effects: object[], ownEffects: object[] = []): string[] {
+	return prepareActor(items, effects, ownEffects)
+		.prepareRules()
+		.map((r) => r.id);
 }
 
 describe('prepareRules', () => {
@@ -78,6 +102,20 @@ describe('prepareRules', () => {
 		expect(prepareRules([bite], [], [owl])).toEqual(['bite']);
 		expect(prepareRules([bite], [], [{ ...owl, active: false }])).toEqual([]);
 		expect(prepareRules([bite], [])).toEqual([]);
+	});
+
+	it('marks each item Unusable, or not, before core applies the effects of the initial phase', () => {
+		const dagger = {
+			id: 'dagger',
+			type: 'object',
+			system: { objectType: 'weapon' },
+			rules: rulesOf(),
+		};
+		const mage = { id: 'mage', type: 'class', system: {}, rules: rulesOf() };
+
+		prepareActor([dagger, mage], [], [wolfForm(NOTHING_KEPT)]);
+
+		expect(coreSaw).toEqual([UNUSABLE_REASON, null]);
 	});
 
 	describe('in a Form', () => {

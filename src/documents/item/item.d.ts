@@ -13,6 +13,8 @@ declare interface NimbleBaseItem<TypeName extends string = string> extends Item 
 	rules: RulesManagerInterface;
 	initialized: boolean;
 	tags: Set<string>;
+	/** Null when its actor can use it now, else why not. The actor's data preparation sets it. */
+	unusable?: string | null;
 	document: Item;
 	_stats: {
 		compendiumSource?: string;

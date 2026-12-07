@@ -1,6 +1,5 @@
 import type { ActorResourceData } from '#types/combat.js';
-import type { FormHolder } from '../transformation/currentForm.js';
-import { type UsableItem, unusableReason } from '../transformation/unusableReason.js';
+import type { UsableItem } from '../transformation/unusableReason.js';
 
 function toFiniteNumber(value: unknown): number | null {
 	if (typeof value !== 'number' || Number.isNaN(value)) return null;
@@ -41,7 +40,7 @@ export function getActorLastStandHp(actor: Actor.Implementation | null | undefin
 	for (const item of list) {
 		if (item?.type !== 'monsterFeature') continue;
 		if (item?.system?.subtype !== 'lastStand') continue;
-		if (unusableReason(actor as unknown as FormHolder, item)) continue;
+		if (item.unusable) continue;
 		const value = toFiniteNumber(item.system?.lastStandHp);
 		if (value === null || value <= 0) continue;
 		return value;

@@ -1,7 +1,7 @@
 import type { Mock } from 'vitest';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { systemHookName } from '#system';
-import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON } from '#utils/transformation/unusableReason.js';
 import type { MovementTriggerRule as MovementTriggerRuleType } from '../movementTrigger.js';
 
 // tests/setup.ts loads the rules config, so this rule and its imports are
@@ -343,6 +343,7 @@ describe('MovementTriggerRule', () => {
 					type: 'feature',
 					system: { featureType: 'class' },
 					actor,
+					unusable: UNUSABLE_REASON,
 				},
 				Item.prototype,
 			);
@@ -356,13 +357,11 @@ describe('MovementTriggerRule', () => {
 				origin: ownItem.uuid,
 			};
 			Object.defineProperty(rule, 'parent', { get: () => effect, configurable: true });
-			const holder = actor as unknown as { effects: unknown[] };
 
-			holder.effects = [wolfForm({ classFeatures: false })];
 			await rule.onMovementFinished(makeContext() as never);
 			expect(postMovementTriggerCard).not.toHaveBeenCalled();
 
-			holder.effects = [];
+			ownItem.unusable = null;
 			await rule.onMovementFinished(makeContext() as never);
 			expect(lastCard().item).toBe(ownItem);
 		});

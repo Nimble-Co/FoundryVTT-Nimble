@@ -7,7 +7,6 @@ import getDeterministicBonus from '../../dice/getDeterministicBonus.js';
 import { Predicate, type RawPredicate } from '../../etc/Predicate.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
 import { checkFormulaReferences, poolOwner, ruleOwner } from '../rolls/formulaReferences.js';
-import { unusableItemIds } from '../transformation/unusableItemIds.js';
 import { withoutRefills } from '../transformation/withoutRefills.js';
 import type {
 	CharacterActorLike,
@@ -336,8 +335,6 @@ function resolveSignedFormulaToInteger(
 
 function getChargePoolModifiers(actor: CharacterActorLike): Map<string, ModifyPoolRuleLike[]> {
 	const modifiersByIdentifier = new Map<string, ModifyPoolRuleLike[]>();
-	const unusable = unusableItemIds(actor);
-
 	for (const item of actor.items.contents) {
 		const ruleBackedItem = item as RuleBackedItem;
 		const rules = ruleBackedItem.rules;
@@ -354,7 +351,7 @@ function getChargePoolModifiers(actor: CharacterActorLike): Map<string, ModifyPo
 			if (poolIdentifier.length < 1) continue;
 
 			const existing = modifiersByIdentifier.get(poolIdentifier) ?? [];
-			existing.push(unusable.has(item.id ?? '') ? withoutRefills(modifier) : modifier);
+			existing.push(ruleBackedItem.unusable ? withoutRefills(modifier) : modifier);
 			modifiersByIdentifier.set(poolIdentifier, existing);
 		}
 	}
@@ -526,12 +523,13 @@ function getChargePoolDefinitions(actor: CharacterActorLike): ChargePoolDefiniti
 function buildEffectiveChargePoolMap(actor: CharacterActorLike): ChargePoolMap {
 	const existingPools = getChargePoolMapFromActor(actor);
 	const definitions = getChargePoolDefinitions(actor);
-	const unusable = unusableItemIds(actor);
+	const unusable = (itemId: string) =>
+		!!(actor.items.get(itemId) as RuleBackedItem | undefined)?.unusable;
 	const nextPools: ChargePoolMap = {};
 
 	for (const definition of definitions) {
 		const existingPool = existingPools[definition.id];
-		if (unusable.has(definition.sourceItemId)) {
+		if (unusable(definition.sourceItemId)) {
 			// An item pool stores no label, so the rule gives it.
 			if (existingPool) nextPools[definition.id] = { ...existingPool, label: definition.label };
 			continue;
@@ -573,7 +571,7 @@ function buildEffectiveChargePoolMap(actor: CharacterActorLike): ChargePoolMap {
 
 	// The pool of an Unusable item stays as it is, and its stored recoveries still apply on a rest.
 	for (const [id, pool] of Object.entries(existingPools)) {
-		if (!(id in nextPools) && unusable.has(pool.sourceItemId)) nextPools[id] = pool;
+		if (!(id in nextPools) && unusable(pool.sourceItemId)) nextPools[id] = pool;
 	}
 
 	return nextPools;

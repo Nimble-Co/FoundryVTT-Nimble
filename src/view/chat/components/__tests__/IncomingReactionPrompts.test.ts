@@ -55,8 +55,8 @@ vi.mock('../confirmRerollHeroicReaction.js', () => ({
 }));
 
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { UNUSABLE_REASON, type UnusableReason } from '#utils/transformation/unusableReason.js';
 import { cardToken } from '../../../../../tests/fixtures/cardToken.js';
-import { wolfForm } from '../../../../../tests/fixtures/transformation.js';
 import IncomingReactionPromptsTestHarness from './IncomingReactionPrompts.testHarness.svelte';
 
 const { getPools, getDicePoolConsumers, requestIncomingAttackReaction, requestKeepChoice } = mocks;
@@ -269,9 +269,7 @@ describe('IncomingReactionPrompts', () => {
 		};
 		const aura = {
 			name: 'Aura of Refuge',
-			type: 'feature',
-			system: { featureType: 'class' },
-			actor: { effects: [wolfForm({ classFeatures: false })] as unknown[] },
+			unusable: UNUSABLE_REASON as UnusableReason | null,
 		};
 		g.fromUuidSync = vi.fn((uuid: string) =>
 			uuid === 'Item.aura' ? aura : { name: 'Sir Brannon', isOwner: true },
@@ -291,7 +289,7 @@ describe('IncomingReactionPrompts', () => {
 			expect(useHeroicReactions).not.toHaveBeenCalled();
 			expect(requestIncomingAttackReaction).not.toHaveBeenCalled();
 
-			aura.actor.effects = [];
+			aura.unusable = null;
 			await useFeature(rollPlace(), /Interpose with Aura of Refuge/);
 			await vi.waitFor(() => expect(requestIncomingAttackReaction).toHaveBeenCalled());
 		} finally {

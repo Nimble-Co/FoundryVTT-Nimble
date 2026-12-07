@@ -4,7 +4,7 @@ import { pendingSpendRequests } from '#utils/dicePool/pendingSpendRequests.js';
 import type { DicePoolSpendRequestPayload } from '#utils/dicePool/types.js';
 import localize from '#utils/localize.js';
 import type { FormHolder } from '#utils/transformation/currentForm.js';
-import { refuseUnusableItem } from '#utils/transformation/refuseUnusableItem.js';
+import { refuseUnusable } from '#utils/transformation/refuseUnusable.js';
 import { asRevealable, type RevealableSheet } from '#view/actorSheets/shared/revealable.js';
 
 type SpendItem = {
@@ -64,7 +64,7 @@ export default function registerDicePoolSpendRequestRouter(): void {
 		const actor = fromUuidSync(
 			payload.actorUuid as Parameters<typeof fromUuidSync>[0],
 		) as ActorWithSheet | null;
-		if (refuseUnusableItem(actor, payload.itemId)) return;
+		if (refuseUnusable(actor, actor?.items?.get(payload.itemId) ?? null)) return;
 		const sheet = actor?.sheet;
 		const revealable = asRevealable(sheet);
 		if (actor && revealable) {

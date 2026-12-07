@@ -82,7 +82,7 @@ export function createOpportunityAttackPanelState(
 			const system = getSystemData(item);
 			if (system.objectType !== 'weapon') return false;
 			if (!system.equipped) return false;
-			if (unusableReason(getActor(), item)) return false;
+			if (item.unusable) return false;
 
 			// Check if it's a melee weapon (has reach property or no range property)
 			const props = system.properties?.selected ?? [];

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { wolfForm } from '../../../../tests/fixtures/transformation.js';
 import initiativeMessageHandler, {
 	getInitiativeMessageRuleSources,
 } from '../../../documents/combat/handlers/initiativeMessageHandler.js';
 import { AUTOMATION_SETTING_KEYS } from '../../../settings/automationSettings.js';
+import { UNUSABLE_REASON } from '../../../utils/transformation/unusableReason.js';
 import { InitiativeMessageRule } from '../initiativeMessage.js';
 
 function createMockItem() {
@@ -153,8 +153,9 @@ describe('initiativeMessageHandler', () => {
 	let chatCreate: ReturnType<typeof vi.fn>;
 	let hadEscapeHTML: boolean;
 
-	function createCombatant(effects: object[] = []) {
+	function createCombatant(itemOverrides: Record<string, unknown> = {}) {
 		const item = {
+			...itemOverrides,
 			system: {
 				rules: [
 					{
@@ -167,7 +168,7 @@ describe('initiativeMessageHandler', () => {
 				],
 			},
 		};
-		const actor = { isOwner: true, items: [item], effects };
+		const actor = { isOwner: true, items: [item], effects: [] };
 		return {
 			type: 'character',
 			initiative: null,
@@ -200,7 +201,7 @@ describe('initiativeMessageHandler', () => {
 	});
 
 	it('posts no reminder for an Unusable item', async () => {
-		await initiativeMessageHandler(createCombatant([wolfForm({ otherItems: false })]));
+		await initiativeMessageHandler(createCombatant({ unusable: UNUSABLE_REASON }));
 
 		expect(chatCreate).not.toHaveBeenCalled();
 	});

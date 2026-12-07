@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { UNUSABLE_REASON, type UnusableReason } from '#utils/transformation/unusableReason.js';
 
 import { resetHeroicGlobals } from '../../../../../tests/fixtures/heroicActions.js';
 import { wolfForm } from '../../../../../tests/fixtures/transformation.js';
@@ -211,10 +212,14 @@ describe('OpportunityAttackPanel in a Form', () => {
 	});
 
 	it('leaves out an Unusable weapon, and Unarmed Strike when it is Unusable', () => {
-		const form = wolfForm({ weapons: false, unarmedStrike: false });
-		form.system.form.keep.items.sword = true;
-		const items = [weapon('sword'), weapon('axe')];
-		const actor = { ...striker(), effects: [form], items, reactive: { items } };
+		const axe = { ...weapon('axe'), unusable: UNUSABLE_REASON as UnusableReason | null };
+		const items = [weapon('sword'), axe];
+		const actor = {
+			...striker(),
+			effects: [wolfForm({ unarmedStrike: false })],
+			items,
+			reactive: { items },
+		};
 		const { panel, stop } = panelFor(actor);
 
 		const names = panel.meleeWeapons.map((item) => item.name);
@@ -224,6 +229,7 @@ describe('OpportunityAttackPanel in a Form', () => {
 		expect(names).toEqual(['sword']);
 		expect(unarmed).toBe(false);
 
+		axe.unusable = null;
 		const after = panelFor({ ...actor, effects: [] });
 		expect(after.panel.meleeWeapons.map((item) => item.name)).toEqual(['sword', 'axe']);
 		expect(after.panel.showUnarmedStrike).toBe(true);

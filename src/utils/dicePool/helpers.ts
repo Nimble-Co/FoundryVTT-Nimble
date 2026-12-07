@@ -3,7 +3,6 @@ import type { FormulaOwner } from '#types/formulaReferences.d.ts';
 import type { NimbleRollData } from '#types/rollData.d.ts';
 import getDeterministicBonus from '../../dice/getDeterministicBonus.js';
 import { checkFormulaReferences, ruleOwner } from '../rolls/formulaReferences.js';
-import { unusableItemIds } from '../transformation/unusableItemIds.js';
 import { withoutRefills } from '../transformation/withoutRefills.js';
 import { DicePoolRuleConfig } from './dicePoolRuleConfig.js';
 import type {
@@ -292,8 +291,6 @@ function getDicePoolMapFromActor(actor: CharacterActorLike): DicePoolMap {
 
 function getDicePoolModifiers(actor: CharacterActorLike): Map<string, ModifyPoolRuleLike[]> {
 	const modifiersByIdentifier = new Map<string, ModifyPoolRuleLike[]>();
-	const unusable = unusableItemIds(actor);
-
 	for (const item of actor.items.contents) {
 		const ruleBackedItem = item as RuleBackedItem;
 		const rules = ruleBackedItem.rules;
@@ -310,7 +307,7 @@ function getDicePoolModifiers(actor: CharacterActorLike): Map<string, ModifyPool
 			if (poolIdentifier.length < 1) continue;
 
 			const existing = modifiersByIdentifier.get(poolIdentifier) ?? [];
-			existing.push(unusable.has(item.id ?? '') ? withoutRefills(modifier) : modifier);
+			existing.push(ruleBackedItem.unusable ? withoutRefills(modifier) : modifier);
 			modifiersByIdentifier.set(poolIdentifier, existing);
 		}
 	}
@@ -578,12 +575,13 @@ function reconcileDicePoolState(
 function buildEffectiveDicePoolMap(actor: CharacterActorLike): DicePoolMap {
 	const existingPools = getDicePoolMapFromActor(actor);
 	const definitions = getDicePoolDefinitions(actor);
-	const unusable = unusableItemIds(actor);
+	const unusable = (itemId: string) =>
+		!!(actor.items.get(itemId) as RuleBackedItem | undefined)?.unusable;
 	const nextPools: DicePoolMap = {};
 
 	for (const definition of definitions) {
 		const existingPool = existingPools[definition.id];
-		if (unusable.has(definition.sourceItemId)) {
+		if (unusable(definition.sourceItemId)) {
 			// An item pool stores no label, so the rule gives it.
 			if (existingPool) nextPools[definition.id] = { ...existingPool, label: definition.label };
 			continue;
@@ -593,7 +591,7 @@ function buildEffectiveDicePoolMap(actor: CharacterActorLike): DicePoolMap {
 
 	// The pool of an Unusable item stays as it is, and its stored refills still apply on a rest.
 	for (const [id, pool] of Object.entries(existingPools)) {
-		if (!(id in nextPools) && unusable.has(pool.sourceItemId)) nextPools[id] = pool;
+		if (!(id in nextPools) && unusable(pool.sourceItemId)) nextPools[id] = pool;
 	}
 
 	return nextPools;

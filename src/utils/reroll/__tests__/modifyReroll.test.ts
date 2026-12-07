@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
 import { cannotFailModifier, modifyRerollChanges } from '../modifyReroll.js';
 
 type RuleConfig = Record<string, unknown>;
@@ -25,7 +25,10 @@ function songweaver(rules: ReturnType<typeof modifier>[]) {
 	return {
 		getRollData: () => ({ will: 3 }),
 		items: {
-			contents: rules.map((rule) => ({ rules: new Map([[rule.id, rule]]) })),
+			contents: rules.map((rule) => ({
+				rules: new Map([[rule.id, rule]]),
+				unusable: null as UnusableReason | null,
+			})),
 		},
 	};
 }
@@ -51,11 +54,12 @@ afterEach(() => {
 describe('modifyRerollChanges', () => {
 	it('gives nothing for the rule of an Unusable item, and gives it again with no Form', () => {
 		const reroll = inspiration([modifier({ rollModeChange: 1 })]);
+		const [item] = reroll.actor.items.contents;
 
-		setEffects(reroll.actor, wolfForm({ otherItems: false }));
+		item.unusable = UNUSABLE_REASON;
 		expect(modifyRerollChanges(reroll, 'save')).toEqual([]);
 
-		setEffects(reroll.actor);
+		item.unusable = null;
 		expect(modifyRerollChanges(reroll, 'save')).toHaveLength(1);
 	});
 

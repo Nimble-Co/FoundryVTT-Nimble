@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import { FORM_PART_FLAG } from '#utils/transformation/formPart.js';
+import { UNUSABLE_REASON, type UnusableReason } from '#utils/transformation/unusableReason.js';
 import { wolfForm } from '../../../../tests/fixtures/transformation.js';
 import activeEffectDataModels from '../activeEffectDataModels.js';
 import {
@@ -352,12 +353,13 @@ describe('a part of a Form that is not on', () => {
 });
 
 describe('an effect of an Unusable item', () => {
-	const chainmail = (...effects: object[]) => ({
+	const chainmail = (unusable?: UnusableReason | null) => ({
 		id: 'chainmail',
 		documentName: 'Item',
 		type: 'object',
 		system: { objectType: 'armor' },
-		actor: { documentName: 'Actor', effects },
+		unusable,
+		actor: { documentName: 'Actor', effects: [] },
 	});
 
 	/** An effect on `holder`. Undefined leaves it to core. */
@@ -368,16 +370,16 @@ describe('an effect of an Unusable item', () => {
 	}
 
 	it('is off while the item is Unusable, when it is always on', () => {
-		expect(isSuppressed(chainmail(wolfForm({ armor: false })), true)).toBe(true);
+		expect(isSuppressed(chainmail(UNUSABLE_REASON), true)).toBe(true);
 	});
 
 	it('applies again when the item is kept, or when there is no Form', () => {
-		expect(isSuppressed(chainmail(wolfForm({ armor: true })), true)).toBeUndefined();
+		expect(isSuppressed(chainmail(null), true)).toBeUndefined();
 		expect(isSuppressed(chainmail(), true)).toBeUndefined();
 	});
 
 	it('is not changed when it is not always on, as an effect that a use applies', () => {
-		expect(isSuppressed(chainmail(wolfForm({ armor: false })), false)).toBeUndefined();
+		expect(isSuppressed(chainmail(UNUSABLE_REASON), false)).toBeUndefined();
 	});
 
 	it('is not changed on the actor, where effects that were already applied stay on', () => {
