@@ -312,20 +312,6 @@ describe('UseItemFreeRule', () => {
 		expect(useItemForFree).toHaveBeenCalledTimes(2);
 	});
 
-	it('acts on an event that reaches every client only on the active GM', async () => {
-		const actor = makeActor();
-		type DyingContext = Parameters<UseItemFreeRuleClass['onActorDying']>[0];
-		const dying = { actor, source: null } as unknown as DyingContext;
-
-		isActiveGM.mockReturnValue(false);
-		await freeRule(actor, { triggers: ['onDying'] }).onActorDying(dying);
-		expect(useItemForFree).not.toHaveBeenCalled();
-
-		isActiveGM.mockReturnValue(true);
-		await freeRule(actor, { triggers: ['onDying'] }).onActorDying(dying);
-		expect(useItemForFree).toHaveBeenCalledTimes(1);
-	});
-
 	it('passes an event that reaches one client on, so the active GM makes the use', async () => {
 		const actor = makeActor();
 		isActiveGM.mockReturnValue(false);

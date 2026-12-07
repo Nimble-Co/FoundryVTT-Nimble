@@ -39,7 +39,6 @@ import {
 	originOfCard,
 	ruleReachesAttack,
 } from '#utils/damage/attackOrigin.js';
-import { isActiveGM } from '#utils/isActiveGM.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
 import { attackOriginFieldOptions, originAttackerField } from './_attackOriginField.js';
 import { choiceLabels } from './_rollUseRule.js';
@@ -361,10 +360,6 @@ class ApplyConditionRule extends NimbleBaseRule<ApplyConditionRule.Schema> {
 				if (!this.#matchesSource(context.sourceItem)) return;
 				break;
 			}
-			// onActorDying reaches every client.
-			case 'onDying':
-				if (!isActiveGM()) return;
-				break;
 			case 'onSaveFail':
 				await this.#onSaveResolved(fired.context);
 				return;
@@ -372,6 +367,7 @@ class ApplyConditionRule extends NimbleBaseRule<ApplyConditionRule.Schema> {
 			case 'onTurnEnd':
 			case 'onKill':
 			case 'onWound':
+			case 'onDying':
 			case 'onRest':
 			case 'onInitiative':
 				break;

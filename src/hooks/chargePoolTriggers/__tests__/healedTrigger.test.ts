@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getTestGlobals } from '../../../../tests/helpers.js';
-import { createHookCapture } from '../../../../tests/mocks/combat.js';
+import { createHasPropertyMock, createHookCapture } from '../../../../tests/mocks/combat.js';
 
 const { applyRecovery } = vi.hoisted(() => ({ applyRecovery: vi.fn() }));
 
@@ -8,15 +8,22 @@ vi.mock('../../../utils/chargePool/chargePoolRecover.js', () => ({
 	applyRecoveryToActorIfEligible: applyRecovery,
 }));
 
-type HealedHook = (actor: unknown, changes: unknown, options: unknown, userId: string) => void;
+type HealedHook = (actor: unknown, changes: unknown, options: unknown) => void;
 
 function globals() {
-	return getTestGlobals<{ game: { user: { id: string } | null }; Hooks: { on: unknown } }>();
+	return getTestGlobals<{
+		game: { user: { id: string; isGM: boolean } | null };
+		Hooks: { on: unknown };
+		foundry: { utils: { hasProperty: unknown } };
+	}>();
 }
 
 function actor(type: string, hp: number) {
 	return { id: 'actor-1', type, system: { attributes: { hp: { value: hp, max: 20, temp: 0 } } } };
 }
+
+/** An update that wrote the HP. */
+const hpChange = { system: { attributes: { hp: { value: 0 } } } };
 
 function recordedHp(hp: number) {
 	return { nimble: { previousHp: { value: hp, max: 20, temp: 0 } } };
@@ -38,14 +45,15 @@ describe('registerHealedTriggerHooks', () => {
 	beforeEach(() => {
 		vi.resetModules();
 		applyRecovery.mockClear();
-		globals().game.user = { id: 'user-1' };
+		globals().game.user = { id: 'gm', isGM: true };
+		globals().foundry.utils.hasProperty = createHasPropertyMock();
 	});
 
 	it('applies the healed trigger when HP went up', async () => {
 		const hook = await registeredHook();
 		const healedActor = actor('character', 15);
 
-		hook(healedActor, {}, recordedHp(10), 'user-1');
+		hook(healedActor, hpChange, recordedHp(10));
 
 		expect(applyRecovery).toHaveBeenCalledTimes(1);
 		expect(applyRecovery).toHaveBeenCalledWith(healedActor, 'onHealed');
@@ -54,7 +62,7 @@ describe('registerHealedTriggerHooks', () => {
 	it('does nothing for the HP a level up adds', async () => {
 		const hook = await registeredHook();
 
-		hook(actor('character', 15), {}, levelUp(10, 5), 'user-1');
+		hook(actor('character', 15), hpChange, levelUp(10, 5));
 
 		expect(applyRecovery).not.toHaveBeenCalled();
 	});
@@ -63,7 +71,7 @@ describe('registerHealedTriggerHooks', () => {
 		const hook = await registeredHook();
 		const healedActor = actor('character', 20);
 
-		hook(healedActor, {}, levelUp(10, 5), 'user-1');
+		hook(healedActor, hpChange, levelUp(10, 5));
 
 		expect(applyRecovery).toHaveBeenCalledWith(healedActor, 'onHealed');
 	});
@@ -71,8 +79,8 @@ describe('registerHealedTriggerHooks', () => {
 	it('does nothing when HP did not go up', async () => {
 		const hook = await registeredHook();
 
-		hook(actor('character', 10), {}, recordedHp(10), 'user-1');
-		hook(actor('character', 5), {}, recordedHp(10), 'user-1');
+		hook(actor('character', 10), hpChange, recordedHp(10));
+		hook(actor('character', 5), hpChange, recordedHp(10));
 
 		expect(applyRecovery).not.toHaveBeenCalled();
 	});
@@ -80,15 +88,16 @@ describe('registerHealedTriggerHooks', () => {
 	it('does nothing when the update did not record HP', async () => {
 		const hook = await registeredHook();
 
-		hook(actor('character', 15), {}, {}, 'user-1');
+		hook(actor('character', 15), hpChange, {});
 
 		expect(applyRecovery).not.toHaveBeenCalled();
 	});
 
-	it('only applies on the client of the user who made the update', async () => {
+	it('only applies on the active GM', async () => {
+		globals().game.user = { id: 'player', isGM: false };
 		const hook = await registeredHook();
 
-		hook(actor('character', 15), {}, recordedHp(10), 'user-2');
+		hook(actor('character', 15), hpChange, recordedHp(10));
 
 		expect(applyRecovery).not.toHaveBeenCalled();
 	});
@@ -96,7 +105,7 @@ describe('registerHealedTriggerHooks', () => {
 	it('ignores actors that are not characters', async () => {
 		const hook = await registeredHook();
 
-		hook(actor('npc', 15), {}, recordedHp(10), 'user-1');
+		hook(actor('npc', 15), hpChange, recordedHp(10));
 
 		expect(applyRecovery).not.toHaveBeenCalled();
 	});

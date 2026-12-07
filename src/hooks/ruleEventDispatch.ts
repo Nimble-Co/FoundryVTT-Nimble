@@ -2,8 +2,6 @@ import { systemHookName } from '#system';
 import type { FreeUseCause } from '#types/cardEvent.d.ts';
 import type { MovementRecord } from '#types/movement.js';
 import type {
-	ActorDyingContext,
-	ActorHealthContext,
 	EncounterEndContext,
 	FormEventContext,
 	InitiativeRolledContext,
@@ -21,14 +19,6 @@ import {
 	isMovementTrackingAutomationEnabled,
 	isRuleAutomationEnabled,
 } from '../settings/automationSettings.js';
-import { getActorHealthState, isActorDead } from '../utils/actor/actorHealthState.js';
-import {
-	ACTOR_HP_PATHS,
-	ACTOR_WOUNDS_PATHS,
-	hasAnyActorChangeAt,
-	hpBeforeUpdate,
-	hpGained,
-} from '../utils/actor/actorHpChangePaths.js';
 import { originOfCard, originOwnerRules } from '../utils/damage/attackOrigin.js';
 import {
 	type ChargePoolChangedPayload,
@@ -39,8 +29,7 @@ import {
 import { isActiveGM } from '../utils/isActiveGM.js';
 import { keyedQueue } from '../utils/keyedQueue.js';
 import { type AttackMissedPayload, missReportedFor } from './attackMiss.js';
-
-const DYING_STATUS_ID = 'dying';
+import { onRuleEvent } from './ruleEvents.js';
 
 interface ActorWithRules {
 	rules?: NimbleBaseRule[];
@@ -92,14 +81,6 @@ interface NimbleInitiativePayload {
 interface NimblePoolGainPayload {
 	actor?: ActorWithRules | null;
 	poolLabel?: string;
-}
-
-interface NimbleConditionAppliedPayload {
-	target: ActorWithRules;
-	condition: string;
-	effect: unknown;
-	source: unknown;
-	rule: unknown;
 }
 
 async function dispatch<TContext>(
@@ -280,54 +261,6 @@ const handleChargePoolChanged = poolGainHandler<NimblePoolGainPayload & ChargePo
 	gainedChargePoolIdentifier,
 );
 
-function handleActorUpdate(
-	actor: Actor.Implementation,
-	changes: Record<string, unknown>,
-	options?: unknown,
-): void {
-	const hpChanged = hasAnyActorChangeAt(changes, [ACTOR_HP_PATHS.value]);
-	// Death can arrive via a wounds-only update: a dying PC at 0 HP gains
-	// their final wound without the HP value moving at all.
-	const woundsChanged = hasAnyActorChangeAt(changes, [ACTOR_WOUNDS_PATHS.value]);
-	if (!hpChanged && !woundsChanged) return;
-
-	const typedActor = actor as unknown as Actor.Implementation & {
-		system: { attributes: { hp: { value: number } } };
-	};
-	const currentHp = typedActor.system.attributes.hp.value ?? 0;
-
-	const actorWithRules = actor as unknown as ActorWithRules;
-	const healthContext: ActorHealthContext = {
-		actor: actor as unknown as ActorHealthContext['actor'],
-		previousHp: hpBeforeUpdate(options) ?? currentHp,
-		currentHp,
-	};
-
-	if (currentHp <= 0) {
-		if (isActorDead(actor)) {
-			void dispatch(actorWithRules, 'onActorKilled', healthContext);
-		} else if (hpChanged) {
-			// Only an HP drop signals entering the Dying state; a wound gained
-			// while already dying must not re-fire it.
-			const dyingContext: ActorDyingContext = {
-				actor: actor as unknown as ActorDyingContext['actor'],
-				source: null,
-			};
-			void dispatch(actorWithRules, 'onActorDying', dyingContext);
-		}
-		return;
-	}
-
-	if (!hpChanged) return;
-	if (hpGained(actor, options) > 0) {
-		void dispatch(actorWithRules, 'onActorHealed', healthContext);
-	}
-	const healthState = getActorHealthState(actor);
-	if (healthState === 'bloodied' || healthState === 'lastStand') {
-		void dispatch(actorWithRules, 'onActorWounded', healthContext);
-	}
-}
-
 const saveResultQueues = keyedQueue();
 
 /** The results of one card go to the rules one at a time, so a pass finds the effect of its fail. */
@@ -507,17 +440,6 @@ function handleDeleteCombat(combat: CombatWithCombatants): void {
 	if (combatId) dispatchedEncounterEndIds.delete(combatId);
 }
 
-function handleConditionApplied(payload: NimbleConditionAppliedPayload): void {
-	if (payload.condition !== DYING_STATUS_ID) return;
-	const targetActor = payload.target;
-	if (!targetActor) return;
-	const ctx: ActorDyingContext = {
-		actor: targetActor as unknown as ActorDyingContext['actor'],
-		source: payload.source as ActorDyingContext['source'],
-	};
-	void dispatch(targetActor, 'onActorDying', ctx);
-}
-
 // The record is built on every client; only the active GM dispatches it, to the
 // mover first and then to every other actor with a token on the same scene.
 async function handleMovementFinished(record: MovementRecord): Promise<void> {
@@ -546,6 +468,15 @@ async function handleMovementFinished(record: MovementRecord): Promise<void> {
 	}
 }
 
+function registerHealthDispatch(): void {
+	const toRules = (methodName: keyof NimbleBaseRule) => (context: { actor: unknown }) =>
+		void dispatch(context.actor as ActorWithRules, methodName, context);
+	onRuleEvent('killed', toRules('onActorKilled'));
+	onRuleEvent('dying', toRules('onActorDying'));
+	onRuleEvent('healed', toRules('onActorHealed'));
+	onRuleEvent('wounded', toRules('onActorWounded'));
+}
+
 let didRegister = false;
 
 type HookFn = (...args: unknown[]) => void;
@@ -563,18 +494,17 @@ export default function registerRuleEventDispatch(): void {
 	onHook(systemHookName('unarmedStrike'), handleUnarmedStrike as HookFn);
 	onHook('combatTurn', handleCombatTurn as HookFn);
 	onHook('combatRound', handleCombatTurn as HookFn);
-	onHook('updateActor', handleActorUpdate as HookFn);
 	onHook(systemHookName('saveResolved'), handleSaveResolved as HookFn);
 	onHook(systemHookName('rest'), handleRest as HookFn);
 	onHook(systemHookName('initiativeRolled'), handleInitiativeRolled as HookFn);
 	onHook(systemHookName('formEvent'), handleFormEvent as HookFn);
 	onHook('updateCombat', handleUpdateCombat as HookFn);
 	onHook('deleteCombat', handleDeleteCombat as HookFn);
-	onHook(systemHookName('conditionApplied'), handleConditionApplied as HookFn);
 	onHook(systemHookName('movementFinished'), handleMovementFinished as HookFn);
 	onHook(systemHookName('dicePool.changed'), handlePoolChanged as HookFn);
 	onHook(systemHookName('chargePool.changed'), handleChargePoolChanged as HookFn);
 	onHook('nimbleCombatTurnStart', handleActiveGmTurnStart as HookFn);
+	registerHealthDispatch();
 }
 
 export type { NimbleSavePayload, NimbleRestPayload, NimbleInitiativePayload };

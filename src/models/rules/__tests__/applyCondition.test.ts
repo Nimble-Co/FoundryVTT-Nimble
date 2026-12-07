@@ -543,31 +543,12 @@ describe('ApplyConditionRule', () => {
 				ownerActor,
 			);
 			type Context = Parameters<ApplyConditionRule['onActorDying']>[0];
-			const user = game.user;
-			vi.stubGlobal('game', { ...game, user: { id: 'gm', isGM: true } });
 
 			await rule.onActorDying({ actor: otherActor as unknown as Context['actor'], source: null });
 			expect(conditionsAppliedTo(ownerActor)).toEqual([]);
 
 			await rule.onActorDying({ actor: ownerActor as unknown as Context['actor'], source: null });
-			vi.stubGlobal('game', { ...game, user });
 			expect(conditionsAppliedTo(ownerActor)).toEqual(['focused']);
-		});
-
-		it('fires onDying only on the active GM, as every client sees it', async () => {
-			const ownerActor = createMockActor();
-			const rule = createApplyConditionRule(
-				{ condition: 'focused', trigger: 'onDying' },
-				ownerActor,
-			);
-			type Context = Parameters<ApplyConditionRule['onActorDying']>[0];
-			const user = game.user;
-			vi.stubGlobal('game', { ...game, user: { id: 'player', isGM: false } });
-
-			await rule.onActorDying({ actor: ownerActor as unknown as Context['actor'], source: null });
-			vi.stubGlobal('game', { ...game, user });
-
-			expect(conditionsAppliedTo(ownerActor)).toEqual([]);
 		});
 
 		it('fires onSaveFail only on failing outcome', async () => {

@@ -408,6 +408,41 @@ describe('ruleEventDispatch', () => {
 	});
 
 	describe('updateActor → onActorKilled/onActorWounded', () => {
+		const gameStub = game as unknown as {
+			user?: { id: string; isGM: boolean };
+			users?: { activeGM?: { id: string } | null };
+		};
+
+		beforeEach(() => {
+			gameStub.user = { id: 'gm', isGM: true };
+			gameStub.users = { activeGM: { id: 'gm' } };
+		});
+
+		afterEach(() => {
+			gameStub.user = undefined;
+			gameStub.users = undefined;
+		});
+
+		it('sends no kill and no wound on a client that is not the active GM', async () => {
+			gameStub.user = { id: 'player', isGM: false };
+			const killedRule = createMockRule();
+			const killed = { rules: [killedRule], system: { attributes: { hp: { value: 0, max: 20 } } } };
+			(getActorHealthState as unknown as Mock).mockReturnValue('bloodied');
+			const woundedRule = createMockRule();
+			const wounded = {
+				rules: [woundedRule],
+				system: { attributes: { hp: { value: 5, max: 20 } } },
+			};
+
+			handlers.get('updateActor')?.(killed, { system: { attributes: { hp: { value: 0 } } } });
+			handlers.get('updateActor')?.(wounded, { system: { attributes: { hp: { value: 5 } } } });
+			await Promise.resolve();
+			await Promise.resolve();
+
+			expect(killedRule.onActorKilled).not.toHaveBeenCalled();
+			expect(woundedRule.onActorWounded).not.toHaveBeenCalled();
+		});
+
 		it('fires onActorKilled at 0 HP for actors without a wound track (monsters)', async () => {
 			const rule = createMockRule();
 			const actor = {
@@ -927,6 +962,21 @@ describe('ruleEventDispatch', () => {
 	});
 
 	describe('nimble.conditionApplied → onActorDying', () => {
+		const gameStub = game as unknown as {
+			user?: { id: string; isGM: boolean };
+			users?: { activeGM?: { id: string } | null };
+		};
+
+		beforeEach(() => {
+			gameStub.user = { id: 'gm', isGM: true };
+			gameStub.users = { activeGM: { id: 'gm' } };
+		});
+
+		afterEach(() => {
+			gameStub.user = undefined;
+			gameStub.users = undefined;
+		});
+
 		it('fires onActorDying on the target actor’s rules when condition === "dying"', async () => {
 			const rule = createMockRule();
 			const targetActor = { rules: [rule] };

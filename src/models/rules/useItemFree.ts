@@ -12,7 +12,6 @@ import { getToggledTargetTags } from '#utils/actor/toggledEffects.js';
 import { useItemForFree } from '#utils/actor/useItemForFree.js';
 import { hasRuleCharge } from '#utils/chargePool/ruleChargeGate.js';
 import { lineChoice } from '#utils/chat/lineChoice.js';
-import { isActiveGM } from '#utils/isActiveGM.js';
 import { turnMoment } from '#utils/lastsUntil/turnMoment.js';
 import { findInitiativeCard } from '#utils/movement/findInitiativeCard.js';
 import { cardAttackOutcome, cardAttackRollMode } from '#utils/rolls/cardAttackOutcome.js';
@@ -81,9 +80,6 @@ function tierField(name: 'lowest' | 'highest') {
 		label: `${WORDS}.spellTiers.${name}`,
 	});
 }
-
-// These events reach every client, so only the active GM acts on them.
-const EVERY_CLIENT_TRIGGERS: ReadonlySet<RuleTrigger> = new Set(['onKill', 'onWound', 'onDying']);
 
 // One free use for each card, though a card can reach the rule once for each target. Only the
 // newest keys are kept: a card reaches the rule soon after it is made.
@@ -539,7 +535,6 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	#fires(trigger: Trigger, { tested = false } = {}): boolean {
 		if (!this.triggers.includes(trigger) || this.#how() === 'asNormal') return false;
 		if (this.uses !== 'spell' && this.#refs().length < 1) return false;
-		if (EVERY_CLIENT_TRIGGERS.has(trigger as RuleTrigger) && !isActiveGM()) return false;
 		return this.isOnActor && (tested || this.test());
 	}
 

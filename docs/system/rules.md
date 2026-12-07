@@ -37,6 +37,22 @@ Additional event hooks (combat, save, rest, item-used, etc.) are dispatched from
 
 A rule with a trigger field does not override the event methods. It returns its triggers from `usedTriggers()` and gets one `onTrigger(fired)` call for each trigger that fires. `TRIGGER_EVENTS` in `base.ts` gives each trigger its event (for example `onKill` → `onActorKilled`, `onTurnStart` → `onActiveGmTurnStart`) and the check that the event is the rule's: its actor, the target of a crit, its item. `fired` holds the trigger and the context of its event, so a `switch` on `fired.trigger` gets the right context type. A trigger that is not in the table (an attack outcome, a Form event) does not go through it. `applyCondition`, `freeMove` and `useItemFree` use it.
 
+### Rule events
+
+`src/hooks/ruleEvents.ts` turns Foundry hooks into rule events, and `RULE_EVENT_CLIENTS` states the one client that sends each event. A reader calls `onRuleEvent(event, listener)`. The health events come from `updateActor`, and `dying` also comes from `conditionApplied` with the Dying condition. Every client finds them, and only the active GM sends them, as with `movementFinished`. When no GM is online, no client sends them.
+
+| Event | When | Readers |
+| --- | --- | --- |
+| `killed` | 0 HP and `isActorDead`. An actor with no HP is not dead. | `onActorKilled`, Lasts Until `die` |
+| `dying` | HP dropped to 0 and the actor is not dead, or someone applied the Dying condition. A Wound that a dying actor gains does not send it. | `onActorDying` |
+| `zeroHp` | HP changed to 0, also when the actor is dead. | Lasts Until `zeroHp` |
+| `healed` | `hpGained` is above 0. | `onActorHealed`, Lasts Until `healed`, charge `onHealed` |
+| `wounded` | HP changed and the actor is Bloodied or on its Last Stand. | `onActorWounded`, Lasts Until `wounded` |
+| `bloodied` | HP or max HP changed and the actor is Bloodied. | charge `onBloodied` (first time each encounter) |
+| `woundsGained` | `woundsGained` is above 0. | charge `onWound`, `freeMove` `onWound`, `poolDieToMax` `onWound` |
+
+A rule does not check the client for these events: the dispatch does.
+
 ### `onActiveGmTurnStart(context)` and `onPoolGain(context)`
 
 `onTurnStart` comes from core `combatTurn`, which runs only on the client that advanced the turn. That client can belong to a different player, who cannot change this actor. `onActiveGmTurnStart` takes the same `TurnContext` (combat, combatant, actor) but comes from Nimble's `nimbleCombatTurnStart` hook, which the combat document calls once per turn start, on the active GM only. Use it when the rule must write to the actor or post exactly one card.
@@ -284,7 +300,7 @@ A state (raging, a stance) is an Active Effect that an item gives with an Apply 
 - **`emptyPoolsAtEnd`** (`worksOnItems = false`): `src/hooks/emptyPoolsAtEnd.ts` empties the dice pools named in `pools` when the effect is deleted by any path (`deleteActiveEffect`, once, on the client of the user who deleted it, so no GM needs to be online). A replace (`CONDITION_REPLACED_OPTION`) is not an end, and an Undo of the end does not give the dice back. `poolsEmptiedAtEnd` (`src/utils/dicePool/poolsEmptiedAtEnd.ts`) finds each pool: the item-scope pool of the effect's origin item first, else the actor-scope pool. `poolsLostOnEnd(effect)` gives the labels of those pools that hold dice now, for a delete confirm.
 - **`zeroHpAtEnd`** (`worksOnItems = false`, no fields): `src/utils/lastsUntil/zeroHpAtEnd.ts` drops the holder to 0 HP when the effect ends, on the active GM. `endHere` (`endEffects.ts`) deletes with `END_LINES_OPTION` and puts a `zeroHp` line after the ended lines on the same card; any other delete (by hand, a deleted origin item) goes through `dropToZeroOnDelete` from the `deleteActiveEffect` hook, on a card of its own. A replace is not an end; a holder at 0 HP gets no line. With rule automation off the line waits for a click (`actOnZeroHp`); Undo gives back `hpLost` with `undoDamageOption()`.
 - **`changeEffect`** (`worksOnEffects = false`): `src/hooks/changeEffectOnCreate.ts` runs on `preCreateActiveEffect` (the creating client) for every path that makes an effect on an actor. When the effect's `origin` item has the rule's `itemIdentifier`, and the actor has a live rule for it (`changesEffectsOf`: enabled, on the actor, predicate passes), the event moments in `removeMoments` are taken out and an event moment (`who: 'holder'`, or `null` for `effectEnds`) is added for each id in `addMoments` that is not there. The changes of several rules add up. Effects already on the actor do not change.
-- **`useItemFree`** (`worksOnEffects = false`): on each trigger in `triggers` (the shared list in `src/models/rules/_triggers.ts`), while the predicate passes, the actor uses the item with `itemIdentifier` through `useItemForFree` (`src/utils/actor/useItemForFree.ts`): `actor.activateItem(id, { fastForward: true, free })`. The active GM makes the use; another client asks it with the `useItemForFree` query. Events that reach every client (`onKill`, `onWound`, `onDying`) act only on the active GM; `onTurnStart` uses `onActiveGmTurnStart`. An attack card gives one use for each rule and trigger, though it reaches the rule once for each target. Rule automation gates it. With `againstQuarry`, the `onCrit` trigger fires only when a struck creature is the owner's quarry (`getToggledTargetTags` includes `target:quarry`). Other triggers ignore the field. The owner's weapon and a companion attack made as the owner's feature both count, because both have this actor as `sourceActor`.
+- **`useItemFree`** (`worksOnEffects = false`): on each trigger in `triggers` (the shared list in `src/models/rules/_triggers.ts`), while the predicate passes, the actor uses the item with `itemIdentifier` through `useItemForFree` (`src/utils/actor/useItemForFree.ts`): `actor.activateItem(id, { fastForward: true, free })`. The active GM makes the use; another client asks it with the `useItemForFree` query. `onKill`, `onWound` and `onDying` come only on the active GM (see Rule events); `onTurnStart` uses `onActiveGmTurnStart`. An attack card gives one use for each rule and trigger, though it reaches the rule once for each target. Rule automation gates it. With `againstQuarry`, the `onCrit` trigger fires only when a struck creature is the owner's quarry (`getToggledTargetTags` includes `target:quarry`). Other triggers ignore the field. The owner's weapon and a companion attack made as the owner's feature both count, because both have this actor as `sourceActor`.
 
 ### The two parts of an item use
 
@@ -817,7 +833,7 @@ A pending-Wound rule with a charge pool matches only while that pool has a charg
 
 `watch: allies` plus a move distance offers the move to the creature who would take the Wound or the drop. A missing token does not undo the decision.
 
-A `freeMove` with trigger `onWound` offers a move after a Wound is written, once for each Wound of that update, on the client that wrote it. The player who owns the creature is asked first, on their own client. Declining spends nothing and leaves the token where it is. Large Protect Me! uses that before level 7, limited by its encounter charge pool. From level 7 the same pool gates a pending-Wound rule on the hunter (`watch: self`) that stops the Wound and then offers a move of 12. Level 15 raises the pool to 2 per encounter. The move is an offer. The token is not moved for the player.
+A `freeMove` with trigger `onWound` offers a move after a Wound is written, once for each Wound of that update, on the active GM (the `woundsGained` rule event). The player who owns the creature is asked first, on their own client. Declining spends nothing and leaves the token where it is. Large Protect Me! uses that before level 7, limited by its encounter charge pool. From level 7 the same pool gates a pending-Wound rule on the hunter (`watch: self`) that stops the Wound and then offers a move of 12. Level 15 raises the pool to 2 per encounter. The move is an offer. The token is not moved for the player.
 
 A voluntary Wound cost and a click on the Wound meter do not go through the pending event.
 

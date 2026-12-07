@@ -1,12 +1,11 @@
 import type { MeasurableTokenDocument } from '#types/movement.js';
 import type { RuleOf } from '#types/ruleTypes.d.ts';
-import { woundsGained } from '#utils/actor/actorHpChangePaths.js';
 import { actorRules, rulesOfType } from '#utils/actor/actorRules.js';
-import { isActiveGM } from '#utils/isActiveGM.js';
 import { areAllies } from '#utils/movement/alliesWithin.js';
 import { findActorToken } from '#utils/movement/findActorToken.js';
 import { spacesBetween } from '#utils/movement/spacesBetween.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
+import { onRuleEvent } from '../ruleEvents.js';
 
 interface FreeMoveRuleLike {
 	type?: string;
@@ -77,9 +76,8 @@ export function registerPoolDieToMaxTriggerHooks(): void {
 	if (registered) return;
 	registered = true;
 
-	Hooks.on('updateActor', (actor: Actor.Implementation, _changes: unknown, options: unknown) => {
-		if (actor.type !== 'character' || !isActiveGM()) return;
-		const wounds = woundsGained(actor, options);
-		if (wounds > 0) void raisePoolDiceOnWounds(actor as unknown as RuleActor, wounds);
+	onRuleEvent('woundsGained', ({ actor, count }) => {
+		const hero = actor as unknown as RuleActor;
+		if (hero.type === 'character') void raisePoolDiceOnWounds(hero, count);
 	});
 }
