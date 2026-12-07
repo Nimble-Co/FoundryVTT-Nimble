@@ -1269,7 +1269,7 @@ describe('NimbleChatMessage.applyDamage', () => {
 	});
 });
 
-describe('NimbleChatMessage.getDamageBreakdownForTarget — totals', () => {
+describe('NimbleChatMessage.cardDamage.breakdown — totals', () => {
 	beforeEach(() => {
 		globals().fromUuidSync = vi.fn();
 	});
@@ -1344,7 +1344,7 @@ describe('NimbleChatMessage.getDamageBreakdownForTarget — totals', () => {
 
 		const message = createDamageMessage({ roll: battleaxeRoll() });
 
-		expect(message.getDamageBreakdownForTarget('Scene.scene.Token.token')?.total ?? null).toBe(42);
+		expect(message.cardDamage.breakdown('Scene.scene.Token.token')?.total ?? null).toBe(42);
 	});
 
 	it('returns the armor-reduced total for a heavy-armor target (Fury Dice count as dice)', () => {
@@ -1355,7 +1355,7 @@ describe('NimbleChatMessage.getDamageBreakdownForTarget — totals', () => {
 		const message = createDamageMessage({ roll: battleaxeRoll() });
 
 		// Dice = d10 5 + Fury 10 + 4 = 19; heavy halves to ceil(9.5) = 10; +5/+18 dropped.
-		expect(message.getDamageBreakdownForTarget('Scene.scene.Token.token')?.total ?? null).toBe(10);
+		expect(message.cardDamage.breakdown('Scene.scene.Token.token')?.total ?? null).toBe(10);
 	});
 
 	it('ignores armor for the preview when the damage ignores armor', () => {
@@ -1365,7 +1365,7 @@ describe('NimbleChatMessage.getDamageBreakdownForTarget — totals', () => {
 
 		const message = createDamageMessage({ roll: battleaxeRoll(), ignoreArmor: true });
 
-		expect(message.getDamageBreakdownForTarget('Scene.scene.Token.token')?.total ?? null).toBe(42);
+		expect(message.cardDamage.breakdown('Scene.scene.Token.token')?.total ?? null).toBe(42);
 	});
 
 	it('applies a crit once when both On Critical Hit and On Hit hold a Damage Outcome', () => {
@@ -1400,7 +1400,7 @@ describe('NimbleChatMessage.getDamageBreakdownForTarget — totals', () => {
 
 		// The crit bucket's outcome decides what the roll does: half of 6 is 3, once.
 		expect(message.effectNodes.flat().map((node) => node.id)).toEqual(['dmg-crit']);
-		expect(message.getDamageBreakdownForTarget('Scene.scene.Token.token')?.total ?? null).toBe(3);
+		expect(message.cardDamage.breakdown('Scene.scene.Token.token')?.total ?? null).toBe(3);
 	});
 
 	it('returns null for a miss so the target list shows no preview', () => {
@@ -1410,9 +1410,7 @@ describe('NimbleChatMessage.getDamageBreakdownForTarget — totals', () => {
 
 		const message = createDamageMessage({ roll: battleaxeRoll(), isMiss: true });
 
-		expect(
-			message.getDamageBreakdownForTarget('Scene.scene.Token.token')?.total ?? null,
-		).toBeNull();
+		expect(message.cardDamage.breakdown('Scene.scene.Token.token')?.total ?? null).toBeNull();
 	});
 
 	it('counts a disposition-targeted damage node once when its outcome child is also surfaced', () => {
@@ -1450,7 +1448,7 @@ describe('NimbleChatMessage.getDamageBreakdownForTarget — totals', () => {
 			},
 		} as unknown as ChatMessage.CreateData);
 
-		expect(message.getDamageBreakdownForTarget('Scene.scene.Token.token')?.total ?? null).toBe(42);
+		expect(message.cardDamage.breakdown('Scene.scene.Token.token')?.total ?? null).toBe(42);
 	});
 
 	it('returns null when the card has no applicable damage rolls', () => {
@@ -1460,9 +1458,7 @@ describe('NimbleChatMessage.getDamageBreakdownForTarget — totals', () => {
 
 		const message = createActivationMessage();
 
-		expect(
-			message.getDamageBreakdownForTarget('Scene.scene.Token.token')?.total ?? null,
-		).toBeNull();
+		expect(message.cardDamage.breakdown('Scene.scene.Token.token')?.total ?? null).toBeNull();
 	});
 
 	it('returns null when the target token does not resolve to an actor', () => {
@@ -1470,9 +1466,7 @@ describe('NimbleChatMessage.getDamageBreakdownForTarget — totals', () => {
 
 		const message = createDamageMessage({ roll: battleaxeRoll() });
 
-		expect(
-			message.getDamageBreakdownForTarget('Scene.scene.Token.token')?.total ?? null,
-		).toBeNull();
+		expect(message.cardDamage.breakdown('Scene.scene.Token.token')?.total ?? null).toBeNull();
 	});
 
 	it('subtracts the target damage reductions so the preview matches applied damage', () => {
@@ -1488,7 +1482,7 @@ describe('NimbleChatMessage.getDamageBreakdownForTarget — totals', () => {
 		const message = createDamageMessage({ roll: battleaxeRoll() });
 
 		// Heavy armor total is 10 (see above); untyped reduction of 3 leaves 7.
-		expect(message.getDamageBreakdownForTarget('Scene.scene.Token.token')?.total ?? null).toBe(7);
+		expect(message.cardDamage.breakdown('Scene.scene.Token.token')?.total ?? null).toBe(7);
 	});
 
 	it('credits the banked one-shot reduction against the first damage roll only', () => {
@@ -1533,7 +1527,7 @@ describe('NimbleChatMessage.getDamageBreakdownForTarget — totals', () => {
 
 		// Each roll totals 10; the 6-point bank is consumed by the first apply,
 		// so the preview must show (10 - 6) + 10 = 14 rather than 4 + 4 = 8.
-		expect(message.getDamageBreakdownForTarget('Scene.scene.Token.token')?.total ?? null).toBe(14);
+		expect(message.cardDamage.breakdown('Scene.scene.Token.token')?.total ?? null).toBe(14);
 	});
 
 	it('applies type-scoped reductions to the preview using the damage node type', () => {
@@ -1552,7 +1546,7 @@ describe('NimbleChatMessage.getDamageBreakdownForTarget — totals', () => {
 		// createDamageMessage's damage node is slashing: only the slashing entry applies.
 		const message = createDamageMessage({ roll: battleaxeRoll() });
 
-		expect(message.getDamageBreakdownForTarget('Scene.scene.Token.token')?.total ?? null).toBe(37);
+		expect(message.cardDamage.breakdown('Scene.scene.Token.token')?.total ?? null).toBe(37);
 	});
 });
 
@@ -1678,7 +1672,7 @@ describe('NimbleChatMessage — a damage node nested under another damage node',
 	it('counts the nested roll once, so Apply Damage does not double it', () => {
 		// The nested node and its outcome child carry the same roll. Counting
 		// both removes twice the rolled damage from the target's real HP.
-		const breakdown = nestedCard().getDamageBreakdownForTarget('Scene.scene.Token.token');
+		const breakdown = nestedCard().cardDamage.breakdown('Scene.scene.Token.token');
 
 		expect(breakdown?.components).toHaveLength(1);
 		expect(breakdown?.total).toBe(3);
@@ -1686,7 +1680,7 @@ describe('NimbleChatMessage — a damage node nested under another damage node',
 
 	it('counts a nested roll that has no outcome child of its own', () => {
 		// The shape the shipped Shatter uses for its critical-hit bonus damage.
-		const breakdown = nestedCard({ on: {} }).getDamageBreakdownForTarget('Scene.scene.Token.token');
+		const breakdown = nestedCard({ on: {} }).cardDamage.breakdown('Scene.scene.Token.token');
 
 		expect(breakdown?.components).toHaveLength(1);
 		expect(breakdown?.total).toBe(3);
@@ -1902,7 +1896,7 @@ describe('NimbleChatMessage.applyDamage — damage reduction', () => {
 
 		// The bank is spent by the Apply click even on full absorption, so the
 		// button must stay live; otherwise the one-shot bank survives forever.
-		expect(message.canApplyDamage(8, { outcome: 'fullDamage' })).toBe(true);
+		expect(message.cardDamage.canApply(8, { outcome: 'fullDamage' })).toBe(true);
 	});
 
 	it('does not consume the banked reduction when only previewing or checking applicability', () => {
@@ -1911,7 +1905,7 @@ describe('NimbleChatMessage.applyDamage — damage reduction', () => {
 		globals().fromUuidSync.mockReturnValue({ actor });
 
 		const message = createActivationMessage();
-		message.canApplyDamage(10, { outcome: 'fullDamage' });
+		message.cardDamage.canApply(10, { outcome: 'fullDamage' });
 
 		expect(deleteEffects).not.toHaveBeenCalled();
 		expect(actor.update).not.toHaveBeenCalled();
@@ -2232,7 +2226,7 @@ describe('NimbleChatMessage.applyDamage — resistance, immunity, and vulnerabil
 		expect(deleteEffects).not.toHaveBeenCalled();
 	});
 
-	describe('getDamageBreakdownForTarget', () => {
+	describe('cardDamage.breakdown', () => {
 		function createModifierMessage(
 			damageType = 'fire',
 			options: { ignoreArmor?: boolean; outcome?: string } = {},
@@ -2336,7 +2330,7 @@ describe('NimbleChatMessage.applyDamage — resistance, immunity, and vulnerabil
 		}
 
 		function getModifiers(message: NimbleChatMessage): string[] {
-			const breakdown = message.getDamageBreakdownForTarget('Scene.scene.Token.token');
+			const breakdown = message.cardDamage.breakdown('Scene.scene.Token.token');
 			return (
 				breakdown?.components.flatMap((component) =>
 					component.modifiers.map(({ label }) => label),
@@ -2354,7 +2348,7 @@ describe('NimbleChatMessage.applyDamage — resistance, immunity, and vulnerabil
 			const breakdown = createMultiTypeMessage([
 				{ damageType: 'fire', total: 10 },
 				{ damageType: 'cold', total: 6 },
-			]).getDamageBreakdownForTarget('Scene.scene.Token.token');
+			]).cardDamage.breakdown('Scene.scene.Token.token');
 
 			expect(breakdown?.components).toEqual([
 				{
@@ -2379,8 +2373,7 @@ describe('NimbleChatMessage.applyDamage — resistance, immunity, and vulnerabil
 			const actor = createResistanceActor({});
 			globals().fromUuidSync.mockReturnValue({ actor });
 
-			const breakdown =
-				createModifierMessage().getDamageBreakdownForTarget('Scene.scene.Token.token');
+			const breakdown = createModifierMessage().cardDamage.breakdown('Scene.scene.Token.token');
 
 			expect(breakdown?.components).toEqual([
 				{
@@ -2398,8 +2391,7 @@ describe('NimbleChatMessage.applyDamage — resistance, immunity, and vulnerabil
 			const actor = createResistanceActor({ damageResistances: ['fire'] });
 			globals().fromUuidSync.mockReturnValue({ actor });
 
-			const breakdown =
-				createModifierMessage().getDamageBreakdownForTarget('Scene.scene.Token.token');
+			const breakdown = createModifierMessage().cardDamage.breakdown('Scene.scene.Token.token');
 
 			expect(breakdown?.components[0]).toMatchObject({
 				typeLabel: 'Fire',
@@ -2413,8 +2405,7 @@ describe('NimbleChatMessage.applyDamage — resistance, immunity, and vulnerabil
 			const actor = createResistanceActor({ damageVulnerabilities: ['fire'] });
 			globals().fromUuidSync.mockReturnValue({ actor });
 
-			const breakdown =
-				createModifierMessage().getDamageBreakdownForTarget('Scene.scene.Token.token');
+			const breakdown = createModifierMessage().cardDamage.breakdown('Scene.scene.Token.token');
 
 			expect(breakdown?.components[0]).toMatchObject({
 				damageBeforeDefenses: 6,
@@ -2453,7 +2444,7 @@ describe('NimbleChatMessage.applyDamage — resistance, immunity, and vulnerabil
 
 			const breakdown = createModifierMessage('fire', {
 				outcome: 'halfDamage',
-			}).getDamageBreakdownForTarget('Scene.scene.Token.token');
+			}).cardDamage.breakdown('Scene.scene.Token.token');
 
 			// The 6-point roll halves to 3 before defenses, then vulnerability doubles it.
 			expect(breakdown?.components[0]).toMatchObject({

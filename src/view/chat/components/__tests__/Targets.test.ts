@@ -60,7 +60,7 @@ function createMessage() {
 		id: 'msg1',
 		speaker: { scene: 's1', token: 'hero', actor: 'a1' },
 		system,
-		getDamageBreakdownForTarget: () => null,
+		cardDamage: { breakdown: () => null as unknown },
 	};
 	return { ...message, reactive: message };
 }
@@ -219,7 +219,7 @@ describe('Targets', () => {
 		});
 		const message = createMessage();
 		Object.assign(message.reactive, {
-			getDamageBreakdownForTarget: () => ({ total: 9, components: [] }),
+			cardDamage: { breakdown: () => ({ total: 9, components: [] }) },
 		});
 		const { container } = render(TargetsTestHarness, { props: { messageDocument: message } });
 		await vi.waitFor(() => {
@@ -250,7 +250,7 @@ describe('Targets', () => {
 							newTempHp: 0,
 						}
 					: null,
-			getDamageBreakdownForTarget: () => ({ total: 9, components: [] }),
+			cardDamage: { breakdown: () => ({ total: 9, components: [] }) },
 			noDamageSourceFor: () => 'Epic Resistance',
 		});
 		const { container } = render(TargetsTestHarness, { props: { messageDocument: message } });

@@ -1331,8 +1331,8 @@ describe('resolveRerollReaction', () => {
 			(message.system.incomingReactions as unknown[]).push(other);
 
 			expect(message.cardRerolls.canStillUseReroll(other as never)).toBe(false);
-			expect(message.canApplyAllDamage()).toBe(false);
-			expect(message.canApplyDamage(5)).toBe(false);
+			expect(message.cardDamage.canApplyAll()).toBe(false);
+			expect(message.cardDamage.canApply(5)).toBe(false);
 		});
 
 		it('refuses a second reroll that arrives while it waits', async () => {

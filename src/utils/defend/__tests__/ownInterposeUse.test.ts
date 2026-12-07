@@ -252,7 +252,7 @@ const card = {
 	flavor: 'Rip Apart',
 	system: { activation: { targets: { attackType: 'reach' } } },
 	isMinionGroupAttackCard: () => false,
-	previewDamageFor: () => 7,
+	cardDamage: { preview: () => 7 },
 };
 
 /** A token on a gridless scene, as the range check reads it. */

@@ -119,8 +119,8 @@ describe('a card whose dice are divided among its targets', () => {
 		world();
 		const card = dividedCard();
 
-		expect(card.getDamageBreakdownForTarget(GOBLIN)?.total).toBe(15);
-		expect(card.getDamageBreakdownForTarget(ORC)?.total).toBe(4);
+		expect(card.cardDamage.breakdown(GOBLIN)?.total).toBe(15);
+		expect(card.cardDamage.breakdown(ORC)?.total).toBe(4);
 	});
 
 	it('gives each target its own damage', async () => {
@@ -135,12 +135,12 @@ describe('a card whose dice are divided among its targets', () => {
 	it("puts each target's dice through its own armor", () => {
 		world('heavy');
 
-		expect(dividedCard().getDamageBreakdownForTarget(ORC)?.total).toBe(2);
+		expect(dividedCard().cardDamage.breakdown(ORC)?.total).toBe(2);
 	});
 
 	it('is a crit for every target when the attack crits, so armor does not stop it', () => {
 		world('heavy');
 
-		expect(dividedCard(true).getDamageBreakdownForTarget(ORC)?.total).toBe(4);
+		expect(dividedCard(true).cardDamage.breakdown(ORC)?.total).toBe(4);
 	});
 });

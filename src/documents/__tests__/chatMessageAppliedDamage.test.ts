@@ -159,19 +159,19 @@ describe('applied damage on an activation card', () => {
 			newTempHp: 0,
 		});
 		expect(card.isDamageApplied()).toBe(true);
-		expect(card.canApplyAllDamage()).toBe(false);
+		expect(card.cardDamage.canApplyAll()).toBe(false);
 	});
 
 	it('keeps the recorded amount when armor changes afterwards', async () => {
 		const actor = createTarget();
 		globals().fromUuidSync.mockReturnValue({ name: 'Goblin', actor });
 		const card = rememberUpdates(createCard([TOKEN], 4));
-		const preview = card.getDamageBreakdownForTarget(TOKEN)?.total;
+		const preview = card.cardDamage.breakdown(TOKEN)?.total;
 
 		await card.applyAllDamage();
 		actor.system.attributes.armor = 'heavy';
 
-		expect(card.getDamageBreakdownForTarget(TOKEN)?.total).not.toBe(preview);
+		expect(card.cardDamage.breakdown(TOKEN)?.total).not.toBe(preview);
 		expect(card.appliedDamageFor(TOKEN)?.amount).toBe(preview);
 	});
 
@@ -261,7 +261,7 @@ describe('applied damage on an activation card', () => {
 		expect(actor.setCurrentHP).toHaveBeenCalledTimes(1);
 		expect(actor.setCurrentHP).toHaveBeenCalledWith(30);
 		expect(card.isDamageApplied()).toBe(false);
-		expect(card.canApplyAllDamage()).toBe(true);
+		expect(card.cardDamage.canApplyAll()).toBe(true);
 		expect(globals().ui.notifications.info).toHaveBeenCalledWith(
 			localize('NIMBLE.chat.damageUndone'),
 		);
@@ -622,7 +622,7 @@ describe('applied damage on an activation card', () => {
 
 		expect(actor.applyDamage).toHaveBeenCalledWith(8);
 		expect(card.isDamageApplied()).toBe(false);
-		expect(card.canApplyAllDamage()).toBe(true);
+		expect(card.cardDamage.canApplyAll()).toBe(true);
 		expect(card.update).not.toHaveBeenCalled();
 	});
 });

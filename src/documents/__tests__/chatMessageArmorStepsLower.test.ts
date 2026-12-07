@@ -85,7 +85,7 @@ function attackCard(lowerArmorSteps?: number) {
 
 function damageTo(armor: 'none' | 'medium' | 'heavy', lowerArmorSteps?: number): number | null {
 	globals().fromUuidSync.mockReturnValue({ actor: { system: { attributes: { armor } } } });
-	return attackCard(lowerArmorSteps).getDamageBreakdownForTarget(TOKEN)?.total ?? null;
+	return attackCard(lowerArmorSteps).cardDamage.breakdown(TOKEN)?.total ?? null;
 }
 
 describe('damage that counts the target armor steps lower', () => {
@@ -172,9 +172,7 @@ function condemningCard(lowerArmorSteps = 0, isCritical = false) {
 
 function condemningDamage(armor: 'medium' | 'heavy', steps = 0, isCritical = false) {
 	globals().fromUuidSync.mockReturnValue({ actor: { system: { attributes: { armor } } } });
-	const components = condemningCard(steps, isCritical).getDamageBreakdownForTarget(
-		TOKEN,
-	)?.components;
+	const components = condemningCard(steps, isCritical).cardDamage.breakdown(TOKEN)?.components;
 	return components?.map((each) => each.adjustedDamage);
 }
 

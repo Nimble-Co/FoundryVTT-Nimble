@@ -85,7 +85,7 @@ function twoPartCard(isCritical: boolean) {
 
 function partsAgainst(armor: 'medium' | 'heavy', isCritical: boolean) {
 	globals().fromUuidSync.mockReturnValue({ actor: { system: { attributes: { armor } } } });
-	const breakdown = twoPartCard(isCritical).getDamageBreakdownForTarget(TOKEN);
+	const breakdown = twoPartCard(isCritical).cardDamage.breakdown(TOKEN);
 	return breakdown?.components.map((component) => component.adjustedDamage);
 }
 

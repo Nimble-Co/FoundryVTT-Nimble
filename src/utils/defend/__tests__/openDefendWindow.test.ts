@@ -62,14 +62,16 @@ const card = {
 	flavor: 'Club',
 	system: { activation: { targets: { attackType: 'reach' } } },
 	isMinionGroupAttackCard: () => false,
-	previewDamageFor: vi.fn(
-		(_token: string, defend: number | { armor?: number; zero?: boolean; halve?: boolean }) => {
-			if (typeof defend === 'number') return DAMAGE - defend;
-			if (defend.zero) return 0;
-			if (defend.halve) return Math.ceil(DAMAGE / 2);
-			return DAMAGE - (defend.armor ?? 0);
-		},
-	),
+	cardDamage: {
+		preview: vi.fn(
+			(_token: string, defend: number | { armor?: number; zero?: boolean; halve?: boolean }) => {
+				if (typeof defend === 'number') return DAMAGE - defend;
+				if (defend.zero) return 0;
+				if (defend.halve) return Math.ceil(DAMAGE / 2);
+				return DAMAGE - (defend.armor ?? 0);
+			},
+		),
+	},
 };
 
 function plan(rules: unknown[]) {

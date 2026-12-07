@@ -1,12 +1,12 @@
 <script lang="ts">
-	import type { UserDamageState } from '#documents/chatMessage.ts';
+	import type { UserDamageState } from '#documents/chatMessage/cardDamage.ts';
 	import type { UserDamageLineProps } from '#types/components/UserDamageLine.d.ts';
 
 	import { getContext, untrack } from 'svelte';
 	import localize from '#utils/localize.js';
 
 	interface UserDamageCard {
-		userDamage?(nodeId: string): UserDamageState | null;
+		cardDamage?: { userDamage(nodeId: string): UserDamageState | null };
 		applyUserDamage?(nodeId: string): Promise<void>;
 	}
 
@@ -14,7 +14,7 @@
 
 	const card = getContext<UserDamageCard | undefined>('messageDocument');
 	// Not reactive: Foundry mounts a new card on each message update.
-	const damage = untrack(() => card?.userDamage?.(node.id) ?? null);
+	const damage = untrack(() => card?.cardDamage?.userDamage(node.id) ?? null);
 
 	let tooltip = $derived.by(() => {
 		if (!damage || damage.taken !== null) return null;

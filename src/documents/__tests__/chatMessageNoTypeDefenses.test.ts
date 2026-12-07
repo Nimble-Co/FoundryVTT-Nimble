@@ -60,7 +60,7 @@ function damageTo(attributes: Record<string, unknown>, damageType: string) {
 			},
 		},
 	} as unknown as ChatMessage.CreateData);
-	return card.getDamageBreakdownForTarget(TOKEN)?.total;
+	return card.cardDamage.breakdown(TOKEN)?.total;
 }
 
 describe('damage with no type against a target with defenses to types', () => {

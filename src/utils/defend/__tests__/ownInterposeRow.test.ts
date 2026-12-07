@@ -156,8 +156,10 @@ const card = {
 	flavor: 'Rip Apart',
 	system: { activation: { targets: { attackType: 'reach' } } },
 	isMinionGroupAttackCard: () => false,
-	previewDamageFor: (_token: string, defend: number | { armor?: number }) =>
-		7 - (typeof defend === 'number' ? defend : (defend.armor ?? 0)),
+	cardDamage: {
+		preview: (_token: string, defend: number | { armor?: number }) =>
+			7 - (typeof defend === 'number' ? defend : (defend.armor ?? 0)),
+	},
 };
 
 function windowFor(interposes: unknown[], actor = tessa()): DefendWindowData {

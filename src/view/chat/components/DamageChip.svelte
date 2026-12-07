@@ -49,7 +49,7 @@
 	const mayApply = $derived(card.mayApplyCardDamage?.() === true);
 	const applied = $derived(card.isDamageApplied?.() === true);
 	const waitsForKeep = $derived(!!pendingKeepOf(card.system as never));
-	const canApply = $derived(card.canApplyAllDamage?.() !== false);
+	const canApply = $derived(card.cardDamage?.canApplyAll() !== false);
 	const label = $derived.by(() => {
 		const name = `${total} ${types}`;
 		if (applied) return `${localize('NIMBLE.chat.damageApplied')}: ${name}`;

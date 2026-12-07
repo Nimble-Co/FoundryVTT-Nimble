@@ -363,7 +363,7 @@ describe('NimbleChatMessage.applyAllDamage', () => {
 		globals().fromUuidSync.mockReturnValue({ actor });
 
 		const card = slashingPlusRadiant();
-		const previewed = card.getDamageBreakdownForTarget('Scene.scene.Token.token');
+		const previewed = card.cardDamage.breakdown('Scene.scene.Token.token');
 		await card.applyAllDamage();
 
 		expect(actor.applyDamage).toHaveBeenCalledWith(previewed?.total);
@@ -386,7 +386,7 @@ describe('NimbleChatMessage.applyAllDamage', () => {
 		globals().fromUuidSync.mockReturnValue({ actor });
 
 		const card = deferredDamageCard();
-		expect(card.canApplyAllDamage()).toBe(false);
+		expect(card.cardDamage.canApplyAll()).toBe(false);
 
 		await card.applyAllDamage();
 		expect(actor.applyDamage).not.toHaveBeenCalled();
@@ -401,7 +401,7 @@ describe('NimbleChatMessage.applyAllDamage', () => {
 			terms: [{ class: 'Die', number: 3, faces: 12, evaluated: true, results: [] }],
 		};
 
-		expect(card.canApplyAllDamage()).toBe(true);
+		expect(card.cardDamage.canApplyAll()).toBe(true);
 		await card.applyAllDamage();
 		expect(actor.applyDamage).toHaveBeenCalledWith(21);
 	});
@@ -492,8 +492,8 @@ describe('a target with No Damage', () => {
 		world();
 		const card = noDamageCard();
 
-		expect(card.getDamageBreakdownForTarget(COVERED)?.total).toBe(0);
-		expect(card.getDamageBreakdownForTarget(OTHER)?.total).toBe(12);
+		expect(card.cardDamage.breakdown(COVERED)?.total).toBe(0);
+		expect(card.cardDamage.breakdown(OTHER)?.total).toBe(12);
 		expect(card.noDamageSourceFor(COVERED)).toBe('Epic Resistance');
 		expect(card.noDamageSourceFor(OTHER)).toBeNull();
 	});
@@ -531,7 +531,7 @@ describe('NimbleChatMessage latched miss damage', () => {
 		globals().fromUuidSync.mockReturnValue(actor);
 		const card = missedCard();
 
-		expect(card.latchedMissDamage(CREATURE)).toBe(10);
+		expect(card.cardDamage.latchedMiss(CREATURE)).toBe(10);
 		await card.applyLatchedMissDamage(CREATURE);
 
 		expect(actor.applyDamage).toHaveBeenCalledTimes(1);
@@ -552,7 +552,7 @@ describe('NimbleChatMessage latched miss damage', () => {
 		globals().fromUuidSync.mockReturnValue(createTarget({ damageResistances: ['radiant'] }));
 
 		// 7 + ceil(5 / 2) = 10.
-		expect(missedCard().latchedMissDamage(CREATURE)).toBe(10);
+		expect(missedCard().cardDamage.latchedMiss(CREATURE)).toBe(10);
 	});
 
 	it('uses up banked reduction', async () => {
@@ -560,7 +560,7 @@ describe('NimbleChatMessage latched miss damage', () => {
 		globals().fromUuidSync.mockReturnValue(actor);
 		const card = missedCard();
 
-		expect(card.latchedMissDamage(CREATURE)).toBe(8);
+		expect(card.cardDamage.latchedMiss(CREATURE)).toBe(8);
 		await card.applyLatchedMissDamage(CREATURE);
 
 		expect(actor.applyDamage).toHaveBeenCalledWith(8);
@@ -604,7 +604,7 @@ describe('a damage node with a multiplier', () => {
 		globals().Hooks = { call: vi.fn(), callAll: vi.fn() };
 		const card = createCard([{ damageType: 'piercing', total: 6, damageMultiplier: 2 }]);
 
-		expect(card.getDamageBreakdownForTarget('Scene.scene.Token.token')?.total).toBe(12);
+		expect(card.cardDamage.breakdown('Scene.scene.Token.token')?.total).toBe(12);
 		await card.applyAllDamage();
 		expect(actor.applyDamage).toHaveBeenCalledWith(12);
 	});
@@ -668,7 +668,7 @@ describe('an area attack on a target with a maximize change', () => {
 		});
 		const card = areaCard(9);
 
-		const previewed = card.getDamageBreakdownForTarget('Scene.scene.Token.token')?.total;
+		const previewed = card.cardDamage.breakdown('Scene.scene.Token.token')?.total;
 		expect(previewed).toBe(20);
 		await card.applyAllDamage();
 
@@ -729,7 +729,7 @@ describe('a vulnerability to the next fire damage', () => {
 		});
 
 		const card = createCard([{ damageType: 'fire', total: 5 }]);
-		const previewed = card.getDamageBreakdownForTarget('Scene.scene.Token.token');
+		const previewed = card.cardDamage.breakdown('Scene.scene.Token.token');
 		expect(previewed?.total).toBeGreaterThan(5);
 		await card.applyAllDamage();
 

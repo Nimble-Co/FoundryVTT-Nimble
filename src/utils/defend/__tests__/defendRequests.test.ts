@@ -492,8 +492,10 @@ describe('a Defend that blocks all the damage of the attack', () => {
 
 	function damage(card: ReturnType<typeof makeCard>, before: number, after: number) {
 		Object.assign(card, {
-			previewDamageFor: vi.fn(() => before),
-			getDamageBreakdownForTarget: vi.fn(() => ({ total: after, components: [] })),
+			cardDamage: {
+				preview: vi.fn(() => before),
+				breakdown: vi.fn(() => ({ total: after, components: [] })),
+			},
 		});
 		card.system.grantedActionOffers = [];
 		const update = card.update;

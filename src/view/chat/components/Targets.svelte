@@ -169,7 +169,7 @@
 					: null}
 				{@const breakdown =
 					token && !applied && game.user?.isGM
-						? messageDocument?.reactive?.getDamageBreakdownForTarget(token.uuid)
+						? messageDocument?.reactive?.cardDamage?.breakdown(token.uuid)
 						: null}
 				{@const damageBadges = getDamageBadges(breakdown)}
 				{@const noDamageSource = token
