@@ -7,6 +7,7 @@ import type { FormEvent } from '#utils/transformation/formEvents.js';
 import getDeterministicBonus from '../../dice/getDeterministicBonus.js';
 import { Predicate, type PredicateLike } from '../../etc/Predicate.js';
 import { formulaWithStacks, stacksOf } from '../../utils/actor/effectStacks.js';
+import { isEnemyAttacker } from '../../utils/actor/isEnemyAttacker.js';
 import type { AttackDelivery } from '../../utils/damage/attackDelivery.js';
 import { firesCritTriggers } from '../../utils/reroll/firesCritTriggers.js';
 import { checkFormulaReferences, ruleOwner } from '../../utils/rolls/formulaReferences.js';
@@ -265,7 +266,10 @@ const TRIGGER_EVENTS = {
 	onInitiativeRolled: on('onInitiativeRolled', ofActor),
 	onCritReceived: on(
 		'onAttackReceived',
-		(rule, context) => context.targetActor === rule.actor && firesCritTriggers(context),
+		(rule, context) =>
+			context.targetActor === rule.actor &&
+			firesCritTriggers(context) &&
+			isEnemyAttacker(context.sourceActor, rule.actor, context.card),
 	),
 	onSpellCast: on(
 		'onItemActivated',

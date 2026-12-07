@@ -391,7 +391,7 @@ describe('NimbleBaseRule', () => {
 			}
 		}
 
-		const actor = { name: 'Hero' };
+		const actor = { name: 'Hero', type: 'character' };
 		const other = { name: 'Goblin' };
 		const item = { uuid: 'Actor.hero.Item.sword', isEmbedded: true, actor };
 
@@ -447,12 +447,31 @@ describe('NimbleBaseRule', () => {
 
 		it('fires a crit received only for a crit, and a spell cast only for a spell', async () => {
 			const rule = ruleWith(['onCritReceived', 'onSpellCast']);
-			await rule.onAttackReceived({ targetActor: actor, isCritical: false } as never);
+			await rule.onAttackReceived({
+				sourceActor: other,
+				targetActor: actor,
+				isCritical: false,
+			} as never);
 			await rule.onItemActivated({ sourceActor: actor, sourceItem: { type: 'feature' } } as never);
 			expect(rule.fired).toEqual([]);
-			await rule.onAttackReceived({ targetActor: actor, isCritical: true } as never);
+			await rule.onAttackReceived({
+				sourceActor: other,
+				targetActor: actor,
+				isCritical: true,
+			} as never);
 			await rule.onItemActivated({ sourceActor: actor, sourceItem: { type: 'spell' } } as never);
 			expect(triggersOf(rule)).toEqual(['onCritReceived', 'onSpellCast']);
+		});
+
+		it('fires a crit received only for a crit by an enemy', async () => {
+			const rule = ruleWith(['onCritReceived']);
+			const ally = { name: 'Friend', type: 'character' };
+			await rule.onAttackReceived({
+				sourceActor: ally,
+				targetActor: actor,
+				isCritical: true,
+			} as never);
+			expect(rule.fired).toEqual([]);
 		});
 
 		it('fires the use of the rule item only for that item', async () => {

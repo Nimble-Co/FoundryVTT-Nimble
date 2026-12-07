@@ -7,7 +7,6 @@ import type {
 import type { UseItemRef } from '#types/effectTree.d.ts';
 import type { StepActor } from '#types/useItemStep.d.ts';
 import { ruleKey, ruleLabel } from '#utils/actor/actorRules.js';
-import { isEnemyAttacker } from '#utils/actor/isEnemyAttacker.js';
 import { getToggledTargetTags } from '#utils/actor/toggledEffects.js';
 import { useItemForFree } from '#utils/actor/useItemForFree.js';
 import { hasRuleCharge } from '#utils/chargePool/ruleChargeGate.js';
@@ -406,12 +405,9 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 				await this.#useOnce('onSpellCast', context.card, context);
 				return;
 			}
-			case 'onCritReceived': {
-				const { context } = fired;
-				if (!isEnemyAttacker(context.sourceActor, this.actor, context.card)) return;
-				await this.#useOnce('onCritReceived', context.card, context);
+			case 'onCritReceived':
+				await this.#useOnce('onCritReceived', fired.context.card, fired.context);
 				return;
-			}
 			case 'onTurnStart': {
 				const { context } = fired;
 				await this.#use('onTurnStart', { host: turnHost('turnStart', context), event: context });

@@ -17,7 +17,6 @@ import {
 	woundsGiven,
 } from '#utils/actor/giveWounds.js';
 import { heldActorFlags } from '#utils/actor/heldActor.js';
-import { isEnemyAttacker } from '#utils/actor/isEnemyAttacker.js';
 import { itemEffectOf } from '#utils/actor/itemEffectOf.js';
 import { recordAppliedEffects } from '#utils/chat/applyEffectFromCard.js';
 import { cardOf } from '#utils/chat/inlineUses.js';
@@ -354,12 +353,9 @@ class ApplyConditionRule extends NimbleBaseRule<ApplyConditionRule.Schema> {
 				if (!spellCastMatches(context.sourceItem, context.manaSpent, this.manaAtLeast)) return;
 				break;
 			}
-			case 'onCritReceived': {
-				const { context } = fired;
-				if (!isEnemyAttacker(context.sourceActor, this.actor, context.card)) return;
-				if (!this.#matchesSource(context.sourceItem)) return;
+			case 'onCritReceived':
+				if (!this.#matchesSource(fired.context.sourceItem)) return;
 				break;
-			}
 			case 'onSaveFail':
 				await this.#onSaveResolved(fired.context);
 				return;

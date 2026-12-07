@@ -742,6 +742,20 @@ describe('FreeMoveRule', () => {
 			expect(postMovementOfferCard).toHaveBeenCalledTimes(1);
 		});
 
+		it('does not fire when an ally crits this actor', async () => {
+			const harness = makeRule({ trigger: 'onCritReceived' });
+			const ally = { type: 'character', getActiveTokens: () => [] };
+			await harness.rule.onAttackReceived({
+				sourceItem: {},
+				sourceActor: ally,
+				targetActor: harness.actor,
+				card: null,
+				isCritical: true,
+				isMiss: false,
+			} as never);
+			expect(postMovementOfferCard).not.toHaveBeenCalled();
+		});
+
 		it('does not fire on a hit that is not critical, or on another target', async () => {
 			const harness = makeRule({ trigger: 'onCritReceived' });
 			await receive(harness, false);
