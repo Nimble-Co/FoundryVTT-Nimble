@@ -110,6 +110,22 @@ interface UsableRule {
 	actor: Actor.Implementation;
 }
 
+/** What the user picks before a Change This Roll row is sent. */
+export type RowNeeds =
+	| { kind: 'nothing' }
+	| { kind: 'stat'; stats: StatChoice[] }
+	| { kind: 'severalDice'; dice: PickableDie[]; max: number; manaPerDie: number }
+	| { kind: 'oneDie'; dice: PickableDie[] }
+	| { kind: 'dieThenValue'; dice: PickableDie[] };
+
+/** One Change This Roll row: whether it shows and can be clicked, and what it needs. */
+export interface ChangeThisRollRow {
+	state: 'usable' | 'naturalOne' | 'hidden';
+	needs: RowNeeds;
+}
+
+const NEEDS_NOTHING: RowNeeds = { kind: 'nothing' };
+
 type Reject = (reasonKey: string) => unknown;
 
 const REJECT_REASON_KEYS: Record<Extract<UsableReroll, { ok: false }>['reason'], string> = {
@@ -168,6 +184,34 @@ function cannotFailChange(
 		}),
 		automatic: true,
 	};
+}
+
+/**
+ * What a usable row needs picked, in the one picker order: a stat, then
+ * several dice, then one die. A Change a Die picks its die, then a value when
+ * its rule sets one.
+ */
+function needsOf({ rule, actor }: UsableRule, found: RerollableRoll): RowNeeds {
+	const kind = rollChangeKindOf(rule);
+	if (kind === 'change') {
+		const change: DieChange = rule.dieChange ?? { mode: 'set', value: 0 };
+		const dice = diceForRule(found, changeableDieOf(rule), change);
+		return change.mode === 'set' ? { kind: 'dieThenValue', dice } : { kind: 'oneDie', dice };
+	}
+	if (kind !== 'reroll') return NEEDS_NOTHING;
+	if (rule.usesAnotherStat) {
+		const stats = found.statChoices?.(rule.relatedStat) ?? [];
+		if (stats.length) return { kind: 'stat', stats };
+	}
+	if (rule.maxDiceCount) {
+		const dice = diceToPick(found);
+		const cost = rule.rollUseCost;
+		let max = Math.min(rule.maxDiceCount, dice.length);
+		while (max > 1 && cost && !canPayUseCost(actor, costForDice(cost, max))) max -= 1;
+		return { kind: 'severalDice', dice, max, manaPerDie: cost?.manaCost ?? 0 };
+	}
+	if (rule.die === 'pickedDie') return { kind: 'oneDie', dice: diceToPick(found) };
+	return NEEDS_NOTHING;
 }
 
 /**
@@ -691,15 +735,27 @@ export class CardRerolls {
 	}
 
 	/**
-	 * Whether a `reroll` entry on this card passes every gate again on this
-	 * client, from its live rule and this card: side, delivery, outcome,
-	 * predicate and cost.
+	 * The Change This Roll row of an entry, from its live rule and this card. A
+	 * `reroll` entry passes every gate again on this client: side, delivery,
+	 * outcome, predicate and cost. One that fails stays shown, not usable, only
+	 * when it is an add on a roll that fails on its natural 1.
 	 */
-	canStillUseReroll(entry: IncomingReactionEntry): boolean {
-		if (entry.kind !== 'reroll' || entry.used || this.pendingKeep()) return false;
+	row(entry: IncomingReactionEntry): ChangeThisRollRow {
+		const hidden: ChangeThisRollRow = { state: 'hidden', needs: NEEDS_NOTHING };
+		if (entry.kind !== 'reroll') {
+			return this.#spendsPoolAgain(entry) ? hidden : { state: 'usable', needs: NEEDS_NOTHING };
+		}
+		if (entry.used || this.pendingKeep()) return hidden;
 		const target = this.#rerollTarget();
-		if (!target?.findRoll() || this.#spendsPoolAgain(entry)) return false;
-		return usableRerollEntry(entry, target.context(), this.#host.incomingReactions()).ok;
+		const found = target?.findRoll();
+		if (!target || !found || this.#spendsPoolAgain(entry)) return hidden;
+		const usable = usableRerollEntry(entry, target.context(), this.#host.incomingReactions());
+		if (!usable.ok) {
+			return usable.reason === 'naturalOne'
+				? { state: 'naturalOne', needs: NEEDS_NOTHING }
+				: hidden;
+		}
+		return { state: 'usable', needs: needsOf(usable, found) };
 	}
 
 	/** Whether the entry would spend again from a charge pool this attack spent from. */
@@ -708,18 +764,6 @@ export class CardRerolls {
 			consumption: this.#host.flags()?.chargeConsumption,
 			entries: this.#host.incomingReactions(),
 		});
-	}
-
-	/**
-	 * Why a `reroll` entry that does not pass `canStillUseReroll` still shows its
-	 * row, not usable: an add on a roll that fails on its natural 1. Else null.
-	 */
-	blockedReroll(entry: IncomingReactionEntry): 'naturalOne' | null {
-		if (entry.kind !== 'reroll' || entry.used || this.pendingKeep()) return null;
-		const target = this.#rerollTarget();
-		if (!target?.findRoll() || this.#spendsPoolAgain(entry)) return null;
-		const usable = usableRerollEntry(entry, target.context(), this.#host.incomingReactions());
-		return !usable.ok && usable.reason === 'naturalOne' ? 'naturalOne' : null;
 	}
 
 	/** Give an ally reroll the scan left out its button on this card. GM only. */
@@ -736,51 +780,6 @@ export class CardRerolls {
 				},
 			} as Record<string, unknown>);
 		});
-	}
-
-	/**
-	 * The dice a player picks from for a `reroll` entry whose rule rerolls a
-	 * picked die. Null when the rule rerolls no picked die.
-	 */
-	rerollDiceToPick(entry: IncomingReactionEntry): PickableDie[] | null {
-		const target = this.#rerollTarget();
-		const found = target?.findRoll();
-		if (!target || !found) return null;
-		const usable = usableRerollEntry(entry, target.context(), this.#host.incomingReactions());
-		if (!usable.ok || usable.rule.die !== 'pickedDie') return null;
-		return diceToPick(found);
-	}
-
-	/**
-	 * The dice a player picks for a `reroll` entry whose rule rerolls several, the
-	 * most they can pick, and the mana of each die. Null for another rule.
-	 */
-	severalDiceToPick(
-		entry: IncomingReactionEntry,
-	): { dice: PickableDie[]; max: number; manaPerDie: number } | null {
-		const target = this.#rerollTarget();
-		const found = target?.findRoll();
-		if (!target || !found) return null;
-		const usable = usableRerollEntry(entry, target.context(), this.#host.incomingReactions());
-		if (!usable.ok || !usable.rule.maxDiceCount) return null;
-		const dice = diceToPick(found);
-		const cost = usable.rule.rollUseCost;
-		let max = Math.min(usable.rule.maxDiceCount, dice.length);
-		while (max > 1 && cost && !canPayUseCost(usable.actor, costForDice(cost, max))) max -= 1;
-		return { dice, max, manaPerDie: cost?.manaCost ?? 0 };
-	}
-
-	/**
-	 * The stats a player picks from for a `reroll` entry whose rule uses another
-	 * stat. Null when the rule uses none.
-	 */
-	rerollStatsToPick(entry: IncomingReactionEntry): StatChoice[] | null {
-		const target = this.#rerollTarget();
-		const found = target?.findRoll();
-		if (!target || !found) return null;
-		const usable = usableRerollEntry(entry, target.context(), this.#host.incomingReactions());
-		if (!usable.ok || !usable.rule.usesAnotherStat) return null;
-		return found.statChoices?.(usable.rule.relatedStat) ?? [];
 	}
 
 	/** These entries with the no-damage rows of these targets added. */
@@ -808,25 +807,6 @@ export class CardRerolls {
 	): IncomingReactionEntry[] {
 		if (!this.#host.isActivationCard()) return entries;
 		return withNewRerollEntries(entries, rowsOf(this.#damageCard()));
-	}
-
-	/**
-	 * What a player picks for a `change` entry before it is sent: the die, and
-	 * a value when the rule sets one. Null for a reroll entry, or one the card
-	 * cannot use.
-	 */
-	changeToPick(entry: IncomingReactionEntry): { setsValue: boolean; dice: PickableDie[] } | null {
-		if (entry.use !== 'change') return null;
-		const target = this.#rerollTarget();
-		const found = target?.findRoll();
-		if (!target || !found) return null;
-		const usable = usableRerollEntry(entry, target.context(), this.#host.incomingReactions());
-		if (!usable.ok) return null;
-		const change: DieChange = usable.rule.dieChange ?? { mode: 'set', value: 0 };
-		return {
-			setsValue: change.mode === 'set',
-			dice: diceForRule(found, changeableDieOf(usable.rule), change),
-		};
 	}
 
 	/**
@@ -969,13 +949,17 @@ export class CardRerolls {
 		const rollKind = rollTarget.context().roll.kind;
 		const modifier = cannotFailModifier(usable.rule);
 		const cannotMiss = rollKind === 'attack' ? modifier : null;
-		const maxDice = usable.rule.maxDiceCount ?? null;
-		if (maxDice !== null && (!dice?.length || dice.length > maxDice)) {
+		const needs = needsOf(usable, found);
+		if (needs.kind === 'stat' && !stat) {
+			return void reject('NIMBLE.chat.incomingReactions.rerollPickAStat');
+		}
+		const maxDice = usable.rule.maxDiceCount ?? 0;
+		if (needs.kind === 'severalDice' && (!dice?.length || dice.length > maxDice)) {
 			return void reject('NIMBLE.chat.incomingReactions.rerollPickADie');
 		}
 		const base = cannotMiss ? withCannotMiss(found) : found;
 		const rolled =
-			maxDice !== null && dice
+			needs.kind === 'severalDice' && dice
 				? severalDiceFor(base, dice)
 				: rerollableFor(base, usable.rule.die, die);
 		if (!rolled) return void reject('NIMBLE.chat.incomingReactions.rerollPickADie');
@@ -1038,7 +1022,7 @@ export class CardRerolls {
 	): Promise<void> {
 		const { die = null, value = null } = pick;
 		const dieChange: DieChange = usable.rule.dieChange ?? { mode: 'set', value: 0 };
-		if (dieChange.mode === 'set' && !value) {
+		if (needsOf(usable, found).kind === 'dieThenValue' && !value) {
 			return void reject('NIMBLE.chat.incomingReactions.changePickAValue');
 		}
 		const change: DieChange =

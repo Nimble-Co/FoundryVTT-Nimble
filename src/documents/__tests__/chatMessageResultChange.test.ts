@@ -406,11 +406,11 @@ describe('a rule for a failed roll, on both paths of the gate', () => {
 
 	it('shows on the client on a failure, goes away on a success, and comes back', () => {
 		const { card, stamped } = world();
-		expect(card.cardRerolls.canStillUseReroll(stamped)).toBe(true);
+		expect(card.cardRerolls.row(stamped).state).toBe('usable');
 		card.system.resultChanges = [succeeded];
-		expect(card.cardRerolls.canStillUseReroll(stamped)).toBe(false);
+		expect(card.cardRerolls.row(stamped).state).toBe('hidden');
 		card.system.resultChanges = [];
-		expect(card.cardRerolls.canStillUseReroll(stamped)).toBe(true);
+		expect(card.cardRerolls.row(stamped).state).toBe('usable');
 	});
 
 	it('is refused by the GM on a success, and the entry stays', async () => {
@@ -646,7 +646,7 @@ describe('Change a Result on a save card', () => {
 
 		await click(card, 'soul');
 		rule.offersUseOn.mockClear();
-		expect(card.cardRerolls.canStillUseReroll(lastEntry(card, 'soul'))).toBe(true);
+		expect(card.cardRerolls.row(lastEntry(card, 'soul')).state).toBe('usable');
 
 		expect(rule.offersUseOn).toHaveBeenCalledWith(
 			expect.objectContaining({ card: expect.objectContaining({ total: 10, roller }) }),
@@ -1191,8 +1191,7 @@ describe('an add on a roll that fails on its natural 1', () => {
 		const { card, roller } = world(1);
 		const soul = lastEntry(card, 'soul');
 
-		expect(card.cardRerolls.canStillUseReroll(soul)).toBe(false);
-		expect(card.cardRerolls.blockedReroll(soul)).toBe('naturalOne');
+		expect(card.cardRerolls.row(soul).state).toBe('naturalOne');
 
 		await click(card, 'soul');
 
@@ -1205,15 +1204,14 @@ describe('an add on a roll that fails on its natural 1', () => {
 		const { card } = world(5);
 		const soul = lastEntry(card, 'soul');
 
-		expect(card.cardRerolls.canStillUseReroll(soul)).toBe(true);
-		expect(card.cardRerolls.blockedReroll(soul)).toBeNull();
+		expect(card.cardRerolls.row(soul).state).toBe('usable');
 	});
 
 	it('is usable again when the 1 counts as a natural 20', () => {
 		const { card } = world(1);
 		card.system.resultChanges = [naturalTwenty];
 
-		expect(card.cardRerolls.canStillUseReroll(lastEntry(card, 'soul'))).toBe(true);
+		expect(card.cardRerolls.row(lastEntry(card, 'soul')).state).toBe('usable');
 	});
 
 	it('is usable again after a reroll replaced the 1', async () => {
@@ -1229,14 +1227,13 @@ describe('an add on a roll that fails on its natural 1', () => {
 		await click(card, 'lucky');
 		stopRerollRolling(card.id ?? '', false);
 
-		expect(card.cardRerolls.canStillUseReroll(lastEntry(card, 'soul'))).toBe(true);
+		expect(card.cardRerolls.row(lastEntry(card, 'soul')).state).toBe('usable');
 	});
 
 	it('leaves a reroll row on a natural 1 usable', () => {
 		const { card } = world(1);
 		const lucky = lastEntry(card, 'lucky');
 
-		expect(card.cardRerolls.canStillUseReroll(lucky)).toBe(true);
-		expect(card.cardRerolls.blockedReroll(lucky)).toBeNull();
+		expect(card.cardRerolls.row(lucky).state).toBe('usable');
 	});
 });

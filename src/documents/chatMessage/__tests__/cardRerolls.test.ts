@@ -19,6 +19,7 @@ const giveBack = vi.fn();
 const keepAmount = vi.fn();
 const rollSaveWithOwner = vi.fn();
 const rejectCardRequest = vi.fn();
+const spendsPoolAgain = vi.fn();
 
 let CardRerolls: typeof CardRerollsClass;
 
@@ -209,9 +210,17 @@ function rejectedWith() {
 beforeEach(async () => {
 	vi.unstubAllGlobals();
 	vi.resetModules();
-	for (const mock of [payCost, giveBack, keepAmount, rollSaveWithOwner, rejectCardRequest]) {
+	for (const mock of [
+		payCost,
+		giveBack,
+		keepAmount,
+		rollSaveWithOwner,
+		rejectCardRequest,
+		spendsPoolAgain,
+	]) {
 		mock.mockReset();
 	}
+	spendsPoolAgain.mockReturnValue(false);
 	payCost.mockResolvedValue(PAID);
 	vi.spyOn(console, 'error').mockImplementation(() => {});
 	globals().game.user = { isGM: true, id: 'gm-user' };
@@ -226,6 +235,7 @@ beforeEach(async () => {
 		keepAmount,
 	}));
 	vi.doMock('#utils/rolls/rollSaveWithOwner.js', () => ({ rollSaveWithOwner }));
+	vi.doMock('#utils/chargePool/attackPoolSpends.js', () => ({ spendsPoolAgain }));
 	vi.doMock('#utils/chat/cardOperations.js', async (importOriginal) => ({
 		...(await importOriginal<object>()),
 		rejectCardRequest,
@@ -458,5 +468,119 @@ describe('the automatic Rerolls after a placed roll', () => {
 			expect.any(Error),
 		);
 		expect(host.update).not.toHaveBeenCalled();
+	});
+});
+
+describe('a Change This Roll row', () => {
+	function world(ruleExtra: Record<string, unknown> = {}, entryExtra = {}) {
+		const roller = makeRoller();
+		const rule = makeRule(roller, 'reroll', ruleExtra);
+		setupWorld(rule, roller);
+		const entry = entryFor(rule, entryExtra);
+		const host = makeSaveCard([entry]);
+		return { roller, rule, entry, host };
+	}
+
+	it('is usable and needs nothing for a Reroll of the whole roll', () => {
+		const { entry, host } = world();
+
+		expect(new CardRerolls(host).row(entry)).toEqual({
+			state: 'usable',
+			needs: { kind: 'nothing' },
+		});
+	});
+
+	describe('picks in one order: a stat, then several dice, then one die', () => {
+		const everyPick = { usesAnotherStat: true, maxDiceCount: 2, die: 'pickedDie' };
+
+		it('asks for a stat first', () => {
+			const { roller, entry, host } = world(everyPick);
+			roller.getRollData = () => ({ strengthSave: 3 });
+
+			expect(new CardRerolls(host).row(entry).needs).toEqual({
+				kind: 'stat',
+				stats: [{ stat: 'strength', mod: 3 }],
+			});
+		});
+
+		it('asks for several dice when there is no stat to pick', () => {
+			const { entry, host } = world(everyPick);
+
+			expect(new CardRerolls(host).row(entry).needs).toEqual({
+				kind: 'severalDice',
+				dice: [expect.objectContaining({ faces: 20, value: 5 })],
+				max: 1,
+				manaPerDie: 0,
+			});
+		});
+
+		it('asks for one die when the rule rerolls no count of dice', () => {
+			const { entry, host } = world({ ...everyPick, maxDiceCount: null });
+
+			expect(new CardRerolls(host).row(entry).needs).toEqual({
+				kind: 'oneDie',
+				dice: [expect.objectContaining({ faces: 20, value: 5 })],
+			});
+		});
+	});
+
+	it('asks a Change a Die that sets a value for its die, then the value', () => {
+		const { entry, host } = world(
+			{ type: 'changeDie', dieChange: { mode: 'set', value: 0 } },
+			{ use: 'change' },
+		);
+
+		expect(new CardRerolls(host).row(entry).needs).toEqual({
+			kind: 'dieThenValue',
+			dice: [expect.objectContaining({ faces: 20, value: 5 })],
+		});
+	});
+
+	it('asks a Change a Die that adds to a die for the die only', () => {
+		const { entry, host } = world(
+			{ type: 'changeDie', dieChange: { mode: 'add', value: 2 } },
+			{ use: 'change' },
+		);
+
+		expect(new CardRerolls(host).row(entry).needs.kind).toBe('oneDie');
+	});
+
+	it('hides a row that is used', () => {
+		const { entry, host } = world({}, { used: true });
+
+		expect(new CardRerolls(host).row(entry)).toEqual({
+			state: 'hidden',
+			needs: { kind: 'nothing' },
+		});
+	});
+
+	it('hides a row that would spend again from a charge pool this attack spent from', () => {
+		const { entry, host } = world();
+		spendsPoolAgain.mockReturnValue(true);
+
+		expect(new CardRerolls(host).row(entry).state).toBe('hidden');
+	});
+
+	it('shows an entry that is not a Reroll unless it spends a charge pool again', () => {
+		const { entry, host } = world({}, { kind: 'spendPoolForDamage' });
+		const rerolls = new CardRerolls(host);
+
+		expect(rerolls.row(entry)).toEqual({ state: 'usable', needs: { kind: 'nothing' } });
+		spendsPoolAgain.mockReturnValue(true);
+		expect(rerolls.row(entry).state).toBe('hidden');
+	});
+
+	it('refuses a pick with no stat before it reads the dice, in the picker order', async () => {
+		const { roller, entry, host } = world({
+			usesAnotherStat: true,
+			maxDiceCount: 2,
+			die: 'pickedDie',
+		});
+		roller.getRollData = () => ({ strengthSave: 3 });
+
+		await use(host, entry);
+
+		expect(rejectedWith()).toEqual(['NIMBLE.chat.incomingReactions.rerollPickAStat']);
+		expect(payCost).not.toHaveBeenCalled();
 	});
 });

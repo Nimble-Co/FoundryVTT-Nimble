@@ -124,18 +124,10 @@ function createMessage(system: Record<string, unknown> = {}) {
 		rolls: [{ total: 6, terms: [], formula: '1d20' }],
 		reactive: null as unknown,
 		cardRerolls: {
-			canStillUseReroll: vi.fn(() => true),
-			blockedReroll: vi.fn(() => null),
-			rerollDiceToPick: vi.fn(() => null),
-			severalDiceToPick: vi.fn(() => null),
-			changeToPick: vi.fn(() => null),
-			rerollStatsToPick: vi.fn(() => null),
+			row: vi.fn(() => ({ state: 'usable', needs: { kind: 'nothing' } }) as unknown),
 			resultUseOf: vi.fn(() => null),
 			addLeftOutReroll: vi.fn(async () => undefined),
-		} as Record<string, unknown> & {
-			canStillUseReroll: ReturnType<typeof vi.fn>;
-			blockedReroll: ReturnType<typeof vi.fn>;
-		},
+		} as Record<string, unknown> & { row: ReturnType<typeof vi.fn> },
 		delete: vi.fn(),
 	};
 	message.reactive = message;
@@ -256,10 +248,10 @@ describe('rerolls on check cards', () => {
 
 	it('shows no control when the card says the reroll can no longer be used', () => {
 		const message = createMessage();
-		message.cardRerolls.canStillUseReroll.mockReturnValue(false);
+		message.cardRerolls.row.mockReturnValue({ state: 'hidden', needs: { kind: 'nothing' } });
 		renderSave(message);
 
-		expect(message.cardRerolls.canStillUseReroll).toHaveBeenCalledWith(
+		expect(message.cardRerolls.row).toHaveBeenCalledWith(
 			expect.objectContaining({ id: 'entry-brutality' }),
 		);
 		expect(controlButton()).toBeNull();
@@ -315,11 +307,15 @@ describe('rerolls on check cards', () => {
 
 	it('gives the focus back to the row when the die picker closes', async () => {
 		const message = createMessage();
-		Object.assign(message.cardRerolls, {
-			rerollDiceToPick: vi.fn(() => [
-				{ term: 0, result: 0, faces: 20, value: 6, role: 'primary' },
-				{ term: 0, result: 1, faces: 20, value: 3, role: 'dropped' },
-			]),
+		message.cardRerolls.row.mockReturnValue({
+			state: 'usable',
+			needs: {
+				kind: 'oneDie',
+				dice: [
+					{ term: 0, result: 0, faces: 20, value: 6, role: 'primary' },
+					{ term: 0, result: 1, faces: 20, value: 3, role: 'dropped' },
+				],
+			},
 		});
 		renderSave(message);
 
@@ -442,8 +438,9 @@ describe('rerolls on check cards', () => {
 
 		function changeMessage(incomingReactions: unknown[]) {
 			const message = createMessage({ incomingReactions });
-			Object.assign(message.cardRerolls, {
-				changeToPick: vi.fn(() => ({ setsValue: true, dice: [d20] })),
+			message.cardRerolls.row.mockReturnValue({
+				state: 'usable',
+				needs: { kind: 'dieThenValue', dice: [d20] },
 			});
 			return message;
 		}
@@ -532,7 +529,10 @@ describe('rerolls on check cards', () => {
 				incomingReactions: [rerollEntry({ anotherStat: true })],
 			});
 			Object.assign(message, { id });
-			Object.assign(message.cardRerolls, { rerollStatsToPick: vi.fn(() => STATS) });
+			message.cardRerolls.row.mockReturnValue({
+				state: 'usable',
+				needs: { kind: 'stat', stats: STATS },
+			});
 			return message;
 		}
 
@@ -719,8 +719,10 @@ describe('rerolls on check cards', () => {
 				});
 				Object.assign(message, { id: `natural-one-${blocked}` });
 				Object.assign(message.cardRerolls, { resultUseOf: vi.fn(() => addUse) });
-				message.cardRerolls.canStillUseReroll.mockReturnValue(!blocked);
-				message.cardRerolls.blockedReroll.mockReturnValue(blocked ? 'naturalOne' : null);
+				message.cardRerolls.row.mockReturnValue({
+					state: blocked ? 'naturalOne' : 'usable',
+					needs: { kind: 'nothing' },
+				});
 				return message;
 			}
 

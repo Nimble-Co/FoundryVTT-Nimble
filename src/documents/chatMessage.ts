@@ -347,7 +347,7 @@ class NimbleChatMessage extends ChatMessage {
 		flags: () => (this.flags as Record<string, Record<string, unknown> | undefined>)?.[SYSTEM_ID],
 		attackDelivery: () => this.#attackDelivery(),
 		sourceItem: () => this.#cardSourceItem(),
-		spendsPoolAgain: (entry) => this.spendsPoolAgain(entry),
+		spendsPoolAgain: (entry) => this.#spendsPoolAgain(entry),
 		queueSpendOffer: (entryId, apply) => this.#queueSpendOffer(entryId, apply),
 		spendOfferEntry: (entryId, requestingUserId, viaSocket) =>
 			this.#spendOfferEntry(entryId, requestingUserId, viaSocket),
@@ -1624,7 +1624,7 @@ class NimbleChatMessage extends ChatMessage {
 	}
 
 	/** Whether using the entry would spend again from a charge pool this attack spent from. */
-	spendsPoolAgain(entry: IncomingReactionEntry): boolean {
+	#spendsPoolAgain(entry: IncomingReactionEntry): boolean {
 		const flags = (this.flags as Record<string, { chargeConsumption?: unknown } | undefined>)?.[
 			SYSTEM_ID
 		];
