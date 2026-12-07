@@ -9,6 +9,8 @@
 	import { formatDate, reportWord, whereLabel } from './worldMigrationWords.js';
 
 	let { migration, report }: MigrationReportViewProps = $props();
+
+	const gmEdited = $derived(report?.gmEdited ?? []);
 </script>
 
 {#snippet reportPick(entry: MigrationReport)}
@@ -55,7 +57,7 @@
 			<dt>{reportWord('keptOut')}</dt>
 			<dd>{report.keptOut.length}</dd>
 			<dt>{reportWord('gmEdited')}</dt>
-			<dd>{(report.gmEdited ?? []).length}</dd>
+			<dd>{gmEdited.length}</dd>
 			<dt>{reportWord('errors')}</dt>
 			<dd class:nimble-world-migration__error={report.errors.length > 0}>
 				{report.errors.length}
@@ -85,10 +87,10 @@
 			</fieldset>
 		{/if}
 
-		{#if (report.gmEdited ?? []).length > 0}
+		{#if gmEdited.length > 0}
 			<fieldset class="nimble-world-migration__section">
 				<legend class="nimble-world-migration__legend">{reportWord('gmEditedHeading')}</legend>
-				{#each report.gmEdited ?? [] as copy, index (index)}
+				{#each gmEdited as copy, index (index)}
 					<div class="nimble-world-migration__report-row">
 						<span class="nimble-world-migration__name">{copy.name}</span>
 						<span class="nimble-world-migration__meta">{whereLabel(copy.holder)}</span>

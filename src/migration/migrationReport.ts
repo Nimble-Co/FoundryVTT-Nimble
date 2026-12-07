@@ -9,7 +9,7 @@ interface KeptOutCopy {
 	titles: string[];
 }
 
-/** A Compendium Copy that a content migration left alone because the GM changed it. */
+/** A Compendium Copy that a content migration left alone, as it no longer held the old pack value. */
 interface GmEditedCopy {
 	name: string;
 	holder: Holder;
@@ -180,13 +180,14 @@ function reportText(
 	words: Words,
 	where: (holder: Holder) => string,
 ): string {
+	const gmEdited = report.gmEdited ?? [];
 	const lines = [
 		words('heading', { version: report.systemVersion }),
 		`${words('version')}: ${report.systemVersion} (${report.fromSchema}-${report.toSchema})`,
 		`${words('date')}: ${report.date}`,
 		`${words('changed')}: ${countText(words, 'documents', report.documents)}, ${countText(words, 'copies', report.copies)}`,
 		`${words('keptOut')}: ${report.keptOut.length}`,
-		`${words('gmEdited')}: ${(report.gmEdited ?? []).length}`,
+		`${words('gmEdited')}: ${gmEdited.length}`,
 		`${words('errors')}: ${report.errors.length}`,
 	];
 	if (report.stoppedRun) lines.push(words('stoppedRun', { date: report.stoppedRun }));
@@ -209,9 +210,9 @@ function reportText(
 		}
 		lines.push(words('structureStillRan'));
 	}
-	if ((report.gmEdited ?? []).length > 0) {
+	if (gmEdited.length > 0) {
 		lines.push('', words('gmEditedHeading'));
-		for (const copy of report.gmEdited ?? []) {
+		for (const copy of gmEdited) {
 			const title = copy.title ? ` (${copy.title})` : '';
 			lines.push(`- ${copy.name} ${where(copy.holder)}${title}: ${copy.paths.join(', ')}`);
 		}

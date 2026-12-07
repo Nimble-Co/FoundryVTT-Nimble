@@ -4,7 +4,7 @@ import { MigrationBase, type MigrationContext, type MigrationKind } from './Migr
 /**
  * A Content Migration that is a table of rows: each changed pack document, with the old value at
  * each changed path. A copy that still holds the old value takes the installed pack's value. A
- * subclass that does more calls `super` in the hook it overrides. ADR 0008.
+ * subclass that does more calls `super` in the hook it overrides.
  */
 abstract class CopyRefreshMigrationBase extends MigrationBase {
 	override readonly kind: MigrationKind = 'content';

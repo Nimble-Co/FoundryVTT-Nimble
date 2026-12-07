@@ -155,6 +155,30 @@ describe('CompendiumCopyRefresh', () => {
 			expect(log.named).toEqual([]);
 		});
 
+		it('changes a copy that holds the pack value at one path and the old value at the other', async () => {
+			const refresh = new CompendiumCopyRefresh([twoPathRow], { read: firebrandPack().read });
+			const source = copy(fromPack(FIREBRAND), { rules: [NEW_RULE], description: 'old' });
+			const log = gmEditLog();
+
+			await refresh.refresh(source, log.context);
+
+			expect(source.system).toMatchObject({ rules: [NEW_RULE], description: 'new' });
+			expect(log.named).toEqual([]);
+		});
+
+		it('takes a field the copy never stored as the empty default the old value is', async () => {
+			const row = { ...firebrandRow, old: { 'system.rules': [] } };
+			const refresh = new CompendiumCopyRefresh([row], { read: firebrandPack().read });
+			const source = copy(fromPack(FIREBRAND));
+			delete source.system.rules;
+			const log = gmEditLog();
+
+			await refresh.refresh(source, log.context);
+
+			expect(source.system.rules).toEqual([NEW_RULE]);
+			expect(log.named).toEqual([]);
+		});
+
 		it('compares by content, whatever the order of the object keys', async () => {
 			const refresh = new CompendiumCopyRefresh([twoPathRow], { read: firebrandPack().read });
 			const source = copy(fromPack(FIREBRAND), {

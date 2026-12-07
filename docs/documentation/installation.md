@@ -62,7 +62,7 @@ Most updates migrate on their own and show a short note when they finish. If an 
 - To keep a copy as it is, tick **Choose Copies** and untick that copy. It keeps its old rules, effects and text. Changes with a lock icon still run, because they fix how the data is stored and the copy breaks without them.
 - **Start Migration** runs it. A progress bar fills, and each group gets a check when it's done. **Later** closes the window until your next login.
 
-When it's done, the window shows the Migration Report. It lists each migration that ran and the copies it changed, the copies you kept out, the copies it left alone because you had changed them yourself, any errors, and any popups that appeared along the way. A copy you changed by hand keeps your edit: change it to match by hand, or replace it with a new copy from the compendium. **Copy Report** copies the text, which is handy for a bug report. Older reports are under **World Migration** in the system settings, newest first.
+When it's done, the window shows the Migration Report. It lists each migration that ran and the copies it changed, the copies you kept out, any errors, and any popups that appeared along the way. Under **Left as they were**, it lists the copies that do not hold the old compendium data, for example because you edited them. The migration does not change these copies. Change them by hand, or replace them with a new copy from the compendium. **Copy Report** copies the text, which is handy for a bug report. Older reports are under **World Migration** in the system settings, newest first.
 
 ::: warning Back up first
 You can't undo a migration. Back up your world from the Foundry setup screen before you click **Start Migration**.

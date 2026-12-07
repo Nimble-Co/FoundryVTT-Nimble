@@ -51,7 +51,7 @@ interface PlanError {
 	message: string;
 }
 
-/** A Compendium Copy that a content migration left alone because the GM changed it. */
+/** A Compendium Copy that a content migration left alone, as it no longer held the old pack value. */
 interface PlanGmEdit {
 	uuid: string;
 	name: string;

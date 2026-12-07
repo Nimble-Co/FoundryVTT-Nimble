@@ -22,7 +22,7 @@ interface CopyRefreshOptions {
 	read?: ReadPackDocument;
 }
 
-/** The installed pack, as a world that runs the migration late has it: ADR 0008. */
+/** The installed pack: a world that runs the migration late gets the pack of that release. */
 async function readInstalledPack(snapshotId: string): Promise<unknown> {
 	const document = (await fromUuid(toInstalledId(snapshotId) as never)) as {
 		toObject?: () => unknown;
@@ -92,7 +92,7 @@ function nameOf(document: { name?: unknown }): string {
 /**
  * The one copy of the match, the compare, the pack read and the error policy that new Content
  * Migrations share. A pack document that cannot be read, is of another type, or has no value at a
- * changed path throws, so the Migration Report names the document. ADR 0008.
+ * changed path throws, so the Migration Report names the document.
  */
 class CompendiumCopyRefresh {
 	readonly #nameMatchable: CopyRefreshRow[];
@@ -114,7 +114,7 @@ class CompendiumCopyRefresh {
 	 * to the current pack. A copy with no compendium id matches by its name, type and class, unless the
 	 * row's old data is only empty defaults.
 	 */
-	match(source: Json): CopyRefreshRow | undefined {
+	#match(source: Json): CopyRefreshRow | undefined {
 		const sourceId = toPackSourceId(sourceIdOf(source));
 		if (isCompendiumId(sourceId)) {
 			const row = this.#bySnapshotId.get(sourceId as string);
@@ -132,29 +132,36 @@ class CompendiumCopyRefresh {
 	}
 
 	/**
-	 * Gives a matched copy the pack value at each path, only while it still holds the old value at
-	 * every path. A copy the GM changed stays as it is, and the context names it.
+	 * Gives a matched copy the pack value at each path, while every path holds the old value or the
+	 * pack value already. A copy that holds neither at a path stays as it is, and the context names
+	 * it. A field the copy never stored counts as the old value when that is an empty default.
 	 */
 	async refresh(source: Json, context?: MigrationContext): Promise<void> {
-		const row = this.match(source);
+		const row = this.#match(source);
 		if (!row) return;
 		const pack = await this.#packDocument(row);
 		const paths = Object.keys(row.old);
-		const held = (path: string) => foundry.utils.getProperty(source, path);
 		const packValue = (path: string) => foundry.utils.getProperty(pack, path);
 		const missing = paths.find((path) => packValue(path) === undefined);
 		if (missing) throw new Error(`${row.snapshotId} has no ${missing}`);
 
-		const edited = paths.filter((path) => !sameContent(path, held(path), row.old[path]));
-		if (edited.length > 0) {
-			const gmEdited = edited.filter((path) => !sameContent(path, held(path), packValue(path)));
-			if (gmEdited.length > 0) context?.gmEdited?.(source, gmEdited);
+		const held = (path: string) => {
+			const value = foundry.utils.getProperty(source, path);
+			return value === undefined && isEmpty(row.old[path]) ? row.old[path] : value;
+		};
+		const isNew = (path: string) => sameContent(path, held(path), packValue(path));
+		const isOld = (path: string) => sameContent(path, held(path), row.old[path]);
+		const gmEdited = paths.filter((path) => !isNew(path) && !isOld(path));
+		if (gmEdited.length > 0) {
+			context?.gmEdited?.(source, gmEdited);
 			return;
 		}
-		for (const path of paths) {
+		const stale = paths.filter((path) => !isNew(path));
+		if (stale.length === 0) return;
+		for (const path of stale) {
 			foundry.utils.setProperty(source, path, foundry.utils.deepClone(packValue(path)));
 		}
-		console.log(`Nimble Migration | ${String(source.name)}: new pack ${paths.join(', ')}`);
+		console.log(`Nimble Migration | ${String(source.name)}: new pack ${stale.join(', ')}`);
 	}
 
 	/** The pack document's data, read once. Throws when it cannot be read or is of another type. */
@@ -176,4 +183,4 @@ class CompendiumCopyRefresh {
 }
 
 export { CompendiumCopyRefresh };
-export type { CopyRefreshOptions, CopyRefreshRow, ReadPackDocument };
+export type { CopyRefreshRow };
