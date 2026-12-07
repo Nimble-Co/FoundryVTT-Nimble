@@ -175,6 +175,8 @@ interface AttackOutcomeContext {
 	weaponUuid?: string | null;
 	/** The damage types of the attack, as `attack:damageType:<type>` tags for the predicate. */
 	damageTypes?: readonly string[];
+	/** The charges the use of the attack still owes to the pool of this identifier. */
+	chargesOwed?: (identifier: string) => number;
 }
 
 /** How a rule changes the way an attack roll is read. */
@@ -281,7 +283,8 @@ class AttackOutcomeRule extends NimbleBaseRule<AttackOutcomeRule.Schema> {
 		if (!this.#matchesAttackItem(context)) return null;
 		if (!ruleOtherCreatureMatches(this, this.otherCreature, context.other)) return null;
 		const chargePoolIdentifier = ownAttack ? (this.chargePoolIdentifier ?? '').trim() : '';
-		if (!hasRuleCharge(this.actor as Actor | null, chargePoolIdentifier)) return null;
+		const owed = chargePoolIdentifier ? (context.chargesOwed?.(chargePoolIdentifier) ?? 0) : 0;
+		if (!hasRuleCharge(this.actor as Actor | null, chargePoolIdentifier, 1 + owed)) return null;
 
 		return {
 			label: ruleLabel(this),

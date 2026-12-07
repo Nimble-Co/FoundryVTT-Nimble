@@ -1,6 +1,7 @@
 import type { CostReceipt, GiveBackStep, UseCosts } from '#types/costReceipt.d.ts';
 import { consumeOnResolvedItemUse } from '#utils/chargePool/chargePoolConsume.js';
 import { holdTagsBeforeSpend } from '#utils/chargePool/chargePoolTags.js';
+import { getChargeConsumers } from '#utils/chargePool/helpers.js';
 import { notifyChargeFailure } from '#utils/chargePool/notifyChargeFailure.js';
 import { freeUseOf, refuseChargeCosts } from '#utils/chargePool/refuseChargeCosts.js';
 import { giveBackChosenCharges } from '#utils/chargePool/spendChosenCharges.js';
@@ -15,6 +16,30 @@ interface FixedChargeSpend {
 	charges: ChargeConsumptionDetail[];
 	receipts: Array<CostReceipt | GiveBackStep>;
 	releaseTags?: () => void;
+}
+
+/** Which consumers a use of the item spends: none when free of its uses or spent with its dice. */
+function chargeUseOf(item: Item, use: Record<string, unknown>) {
+	return {
+		...freeUseOf(use),
+		...(spendsChargesWithDice(item as never) ? { freeOfUses: true as const } : {}),
+	};
+}
+
+/**
+ * What the fixed charge cost of a use takes from each pool, by pool id. A step of the use that
+ * spends from the same pool before the cost is paid must leave this much in it.
+ */
+export function fixedChargesOwed(item: Item, use: Record<string, unknown>): Map<string, number> {
+	const owed = new Map<string, number>();
+	const { actor } = item;
+	if (!isResourceSpendingAutomationEnabled() || actor?.type !== 'character') return owed;
+	const { freeUse, freeOfUses } = chargeUseOf(item, use);
+	if (freeOfUses) return owed;
+	for (const { poolId, cost } of getChargeConsumers(actor as never, item as never, { freeUse })) {
+		owed.set(poolId, (owed.get(poolId) ?? 0) + cost);
+	}
+	return owed;
 }
 
 /**
@@ -33,8 +58,7 @@ async function spendFixedChargeCost(
 	const turnUseKey = itemTurnUseKey(item.uuid);
 	const usedBefore = usedThisTurn(actor, turnUseKey);
 	const spent = await consumeOnResolvedItemUse(item, {
-		...freeUseOf(use),
-		...(spendsChargesWithDice(item as never) ? { freeOfUses: true } : {}),
+		...chargeUseOf(item, use),
 		noRecovery: true,
 	});
 	if (!spent.ok) {

@@ -28,6 +28,7 @@ import {
 	getFixedChargeCostsByPool,
 	itemOffersFreeUse,
 } from '#utils/chargePool/helpers.js';
+import { rulePoolState } from '#utils/chargePool/ruleChargeGate.js';
 import { spendChosenCharges } from '#utils/chargePool/spendChosenCharges.js';
 import type { CharacterActorLike, RuleBackedItem } from '#utils/chargePool/types.js';
 import type { ActivationEvents } from '#utils/chat/activationEvents.js';
@@ -487,6 +488,9 @@ class ItemActivationManager {
 	/** Charge pools the Attack Outcome rules of this attack spend by themselves. */
 	#attackOutcomeCharges: AttackOutcomeCharge[] = [];
 
+	/** What the fixed charge cost of the use still owes to each pool, by pool id, as it rolls. */
+	#chargesOwed: ReadonlyMap<string, number> = new Map();
+
 	/** The Held Changes this attack uses, which the roll spends. */
 	#heldPlan: AttackHeldPlan | null = null;
 
@@ -820,7 +824,8 @@ class ItemActivationManager {
 	 * @returns Object containing `rolls` (array of Roll/DamageRoll), `activation` data,
 	 *          and `rollHidden` flag. Returns `{ activation: null, rolls: null }` if cancelled.
 	 */
-	async getData() {
+	async getData({ chargesOwed = new Map() }: { chargesOwed?: ReadonlyMap<string, number> } = {}) {
+		this.#chargesOwed = chargesOwed;
 		const choices = this.#choices ?? (await this.#makeChoices());
 		this.#choices = null;
 		if (!choices) return { activation: null, rolls: null };
@@ -1138,6 +1143,8 @@ class ItemActivationManager {
 						canCrit: resolvedCanCrit,
 						canMiss: resolvedCanMiss,
 						damageTypes: node.damageType ? [node.damageType] : [],
+						chargesOwed: (identifier) =>
+							this.#chargesOwed.get(rulePoolState(this.actor, identifier)?.key ?? '') ?? 0,
 					});
 					this.#attackOutcomeCharges =
 						this.#maxDamage?.rule.use === 'damage' ? [] : attackOutcome.charges;

@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Predicate } from '../../../etc/Predicate.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
+import { AttackOutcomeRule } from '../../../models/rules/attackOutcome.js';
 import { UseOptionRule } from '../../../models/rules/useOption.js';
 import { populateChargePoolTags } from '../../../utils/chargePool/chargePoolTags.js';
 import { giveItemUseRecovery } from '../../../utils/chargePool/giveItemUseRecovery.js';
@@ -90,6 +92,7 @@ function smite(actor: Hero) {
 		permission: 3,
 		tags: new Set<string>(),
 		actor,
+		isEmbedded: true,
 		type: 'object',
 		rules: new Map([
 			[
@@ -176,12 +179,15 @@ function FakeActivationDialog() {
 }
 
 class FakeDamageRoll {
+	static made: FakeDamageRoll[] = [];
+
 	formula: string;
 	options: Record<string, unknown>;
 
 	constructor(formula: string, _data: unknown, options: Record<string, unknown> = {}) {
 		this.formula = formula;
 		this.options = options;
+		FakeDamageRoll.made.push(this);
 	}
 
 	async evaluate() {
@@ -204,6 +210,7 @@ beforeEach(() => {
 		DamageRoll: testDependencies.DamageRoll,
 	};
 	dialog.result = { rollMode: 0 };
+	FakeDamageRoll.made = [];
 	testDependencies.ItemActivationConfigDialog = FakeActivationDialog as never;
 	testDependencies.DamageRoll = FakeDamageRoll as never;
 	globals.game.settings = {
@@ -453,5 +460,62 @@ describe('the recoveries of a use', () => {
 		expect(card.update).toHaveBeenCalledWith({
 			'flags.nimble.chargeRecoveryDomain': ['attack:ranged'],
 		});
+	});
+});
+
+describe('an Attack Outcome rule that spends from the pool of the fixed cost', () => {
+	/** Sure Crit: the attacks of the hero always crit, for 1 Oath charge. */
+	function giveSureCrit(actor: Hero, item: ReturnType<typeof smite>) {
+		const rule = new AttackOutcomeRule({ type: 'attackOutcome' } as never, { strict: false });
+		Object.assign(rule, {
+			type: 'attackOutcome',
+			id: 'sure-crit',
+			disabled: false,
+			label: 'Sure Crit',
+			side: 'yourAttacks',
+			cannotMiss: false,
+			critRange: 0,
+			forceCrit: 'always',
+			anyDieCrits: false,
+			attackDelivery: 'any',
+			attackSource: 'any',
+			thisItemOnly: false,
+			exceptItemIdentifier: '',
+			otherCreature: new Predicate({}),
+			chargePoolIdentifier: 'oath',
+			predicate: new Predicate({}),
+		});
+		Object.defineProperty(rule, 'parent', { get: () => item, configurable: true });
+		actor.rules.push(rule);
+	}
+
+	beforeEach(() => {
+		globals.game.settings = {
+			get: (_scope: string, key: string) =>
+				key === 'automation.resourceSpending' || key === 'automation.applyRuleEffects',
+		};
+	});
+
+	it('does not fire when the only charge left pays the fixed cost of the use', async () => {
+		const actor = hero({ uses: 1 });
+		const item = smite(actor);
+		giveSureCrit(actor, item);
+
+		await item.activate();
+
+		expect(item._createActivationCard).toHaveBeenCalledTimes(1);
+		expect(oathUses(actor)).toBe(0);
+		expect(FakeDamageRoll.made.map((roll) => roll.options.forcedCrit)).toEqual([undefined]);
+	});
+
+	it('fires and spends its own charge when the pool holds both', async () => {
+		const actor = hero({ uses: 2 });
+		const item = smite(actor);
+		giveSureCrit(actor, item);
+
+		await item.activate();
+
+		expect(oathUses(actor)).toBe(0);
+		expect(FakeDamageRoll.made.map((roll) => roll.options.forcedCrit)).toEqual(['always']);
 	});
 });

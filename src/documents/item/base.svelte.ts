@@ -44,7 +44,7 @@ import { giveItemUseRecovery } from '../../utils/chargePool/giveItemUseRecovery.
 import { askOnce } from '../../utils/cost/askOnce.js';
 import confirmUsingBeyond from '../../utils/cost/confirmUsingBeyond.js';
 import { giveBack, spendResourceCosts } from '../../utils/cost/costLedger.js';
-import { withFixedChargeCost } from '../../utils/cost/fixedChargeCost.js';
+import { fixedChargesOwed, withFixedChargeCost } from '../../utils/cost/fixedChargeCost.js';
 import { refuseResourceCosts } from '../../utils/cost/itemResourceCosts.js';
 import { emptyPoolNotice, spendPoolUses } from '../../utils/cost/poolUses.js';
 import { applyBeyondConsequence, costsGoingBeyond } from '../../utils/cost/resourceCost.js';
@@ -551,7 +551,11 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		useContext,
 		steps,
 	}: ChosenUse): Promise<ChatMessage | null> {
-		const rolledFirst = steps.none ? await manager.getData() : null;
+		const rolledFirst = steps.none
+			? await manager.getData({
+					chargesOwed: fixedChargesOwed(this as unknown as Item, useContext),
+				})
+			: null;
 		if (rolledFirst && (rolledFirst.activation === null || rolledFirst.rolls === null)) return null;
 
 		const spent = await costs.spend();
