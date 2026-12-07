@@ -59,13 +59,12 @@ async function attack(
 		type: 'weapon',
 		name: 'Spear',
 		actor,
-		system: { activation: { effects: [], ...activation } },
+		system: { activation: { effects: [{ ...ATTACK }], ...activation } },
 	};
 	const manager = new ItemActivationManager(
 		item as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 		options,
 	);
-	manager.activationData = { effects: [{ ...ATTACK }], ...activation };
 	await manager.getData();
 	const rollOptions = lastRollOptions();
 	return { manager, rollOptions };
@@ -152,13 +151,15 @@ describe('ItemActivationManager: conditions that change the roll mode', () => {
 			type: 'spell',
 			name: 'Zap',
 			actor,
-			system: { properties: { selected: ['range'] }, activation: { effects: [] } },
+			system: {
+				properties: { selected: ['range'] },
+				activation: { effects: [{ ...ATTACK }], targets: {} },
+			},
 		};
 		const manager = new ItemActivationManager(
 			zap as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 			{ fastForward: true },
 		);
-		manager.activationData = { effects: [{ ...ATTACK }], targets: {} };
 		await manager.getData();
 
 		expect(used(lastRollOptions())).toEqual(['target:prone:-1']);
@@ -168,15 +169,21 @@ describe('ItemActivationManager: conditions that change the roll mode', () => {
 		setTargets(target('Goblin', ['blinded']));
 
 		const actor = attacker(['poisoned']);
-		const item = { type: 'object', name: 'Bomb', actor, system: { activation: { effects: [] } } };
+		const item = {
+			type: 'object',
+			name: 'Bomb',
+			actor,
+			system: {
+				activation: {
+					effects: [{ ...ATTACK, canCrit: false, canMiss: false } as EffectNode],
+					targets: {},
+				},
+			},
+		};
 		const manager = new ItemActivationManager(
 			item as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 			{ fastForward: true },
 		);
-		manager.activationData = {
-			effects: [{ ...ATTACK, canCrit: false, canMiss: false } as EffectNode],
-			targets: {},
-		};
 		await manager.getData();
 		const rollOptions = lastRollOptions();
 

@@ -252,6 +252,23 @@ describe('the fixed charge cost of a use', () => {
 		]);
 	});
 
+	it('is on the card after the charges picked in the roll window', async () => {
+		const actor = hero({ uses: 3 });
+		const item = smite(actor);
+		dialog.result = { rollMode: 0, consumedChargePools: [{ poolId: POOL, count: 1 }] };
+
+		await item.activate({ fastForward: false });
+
+		expect(oathUses(actor)).toBe(1);
+		const card = item._createActivationCard.mock.calls[0]?.[0] as {
+			flags: { nimble: { chargeConsumption?: unknown[] } };
+		};
+		expect(card.flags.nimble.chargeConsumption).toEqual([
+			expect.objectContaining({ poolId: POOL, previousValue: 2, currentValue: 1, change: -1 }),
+			expect.objectContaining({ poolId: POOL, previousValue: 3, currentValue: 2, change: -1 }),
+		]);
+	});
+
 	it('leaves the pool tags at the count before the payment until the card is out', async () => {
 		const actor = hero({ uses: 1 });
 		const item = smite(actor);

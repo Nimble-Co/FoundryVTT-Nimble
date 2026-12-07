@@ -71,6 +71,8 @@ function setResourceSpendingAutomation(enabled: boolean): void {
 	).game.settings = { get: vi.fn(() => enabled) };
 }
 
+const { choose } = ItemActivationManager.prototype;
+
 describe('NimbleSpellItem.activate mana spending', () => {
 	beforeEach(() => {
 		// The full activation manager drives dialogs and roll construction; stub
@@ -78,16 +80,16 @@ describe('NimbleSpellItem.activate mana spending', () => {
 		// activation and proceeds straight to its resource-spending step.
 		vi.spyOn(ItemActivationManager.prototype, 'choose').mockImplementation(async function (
 			this: ItemActivationManager,
+			...args
 		) {
-			// The real choose resolves the cast's cost before returning; keep that
-			// part so activate() sees the cost it would see in play.
-			this.spellCost = activatingSpell
-				? resolveSpellCost(
-						activatingSpell.actor as unknown as SpellCostActorLike,
-						activatingSpell as unknown as SpellCostSpellLike,
-					)
-				: null;
-			return true;
+			const chosen = await choose.apply(this, args);
+			// The spell-like has no type, so the real choose resolves no cast cost; resolve it as in play.
+			if (!chosen || !activatingSpell) return chosen;
+			const spell = resolveSpellCost(
+				activatingSpell.actor as unknown as SpellCostActorLike,
+				activatingSpell as unknown as SpellCostSpellLike,
+			);
+			return { ...chosen, costs: { ...chosen.costs, spell } };
 		});
 		vi.spyOn(ItemActivationManager.prototype, 'getData').mockResolvedValue({
 			activation: { effects: [] },
@@ -288,12 +290,12 @@ describe('NimbleSpellItem.activate mana spending', () => {
 });
 
 describe('NimbleSpellItem use context', () => {
-	it('gives the mana the manager says the cast spends on the spell', () => {
+	it('gives the mana that the choices say the cast spends on the spell', () => {
 		const context = (
 			NimbleSpellItem.prototype as unknown as {
-				_useContext(this: unknown, manager: unknown): Record<string, unknown>;
+				_useContext(this: unknown, chosen: unknown): Record<string, unknown>;
 			}
-		)._useContext.call({ system: { tier: 2 } }, { castManaSpent: 3, upcastResult: null });
+		)._useContext.call({ system: { tier: 2 } }, { castManaSpent: 3, upcast: null });
 
 		expect(context).toEqual({ upcast: null, manaSpent: 3 });
 	});

@@ -19,9 +19,14 @@ export class UseReceipt {
 		this.#actor = actor;
 	}
 
-	/** The charges that the roll window spent: the card's charge record. */
+	/** The charges that the use spent: the card's charge record. */
 	get charges(): ChargeConsumptionDetail[] {
 		return [...this.#charges];
+	}
+
+	/** Record charges for the card that a step already on the receipt gives back. */
+	recordCharges(spent: readonly ChargeConsumptionDetail[]): void {
+		this.#charges.push(...spent);
 	}
 
 	/** Record a ledger receipt, or a step that gives back something else. */
@@ -35,7 +40,7 @@ export class UseReceipt {
 	/** Record the charges that the roll window spent. */
 	addCharges(spent: readonly ChargeConsumptionDetail[]): void {
 		if (spent.length < 1) return;
-		this.#charges.push(...spent);
+		this.recordCharges(spent);
 		this.add(() => giveBackChosenCharges(this.#actor as Actor | null, spent));
 	}
 

@@ -48,18 +48,14 @@ interface MockItem {
 	rules?: Map<string, Record<string, unknown>>;
 	update?: ReturnType<typeof vi.fn>;
 	system: {
-		activation: {
-			effects: EffectNode[];
-			acquireTargetsFromTemplate?: boolean;
-			template?: { shape: string };
-		};
+		/** The manager reads it as it reads `activationData`: any shape the activation can have. */
+		activation: Record<string, any>;
 		tier?: number;
 		scaling?: { mode: string; deltas?: unknown[]; choices?: unknown[] };
 	};
 }
 
 const mockReconstructEffectsTree = vi.fn();
-const mockGetRollFormula = vi.fn();
 
 // Mock dependencies - create proper vi.fn() based mocks that work as constructors
 // The key is to use vi.fn() directly so all spy methods work, and have it return mock instances
@@ -70,18 +66,6 @@ function createMockRollInstance(): MockRollInstance {
 		toJSON: vi.fn().mockReturnValue({ total: 0 }),
 	};
 }
-
-// Create NimbleRoll as vi.fn() that returns mock instances when called with 'new'
-const MockNimbleRoll = vi.fn(function NimbleRollMock(
-	this: MockRollInstance,
-	_formula: string,
-	_data?: unknown,
-) {
-	const instance = createMockRollInstance();
-	// When called with 'new', 'this' might be undefined with vi.fn(), so we return the instance
-	// Returning an object from a constructor makes that object the result
-	return instance;
-}) as ReturnType<typeof vi.fn>;
 
 // Create DamageRoll as vi.fn() that returns mock instances when called with 'new'
 const MockDamageRoll = vi.fn(function DamageRollMock(
@@ -95,8 +79,6 @@ const MockDamageRoll = vi.fn(function DamageRollMock(
 }) as ReturnType<typeof vi.fn>;
 
 const DamageRoll = MockDamageRoll;
-const NimbleRoll = MockNimbleRoll;
-const getRollFormula = mockGetRollFormula;
 
 // Dialog constructor mocks, injected through testDependencies because module
 // mocks cannot intercept the manager's dialog imports (tests/setup.ts loads
@@ -141,12 +123,10 @@ describe('ItemActivationManager.getData (rolls)', () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mockGetRollFormula.mockReturnValue('1d20');
 		const gameGlobal = globalThis as unknown as { game: { user: { targets: unknown[] } } };
 		if (!gameGlobal.game?.user?.targets) {
 			gameGlobal.game.user.targets = [];
 		}
-		MockNimbleRoll.mockClear();
 		MockDamageRoll.mockClear();
 		// Reset MockRoll to default implementation
 		MockRoll.mockImplementation(MockRollConstructor);
@@ -155,9 +135,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		// Set default implementations for overrides
 		mockReconstructEffectsTree.mockImplementation((effects: EffectNode[]) => effects || []);
 		Object.assign(testDependencies, {
-			NimbleRoll: MockNimbleRoll,
 			DamageRoll: MockDamageRoll,
-			getRollFormula: mockGetRollFormula,
 			reconstructEffectsTree: mockReconstructEffectsTree,
 			ItemActivationConfigDialog: MockItemActivationConfigDialog,
 			SpellUpcastDialog: MockSpellUpcastDialog,
@@ -219,11 +197,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 
 	describe('Items with no effects', () => {
 		it('should return empty array when activationData has no effects', async () => {
+			mockItem.system.activation = { effects: [] };
 			manager = new ItemActivationManager(
 				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 				{ fastForward: true },
 			);
-			manager.activationData = { effects: [] };
 			// Set up mock for reconstructEffectsTree
 			mockReconstructEffectsTree.mockReturnValue([]);
 
@@ -235,10 +213,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 
 	describe('Saving throw effects', () => {
 		it('should not create rolls for saving throw effects (targets roll from chat)', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 			const savingThrowNode: EffectNode = {
 				id: 'save-1',
 				type: 'savingThrow',
@@ -247,7 +221,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [savingThrowNode] };
+			mockItem.system.activation = { effects: [savingThrowNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			mockReconstructEffectsTree.mockReturnValue([savingThrowNode]);
 
 			const result = await manager.getData();
@@ -255,15 +233,9 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			// Saving throws should not create rolls during activation
 			// Targets roll their saves from the chat card button instead
 			expect(result.rolls).toEqual([]);
-			expect(getRollFormula).not.toHaveBeenCalled();
-			expect(NimbleRoll).not.toHaveBeenCalled();
 		});
 
 		it('should include saving throw node in activation data without roll', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 			const savingThrowNode: EffectNode = {
 				id: 'save-1',
 				type: 'savingThrow',
@@ -272,7 +244,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [savingThrowNode] };
+			mockItem.system.activation = { effects: [savingThrowNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			mockReconstructEffectsTree.mockReturnValue([savingThrowNode]);
 
 			const result = await manager.getData();
@@ -318,12 +294,12 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			(activation as { effects: Array<{ saveDC?: unknown }> }).effects[0]?.saveDC;
 
 		it('puts the number on the card, worked out from the user now', async () => {
+			const node = saveNode('max(10, @damageTaken)');
+			mockItem.system.activation = { effects: [node] };
 			manager = new ItemActivationManager(
 				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 				{ fastForward: true },
 			);
-			const node = saveNode('max(10, @damageTaken)');
-			manager.activationData = { effects: [node] };
 			mockReconstructEffectsTree.mockReturnValue([node]);
 
 			const result = await manager.getData();
@@ -354,29 +330,23 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				],
 			};
 			dialogState.result = { rollMode: 0, upcast: { manaToSpend: 3 } };
+			mockItem.system.activation = { effects: [saveNode('')] };
 			manager = new ItemActivationManager(
 				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 				{},
 			);
-			manager.activationData = { effects: [saveNode('')] };
 			mockReconstructEffectsTree.mockImplementation((effects: EffectNode[]) => effects);
 
+			const chosen = await manager.choose();
 			const result = await manager.getData();
 
-			expect(manager.upcastResult?.upcastSteps).toBe(2);
+			expect(chosen?.upcast?.upcastSteps).toBe(2);
 			expect(cardDC(result.activation)).toBe(15);
 		});
 	});
 
 	describe('Typed conditional-bonus damage', () => {
 		it('rolls typed conditional damage as its own damage effect with the chosen type', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{
-					fastForward: true,
-					conditionalDamages: [{ formula: '2', damageType: 'fire', label: 'Quarry' }],
-				},
-			);
 			const damageNode: EffectNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -388,7 +358,14 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode] };
+			mockItem.system.activation = { effects: [damageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{
+					fastForward: true,
+					conditionalDamages: [{ formula: '2', damageType: 'fire', label: 'Quarry' }],
+				},
+			);
 			mockReconstructEffectsTree.mockImplementation((effects: EffectNode[]) => effects || []);
 
 			// Primary node → DamageRoll; conditional damage → plain Roll. Give both a
@@ -420,6 +397,20 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		});
 
 		it('marks the damage of an item on its own step, which cannot crit and ignores no armor', async () => {
+			mockItem.system.activation = {
+				effects: [
+					{
+						id: 'damage-1',
+						type: 'damage',
+						damageType: 'bludgeoning',
+						formula: '1d8',
+						canCrit: true,
+						canMiss: true,
+						parentContext: null,
+						parentNode: null,
+					} as EffectNode,
+				],
+			};
 			manager = new ItemActivationManager(
 				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 				{
@@ -434,20 +425,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 					],
 				},
 			);
-			manager.activationData = {
-				effects: [
-					{
-						id: 'damage-1',
-						type: 'damage',
-						damageType: 'bludgeoning',
-						formula: '1d8',
-						canCrit: true,
-						canMiss: true,
-						parentContext: null,
-						parentNode: null,
-					} as EffectNode,
-				],
-			};
 			mockReconstructEffectsTree.mockImplementation((effects: EffectNode[]) => effects || []);
 			vi.mocked(DamageRoll).mockImplementation(
 				createMockConstructorImplementation({
@@ -476,13 +453,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		});
 
 		it('surfaces the typed conditional damage on a hit card', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{
-					fastForward: true,
-					conditionalDamages: [{ formula: '2', damageType: 'fire', label: 'Quarry' }],
-				},
-			);
 			const damageNode: EffectNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -494,7 +464,14 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode] };
+			mockItem.system.activation = { effects: [damageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{
+					fastForward: true,
+					conditionalDamages: [{ formula: '2', damageType: 'fire', label: 'Quarry' }],
+				},
+			);
 			mockReconstructEffectsTree.mockImplementation((effects: EffectNode[]) => effects || []);
 
 			vi.mocked(DamageRoll).mockImplementation(
@@ -521,10 +498,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		});
 
 		it('adds no extra effect when no typed conditional damage is supplied', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 			const damageNode: EffectNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -536,7 +509,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode] };
+			mockItem.system.activation = { effects: [damageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			mockReconstructEffectsTree.mockImplementation((effects: EffectNode[]) => effects || []);
 
 			vi.mocked(DamageRoll).mockImplementation(
@@ -555,10 +532,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 
 	describe('Roll options', () => {
 		it('should use rollMode from dialogData', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true, rollMode: 2 },
-			);
 			const damageNode: EffectNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -570,7 +543,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode] };
+			mockItem.system.activation = { effects: [damageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true, rollMode: 2 },
+			);
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
 			const mockRoll = {
@@ -596,10 +573,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		});
 
 		it('should use default rollMode 0 when not provided in dialogData', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 			const damageNode: EffectNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -611,7 +584,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode] };
+			mockItem.system.activation = { effects: [damageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
 			const mockRoll = {
@@ -639,10 +616,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		it('should use actor.uuid when token is not available', async () => {
 			mockActor.token = null;
 			mockItem.actor = mockActor;
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 
 			const healingNode: EffectNode = {
 				id: 'healing-1',
@@ -653,7 +626,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [healingNode] };
+			mockItem.system.activation = { effects: [healingNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			mockReconstructEffectsTree.mockReturnValue([healingNode]);
 
 			const mockRoll = {
@@ -677,11 +654,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			(mockActor.system as Record<string, unknown>).details = { isFlunky: true };
 			mockItem.actor = mockActor;
 
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
-
 			const damageNode: EffectNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -693,7 +665,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode] };
+			mockItem.system.activation = { effects: [damageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
 			const mockRoll = {
@@ -719,11 +695,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			(mockActor.system as Record<string, unknown>).details = { isFlunky: false };
 			mockItem.actor = mockActor;
 
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
-
 			const damageNode: EffectNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -735,7 +706,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode] };
+			mockItem.system.activation = { effects: [damageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
 			const mockRoll = {
@@ -757,10 +732,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		});
 
 		it('should force minion damage rolls to miss on 1 and never crit', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 			mockActor.type = 'minion';
 			mockItem.actor = mockActor;
 
@@ -775,7 +746,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode] };
+			mockItem.system.activation = { effects: [damageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
 			const mockRoll = {
@@ -800,10 +775,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			);
 		});
 		it('should create DamageRoll for first damage effect', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 			const damageNode: EffectNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -815,7 +786,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode] };
+			mockItem.system.activation = { effects: [damageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			// Use real flattenEffectsTree - no need to mock it
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
@@ -846,10 +821,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		});
 
 		it('should use rollFormula from dialogData if provided', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 			const damageNode: EffectNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -861,7 +832,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode] };
+			mockItem.system.activation = { effects: [damageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			// Use real flattenEffectsTree - no need to mock it
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
@@ -890,10 +865,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		});
 
 		it('should pass primaryDieValue from dialogData', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 			const damageNode: EffectNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -905,7 +876,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode] };
+			mockItem.system.activation = { effects: [damageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			// Use real flattenEffectsTree - no need to mock it
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
@@ -934,10 +909,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		});
 
 		it('should create regular Roll for subsequent damage effects', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 			const firstDamageNode: EffectNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -960,7 +931,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [firstDamageNode, secondDamageNode] };
+			mockItem.system.activation = { effects: [firstDamageNode, secondDamageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			// Use real flattenEffectsTree - no need to mock it
 			mockReconstructEffectsTree.mockReturnValue([firstDamageNode, secondDamageNode]);
 
@@ -989,10 +964,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		});
 
 		it('should use default formula "0" when formula is missing', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 			const damageNode: EffectNode = {
 				id: 'damage-2',
 				type: 'damage',
@@ -1004,7 +975,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as unknown as EffectNode;
 
-			manager.activationData = { effects: [damageNode] };
+			mockItem.system.activation = { effects: [damageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			// Use real flattenEffectsTree - no need to mock it
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
@@ -1032,11 +1007,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		});
 
 		it('should leave a deferred damage node unrolled for the card to roll', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
-
 			const deferredNode: EffectNode = {
 				id: 'trap-damage',
 				type: 'damage',
@@ -1049,7 +1019,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [deferredNode] };
+			mockItem.system.activation = { effects: [deferredNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			mockReconstructEffectsTree.mockReturnValue([deferredNode]);
 
 			const result = await manager.getData();
@@ -1061,11 +1035,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		});
 
 		it('should let the next damage node claim the primary slot a deferred one skips', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
-
 			const deferredNode: EffectNode = {
 				id: 'trap-damage',
 				type: 'damage',
@@ -1087,7 +1056,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [deferredNode, attackNode] };
+			mockItem.system.activation = { effects: [deferredNode, attackNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			mockReconstructEffectsTree.mockReturnValue([deferredNode, attackNode]);
 
 			const mockRoll = {
@@ -1111,10 +1084,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 
 	describe('Healing effects', () => {
 		it('should create regular Roll for healing effect', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 			const healingNode: EffectNode = {
 				id: 'healing-1',
 				type: 'healing',
@@ -1124,7 +1093,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [healingNode] };
+			mockItem.system.activation = { effects: [healingNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			// Use real flattenEffectsTree - no need to mock it
 			mockReconstructEffectsTree.mockReturnValue([healingNode]);
 
@@ -1147,10 +1120,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		});
 
 		it('should use default formula "0" when healing formula is missing', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 			const healingNode = {
 				id: 'healing-1',
 				type: 'healing',
@@ -1160,7 +1129,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as unknown as EffectNode;
 
-			manager.activationData = { effects: [healingNode] };
+			mockItem.system.activation = { effects: [healingNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			// Use real flattenEffectsTree - no need to mock it
 			mockReconstructEffectsTree.mockReturnValue([healingNode]);
 
@@ -1209,13 +1182,13 @@ describe('ItemActivationManager.getData (rolls)', () => {
 
 		async function useWithMana(mana: number) {
 			mockActor.getRollData = vi.fn(() => ({ level: 1, cost: { mana } }));
+			mockItem.system.activation = {
+				effects: [attack, { ...supercharge, on: { miss: [onMiss] } } as EffectNode],
+			};
 			manager = new ItemActivationManager(
 				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 				{ fastForward: true },
 			);
-			manager.activationData = {
-				effects: [attack, { ...supercharge, on: { miss: [onMiss] } } as EffectNode],
-			};
 			const roll = (total: number) => ({
 				evaluate: vi.fn().mockResolvedValue(undefined),
 				toJSON: vi.fn().mockReturnValue({ total }),
@@ -1246,10 +1219,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 
 	describe('Mixed effects', () => {
 		it('should handle multiple different effect types', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 			const savingThrowNode: EffectNode = {
 				id: 'save-1',
 				type: 'savingThrow',
@@ -1278,7 +1247,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [savingThrowNode, damageNode, healingNode] };
+			mockItem.system.activation = { effects: [savingThrowNode, damageNode, healingNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			mockReconstructEffectsTree.mockReturnValue([savingThrowNode, damageNode, healingNode]);
 
 			const mockDamageRoll = {
@@ -1301,15 +1274,9 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			expect(result.rolls).toHaveLength(2);
 			expect(result.rolls![0]).toBe(mockDamageRoll);
 			expect(result.rolls![1]).toBe(mockHealingRoll);
-			// Saving throw should not create a roll
-			expect(NimbleRoll).not.toHaveBeenCalled();
 		});
 
 		it('should update activationData.effects with reconstructed tree', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 			const damageNode: EffectNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -1321,7 +1288,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode] };
+			mockItem.system.activation = { effects: [damageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			// Use real flattenEffectsTree - no need to mock it
 
 			const updatedNode = { ...damageNode, roll: { total: 4 } };
@@ -1333,10 +1304,10 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			};
 			vi.mocked(DamageRoll).mockImplementation(createMockConstructorImplementation(mockRoll));
 
-			await manager.getData();
+			const result = await manager.getData();
 
 			expect(mockReconstructEffectsTree).toHaveBeenCalled();
-			expect(manager.activationData.effects).toEqual([updatedNode]);
+			expect(result.activation.effects).toEqual([updatedNode]);
 		});
 	});
 
@@ -1346,10 +1317,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				{ value: 5, damageType: 'bludgeoning', delivery: 'melee', source: 'weapon' },
 			];
 			mockItem.type = 'object';
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 
 			const damageNode: EffectNode = {
 				id: 'damage-1',
@@ -1362,7 +1329,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode], targets: { attackType: 'reach' } };
+			mockItem.system.activation = { effects: [damageNode], targets: { attackType: 'reach' } };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
 			const mockRoll = {
@@ -1389,10 +1360,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			}
 
 			async function rollAttack(attackType: string, primaryDie: unknown = { faces: 8 }) {
-				manager = new ItemActivationManager(
-					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-					{ fastForward: true },
-				);
 				const damageNode = {
 					id: 'damage-1',
 					type: 'damage',
@@ -1403,7 +1370,15 @@ describe('ItemActivationManager.getData (rolls)', () => {
 					parentContext: null,
 					parentNode: null,
 				} as EffectNode;
-				manager.activationData = { effects: [damageNode], targets: { attackType } };
+				mockItem.system.activation = {
+					...mockItem.system.activation,
+					effects: [damageNode],
+					targets: { attackType },
+				};
+				manager = new ItemActivationManager(
+					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+					{ fastForward: true },
+				);
 				mockReconstructEffectsTree.mockReturnValue([damageNode]);
 				vi.mocked(DamageRoll).mockImplementation(
 					createMockConstructorImplementation({
@@ -1507,6 +1482,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 						Object.assign(mockActor, holder);
 						(globalThis as unknown as Record<string, any>).fromUuidSync = vi.fn(() => mockActor);
 						mockItem.system.activation = {
+							...mockItem.system.activation,
 							effects: [],
 							targets: { attackType: 'reach' },
 						} as never;
@@ -1550,16 +1526,17 @@ describe('ItemActivationManager.getData (rolls)', () => {
 						activation.template = { shape: 'circle' };
 						dialogState.result = { rollMode: 0 };
 
-						manager = new ItemActivationManager(
-							mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-							{},
-						);
-						manager.activationData = {
+						mockItem.system.activation = {
+							...mockItem.system.activation,
 							effects: [
 								{ id: 'damage-1', type: 'damage', canCrit: true, canMiss: true, formula: '1d8' },
 							],
 							targets: { attackType: 'range' },
 						};
+						manager = new ItemActivationManager(
+							mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+							{},
+						);
 						mockReconstructEffectsTree.mockImplementation((effects: EffectNode[]) => effects);
 						vi.mocked(DamageRoll).mockImplementation(
 							createMockConstructorImplementation({
@@ -1595,16 +1572,17 @@ describe('ItemActivationManager.getData (rolls)', () => {
 						damageNodeItem();
 						dialogState.result = { rollMode: 0, keptAmount: false };
 
-						manager = new ItemActivationManager(
-							mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-							{},
-						);
-						manager.activationData = {
+						mockItem.system.activation = {
+							...mockItem.system.activation,
 							effects: [
 								{ id: 'damage-1', type: 'damage', canCrit: true, canMiss: true, formula: '1d8' },
 							],
 							targets: { attackType: 'reach' },
 						};
+						manager = new ItemActivationManager(
+							mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+							{},
+						);
 						mockReconstructEffectsTree.mockImplementation((effects: EffectNode[]) => effects);
 						vi.mocked(DamageRoll).mockImplementation(
 							createMockConstructorImplementation({
@@ -1623,14 +1601,15 @@ describe('ItemActivationManager.getData (rolls)', () => {
 
 				describe('ignore all disadvantage', () => {
 					async function rollWith(options: object, rollMode: number) {
+						mockItem.system.activation = {
+							...mockItem.system.activation,
+							effects: [{ id: 'd', type: 'damage', canCrit: true, canMiss: true, formula: '1d8' }],
+							targets: { attackType: 'range' },
+						};
 						manager = new ItemActivationManager(
 							mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 							{ fastForward: true, rollMode, ...options },
 						);
-						manager.activationData = {
-							effects: [{ id: 'd', type: 'damage', canCrit: true, canMiss: true, formula: '1d8' }],
-							targets: { attackType: 'range' },
-						};
 						mockReconstructEffectsTree.mockImplementation((effects: EffectNode[]) => effects);
 						vi.mocked(DamageRoll).mockImplementation(
 							createMockConstructorImplementation({
@@ -1703,16 +1682,17 @@ describe('ItemActivationManager.getData (rolls)', () => {
 						activation: Record<string, unknown> = { targets: { attackType: 'reach' } },
 					) {
 						dialogState.result = { rollMode: 0, ...result };
-						manager = new ItemActivationManager(
-							mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-							{},
-						);
-						manager.activationData = {
+						mockItem.system.activation = {
+							...mockItem.system.activation,
 							effects: [
 								{ id: 'damage-1', type: 'damage', canCrit: true, canMiss: true, formula: '1d8' },
 							],
 							...activation,
 						};
+						manager = new ItemActivationManager(
+							mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+							{},
+						);
 						mockReconstructEffectsTree.mockImplementation((effects: EffectNode[]) => effects);
 						vi.mocked(DamageRoll).mockImplementation(
 							createMockConstructorImplementation({
@@ -1866,16 +1846,17 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				it('marks the damage node when the tick is on', async () => {
 					withMultiplierRule();
 					dialogState.result = { rollMode: 0, damageMultiplier: true };
-					manager = new ItemActivationManager(
-						mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-						{},
-					);
-					manager.activationData = {
+					mockItem.system.activation = {
+						...mockItem.system.activation,
 						effects: [
 							{ id: 'damage-1', type: 'damage', canCrit: true, canMiss: true, formula: '1d8' },
 						],
 						targets: { attackType: 'range' },
 					};
+					manager = new ItemActivationManager(
+						mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+						{},
+					);
 					mockReconstructEffectsTree.mockImplementation((effects: EffectNode[]) => effects);
 					vi.mocked(DamageRoll).mockImplementation(
 						createMockConstructorImplementation({
@@ -1961,10 +1942,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 					{ value: 5, damageType: 'piercing', delivery: 'melee', source: 'weapon' },
 				];
 				mockItem.type = itemType;
-				manager = new ItemActivationManager(
-					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-					{ fastForward: true },
-				);
 				const damageNode = {
 					id: 'damage-1',
 					type: 'damage',
@@ -1975,7 +1952,15 @@ describe('ItemActivationManager.getData (rolls)', () => {
 					parentContext: null,
 					parentNode: null,
 				} as EffectNode;
-				manager.activationData = { effects: [damageNode], targets: { attackType: '' } };
+				mockItem.system.activation = {
+					...mockItem.system.activation,
+					effects: [damageNode],
+					targets: { attackType: '' },
+				};
+				manager = new ItemActivationManager(
+					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+					{ fastForward: true },
+				);
 				mockReconstructEffectsTree.mockReturnValue([damageNode]);
 				const mockRoll = {
 					evaluate: vi.fn().mockResolvedValue(undefined),
@@ -2012,10 +1997,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				},
 			];
 			mockItem.type = 'monsterFeature';
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 			const damageNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -2026,7 +2007,15 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentContext: null,
 				parentNode: null,
 			} as EffectNode;
-			manager.activationData = { effects: [damageNode], targets: { attackType: 'reach' } };
+			mockItem.system.activation = {
+				...mockItem.system.activation,
+				effects: [damageNode],
+				targets: { attackType: 'reach' },
+			};
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 			const mockRoll = {
 				evaluate: vi.fn().mockResolvedValue(undefined),
@@ -2053,10 +2042,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				{ value: 5, damageType: 'bludgeoning', delivery: 'melee', source: 'weapon' },
 			];
 			mockItem.type = 'object';
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 
 			const damageNode: EffectNode = {
 				id: 'damage-1',
@@ -2069,7 +2054,15 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode], targets: { attackType: 'range' } };
+			mockItem.system.activation = {
+				...mockItem.system.activation,
+				effects: [damageNode],
+				targets: { attackType: 'range' },
+			};
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
 			const mockRoll = {
@@ -2090,10 +2083,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 
 			// Spell item with ranged delivery
 			mockItem.type = 'spell';
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 
 			const damageNode: EffectNode = {
 				id: 'damage-1',
@@ -2106,7 +2095,15 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode], targets: { attackType: 'range' } };
+			mockItem.system.activation = {
+				...mockItem.system.activation,
+				effects: [damageNode],
+				targets: { attackType: 'range' },
+			};
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
 			const mockRoll = {
@@ -2126,10 +2123,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				{ value: 5, damageType: '', delivery: 'melee', source: 'weapon' },
 			];
 			mockItem.type = 'spell';
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 
 			const damageNode: EffectNode = {
 				id: 'damage-1',
@@ -2142,7 +2135,15 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode], targets: { attackType: 'reach' } };
+			mockItem.system.activation = {
+				...mockItem.system.activation,
+				effects: [damageNode],
+				targets: { attackType: 'reach' },
+			};
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
 			const mockRoll = {
@@ -2162,10 +2163,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				{ value: 4, damageType: 'lightning', delivery: 'any', source: 'spell' },
 			];
 			mockItem.type = 'spell';
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 
 			const fireNode: EffectNode = {
 				id: 'damage-1',
@@ -2178,7 +2175,15 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [fireNode], targets: { attackType: 'range' } };
+			mockItem.system.activation = {
+				...mockItem.system.activation,
+				effects: [fireNode],
+				targets: { attackType: 'range' },
+			};
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			mockReconstructEffectsTree.mockReturnValue([fireNode]);
 
 			const mockRoll = {
@@ -2201,7 +2206,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			globals.game.user.targets = [];
 		});
 
-		it('are what the user targets on a normal use', () => {
+		it('are what the user targets on a normal use', async () => {
 			const goblin = { document: { uuid: 'Token.goblin' } };
 			globals.game.user.targets = [goblin];
 			manager = new ItemActivationManager(
@@ -2209,7 +2214,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				{},
 			);
 
-			expect(manager.targets).toEqual([goblin]);
+			expect((await manager.choose())?.targets).toEqual([goblin]);
 		});
 
 		async function critWithTwoTargets(options: ItemActivationManager.ActivationOptions) {
@@ -2217,10 +2222,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				{ document: { uuid: 'Token.goblin' } },
 				{ document: { uuid: 'Token.kobold' } },
 			];
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				options,
-			);
 			const damageNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -2231,7 +2232,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentContext: null,
 				parentNode: null,
 			} as EffectNode;
-			manager.activationData = { effects: [damageNode] };
+			mockItem.system.activation = { effects: [damageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				options,
+			);
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 			vi.mocked(DamageRoll).mockImplementation(
 				createMockConstructorImplementation({
@@ -2240,41 +2245,41 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				}),
 			);
 
-			await manager.getData();
+			const chosen = await manager.choose();
+			const { activation } = await manager.getData();
 
-			return vi.mocked(DamageRoll).mock.calls.at(-1)?.[2]?.canCrit;
+			return { canCrit: vi.mocked(DamageRoll).mock.calls.at(-1)?.[2]?.canCrit, chosen, activation };
 		}
 
 		it('make a normal use with two targets a Multi-target Attack, which cannot crit', async () => {
-			expect(await critWithTwoTargets({ fastForward: true })).toBe(false);
+			expect((await critWithTwoTargets({ fastForward: true })).canCrit).toBe(false);
 		});
 
 		it('share one attack when the use lets them, which can crit and miss, and the card says so', async () => {
-			const canCrit = await critWithTwoTargets({ fastForward: true, sharedTargets: 2 });
+			const { canCrit, activation } = await critWithTwoTargets({
+				fastForward: true,
+				sharedTargets: 2,
+			});
 
 			expect(canCrit).toBe(true);
 			expect(vi.mocked(DamageRoll).mock.calls.at(-1)?.[2]).toMatchObject({ canMiss: true });
 			expect(vi.mocked(DamageRoll).mock.calls.at(-1)?.[2]).not.toHaveProperty('multiTarget');
-			expect(manager.activationData.targets).toMatchObject({ singleTargetAttack: true });
+			expect(activation.targets).toMatchObject({ singleTargetAttack: true });
 		});
 
 		it('are none on a free use, so the user targets do not make it a Multi-target Attack', async () => {
-			const canCrit = await critWithTwoTargets({
+			const { canCrit, chosen } = await critWithTwoTargets({
 				fastForward: true,
 				free: { of: [], reason: { key: 'For free' } },
 			});
 
-			expect(manager.targets).toEqual([]);
+			expect(chosen?.targets).toEqual([]);
 			expect(canCrit).toBe(true);
 		});
 	});
 
 	describe('Edge cases', () => {
 		it('should handle effects with no roll types (condition, note, etc.)', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 			const conditionNode: EffectNode = {
 				id: 'condition-1',
 				type: 'applyEffect',
@@ -2284,23 +2289,22 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [conditionNode] };
+			mockItem.system.activation = { effects: [conditionNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			// Use real flattenEffectsTree - no need to mock it
 			mockReconstructEffectsTree.mockReturnValue([conditionNode]);
 
 			const result = await manager.getData();
 
 			expect(result.rolls).toEqual([]);
-			expect(NimbleRoll).not.toHaveBeenCalled();
 			expect(DamageRoll).not.toHaveBeenCalled();
 			expect(MockRoll).not.toHaveBeenCalled();
 		});
 
 		it('should handle damage node without canCrit and canMiss properties', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 			const damageNode: EffectNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -2310,7 +2314,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode] };
+			mockItem.system.activation = { effects: [damageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			// Use real flattenEffectsTree - no need to mock it
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
@@ -2444,10 +2452,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		const readFocusCharges = () => readChargePool('focus');
 
 		it('should skip the config dialog and complete activation when skipRollDialog is set', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{},
-			);
 			const healingNode: EffectNode = {
 				id: 'healing-1',
 				type: 'healing',
@@ -2457,7 +2461,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [healingNode], skipRollDialog: true };
+			mockItem.system.activation = { effects: [healingNode], skipRollDialog: true };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{},
+			);
 			mockReconstructEffectsTree.mockReturnValue([healingNode]);
 
 			const mockRoll = {
@@ -2499,7 +2507,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentContext: null,
 				parentNode: null,
 			} as EffectNode;
-			manager.activationData = { effects: [damageNode], skipRollDialog: true };
+			mockItem.system.activation = { effects: [damageNode], skipRollDialog: true };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{},
+			);
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
 			await manager.getData();
@@ -2530,18 +2542,19 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		it('should open the config dialog for an item whose charge cost allows a use with none', async () => {
 			dialogState.result = { rollMode: 0, freeUse: true };
 			makeItemSpendACharge(true);
+			mockItem.system.activation = { effects: [] };
 			manager = new ItemActivationManager(
 				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 				{},
 			);
-			manager.activationData = { effects: [] };
 			mockReconstructEffectsTree.mockReturnValue([]);
 			stubRollsByFormula();
 
+			const chosen = await manager.choose();
 			await manager.getData();
 
 			expect(MockItemActivationConfigDialog).toHaveBeenCalledTimes(1);
-			expect(manager.freeUse).toBe(true);
+			expect(chosen?.freeUse).toBe(true);
 		});
 
 		it('tells the config dialog when a rule makes the use free of its use limits', async () => {
@@ -2549,11 +2562,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			makeItemSpendACharge(true);
 			const open = async (of: ItemActivationManager.FreeOf[]) => {
 				MockItemActivationConfigDialog.mockClear();
+				mockItem.system.activation = { effects: [] };
 				manager = new ItemActivationManager(
 					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 					{ free: { of, reason: { key: 'x' } } },
 				);
-				manager.activationData = { effects: [] };
 				mockReconstructEffectsTree.mockReturnValue([]);
 				stubRollsByFormula();
 				await manager.getData();
@@ -2570,18 +2583,19 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		it('should not open the config dialog for an item with no rolls that always spends its charge', async () => {
 			dialogState.result = { rollMode: 0, freeUse: true };
 			makeItemSpendACharge(false);
+			mockItem.system.activation = { effects: [] };
 			manager = new ItemActivationManager(
 				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 				{},
 			);
-			manager.activationData = { effects: [] };
 			mockReconstructEffectsTree.mockReturnValue([]);
 			stubRollsByFormula();
 
+			const chosen = await manager.choose();
 			await manager.getData();
 
 			expect(MockItemActivationConfigDialog).not.toHaveBeenCalled();
-			expect(manager.freeUse).toBe(false);
+			expect(chosen?.freeUse).toBe(false);
 		});
 
 		it('should open the config dialog when the item asks for a variable charge spend', async () => {
@@ -2589,10 +2603,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			// cannot suppress the prompt that collects it.
 			dialogState.result = { rollMode: 0 };
 			makeItemSpendVariableCharges();
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{},
-			);
 			const healingNode: EffectNode = {
 				id: 'healing-1',
 				type: 'healing',
@@ -2602,7 +2612,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [healingNode], skipRollDialog: true };
+			mockItem.system.activation = { effects: [healingNode], skipRollDialog: true };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{},
+			);
 			mockReconstructEffectsTree.mockReturnValue([healingNode]);
 			stubRolls(1);
 
@@ -2617,10 +2631,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				consumedVariableCharges: [{ poolId: 'focus', count: 8 }],
 			};
 			makeItemSpendVariableCharges();
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{},
-			);
 			const healingNode: EffectNode = {
 				id: 'healing-1',
 				type: 'healing',
@@ -2630,7 +2640,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [healingNode] };
+			mockItem.system.activation = { effects: [healingNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{},
+			);
 			mockReconstructEffectsTree.mockReturnValue([healingNode]);
 			stubRolls(8);
 
@@ -2653,10 +2667,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				consumedVariableCharges: [{ poolId: 'focus', count: 10 }],
 			};
 			makeItemSpendVariableCharges();
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{},
-			);
 			const healingNode: EffectNode = {
 				id: 'healing-1',
 				type: 'healing',
@@ -2666,7 +2676,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [healingNode] };
+			mockItem.system.activation = { effects: [healingNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{},
+			);
 			mockReconstructEffectsTree.mockReturnValue([healingNode]);
 			stubRolls(10);
 
@@ -2691,10 +2705,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				consumedVariableCharges: [{ poolId: 'focus', count: 40 }],
 			};
 			makeItemSpendVariableCharges();
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{},
-			);
 			const healingNode: EffectNode = {
 				id: 'healing-1',
 				type: 'healing',
@@ -2704,7 +2714,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [healingNode] };
+			mockItem.system.activation = { effects: [healingNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{},
+			);
 			mockReconstructEffectsTree.mockReturnValue([healingNode]);
 			stubRolls(10);
 
@@ -2734,10 +2748,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				costMode: 'fixed',
 				cost: '4',
 			});
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{},
-			);
 			const healingNode: EffectNode = {
 				id: 'healing-1',
 				type: 'healing',
@@ -2747,7 +2757,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [healingNode] };
+			mockItem.system.activation = { effects: [healingNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{},
+			);
 			mockReconstructEffectsTree.mockReturnValue([healingNode]);
 			stubRollsByFormula();
 
@@ -2785,10 +2799,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				costMode: 'fixed',
 				cost: '4',
 			});
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{},
-			);
 			const healingNode: EffectNode = {
 				id: 'healing-1',
 				type: 'healing',
@@ -2798,7 +2808,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [healingNode] };
+			mockItem.system.activation = { effects: [healingNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{},
+			);
 			mockReconstructEffectsTree.mockReturnValue([healingNode]);
 			stubRollsByFormula();
 
@@ -2850,10 +2864,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				cost: '1',
 				maxCost: '',
 			});
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{},
-			);
 			const healingNode: EffectNode = {
 				id: 'healing-1',
 				type: 'healing',
@@ -2863,7 +2873,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [healingNode] };
+			mockItem.system.activation = { effects: [healingNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{},
+			);
 			mockReconstructEffectsTree.mockReturnValue([healingNode]);
 			stubRollsByFormula();
 
@@ -2897,10 +2911,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				max: '5',
 				initial: 'max',
 			});
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{},
-			);
 			const healingNode: EffectNode = {
 				id: 'healing-1',
 				type: 'healing',
@@ -2910,7 +2920,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [healingNode] };
+			mockItem.system.activation = { effects: [healingNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{},
+			);
 			mockReconstructEffectsTree.mockReturnValue([healingNode]);
 			stubRollsByFormula();
 
@@ -2953,11 +2967,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				consumedVariableCharges: [{ poolId: 'focus', count: 1 }],
 				consumedPoolDice: [{ poolId: 'fury', faceIndex: 1 }],
 			};
+			mockItem.system.activation = { effects: [] };
 			manager = new ItemActivationManager(
 				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 				{},
 			);
-			manager.activationData = { effects: [] };
 			mockReconstructEffectsTree.mockReturnValue([]);
 
 			await manager.getData();
@@ -2984,11 +2998,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				cost: '1',
 				maxCost: '',
 			});
+			mockItem.system.activation = { effects: [] };
 			manager = new ItemActivationManager(
 				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 				{},
 			);
-			manager.activationData = { effects: [] };
 			mockReconstructEffectsTree.mockReturnValue([]);
 
 			const result = await manager.getData();
@@ -3011,11 +3025,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				initial: 'max',
 				hidden: true,
 			});
+			mockItem.system.activation = { effects: [] };
 			manager = new ItemActivationManager(
 				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 				{},
 			);
-			manager.activationData = { effects: [] };
 			mockReconstructEffectsTree.mockReturnValue([]);
 
 			const result = await manager.getData();
@@ -3039,10 +3053,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 					consumedVariableCharges: [{ poolId: 'focus', count: 4 }],
 				};
 				makeItemSpendVariableCharges();
-				manager = new ItemActivationManager(
-					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-					{},
-				);
 				const healingNode: EffectNode = {
 					id: 'healing-1',
 					type: 'healing',
@@ -3052,7 +3062,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 					parentNode: null,
 				} as EffectNode;
 
-				manager.activationData = { effects: [healingNode] };
+				mockItem.system.activation = { effects: [healingNode] };
+				manager = new ItemActivationManager(
+					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+					{},
+				);
 				mockReconstructEffectsTree.mockReturnValue([healingNode]);
 				stubRolls(4);
 
@@ -3074,21 +3088,21 @@ describe('ItemActivationManager.getData (rolls)', () => {
 
 		it('should skip the upcast dialog and activate at base tier when skipRollDialog is set on a spell', async () => {
 			mockItem.type = 'spell';
+			mockItem.system.activation = { effects: [], skipRollDialog: true };
 			manager = new ItemActivationManager(
 				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 				{},
 			);
-
-			manager.activationData = { effects: [], skipRollDialog: true };
 			mockReconstructEffectsTree.mockReturnValue([]);
 
+			const chosen = await manager.choose();
 			const result = await manager.getData();
 
 			expect(MockSpellUpcastDialog).not.toHaveBeenCalled();
 			expect(MockItemActivationConfigDialog).not.toHaveBeenCalled();
 			expect(result.activation).not.toBeNull();
 			// No upcast was applied, so the spell activated at its base tier.
-			expect(manager.upcastResult).toBeNull();
+			expect(chosen?.upcast).toBeNull();
 		});
 
 		it('refuses a mana caster a spell above the unlocked tier even when it does not scale', async () => {
@@ -3099,11 +3113,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			mockItem.type = 'spell';
 			mockItem.system.tier = 3;
 			mockItem.system.scaling = { mode: 'none' };
+			mockItem.system.activation = { effects: [], skipRollDialog: true };
 			manager = new ItemActivationManager(
 				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 				{},
 			);
-			manager.activationData = { effects: [], skipRollDialog: true };
 			mockReconstructEffectsTree.mockReturnValue([]);
 
 			const result = await manager.getData();
@@ -3121,17 +3135,18 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			mockItem.type = 'spell';
 			mockItem.system.tier = 3;
 			mockItem.system.scaling = { mode: 'none' };
+			mockItem.system.activation = { effects: [], skipRollDialog: true };
 			manager = new ItemActivationManager(
 				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 				{},
 			);
-			manager.activationData = { effects: [], skipRollDialog: true };
 			mockReconstructEffectsTree.mockReturnValue([]);
 
+			const chosen = await manager.choose();
 			const result = await manager.getData();
 
 			expect(result.activation).not.toBeNull();
-			expect(manager.upcastResult).toBeNull();
+			expect(chosen?.upcast).toBeNull();
 			expect(ui.notifications?.warn).not.toHaveBeenCalled();
 		});
 
@@ -3158,19 +3173,19 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				mockItem.type = 'spell';
 				mockItem.system.tier = 1;
 				mockItem.system.scaling = { mode: 'none' };
+				mockItem.system.activation = { effects: [], skipRollDialog: true };
 				manager = new ItemActivationManager(
 					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 					{},
 				);
-				manager.activationData = { effects: [], skipRollDialog: true };
 				mockReconstructEffectsTree.mockReturnValue([]);
 
+				const chosen = await manager.choose();
 				const result = await manager.getData();
 
 				expect(result.activation).not.toBeNull();
-				expect(manager.pinnedCastTier).toBe(5);
-				expect(manager.upcastResult).toBeNull();
-				expect(manager.spellCost).toEqual({ type: 'mana', amount: 1 });
+				expect(chosen?.upcast).toBeNull();
+				expect(chosen?.costs.spell).toEqual({ type: 'mana', amount: 1 });
 			});
 
 			it('costs no mana on a use a rule gives free of mana, and always free of actions', async () => {
@@ -3178,36 +3193,37 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				mockItem.type = 'spell';
 				mockItem.system.tier = 1;
 				mockItem.system.scaling = { mode: 'none' };
+				mockItem.system.activation = { effects: [], skipRollDialog: true };
 				manager = new ItemActivationManager(
 					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 					{ fastForward: true, free: { of: ['mana'], reason: { key: 'For free' } } },
 				);
-				manager.activationData = { effects: [], skipRollDialog: true };
 				mockReconstructEffectsTree.mockReturnValue([]);
 
+				const chosen = await manager.choose();
 				await manager.getData();
 
-				expect(manager.spellCost).toEqual({ type: 'none' });
-				expect(manager.free).toEqual({ of: ['action', 'mana'], reason: { key: 'For free' } });
+				expect(chosen?.costs.spell).toEqual({ type: 'none' });
+				expect(chosen?.free).toEqual({ of: ['action', 'mana'], reason: { key: 'For free' } });
 			});
 
-			it('keeps the host card and the line whose button made the use', () => {
+			it('keeps the host card and the line whose button made the use', async () => {
 				const host = { cardId: 'card' };
 				manager = new ItemActivationManager(
 					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 					{ free: { of: ['uses'], reason: { key: 'For free' }, host, lineId: 'line1' } },
 				);
 
-				expect(manager.free).toMatchObject({ host, lineId: 'line1' });
+				expect((await manager.choose())?.free).toMatchObject({ host, lineId: 'line1' });
 			});
 
-			it('keeps the Form that the free use spares', () => {
+			it('keeps the Form that the free use spares', async () => {
 				manager = new ItemActivationManager(
 					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 					{ free: { of: ['mana'], reason: { key: 'For free' }, sparesForm: 'owl-form' } },
 				);
 
-				expect(manager.free?.sparesForm).toBe('owl-form');
+				expect((await manager.choose())?.free?.sparesForm).toBe('owl-form');
 			});
 
 			it('still costs mana on a use free only of its uses', async () => {
@@ -3215,16 +3231,17 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				mockItem.type = 'spell';
 				mockItem.system.tier = 1;
 				mockItem.system.scaling = { mode: 'none' };
+				mockItem.system.activation = { effects: [], skipRollDialog: true };
 				manager = new ItemActivationManager(
 					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 					{ fastForward: true, free: { of: ['uses'], reason: { key: 'For free' } } },
 				);
-				manager.activationData = { effects: [], skipRollDialog: true };
 				mockReconstructEffectsTree.mockReturnValue([]);
 
+				const chosen = await manager.choose();
 				await manager.getData();
 
-				expect(manager.spellCost).toEqual({ type: 'mana', amount: 1 });
+				expect(chosen?.costs.spell).toEqual({ type: 'mana', amount: 1 });
 			});
 
 			it('refuses an upcast bought with a flat pool cost when no class pins the tier', async () => {
@@ -3247,18 +3264,16 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				mockItem.system.tier = 1;
 				mockItem.system.scaling = { mode: 'upcast', deltas: [] };
 				dialogState.result = { rollMode: 0, upcast: { manaToSpend: 3 } };
+				mockItem.system.activation = { effects: [] };
 				manager = new ItemActivationManager(
 					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 					{},
 				);
-				manager.activationData = { effects: [] };
 				mockReconstructEffectsTree.mockReturnValue([]);
 
-				const result = await manager.getData();
+				const chosen = await manager.choose();
 
-				expect(manager.spellCost).toMatchObject({ type: 'pool' });
-				expect(result).toEqual({ activation: null, rolls: null });
-				expect(manager.upcastResult).toBeNull();
+				expect(chosen).toBeNull();
 				expect(ui.notifications?.error).toHaveBeenCalledWith(
 					'Cannot spend more mana than your highest unlocked spell tier (1).',
 				);
@@ -3276,19 +3291,20 @@ describe('ItemActivationManager.getData (rolls)', () => {
 					],
 				};
 				dialogState.result = { rollMode: 0, upcast: { manaToSpend: 5, choiceIndex: 1 } };
+				mockItem.system.activation = { effects: [], skipRollDialog: true };
 				manager = new ItemActivationManager(
 					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 					{},
 				);
-				manager.activationData = { effects: [], skipRollDialog: true };
 				mockReconstructEffectsTree.mockReturnValue([]);
 
+				const chosen = await manager.choose();
 				const result = await manager.getData();
 
 				expect(MockSpellUpcastDialog).toHaveBeenCalledTimes(1);
 				expect(result.activation).not.toBeNull();
-				expect(manager.upcastResult?.manaSpent).toBe(5);
-				expect(manager.upcastResult?.choiceIndex).toBe(1);
+				expect(chosen?.upcast?.manaSpent).toBe(5);
+				expect(chosen?.upcast?.choiceIndex).toBe(1);
 			});
 
 			it('refuses a fast-forwarded cast that would pick an enhancement for the player', async () => {
@@ -3302,18 +3318,17 @@ describe('ItemActivationManager.getData (rolls)', () => {
 						{ label: 'Second', deltas: [] },
 					],
 				};
+				mockItem.system.activation = { effects: [] };
 				manager = new ItemActivationManager(
 					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 					{ fastForward: true },
 				);
-				manager.activationData = { effects: [] };
 				mockReconstructEffectsTree.mockReturnValue([]);
 
-				const result = await manager.getData();
+				const chosen = await manager.choose();
 
 				expect(MockSpellUpcastDialog).not.toHaveBeenCalled();
-				expect(result).toEqual({ activation: null, rolls: null });
-				expect(manager.upcastResult).toBeNull();
+				expect(chosen).toBeNull();
 				expect(ui.notifications?.error).toHaveBeenCalledWith(expect.stringContaining('Test Item'));
 			});
 
@@ -3328,19 +3343,20 @@ describe('ItemActivationManager.getData (rolls)', () => {
 						{ label: 'Second', deltas: [] },
 					],
 				};
+				mockItem.system.activation = { effects: [] };
 				manager = new ItemActivationManager(
 					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 					{ fastForward: true, upcastChoiceIndex: 1 },
 				);
-				manager.activationData = { effects: [] };
 				mockReconstructEffectsTree.mockReturnValue([]);
 
+				const chosen = await manager.choose();
 				const result = await manager.getData();
 
 				expect(MockSpellUpcastDialog).not.toHaveBeenCalled();
 				expect(result.activation).not.toBeNull();
-				expect(manager.upcastResult?.manaSpent).toBe(5);
-				expect(manager.upcastResult?.choiceIndex).toBe(1);
+				expect(chosen?.upcast?.manaSpent).toBe(5);
+				expect(chosen?.upcast?.choiceIndex).toBe(1);
 				expect(ui.notifications?.error).not.toHaveBeenCalled();
 			});
 
@@ -3355,17 +3371,18 @@ describe('ItemActivationManager.getData (rolls)', () => {
 						{ label: 'Second', deltas: [] },
 					],
 				};
+				mockItem.system.activation = { effects: [] };
 				manager = new ItemActivationManager(
 					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 					{ fastForward: true, upcast: { manaToSpend: 5, choiceIndex: 1 } },
 				);
-				manager.activationData = { effects: [] };
 				mockReconstructEffectsTree.mockReturnValue([]);
 
+				const chosen = await manager.choose();
 				const result = await manager.getData();
 
 				expect(result.activation).not.toBeNull();
-				expect(manager.upcastResult?.choiceIndex).toBe(1);
+				expect(chosen?.upcast?.choiceIndex).toBe(1);
 				expect(ui.notifications?.error).not.toHaveBeenCalled();
 			});
 
@@ -3374,18 +3391,19 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				mockItem.type = 'spell';
 				mockItem.system.tier = 1;
 				mockItem.system.scaling = { mode: 'upcastChoice', choices: [] };
+				mockItem.system.activation = { effects: [], skipRollDialog: true };
 				manager = new ItemActivationManager(
 					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 					{},
 				);
-				manager.activationData = { effects: [], skipRollDialog: true };
 				mockReconstructEffectsTree.mockReturnValue([]);
 
+				const chosen = await manager.choose();
 				const result = await manager.getData();
 
 				expect(MockSpellUpcastDialog).not.toHaveBeenCalled();
 				expect(result.activation).not.toBeNull();
-				expect(manager.upcastResult).toBeNull();
+				expect(chosen?.upcast).toBeNull();
 			});
 
 			it('charges the pinned tier when the spell scales to it', async () => {
@@ -3393,27 +3411,24 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				mockItem.type = 'spell';
 				mockItem.system.tier = 1;
 				mockItem.system.scaling = { mode: 'upcast', deltas: [] };
+				mockItem.system.activation = { effects: [], skipRollDialog: true };
 				manager = new ItemActivationManager(
 					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 					{},
 				);
-				manager.activationData = { effects: [], skipRollDialog: true };
 				mockReconstructEffectsTree.mockReturnValue([]);
 
+				const chosen = await manager.choose();
 				const result = await manager.getData();
 
 				expect(result.activation).not.toBeNull();
-				expect(manager.upcastResult?.manaSpent).toBe(5);
-				expect(manager.spellCost).toEqual({ type: 'mana', amount: 5 });
+				expect(chosen?.upcast?.manaSpent).toBe(5);
+				expect(chosen?.costs.spell).toEqual({ type: 'mana', amount: 5 });
 			});
 		});
 
 		it('should open the config dialog when skipRollDialog is unset and the item has rolls', async () => {
 			dialogState.result = { rollMode: 0 };
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{},
-			);
 			const damageNode: EffectNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -3425,7 +3440,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode] };
+			mockItem.system.activation = { effects: [damageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{},
+			);
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
 			const mockRoll = {
@@ -3443,10 +3462,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 
 		it('should return null activation and rolls when the config dialog is cancelled', async () => {
 			dialogState.result = null;
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{},
-			);
 			const damageNode: EffectNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -3458,7 +3473,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode] };
+			mockItem.system.activation = { effects: [damageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{},
+			);
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
 			const result = await manager.getData();
@@ -3471,10 +3490,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		it('should open the config dialog when Alt is held and skipRollDialog is set', async () => {
 			keyPressStore.set({ ctrl: false, shift: false, alt: true });
 			dialogState.result = { rollMode: 0 };
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{},
-			);
 			const healingNode: EffectNode = {
 				id: 'healing-1',
 				type: 'healing',
@@ -3484,7 +3499,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [healingNode], skipRollDialog: true };
+			mockItem.system.activation = { effects: [healingNode], skipRollDialog: true };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{},
+			);
 			mockReconstructEffectsTree.mockReturnValue([healingNode]);
 
 			const mockRoll = {
@@ -3504,10 +3523,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 
 		it('should skip the config dialog when Alt is held and skipRollDialog is unset', async () => {
 			keyPressStore.set({ ctrl: false, shift: false, alt: true });
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{},
-			);
 			const damageNode: EffectNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -3519,7 +3534,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode] };
+			mockItem.system.activation = { effects: [damageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{},
+			);
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
 			const mockRoll = {
@@ -3536,10 +3555,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		});
 
 		it('should prefer fastForward options over skipRollDialog defaults when both are set', async () => {
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true, rollFormula: '3d12', rollHidden: true },
-			);
 			const damageNode: EffectNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -3551,7 +3566,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentNode: null,
 			} as EffectNode;
 
-			manager.activationData = { effects: [damageNode], skipRollDialog: true };
+			mockItem.system.activation = { effects: [damageNode], skipRollDialog: true };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true, rollFormula: '3d12', rollHidden: true },
+			);
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
 			const mockRoll = {
@@ -3593,10 +3612,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			globals.fromUuidSync = vi.fn((uuid: string) => weapons.find((each) => each.uuid === uuid));
 			mockItem.type = 'feature';
 			(mockItem.system.activation as Record<string, unknown>).weaponAttack = kind;
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				options,
-			);
 			const damageNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -3607,8 +3622,16 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentContext: null,
 				parentNode: null,
 			} as EffectNode;
-			manager.activationData = { effects: [damageNode], targets: {} } as never;
-			mockReconstructEffectsTree.mockReturnValue([damageNode]);
+			mockItem.system.activation = {
+				...mockItem.system.activation,
+				effects: [damageNode],
+				targets: {},
+			} as never;
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				options,
+			);
+			mockReconstructEffectsTree.mockImplementation((effects: EffectNode[]) => effects);
 			return manager.getData();
 		}
 
@@ -3659,10 +3682,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			globals.fromUuidSync = vi.fn((uuid: string) => weapons.find((each) => each.uuid === uuid));
 			mockItem.type = 'feature';
 			(mockItem.system.activation as Record<string, unknown>).weaponAttack = 'ranged';
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{},
-			);
 			const damageNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -3673,11 +3692,16 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentContext: null,
 				parentNode: null,
 			} as EffectNode;
-			manager.activationData = {
+			mockItem.system.activation = {
+				...mockItem.system.activation,
 				effects: [damageNode],
 				targets: {},
 				skipRollDialog: true,
 			} as never;
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{},
+			);
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 
 			await manager.getData();
@@ -3750,10 +3774,6 @@ describe('ItemActivationManager.getData (rolls)', () => {
 
 			mockItem.type = 'spell';
 			(mockItem.system.activation as Record<string, unknown>).weaponAttack = '';
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
 			const damageNode = {
 				id: 'damage-1',
 				type: 'damage',
@@ -3764,10 +3784,15 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				parentContext: null,
 				parentNode: null,
 			} as EffectNode;
-			manager.activationData = {
+			mockItem.system.activation = {
+				...mockItem.system.activation,
 				effects: [damageNode],
 				targets: { attackType: 'range' },
 			} as never;
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true },
+			);
 			mockReconstructEffectsTree.mockReturnValue([damageNode]);
 			await manager.getData();
 
