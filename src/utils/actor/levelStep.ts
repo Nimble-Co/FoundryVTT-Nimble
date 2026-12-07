@@ -296,7 +296,7 @@ export function undoLevel(
 		const hitDice = hitDiceAt(actor, characterClass);
 		actorUpdate[hitDice.path] = {
 			origin: hitDice.origin.slice(0, -1),
-			current: hitDice.current - 1,
+			current: Math.max(0, hitDice.current - 1),
 		};
 	}
 

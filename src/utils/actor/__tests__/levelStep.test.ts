@@ -302,6 +302,16 @@ describe('undoLevel', () => {
 		expect(plan.hpFollowingMax).toBe(-4);
 	});
 
+	it('takes back a Hit Die, but never below 0 when all of them are spent', () => {
+		const levelled = levelUp(hero(1)).after;
+		levelled.actor.system.attributes.hitDice['8'] = { current: 0, origin: ['hunter', 'hunter'] };
+
+		expect(levelDown(levelled).after.actor.system.attributes.hitDice['8']).toEqual({
+			current: 0,
+			origin: ['hunter'],
+		});
+	});
+
 	it('takes the class level from the history entry', () => {
 		const character = hero(3, [oldEntry(2), oldEntry(3)]);
 		character.characterClass.system.classLevel = 5;
