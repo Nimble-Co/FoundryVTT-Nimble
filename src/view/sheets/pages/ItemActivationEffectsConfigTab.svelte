@@ -19,7 +19,9 @@
 		getDamageOutcomeRecipients,
 		getMoveKinds,
 		getMoveRecipients,
+		getSaveRollModes,
 		getNodeOptions,
+		moveStepFields,
 		getNoteTypes,
 		getPoolActions,
 		getPoolTypes,
@@ -40,6 +42,7 @@
 	const noteTypes = getNoteTypes();
 	const moveKinds = getMoveKinds();
 	const moveRecipients = getMoveRecipients();
+	const saveRollModes = getSaveRollModes();
 	const moveDirections = getMoveDirections();
 	const selfAppliesOptions = getSelfAppliesOptions();
 	const sizeCategories = Object.entries(CONFIG.NIMBLE.sizeCategories);
@@ -576,6 +579,49 @@
 							>{localize('NIMBLE.activationEffects.customSaveDCHint')}</small
 						>
 					</label>
+
+					<div style="width: 100%;">
+						<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+							{localize('NIMBLE.activationEffects.saveRollMode')}
+						</h5>
+						<TagGroup
+							options={saveRollModes}
+							selectedOptions={[node.rollMode ?? 0]}
+							toggleOption={(value) => updateEffectNode(document, effects, node, 'rollMode', value)}
+						/>
+					</div>
+
+					<label class="nimble-field">
+						<input
+							type="checkbox"
+							checked={node.repeat ?? false}
+							onchange={({ target }) =>
+								updateEffectNode(document, effects, node, 'repeat', target.checked)}
+						/>
+						<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+							{localize('NIMBLE.activationEffects.repeatSave')}
+						</h5>
+					</label>
+
+					{#if node.repeat}
+						<small class="nimble-hint">{localize('NIMBLE.activationEffects.repeatSaveHint')}</small>
+
+						<label style="width: 100%;">
+							<header class="nimble-header">
+								<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+									{localize('NIMBLE.activationEffects.stopButton')}
+								</h5>
+							</header>
+
+							<input
+								type="text"
+								value={node.stopText ?? ''}
+								placeholder={localize('NIMBLE.chat.saveRepeats.stop')}
+								onchange={({ target }) =>
+									updateEffectNode(document, effects, node, 'stopText', target.value)}
+							/>
+						</label>
+					{/if}
 				</div>
 			</div>
 
@@ -935,7 +981,7 @@
 						{localize('NIMBLE.activationEffects.moveNode.recipient')}
 					</h5>
 					<TagGroup
-						options={moveRecipients}
+						options={getMoveRecipients(node.parentContext)}
 						selectedOptions={[node.recipient]}
 						toggleOption={(value) => updateEffectNode(document, effects, node, 'recipient', value)}
 					/>
@@ -974,28 +1020,62 @@
 					{/each}
 				</details>
 
-				<label class="nimble-field">
-					<input
-						type="checkbox"
-						checked={node.ignoreDifficultTerrain}
-						onchange={({ target }) =>
-							updateEffectNode(document, effects, node, 'ignoreDifficultTerrain', target.checked)}
-					/>
-					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
-						{localize('NIMBLE.activationEffects.moveNode.ignoreDifficultTerrain')}
-					</h5>
-				</label>
+				{#if moveStepFields(node).ignoreDifficultTerrain}
+					<label class="nimble-field">
+						<input
+							type="checkbox"
+							checked={node.ignoreDifficultTerrain}
+							onchange={({ target }) =>
+								updateEffectNode(document, effects, node, 'ignoreDifficultTerrain', target.checked)}
+						/>
+						<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+							{localize('NIMBLE.activationEffects.moveNode.ignoreDifficultTerrain')}
+						</h5>
+					</label>
+				{/if}
 
 				<label class="nimble-field">
 					<input
 						type="checkbox"
-						checked={node.upTo ?? node.kind === 'free'}
+						checked={moveStepFields(node).upTo}
 						onchange={({ target }) =>
 							updateEffectNode(document, effects, node, 'upTo', target.checked)}
 					/>
 					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
 						{localize('NIMBLE.activationEffects.moveNode.upTo')}
 					</h5>
+				</label>
+
+				{#if moveStepFields(node).sightOnly}
+					<label class="nimble-field">
+						<input
+							type="checkbox"
+							checked={node.sightOnly ?? false}
+							onchange={({ target }) =>
+								updateEffectNode(document, effects, node, 'sightOnly', target.checked)}
+						/>
+						<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+							{localize('NIMBLE.activationEffects.moveNode.sightOnly')}
+						</h5>
+					</label>
+					<small class="nimble-hint">
+						{localize('NIMBLE.activationEffects.moveNode.sightOnlyHint')}
+					</small>
+				{/if}
+
+				<label class="nimble-field" data-field-variant="stacked">
+					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+						{localize('NIMBLE.activationEffects.moveNode.cardText')}
+					</h5>
+					<input
+						type="text"
+						value={node.cardText ?? ''}
+						onchange={({ target }) =>
+							updateEffectNode(document, effects, node, 'cardText', target.value)}
+					/>
+					<small class="nimble-hint">
+						{localize('NIMBLE.activationEffects.moveNode.cardTextHint')}
+					</small>
 				</label>
 
 				{#if node.recipient !== 'self'}
@@ -1163,6 +1243,18 @@
 					/>
 					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
 						{localize('NIMBLE.activationEffects.useItemNode.noTempHp')}
+					</h5>
+				</label>
+
+				<label class="nimble-field">
+					<input
+						type="checkbox"
+						checked={node.notCurrentForm ?? false}
+						onchange={({ target }) =>
+							updateEffectNode(document, effects, node, 'notCurrentForm', target.checked)}
+					/>
+					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+						{localize('NIMBLE.activationEffects.useItemNode.notCurrentForm')}
 					</h5>
 				</label>
 

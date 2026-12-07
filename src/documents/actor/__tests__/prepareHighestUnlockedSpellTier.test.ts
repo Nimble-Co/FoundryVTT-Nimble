@@ -56,6 +56,7 @@ function makeStub(storedTier: number | null, items: GrantItem[]): ActorStub {
 		tags: new Set<string>(),
 		_prepareEarlyDerivedData: vi.fn(),
 		_populateDerivedTags: vi.fn(),
+		_makeConditionsDormant: vi.fn(),
 		_prepareAbilitySaveAndSkillModifiers: vi.fn(),
 		prepareClassData: vi.fn(),
 		_prepareMaxMana: vi.fn(() => 0),

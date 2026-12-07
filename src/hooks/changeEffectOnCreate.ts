@@ -4,6 +4,7 @@ import type { LastsUntilEvent } from '../models/activeEffect/nimbleEffectChoices
 
 interface NewEffect {
 	parent?: unknown;
+	name?: string | null;
 	origin?: string | null;
 	system?: { lastsUntil?: Moment[] } | null;
 	updateSource(changes: Record<string, unknown>): unknown;
@@ -48,7 +49,7 @@ function changedMoments(effect: NewEffect): Moment[] | null {
 	if (!identifier) return null;
 
 	const rules = rulesOfType(holder as { rules?: unknown }, 'changeEffect').filter((rule) =>
-		rule.changesEffectsOf(identifier),
+		rule.changesEffectsOf(identifier, effect.name ?? ''),
 	);
 	if (rules.length < 1) return null;
 

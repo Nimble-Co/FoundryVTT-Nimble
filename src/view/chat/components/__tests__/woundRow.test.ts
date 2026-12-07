@@ -31,6 +31,13 @@ describe('woundRow', () => {
 		});
 	});
 
+	it('says why the button is off when every target is larger than the step allows', () => {
+		expect(row({ hasRecipient: false, targetsTooLarge: true }).button).toMatchObject({
+			disabled: true,
+			tooltip: 'Every target on this card is too large for this step.',
+		});
+	});
+
 	it('shows who took the Wounds in place of the button', () => {
 		const view = row({
 			applied: {

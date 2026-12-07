@@ -68,6 +68,11 @@ describe('afterMoveLineShown', () => {
 		expect(afterMoveLineShown(card([]), true)).toBe(true);
 	});
 
+	it('does not wait for a teleport, so the line shows if the creature stays where it is', () => {
+		expect(afterMoveLineShown(card([offer('open', { kind: 'teleport' })]), true)).toBe(true);
+		expect(afterMoveLineShown(card([offer('lapsed', { kind: 'teleport' })]), true)).toBe(true);
+	});
+
 	it('does not wait for a move of another creature or of another line on the card', () => {
 		expect(
 			afterMoveLineShown(card([offer('open', { tokenUuid: 'Scene.s.Token.ally' })]), true),

@@ -146,3 +146,12 @@ export function currentForm(actor: FormHolder): CurrentForm | null {
 	}
 	return null;
 }
+
+/** The item with this identifier gave the actor's current Form. */
+export function givesCurrentForm(
+	actor: FormHolder | null | undefined,
+	identifier: string,
+): boolean {
+	const current = actor ? (currentForm(actor)?.identifier ?? '') : '';
+	return !!current && current === identifier;
+}

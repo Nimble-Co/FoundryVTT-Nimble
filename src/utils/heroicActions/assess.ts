@@ -5,6 +5,7 @@ import { pendingCardLines } from '#utils/chat/cardEvents.js';
 import { getActiveCombatForCurrentScene } from '#utils/combat/combatState.js';
 import { consumeCombatantAction } from '#utils/combat/combatTurnActions.js';
 import localize from '#utils/localize.js';
+import { ASSESS_ROLL_TAG } from '#utils/rolls/rollTags.js';
 import { getTargetedTokens, getTargetName } from '#utils/tokens/targeting.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
 import {
@@ -52,9 +53,10 @@ async function holdAssessChange(
 /** With Feature Effects off, the table applies a held Ignore Disadvantage by hand. */
 function rollPaidAssess(actor: NimbleCharacter, skillKey: AssessRequest['skillKey']) {
 	const skillMode = actor.system?.skills?.[skillKey]?.defaultRollMode ?? 0;
+	const rollTags = [ASSESS_ROLL_TAG];
 	return skillMode < 0 && isRuleAutomationEnabled() && ignoreDisadvantageChange(actor)
-		? actor.rollSkillCheck(skillKey, { rollMode: 0 })
-		: actor.rollSkillCheck(skillKey);
+		? actor.rollSkillCheck(skillKey, { rollMode: 0, rollTags })
+		: actor.rollSkillCheck(skillKey, { rollTags });
 }
 
 /**

@@ -31,6 +31,7 @@ export function afterMoveLineShown(card: OfferCard, tracking: boolean): boolean 
 	);
 	return !(card.system?.movementOffers ?? []).some(
 		(offer) =>
+			offer.kind !== 'teleport' &&
 			moves.has(offer.nodeId) &&
 			offer.tokenUuid === speaker &&
 			offer.spaces > 0 &&

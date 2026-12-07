@@ -11,7 +11,7 @@
 	const step = createCardStep(node.id, (card) => endConditionsFromCard(card, node));
 
 	const row = $derived.by(() => {
-		const context = step.rowContext(node.recipient);
+		const context = step.rowContext(node);
 		if (!context) return null;
 		return endConditionsRow({
 			node,

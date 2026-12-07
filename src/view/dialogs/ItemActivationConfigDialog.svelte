@@ -40,6 +40,7 @@
 		sharesOneAttack,
 		diceDivision,
 		formQuestions,
+		freeOfUses,
 	}: ItemActivationConfigDialogProps = $props();
 
 	const state = createItemActivationConfigDialogState({
@@ -54,6 +55,7 @@
 		attackOrigin: untrack(() => attackOrigin),
 		sharesOneAttack: untrack(() => sharesOneAttack),
 		formQuestions: untrack(() => formQuestions),
+		freeOfUses: untrack(() => freeOfUses),
 	});
 	const BUTTONS = {
 		roll: { label: 'NIMBLE.rollWindow.roll', icon: undefined },

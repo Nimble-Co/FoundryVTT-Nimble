@@ -1,3 +1,4 @@
+import type { UseItemRef } from '#types/effectTree.d.ts';
 import type { UseCost } from '#types/useCost.d.ts';
 import type { Predicate } from '../../etc/Predicate.js';
 import { itemTurnUseKey } from '../../utils/combat/perTurnUse.js';
@@ -6,6 +7,7 @@ import {
 	type AttackDeliveryFilter,
 } from '../../utils/damage/attackDelivery.js';
 import { PredicateField } from '../fields/PredicateField.js';
+import { itemRefsField } from './_itemRefsField.js';
 import { choiceLabels } from './_rollUseRule.js';
 import { withWidget } from './_widgetOption.js';
 import { NimbleBaseRule } from './base.js';
@@ -148,6 +150,23 @@ function schema() {
 				showWhen: isWay('freeDefend', 'withDefend'),
 			}),
 		),
+		interposeRange: new fields.StringField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: '0',
+				label: key('interposeRange', 'label'),
+				hint: key('interposeRange', 'hint'),
+				widget: 'formula',
+				showWhen: (data: Record<string, unknown>) =>
+					data.way === 'freeDefend' && data.withInterpose === true,
+			}),
+		),
+		items: itemRefsField({
+			label: key('items', 'label'),
+			hint: key('items', 'hint'),
+			showWhen: isWay('freeDefend'),
+		}),
 		wholeRound: new fields.BooleanField(
 			withWidget({
 				required: true,
@@ -267,6 +286,8 @@ class DefendOptionRule extends NimbleBaseRule<DefendOptionRule.Schema> {
 	declare upcastArmor: number;
 	declare withInterpose: boolean;
 	declare wholeRound: boolean;
+	declare interposeRange: string;
+	declare items: UseItemRef[];
 	declare range: string;
 	declare chargePoolIdentifier: string;
 	declare chargeCost: number;
@@ -308,6 +329,11 @@ class DefendOptionRule extends NimbleBaseRule<DefendOptionRule.Schema> {
 	/** The spaces from the ally who Defends, from the formula; at least 1. */
 	resolveRange(): number {
 		return this.resolveSpaces(this.range, 1);
+	}
+
+	/** The spaces of the row's own Interpose, or 0 when the row uses the normal Interpose. */
+	resolveInterposeRange(): number {
+		return this.resolveSpaces(this.interposeRange, 0);
 	}
 
 	/** The damage formula offered against the attacker, or null when it has none. */

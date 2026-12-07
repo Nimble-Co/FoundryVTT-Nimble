@@ -56,6 +56,7 @@ function makeCharacterStub(rules: { prePrepareData(): void }[] = []) {
 		getClassAbilityBonuses: () => ({}),
 		_prepareHitPoints: vi.fn(),
 		_populateDerivedTags: vi.fn(),
+		_makeConditionsDormant: vi.fn(),
 		_prepareEarlyDerivedData: () => characterProto._prepareEarlyDerivedData.call(stub),
 		_prepareAbilitySaveAndSkillModifiers: () =>
 			characterProto._prepareAbilitySaveAndSkillModifiers.call(stub),

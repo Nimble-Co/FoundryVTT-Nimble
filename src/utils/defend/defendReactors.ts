@@ -1,9 +1,11 @@
 import type { DefendCardLike, DefendReactor } from '#types/defend.d.ts';
 import { STATUS_EFFECT_IDS } from '../../config/registerConditionsConfig.js';
+import { hasWorkingCondition } from '../actor/dormantConditions.js';
 import { cannotUseReason } from '../heroicActions/cannotUse.js';
 import type { HeroicReactionKey } from '../incomingReactions/heroicActions.js';
 import type { IncomingReactionEntry } from '../incomingReactions/incomingReactionEntry.js';
 import { cardTakesDefends, damageAppliedTo, defendFor } from './defendRecords.js';
+import { ownInterposeRule, ownInterposeStopped } from './ownInterpose.js';
 
 function tokenActor(uuid: string): Actor.Implementation | null {
 	return ((fromUuidSync(uuid) as TokenDocument | null)?.actor ??
@@ -23,7 +25,7 @@ export function speakerActorOf(card: DefendCardLike): Actor.Implementation | nul
 
 /** Latched On: "Your attacks can't miss or be defended/Interposed against." */
 export function attackCannotBeDefended(card: DefendCardLike): boolean {
-	return speakerActorOf(card)?.statuses?.has(STATUS_EFFECT_IDS.latched) === true;
+	return hasWorkingCondition(speakerActorOf(card), STATUS_EFFECT_IDS.latched);
 }
 
 /**
@@ -88,5 +90,9 @@ export function reactorCannotUseReason(reactor: DefendReactor): string | null {
 	];
 	if (ways.length === 0) return null;
 	if (ways.some((way) => cannotUseReason(reactor.actor, [way]) === null)) return null;
-	return cannotUseReason(reactor.actor, ways);
+	const ownRowOpen = reactor.interposes.some((entry) => {
+		const rule = ownInterposeRule(reactor.actor, entry);
+		return !!rule && ownInterposeStopped(reactor.actor, rule) === null;
+	});
+	return ownRowOpen ? null : cannotUseReason(reactor.actor, ways);
 }

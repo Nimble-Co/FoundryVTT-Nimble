@@ -7,6 +7,7 @@ import type { FormEvent } from '#utils/transformation/formEvents.js';
 import getDeterministicBonus from '../../dice/getDeterministicBonus.js';
 import { Predicate, type PredicateLike } from '../../etc/Predicate.js';
 import { formulaWithStacks, stacksOf } from '../../utils/actor/effectStacks.js';
+import type { AttackDelivery } from '../../utils/damage/attackDelivery.js';
 import { checkFormulaReferences, ruleOwner } from '../../utils/rolls/formulaReferences.js';
 import { PredicateField } from '../fields/PredicateField.js';
 import type { RuleFormGroup } from './_formLayout.js';
@@ -96,6 +97,8 @@ interface ActivationCardContext {
 	sourceItem?: { type?: string } | null;
 	/** The identifier of the feature the attack was made through. */
 	origin?: string;
+	/** Melee or ranged; null for an attack that is neither. */
+	delivery?: AttackDelivery;
 }
 
 // Context passed to onItemActivated — fires once when an item is used, regardless of
@@ -152,6 +155,8 @@ interface FormEventContext {
 	events: readonly FormEvent[];
 	/** The card of the action that caused the events, or the moment of their own card. */
 	host: FreeUseHost;
+	/** At a start or a change: the id of the effect of the Form that it started. */
+	startedForm?: string;
 }
 
 interface InitiativeRolledContext {

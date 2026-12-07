@@ -5,6 +5,7 @@ import { addCardEvents } from '#utils/chat/cardEvents.js';
 import { consumeCombatantAction } from '#utils/combat/combatTurnActions.js';
 import localize from '#utils/localize.js';
 import { checkResultOfCard } from '#utils/rolls/checkResult.js';
+import { ESCAPE_ROLL_TAG } from '#utils/rolls/rollTags.js';
 import { resolveSaveNodeDC } from '#utils/rolls/saveNodeDC.js';
 import { ESCAPE_SAVES, ESCAPE_SKILLS } from '../../models/activeEffect/nimbleEffectChoices.js';
 import { ESCAPE_ROLL_FLAG, type EscapeRollLink, escapeRulingEvent } from './escapeFollow.js';
@@ -98,7 +99,7 @@ interface EscapingActor extends DcRoller {
 	rollSkillCheckToChat?(skill: SkillKeyType, options: EscapeRollOptions): Promise<unknown>;
 }
 
-type EscapeRollOptions = Pick<ActorRollOptions, 'dc' | 'checkHint' | 'cardFlags'>;
+type EscapeRollOptions = Pick<ActorRollOptions, 'dc' | 'checkHint' | 'cardFlags' | 'rollTags'>;
 
 interface EscapableEffect {
 	id: string | null;
@@ -186,6 +187,7 @@ export async function escapeEffect(
 				? localize('NIMBLE.escape.hintNoDc', { effect: effect.name })
 				: localize('NIMBLE.escape.hint', { effect: effect.name, dc: String(dc) }),
 		cardFlags: { [ESCAPE_ROLL_FLAG]: link },
+		rollTags: [ESCAPE_ROLL_TAG],
 	})) as RolledCard | null;
 	if (!card) return null;
 	await spendOneAction(actor);

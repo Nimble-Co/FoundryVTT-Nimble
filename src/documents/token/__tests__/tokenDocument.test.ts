@@ -912,3 +912,40 @@ describe('NimbleTokenDocument and the combat trackers', () => {
 		expect(otherScene.followToken).not.toHaveBeenCalled();
 	});
 });
+
+describe('NimbleTokenDocument.hasStatusEffect', () => {
+	const base = Object.getPrototypeOf(NimbleTokenDocument.prototype) as {
+		hasStatusEffect?: (this: { actor?: Actor.Implementation }, statusId: string) => boolean;
+	};
+
+	beforeEach(() => {
+		base.hasStatusEffect = function (statusId) {
+			return (
+				(this.actor as { statuses?: Set<string> } | undefined)?.statuses?.has(statusId) ?? false
+			);
+		};
+	});
+
+	afterEach(() => {
+		delete base.hasStatusEffect;
+	});
+
+	function tokenOf(dormant: string[]) {
+		const token = new NimbleTokenDocument({ id: 't1' } as never) as unknown as {
+			actor: unknown;
+			hasStatusEffect(statusId: string): boolean;
+		};
+		Object.defineProperty(token, 'actor', {
+			value: { statuses: new Set(['blinded']), system: { dormantConditions: new Set(dormant) } },
+		});
+		return token;
+	}
+
+	it('tells Foundry that the creature is blind when Blinded works', () => {
+		expect(tokenOf([]).hasStatusEffect('blinded')).toBe(true);
+	});
+
+	it('tells Foundry that the creature is not blind while Blinded is dormant', () => {
+		expect(tokenOf(['blinded']).hasStatusEffect('blinded')).toBe(false);
+	});
+});

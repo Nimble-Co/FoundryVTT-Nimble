@@ -1,15 +1,23 @@
+import type { DormantConditionData } from '../utils/actor/dormantConditions.js';
+
+type ImmunityData = DormantConditionData & { conditionImmunities?: Set<string> };
+
+/** Immune and not dormant: a dormant condition goes on and does nothing. */
+function blocksCondition(system: unknown, conditionId: string): boolean {
+	const data = system as ImmunityData | undefined;
+	return !!data?.conditionImmunities?.has(conditionId) && !data.dormantImmunities?.has(conditionId);
+}
+
 /**
  * Hook listener for nimble.preApplyCondition that blocks conditions
  * the target actor is immune to. Immunity is populated by
  * ConditionImmunityRule during data preparation.
  */
 export function conditionImmunityGuard(context: {
-	target: { system?: { conditionImmunities?: Set<string> } };
+	target: { system?: unknown };
 	condition: string;
 }): boolean | undefined {
-	const immunities = (context.target.system as { conditionImmunities?: Set<string> } | undefined)
-		?.conditionImmunities;
-	if (immunities?.has(context.condition)) return false;
+	if (blocksCondition(context.target.system, context.condition)) return false;
 	return undefined;
 }
 
@@ -21,7 +29,5 @@ export function isConditionImmune(
 	actor: { system?: unknown } | null | undefined,
 	conditionId: string,
 ): boolean {
-	const immunities = (actor?.system as { conditionImmunities?: Set<string> } | undefined)
-		?.conditionImmunities;
-	return immunities?.has(conditionId) ?? false;
+	return blocksCondition(actor?.system, conditionId);
 }

@@ -368,13 +368,21 @@ interface NimbleFormEventPayload {
 	/** The rules whose conditions passed when the events happened. */
 	rules: NimbleBaseRule[];
 	host: FormEventContext['host'];
+	startedForm?: string;
 }
 
-function handleFormEvent({ actor, events, rules, host }: NimbleFormEventPayload): void {
+function handleFormEvent({
+	actor,
+	events,
+	rules,
+	host,
+	startedForm,
+}: NimbleFormEventPayload): void {
 	const context: FormEventContext = {
 		actor: actor as unknown as FormEventContext['actor'],
 		events,
 		host,
+		...(startedForm ? { startedForm } : {}),
 	};
 	void dispatchToRules(rules, 'onFormEvent', context);
 }

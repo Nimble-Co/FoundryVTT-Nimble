@@ -21,6 +21,48 @@
 				"min": "1",
 				"max": "1",
 				"beyond": "notAllowed"
+			},
+			{
+				"type": "chargePool",
+				"disabled": false,
+				"id": "ejvwk2CPwAUFt3wU",
+				"identifier": "venomous-gaze",
+				"label": "Venomous Gaze (1/encounter)",
+				"predicate": {},
+				"priority": 1,
+				"scope": "item",
+				"max": "1",
+				"dieSize": null,
+				"initial": "max",
+				"hidden": false,
+				"showAsResource": false,
+				"recoveries": [
+					{
+						"trigger": "encounterStart",
+						"mode": "refresh",
+						"value": "1"
+					},
+					{
+						"trigger": "encounterEnd",
+						"mode": "refresh",
+						"value": "1"
+					}
+				]
+			},
+			{
+				"type": "chargeConsumer",
+				"disabled": false,
+				"id": "nXZQ1TR06fisVInD",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 2,
+				"poolIdentifier": "venomous-gaze",
+				"poolScope": "item",
+				"costMode": "fixed",
+				"cost": "1",
+				"maxCost": "",
+				"allowFree": false
 			}
 		],
 		"activation": {
@@ -36,7 +78,79 @@
 				"quantity": 1,
 				"type": "none"
 			},
-			"effects": [],
+			"effects": [
+				{
+					"id": "cRDs6UFEGz2GacFF",
+					"type": "useItem",
+					"items": [
+						{
+							"identifier": "beast-of-nightmares",
+							"name": "Beast of Nightmares",
+							"img": "icons/creatures/invertebrates/spider-skull-green.webp",
+							"uuid": "Compendium.nimble.nimble-class-features.Item.qFGSdrw0ZItRK00x"
+						}
+					],
+					"when": "beforeCard",
+					"text": "",
+					"freeOf": [
+						"action",
+						"uses"
+					],
+					"noTempHp": false,
+					"notCurrentForm": false,
+					"parentContext": null,
+					"parentNode": null
+				},
+				{
+					"id": "GwWm760jdzeXOH3L",
+					"type": "savingThrow",
+					"saveDC": "",
+					"savingThrowType": "will",
+					"rollMode": -1,
+					"repeat": true,
+					"stopText": "Can't Move Closer",
+					"parentContext": null,
+					"parentNode": null,
+					"on": {
+						"failedSave": [
+							{
+								"id": "3a1D4UHtQhSTW0Ja",
+								"type": "move",
+								"kind": "forced",
+								"recipient": "savers",
+								"distance": "2 * @will",
+								"distanceBySize": {},
+								"ignoreDifficultTerrain": true,
+								"upTo": true,
+								"direction": "toward",
+								"parentContext": "failedSave",
+								"parentNode": "GwWm760jdzeXOH3L"
+							}
+						]
+					}
+				},
+				{
+					"id": "jBUfB07dTqcISINr",
+					"type": "useItem",
+					"items": [
+						{
+							"identifier": "sting",
+							"name": "Sting",
+							"img": "icons/creatures/invertebrates/scorpion-yellow.webp",
+							"uuid": null
+						}
+					],
+					"when": "button",
+					"text": "If the creature is in your space",
+					"freeOf": [
+						"action"
+					],
+					"noTempHp": false,
+					"notCurrentForm": false,
+					"parentContext": null,
+					"parentNode": null
+				}
+			],
 			"showDescription": true,
 			"targets": {
 				"count": 1,

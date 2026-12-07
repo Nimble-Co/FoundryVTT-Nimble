@@ -80,7 +80,7 @@ describe('budgetText', () => {
 		expect(budgetText({})).toBe('');
 	});
 
-	it.each(['free', 'forced'] as const)(
+	it.each(['free', 'forced', 'teleport'] as const)(
 		'names the %s movement with its spaces and limit',
 		(kind) => {
 			const text = budgetText({ offerBand: { kind, spaces: 7, limit: 9 } });
@@ -90,10 +90,11 @@ describe('budgetText', () => {
 		},
 	);
 
-	it('gives the two kinds different text', () => {
+	it('gives each kind its own text', () => {
 		const band = { spaces: 1, limit: 2 };
-		expect(budgetText({ offerBand: { kind: 'free', ...band } })).not.toBe(
-			budgetText({ offerBand: { kind: 'forced', ...band } }),
+		const texts = (['free', 'forced', 'teleport'] as const).map((kind) =>
+			budgetText({ offerBand: { kind, ...band } }),
 		);
+		expect(new Set(texts).size).toBe(3);
 	});
 });

@@ -20,6 +20,8 @@ import { useCostParts } from '../../view/chat/components/incomingReactionCost.js
 import { spendInterpose } from '../../view/chat/components/spendInterpose.ts';
 import DefendDialog from '../../view/dialogs/DefendDialog.svelte';
 import { applyEffectToActor } from '../actor/applyEffectToActor.js';
+import { giveBack } from '../cost/costLedger.js';
+import { canPayUseCost } from '../cost/useCost.js';
 import { getPrimaryActiveGmId } from '../getPrimaryActiveGmId.js';
 import { cannotUseReason } from '../heroicActions/cannotUse.js';
 import {
@@ -36,6 +38,8 @@ import { requestIncomingAttackReaction } from '../incomingReactions/incomingAtta
 import resolveHeroicReactionActionCost from '../incomingReactions/resolveHeroicReactionActionCost.js';
 import showReactionConfirmation from '../incomingReactions/showReactionConfirmation.js';
 import localize from '../localize.js';
+import { currentForm } from '../transformation/currentForm.js';
+import { formIdOf } from '../transformation/formPart.js';
 import { refuseUnusable, type UsedItemOrStrike } from '../transformation/refuseUnusable.js';
 import { refuseUnusableSource } from '../transformation/refuseUnusableSource.js';
 import { offerDefendOptionAttacks } from './defendOptionAttack.js';
@@ -44,6 +48,7 @@ import {
 	defendOptionEffect,
 	defendOptionsOf,
 	defendOptionUse,
+	itemEffectTicks,
 	payDefendOption,
 	tickCost,
 } from './defendOptions.js';
@@ -51,7 +56,11 @@ import { defendReactors } from './defendReactors.js';
 import { namedReminder } from './defendRecords.js';
 import { applyAttackerEffects, requestDefend } from './defendRequests.js';
 import { extraDefendUsed, wholeRoundDefendOf } from './defendRound.js';
+import { type FirstItem, firstItemNote, firstItemsOf, givesForm } from './firstItem.js';
 import { newestDefendCard } from './newestDefendCard.js';
+import { formEndedBy, ownInterposeRule } from './ownInterpose.js';
+import { reachesWithForm } from './reachesWithForm.js';
+import { prepareRowItem } from './rowItemUse.js';
 import { ticksOfRow } from './ticksOfRow.js';
 
 const TEXT = 'NIMBLE.chat.defend';
@@ -168,6 +177,50 @@ function damageAfter(
 	});
 }
 
+/** What a row with its own Interpose costs: the row's own cost, which also pays the Interpose. */
+function ownCostText(rule: DefendOptionPick['rule'], armor: number): string {
+	const { actionCost = 0, manaCost, woundCost } = rule.optionCost;
+	const parts = [
+		...(actionCost > 0 ? [actionsText(actionCost)] : []),
+		...(manaCost > 0 ? [localize(`${TEXT}.manaCost`, { count: String(manaCost) })] : []),
+		...(woundCost > 0
+			? [
+					localize(
+						woundCost === 1
+							? 'NIMBLE.chat.incomingReactions.costWound'
+							: 'NIMBLE.chat.incomingReactions.costWounds',
+						{ count: String(woundCost) },
+					),
+				]
+			: []),
+	];
+	const last = parts.pop() ?? actionsText(0);
+	const cost = parts.length
+		? localize(`${TEXT}.costAnd`, { first: parts.join(', '), second: last })
+		: last;
+	return localize(`${TEXT}.ownCost`, { cost, armor: String(armor) });
+}
+
+/** The option is on the effect of the Form, or on a part of it. */
+function isOfForm(pick: DefendOptionPick, formId: string | null): boolean {
+	const parent = pick.rule.parentDocument as unknown as Parameters<typeof formIdOf>[0] & {
+		id?: string | null;
+	};
+	return !!formId && !!parent && (parent.id === formId || formIdOf(parent) === formId);
+}
+
+/** Why a row with its own Interpose cannot be used now: the Interpose or the Defend is used this round. */
+function usedThisRound(actor: Actor.Implementation, tokenUuid: string | null): string {
+	const combat = game.combat ?? null;
+	if (!combat?.started) return '';
+	const combatant = combatantOf(combat, actor, tokenUuid);
+	if (!combatant) return '';
+	const used = (['interpose', 'defend'] as const).some(
+		(key) => !getHeroicReactionAvailability(combatant, key),
+	);
+	return used ? localize(`${TEXT}.usedThisRound`) : '';
+}
+
 function tickDetail(
 	actor: Actor.Implementation,
 	pick: DefendOptionPick,
@@ -207,6 +260,7 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 	);
 	const bothTicks = keysOf(tickPicks);
 	const interposeTicks = keysOf(tickPicks.filter((pick) => pick.rule.alsoInterpose));
+	const formTicks: DefendOptionPick[] = [];
 
 	const addRow = (
 		option: Omit<DefendOption, 'takes' | 'note' | 'tickIds' | 'blocked'> & {
@@ -214,6 +268,7 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 			tickIds?: string[];
 		},
 		plan: RowPlan,
+		{ exceptForm = null, refusal = '' }: { exceptForm?: string | null; refusal?: string } = {},
 	) => {
 		const takes = option.defend
 			? damageAfter(card, plan.token, armor, effectOf(plan, []))
@@ -224,7 +279,7 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 			...(option.interposeEntryId ? (['interpose'] as const) : []),
 			...(option.defend ? (['defend'] as const) : []),
 		];
-		const blocked = cannotUseReason(actor, needs) ?? '';
+		const blocked = cannotUseReason(actor, needs, { exceptForm }) ?? refusal;
 		options.push({ note: '', tickIds: [], ...option, takes, blocked });
 		rows.set(option.id, plan);
 	};
@@ -290,8 +345,57 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 		}
 	}
 
-	const named = reactor.interposes.length > 1;
+	const named = new Set(reactor.interposes.map((entry) => entry.targetTokenUuid)).size > 1;
+	const freeBothTitle = (pick: DefendOptionPick, name: string) =>
+		named
+			? `${localize(`${TEXT}.interposeForAndDefend`, { name })} (${pick.label})`
+			: localize(`${TEXT}.interposeAndFree`, { label: pick.label });
+	// A row with its own Interpose: the Interpose, its item and the Defend, for the row's cost.
+	const addOwnInterposeRow = (
+		entry: (typeof reactor.interposes)[number],
+		pick: DefendOptionPick,
+	) => {
+		const items = firstItemsOf(actor as never, pick.rule);
+		const exceptForm = formEndedBy(actor, pick.rule);
+		const itemTicks = itemEffectTicks(actor, card, items);
+		formTicks.push(...itemTicks);
+		const ownTicks = tickPicks.filter((each) => !isOfForm(each, exceptForm));
+		const token = entry.tokenUuid || reactor.targetTokenUuid;
+		const noItems =
+			pick.rule.items.length > 0 && items.length < 1
+				? localize('NIMBLE.useItemStep.noItems', { item: pick.label })
+				: '';
+		addRow(
+			{
+				id: `freeboth:${pick.key}:${entry.id}`,
+				title: freeBothTitle(pick, nameOfToken(entry.targetTokenUuid)),
+				cost: ownCostText(pick.rule, armor),
+				note: [
+					firstItemNote(items),
+					localize(`${TEXT}.ownRange`, { spaces: String(pick.rule.resolveInterposeRange()) }),
+				]
+					.filter(Boolean)
+					.join(' '),
+				confirm: localize(`${TEXT}.confirmBoth`),
+				before: token ? card.previewDamageFor(token, 0) : null,
+				defend: true,
+				tickIds: [...keysOf(ownTicks), ...keysOf(itemTicks)],
+				interposeEntryId: entry.id,
+			},
+			{ way: 'free', token, pick, whole: null },
+			{ exceptForm, refusal: noItems || usedThisRound(actor, entry.tokenUuid) },
+		);
+	};
+
 	for (const entry of reactor.interposes) {
+		const ownRule = ownInterposeRule(actor, entry);
+		if (ownRule) {
+			const pick = freePicks.find((each) => each.rule === ownRule);
+			if (pick?.rule.withInterpose && pick.rule.resolveInterposeRange() > 0) {
+				addOwnInterposeRow(entry, pick);
+			}
+			continue;
+		}
 		const name = nameOfToken(entry.targetTokenUuid);
 		const interposeCost = costOf(actor, ['interpose']);
 		const token = entry.tokenUuid || reactor.targetTokenUuid;
@@ -330,13 +434,13 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 			},
 			{ way: actionWay, token, pick: null, whole: null },
 		);
-		for (const pick of freePicks.filter((each) => each.rule.withInterpose)) {
+		for (const pick of freePicks.filter(
+			(each) => each.rule.withInterpose && each.rule.resolveInterposeRange() === 0,
+		)) {
 			addRow(
 				{
 					id: `freeboth:${pick.key}:${entry.id}`,
-					title: named
-						? `${localize(`${TEXT}.interposeForAndDefend`, { name })} (${pick.label})`
-						: localize(`${TEXT}.interposeAndFree`, { label: pick.label }),
+					title: freeBothTitle(pick, name),
 					cost: `${actionsText(interposeCost)}. ${freeCost(pick)}`,
 					confirm: localize(`${TEXT}.confirmBoth`),
 					before,
@@ -351,7 +455,9 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 
 	const shown = new Set(options.flatMap((option) => option.tickIds));
 	const ticks = new Map(
-		tickPicks.filter((pick) => shown.has(pick.key)).map((pick) => [pick.key, pick]),
+		[...tickPicks, ...formTicks]
+			.filter((pick) => shown.has(pick.key))
+			.map((pick) => [pick.key, pick]),
 	);
 	const hitToken = reactor.targetTokenUuid ?? reactor.interposes[0]?.targetTokenUuid ?? null;
 	const hitDamage = hitToken ? card.previewDamageFor(hitToken, 0) : null;
@@ -491,14 +597,15 @@ async function confirmOtherDefend(
 	});
 }
 
-/** A free Defend still uses the Defend for the round. */
-async function markDefendUsed(
+/** A free Defend still uses the Defend for the round, and a row's own Interpose the Interpose. */
+async function markUsed(
 	combat: ReactionCombat | null,
 	combatant: Combatant.Implementation | null,
+	key: HeroicReactionKey,
 ): Promise<void> {
 	if (!combat?.started || !combatant?.id) return;
 	await combat.updateEmbeddedDocuments('Combatant', [
-		{ _id: combatant.id, ...getHeroicReactionAvailabilityUpdate('defend', false) },
+		{ _id: combatant.id, ...getHeroicReactionAvailabilityUpdate(key, false) },
 	]);
 }
 
@@ -550,26 +657,66 @@ async function useInterposeTicks(
 	}
 }
 
+/** How many steps the spell on this card was upcast. */
+function upcastStepsOf(used: ChatMessage): number {
+	const upcast = (used.system as { upcast?: { upcastSteps?: number } | null } | undefined)?.upcast;
+	return Math.max(0, Math.floor(Number(upcast?.upcastSteps) || 0));
+}
+
 /**
- * Use the row's item (a spell: its own mana and action), as an answer to the attack card.
- * Returns how many steps it was upcast, or null when the player stops.
+ * Why a row with its own Interpose cannot go on, checked after the player's choices and before
+ * anything is spent. Null when it can.
  */
-export async function useRowItem(
+function ownInterposeRefusal(
 	actor: Actor.Implementation,
+	card: NimbleChatMessage,
+	entry: DefendReactor['interposes'][number],
 	pick: DefendOptionPick,
-	card: { id?: string | null },
-): Promise<number | null> {
-	const item = pick.rule.item;
-	if (!item?.id || item.actor !== actor) return null;
-	const itemId = item.id;
-	const activate = (actor as { activateItem?: (id: string, options?: object) => Promise<unknown> })
-		.activateItem;
-	const result = (await activate?.call(actor, itemId, card.id ? { answersCardId: card.id } : {})) as
-		| { system?: { upcast?: { upcastSteps?: number } | null } }
-		| null
-		| undefined;
-	if (!result) return null;
-	return Math.max(0, Math.floor(Number(result.system?.upcast?.upcastSteps) || 0));
+	item: FirstItem | null,
+): string | null {
+	const entries =
+		(currentCard(card).system as { incomingReactions?: DefendReactor['interposes'] } | undefined)
+			?.incomingReactions ?? [];
+	const onCard = entries.find((each) => each.id === entry.id);
+	if (!onCard || onCard.used) return localize(`${TEXT}.interposeTaken`);
+	if (!canPayUseCost(actor, pick.rule.optionCost)) {
+		return localize(`${TEXT}.cannotPay`, { label: pick.label });
+	}
+	const exceptForm =
+		item && givesForm(item) ? (currentForm(actor as never)?.effectId ?? null) : null;
+	const stopped =
+		cannotUseReason(actor, ['interpose', 'defend'], { exceptForm }) ||
+		usedThisRound(actor, entry.tokenUuid);
+	if (stopped) return stopped;
+	const spaces = pick.rule.resolveInterposeRange();
+	const tokenOf = (uuid: string | null) =>
+		uuid ? ((fromUuidSync(uuid as never) as TokenDocument | null)?.object ?? null) : null;
+	const hero = tokenOf(entry.tokenUuid);
+	const ally = tokenOf(entry.targetTokenUuid);
+	// A token that is not on the canvas is not measured.
+	if (hero && ally && !reachesWithForm(hero, ally, spaces, item ? [item] : [])) {
+		return localize(`${TEXT}.outOfRange`, { label: pick.label, spaces: String(spaces) });
+	}
+	return null;
+}
+
+/**
+ * The ticks the player picked, as the hero has them now. A tick of a Form that the row's item
+ * started is now on the hero's own Form.
+ */
+function ticksNow(
+	actor: Actor.Implementation,
+	card: NimbleChatMessage,
+	picks: readonly DefendOptionPick[],
+): DefendOptionPick[] {
+	const now = defendOptionsOf(actor, card, 'withDefend');
+	return picks.flatMap((pick) => {
+		const found =
+			now.find((each) => each.key === pick.key) ??
+			now.find((each) => each.rule.id === pick.rule.id);
+		if (!found) ui.notifications?.warn(localize(`${TEXT}.tickNotNow`, { label: pick.label }));
+		return found ?? [];
+	});
 }
 
 /**
@@ -607,14 +754,14 @@ export async function openDefendWindow(
 		return false;
 	}
 
-	const tickPicks = ticksOfRow(option, choice.ticks).flatMap((id) => plan.ticks.get(id) ?? []);
+	const pickedTicks = ticksOfRow(option, choice.ticks).flatMap((id) => plan.ticks.get(id) ?? []);
 	const combat = (game.combat ?? null) as ReactionCombat | null;
 	const entry = option.interposeEntryId
 		? reactor.interposes.find((each) => each.id === option.interposeEntryId)
 		: null;
 	if (option.interposeEntryId && !entry) return false;
 	// A Form can start while the window is open.
-	const items = [row.pick, ...tickPicks].map((pick) => pick?.rule.parentDocument);
+	const items = [row.pick, ...pickedTicks].map((pick) => pick?.rule.parentDocument);
 	const usedItems = items.filter(
 		(parent) => parent && !isEffectParent(parent),
 	) as UsedItemOrStrike[];
@@ -622,23 +769,63 @@ export async function openDefendWindow(
 	const defendedToken = entry ? entry.tokenUuid || null : reactor.targetTokenUuid;
 	const combatant = combatantOf(combat, actor, defendedToken);
 	const paysDefend = option.defend && (row.way === 'action' || row.way === 'extra');
-	const keys: HeroicReactionKey[] = [
-		...(entry ? (['interpose'] as const) : []),
-		...(paysDefend && row.way === 'action' ? (['defend'] as const) : []),
-	];
+	// The row's own Interpose: its cost pays the Interpose, which cannot be used again this round.
+	const ownInterpose = !!entry && !!row.pick && ownInterposeRule(actor, entry) === row.pick.rule;
+	const keys: HeroicReactionKey[] = ownInterpose
+		? []
+		: [
+				...(entry ? (['interpose'] as const) : []),
+				...(paysDefend && row.way === 'action' ? (['defend'] as const) : []),
+			];
 	const limits = await confirmLimits(combat, combatant, keys);
 	if (!limits) return false;
-	if (option.defend && !(await confirmOtherDefend(actor, combatant, row.way))) return false;
+	if (option.defend && !ownInterpose && !(await confirmOtherDefend(actor, combatant, row.way))) {
+		return false;
+	}
 
-	if (entry) {
-		if (!(await spendInterpose(entry, limits))) {
+	// The choices of the row's item come before anything is spent, so a cancel spends nothing.
+	const rowItem = row.pick ? await prepareRowItem(actor, row.pick, card) : null;
+	if (row.pick && !rowItem) return false;
+	if (ownInterpose && entry && row.pick) {
+		const refusal = ownInterposeRefusal(actor, card, entry, row.pick, rowItem?.item ?? null);
+		if (refusal) {
+			ui.notifications?.warn(refusal);
 			return false;
 		}
+	}
+
+	const uses: DefendOptionUse[] = [];
+	const usesItemFirst = (row.pick?.rule.items.length ?? 0) > 0;
+	const giveBackRowCost = async () => {
+		const [paid] = uses;
+		if (usesItemFirst && paid?.cost && paid.paid) {
+			await giveBack(actor as never, { cost: paid.cost, paid: paid.paid });
+		}
+	};
+	let tickPicks = pickedTicks;
+	// The row's cost and the item it uses go first, so the Interpose and the Defend use the hero after it.
+	if (usesItemFirst && row.pick) {
+		const paid = await payDefendOption(actor, row.pick);
+		if (!paid) return false;
+		uses.push(paid);
+		if (!(await rowItem?.finish())) {
+			await giveBackRowCost();
+			return false;
+		}
+		tickPicks = ticksNow(actor, card, pickedTicks);
+	}
+
+	if (entry) {
+		if (!ownInterpose && !(await spendInterpose(entry, limits))) return false;
 		const sent = await requestIncomingAttackReaction({
 			messageId: card.id ?? '',
 			entryId: entry.id,
 		});
-		if (!sent) return false;
+		if (!sent) {
+			await giveBackRowCost();
+			return false;
+		}
+		if (ownInterpose) await markUsed(combat, combatant, 'interpose');
 		if (!option.defend && tickPicks.length < 1) return true;
 		if (defendedToken && !(await waitForTarget(card, defendedToken))) {
 			ui.notifications?.warn(localize(`${TEXT}.interposeNotOnCard`));
@@ -652,7 +839,6 @@ export async function openDefendWindow(
 
 	if (!option.defend || !defendedToken) return Boolean(entry);
 
-	const uses: DefendOptionUse[] = [];
 	let actionsSpent: number | null = null;
 	let reactionKeys: string[] = [];
 	let upcastArmor = 0;
@@ -662,17 +848,19 @@ export async function openDefendWindow(
 		actionsSpent = paid.actionsSpent;
 		reactionKeys = ['defend'];
 	} else if (row.way === 'free' && row.pick) {
-		if (row.pick.rule.useItem) {
-			const steps = await useRowItem(actor, row.pick, card);
-			if (steps === null) return Boolean(entry);
+		// A row that uses an item first was paid with that item, before the Interpose.
+		if (row.pick.rule.useItem && !usesItemFirst) {
+			const used = await rowItem?.finish();
+			if (!used) return Boolean(entry);
+			const steps = used.card ? upcastStepsOf(used.card) : 0;
 			upcastArmor = steps * Math.max(0, Number(row.pick.rule.upcastArmor) || 0);
 			uses.push(defendOptionUse(actor, row.pick));
-		} else {
+		} else if (!usesItemFirst) {
 			const use = await payDefendOption(actor, row.pick);
 			if (!use) return Boolean(entry);
 			uses.push(use);
 		}
-		await markDefendUsed(combat, combatant);
+		await markUsed(combat, combatant, 'defend');
 		reactionKeys = ['defend'];
 	}
 

@@ -15,6 +15,7 @@ type TokenUnderTest = {
 	switchableDragOffer(): { id: string; messageId: string } | null;
 	nextDragAction(reverse?: boolean): string | null | undefined;
 	_getDragMovementAction(): string;
+	_getDragConstrainOptions(): { ignoreWalls: boolean; ignoreCost: boolean };
 	_prepareDragLeftDropUpdates(event: unknown): [object[], DropOptions];
 };
 type CoreToken = {
@@ -41,7 +42,7 @@ const BAT = 'Scene.s.Token.bat';
 let unconstrained: boolean;
 let coreDrop: [object[], DropOptions];
 
-function openOffer(id: string, tokenUuid: string, kind: 'free' | 'forced') {
+function openOffer(id: string, tokenUuid: string, kind: 'free' | 'forced' | 'teleport') {
 	return { id, tokenUuid, kind, spaces: 2, state: 'open', conditional: false };
 }
 
@@ -314,5 +315,78 @@ describe('NimbleToken._prepareDragLeftDropUpdates', () => {
 			dropEvent({ gob: goblin, ogre: stranger }),
 		);
 		expect(offerNamedOn(options, 'ogre')).toBeUndefined();
+	});
+});
+
+describe('a token that carries an offered teleport', () => {
+	const PIP = 'Scene.s.Token.pip';
+
+	beforeEach(() => {
+		globals.game.messages = {
+			contents: [
+				{ id: 'card-2', system: { movementOffers: [openOffer('n3.pip', PIP, 'teleport')] } },
+			],
+		};
+		const actions = (globals.CONFIG.Token as { movement: { actions: Record<string, unknown> } })
+			.movement.actions;
+		actions.blink = { canSelect: () => true };
+		coreDrop = [[{ _id: 'pip' }], { constrainOptions: {}, movement: { pip: {} } }];
+		forgetArmedMovementOffers();
+	});
+
+	function dragged() {
+		const layer = makeLayer();
+		const token = makeToken(PIP, layer);
+		layer._draggedToken = token;
+		return { layer, token };
+	}
+
+	it("drags under core's blink mode", () => {
+		expect(makeToken(PIP, makeLayer())._getDragMovementAction()).toBe('blink');
+	});
+
+	it('names the teleport on the drop', () => {
+		const { token } = dragged();
+		const [, options] = token._prepareDragLeftDropUpdates(dropEvent({ pip: token }));
+		expect(offerNamedOn(options, 'pip')).toEqual({ messageId: 'card-2', offerId: 'n3.pip' });
+	});
+
+	it('still names the teleport when the user picks Blink with the cycle key', () => {
+		const { layer, token } = dragged();
+		layer._dragMovementAction = 'blink';
+		const [, options] = token._prepareDragLeftDropUpdates(dropEvent({ pip: token }));
+		expect(offerNamedOn(options, 'pip')).toEqual({ messageId: 'card-2', offerId: 'n3.pip' });
+	});
+
+	it('names no offer when the user switches the drag to walk', () => {
+		const { layer, token } = dragged();
+		layer._dragMovementAction = 'walk';
+		const [, options] = token._prepareDragLeftDropUpdates(dropEvent({ pip: token }));
+		expect(offerNamedOn(options, 'pip')).toBeUndefined();
+	});
+
+	it('passes through walls, so nothing stops the teleport', () => {
+		expect(makeToken(PIP, makeLayer())._getDragConstrainOptions()).toEqual({
+			ignoreWalls: true,
+			ignoreCost: false,
+		});
+	});
+
+	it('keeps walls for a push, and for a teleport drag the user switched to walk', () => {
+		expect(makeToken(GOBLIN, makeLayer())._getDragConstrainOptions().ignoreWalls).toBe(false);
+		const layer = makeLayer();
+		layer._dragMovementAction = 'walk';
+		expect(makeToken(PIP, layer)._getDragConstrainOptions().ignoreWalls).toBe(false);
+	});
+
+	it('has Blink only once in the cycle, as the offered teleport', () => {
+		const { layer, token } = dragged();
+		const visited: (string | null | undefined)[] = [];
+		for (let step = 0; step < 3; step++) {
+			const next = token.nextDragAction();
+			visited.push(next);
+			layer._dragMovementAction = next ?? null;
+		}
+		expect(visited).toEqual(['walk', 'swim', null]);
 	});
 });

@@ -5,6 +5,7 @@ import { SituationalRollModeRule } from '../situationalRollMode.js';
 
 interface RuleConfig {
 	value?: number;
+	alliesWithin?: string;
 	itemImg?: string | undefined;
 	checkType?: RollDialogType;
 	saves?: string[];
@@ -14,6 +15,7 @@ interface RuleConfig {
 
 type TestRule = SituationalRollModeRule & {
 	value: number;
+	alliesWithin: string;
 	saves: string[];
 	abilities: string[];
 	skills: string[];
@@ -23,6 +25,7 @@ function createRule(config: RuleConfig = {}): TestRule {
 	const sourceData = {
 		value: config.value ?? 1,
 		checkType: config.checkType ?? 'savingThrow',
+		alliesWithin: config.alliesWithin ?? '',
 		saves: config.saves ?? [],
 		abilities: config.abilities ?? [],
 		skills: config.skills ?? [],
@@ -44,6 +47,7 @@ function createRule(config: RuleConfig = {}): TestRule {
 
 	// The mock DataModel does not assign source data onto the instance.
 	rule.value = sourceData.value;
+	rule.alliesWithin = sourceData.alliesWithin;
 	rule.checkType = sourceData.checkType;
 	rule.saves = sourceData.saves;
 	rule.abilities = sourceData.abilities;
@@ -73,7 +77,9 @@ describe('SituationalRollModeRule', () => {
 		it('offers a target list for every check type that has target keys', () => {
 			const schema = SituationalRollModeRule.defineSchema();
 			const checkType = schema.checkType as unknown as { choices: () => Record<string, string> };
-			const keyed = Object.keys(checkType.choices()).filter((type) => type !== 'initiative');
+			// Initiative has no key; Escape and Assess take a roll of any key.
+			const keyless = ['initiative', 'escape', 'assess'];
+			const keyed = Object.keys(checkType.choices()).filter((type) => !keyless.includes(type));
 			const targetFields = {
 				savingThrow: 'saves',
 				abilityCheck: 'abilities',
@@ -190,6 +196,49 @@ describe('SituationalRollModeRule', () => {
 		it('rejects initiative rolls for a rule scoped to another check type', () => {
 			const rule = createRule({ checkType: 'savingThrow', saves: ['all'] });
 			expect(rule.matchesRoll('initiative', undefined)).toBe(false);
+		});
+	});
+
+	describe('Escape and Assess', () => {
+		it('offers Escape and Assess in Offer on', () => {
+			const checkType = SituationalRollModeRule.defineSchema().checkType as unknown as {
+				choices: () => Record<string, string>;
+			};
+			expect(Object.keys(checkType.choices())).toEqual(
+				expect.arrayContaining(['escape', 'assess']),
+			);
+		});
+
+		it('matches an Escape roll, of any save or skill, and no other roll', () => {
+			const rule = createRule({ checkType: 'escape' as RollDialogType });
+			expect(rule.matchesRoll('savingThrow', 'strength', ['roll:escape'])).toBe(true);
+			expect(rule.matchesRoll('skillCheck', 'finesse', ['roll:escape'])).toBe(true);
+			expect(rule.matchesRoll('savingThrow', 'strength')).toBe(false);
+			expect(rule.matchesRoll('skillCheck', 'perception', ['roll:assess'])).toBe(false);
+		});
+
+		it('matches an Assess roll and no other skill check', () => {
+			const rule = createRule({ checkType: 'assess' as RollDialogType });
+			expect(rule.matchesRoll('skillCheck', 'perception', ['roll:assess'])).toBe(true);
+			expect(rule.matchesRoll('skillCheck', 'perception')).toBe(false);
+		});
+	});
+
+	describe('allies within', () => {
+		it('is blank by default, which means only the owner', () => {
+			const schema = SituationalRollModeRule.defineSchema() as unknown as Record<
+				string,
+				{ initial: unknown }
+			>;
+			expect(schema.alliesWithin.initial).toBe('');
+			expect(createRule({ itemImg: 'icon.webp' }).allyReach()).toBe(0);
+		});
+
+		it('reads a number or a formula as spaces', () => {
+			const owned = (alliesWithin: string) => createRule({ alliesWithin, itemImg: 'icon.webp' });
+			expect(owned('6').allyReach()).toBe(6);
+			expect(owned('2 * 3').allyReach()).toBe(6);
+			expect(owned('0').allyReach()).toBe(0);
 		});
 	});
 

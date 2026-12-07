@@ -6,7 +6,77 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "chargePool",
+				"disabled": false,
+				"id": "D9ChxsFP4Zwz4fcN",
+				"identifier": "archdruid",
+				"label": "Archdruid (1/encounter)",
+				"predicate": {},
+				"priority": 1,
+				"scope": "item",
+				"max": "1",
+				"dieSize": null,
+				"initial": "max",
+				"hidden": false,
+				"showAsResource": false,
+				"recoveries": [
+					{
+						"trigger": "encounterStart",
+						"mode": "refresh",
+						"value": "1"
+					},
+					{
+						"trigger": "encounterEnd",
+						"mode": "refresh",
+						"value": "1"
+					}
+				]
+			},
+			{
+				"type": "useItemFree",
+				"disabled": false,
+				"id": "n3FIBQqx8p1b7kB1",
+				"identifier": "",
+				"label": "Archdruid",
+				"predicate": {
+					"$or": [
+						"self:form:beastshift",
+						"self:form:fearsome-beast",
+						"self:form:beast-of-the-pack",
+						"self:form:beast-of-nightmares"
+					]
+				},
+				"priority": 1,
+				"uses": "spell",
+				"itemIdentifier": "",
+				"items": [],
+				"spellTiers": {
+					"lowest": 0,
+					"highest": 4
+				},
+				"triggers": [
+					"onTransform",
+					"onChangeForm",
+					"onReturnToNormal"
+				],
+				"how": "button",
+				"manaAtLeast": 0,
+				"freeOf": [
+					"uses",
+					"mana"
+				],
+				"upcast": false,
+				"againstQuarry": false,
+				"tieredSpellsOnly": false,
+				"sameRollMode": false,
+				"chargePoolIdentifier": "archdruid",
+				"noTempHp": false,
+				"chooseOne": "",
+				"cardText": ""
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {

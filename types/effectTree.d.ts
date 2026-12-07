@@ -42,6 +42,8 @@ export type UseItemNode = {
 	freeOf: UseItemFreeOf[];
 	/** The use gives no temp HP. */
 	noTempHp: boolean;
+	/** Leaves out the item that gave the actor's current Form. Steps from before it have none. */
+	notCurrentForm?: boolean;
 	parentContext: string | null;
 	parentNode: string | null;
 };
@@ -64,21 +66,24 @@ export type WoundNode = {
 	type: 'wound';
 	/** A whole number, 1 or more. */
 	amount: number;
+	/** A target larger than this size gets nothing (a rule's Largest size: Your size). */
+	largestTargetSize?: string | null;
 	recipient: 'self' | 'targets';
 	parentContext: string | null;
 	parentNode: string | null;
 };
 
 /**
- * A Movement Offer: a Free Move or Forced Movement the card offers to the
- * recipient's owner as a guided drag. `distance` is a formula against the
+ * A Movement Offer: a Free Move, Forced Movement or Teleport the card offers to
+ * the recipient's owner as a guided drag. `distance` is a formula against the
  * source's roll data, with `@speed` as the recipient's walk speed.
  */
 export type MoveNode = {
 	id: string;
 	type: 'move';
-	kind: 'free' | 'forced';
-	recipient: 'self' | 'targets';
+	kind: 'free' | 'forced' | 'teleport';
+	/** `savers`: one move for each failed save of each creature, under On Failed Save. */
+	recipient: 'self' | 'targets' | 'savers';
 	distance: string;
 	/** Per-size overrides of `distance`, keyed by the recipient's size category. */
 	distanceBySize: Record<string, string>;
@@ -88,6 +93,10 @@ export type MoveNode = {
 	direction: 'any' | 'away' | 'toward';
 	/** Who the direction is away from or toward. Unset: the actor of the card. */
 	sourceName?: string;
+	/** A teleport only to places the creature can see. Unset: anywhere in range. */
+	sightOnly?: boolean;
+	/** Words the card adds after the distance, for what the table checks. */
+	cardText?: string;
 	parentContext: string | null;
 	parentNode: string | null;
 };
@@ -148,6 +157,8 @@ export type ApplyEffectNode = {
 	effectId: string | null;
 	/** The item that has the effect, when it is not the card's item (a node that a rule gives). */
 	effectItemUuid?: string | null;
+	/** A target larger than this size gets nothing (a rule's Largest size: Your size). */
+	largestTargetSize?: string | null;
 	condition?: string | null;
 	lastsUntil?: Moment[];
 	/** `savers`: each creature whose save from the card has the result of the step's branch. */
@@ -275,6 +286,12 @@ export type SavingThrowNode = {
 	savingThrowType: 'strength' | 'dexterity' | 'intelligence' | 'will';
 	sharedRolls?: DamageNode[];
 	on?: ActionConsequence;
+	/** Added to the saver's own roll mode: 1 advantage, -1 disadvantage. Unset: 0. */
+	rollMode?: number;
+	/** Each creature saves again after each failed save, until it succeeds or the run stops. */
+	repeat?: boolean;
+	/** The text of the button that stops the repeats. */
+	stopText?: string;
 	parentContext: string | null;
 	parentNode: string | null;
 	roll?: Record<string, unknown>;

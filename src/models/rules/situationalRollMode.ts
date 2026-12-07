@@ -1,8 +1,15 @@
 import type { RollDialogType } from '#types/components/CheckRollDialog.d.ts';
+import { ASSESS_ROLL_TAG, ESCAPE_ROLL_TAG } from '#utils/rolls/rollTags.js';
 import { NimbleBaseRule } from './base.js';
 
 /** Sentinel accepted by every target list, meaning "every key of that kind". */
 const ALL_TARGETS = 'all';
+
+/** The tag a roll of each such kind carries: they take a roll of any key. */
+const ROLL_KIND_TAGS: Readonly<Record<string, string>> = {
+	escape: ESCAPE_ROLL_TAG,
+	assess: ASSESS_ROLL_TAG,
+};
 
 function schema() {
 	const { fields } = foundry.data;
@@ -76,6 +83,13 @@ function schema() {
 				showWhen: (data) => data.checkType === 'skillCheck',
 			} as unknown as never,
 		),
+		alliesWithin: new fields.StringField({
+			required: true,
+			nullable: false,
+			initial: '',
+			label: 'NIMBLE.rules.situationalRollMode.alliesWithin.label',
+			hint: 'NIMBLE.rules.situationalRollMode.alliesWithin.hint',
+		}),
 		type: new fields.StringField({
 			required: true,
 			nullable: false,
@@ -115,6 +129,7 @@ class SituationalRollModeRule extends NimbleBaseRule<SituationalRollModeRule.Sch
 	declare saves: string[];
 	declare abilities: string[];
 	declare skills: string[];
+	declare alliesWithin: string;
 	// `checkType` is inferred from the schema's `choices` (the roll-check-type keys);
 	// re-declaring it as the wider `string` would clash with that type.
 
@@ -134,6 +149,7 @@ class SituationalRollModeRule extends NimbleBaseRule<SituationalRollModeRule.Sch
 				['saves', 'string[]'],
 				['abilities', 'string[]'],
 				['skills', 'string[]'],
+				['alliesWithin', 'string'],
 			]),
 		);
 	}
@@ -152,11 +168,23 @@ class SituationalRollModeRule extends NimbleBaseRule<SituationalRollModeRule.Sch
 		return this.value !== 0;
 	}
 
+	/** How many spaces from the owner an ally gets this option too. 0: only the owner. */
+	allyReach(): number {
+		return this.resolveSpaces(this.alliesWithin, 0);
+	}
+
 	/**
 	 * Whether this option belongs on the dialog for a given roll. `targetKey` is the
-	 * save, ability, or skill being rolled, and is ignored for initiative.
+	 * save, ability, or skill being rolled, and is ignored for initiative. Escape and
+	 * Assess are rolls of any key that say what they are in their tags.
 	 */
-	matchesRoll(checkType: RollDialogType, targetKey: string | undefined): boolean {
+	matchesRoll(
+		checkType: RollDialogType,
+		targetKey: string | undefined,
+		rollTags: readonly string[] = [],
+	): boolean {
+		const kindTag = ROLL_KIND_TAGS[this.checkType];
+		if (kindTag) return rollTags.includes(kindTag);
 		if (this.checkType !== checkType) return false;
 
 		switch (checkType) {

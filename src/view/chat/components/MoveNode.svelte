@@ -71,6 +71,7 @@
 		chipWords([
 			`${text.kindLabel}: ${text.summary}`,
 			...text.offers.map((offer) => `${offer.name}: ${text.chip(offer).tooltip}`),
+			node.recipient === 'savers' ? localize('NIMBLE.chat.movementOffers.forEachFailer') : '',
 		]),
 	);
 
@@ -100,7 +101,9 @@
 			<span>{text.summary}</span>
 		</p>
 
-		{#if text.offers.length === 0 && giver}
+		{#if node.recipient === 'savers'}
+			<p class="nimble-move-node__hint">{localize('NIMBLE.chat.movementOffers.forEachFailer')}</p>
+		{:else if text.offers.length === 0 && giver}
 			<p class="nimble-move-node__hint">
 				{#if giverSource?.name}
 					<LinkedText

@@ -128,4 +128,6 @@ export interface ItemActivationConfigDialogProps {
 	diceDivision?: DiceDivision;
 	/** The creature choices of the transformation effects of the use. */
 	formQuestions?: FormQuestion[];
+	/** A rule makes the use free of its use limits, so it spends no charge. */
+	freeOfUses?: boolean;
 }

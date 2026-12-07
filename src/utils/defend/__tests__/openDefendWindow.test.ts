@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import { effectNamed, readItem } from '../../../../tests/fixtures/packContent.js';
 import { rerollIsUsedByDefend, tickCost } from '../defendOptions.js';
-import { defendWindowPlan, useRowItem } from '../openDefendWindow.js';
+import { defendWindowPlan } from '../openDefendWindow.js';
 
 const TOKEN = 'Scene.s.Token.pip';
 
@@ -457,18 +457,5 @@ describe('Fearsome on the effect of a form', () => {
 
 			expect(rerollIsUsedByDefend(FORM)).toBe(on);
 		}
-	});
-});
-
-describe('a free Defend row that uses its item', () => {
-	it('uses the item as an answer to the attack card', async () => {
-		const activateItem = vi.fn(async () => ({ system: { upcast: { upcastSteps: 2 } } }));
-		const actor = { ...hero([]), activateItem };
-		const pick = { rule: { item: { id: 'flame', actor } } };
-
-		const steps = await useRowItem(actor as never, pick as never, { id: 'attack-card' });
-
-		expect(activateItem).toHaveBeenCalledWith('flame', { answersCardId: 'attack-card' });
-		expect(steps).toBe(2);
 	});
 });

@@ -49,7 +49,79 @@
 			"6": 2
 		}
 	},
-	"effects": [],
+	"effects": [
+		{
+			"_id": "3wlKlreV3y7yYK08",
+			"name": "Keen Senses",
+			"img": "icons/commodities/biological/eye-blue-gold.webp",
+			"type": "nimble",
+			"system": {
+				"changes": [],
+				"rules": [
+					{
+						"type": "skillRollMode",
+						"disabled": false,
+						"id": "4XQ6HUal7vObTkwM",
+						"identifier": "",
+						"label": "Keen Senses",
+						"predicate": {},
+						"priority": 1,
+						"skills": [
+							"perception"
+						],
+						"value": 1,
+						"mode": "adjust"
+					},
+					{
+						"type": "situationalRollMode",
+						"disabled": false,
+						"id": "KuLxalX4479YhnTP",
+						"identifier": "",
+						"label": "Keen Senses on Assess",
+						"predicate": {},
+						"priority": 1,
+						"value": 1,
+						"perStack": false,
+						"checkType": "assess",
+						"saves": [],
+						"abilities": [],
+						"skills": [],
+						"alliesWithin": ""
+					},
+					{
+						"type": "conditionImmunity",
+						"disabled": false,
+						"id": "DV7SBRKoOZaoE50x",
+						"identifier": "",
+						"label": "Keen Senses",
+						"predicate": {},
+						"priority": 1,
+						"conditions": [
+							"blinded"
+						],
+						"alsoWhenOn": true
+					}
+				],
+				"lastsUntil": [],
+				"escape": {
+					"dc": "",
+					"saves": [
+						"strength",
+						"dexterity"
+					]
+				},
+				"tempHp": null,
+				"minor": false
+			},
+			"description": "Advantage on Perception and Assess checks. Unaffected by Blinded.",
+			"disabled": false,
+			"origin": null,
+			"transfer": false,
+			"statuses": [],
+			"flags": {},
+			"folder": null
+		}
+	],
 	"flags": {},
 	"_stats": {
 		"coreVersion": "13.347",

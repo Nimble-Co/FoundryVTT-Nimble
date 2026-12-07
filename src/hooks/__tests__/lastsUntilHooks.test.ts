@@ -548,6 +548,32 @@ describe('events', () => {
 		expect(named.statuses).toEqual(['stunned', 'incapacitated']);
 	});
 
+	it('a dormant condition is no gain: Stunned on a creature immune to it ends no Concentration', () => {
+		const holder = Object.create(Actor.prototype);
+		holder.system = { dormantImmunities: new Set(['stunned', 'incapacitated']) };
+		const stunned = {
+			parent: holder,
+			name: 'Stunned',
+			active: true,
+			statuses: new Set(['stunned']),
+		};
+		const plain = {
+			parent: holder,
+			name: 'Incapacitated',
+			active: true,
+			statuses: new Set(['incapacitated']),
+		};
+
+		hook('createActiveEffect')(stunned);
+		hook('createActiveEffect')(plain);
+
+		const gains = fireEventMock.mock.calls.filter(([event]) => event === 'gain');
+		expect(gains.map(([, , named]) => named)).toEqual([
+			expect.objectContaining({ effectName: '', statuses: [] }),
+			expect.objectContaining({ effectName: '', statuses: [] }),
+		]);
+	});
+
 	it('a new effect is a gain of its name and its statuses, with what they count as', () => {
 		const nimble = CONFIG.NIMBLE as { conditionCountsAs?: unknown };
 		const countsAs = nimble.conditionCountsAs;
@@ -718,7 +744,19 @@ describe('events', () => {
 
 		hook(systemHookName('useItem'))(item, null, { targets: [{ actor: target }, null] });
 
-		expect(fireItemUseEventsMock).toHaveBeenCalledWith(item, [target], null);
+		expect(fireItemUseEventsMock).toHaveBeenCalledWith(item, [target], null, undefined);
+	});
+
+	it('a free use from the start of a Form hands on the Form that it spares', () => {
+		const item = { actor: { name: 'Tessa' } };
+		const card = { id: 'card1' };
+
+		hook(systemHookName('useItem'))(item, card, {
+			targets: [],
+			free: { of: ['action'], reason: { key: 'x' }, sparesForm: 'owl-form' },
+		});
+
+		expect(fireItemUseEventsMock).toHaveBeenCalledWith(item, [], card, 'owl-form');
 	});
 
 	it('an item use hands its card to the item use events, as the host of the lines', () => {
@@ -727,7 +765,7 @@ describe('events', () => {
 
 		hook(systemHookName('useItem'))(item, card, { targets: [] });
 
-		expect(fireItemUseEventsMock).toHaveBeenCalledWith(item, [], card);
+		expect(fireItemUseEventsMock).toHaveBeenCalledWith(item, [], card, undefined);
 	});
 
 	it('an item use with no card hands on where its lines went, so its ends go there too', () => {
@@ -739,7 +777,7 @@ describe('events', () => {
 
 		hook(systemHookName('useItem'))(item, null, { targets: [], eventHost });
 
-		expect(fireItemUseEventsMock).toHaveBeenCalledWith(item, [], eventHost);
+		expect(fireItemUseEventsMock).toHaveBeenCalledWith(item, [], eventHost, undefined);
 	});
 
 	it('damage on a miss is damage taken, but not the next damage of the attacker', () => {

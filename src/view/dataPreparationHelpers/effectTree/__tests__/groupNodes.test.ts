@@ -34,4 +34,37 @@ describe('groupNodes', () => {
 
 		expect(damageGroup(nodes)).toEqual(['one', 'two', 'three']);
 	});
+
+	describe('a Use an Item step on the card', () => {
+		const node = (id: string, type: string) =>
+			({
+				id,
+				type,
+				when: 'button',
+				text: '',
+				parentNode: null,
+				parentContext: null,
+			}) as unknown as EffectNode;
+		const groupIdsInCardOrder = (nodes: EffectNode[]) =>
+			groupNodes(nodes)
+				.filter((group) => group.length > 0)
+				.map((group) => group.map(({ id }) => id).join('+'));
+
+		it('comes after the saves when it is after them in the steps, as a last button', () => {
+			expect(
+				groupIdsInCardOrder([
+					node('form', 'useItem'),
+					node('save', 'savingThrow'),
+					node('sting', 'useItem'),
+				]),
+			).toEqual(['form', 'save', 'sting']);
+		});
+
+		it('stays before the saves when it is before them in the steps', () => {
+			expect(groupIdsInCardOrder([node('use', 'useItem'), node('save', 'savingThrow')])).toEqual([
+				'use',
+				'save',
+			]);
+		});
+	});
 });

@@ -49,7 +49,47 @@
 			"6": 2
 		}
 	},
-	"effects": [],
+	"effects": [
+		{
+			"_id": "cUjX28eT2l71tlN7",
+			"name": "Beast of the Sea",
+			"img": "icons/creatures/fish/fish-marlin-swordfight-blue.webp",
+			"type": "nimble",
+			"system": {
+				"changes": [],
+				"rules": [
+					{
+						"type": "grantMovement",
+						"disabled": false,
+						"id": "n0XupZdFYUkzoM4U",
+						"identifier": "",
+						"label": "Beast of the Sea",
+						"predicate": {},
+						"priority": 10,
+						"mode": "swim",
+						"speed": "@attributes.movement.walk"
+					}
+				],
+				"lastsUntil": [],
+				"escape": {
+					"dc": "",
+					"saves": [
+						"strength",
+						"dexterity"
+					]
+				},
+				"tempHp": null,
+				"minor": false
+			},
+			"description": "You have a swim Speed equal to your Speed.",
+			"disabled": false,
+			"origin": null,
+			"transfer": false,
+			"statuses": [],
+			"flags": {},
+			"folder": null
+		}
+	],
 	"flags": {},
 	"_stats": {
 		"coreVersion": "13.347",

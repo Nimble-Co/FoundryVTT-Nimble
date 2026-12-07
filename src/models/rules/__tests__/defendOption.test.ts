@@ -80,6 +80,23 @@ describe('DefendOptionRule', () => {
 		expect(makeRule({ range: '' }).resolveRange()).toBe(1);
 	});
 
+	it('has no Interpose range of its own and uses no item first, as rules from before', () => {
+		const schema = DefendOptionRule.defineSchema() as unknown as Record<
+			string,
+			{ initial?: unknown }
+		>;
+
+		expect(schema.interposeRange?.initial).toBe('0');
+		expect(schema.items?.initial).toEqual([]);
+		expect(makeRule({ interposeRange: '0' }).resolveInterposeRange()).toBe(0);
+		expect(makeRule({ interposeRange: '' }).resolveInterposeRange()).toBe(0);
+	});
+
+	it('resolves its own Interpose range from the formula', () => {
+		expect(makeRule({ interposeRange: '12' }).resolveInterposeRange()).toBe(12);
+		expect(makeRule({ interposeRange: '@key * 2' }).resolveInterposeRange()).toBe(6);
+	});
+
 	it('limits a once-per-turn option with one key for every option on its item', () => {
 		const slipstream = makeRule({ oncePerTurn: true }).optionCost;
 		const whirl = makeRule({ id: 'other', oncePerTurn: true }).optionCost;

@@ -4,6 +4,8 @@ import { SYSTEM_ID } from '#system';
 export interface AskedBy {
 	cardId: string;
 	nodeId: string;
+	/** The token that was asked to save, when the card knows it. */
+	tokenUuid?: string;
 }
 
 interface FlaggedCard {
@@ -29,16 +31,20 @@ function itemTag(card: FlaggedCard): string {
 }
 
 /**
- * The roll options of a save from a card's save step: the card and the step it answers, and the
- * tags `save:from` and `save:from:<item>`.
+ * The roll options of a save from a card's save step: the card, the step it answers and the token
+ * that saves, and the tags `save:from` and `save:from:<item>`.
  */
 export function saveFromCardOptions(
 	card: FlaggedCard,
 	nodeId: string,
+	tokenUuid?: string | null,
 ): { cardFlags?: { askedBy: AskedBy }; rollTags: string[] } {
 	const tag = itemTag(card);
+	const asked: AskedBy | null = card.id
+		? { cardId: card.id, nodeId, ...(tokenUuid ? { tokenUuid } : {}) }
+		: null;
 	return {
-		...(card.id ? { cardFlags: { askedBy: { cardId: card.id, nodeId } } } : {}),
+		...(asked ? { cardFlags: { askedBy: asked } } : {}),
 		rollTags: ['save:from', ...(tag ? [`save:from:${tag}`] : [])],
 	};
 }

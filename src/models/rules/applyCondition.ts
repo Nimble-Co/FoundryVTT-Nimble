@@ -8,6 +8,7 @@ import {
 	applyEffectToActor,
 	payloadFromEffect,
 } from '#utils/actor/applyEffectToActor.js';
+import { isLargerThan, type SizedCreature, sizeOf } from '#utils/actor/creatureSize.js';
 import { UNDO_APPLICATION_OPTION } from '#utils/actor/effectStacks.js';
 import {
 	giveWounds,
@@ -22,8 +23,14 @@ import { recordAppliedEffects } from '#utils/chat/applyEffectFromCard.js';
 import { cardOf } from '#utils/chat/inlineUses.js';
 import { giveWoundsOnCard } from '#utils/chat/woundFromCard.js';
 import {
+	ATTACK_DELIVERY_FILTERS,
 	ATTACK_SOURCES,
+	type AttackDelivery,
+	type AttackDeliveryFilter,
 	type AttackSourceFilter,
+	type DeliveryCard,
+	deliveryOfCard,
+	matchesAttackDelivery,
 	matchesAttackSource,
 } from '#utils/damage/attackDelivery.js';
 import {
@@ -59,6 +66,9 @@ import {
 } from './base.js';
 
 const TRIGGER_CHOICES = RULE_TRIGGERS;
+
+/** `self`: no target larger than the rule's creature is now. */
+const LARGEST_SIZES = ['any', 'self'] as const;
 
 type ApplyConditionTrigger = (typeof TRIGGER_CHOICES)[number];
 
@@ -114,6 +124,10 @@ function conditionUsesHeld(conditionId: string): boolean {
 	const moments = CONFIG.NIMBLE.conditionLastsUntil?.[conditionId] ?? [];
 	return moments.some((moment) => moment.who === 'held');
 }
+
+/** Shows a field only for a trigger on an attack outcome. */
+const onAttackTrigger = (data: Record<string, unknown>) =>
+	isAttackOutcomeTrigger(String(data.trigger ?? 'onCrit'));
 
 function schema() {
 	const { fields } = foundry.data;
@@ -177,12 +191,31 @@ function schema() {
 		attackOrigin: new fields.StringField(
 			withWidget({
 				...attackOriginFieldOptions(),
-				showWhen: (data: Record<string, unknown>) =>
-					isAttackOutcomeTrigger(String(data.trigger ?? 'onCrit')),
+				showWhen: onAttackTrigger,
 			}),
 		),
-		originAttacker: originAttackerField((data: Record<string, unknown>) =>
-			isAttackOutcomeTrigger(String(data.trigger ?? 'onCrit')),
+		originAttacker: originAttackerField(onAttackTrigger),
+		attackDelivery: new fields.StringField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: 'any',
+				choices: choiceLabels('reroll', 'attackDelivery', ATTACK_DELIVERY_FILTERS),
+				label: 'NIMBLE.rules.applyCondition.attackDelivery.label',
+				hint: 'NIMBLE.rules.applyCondition.attackDelivery.hint',
+				showWhen: onAttackTrigger,
+			}),
+		),
+		largestSize: new fields.StringField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: 'any',
+				choices: choiceLabels('applyCondition', 'largestSize', LARGEST_SIZES),
+				label: 'NIMBLE.rules.applyCondition.largestSize.label',
+				hint: 'NIMBLE.rules.applyCondition.largestSize.hint',
+				showWhen: onAttackTrigger,
+			}),
 		),
 		manaAtLeast: new fields.NumberField(
 			withWidget({
@@ -217,6 +250,8 @@ class ApplyConditionRule extends NimbleBaseRule<ApplyConditionRule.Schema> {
 	declare attackSource: AttackSourceFilter;
 	declare attackOrigin: string;
 	declare originAttacker: OriginAttacker;
+	declare attackDelivery: AttackDeliveryFilter;
+	declare largestSize: (typeof LARGEST_SIZES)[number];
 
 	declare manaAtLeast: number;
 
@@ -242,6 +277,8 @@ class ApplyConditionRule extends NimbleBaseRule<ApplyConditionRule.Schema> {
 				['attackSource', 'string'],
 				['attackOrigin', 'string'],
 				['originAttacker', '"self" | "anyone"'],
+				['attackDelivery', '"any" | "melee" | "ranged"'],
+				['largestSize', '"any" | "self"'],
 				['manaAtLeast', 'number'],
 			]),
 		);
@@ -257,6 +294,8 @@ class ApplyConditionRule extends NimbleBaseRule<ApplyConditionRule.Schema> {
 
 		const targetActor = context.targetActor as unknown as ConditionTargetActor | null;
 		if (!targetActor) return;
+		if (!this.#matchesDelivery(this.#cardDelivery(context))) return;
+		if (isLargerThan(sizeOf(targetActor as SizedCreature), this.#largestTargetSize())) return;
 		const actorUuid = (this.actor as unknown as { uuid?: string } | null)?.uuid;
 		await this.#applyConditionTo(
 			targetActor,
@@ -271,6 +310,7 @@ class ApplyConditionRule extends NimbleBaseRule<ApplyConditionRule.Schema> {
 		if (!this.#matchesAttackContext(context)) return [];
 		if (!this.#matchesSource(context.sourceItem)) return [];
 		if (!isMadeThrough(this.attackOrigin, context.origin)) return [];
+		if (!this.#matchesDelivery(context.delivery ?? null)) return [];
 		const effect = this.#itemEffect();
 		const nodes: EffectNode[] = [];
 		if (effect || this.condition) {
@@ -280,6 +320,7 @@ class ApplyConditionRule extends NimbleBaseRule<ApplyConditionRule.Schema> {
 				effectId: effect ? this.effectId : null,
 				effectItemUuid: effect ? (this.item?.uuid ?? null) : null,
 				condition: this.condition || null,
+				largestTargetSize: this.#largestTargetSize(),
 				recipient: 'targets',
 				parentContext: null,
 				parentNode: null,
@@ -291,6 +332,7 @@ class ApplyConditionRule extends NimbleBaseRule<ApplyConditionRule.Schema> {
 				id: this.#woundNodeId(),
 				type: 'wound',
 				amount: this.wounds,
+				largestTargetSize: this.#largestTargetSize(),
 				recipient: 'targets',
 				parentContext: null,
 				parentNode: null,
@@ -400,6 +442,21 @@ class ApplyConditionRule extends NimbleBaseRule<ApplyConditionRule.Schema> {
 	/** As for Attack Outcome, an attack with no item found counts as a weapon attack. */
 	#matchesSource(item: { type?: string } | null | undefined): boolean {
 		return matchesAttackSource(this.attackSource, item);
+	}
+
+	#matchesDelivery(delivery: AttackDelivery): boolean {
+		return matchesAttackDelivery(this.attackDelivery, delivery);
+	}
+
+	/** How the attack of the card was delivered. No card: none. */
+	#cardDelivery(context: ItemUsedContext): AttackDelivery {
+		const card = (context.card as { system?: DeliveryCard } | null)?.system;
+		return card?.activation ? deliveryOfCard(card, context.sourceActor) : null;
+	}
+
+	/** The rule creature's current size for Your size; null for Any. */
+	#largestTargetSize(): string | null {
+		return this.largestSize === 'self' ? sizeOf(this.actor as unknown as SizedCreature) : null;
 	}
 
 	#matchesAttackContext(context: { isCritical: boolean; isMiss: boolean }): boolean {

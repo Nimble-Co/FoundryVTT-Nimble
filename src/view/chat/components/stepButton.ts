@@ -14,6 +14,8 @@ export interface StepButtonInput {
 	canApply: boolean;
 	/** the card has targets; a card for "you" has its user */
 	hasRecipient: boolean;
+	/** the card has targets, but all are larger than the step allows */
+	targetsTooLarge?: boolean;
 	localize: Localize;
 }
 
@@ -24,6 +26,8 @@ export function stepButton(input: StepButtonInput): StepButton | null {
 	return {
 		label: localize(input.recipient === 'self' ? `${WORDS}.applyToYou` : `${WORDS}.applyToTargets`),
 		disabled: !hasRecipient,
-		tooltip: hasRecipient ? null : localize(`${WORDS}.noTargets`),
+		tooltip: hasRecipient
+			? null
+			: localize(`${WORDS}.${input.targetsTooLarge ? 'targetsTooLarge' : 'noTargets'}`),
 	};
 }

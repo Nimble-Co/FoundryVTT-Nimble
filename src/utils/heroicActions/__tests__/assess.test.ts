@@ -47,7 +47,7 @@ describe('runAssess', () => {
 		const result = await runAssess(actor, { optionId: 'ask-question', skillKey: 'insight' });
 
 		expect(result).toBe(true);
-		expect(rollSkillCheck).toHaveBeenCalledWith('insight');
+		expect(rollSkillCheck).toHaveBeenCalledWith('insight', { rollTags: ['roll:assess'] });
 		expect(combatant.update).toHaveBeenCalledWith({ 'system.actions.base.current': 1 });
 		expect(ChatMessage.create).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -120,7 +120,10 @@ describe('runAssess', () => {
 
 		await runAssess(actor, { optionId: 'ask-question', skillKey: 'insight' });
 
-		expect(rollSkillCheck).toHaveBeenCalledWith('insight', { rollMode: 0 });
+		expect(rollSkillCheck).toHaveBeenCalledWith('insight', {
+			rollMode: 0,
+			rollTags: ['roll:assess'],
+		});
 		expect(deleteEmbeddedDocuments).toHaveBeenCalledWith('ActiveEffect', ['nullify']);
 	});
 
@@ -132,7 +135,7 @@ describe('runAssess', () => {
 
 		await runAssess(actor, { optionId: 'ask-question', skillKey: 'insight' });
 
-		expect(rollSkillCheck).toHaveBeenCalledWith('insight');
+		expect(rollSkillCheck).toHaveBeenCalledWith('insight', { rollTags: ['roll:assess'] });
 		expect(deleteEmbeddedDocuments).not.toHaveBeenCalled();
 	});
 

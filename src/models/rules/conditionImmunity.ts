@@ -21,6 +21,13 @@ function schema() {
 				hint: 'NIMBLE.rules.conditionImmunity.conditions.hint',
 			},
 		),
+		alsoWhenOn: new fields.BooleanField({
+			required: true,
+			nullable: false,
+			initial: false,
+			label: 'NIMBLE.rules.conditionImmunity.alsoWhenOn.label',
+			hint: 'NIMBLE.rules.conditionImmunity.alsoWhenOn.hint',
+		}),
 		type: new fields.StringField({ required: true, nullable: false, initial: 'conditionImmunity' }),
 	};
 }
@@ -39,6 +46,7 @@ interface ActorSystem {
  * Rule that grants immunity to one or more conditions.
  * Immune conditions are accumulated in a Set on the actor and checked
  * by the nimble.preApplyCondition hook listener to block application.
+ * With `alsoWhenOn`, they become dormant instead: on the creature, but doing nothing.
  */
 class ConditionImmunityRule extends NimbleBaseRule<ConditionImmunityRule.Schema> {
 	static override group = 'conditions';
@@ -46,6 +54,8 @@ class ConditionImmunityRule extends NimbleBaseRule<ConditionImmunityRule.Schema>
 	static override icon = 'fa-solid fa-shield-virus';
 
 	declare conditions: string[];
+
+	declare alsoWhenOn: boolean;
 
 	static override defineSchema(): ConditionImmunityRule.Schema {
 		return {
@@ -55,7 +65,12 @@ class ConditionImmunityRule extends NimbleBaseRule<ConditionImmunityRule.Schema>
 	}
 
 	override tooltipInfo(): string {
-		return super.tooltipInfo(new Map([['conditions', 'string[]']]));
+		return super.tooltipInfo(
+			new Map([
+				['conditions', 'string[]'],
+				['alsoWhenOn', 'boolean'],
+			]),
+		);
 	}
 
 	override afterPrepareData(): void {

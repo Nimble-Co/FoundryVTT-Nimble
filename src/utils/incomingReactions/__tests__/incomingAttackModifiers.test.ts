@@ -423,6 +423,64 @@ describe('collectRedirectCandidates', () => {
 	});
 });
 
+describe('collectRedirectCandidates with a Defend Option that has its own Interpose', () => {
+	/** A free Defend row with an Interpose of `spaces` (0 is the normal Interpose). */
+	function windborne(spaces: number, fields: Record<string, unknown> = {}) {
+		return {
+			type: 'defendOption',
+			id: 'windborne-rule',
+			label: 'Windborne Protector',
+			way: 'freeDefend',
+			withInterpose: true,
+			disabled: false,
+			resolveInterposeRange: () => spaces,
+			parentDocument: { name: 'Windborne Protector', uuid: 'Actor.tessa.Item.windborne' },
+			appliesTo: () => true,
+			...fields,
+		};
+	}
+
+	function interposesAt(distance: number, rule = windborne(12)) {
+		const target = createToken();
+		const hero = createToken({
+			distanceToTarget: distance,
+			actor: createActor({ uuid: 'Actor.tessa', rules: [rule as never] }),
+		});
+		setCanvasTokens([target, hero]);
+		return collectRedirectCandidates(target as never);
+	}
+
+	const own = expect.objectContaining({
+		kind: 'redirectToSelf',
+		source: 'rule',
+		ruleId: 'windborne-rule',
+		itemUuid: 'Actor.tessa.Item.windborne',
+		label: 'Windborne Protector',
+		actorUuid: 'Actor.tessa',
+	});
+	const normal = expect.objectContaining({ source: 'baseline', actorUuid: 'Actor.tessa' });
+
+	it("keeps the normal Interpose and adds the row's own one when the hero is within 2 spaces", () => {
+		const entries = interposesAt(2);
+
+		expect(entries).toEqual([normal, own]);
+		expect(new Set(entries.map((entry) => entry.id)).size).toBe(2);
+	});
+
+	it("gives only the row's own Interpose up to its range, and nothing beyond it", () => {
+		expect(interposesAt(12)).toEqual([own]);
+		expect(interposesAt(13)).toEqual([]);
+	});
+
+	it('gives no entry of its own when the range is 0, an Interpose is not part of the row, or it is off', () => {
+		expect(interposesAt(2, windborne(0))).toEqual([normal]);
+		expect(interposesAt(2, windborne(12, { withInterpose: false }))).toEqual([normal]);
+		expect(interposesAt(2, windborne(12, { way: 'withDefend' }))).toEqual([normal]);
+		expect(interposesAt(2, windborne(12, { appliesTo: () => false }))).toEqual([normal]);
+		expect(interposesAt(2, windborne(12, { disabled: true }))).toEqual([normal]);
+	});
+});
+
 describe('computeIncomingAttackPlan', () => {
 	it('returns an empty plan for a null token', () => {
 		expect(computeIncomingAttackPlan(null)).toEqual({

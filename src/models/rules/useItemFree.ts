@@ -18,11 +18,13 @@ import { findInitiativeCard } from '#utils/movement/findInitiativeCard.js';
 import { firesCritTriggers } from '#utils/reroll/firesCritTriggers.js';
 import { cardAttackOutcome, cardAttackRollMode } from '#utils/rolls/cardAttackOutcome.js';
 import { isTieredSpell } from '#utils/spell/isTieredSpell.js';
+import { givesCurrentForm } from '#utils/transformation/currentForm.js';
 import { FORM_EVENTS, type FormEvent } from '#utils/transformation/formEvents.js';
 import { offerFreeUse } from '#utils/useItemFree/offerFreeUse.js';
 import { isSpellInTiers } from '#utils/useItemFree/spellsInTiers.js';
 import { usableItemsOf } from '#utils/useItemStep/pickStepItem.js';
 import type { ItemActivationManager } from '../../managers/ItemActivationManager.js';
+import { itemRefsField } from './_itemRefsField.js';
 import { choiceLabels } from './_rollUseRule.js';
 import {
 	attackOutcomeMatches,
@@ -129,23 +131,11 @@ function schema() {
 				showWhen: (data: Record<string, unknown>) => !isChoice(data),
 			}),
 		),
-		items: new fields.ArrayField(
-			new fields.SchemaField({
-				identifier: new fields.StringField({ required: true, nullable: false, initial: '' }),
-				name: new fields.StringField({ required: true, nullable: false, initial: '' }),
-				img: new fields.StringField({ required: false, nullable: true, initial: null }),
-				uuid: new fields.StringField({ required: false, nullable: true, initial: null }),
-			}),
-			withWidget({
-				required: true,
-				nullable: false,
-				initial: [],
-				label: `${WORDS}.items.label`,
-				hint: `${WORDS}.items.hint`,
-				widget: 'itemRefs',
-				showWhen: (data: Record<string, unknown>) => data.uses === 'items',
-			}) as unknown as never,
-		),
+		items: itemRefsField({
+			label: `${WORDS}.items.label`,
+			hint: `${WORDS}.items.hint`,
+			showWhen: (data: Record<string, unknown>) => data.uses === 'items',
+		}),
 		spellTiers: new fields.SchemaField(
 			{ lowest: tierField('lowest'), highest: tierField('highest') },
 			withWidget({
@@ -272,6 +262,16 @@ function schema() {
 			label: `${WORDS}.noTempHp.label`,
 			hint: `${WORDS}.noTempHp.hint`,
 		}),
+		notCurrentForm: new fields.BooleanField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: false,
+				label: `${WORDS}.notCurrentForm.label`,
+				hint: `${WORDS}.notCurrentForm.hint`,
+				showWhen: (data: Record<string, unknown>) => data.uses !== 'spell',
+			}),
+		),
 		chooseOne: new fields.StringField(
 			withWidget({
 				required: true,
@@ -349,6 +349,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	declare sameRollMode: boolean;
 	declare chargePoolIdentifier: string;
 	declare noTempHp: boolean;
+	declare notCurrentForm: boolean;
 	declare chooseOne: string;
 	declare cardText: string;
 
@@ -448,9 +449,17 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	}
 
 	/** The conditions passed when the events happened, so they are not read again after an end. */
-	override async onFormEvent({ actor, events, host }: FormEventContext): Promise<void> {
+	override async onFormEvent({
+		actor,
+		events,
+		host,
+		startedForm,
+	}: FormEventContext): Promise<void> {
 		if (actor !== this.actor) return;
-		for (const event of events) await this.#use(event, { host, tested: true });
+		for (const event of events) {
+			const spares = startedForm ? { sparesForm: startedForm } : {};
+			await this.#use(event, { host, tested: true, ...spares });
+		}
 	}
 
 	/**
@@ -461,7 +470,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		if (this.#how() !== 'asNormal' || this.disabled || !this.isOnActor) return null;
 		const given =
 			this.uses === 'spell' ? isSpellInTiers(item as never, this.#tiers()) : this.#usesItem(item);
-		if (!given || !this.test()) return null;
+		if (!given || this.#isCurrentForm(item) || !this.test()) return null;
 		if (!hasRuleCharge(this.actor, this.#pool())) return null;
 		return {
 			...this.#free({ key: `${WORDS}.normalLine`, data: { feature: ruleLabel(this) } }),
@@ -496,6 +505,13 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		const used = item as IdentifiedItem | null;
 		const identifier = used?.identifier || used?.system?.identifier || '';
 		return !!identifier && this.#refs().some((ref) => ref.identifier === identifier);
+	}
+
+	/** With Not for the current form: the item gave the actor's current Form. */
+	#isCurrentForm(item: IdentifiedItem): boolean {
+		if (!this.notCurrentForm) return false;
+		const identifier = item.identifier || item.system?.identifier || '';
+		return givesCurrentForm(this.actor as never, identifier);
 	}
 
 	async #on(
@@ -557,7 +573,11 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		reason: ItemActivationManager.FreeUse['reason'],
 		use: TriggeredUse,
 	): ItemActivationManager.FreeUse {
-		return { ...this.#free(reason), causedBy: [...(use.causedBy ?? []), ruleKey(this)] };
+		return {
+			...this.#free(reason),
+			causedBy: [...(use.causedBy ?? []), ruleKey(this)],
+			...(use.sparesForm ? { sparesForm: use.sparesForm } : {}),
+		};
 	}
 
 	async #use(trigger: Trigger, use: TriggeredUse = {}): Promise<void> {
@@ -606,7 +626,8 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	async #offer(reason: ItemActivationManager.FreeUse['reason'], use: TriggeredUse): Promise<void> {
 		const actor = this.actor as unknown as StepActor & { uuid: string; name: string | null };
 		const spellTiers = this.uses === 'spell' ? this.#tiers() : null;
-		const items = spellTiers ? [] : usableItemsOf(actor, this.#refs());
+		const notCurrentForm = !spellTiers && !!this.notCurrentForm;
+		const items = spellTiers ? [] : usableItemsOf(actor, this.#refs(), { notCurrentForm });
 		if (!spellTiers && items.length < 1) return;
 		const host = await this.#hostOf(use);
 		if (!host) return;
@@ -624,6 +645,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 				free: { ...this.#triggeredFree(reason, use), upcast: true },
 				...(this.sameRollMode ? { sameRollMode: true } : {}),
 				...(choice ? { choice } : {}),
+				...(notCurrentForm ? { notCurrentForm: true } : {}),
 				text: (this.cardText ?? '').trim(),
 				img: this.parentDocument.img ?? null,
 			},
@@ -643,6 +665,8 @@ interface TriggeredUse {
 	causedBy?: readonly string[];
 	/** The roll mode of the attack, for Same advantage or disadvantage. */
 	rollMode?: number;
+	/** The Form that a start or a change started. */
+	sparesForm?: string;
 }
 
 export { UseItemFreeRule };

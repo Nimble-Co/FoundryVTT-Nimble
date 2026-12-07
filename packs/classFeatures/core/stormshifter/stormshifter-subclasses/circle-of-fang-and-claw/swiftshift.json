@@ -21,6 +21,142 @@
 				"min": "1",
 				"max": "1",
 				"beyond": "notAllowed"
+			},
+			{
+				"type": "useItemFree",
+				"disabled": false,
+				"id": "CSx51rZsqTTxgflc",
+				"identifier": "",
+				"label": "Swiftshift",
+				"predicate": {},
+				"priority": 1,
+				"uses": "items",
+				"itemIdentifier": "",
+				"items": [
+					{
+						"identifier": "beastshift",
+						"name": "Beastshift",
+						"img": "icons/creatures/birds/corvid-watchful-glowing-green.webp",
+						"uuid": "Compendium.nimble.nimble-class-features.Item.lerWY2A6JkebdDFf"
+					},
+					{
+						"identifier": "fearsome-beast",
+						"name": "Fearsome Beast",
+						"img": "icons/creatures/abilities/bear-roar-bite-brown.webp",
+						"uuid": "Compendium.nimble.nimble-class-features.Item.tZkAluN0peHdleIx"
+					},
+					{
+						"identifier": "beast-of-the-pack",
+						"name": "Beast of the Pack",
+						"img": "icons/creatures/abilities/wolf-howl-moon-purple.webp",
+						"uuid": "Compendium.nimble.nimble-class-features.Item.bQW0Iy4BSeXNRD2x"
+					},
+					{
+						"identifier": "beast-of-nightmares",
+						"name": "Beast of Nightmares",
+						"img": "icons/creatures/invertebrates/spider-skull-green.webp",
+						"uuid": "Compendium.nimble.nimble-class-features.Item.qFGSdrw0ZItRK00x"
+					}
+				],
+				"spellTiers": {
+					"lowest": 0,
+					"highest": 0
+				},
+				"triggers": [
+					"onInitiative"
+				],
+				"how": "button",
+				"manaAtLeast": 0,
+				"freeOf": [
+					"uses"
+				],
+				"upcast": false,
+				"againstQuarry": false,
+				"tieredSpellsOnly": false,
+				"sameRollMode": false,
+				"chargePoolIdentifier": "",
+				"noTempHp": true,
+				"notCurrentForm": false,
+				"chooseOne": "swiftshift",
+				"cardText": "Beastshift for free. You gain no temp HP."
+			},
+			{
+				"type": "freeMove",
+				"disabled": false,
+				"id": "gwVr071S03FZpQda",
+				"identifier": "",
+				"label": "Swiftshift",
+				"predicate": {},
+				"priority": 1,
+				"kind": "free",
+				"sightOnly": false,
+				"trigger": "onInitiativeRolled",
+				"poolIdentifier": "",
+				"chargePoolGainIdentifier": "",
+				"distance": "@speed",
+				"recipient": "self",
+				"within": 12,
+				"direction": "any",
+				"ignoresDifficultTerrain": false,
+				"chargePoolIdentifier": "",
+				"whisper": false,
+				"chooseOne": "swiftshift"
+			},
+			{
+				"type": "useItemFree",
+				"disabled": false,
+				"id": "7yqJcvQhmvPXY1Bl",
+				"identifier": "",
+				"label": "Swiftshift",
+				"predicate": {
+					"$or": [
+						"self:form:fearsome-beast",
+						"self:form:beast-of-the-pack",
+						"self:form:beast-of-nightmares"
+					]
+				},
+				"priority": 1,
+				"uses": "items",
+				"itemIdentifier": "",
+				"items": [
+					{
+						"identifier": "fearsome-beast",
+						"name": "Fearsome Beast",
+						"img": "icons/creatures/abilities/bear-roar-bite-brown.webp",
+						"uuid": "Compendium.nimble.nimble-class-features.Item.tZkAluN0peHdleIx"
+					},
+					{
+						"identifier": "beast-of-the-pack",
+						"name": "Beast of the Pack",
+						"img": "icons/creatures/abilities/wolf-howl-moon-purple.webp",
+						"uuid": "Compendium.nimble.nimble-class-features.Item.bQW0Iy4BSeXNRD2x"
+					},
+					{
+						"identifier": "beast-of-nightmares",
+						"name": "Beast of Nightmares",
+						"img": "icons/creatures/invertebrates/spider-skull-green.webp",
+						"uuid": "Compendium.nimble.nimble-class-features.Item.qFGSdrw0ZItRK00x"
+					}
+				],
+				"spellTiers": {
+					"lowest": 0,
+					"highest": 0
+				},
+				"triggers": [],
+				"how": "asNormal",
+				"manaAtLeast": 0,
+				"freeOf": [
+					"uses"
+				],
+				"upcast": false,
+				"againstQuarry": false,
+				"tieredSpellsOnly": false,
+				"sameRollMode": false,
+				"chargePoolIdentifier": "",
+				"noTempHp": true,
+				"notCurrentForm": true,
+				"chooseOne": "",
+				"cardText": ""
 			}
 		],
 		"activation": {
@@ -36,7 +172,42 @@
 				"quantity": 1,
 				"type": "none"
 			},
-			"effects": [],
+			"effects": [
+				{
+					"id": "q7lcNGEQF9616gnX",
+					"type": "useItem",
+					"items": [
+						{
+							"identifier": "fearsome-beast",
+							"name": "Fearsome Beast",
+							"img": "icons/creatures/abilities/bear-roar-bite-brown.webp",
+							"uuid": "Compendium.nimble.nimble-class-features.Item.tZkAluN0peHdleIx"
+						},
+						{
+							"identifier": "beast-of-the-pack",
+							"name": "Beast of the Pack",
+							"img": "icons/creatures/abilities/wolf-howl-moon-purple.webp",
+							"uuid": "Compendium.nimble.nimble-class-features.Item.bQW0Iy4BSeXNRD2x"
+						},
+						{
+							"identifier": "beast-of-nightmares",
+							"name": "Beast of Nightmares",
+							"img": "icons/creatures/invertebrates/spider-skull-green.webp",
+							"uuid": "Compendium.nimble.nimble-class-features.Item.qFGSdrw0ZItRK00x"
+						}
+					],
+					"when": "beforeCard",
+					"text": "",
+					"freeOf": [
+						"action",
+						"uses"
+					],
+					"noTempHp": false,
+					"notCurrentForm": true,
+					"parentContext": null,
+					"parentNode": null
+				}
+			],
 			"showDescription": true,
 			"targets": {
 				"count": 1,

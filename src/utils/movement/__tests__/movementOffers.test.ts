@@ -3,6 +3,7 @@ import { SYSTEM_ID } from '#system';
 import type { MoveNode } from '#types/effectTree.js';
 import type { MovementOffer, OfferCard } from '#types/movement.js';
 import { type InlineUseFixture, inlineUseFixture } from '../../../../tests/fixtures/inlineUse.js';
+import { type Json, readItem } from '../../../../tests/fixtures/packContent.js';
 import {
 	findArmedMovementOffer,
 	forgetArmedMovementOffers,
@@ -12,6 +13,7 @@ import {
 	type OfferToken,
 	offersWithAppliedRecord,
 	reconcileMovementOffers,
+	saverMoveOffers,
 	settleMovementOffer,
 	untrackMovementOffers,
 	withEventOffers,
@@ -128,6 +130,40 @@ describe('reconcileMovementOffers', () => {
 				ignoreDifficultTerrain: false,
 			}),
 		]);
+	});
+
+	it('makes a teleport offer with its range and its sight setting, fixed when it is made', () => {
+		const node = moveNode({
+			recipient: 'self',
+			kind: 'teleport',
+			distance: '12',
+			sightOnly: true,
+			ignoreDifficultTerrain: false,
+		});
+		expect(reconcileMovementOffers(card([node]), lookups)).toEqual([
+			offer({
+				id: 'n1.hero',
+				tokenUuid: 'Scene.s.Token.hero',
+				name: 'Hero',
+				kind: 'teleport',
+				spaces: 12,
+				ignoreDifficultTerrain: true,
+				sightOnly: true,
+			}),
+		]);
+	});
+
+	it('makes a teleport to any place in range when the step has no sight setting', () => {
+		const node = moveNode({ recipient: 'self', kind: 'teleport', distance: '6' });
+		expect(reconcileMovementOffers(card([node]), lookups)[0]).toMatchObject({
+			kind: 'teleport',
+			spaces: 6,
+			sightOnly: false,
+		});
+	});
+
+	it('keeps an old Move step with no new data as it was', () => {
+		expect(reconcileMovementOffers(card(), lookups)[0]).not.toHaveProperty('sightOnly');
 	});
 
 	it('uses the source the caller already holds', () => {
@@ -337,6 +373,15 @@ describe('findArmedMovementOffer', () => {
 		expect(armed).toEqual({ ...offer(), messageId: 'm1' });
 	});
 
+	it('arms an open teleport, as it arms the other kinds', () => {
+		const teleport = offer({ kind: 'teleport', spaces: 6 });
+		const armed = findArmedMovementOffer('Scene.s.Token.gob', {
+			messages: [message('m1', [teleport])],
+			enabled: true,
+		});
+		expect(armed).toEqual({ ...teleport, messageId: 'm1' });
+	});
+
 	it('prefers the newest card, so a second push supersedes the first', () => {
 		const armed = findArmedMovementOffer('Scene.s.Token.gob', {
 			messages: [message('old', [offer()]), message('new', [offer({ spaces: 3 })])],
@@ -370,6 +415,16 @@ describe('findArmedMovementOffer', () => {
 			enabled: true,
 		});
 		expect(armed?.spaces).toBe(2);
+	});
+
+	it('takes the newest move of one step, as each failed save makes a new one', () => {
+		const first = offer({ id: 'n1.gob.save1', spaces: 2 });
+		const second = offer({ id: 'n1.gob.save2', spaces: 5 });
+		const armed = findArmedMovementOffer('Scene.s.Token.gob', {
+			messages: [{ ...message('m1', [first, second]), timestamp: 10 } as OfferCard],
+			enabled: true,
+		});
+		expect(armed?.id).toBe('n1.gob.save2');
 	});
 
 	it('takes the newest offer line when one card hosts two offers to the token', () => {
@@ -515,6 +570,11 @@ describe('lapseMovementOffers', () => {
 		expect(lapsed?.map((o) => o.state)).toEqual(['lapsed', 'taken', 'open']);
 	});
 
+	it('lapses an open teleport at the end of the turn, as the other kinds', () => {
+		const lapsed = lapseMovementOffers([offer({ kind: 'teleport' })]);
+		expect(lapsed?.map((o) => o.state)).toEqual(['lapsed']);
+	});
+
 	it('is nothing to write when no open offer lapses', () => {
 		expect(lapseMovementOffers([offer({ state: 'unused' })])).toBeNull();
 		expect(lapseMovementOffers([offer({ conditional: true })])).toBeNull();
@@ -539,6 +599,12 @@ describe('untrackMovementOffers', () => {
 		]);
 	});
 
+	it('untracks an open teleport, as the other kinds', () => {
+		expect(untrackMovementOffers([offer({ kind: 'teleport' })])?.map((o) => o.state)).toEqual([
+			'untracked',
+		]);
+	});
+
 	it('is nothing to write when no offer is open', () => {
 		expect(untrackMovementOffers([offer({ state: 'taken' })])).toBeNull();
 		expect(untrackMovementOffers([])).toBeNull();
@@ -554,6 +620,19 @@ describe('movementOfferOutcome', () => {
 			moved: 3,
 			shortfall: 4,
 			damageOwed: true,
+		});
+	});
+
+	it('is no shortfall and no damage for a teleport past its range', () => {
+		const outcome = movementOfferOutcome(
+			offer({ kind: 'teleport', spaces: 6, state: 'taken', movedSpaces: 8 }),
+		);
+		expect(outcome).toEqual({
+			state: 'taken',
+			offered: 6,
+			moved: 8,
+			shortfall: 0,
+			damageOwed: false,
 		});
 	});
 
@@ -626,5 +705,118 @@ describe('on an Inline Use', () => {
 		const armed = findArmedMovementOffer('Scene.s.Token.gob', { enabled: true });
 
 		expect(armed).toEqual({ ...offer(), messageId: 'inlineUse' });
+	});
+});
+
+describe('Forced Movement Distance on the moved creature', () => {
+	const rule = (multiplier: number, movementMode = 'any') => ({
+		type: 'forcedMovementDistance',
+		multiplier,
+		movementMode,
+		test: () => true,
+	});
+	function pushed(movementAction: string, rules: unknown[]): OfferToken {
+		return { name: 'Bird', movementAction, actor: { ...makeActor(0, 6), rules } } as OfferToken;
+	}
+	const offersTo = (token: OfferToken, node = moveNode({ distance: '3' })) =>
+		reconcileMovementOffers(card([node], ['Scene.s.Token.bird']), {
+			resolveToken: (uuid) => (uuid === 'Scene.s.Token.bird' ? token : (tokens[uuid] ?? null)),
+			resolveActor: () => null,
+		}).map((offer) => offer.spaces);
+
+	it('multiplies a push of a creature in the rule mode, read from its token when the push is made', () => {
+		expect(offersTo(pushed('fly', [rule(2, 'fly')]))).toEqual([6]);
+		expect(offersTo(pushed('walk', [rule(2, 'fly')]))).toEqual([3]);
+		expect(offersTo(pushed('walk', [rule(2)]))).toEqual([6]);
+	});
+
+	it('uses the highest multiplier, and never changes a move for free', () => {
+		expect(offersTo(pushed('fly', [rule(2, 'fly'), rule(3)]))).toEqual([9]);
+		expect(
+			offersTo(pushed('fly', [rule(2, 'fly')]), moveNode({ kind: 'free', distance: '3' })),
+		).toEqual([3]);
+	});
+
+	it('leaves out a rule that does not apply now', () => {
+		expect(offersTo(pushed('fly', [{ ...rule(2, 'fly'), test: () => false }]))).toEqual([3]);
+	});
+
+	it('never changes a teleport', () => {
+		const teleport = moveNode({ kind: 'teleport', distance: '3', sightOnly: true });
+		expect(offersTo(pushed('fly', [rule(2, 'fly'), rule(3)]), teleport)).toEqual([3]);
+	});
+
+	it('doubles a push of a hero with Winged in Fly mode, and not in walk mode', () => {
+		const winged = readItem('packs/classFeatures/core/stormshifter/chimeric-boon/winged.json');
+		const rules = (winged.effects as Json[]).flatMap((effect) =>
+			(effect.system.rules as Json[]).map((source) => ({ ...source, test: () => true })),
+		);
+
+		expect(offersTo(pushed('fly', rules))).toEqual([6]);
+		expect(offersTo(pushed('walk', rules))).toEqual([3]);
+	});
+});
+
+describe('a move for each creature that fails', () => {
+	const failerMove = moveNode({
+		recipient: 'savers',
+		parentNode: 's',
+		parentContext: 'failedSave',
+	});
+	const saveStep = { id: 's', type: 'savingThrow', on: { failedSave: [failerMove] } };
+	const gaze = (offers: MovementOffer[] = []) =>
+		card([saveStep], ['Scene.s.Token.gob', 'Scene.s.Token.ogre'], offers);
+	const save = (
+		messageId: string,
+		outcome: 'pass' | 'fail' | 'unknown',
+		tokenUuid = 'Scene.s.Token.gob',
+	) => ({
+		saveNodeId: 's',
+		messageId,
+		tokenUuid,
+		outcome,
+	});
+	const failed = (messageId: string, over: Partial<MovementOffer> = {}) =>
+		offer({ id: `n1.gob.${messageId}`, ...over });
+
+	it('makes no offer when the card is posted, and keeps the offers that saves made', () => {
+		expect(reconcileMovementOffers(gaze(), lookups)).toEqual([]);
+		expect(reconcileMovementOffers(gaze([failed('save1')]), lookups)).toEqual([failed('save1')]);
+	});
+
+	it('makes a new move for only the creature that failed, for each failed save', () => {
+		const first = saverMoveOffers(gaze(), save('save1', 'fail'), lookups);
+		expect(first).toEqual([failed('save1')]);
+
+		const second = saverMoveOffers(gaze(first ?? []), save('save2', 'fail'), lookups);
+		expect(second).toEqual([failed('save1'), failed('save2')]);
+	});
+
+	it('makes no move on a success, and nothing changes for the same result again', () => {
+		expect(saverMoveOffers(gaze(), save('save1', 'pass'), lookups)).toBeNull();
+		expect(saverMoveOffers(gaze([failed('save1')]), save('save1', 'fail'), lookups)).toBeNull();
+	});
+
+	it('takes back a move that was not used when its failed save becomes a success', () => {
+		expect(saverMoveOffers(gaze([failed('save1')]), save('save1', 'pass'), lookups)).toEqual([]);
+		expect(saverMoveOffers(gaze([failed('save1')]), save('save1', 'unknown'), lookups)).toEqual([]);
+	});
+
+	it('keeps a move that was already made', () => {
+		const taken = failed('save1', { state: 'taken', movedSpaces: 7 });
+		expect(saverMoveOffers(gaze([taken]), save('save1', 'pass'), lookups)).toBeNull();
+	});
+
+	it("never touches another creature's moves", () => {
+		const ogreMove = offer({ id: 'n1.ogre.save9', tokenUuid: 'Scene.s.Token.ogre', name: 'Ogre' });
+		expect(
+			saverMoveOffers(gaze([ogreMove, failed('save1')]), save('save1', 'pass'), lookups),
+		).toEqual([ogreMove]);
+	});
+
+	it('makes no move for a save that another step asked for', () => {
+		expect(
+			saverMoveOffers(gaze(), { ...save('save1', 'fail'), saveNodeId: 'other' }, lookups),
+		).toBeNull();
 	});
 });

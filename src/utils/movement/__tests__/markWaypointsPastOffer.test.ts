@@ -69,6 +69,18 @@ describe('markWaypointsPastOffer', () => {
 		]);
 	});
 
+	it('marks a teleport past its range by distance, on the blink waypoints', () => {
+		const teleport = { kind: 'teleport' as const, spaces: 6, ignoreDifficultTerrain: true };
+		const path = [
+			waypoint('planned', 0, 'walk'),
+			waypoint('planned', 25, 'blink', 50),
+			waypoint('planned', 40, 'blink', 80),
+		];
+		markWaypointsPastOffer(path, teleport, 5);
+		expect(unreachable(path)).toEqual([false, false, true]);
+		expect(path[1].offerBand).toEqual({ kind: 'teleport', spaces: 5, limit: 6 });
+	});
+
 	it('does nothing to a path with no planned part', () => {
 		const path = [waypoint('passed', 0), waypoint('passed', 50)];
 		markWaypointsPastOffer(path, push, 5);

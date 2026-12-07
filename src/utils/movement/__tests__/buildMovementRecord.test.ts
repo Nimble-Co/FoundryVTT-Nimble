@@ -194,6 +194,20 @@ describe('buildMovementRecord', () => {
 		]);
 	});
 
+	it('counts the spaces of a teleport apart, never as spaces moved', () => {
+		const earlier = [waypoint(0, 0, 'm0'), waypoint(0, 4, 'm0')];
+		const movement = makeMovement({
+			passed: { waypoints: [waypoint(5, 4, 'm1', 'displace')] },
+			history: { recorded: { waypoints: earlier }, unrecorded: { waypoints: [] } },
+		});
+		const record = buildMovementRecord(makeToken(), movement);
+		expect(record).toMatchObject({ spaces: 0, costSpaces: 0, teleportSpaces: 5 });
+	});
+
+	it('has no teleport spaces for a walk', () => {
+		expect(buildMovementRecord(makeToken(), makeMovement())?.teleportSpaces).toBe(0);
+	});
+
 	it('reads the kind from the last waypoint', () => {
 		const movement = makeMovement({
 			passed: { waypoints: [waypoint(1, 0, 'm1', FORCED_MOVEMENT_ACTION)] },

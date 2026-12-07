@@ -10,6 +10,8 @@ export const CANNOT_USE_PATH = 'cannotUse';
 export interface CannotUseEntry {
 	actions: HeroicReactionKey[];
 	source: string;
+	/** The effect id of the Form that the rule is part of. */
+	formId?: string;
 }
 
 type Holder = { system?: unknown; reactive?: { system?: unknown } } | null | undefined;
@@ -21,12 +23,16 @@ function entriesOf(actor: Holder): CannotUseEntry[] {
 	return Array.isArray(entries) ? (entries as CannotUseEntry[]) : [];
 }
 
-/** Why the creature cannot use one of these reactions, or null when it can use them all. */
+/**
+ * Why the creature cannot use one of these reactions, or null when it can use them all. With
+ * `exceptForm`, the rules of that Form do not count.
+ */
 export function cannotUseReason(
 	actor: Holder,
 	actions: readonly HeroicReactionKey[],
+	{ exceptForm = null }: { exceptForm?: string | null } = {},
 ): string | null {
-	const entries = entriesOf(actor);
+	const entries = entriesOf(actor).filter((entry) => !exceptForm || entry.formId !== exceptForm);
 	for (const action of actions) {
 		const entry = entries.find((each) => each.actions.includes(action));
 		if (entry) {

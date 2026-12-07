@@ -19,6 +19,18 @@
 				"poolIdentifier": "beastshift",
 				"dieSize": null,
 				"maxDelta": "+2"
+			},
+			{
+				"type": "moreFeaturesToChoose",
+				"disabled": false,
+				"id": "Af3BDm26a2WOg6NJ",
+				"identifier": "",
+				"label": "Master of Forms (2)",
+				"predicate": {},
+				"priority": 2,
+				"featureGroup": "chimeric-boon",
+				"forms": [],
+				"amount": "1"
 			}
 		],
 		"activation": {

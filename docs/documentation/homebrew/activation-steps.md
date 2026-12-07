@@ -53,6 +53,12 @@ A save entry asks for a saving throw. Pick the **Save Type** (Strength, Dexterit
 
 For a DC of 10 or the damage the monster took, whichever is higher (a Stink Cloud, for example), use `max(10, @damageTaken)`. The GM uses the feature after the hit, and the card keeps that DC.
 
+**Roll** gives the save advantage or disadvantage, added to the creature's own. **Save again after each failed save** repeats the save until the creature succeeds. The card then has a row for each target with its results and a d20 button for the next save. On Failed Save happens after each failure. The repeats stop on a success, or when the user or the GM clicks the button named in **Stop Button**, such as "Can't Move Closer".
+
+::: details More about saves that repeat
+No save rolls by itself: the creature's owner or the GM clicks the d20 button. Other players see the stop button but cannot use it. A reroll or a changed result that makes a failed save a success counts as a success. That creature makes no more saves from the card, and a move from that failed save goes away if the token did not make it.
+:::
+
 A save entry has three sections:
 
 - **Shared Rolls** holds damage that is rolled once and then split by the outcome. For "half on a save", add a damage entry here. Then put a **Damage Outcome** of Full Damage under On Failed Save, and one of Half Damage under On Passed Save.
@@ -76,9 +82,11 @@ The link holds only while the temp HP are that effect's. It ends when the temp H
 
 ## Move
 
-Gives a creature a move for free or Forced Movement. The card watches that creature's next drag. The drag counts as that movement, and the ruler shows how far the creature can go. There is nothing to click, and nothing stops a longer drag.
+Gives a creature a move for free, Forced Movement or a teleport. The card watches that creature's next drag. The drag counts as that movement, and the ruler shows how far the creature can go. There is nothing to click, and nothing stops a longer drag.
 
-Choose the **Kind** (Move for free or Forced Movement), **Who Moves** (the creature that uses the feature, or the card's targets), and the **Distance**, a formula that reads the data of the feature's user. For example, `@abilities.strength.mod` is their Strength modifier, `2` a fixed number, and `@speed` the walk speed of the creature that moves (`@speed / 2` half of it). The system works out the distance once, when the card posts, or when the effect that gives the move applies. **Distance by size** can override the formula for a size category (a push that moves Small creatures twice as far, for example). Turn on **Ignore difficult terrain** for a move for free that says so. Forced Movement always ignores it.
+Choose the **Kind** (Move for free, Forced Movement or Teleport), **Who Moves** (the creature that uses the feature, the card's targets, or under **On Failed Save**, **Each creature that fails**), and the **Distance**, a formula that reads the data of the feature's user. For example, `@abilities.strength.mod` is their Strength modifier, `2` a fixed number, and `@speed` the walk speed of the creature that moves (`@speed / 2` half of it). The system works out the distance once, when the card posts, or when the effect that gives the move applies. **Distance by size** can override the formula for a size category (a push that moves Small creatures twice as far, for example). Turn on **Ignore difficult terrain** for a move for free that says so. Forced Movement and a teleport always ignore it.
+
+For a Teleport, turn on **Only to places the creature can see** when the text says "to a place you can see". The outline of the range then leaves out the spaces behind walls that block sight. **Text on the card** adds your words after the distance, for a limit the table checks, such as `in a straight line`. Every kind of move has it. See [Teleports](../gm/combat.md#teleports).
 
 The card shows the **Direction**: away from or toward the feature's user, or any direction for Forced Movement. Nothing enforces the direction. An Apply Effect entry can give the move. Then the move waits for that effect (see [Apply Effect](#apply-effect)). Under **On Hit**, **On Critical Hit** or **On Miss**, the move is on the card only when the card has that outcome. A critical hit is also a hit. See [Running Combat](../gm/combat.md#forced-movement-and-moves-for-free).
 
@@ -89,7 +97,7 @@ The card leaves the direction out when only the user moves. A move for free that
 :::
 
 ::: details Under a save, and with the automation off
-The card does not record the saving throw of each target. So under **On Failed Save** or **On Passed Save**, the card shows the distance for each target but does not watch the drag. Move the token by hand when the save calls for it.
+**Each creature that fails** gives each failed save its own move, for that creature only. For **The targets**, the card does not know each target's save, so under a save it shows the distance for each target but does not watch the drag. Move the token by hand when the save calls for it.
 
 With the Pushes, Pulls and Moves for Free automation toggle off, the card shows the distance as text and you drag the token as usual.
 :::
@@ -131,12 +139,13 @@ Uses another item of the same creature, such as a feature that turns you into a 
 
 With **Before the card**, a cancel in either window spends nothing. The first item pays, the second is used, then the first rolls in the new Form. A **Button on the card** works once, for the card's owner or a GM.
 
-**Free of** sets what the second item does not spend. The actions of both are checked once. **Gives no temp HP** takes out all temp HP of that use. **Text on the card** is for what the table checks.
+**Free of** sets what the second item does not spend. The actions of both are checked once. **Gives no temp HP** takes out all temp HP of that use. **Not for the current form** leaves out the item that gave the creature's current form, so the step must start a different form. **Text on the card** is for what the table checks.
 
 ::: details More about the Use an Item step
 - The step finds items by identifier. A chain that comes back to an item stops before anything is spent.
 - With nothing to click, the second item is one line on the first card.
 - The step is only at the root. It also runs with Feature Effects off.
+- A button step that comes after a Save step in the list shows after the saves on the card, as the last line.
 :::
 
 ## Related pages

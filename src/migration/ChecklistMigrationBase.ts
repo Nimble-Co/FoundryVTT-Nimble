@@ -37,6 +37,9 @@ function coversSkills(existing: unknown, wanted: unknown): boolean {
 }
 
 /** The list a situational roll mode reads for each kind of check it can bend. */
+/** Situational kinds of roll with no key to cover: one rule of the kind covers another. */
+const KEYLESS_CHECK_TYPES = new Set(['initiative', 'escape', 'assess']);
+
 const SITUATIONAL_TARGETS: Record<string, 'skills' | 'saves' | 'abilities'> = {
 	skillCheck: 'skills',
 	savingThrow: 'saves',
@@ -115,7 +118,7 @@ function coversSameClause(existing: RuleSource, wanted: RuleSource): boolean {
 			const targets = SITUATIONAL_TARGETS[String(wanted.checkType)];
 			const covered = targets
 				? coversSkills(existing[targets], wanted[targets])
-				: wanted.checkType === 'initiative';
+				: KEYLESS_CHECK_TYPES.has(String(wanted.checkType));
 			return covered && sign(existing.value) === sign(wanted.value);
 		}
 		case 'skillRollMode':

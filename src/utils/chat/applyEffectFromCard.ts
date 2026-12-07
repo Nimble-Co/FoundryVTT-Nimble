@@ -10,6 +10,7 @@ import {
 	payloadFromCondition,
 	payloadFromEffect,
 } from '#utils/actor/applyEffectToActor.js';
+import { isLargerThan, type SizedCreature, sizeOf } from '#utils/actor/creatureSize.js';
 import { heldActorFlags } from '#utils/actor/heldActor.js';
 import { tempHpChoiceEvent } from '#utils/actor/tempHpChoice.js';
 import { addCardEvents } from '#utils/chat/cardEvents.js';
@@ -127,8 +128,16 @@ export function cardTargets(card: EffectCard): CardActor[] {
 }
 
 /** The creatures a step of the card goes to: its user, or the card's targets. */
-export function stepRecipients(card: EffectCard, node: { recipient: string }): CardActor[] {
-	if (node.recipient !== 'self') return cardTargets(card);
+export function stepRecipients(
+	card: EffectCard,
+	node: { recipient: string; largestTargetSize?: string | null },
+): CardActor[] {
+	if (node.recipient !== 'self') {
+		const largest = node.largestTargetSize ?? null;
+		return cardTargets(card).filter(
+			(target) => !isLargerThan(sizeOf(target as SizedCreature), largest),
+		);
+	}
 	const user = cardUser(card);
 	return user ? [user] : [];
 }

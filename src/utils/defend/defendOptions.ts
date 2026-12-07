@@ -32,15 +32,15 @@ interface DefendOptionEffect {
 	wholeRound: boolean;
 }
 
-/** The enabled Defend options of a way that fit this attack. Costs the hero cannot pay are left out. */
-export function defendOptionsOf(
+function fittingOptions(
+	rules: readonly DefendOptionRule[],
 	actor: Actor.Implementation | null | undefined,
 	card: DefendCardLike,
 	way: DefendOptionWay,
 ): DefendOptionPick[] {
 	const attacker = speakerActorOf(card);
 	const delivery = deliveryOfCard(card.system as DeliveryCard | undefined, attacker);
-	return actorRules<DefendOptionRule>(actor as { rules?: unknown } | null)
+	return rules
 		.filter(
 			(rule) =>
 				rule.type === RULE_TYPE &&
@@ -51,6 +51,41 @@ export function defendOptionsOf(
 				(rule.useItem || canPayUseCost(actor, tickCost(rule, card))),
 		)
 		.map((rule) => ({ key: ruleKey(rule), label: ruleLabel(rule), rule }));
+}
+
+/** The enabled Defend options of a way that fit this attack. Costs the hero cannot pay are left out. */
+export function defendOptionsOf(
+	actor: Actor.Implementation | null | undefined,
+	card: DefendCardLike,
+	way: DefendOptionWay,
+): DefendOptionPick[] {
+	return fittingOptions(
+		actorRules<DefendOptionRule>(actor as { rules?: unknown } | null),
+		actor,
+		card,
+		way,
+	);
+}
+
+interface ItemWithRuleEffects {
+	effects?: Iterable<{ transfer?: boolean; rules?: Map<string, unknown> }> | null;
+}
+
+/**
+ * The "When you Defend" ticks on the effects that these items put on the hero, such as the Form of a
+ * Form item. The hero has them only after the item is used.
+ */
+export function itemEffectTicks(
+	actor: Actor.Implementation,
+	card: DefendCardLike,
+	items: readonly ItemWithRuleEffects[],
+): DefendOptionPick[] {
+	const rules = items.flatMap((item) =>
+		[...(item.effects ?? [])]
+			.filter((effect) => !effect.transfer)
+			.flatMap((effect) => [...(effect.rules?.values() ?? [])] as DefendOptionRule[]),
+	);
+	return fittingOptions(rules, actor, card, 'withDefend');
 }
 
 interface ItemWithEffects {

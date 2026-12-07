@@ -71,6 +71,25 @@ describe('CannotUseRule', () => {
 		]);
 	});
 
+	it('marks the Form it belongs to, from the effect of the Form or a part of it', () => {
+		const actor = makeActor();
+		const form = {
+			...effectOn(actor, 'Beast of Nightmares'),
+			id: 'nightmare',
+			system: { form: {} },
+		};
+		const part = {
+			...itemOn(actor, 'Sting'),
+			flags: { nimble: { form: 'nightmare' } },
+		};
+		makeRule(['defend', 'interpose'], form).afterPrepareData();
+		makeRule(['help'], part).afterPrepareData();
+		expect(actor.system.cannotUse).toEqual([
+			{ actions: ['defend', 'interpose'], source: 'Beast of Nightmares', formId: 'nightmare' },
+			{ actions: ['help'], source: 'Sting', formId: 'nightmare' },
+		]);
+	});
+
 	it('stops nothing when its condition fails, it has no action, it is off, or it is not on a creature', () => {
 		const actor = makeActor();
 		makeRule(['defend'], itemOn(actor), { passes: false }).afterPrepareData();

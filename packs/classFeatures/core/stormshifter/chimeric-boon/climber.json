@@ -49,7 +49,47 @@
 			"6": 2
 		}
 	},
-	"effects": [],
+	"effects": [
+		{
+			"_id": "BeWuDFdux5uWcODl",
+			"name": "Climber",
+			"img": "icons/commodities/claws/claw-bear-brown.webp",
+			"type": "nimble",
+			"system": {
+				"changes": [],
+				"rules": [
+					{
+						"type": "grantMovement",
+						"disabled": false,
+						"id": "5MK07hlTRa4W3lIH",
+						"identifier": "",
+						"label": "Climber",
+						"predicate": {},
+						"priority": 10,
+						"mode": "climb",
+						"speed": "@attributes.movement.walk"
+					}
+				],
+				"lastsUntil": [],
+				"escape": {
+					"dc": "",
+					"saves": [
+						"strength",
+						"dexterity"
+					]
+				},
+				"tempHp": null,
+				"minor": false
+			},
+			"description": "You have a climb Speed equal to your Speed.",
+			"disabled": false,
+			"origin": null,
+			"transfer": false,
+			"statuses": [],
+			"flags": {},
+			"folder": null
+		}
+	],
 	"flags": {},
 	"_stats": {
 		"coreVersion": "13.347",

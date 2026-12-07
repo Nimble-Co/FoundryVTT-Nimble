@@ -20,7 +20,9 @@ const TEST_PREFIX = 'V14 Condition Immunity';
 interface ImmunityActor {
 	id: string;
 	statuses: Set<string>;
-	system: { conditionImmunities?: Set<string> };
+	system: { conditionImmunities?: Set<string>; dormantConditions?: Set<string> };
+	tags: Set<string>;
+	getTokenDocument(data?: object): Promise<{ hasStatusEffect(statusId: string): boolean }>;
 	createEmbeddedDocuments(type: 'Item', data: object[]): Promise<Array<{ id: string }>>;
 	deleteEmbeddedDocuments(type: 'Item', ids: string[]): Promise<unknown>;
 	update(changes: Record<string, unknown>): Promise<unknown>;
@@ -97,5 +99,63 @@ describe('conditionImmunity rule', () => {
 		expect(immune.statuses.has('dazed')).toBe(false);
 
 		await immune.deleteEmbeddedDocuments('Item', [item.id]);
+	}, 60_000);
+});
+
+describe('conditionImmunity rule: Also when you already have it', () => {
+	let hero: ImmunityActor;
+
+	beforeAll(async () => {
+		hero = (await Actor.create({
+			name: `${TEST_PREFIX} Keen`,
+			type: 'character',
+		})) as unknown as ImmunityActor;
+		await hero.update({ 'system.attributes.hp.max': 10, 'system.attributes.hp.value': 10 });
+	}, 60_000);
+
+	afterAll(async () => {
+		await purgeTestDocuments(TEST_PREFIX);
+	});
+
+	test('a condition the creature had stays, does nothing, and works again when the rule goes', async () => {
+		await hero.toggleStatusEffect('blinded', { active: true });
+		await waitFor(() => hero.statuses.has('blinded'), 'Blinded on the hero');
+		const token = await hero.getTokenDocument({ actorLink: true });
+		expect(hero.tags.has('self:blinded')).toBe(true);
+		expect(token.hasStatusEffect('blinded')).toBe(true);
+
+		const [item] = await hero.createEmbeddedDocuments('Item', [
+			ruleFeatureData(`${TEST_PREFIX} Keen Senses`, [
+				{ type: 'conditionImmunity', conditions: ['blinded'], alsoWhenOn: true },
+			]),
+		]);
+		await settle(500);
+		expect(hero.statuses.has('blinded')).toBe(true);
+		expect(hero.system.dormantConditions?.has('blinded')).toBe(true);
+		expect(hero.tags.has('self:blinded')).toBe(false);
+		expect(hero.tags.has('target:blinded')).toBe(false);
+		expect(token.hasStatusEffect('blinded')).toBe(false);
+
+		await hero.deleteEmbeddedDocuments('Item', [item.id]);
+		await settle(500);
+		expect(hero.statuses.has('blinded')).toBe(true);
+		expect(hero.tags.has('self:blinded')).toBe(true);
+		expect(token.hasStatusEffect('blinded')).toBe(true);
+		await hero.toggleStatusEffect('blinded', { active: false });
+	}, 60_000);
+
+	test('a condition the creature gets later goes on and does nothing', async () => {
+		const [item] = await hero.createEmbeddedDocuments('Item', [
+			ruleFeatureData(`${TEST_PREFIX} Keen Senses`, [
+				{ type: 'conditionImmunity', conditions: ['blinded'], alsoWhenOn: true },
+			]),
+		]);
+		await hero.toggleStatusEffect('blinded', { active: true });
+		await waitFor(() => hero.statuses.has('blinded'), 'Blinded on the hero');
+		expect(hero.system.dormantConditions?.has('blinded')).toBe(true);
+		expect(hero.tags.has('self:blinded')).toBe(false);
+
+		await hero.toggleStatusEffect('blinded', { active: false });
+		await hero.deleteEmbeddedDocuments('Item', [item.id]);
 	}, 60_000);
 });

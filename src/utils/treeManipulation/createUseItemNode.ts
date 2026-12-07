@@ -12,6 +12,7 @@ export function createUseItemNode(
 		text: '',
 		freeOf: [],
 		noTempHp: false,
+		notCurrentForm: false,
 		parentContext: context,
 		parentNode,
 	};

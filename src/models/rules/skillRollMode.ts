@@ -71,6 +71,12 @@ class SkillRollModeRule extends NimbleBaseRule<SkillRollModeRule.Schema> {
 		);
 	}
 
+	/** The roll mode step this rule gives a check of the skill now: 0 when it gives none. */
+	stepFor(skill: string): number {
+		if (!this.skills.includes('all') && !this.skills.includes(skill)) return 0;
+		return this.test() ? this.value : 0;
+	}
+
 	override afterPrepareData(): void {
 		if (!this.isOnActor) return;
 		if (!this.test()) return;

@@ -74,7 +74,7 @@ A feature that divides the dice, such as Grim Harrow, shows a row for each targe
 - **Apply Damage**: the GM, or a player who owns one of the card's targets, applies the damage. **Reduced Damage** tells why a target will take less, and only the GM sees that preview. After it is applied, every user sees the amount that was removed, and that number stays. A target that took nothing shows 0. The button says **Damage Applied** and will not apply again. The GM can undo it, which puts the hit points and temp HP back and shows the preview again. After undo, a target can Defend again and a result can change to no damage. Undo does not give back what the hit spent, such as a banked reduction or a Defend that was used.
 - **Apply Healing** *(GM or the one who rolled)*: heals the card's targets.
 - **Targets:** the tokens you targeted when you rolled. You can add or remove tokens. With none stored, **Apply Healing** uses the tokens you have targeted now, and so does **Apply Damage** when the GM clicks it. A player can apply damage only when the card stores a target they own. See [Targeting and roll visibility](#targeting-and-roll-visibility).
-- **Save:** rolls for the selected tokens.
+- **Save:** rolls for the selected tokens. A save that repeats has a row for each target, with its results, a d20 button for its next save, and the stop button.
 - **Effects:** **Apply to Targets** puts an effect on the targets. An effect for the user goes on by itself (**Apply to You** with Feature Effects off). See [Conditions](conditions.md#three-ways-to-apply-and-remove-them).
 
 A player sees only the rows of the characters they own. Names on the card and in **Events** are underlined when you may see that document. Click one to open its sheet.
@@ -161,6 +161,7 @@ The **Defend** and **Interpose** rows on the sheet's Actions tab and the hotbar 
 - A Defend that covers every attack this round is an effect on the hero until the start of their next turn.
 - A free Defend that is a spell, such as Flame Barrier, has its own row. Cast from that row, its effect that hurts attackers also counts the attack you answer.
 - Medium Protect Me! asks whether the companion attacks the attacker for 1d4 plus your level. The attacker's armor applies.
+- A row with its own Interpose, such as Windborne Protector, works from farther away and its own cost pays the Interpose. It is not there when Interpose or Defend is already used this round. When it uses an item first, such as a Form, you make that item's choices before anything is spent, and the Form's ticks work for this Defend.
 :::
 
 ## The Initiative card

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardEvent, FreeUseAction, LineChoice } from '#types/cardEvent.d.ts';
 import type { MovementOffer } from '#types/movement.js';
 import { cardEventsOf, cardEventText } from '#utils/chat/cardEvents.js';
-import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { formFromItem, setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { type FreeUseOffer, freeUseLine } from '../offerFreeUse.js';
 
 const hasRuleCharge = vi.fn((..._args: unknown[]) => true);
@@ -215,6 +215,19 @@ describe('freeUseFromLine', () => {
 			RAGE,
 			HOWL,
 		]);
+		expect(actor.prepareItemUse).toHaveBeenCalledWith('i-howl', expect.anything());
+	});
+
+	it('with Not for the current form, the click leaves out the item of the form the hero is in now', async () => {
+		const { actor } = grom();
+		live(actor);
+		const line = freeUseLine(offer({ items: [ref(RAGE), ref(HOWL)], notCurrentForm: true }));
+		setEffects(actor, formFromItem(RAGE.system.identifier));
+		dependencies.chooseStepItem = vi.fn(async (_source, items) => items[0]);
+
+		await freeUseFromLine(cardWith([line]), line);
+
+		expect(dependencies.chooseStepItem).not.toHaveBeenCalled();
 		expect(actor.prepareItemUse).toHaveBeenCalledWith('i-howl', expect.anything());
 	});
 

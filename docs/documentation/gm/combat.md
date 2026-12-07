@@ -135,6 +135,8 @@ The creature's next drag counts as that movement:
 
 Whoever owns the token still does the moving and picks the path and the final space. The label under the path says which movement the drag uses, for example **Move for free: 2 of 3**. To move the creature another way instead, press **Tab** during the drag. Each press goes to the next kind of movement the token has, such as Walk or Fly, and then back to the push or the move for free; **Shift+Tab** goes the other way. The label shows the key and the movement the next press gives. On a character's own turn, its own movement shows its Moves (see [Moves on the ruler](#moves-on-the-ruler)). A GM with Foundry's **Unconstrained Movement** setting on is placing the token, so the drag is not counted as the push or the move for free.
 
+A creature with a [Forced Movement Distance](../reference/rules-bonuses.md#forced-movement-distance) rule is pushed or pulled a number of times as far, in any movement mode or only in one, such as Fly. The system reads the mode of its token when the push is made, so a flying creature's player sets Fly in the Token HUD.
+
 A push ignores difficult terrain; a move for free follows the feature's wording, and the card says when it ignores difficult terrain. When it does not, difficult terrain counts double on the ruler and on the card alike. The card shows the direction the feature names: "away from" or "toward" the feature's user, or "in any direction" for Forced Movement. Nothing enforces it, and the rules give a push no particular shape.
 
 When the creature finishes moving, its tag shows what happened:
@@ -145,11 +147,23 @@ When the creature finishes moving, its tag shows what happened:
 
 In the books, every push and every move for free happens as part of the effect that causes it. So in combat, a move still waiting when the turn ends is not used. This applies only to the creatures in that combat: a creature on the scene that is not in the combat keeps its move. Out of combat, it waits until the creature next moves, and starting a combat does not end it. Going back a turn or a round ends no waiting move either. If a creature waits on two moves, its next drag uses the newest one, and the other card shows that it was not used. Adding a target to the card gives that creature the move too, and removing a target takes back a move it has not made. A feature whose distance comes to zero moves nobody.
 
-The card does not record the saving throw of each target. Under a save result, the tag shows the distance with a die sign and the save that decides it, and the drag is not watched. Move the token by hand when the save calls for it.
+Under a save result, the card does not know the save of each target. The tag shows the distance with a die sign and the save that decides it, and the drag is not watched. Move the token by hand when the save calls for it. A Move entry for **Each creature that fails** is different: each failed save from the card gives that creature its own move, which works as above.
 
 This toggle needs Movement Count, because only a recorded move can update the card. When either toggle is off, the card shows the distance as text and the token is dragged as usual. Turning either toggle on or off stops the card from watching every waiting move, so no creature keeps a move from the old setting. The tag of that move then shows only the distance, as when a toggle is off.
 
 Some features let a creature move for free without being used, for example when a creature gains dice in a pool, gains charges, rolls Initiative, starts its turn or is crit. These are a line with a **Move** button in the **Events** strip of the card that caused them, or of the message for that moment, and the line says why the creature can move. It works the same as a move for free on a feature's card: the creature's next drag counts as that move, and its tag shows the result, or that the move was not used. A feature that moves allies too gives one move to each ally within the number of spaces the feature names, and each player moves their own token. These cards post only while Pushes, Pulls and Moves for Free is on, which needs Movement Count. The **Feature Effects** toggle does not turn them off. Everyone sees these cards, unless the feature is set to whisper its card. Then only the feature's owner, the players whose creatures get the move, and the GM see it.
+
+### Teleports
+
+A feature can also let a creature teleport. The card says so, for example "Can teleport up to 6 spaces in a straight line.", and the creature's next drag is the teleport. The drag uses Foundry's **Blink** movement, so the token jumps to the space where you drop it, and walls do not stop it.
+
+While you drag, an outline shows the spaces in range. Only the person who drags sees it. If the feature says "to a place you can see", the outline leaves out the spaces behind walls that block sight. You can still drop the token there: the outline is a guide, and the table decides.
+
+The tag then shows how far the creature teleported, for example **4/6**. A teleport past the range shows a warning sign, such as **8/6**. If you do not want to teleport, move the token another way or leave it where it is. Nothing else on the card waits for the teleport.
+
+::: details How a teleport works with the other moves
+A teleport is not Movement. It adds nothing to Spaces Moved This Turn or to the Moves on the ruler, and it starts no feature that reacts to movement. A walk or another normal move leaves a waiting teleport unused, the same as for a push. A teleport does nothing to a waiting push or move for free. A move that Foundry makes without a drag, such as Undo, does not use the teleport. A teleport waits until the turn ends, and follows the toggles, the same as the other moves.
+:::
 
 ## Features that react to movement
 

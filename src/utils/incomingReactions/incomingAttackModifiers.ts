@@ -1,8 +1,12 @@
 import type { AutomaticRerollTarget } from '#types/automaticReroll.d.ts';
+import type { UseItemRef } from '#types/effectTree.d.ts';
+import type { StepActor } from '#types/useItemStep.d.ts';
 import { ruleLabel } from '#utils/actor/actorRules.js';
 import type { IncomingAttackModifier } from '../../models/rules/modifyIncomingAttack.js';
 import { appendExtraDamageToRoll } from '../damage/foldBonusIntoPrimaryDamage.js';
 import { DEFAULT_MISS_THRESHOLD } from '../damage/missThreshold.js';
+import { firstItemsOf } from '../defend/firstItem.js';
+import { reachesWithForm } from '../defend/reachesWithForm.js';
 import { chainAutomaticRerolls } from '../reroll/automaticRerolls.js';
 import { rollerTokenOf, scanRerollAllies } from '../reroll/rerollAllies.js';
 import {
@@ -245,14 +249,46 @@ function getCandidateTokens(targetToken: Token.Implementation): Token.Implementa
 	);
 }
 
+interface DefendOptionLike {
+	type?: string;
+	id?: string;
+	label?: string;
+	way?: string;
+	withInterpose?: boolean;
+	disabled?: boolean;
+	resolveInterposeRange?: () => number;
+	items?: UseItemRef[];
+	parentDocument?: { name?: string; uuid?: string | null } | null;
+	appliesTo?: () => boolean;
+}
+
+/** The Defend Option rows of the actor with an Interpose of their own that reaches the target. */
+function ownInterposeRules(
+	actor: ActorLike,
+	token: Token.Implementation,
+	targetToken: Token.Implementation,
+): DefendOptionLike[] {
+	return ((actor.rules ?? []) as DefendOptionLike[]).filter((rule) => {
+		if (rule.type !== 'defendOption' || rule.way !== 'freeDefend' || !rule.withInterpose) {
+			return false;
+		}
+		if (rule.disabled || !rule.appliesTo?.()) return false;
+		const spaces = rule.resolveInterposeRange?.() ?? 0;
+		const items = firstItemsOf(actor as StepActor, { items: rule.items ?? [] });
+		return spaces > 0 && reachesWithForm(token, targetToken, spaces, items);
+	});
+}
+
 /**
  * Find allies who can offer to take the attack in the target's place: every
  * living allied character within the baseline Interpose range, plus any actor
  * whose `redirectToSelf` rule matches within the rule's own range. When both
- * apply to the same token, the rule-granted offer wins.
+ * apply to the same token, the rule-granted offer wins. A Defend Option row with
+ * its own Interpose range gets an entry of its own next to these.
  */
 function collectRedirectCandidates(targetToken: Token.Implementation): IncomingReactionEntry[] {
-	const entriesByToken = new Map<string, IncomingReactionEntry>();
+	const entries: IncomingReactionEntry[] = [];
+	const seen = new Set<string>();
 	const targetTokenUuid = targetToken.document.uuid;
 
 	for (const token of getCandidateTokens(targetToken)) {
@@ -264,7 +300,8 @@ function collectRedirectCandidates(targetToken: Token.Implementation): IncomingR
 		if (isDowned(actor)) continue;
 
 		const tokenKey = token.document.id ?? token.document.uuid;
-		if (!tokenKey) continue;
+		if (!tokenKey || seen.has(tokenKey)) continue;
+		seen.add(tokenKey);
 		const base = {
 			actorUuid: (token.actor?.uuid as string) ?? '',
 			tokenUuid: token.document.uuid,
@@ -280,7 +317,7 @@ function collectRedirectCandidates(targetToken: Token.Implementation): IncomingR
 
 		if (redirectRules.length > 0) {
 			const entry = toModifierEntry(redirectRules[0]);
-			entriesByToken.set(tokenKey, {
+			entries.push({
 				id: foundry.utils.randomID(),
 				kind: 'redirectToSelf',
 				source: 'rule',
@@ -289,14 +326,11 @@ function collectRedirectCandidates(targetToken: Token.Implementation): IncomingR
 				itemUuid: entry.itemUuid,
 				...base,
 			});
-			continue;
-		}
-
-		const isEligibleBaseline =
-			actor.type === 'character' && areWithinSpaces(token, targetToken, BASELINE_INTERPOSE_RANGE);
-
-		if (isEligibleBaseline) {
-			entriesByToken.set(tokenKey, {
+		} else if (
+			actor.type === 'character' &&
+			areWithinSpaces(token, targetToken, BASELINE_INTERPOSE_RANGE)
+		) {
+			entries.push({
 				id: foundry.utils.randomID(),
 				kind: 'redirectToSelf',
 				source: 'baseline',
@@ -306,9 +340,21 @@ function collectRedirectCandidates(targetToken: Token.Implementation): IncomingR
 				...base,
 			});
 		}
+
+		for (const rule of ownInterposeRules(actor, token, targetToken)) {
+			entries.push({
+				id: foundry.utils.randomID(),
+				kind: 'redirectToSelf',
+				source: 'rule',
+				label: ruleLabel(rule),
+				ruleId: rule.id ?? '',
+				itemUuid: rule.parentDocument?.uuid ?? '',
+				...base,
+			});
+		}
 	}
 
-	return Array.from(entriesByToken.values());
+	return entries;
 }
 
 function addRerollEntries(

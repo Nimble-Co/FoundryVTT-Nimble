@@ -1,5 +1,5 @@
 import { systemHookName } from '#system';
-import type { EventHost, TurnMomentType, TurnPlace } from '#types/cardEvent.d.ts';
+import type { EventHost, FreeUseCause, TurnMomentType, TurnPlace } from '#types/cardEvent.d.ts';
 import { getActorHealthState } from '#utils/actor/actorHealthState.js';
 import {
 	ACTOR_HP_PATHS,
@@ -32,6 +32,8 @@ import { dropToZeroOnDelete } from '#utils/lastsUntil/zeroHpAtEnd.js';
 import { requestSaves } from '#utils/saveRequest/saveRequests.js';
 import { FORM_SIZE_OPTION } from '#utils/transformation/tokenSize.js';
 import { STATUS_EFFECT_IDS } from '../config/registerConditionsConfig.js';
+import type { DormantConditionData } from '../utils/actor/dormantConditions.js';
+import localize from '../utils/localize.js';
 
 type HookFn = (...args: never[]) => unknown;
 const on = (event: string, handler: HookFn) =>
@@ -180,10 +182,27 @@ function takeBackEffectTempHp(
 }
 
 /** The statuses of a new effect, with each status they count as (Stunned counts as Incapacitated). */
-function gainedStatuses(effect: ActiveEffect): string[] {
+/** The conditions of the effect that the holder's Condition Immunity makes dormant. */
+function dormantOf(effect: ActiveEffect): string[] {
+	const dormant = (effect.parent?.system as DormantConditionData | undefined)?.dormantImmunities;
+	return [...(effect.statuses ?? [])].filter((status) => dormant?.has(status));
+}
+
+function gainedStatuses(effect: ActiveEffect, dormant: readonly string[] = []): string[] {
 	const aliases = (CONFIG.NIMBLE?.conditionCountsAs ?? {}) as Record<string, readonly string[]>;
-	const statuses = [...(effect.statuses ?? [])];
+	const statuses = [...(effect.statuses ?? [])].filter((status) => !dormant.includes(status));
 	return [...new Set(statuses.flatMap((status) => [status, ...(aliases[status] ?? [])]))];
+}
+
+/** A condition's own effect has its name: a dormant one is no gain of that name either. */
+function gainedName(effect: ActiveEffect): string {
+	const labels = (CONFIG.NIMBLE?.conditions ?? {}) as Record<string, string>;
+	const name = effect.name.trim().toLowerCase();
+	const namesDormant = dormantOf(effect).some(
+		(status) =>
+			name === status.toLowerCase() || name === localize(labels[status] ?? '').toLowerCase(),
+	);
+	return namesDormant ? '' : effect.name;
 }
 
 /** The holder gains the effect, and the creature it came from applies it, on the card of the use. */
@@ -197,7 +216,11 @@ function fireGained(effect: ActiveEffect, options?: Record<string, unknown>): vo
 		gained: effect,
 		effect: effect.name,
 	};
-	fireEvent('gain', effect.parent, named, card);
+	const dormant = dormantOf(effect);
+	const gained = dormant.length
+		? { ...named, effectName: gainedName(effect), statuses: gainedStatuses(effect, dormant) }
+		: named;
+	fireEvent('gain', effect.parent, gained, card);
 	fireEvent('applyEffect', sourceOf(effect), named, card);
 }
 
@@ -234,6 +257,7 @@ function onDeleteEffect(
 
 interface UseItemContext {
 	targets?: Array<{ actor?: object | null } | null>;
+	free?: FreeUseCause | null;
 	/** With no card: where the lines of the use went. */
 	eventHost?: EventHost;
 }
@@ -246,7 +270,12 @@ function onUseItem(
 	const targets = (context?.targets ?? []).flatMap((target) =>
 		target?.actor ? [target.actor] : [],
 	);
-	void fireItemUseEvents(item, targets, card ?? context?.eventHost ?? null);
+	void fireItemUseEvents(
+		item,
+		targets,
+		card ?? context?.eventHost ?? null,
+		context?.free?.sparesForm,
+	);
 }
 
 /** The ends go on the card whose Apply Damage was clicked. Damage on a miss is damage taken. */

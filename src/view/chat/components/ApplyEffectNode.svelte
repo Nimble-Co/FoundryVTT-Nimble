@@ -16,7 +16,7 @@
 	const step = createCardStep(node.id, (card) => applyEffectFromCard(card, node));
 
 	const row = $derived.by(() => {
-		const context = step.rowContext(node.recipient);
+		const context = step.rowContext(node);
 		if (!context) return null;
 		return applyEffectRow({
 			node,
@@ -25,6 +25,7 @@
 			saversApplyThemselves: isRuleAutomationEnabled(),
 			canApply: context.canApply,
 			hasRecipient: context.hasRecipient,
+			targetsTooLarge: context.targetsTooLarge,
 			localize,
 			format: localize,
 		});

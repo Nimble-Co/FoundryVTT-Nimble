@@ -47,6 +47,7 @@
 	const conditionsMetadata = $derived(HUD?.actor?.conditionsMetadata);
 	const activeStatuses = $derived(conditionsMetadata?.active ?? new Set());
 	const overlayStatuses = $derived(conditionsMetadata?.overlay ?? new Set());
+	const dormantStatuses = $derived(HUD?.actor?.system?.dormantConditions ?? new Set());
 
 	const statusEffects = $derived.by(() => {
 		void conditionsVersion;
@@ -75,9 +76,16 @@
 		>
 			<img src={effect.img} alt={effect.name} data-status-id={effect.id} />
 
-			<h3 class="condition-title">
-				{effect.name}
-			</h3>
+			<span class="condition-text">
+				<h3 class="condition-title">
+					{effect.name}
+				</h3>
+				{#if activeStatuses.has(effect.id) && dormantStatuses.has(effect.id)}
+					<span class="condition-dormant">
+						{localize('NIMBLE.actorSheet.shared.effects.dormant')}
+					</span>
+				{/if}
+			</span>
 		</button>
 	{/each}
 </div>
@@ -132,6 +140,20 @@
 		h3 {
 			border: none;
 			margin: 0;
+		}
+
+		.condition-text {
+			display: flex;
+			flex-direction: column;
+			min-width: 0;
+		}
+
+		.condition-dormant {
+			font-size: var(--nimble-sm-text);
+			font-weight: normal;
+			font-style: italic;
+			line-height: 1;
+			color: var(--nimble-condition-hud-selected-color);
 		}
 
 		img {

@@ -175,7 +175,7 @@ export const movementOffers = () => ({
 				required: true,
 				nullable: false,
 				initial: 'free',
-				choices: ['free', 'forced'],
+				choices: ['free', 'forced', 'teleport'],
 			}),
 			spaces: new fields.NumberField({
 				required: true,
@@ -189,6 +189,7 @@ export const movementOffers = () => ({
 				nullable: false,
 				initial: false,
 			}),
+			sightOnly: new fields.BooleanField({ required: false, nullable: false, initial: false }),
 			state: new fields.StringField({
 				required: true,
 				nullable: false,

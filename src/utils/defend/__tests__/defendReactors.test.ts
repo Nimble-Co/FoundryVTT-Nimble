@@ -127,6 +127,16 @@ describe('attackCannotBeDefended', () => {
 		expect(attackCannotBeDefended(card({}, { actor: 'stirge' }))).toBe(true);
 	});
 
+	it('is false when Latched on the attacker is dormant', () => {
+		const dormant = {
+			statuses: new Set([STATUS_EFFECT_IDS.latched]),
+			system: { dormantConditions: new Set([STATUS_EFFECT_IDS.latched]) },
+		};
+		globals().game.actors = { get: vi.fn(() => dormant) };
+
+		expect(attackCannotBeDefended(card({}, { actor: 'stirge' }))).toBe(false);
+	});
+
 	it('is false for any other attacker', () => {
 		globals().game.actors = { get: vi.fn(() => ({ statuses: new Set() })) };
 
@@ -162,5 +172,56 @@ describe('reactorCannotUseReason', () => {
 		expect(reactorCannotUseReason(reactor(stopped(['defend']), { interposes: 1 }))).toBeNull();
 		expect(reactorCannotUseReason(reactor(stopped(['interpose']), { interposes: 1 }))).toBeNull();
 		expect(reactorCannotUseReason(reactor({ system: {} }))).toBeNull();
+	});
+
+	describe('with a row that has its own Interpose and starts a Form first', () => {
+		const ROW_ITEM = 'Actor.tessa.Item.windborne';
+		const fearsome = {
+			id: 'fearsome',
+			uuid: 'Actor.tessa.Item.fearsome',
+			name: 'Fearsome Beast',
+			type: 'feature',
+			system: { identifier: 'fearsome-beast', featureType: 'class' },
+			effects: [{ transfer: false, system: { transformation: { creatureChoice: 'none' } } }],
+		};
+		const windborne = {
+			id: 'windborne',
+			type: 'defendOption',
+			parentDocument: { uuid: ROW_ITEM },
+			items: [{ identifier: 'fearsome-beast' }],
+		};
+		/** Tessa in Beast of Nightmares, whose Cannot use stops Defend and Interpose. */
+		const inNightmares = (more: object[] = []) => ({
+			rules: [windborne],
+			items: [fearsome],
+			effects: [
+				{ id: 'nightmare', active: true, system: { form: { creature: { name: 'Nightmare' } } } },
+			],
+			system: {
+				cannotUse: [
+					{ actions: ['defend', 'interpose'], source: 'Beast of Nightmares', formId: 'nightmare' },
+					...more,
+				],
+			},
+		});
+		const withRow = (actor: object) =>
+			({
+				actor,
+				targetTokenUuid: null,
+				interposes: [{ id: 'w1', source: 'rule', ruleId: 'windborne', itemUuid: ROW_ITEM }],
+				defend: null,
+			}) as never;
+
+		it('keeps the button open, because that row ends the Form first', () => {
+			expect(reactorCannotUseReason(withRow(inNightmares()))).toBeNull();
+		});
+
+		it('greys the button when something other than the Form stops the row', () => {
+			const chains = { actions: ['interpose'], source: 'Heavy Chains' };
+
+			expect(reactorCannotUseReason(withRow(inNightmares([chains])))).toBe(
+				'Beast of Nightmares: you cannot use Interpose.',
+			);
+		});
 	});
 });

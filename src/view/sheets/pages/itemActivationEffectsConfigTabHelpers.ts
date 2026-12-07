@@ -3,8 +3,10 @@ import type {
 	LabeledOption,
 	NodeOption,
 } from '#types/components/ItemActivationEffectsConfigTab.d.ts';
+import type { MoveNode } from '#types/effectTree.js';
 import { NEVER_ENDED } from '#utils/actor/endConditions.js';
 import localize from '#utils/localize.js';
+import { moveIsUpTo } from '#utils/movement/resolveMoveDistance.js';
 
 export const POOL_PREDICATE_PLACEHOLDER = '{ "level": { "min": 5 } }';
 
@@ -197,13 +199,42 @@ export function getMoveKinds(): LabeledOption[] {
 	return [
 		{ value: 'free', label: localize('NIMBLE.activationEffects.moveNode.kinds.free') },
 		{ value: 'forced', label: localize('NIMBLE.activationEffects.moveNode.kinds.forced') },
+		{ value: 'teleport', label: localize('NIMBLE.activationEffects.moveNode.kinds.teleport') },
 	];
 }
 
-export function getMoveRecipients(): LabeledOption[] {
+/** Which fields of a Move step its kind shows. A teleport crosses no ground, so it has no difficult terrain. */
+export function moveStepFields(node: Pick<MoveNode, 'kind' | 'upTo'>): {
+	ignoreDifficultTerrain: boolean;
+	sightOnly: boolean;
+	upTo: boolean;
+} {
+	const teleport = node.kind === 'teleport';
+	return { ignoreDifficultTerrain: !teleport, sightOnly: teleport, upTo: moveIsUpTo(node) };
+}
+
+/** Who a step is for. Under On Failed Save, a Move step can also move each creature that fails. */
+export function getMoveRecipients(parentContext?: string | null): LabeledOption[] {
 	return [
 		{ value: 'self', label: localize('NIMBLE.activationEffects.moveNode.recipients.self') },
 		{ value: 'targets', label: localize('NIMBLE.activationEffects.moveNode.recipients.targets') },
+		...(parentContext === 'failedSave'
+			? [
+					{
+						value: 'savers',
+						label: localize('NIMBLE.activationEffects.moveNode.recipients.saversFail'),
+					},
+				]
+			: []),
+	];
+}
+
+/** The roll mode of a Save step, added to the saver's own advantage and disadvantage. */
+export function getSaveRollModes(): { value: number; label: string }[] {
+	return [
+		{ value: 0, label: localize('NIMBLE.activationEffects.saveRollModes.normal') },
+		{ value: 1, label: localize('NIMBLE.activationEffects.saveRollModes.advantage') },
+		{ value: -1, label: localize('NIMBLE.activationEffects.saveRollModes.disadvantage') },
 	];
 }
 

@@ -1,6 +1,7 @@
 import { AFTER_RULES_PHASE } from '#documents/activeEffect/multiplyDownChange.js';
 import { systemHookName } from '#system';
 import { isMovementTrackingAutomationEnabled } from '../../settings/automationSettings.js';
+import { isDormantCondition } from '../../utils/actor/dormantConditions.js';
 import { isActiveGM } from '../../utils/isActiveGM.js';
 import { buildMovementRecord } from '../../utils/movement/buildMovementRecord.js';
 import { isInStartedCombat } from '../../utils/movement/isInStartedCombat.js';
@@ -79,6 +80,12 @@ export class NimbleTokenDocument extends TokenDocument {
 		(this as unknown as { applyActiveEffects(phase: string): void }).applyActiveEffects(
 			AFTER_RULES_PHASE,
 		);
+	}
+
+	/** A dormant condition does nothing, so Foundry's own blindness and invisibility do not see it. */
+	override hasStatusEffect(statusId: string): boolean {
+		if (isDormantCondition(this.actor, statusId)) return false;
+		return super.hasStatusEffect(statusId);
 	}
 
 	/**

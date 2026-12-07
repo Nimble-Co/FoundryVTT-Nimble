@@ -49,7 +49,74 @@
 			"6": 2
 		}
 	},
-	"effects": [],
+	"effects": [
+		{
+			"_id": "ZMaHm4zjm0JnXvQD",
+			"name": "Prehensile Tail",
+			"img": "icons/creatures/abilities/tail-swipe-green.webp",
+			"type": "nimble",
+			"system": {
+				"changes": [],
+				"rules": [
+					{
+						"type": "applyCondition",
+						"disabled": false,
+						"id": "FsmMvGJOTkqS9mkI",
+						"identifier": "",
+						"label": "Prehensile Tail",
+						"predicate": {},
+						"priority": 1,
+						"condition": "grappled",
+						"trigger": "onHit",
+						"effectId": "",
+						"wounds": 0,
+						"attackSource": "any",
+						"attackOrigin": "",
+						"originAttacker": "anyone",
+						"attackDelivery": "melee",
+						"largestSize": "self",
+						"manaAtLeast": 0
+					},
+					{
+						"type": "applyCondition",
+						"disabled": false,
+						"id": "Hzk7CYp1nFoImyr0",
+						"identifier": "",
+						"label": "Prehensile Tail",
+						"predicate": {},
+						"priority": 1,
+						"condition": "grappled",
+						"trigger": "onCrit",
+						"effectId": "",
+						"wounds": 0,
+						"attackSource": "any",
+						"attackOrigin": "",
+						"originAttacker": "anyone",
+						"attackDelivery": "melee",
+						"largestSize": "self",
+						"manaAtLeast": 0
+					}
+				],
+				"lastsUntil": [],
+				"escape": {
+					"dc": "",
+					"saves": [
+						"strength",
+						"dexterity"
+					]
+				},
+				"tempHp": null,
+				"minor": false
+			},
+			"description": "A creature of your size or smaller that you hit in melee is Grappled.",
+			"disabled": false,
+			"origin": null,
+			"transfer": false,
+			"statuses": [],
+			"flags": {},
+			"folder": null
+		}
+	],
 	"flags": {},
 	"_stats": {
 		"coreVersion": "13.347",

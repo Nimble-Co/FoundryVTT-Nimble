@@ -4,6 +4,8 @@ import {
 	HEROIC_REACTIONS,
 	type HeroicReactionKey,
 } from '../../utils/incomingReactions/heroicActions.js';
+import { holdsForm } from '../../utils/transformation/currentForm.js';
+import { formIdOf } from '../../utils/transformation/formPart.js';
 import { NimbleBaseRule } from './base.js';
 
 function schema() {
@@ -57,9 +59,17 @@ class CannotUseRule extends NimbleBaseRule<CannotUseRule.Schema> {
 		if (!this.isOnActor) return;
 		if (!this.test()) return;
 		if (this.actions.length === 0) return;
+		const parent = this.parentDocument as unknown as {
+			id?: string | null;
+			name?: string | null;
+			system?: object | null;
+			flags?: Record<string, Record<string, unknown> | undefined>;
+		};
+		const formId = holdsForm(parent) ? (parent.id ?? null) : formIdOf(parent);
 		this.pushToActorSystemArray(CANNOT_USE_PATH, {
 			actions: [...this.actions],
-			source: this.parentDocument.name ?? '',
+			source: parent.name ?? '',
+			...(formId ? { formId } : {}),
 		});
 	}
 }

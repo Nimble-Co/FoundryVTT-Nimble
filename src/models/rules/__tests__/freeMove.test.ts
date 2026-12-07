@@ -261,6 +261,23 @@ describe('FreeMoveRule', () => {
 			expect(withinShow({ recipient: 'selfAndAllies' })).toBe(true);
 		});
 
+		it('is a move for free by default, or a teleport', () => {
+			expect(schema.kind?.initial).toBe('free');
+			expect(Object.keys(schema.kind?.choices as object)).toEqual(['free', 'teleport']);
+			expect(schema.sightOnly?.initial).toBe(false);
+		});
+
+		it('shows the sight setting only for a teleport, and difficult terrain only for a move', () => {
+			const sightShow = schema.sightOnly?.options?.showWhen as (d: object) => boolean;
+			expect(sightShow({ kind: 'teleport' })).toBe(true);
+			expect(sightShow({ kind: 'free' })).toBe(false);
+			const terrainShow = schema.ignoresDifficultTerrain?.options?.showWhen as (
+				d: object,
+			) => boolean;
+			expect(terrainShow({ kind: 'free' })).toBe(true);
+			expect(terrainShow({ kind: 'teleport' })).toBe(false);
+		});
+
 		it('shows the direction only when allies move', () => {
 			const directionShow = schema.direction?.options?.showWhen as (d: object) => boolean;
 			expect(directionShow({ recipient: 'self' })).toBe(false);
@@ -336,6 +353,17 @@ describe('FreeMoveRule', () => {
 			await activate(makeRule());
 
 			expect(lastOffer()).not.toHaveProperty('choice');
+		});
+
+		it('offers a teleport with its range and sight setting', async () => {
+			await activate(makeRule({ kind: 'teleport', distance: '6', sightOnly: true }));
+			expect(lastOffer().node).toEqual({
+				kind: 'teleport',
+				distance: '6',
+				direction: 'any',
+				ignoreDifficultTerrain: true,
+				sightOnly: true,
+			});
 		});
 
 		it('makes no offer from an effect that has no item', async () => {

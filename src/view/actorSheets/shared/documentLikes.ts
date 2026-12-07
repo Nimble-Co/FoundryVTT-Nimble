@@ -141,5 +141,6 @@ export function conditionLike(condition: ActorCondition): ConditionLike {
 		effectId: condition.active ? condition.effectId : null,
 		escape: condition.active ? condition.escape : null,
 		stacks: condition.active ? condition.stacks : undefined,
+		...(condition.dormant ? { dormant: true } : {}),
 	};
 }

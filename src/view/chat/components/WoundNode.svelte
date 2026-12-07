@@ -12,13 +12,14 @@
 	const step = createCardStep(node.id, (card) => giveWoundsFromCard(card, node));
 
 	const row = $derived.by(() => {
-		const context = step.rowContext(node.recipient);
+		const context = step.rowContext(node);
 		if (!context) return null;
 		return woundRow({
 			node,
 			applied: appliedWounds(context.card, node.id),
 			canApply: context.canApply,
 			hasRecipient: context.hasRecipient,
+			targetsTooLarge: context.targetsTooLarge,
 			localize,
 			format: localize,
 		});

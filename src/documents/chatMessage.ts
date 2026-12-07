@@ -1306,6 +1306,7 @@ class NimbleChatMessage extends ChatMessage {
 			isAttack: hasAttackRoll(systemData.activation),
 			sourceItem: this.#cardSourceItem(),
 			origin: originIdentifierOfCard(this),
+			delivery: this.#attackDelivery(),
 		});
 		if (ruleNodes.length > 0) {
 			nodes.push(ruleNodes);
@@ -1327,6 +1328,7 @@ class NimbleChatMessage extends ChatMessage {
 		isAttack: boolean;
 		sourceItem: { type?: string } | null;
 		origin: string | undefined;
+		delivery: AttackDelivery;
 	}): EffectNode[] {
 		type CardNodeRule = { getActivationCardNodes?: (ctx: typeof context) => EffectNode[] };
 		const actorId = this.speaker?.actor;
@@ -3026,10 +3028,15 @@ class NimbleChatMessage extends ChatMessage {
 		if (place >= 0) targets[place] = protectorToken;
 		else targets.push(protectorToken);
 
-		// The ally is no longer the target, so every other offer tied to them
-		// is stale: other redirect offers, and their own reroll offers.
+		// The ally is no longer the target, so every other offer tied to them is
+		// stale: their reroll offers are used, and the other Interposes go.
 		const updatedEntries = this.#markIncomingReactionsUsed(
 			(e) => e.id === entry.id || e.targetTokenUuid === entry.targetTokenUuid,
+		).filter(
+			(e) =>
+				e.id === entry.id ||
+				e.kind !== 'redirectToSelf' ||
+				e.targetTokenUuid !== entry.targetTokenUuid,
 		);
 
 		await this.update({

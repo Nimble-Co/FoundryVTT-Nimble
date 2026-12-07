@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { formFromItem, setEffects } from '../../../../tests/fixtures/transformation.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import type { UseItemFreeRule as UseItemFreeRuleClass } from '../useItemFree.js';
 
@@ -388,6 +389,23 @@ describe('UseItemFreeRule', () => {
 			expect(useItemForFree).toHaveBeenCalledTimes(1);
 		});
 
+		it('links a use from a start or a change to the Form that it started, and one from an end to none', async () => {
+			const actor = makeActor();
+			const rule = freeRule(actor, {
+				triggers: ['onTransform', 'onChangeForm', 'onReturnToNormal'],
+			});
+			const started = (events: string[], startedForm?: string) =>
+				({ actor, events, host: { cardId: 'form-card' }, startedForm }) as never;
+
+			await rule.onFormEvent(started(['onTransform'], 'owl-form'));
+			await rule.onFormEvent(started(['onChangeForm'], 'rat-form'));
+			await rule.onFormEvent(started(['onReturnToNormal']));
+
+			expect(
+				useItemForFree.mock.calls.map((call) => (call[2] as { sparesForm?: string }).sparesForm),
+			).toEqual(['owl-form', 'rat-form', undefined]);
+		});
+
 		it("does nothing for another creature's events", async () => {
 			const rule = freeRule(makeActor(), { triggers: ['onTransform'] });
 
@@ -665,6 +683,12 @@ describe('UseItemFreeRule', () => {
 			return Object.assign(rule, fields);
 		}
 
+		/** The actor is in a Form that the item with this identifier gave. */
+		function inForm<T extends object>(actor: T, identifier: string): T {
+			setEffects(actor, formFromItem(identifier));
+			return actor;
+		}
+
 		const offerOf = (index = 0) =>
 			offerFreeUse.mock.calls[index] as [Record<string, unknown>, unknown] | undefined;
 
@@ -689,6 +713,7 @@ describe('UseItemFreeRule', () => {
 			expect(schema.noTempHp.initial).toBe(false);
 			expect(schema.chooseOne.initial).toBe('');
 			expect(schema.cardText.initial).toBe('');
+			expect(schema.notCurrentForm.initial).toBe(false);
 		});
 
 		it('shows each field only for the choices it is for', () => {
@@ -739,6 +764,27 @@ describe('UseItemFreeRule', () => {
 			});
 		});
 
+		it('keeps the link to the Form that a start started on its button', async () => {
+			const actor = holder();
+			const rule = withFields(freeRule(actor, { triggers: ['onTransform'] }), {
+				uses: 'spell',
+				how: 'button',
+				spellTiers: { lowest: 0, highest: 4 },
+			});
+
+			await rule.onFormEvent({
+				actor,
+				events: ['onTransform'],
+				host: { cardId: 'form-card' },
+				startedForm: 'owl-form',
+			} as never);
+
+			expect(offerOf()?.[0]).toMatchObject({
+				spellTiers: { lowest: 0, highest: 4 },
+				free: { sparesForm: 'owl-form', highestTier: 4, upcast: true },
+			});
+		});
+
 		it('offers only the listed items that the actor has and can use, and no line for none', async () => {
 			const actor = holder([HOWL]);
 			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), {
@@ -757,6 +803,20 @@ describe('UseItemFreeRule', () => {
 
 			expect(offerFreeUse).toHaveBeenCalledTimes(1);
 			expect(offerOf()?.[0].items).toEqual([ref(HOWL)]);
+		});
+
+		it('with Not for the current form, offers the other items and keeps the setting for the click', async () => {
+			const actor = inForm(holder(), 'rage');
+			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), {
+				uses: 'items',
+				how: 'button',
+				items: [ref(RAGE), ref(HOWL)],
+				notCurrentForm: true,
+			});
+
+			await rule.onItemActivated(activated(actor, {}, 'card-form'));
+
+			expect(offerOf()?.[0]).toMatchObject({ items: [ref(HOWL)], notCurrentForm: true });
 		});
 
 		it('a choice of items is never used at once: it gets a button', async () => {
@@ -903,6 +963,21 @@ describe('UseItemFreeRule', () => {
 				expect(make({ chargePoolIdentifier: 'fury' }).freeNormalUse(RAGE)).toBeNull();
 				hasRuleCharge.mockReturnValue(true);
 				expect(make().freeNormalUse(RAGE)).not.toBeNull();
+			});
+
+			it('with Not for the current form, is not free for the item that gave the current form', () => {
+				const actor = inForm(holder(), 'rage');
+				const make = (notCurrentForm: boolean) =>
+					withFields(freeRule(actor, { triggers: [] }), {
+						uses: 'items',
+						how: 'asNormal',
+						items: [ref(RAGE), ref(HOWL)],
+						notCurrentForm,
+					});
+
+				expect(make(true).freeNormalUse(RAGE)).toBeNull();
+				expect(make(true).freeNormalUse(HOWL)).not.toBeNull();
+				expect(make(false).freeNormalUse(RAGE)).not.toBeNull();
 			});
 		});
 	});

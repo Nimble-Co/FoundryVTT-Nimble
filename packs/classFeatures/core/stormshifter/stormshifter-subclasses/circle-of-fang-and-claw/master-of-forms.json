@@ -6,7 +6,20 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "moreFeaturesToChoose",
+				"disabled": false,
+				"id": "AcuMZGaZdn4lNxXB",
+				"identifier": "",
+				"label": "Master of Forms",
+				"predicate": {},
+				"priority": 2,
+				"featureGroup": "chimeric-boon",
+				"forms": [],
+				"amount": "1"
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {

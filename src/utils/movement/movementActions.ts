@@ -1,4 +1,5 @@
 import { SYSTEM_ID } from '#system';
+import type { MovementOfferKind } from '#types/movement.js';
 
 /** Movement action for a Free Move: Regular Movement that draws on no speed budget. */
 export const FREE_MOVEMENT_ACTION = `${SYSTEM_ID}Free`;
@@ -53,7 +54,11 @@ export function registerMovementActions(): void {
 	};
 }
 
+/** Core's teleport mode that players can pick. An offered teleport drags under it. */
+export const TELEPORT_MOVEMENT_ACTION = 'blink';
+
 /** The movement action a Movement Offer of this kind labels its drag with. */
-export function movementOfferAction(kind: 'free' | 'forced'): string {
+export function movementOfferAction(kind: MovementOfferKind): string {
+	if (kind === 'teleport') return TELEPORT_MOVEMENT_ACTION;
 	return kind === 'forced' ? FORCED_MOVEMENT_ACTION : FREE_MOVEMENT_ACTION;
 }

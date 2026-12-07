@@ -39,6 +39,13 @@ function schema() {
 			label: `${WORDS}.itemIdentifier.label`,
 			hint: `${WORDS}.itemIdentifier.hint`,
 		}),
+		effectName: new fields.StringField({
+			required: true,
+			nullable: false,
+			initial: '',
+			label: `${WORDS}.effectName.label`,
+			hint: `${WORDS}.effectName.hint`,
+		}),
 		removeMoments: momentsField('removeMoments'),
 		addMoments: momentsField('addMoments'),
 	};
@@ -49,9 +56,9 @@ declare namespace ChangeEffectRule {
 }
 
 /**
- * Changes the Lasts Until of each effect that the named item gives to this rule's actor, when
- * the effect is made. `src/hooks/changeEffectOnCreate.ts` applies it; effects already on the
- * actor stay as they are.
+ * Changes the Lasts Until of each effect that the named item gives to this rule's actor, or only
+ * of its effect named `effectName`, when the effect is made. `src/hooks/changeEffectOnCreate.ts`
+ * applies it; effects already on the actor stay as they are.
  */
 class ChangeEffectRule extends NimbleBaseRule<ChangeEffectRule.Schema> {
 	static override worksOnEffects = false;
@@ -61,6 +68,7 @@ class ChangeEffectRule extends NimbleBaseRule<ChangeEffectRule.Schema> {
 	static override icon = 'fa-solid fa-hourglass-half';
 
 	declare itemIdentifier: string;
+	declare effectName: string;
 	declare removeMoments: LastsUntilEvent[];
 	declare addMoments: LastsUntilEvent[];
 
@@ -79,16 +87,22 @@ class ChangeEffectRule extends NimbleBaseRule<ChangeEffectRule.Schema> {
 		return super.tooltipInfo(
 			new Map([
 				['itemIdentifier', 'string'],
+				['effectName', 'string'],
 				['removeMoments', join(LASTS_UNTIL_EVENTS)],
 				['addMoments', join(ADDABLE_EVENTS)],
 			]),
 		);
 	}
 
-	/** It is on its actor, enabled, its predicate passes, and it names the item with this identifier. */
-	changesEffectsOf(identifier: string): boolean {
+	/**
+	 * It is on its actor, enabled, its predicate passes, and it names the item with this identifier
+	 * and, with Only this effect, the effect of this name.
+	 */
+	changesEffectsOf(identifier: string, effectName = ''): boolean {
 		const own = this.itemIdentifier.trim();
 		if (!own || own !== identifier) return false;
+		const only = (this.effectName ?? '').trim();
+		if (only && only !== effectName.trim()) return false;
 		return this.isOnActor && this.test();
 	}
 }

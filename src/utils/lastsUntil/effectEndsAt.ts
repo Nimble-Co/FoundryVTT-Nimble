@@ -49,6 +49,7 @@ export function effectEndsAt(
 ): boolean {
 	if (!(effect.parent instanceof Actor) || !effect.active) return false;
 	if (check.type === 'event' && check.gained === effect) return false;
+	if (check.type === 'event' && effect.id && check.spares?.includes(effect.id)) return false;
 	const subject = effectSubject(effect, check, combat ?? undefined);
 	if (anyMomentReached(effect.lastsUntil ?? [], subject, check)) return true;
 	if (check.type === 'combatEnd' && effect.isMinor && combatEndRelates(subject, check)) {

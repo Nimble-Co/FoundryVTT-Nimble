@@ -56,6 +56,14 @@ describe('fixedChargeCostsOf', () => {
 		expect(fixedChargeCostsOf(actor, item)).toEqual([]);
 	});
 
+	it('leaves out a cost that allows a use with no charge, when the use is free', () => {
+		const { actor, item } = heroWith({ cost: '1', allowFree: true });
+		expect(fixedChargeCostsOf(actor, item)).toHaveLength(1);
+		expect(fixedChargeCostsOf(actor, item, { freeUse: true })).toEqual([]);
+		const always = heroWith({ cost: '1' });
+		expect(fixedChargeCostsOf(always.actor, always.item, { freeUse: true })).toHaveLength(1);
+	});
+
 	it('has nothing for a creature that is not a hero', () => {
 		const { actor, item } = heroWith({ cost: '2' }, 'npc');
 		expect(fixedChargeCostsOf(actor, item)).toEqual([]);

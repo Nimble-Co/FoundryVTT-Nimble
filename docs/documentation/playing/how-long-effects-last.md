@@ -52,7 +52,7 @@ When the two are equal, the one already on the creature stays.
 
 ## Escape
 
-An effect such as Grappled can have an Escape button on its row, such as **Escape DC 13**. The button rolls the save or the check, and spends 1 action in combat. When the effect allows more than one save or check, you pick one. The roll card reads "Escape Grappled". On a success, the effect ends and the roll card gets the ended line in **Events**, with **Undo**. A reroll that turns the success into a failure puts the effect back. As with every other end, a GM must be connected.
+An effect such as Grappled can have an Escape button on its row, such as **Escape DC 13**. The button rolls the save or the check, and spends 1 action in combat. The roll window shows the ticks of features that help you escape. When the effect allows more than one save or check, you pick one. The roll card reads "Escape Grappled". On a success, the effect ends and the roll card gets the ended line in **Events**, with **Undo**. A reroll that turns the success into a failure puts the effect back. As with every other end, a GM must be connected.
 
 An Escape with no DC has a button with no number: **Escape**. A natural 20 escapes and a natural 1 fails. On any other roll, the roll card gets the line "Tessa tries to escape Grappled" with an **Escapes** button. When the table judges that the roll escapes, the owner of the creature or the GM clicks **Escapes**. The effect ends, with its ended line and **Undo** on the roll card. If nobody clicks, the effect stays.
 

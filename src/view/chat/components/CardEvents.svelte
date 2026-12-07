@@ -361,7 +361,7 @@
 				{:else if use.state === 'waiting' && canUseFree(use)}
 					{@const blocked = freeUseBlocked(use)}
 					{#if blocked}
-						<span class="nimble-card-events__back" role="status">
+						<span class="nimble-card-events__back nimble-card-events__back--row" role="status">
 							<i class="fa-solid fa-ban" aria-hidden="true"></i>
 							{blocked}
 						</span>
@@ -816,6 +816,11 @@
 			&:focus-visible {
 				outline: 2px solid var(--nimble-card-text-color);
 				outline-offset: 1px;
+			}
+
+			&--row {
+				grid-column: 2 / -1;
+				justify-self: start;
 			}
 		}
 	}

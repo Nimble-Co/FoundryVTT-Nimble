@@ -10,12 +10,15 @@ import type {
 import { everyCard } from '#utils/chat/inlineUses.js';
 import { isMovementOffersAutomationEnabled } from '../../settings/automationSettings.js';
 import { appliedRecord, withAppliedRecord } from '../chat/appliedEffectsFlag.js';
+import type { SaveRunOutcome } from '../rolls/saveRuns.js';
 import { flattenEffectsTree } from '../treeManipulation/flattenEffectsTree.js';
 import { resolveMoveDistance } from './resolveMoveDistance.js';
 
 export interface OfferToken {
 	name: string;
-	actor?: OfferActor | null;
+	/** The token's movement mode, as the player set it in the Token HUD. */
+	movementAction?: string | null;
+	actor?: (OfferActor & { rules?: Iterable<unknown> }) | null;
 }
 
 export interface OfferLookups {
@@ -110,7 +113,7 @@ function offeredMoveNodes(card: OfferCard): OfferedMoveNode[] {
 
 	const offered: OfferedMoveNode[] = [];
 	for (const node of nodes) {
-		if (node.type !== 'move' || waiting.has(node.id)) continue;
+		if (node.type !== 'move' || node.recipient === 'savers' || waiting.has(node.id)) continue;
 		let occurs = true;
 		let conditional = false;
 		const seen = new Set<EffectNode>();
@@ -129,6 +132,43 @@ function offeredMoveNodes(card: OfferCard): OfferedMoveNode[] {
 	return offered;
 }
 
+interface DistanceRule {
+	type?: string;
+	multiplier?: number;
+	movementMode?: string;
+	test?: () => boolean;
+}
+
+/**
+ * How many times as far Forced Movement moves this creature: the highest multiplier of its
+ * Forced Movement Distance rules for the token's movement mode, or 1 with none.
+ */
+function forcedMovementMultiplier(
+	actor: { rules?: Iterable<unknown> } | null | undefined,
+	movementAction: string | null | undefined,
+): number {
+	const multipliers: number[] = [];
+	for (const rule of (actor?.rules ?? []) as Iterable<DistanceRule>) {
+		if (rule.type !== 'forcedMovementDistance') continue;
+		const mode = rule.movementMode || 'any';
+		if (mode !== 'any' && mode !== movementAction) continue;
+		if (rule.test && !rule.test()) continue;
+		const multiplier = Number(rule.multiplier);
+		if (Number.isFinite(multiplier) && multiplier >= 0) multipliers.push(multiplier);
+	}
+	return multipliers.length ? Math.max(...multipliers) : 1;
+}
+
+/**
+ * The distance of one offer. Forced Movement is multiplied by the moved creature's Forced
+ * Movement Distance for its token's mode now, before a wall or a creature shortens the move.
+ */
+function offeredSpaces(node: MoveNode, source: OfferActor, token: OfferToken): number {
+	const spaces = resolveMoveDistance(node, source, token.actor as OfferActor);
+	if (node.kind !== 'forced') return spaces;
+	return Math.floor(spaces * forcedMovementMultiplier(token.actor, token.movementAction));
+}
+
 /** The token uuids a move node applies to on this card. */
 export function moveNodeRecipients(card: OfferCard, node: MoveNode): string[] {
 	if (node.recipient === 'self') {
@@ -140,6 +180,49 @@ export function moveNodeRecipients(card: OfferCard, node: MoveNode): string[] {
 
 export function movementOfferId(nodeId: string, tokenUuid: string): string {
 	return `${nodeId}.${tokenUuid.split('.').at(-1) ?? ''}`;
+}
+
+type MakeOffer = (
+	node: MoveNode,
+	tokenUuid: string,
+	id: string,
+	conditional: boolean,
+) => MovementOffer | null;
+
+/** Works out new offers of the card, each from the feature user's data and the mover's. */
+function offerMaker(card: OfferCard, lookups: OfferLookups): MakeOffer {
+	const resolveToken = lookups.resolveToken ?? resolveTokenByUuid;
+	const resolveActor = lookups.resolveActor ?? resolveActorById;
+	let source = lookups.source;
+	const findSource = (): OfferActor | null => {
+		if (source !== undefined) return source;
+		const speakerUuid = speakerTokenUuid(card);
+		const actorId = card.speaker?.actor;
+		source =
+			(speakerUuid ? resolveToken(speakerUuid)?.actor : null) ??
+			(actorId ? resolveActor(actorId) : null);
+		return source;
+	};
+	return (node, tokenUuid, id, conditional) => {
+		const token = resolveToken(tokenUuid);
+		const sourceActor = findSource();
+		if (!token?.actor || !sourceActor) return null;
+		return {
+			id,
+			nodeId: node.id,
+			tokenUuid,
+			name: token.name,
+			kind: node.kind,
+			spaces: offeredSpaces(node, sourceActor, token),
+			ignoreDifficultTerrain: node.kind !== 'free' || node.ignoreDifficultTerrain,
+			...(node.kind === 'teleport' ? { sightOnly: !!node.sightOnly } : {}),
+			state: 'open',
+			usedBy: null,
+			movedSpaces: null,
+			stopped: false,
+			conditional,
+		};
+	};
 }
 
 /**
@@ -157,18 +240,7 @@ export function reconcileMovementOffers(
 ): MovementOffer[] {
 	const existing = card.system?.movementOffers ?? [];
 	const nodes = offeredMoveNodes(card);
-	const resolveToken = lookups.resolveToken ?? resolveTokenByUuid;
-	const resolveActor = lookups.resolveActor ?? resolveActorById;
-	let source = lookups.source;
-	const findSource = (): OfferActor | null => {
-		if (source !== undefined) return source;
-		const speakerUuid = speakerTokenUuid(card);
-		const actorId = card.speaker?.actor;
-		source =
-			(speakerUuid ? resolveToken(speakerUuid)?.actor : null) ??
-			(actorId ? resolveActor(actorId) : null);
-		return source;
-	};
+	const makeOffer = offerMaker(card, lookups);
 
 	const wanted = new Set<string>();
 	const made: MovementOffer[] = [];
@@ -177,31 +249,16 @@ export function reconcileMovementOffers(
 			const id = movementOfferId(node.id, tokenUuid);
 			wanted.add(id);
 			if (existing.some((offer) => offer.id === id)) continue;
-
-			const token = resolveToken(tokenUuid);
-			const sourceActor = findSource();
-			if (!token?.actor || !sourceActor) continue;
-			made.push({
-				id,
-				nodeId: node.id,
-				tokenUuid,
-				name: token.name,
-				kind: node.kind,
-				spaces: resolveMoveDistance(node, sourceActor, token.actor),
-				ignoreDifficultTerrain: node.kind === 'forced' || node.ignoreDifficultTerrain,
-				state: 'open',
-				usedBy: null,
-				movedSpaces: null,
-				stopped: false,
-				conditional,
-			});
+			const offer = makeOffer(node, tokenUuid, id, conditional);
+			if (offer) made.push(offer);
 		}
 	}
 
-	// An offer of a line on the card has no move node in the card's activation; it stays.
+	// An offer of a line on the card has no move node in the card's activation, and the offers of
+	// a move for each creature that fails follow the saves: both stay.
 	const cardNodes = new Set(
 		flattenEffectsTree(card.system?.activation?.effects ?? [])
-			.filter((node) => node.type === 'move')
+			.filter((node) => node.type === 'move' && node.recipient !== 'savers')
 			.map((node) => node.id),
 	);
 	const kept = existing.filter(
@@ -211,6 +268,56 @@ export function reconcileMovementOffers(
 			(offer.state !== 'open' && offer.state !== 'untracked'),
 	);
 	return [...kept, ...made];
+}
+
+/** A save that a card's save step asked for, and its result now. */
+export interface SaverMoveSave {
+	saveNodeId: string;
+	/** The save card. */
+	messageId: string;
+	/** The token of the creature that saved, or null when the card cannot tell. */
+	tokenUuid: string | null;
+	outcome: SaveRunOutcome;
+}
+
+const BRANCH_OF_OUTCOME = { fail: 'failedSave', pass: 'passedSave' } as const;
+
+/**
+ * The card's offers once a save has a result: each move for each creature that fails makes one
+ * offer for each failed save, to the creature that saved. A result that changes takes back an
+ * offer that is still open; a move that was made stays. Null when nothing changes.
+ */
+export function saverMoveOffers(
+	card: OfferCard,
+	save: SaverMoveSave,
+	lookups: OfferLookups = {},
+): MovementOffer[] | null {
+	const { tokenUuid } = save;
+	const moves = flattenEffectsTree(card.system?.activation?.effects ?? []).filter(
+		(node): node is MoveNode =>
+			node.type === 'move' && node.recipient === 'savers' && node.parentNode === save.saveNodeId,
+	);
+	if (!tokenUuid || moves.length === 0) return null;
+
+	const branch = save.outcome === 'unknown' ? null : BRANCH_OF_OUTCOME[save.outcome];
+	const makeOffer = offerMaker(card, lookups);
+	let offers = card.system?.movementOffers ?? [];
+	let changed = false;
+	for (const move of moves) {
+		const id = `${movementOfferId(move.id, tokenUuid)}.${save.messageId}`;
+		const current = offers.find((offer) => offer.id === id);
+		if (move.parentContext === branch) {
+			const made = current ? null : makeOffer(move, tokenUuid, id, false);
+			if (made) {
+				offers = [...offers, made];
+				changed = true;
+			}
+		} else if (current && (current.state === 'open' || current.state === 'untracked')) {
+			offers = offers.filter((offer) => offer !== current);
+			changed = true;
+		}
+	}
+	return changed ? offers : null;
 }
 
 /** The offer each token carries in the chat log, until a chat message changes. */
@@ -228,8 +335,8 @@ function offerTimes(message: OfferCard): Map<string, number> {
 }
 
 /**
- * The newest open offer to each token, by when it was offered. On a tie the later card wins, and
- * on one card the first move.
+ * The newest open offer to each token, by when it was offered. On a tie the later card wins. On
+ * one card the first move wins, but of one move the later offer, as each failed save makes one.
  */
 function armedOffersByToken(messages: readonly OfferCard[]): Map<string, ArmedMovementOffer> {
 	const armed = new Map<string, ArmedMovementOffer & { at: number }>();
@@ -241,7 +348,10 @@ function armedOffersByToken(messages: readonly OfferCard[]): Map<string, ArmedMo
 			const at = times.get(offer.nodeId) ?? (Number(message.timestamp) || 0);
 			const current = armed.get(offer.tokenUuid);
 			const newer =
-				!current || at > current.at || (at === current.at && current.messageId !== message.id);
+				!current ||
+				at > current.at ||
+				(at === current.at &&
+					(current.messageId !== message.id || current.nodeId === offer.nodeId));
 			if (newer) armed.set(offer.tokenUuid, { ...offer, messageId: message.id, at });
 		}
 	}
@@ -285,6 +395,8 @@ export interface MovementOfferSettlement {
  * The card's offers after a Movement settled one of them, or null when that
  * offer is missing or already settled. A taken offer keeps the spaces covered,
  * never more than it offered: what the extra spaces mean is the table's call.
+ * A teleport keeps all of its spaces, so the card can say how far past the
+ * range it went.
  */
 export function settleMovementOffer(
 	offers: readonly MovementOffer[],
@@ -299,7 +411,11 @@ export function settleMovementOffer(
 		...offer,
 		state: taken ? 'taken' : 'unused',
 		usedBy: settlement.userId,
-		movedSpaces: taken ? Math.min(settlement.spaces, offer.spaces) : null,
+		movedSpaces: !taken
+			? null
+			: offer.kind === 'teleport'
+				? settlement.spaces
+				: Math.min(settlement.spaces, offer.spaces),
 		stopped: taken && settlement.stopped,
 	};
 	return offers.map((candidate) => (candidate.id === offerId ? settled : candidate));

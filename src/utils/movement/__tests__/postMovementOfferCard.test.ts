@@ -160,6 +160,24 @@ describe('postMovementOfferCard', () => {
 		]);
 	});
 
+	it('posts a teleport that keeps its sight setting on the offer', async () => {
+		await postMovementOfferCard(
+			input({
+				recipients: 'self',
+				node: {
+					kind: 'teleport',
+					distance: '6',
+					ignoreDifficultTerrain: true,
+					direction: 'any',
+					sightOnly: true,
+				},
+			}),
+		);
+		expect(posted().system.movementOffers).toEqual([
+			expect.objectContaining({ kind: 'teleport', spaces: 6, sightOnly: true, state: 'open' }),
+		]);
+	});
+
 	it('speaks as the token the caller gives', async () => {
 		const other = { ...heroToken, id: 'hero2', uuid: 'Scene.s.Token.hero2' };
 		await postMovementOfferCard(input({ token: other as unknown as TokenDocument }));

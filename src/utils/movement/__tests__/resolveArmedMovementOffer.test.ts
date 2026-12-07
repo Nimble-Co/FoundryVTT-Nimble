@@ -128,10 +128,61 @@ describe('resolveArmedMovementOffer', () => {
 		expect(newer.update).not.toHaveBeenCalled();
 	});
 
-	it('leaves a teleport alone', async () => {
-		await resolveArmedMovementOffer(record({ kind: 'teleport' }));
+	it('leaves a free move and a push alone after a teleport', async () => {
+		older = card('m', [offer({ kind: 'free', ignoreDifficultTerrain: false })]);
+		newer = card('m2', [offer()]);
+		useCards(older, newer);
+		await resolveArmedMovementOffer(record({ kind: 'teleport', spaces: 0, teleportSpaces: 4 }));
 		expect(older.update).not.toHaveBeenCalled();
 		expect(newer.update).not.toHaveBeenCalled();
+	});
+
+	describe('an offered teleport', () => {
+		const teleport = (over: Partial<MovementOffer> = {}) =>
+			offer({ kind: 'teleport', spaces: 6, ignoreDifficultTerrain: true, ...over });
+		const teleported = (spaces: number, over: Partial<MovementRecord> = {}) =>
+			record({ kind: 'teleport', spaces: 0, costSpaces: 0, teleportSpaces: spaces, ...over });
+
+		beforeEach(() => {
+			older = card('m', [teleport()]);
+			newer = card('m2', [teleport()]);
+			useCards(older, newer);
+		});
+
+		it('is taken by a teleport that names it, with the spaces it went', async () => {
+			await resolveArmedMovementOffer(teleported(5));
+			expect(written(older)).toMatchObject({ state: 'taken', usedBy: 'p1', movedSpaces: 5 });
+		});
+
+		it('keeps the spaces of a teleport past the range, so the card can say how far it went', async () => {
+			await resolveArmedMovementOffer(teleported(8));
+			expect(written(older)).toMatchObject({ state: 'taken', movedSpaces: 8 });
+		});
+
+		it('leaves another teleport to the token unused, so it cannot label a later teleport', async () => {
+			await resolveArmedMovementOffer(teleported(5));
+			expect(written(newer)).toMatchObject({ state: 'unused', movedSpaces: null });
+		});
+
+		it('is left unused by a normal Movement', async () => {
+			await resolveArmedMovementOffer(record({ kind: 'regular', offer: null, spaces: 3 }));
+			expect(written(older)).toMatchObject({ state: 'unused' });
+			expect(written(newer)).toMatchObject({ state: 'unused' });
+		});
+
+		it('stays open after a teleport that no drag made, such as an Undo', async () => {
+			await resolveArmedMovementOffer(teleported(5, { offer: null }));
+			expect(older.update).not.toHaveBeenCalled();
+			expect(newer.update).not.toHaveBeenCalled();
+		});
+
+		it('leaves a free move to the same token open after the teleport', async () => {
+			older = card('m', [teleport(), offer({ id: 'f.gob', nodeId: 'f', kind: 'free' })]);
+			useCards(older);
+			await resolveArmedMovementOffer(teleported(5));
+			expect(written(older, 0)).toMatchObject({ state: 'taken' });
+			expect(written(older, 1)).toMatchObject({ state: 'open' });
+		});
 	});
 
 	it('settles nothing for an untagged Movement while Movement Offers are off', async () => {

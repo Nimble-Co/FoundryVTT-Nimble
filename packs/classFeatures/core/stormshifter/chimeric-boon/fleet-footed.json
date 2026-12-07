@@ -49,7 +49,96 @@
 			"6": 2
 		}
 	},
-	"effects": [],
+	"effects": [
+		{
+			"_id": "d28qu8f3mWmZAxCj",
+			"name": "Fleet Footed",
+			"img": "icons/commodities/claws/claw-lizard-white-black.webp",
+			"type": "nimble",
+			"system": {
+				"changes": [],
+				"rules": [
+					{
+						"type": "speedBonus",
+						"disabled": false,
+						"id": "2uva2MMiXFalt9Ua",
+						"identifier": "",
+						"label": "Fleet Footed",
+						"predicate": {},
+						"priority": 1,
+						"value": "2",
+						"movementType": null
+					},
+					{
+						"type": "skillRollMode",
+						"disabled": false,
+						"id": "4K71vDC6jGtEyEux",
+						"identifier": "",
+						"label": "Fleet Footed",
+						"predicate": {},
+						"priority": 1,
+						"skills": [
+							"stealth"
+						],
+						"value": 1,
+						"mode": "adjust"
+					},
+					{
+						"type": "situationalRollMode",
+						"disabled": false,
+						"id": "dQYRCHkUpVnoLm5W",
+						"identifier": "",
+						"label": "Against Grappled",
+						"predicate": {},
+						"priority": 1,
+						"value": 1,
+						"perStack": false,
+						"checkType": "savingThrow",
+						"saves": [
+							"strength",
+							"dexterity"
+						],
+						"abilities": [],
+						"skills": [],
+						"alliesWithin": ""
+					},
+					{
+						"type": "situationalRollMode",
+						"disabled": false,
+						"id": "94NlzrRRR7wgs0nt",
+						"identifier": "",
+						"label": "Against Grappled",
+						"predicate": {},
+						"priority": 1,
+						"value": 1,
+						"perStack": false,
+						"checkType": "escape",
+						"saves": [],
+						"abilities": [],
+						"skills": [],
+						"alliesWithin": ""
+					}
+				],
+				"lastsUntil": [],
+				"escape": {
+					"dc": "",
+					"saves": [
+						"strength",
+						"dexterity"
+					]
+				},
+				"tempHp": null,
+				"minor": false
+			},
+			"description": "+2 speed. Advantage on Stealth checks and against the Grappled condition.",
+			"disabled": false,
+			"origin": null,
+			"transfer": false,
+			"statuses": [],
+			"flags": {},
+			"folder": null
+		}
+	],
 	"flags": {},
 	"_stats": {
 		"coreVersion": "13.347",

@@ -2543,6 +2543,29 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			expect(manager.freeUse).toBe(true);
 		});
 
+		it('tells the config dialog when a rule makes the use free of its use limits', async () => {
+			dialogState.result = { rollMode: 0 };
+			makeItemSpendACharge(true);
+			const open = async (of: ItemActivationManager.FreeOf[]) => {
+				MockItemActivationConfigDialog.mockClear();
+				manager = new ItemActivationManager(
+					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+					{ free: { of, reason: { key: 'x' } } },
+				);
+				manager.activationData = { effects: [] };
+				mockReconstructEffectsTree.mockReturnValue([]);
+				stubRollsByFormula();
+				await manager.getData();
+				return (MockItemActivationConfigDialog.mock.calls[0] as unknown[])[3] as Record<
+					string,
+					unknown
+				>;
+			};
+
+			expect((await open(['uses'])).freeOfUses).toBe(true);
+			expect((await open(['mana'])).freeOfUses).toBeUndefined();
+		});
+
 		it('should not open the config dialog for an item with no rolls that always spends its charge', async () => {
 			dialogState.result = { rollMode: 0, freeUse: true };
 			makeItemSpendACharge(false);
@@ -3174,6 +3197,15 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				);
 
 				expect(manager.free).toMatchObject({ host, lineId: 'line1' });
+			});
+
+			it('keeps the Form that the free use spares', () => {
+				manager = new ItemActivationManager(
+					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+					{ free: { of: ['mana'], reason: { key: 'For free' }, sparesForm: 'owl-form' } },
+				);
+
+				expect(manager.free?.sparesForm).toBe('owl-form');
 			});
 
 			it('still costs mana on a use free only of its uses', async () => {

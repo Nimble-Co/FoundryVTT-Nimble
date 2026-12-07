@@ -406,12 +406,16 @@
 					"fromItem": "From {name}",
 					"untilItEnds": "Until it ends",
 					"stacks": "{count} stacks",
+					"dormant": "Does nothing now",
+					"stacksDormant": "{count} stacks - does nothing now",
+					"dormantFact": "Does nothing while you are immune to it. It works again when the immunity ends.",
 					"remove": "Remove",
 					"removeName": "Remove {name}",
 					"removeQuestion": "Remove {name}?",
 					"facts": {
 						"from": "From",
-						"lasts": "Lasts"
+						"lasts": "Lasts",
+						"now": "Now"
 					}
 				},
 				"unusable": {
@@ -610,6 +614,14 @@
 				"yours": "{name} takes this damage.",
 				"noToken": "The creature that used this has no token on the scene."
 			},
+			"saveRepeats": {
+				"stop": "Stop",
+				"saveAgain": "Save again",
+				"results": { "pass": "Saved", "fail": "Failed", "unknown": "No DC" },
+				"result": "{result}: {total}",
+				"stopped": "Stopped: {text}",
+				"onlyUserStops": "Only the one who used this, or the GM, can stop this."
+			},
 			"cardMeta": {
 				"hit": "Hit",
 				"miss": "Miss",
@@ -646,6 +658,7 @@
 				"goesOnSavers": "Goes on each creature that makes the save",
 				"stays": "{name} stays on {holder}",
 				"noTargets": "This card has no targets.",
+				"targetsTooLarge": "Every target on this card is too large for this step.",
 				"noneTook": "{name} did not go on any creature.",
 				"missingName": "Effect not found",
 				"missing": "The item no longer has this effect."
@@ -730,7 +743,7 @@
 				"loseActionsNextTurn": "{name} loses {count} actions at the start of their next turn"
 			},
 			"movementOffers": {
-				"kinds": { "free": "Move for free", "forced": "Forced Movement" },
+				"kinds": { "free": "Move for free", "forced": "Forced Movement", "teleport": "Teleport" },
 				"space": "{count} space",
 				"spaces": "{count} spaces",
 				"upTo": "up to {distance}",
@@ -755,7 +768,9 @@
 					"forcedBare": "{verb}.",
 					"free": "Can move {motion} {forFree}.",
 					"freeBare": "Can move {forFree}.",
-					"eachShowsSpaces": "Each creature shows its spaces."
+					"eachShowsSpaces": "Each creature shows its spaces.",
+					"teleport": "Can teleport {motion}.",
+					"teleportBare": "Can teleport."
 				},
 				"status": {
 					"forced": {
@@ -779,13 +794,26 @@
 						"failedSave": "Can move {motion} for free on a failed save.",
 						"passedSave": "Can move {motion} for free on a passed save.",
 						"otherSave": "Can move {motion} for free, depending on the save."
+					},
+					"teleport": {
+						"open": "Can teleport {motion}.",
+						"taken": "Teleported the full {offered}.",
+						"partial": "Teleported {moved} of {offered}.",
+						"over": "Teleported {movedSpaces}, past the range of {offered}.",
+						"unused": "Did not teleport. The token was moved another way.",
+						"lapsed": "Did not teleport. The turn ended first.",
+						"failedSave": "Can teleport {motion} on a failed save.",
+						"passedSave": "Can teleport {motion} on a passed save.",
+						"otherSave": "Can teleport {motion}, depending on the save."
 					}
 				},
 				"chip": { "notMoved": "Not {passive}", "notUsed": "Not used" },
 				"obstacleDamage": "If an obstacle stopped {name}, {name} takes {dice}d6 bludgeoning damage. If {name} hit another creature, the two creatures split this damage.",
 				"noRecipient": "No creature to move.",
+				"forEachFailer": "Moves each creature that fails, once for each failed save.",
 				"withEffect": "Comes with {name}.",
-				"withItsEffect": "Comes with its effect."
+				"withItsEffect": "Comes with its effect.",
+				"motionAndText": "{motion} {text}"
 			},
 			"movementTrigger": {
 				"use": "Use {name}",
@@ -1063,6 +1091,17 @@
 				"roundTitle": "Defended this round ({label})",
 				"roundCost": "Nothing more to spend. Armor {armor}.",
 				"interposeAndFree": "Interpose and Defend ({label})",
+				"ownCost": "{cost}. Armor {armor}.",
+				"costAnd": "{first} and {second}",
+				"manaCost": "{count} mana",
+				"firstForm": "You become a {item} first.",
+				"firstItem": "You use {item} first.",
+				"firstItems": "You use one of these first: {items}.",
+				"ownRange": "Works up to {spaces} spaces away.",
+				"usedThisRound": "Interpose or Defend is already used this round.",
+				"interposeTaken": "That Interpose is already used.",
+				"outOfRange": "{label}: the ally is more than {spaces} spaces away.",
+				"tickNotNow": "{label} cannot be used now.",
 				"whenYouDefend": "When you Defend",
 				"whenYouInterposeOrDefend": "When you Interpose or Defend",
 				"tickNotForRow": "The row you picked cannot use this.",
@@ -2205,6 +2244,7 @@
 			"halveFirstAttack": "Halve the First Attack",
 			"dyingActionLimit": "Dying Action Limit",
 			"grantActivation": "Grant Activation",
+			"forcedMovementDistance": "Forced Movement Distance",
 			"freeMove": "Move for Free",
 			"freeSpellCost": "Free Spell Cost",
 			"spellManaCost": "Spell Mana Cost",
@@ -2368,6 +2408,18 @@
 				"wounds": {
 					"label": "Wounds",
 					"hint": "The Wounds the trigger also gives, up to the max of the track. A creature with no Wound track takes none. 0: no Wounds."
+				},
+				"attackDelivery": {
+					"label": "Attacks",
+					"hint": "Melee or ranged attacks only. Any is every attack, also one with no attack type. A monster attack with no attack type is melee."
+				},
+				"largestSize": {
+					"label": "Largest size",
+					"hint": "Bigger creatures do not get the condition or the Wounds. Your size is the size you are now, also during a Transformation.",
+					"choices": {
+						"any": "Any",
+						"self": "Your size"
+					}
 				}
 			},
 			"armorClass": {
@@ -2685,6 +2737,10 @@
 				"conditions": {
 					"label": "Immune to",
 					"hint": "The actor is fully immune to these conditions and cannot be affected by them."
+				},
+				"alsoWhenOn": {
+					"label": "Also when you already have it",
+					"hint": "Off: a new condition does not go on, and one the actor already has works as normal. On: the condition goes on or stays on, but does nothing while this rule applies. When the rule stops, the condition works again until its own end. Not for the states the system sets: Bloodied, Dying, Dead, Wounded, Last Stand and Concentration."
 				}
 			},
 			"conditionalBonus": {
@@ -2996,6 +3052,18 @@
 					"onReturnToNormal": "returned to normal form",
 					"onEndTransformation": "used End transformation"
 				},
+				"kind": {
+					"label": "Kind",
+					"hint": "A normal move or a teleport.",
+					"choices": {
+						"free": "Move for free",
+						"teleport": "Teleport"
+					}
+				},
+				"sightOnly": {
+					"label": "Only to places the creature can see",
+					"hint": "The outline leaves out the spaces behind walls that block sight. The player can still drag there."
+				},
 				"chooseOne": {
 					"label": "Choose one",
 					"hint": "Rules with the same name share one choice, such as this one and a Use an Item for Free. When the creature moves with this offer, the others go away, and when another is used, this move goes away."
@@ -3056,6 +3124,20 @@
 					"hint": "When set, only the feature's owner and the GM see the card. When not set, everyone sees it."
 				},
 				"defaultMessage": "You can use this item now."
+			},
+			"forcedMovementDistance": {
+				"description": "Forced Movement moves this creature more or less far, also only in one movement mode, such as Fly.",
+				"multiplier": {
+					"label": "Multiplier",
+					"hint": "Forced Movement moves this creature this many times as far. With more than one such rule, the highest multiplier is used. A teleport and a move for free do not change."
+				},
+				"movementMode": {
+					"label": "Only in this movement mode",
+					"hint": "The mode that is set on the token when the push or pull is made. The player sets it in the Token HUD. Height and a fly Speed do not set it. Any is always.",
+					"choices": {
+						"any": "Any"
+					}
+				}
 			},
 			"grantMovement": {
 				"description": "Grant a base movement mode (walk, fly, climb, swim, or burrow). Multiple grants of the same mode take the highest base; speed bonuses stack on top.",
@@ -3306,6 +3388,10 @@
 				"itemIdentifier": {
 					"label": "Item identifier",
 					"hint": "The identifier of the item that gives the effects."
+				},
+				"effectName": {
+					"label": "Only this effect",
+					"hint": "Optional. The name of one effect of that item. Only that effect changes. Leave it blank to change every effect of the item."
 				},
 				"removeMoments": {
 					"label": "Does not end when",
@@ -3577,6 +3663,10 @@
 					"label": "Gives no temp HP",
 					"hint": "The item gives no temp HP when it is used this way."
 				},
+				"notCurrentForm": {
+					"label": "Not for the current form",
+					"hint": "Leaves out the item that gave the creature's current form, so the use must start a different form."
+				},
 				"chooseOne": {
 					"label": "Choose one",
 					"hint": "Rules with the same name share one choice, such as this one and a Move for Free. Using one removes the others."
@@ -3664,6 +3754,10 @@
 				"skills": {
 					"label": "Apply to skills",
 					"hint": "Pick one or more skills. Use \"all\" to offer the option on every skill check."
+				},
+				"alliesWithin": {
+					"label": "Allies within (spaces)",
+					"hint": "A number or a formula of the owner, such as 6. The owner's allies within that many spaces, measured as Reach, get the option in their roll windows too, with the name of the owner's token. Empty or 0: only the owner."
 				}
 			},
 			"attackOrigin": {
@@ -3822,6 +3916,14 @@
 				"withInterpose": {
 					"label": "Only when you Interpose",
 					"hint": "The free Defend shows only with an Interpose, as Interpose and Defend. On a tick: the tick shows only on a row with an Interpose, not on a Defend alone."
+				},
+				"interposeRange": {
+					"label": "Own Interpose range (spaces)",
+					"hint": "This row has its own Interpose, which works up to this many spaces from the ally. The row's own cost pays for it, and the Interpose still counts as used for the round. 0 uses the normal Interpose (2 spaces), which the row's cost does not pay."
+				},
+				"items": {
+					"label": "Use an item first",
+					"hint": "Before the Interpose and the Defend, the hero uses one of these items, free of its action and its use limits. The player makes its choices first, and a cancel spends nothing. The ticks of a Form that the item gives show in the window, and work for this Defend."
 				},
 				"wholeRound": {
 					"label": "Every attack this round",
@@ -6355,16 +6457,24 @@
 			},
 			"moveNode": {
 				"kind": "Kind",
-				"kinds": { "free": "Move for free", "forced": "Forced Movement" },
+				"kinds": { "free": "Move for free", "forced": "Forced Movement", "teleport": "Teleport" },
 				"recipient": "Who Moves",
-				"recipients": { "self": "The creature that uses this", "targets": "The targets" },
+				"recipients": {
+					"self": "The creature that uses this",
+					"targets": "The targets",
+					"saversFail": "Each creature that fails"
+				},
 				"distance": "Distance (spaces)",
 				"distanceHint": "A formula against the data of the creature that uses this: @abilities.strength.mod is the Strength modifier of that creature. @speed is the walk speed of the creature that moves.",
 				"upTo": "Show the distance as \"up to\" (the creature can move less)",
 				"distanceBySize": "Distance by size (optional)",
 				"ignoreDifficultTerrain": "Ignore difficult terrain",
 				"direction": "Direction",
-				"directions": { "any": "Any", "away": "Away", "toward": "Toward" }
+				"directions": { "any": "Any", "away": "Away", "toward": "Toward" },
+				"sightOnly": "Only to places the creature can see",
+				"sightOnlyHint": "The outline leaves out the spaces behind walls that block sight. The player can still drag there.",
+				"cardText": "Text on the card",
+				"cardTextHint": "For what the table checks. The card shows it after the distance, as you type it."
 			},
 			"note": "Note",
 			"pool": "Pool",
@@ -6396,6 +6506,15 @@
 				"targets": "The targets",
 				"self": "The one who uses it"
 			},
+			"saveRollMode": "Roll",
+			"saveRollModes": {
+				"normal": "Normal",
+				"advantage": "Advantage",
+				"disadvantage": "Disadvantage"
+			},
+			"repeatSave": "Save again after each failed save",
+			"repeatSaveHint": "On Failed Save happens each time. It stops on a success, or when the user or the GM clicks the stop button.",
+			"stopButton": "Stop Button",
 			"customSaveDC": "Custom Save DC",
 			"customSaveDCHint": "A number or a formula against the data of the creature that uses this. When empty, a hero uses 10+@key and a monster has no DC.",
 			"sharedRolls": "Shared Rolls",
@@ -6467,6 +6586,7 @@
 					"mana": "Mana"
 				},
 				"noTempHp": "Gives no temp HP",
+				"notCurrentForm": "Not for the current form",
 				"text": "Text on the card",
 				"textHint": "For what the table checks."
 			}
@@ -7794,14 +7914,17 @@
 			"abilityCheck": "Ability Check",
 			"savingThrow": "Saving Throw",
 			"skillCheck": "Skill Check",
-			"initiative": "Initiative"
+			"initiative": "Initiative",
+			"escape": "Escape",
+			"assess": "Assess"
 		},
 		"checkRollDialog": {
 			"situationalRollMode": {
 				"heading": "Situational Modifiers",
 				"advantage": "Advantage × {count}",
 				"disadvantage": "Disadvantage × {count}",
-				"noEffect": "No effect"
+				"noEffect": "No effect",
+				"fromAlly": "{label} (from {name})"
 			}
 		},
 		"overdraftConsequences": {
@@ -7816,7 +7939,8 @@
 			"ruler": {
 				"free": "Move for free: {spaces} of {limit}",
 				"forced": "Forced Movement: {spaces} of {limit}",
-				"switchTo": "{key}: switch to {movement}"
+				"switchTo": "{key}: switch to {movement}",
+				"teleport": "Teleport: {spaces} of {limit}"
 			}
 		},
 		"transformation": {

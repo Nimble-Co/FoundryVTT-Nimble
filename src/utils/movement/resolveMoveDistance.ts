@@ -2,6 +2,11 @@ import type { MoveNode } from '#types/effectTree.js';
 import type { OfferActor } from '#types/movement.js';
 import { checkFormulaReferences } from '../rolls/formulaReferences.js';
 
+/** A push is a flat distance in the book; a move for free or a teleport is "up to". */
+export function moveIsUpTo(node: Pick<MoveNode, 'kind' | 'upTo'>): boolean {
+	return node.upTo ?? node.kind !== 'forced';
+}
+
 /**
  * The offered distance in spaces for one recipient. The formula reads the
  * feature user's roll data, with `@speed` as the recipient's walk speed; a

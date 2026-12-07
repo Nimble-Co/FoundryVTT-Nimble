@@ -21,8 +21,12 @@ interface OfferBearingMessage {
  * has finished moving. An offer lasts until the token's next Movement, so that
  * Movement settles every open offer to it: a drag made under an offer names it,
  * and takes it; every other offer is left unused, so an older one cannot label
- * a later Movement. A teleport settles nothing, and a conditional offer is
- * never settled. A taken offer keeps the spaces in the measure its ruler showed.
+ * a later Movement. A conditional offer is never settled. A taken offer keeps
+ * the spaces in the measure its ruler showed.
+ *
+ * A teleport is not Movement: it settles only teleport offers, and only when a
+ * drag made it under one. A Free Move or a push waits on after it, and a
+ * teleport that no drag made, such as an Undo, settles nothing.
  *
  * Runs on the primary active GM, the only client that may write the cards.
  * Writes are queued, and each reads its card when its turn comes.
@@ -32,7 +36,8 @@ export function resolveArmedMovementOffer(record: MovementRecord): Promise<void>
 }
 
 async function settleOffersTo(record: MovementRecord): Promise<void> {
-	if (record.kind === 'teleport') return;
+	const teleported = record.kind === 'teleport';
+	if (teleported && !record.offer) return;
 	if (!game.user?.isGM || (game.user.id ?? null) !== getPrimaryActiveGmId()) return;
 	if (!record.offer && !isMovementOffersAutomationEnabled()) return;
 
@@ -46,12 +51,13 @@ async function settleOffersTo(record: MovementRecord): Promise<void> {
 		let offers = current;
 		for (const offer of current) {
 			if (offer.tokenUuid !== tokenUuid || offer.spaces <= 0) continue;
+			if (teleported && offer.kind !== 'teleport') continue;
 			const taken = !!named && named.messageId === message.id && named.offerId === offer.id;
 			offers =
 				settleMovementOffer(offers, offer.id, {
 					taken,
-					spaces: movementOfferMeasure(offer) === 'cost' ? record.costSpaces : record.spaces,
-					stopped: record.stopped,
+					spaces: settledSpaces(offer, record),
+					stopped: !teleported && record.stopped,
 					userId: record.user?.id ?? null,
 				}) ?? offers;
 		}
@@ -87,4 +93,9 @@ function closeChoicesOfTaken(
 			console.error('Nimble | Could not close the other choices of a move.', error),
 		);
 	}
+}
+
+function settledSpaces(offer: MovementOffer, record: MovementRecord): number {
+	if (offer.kind === 'teleport') return record.teleportSpaces;
+	return movementOfferMeasure(offer) === 'cost' ? record.costSpaces : record.spaces;
 }

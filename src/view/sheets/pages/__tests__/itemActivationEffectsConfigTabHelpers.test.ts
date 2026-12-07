@@ -4,11 +4,15 @@ import {
 	damageTypeChoices,
 	getDamageOutcomeRecipients,
 	getEndableConditions,
+	getMoveKinds,
+	getMoveRecipients,
 	getNodeOptions,
+	getSaveRollModes,
 	getSelfAppliesOptions,
 	getUseItemFreeOf,
 	getUseItemWhen,
 	hasWhoTakesIt,
+	moveStepFields,
 	toggleInList,
 } from '../itemActivationEffectsConfigTabHelpers.js';
 
@@ -151,5 +155,63 @@ describe('the Who Takes It choice of a Damage Outcome step', () => {
 		expect(hasWhoTakesIt({ type: 'damage' })).toBe(true);
 		expect(hasWhoTakesIt({ type: 'savingThrow' })).toBe(false);
 		expect(hasWhoTakesIt(null)).toBe(false);
+	});
+});
+
+describe('the Move step editor', () => {
+	it('has Teleport as a kind, after the two kinds of today', () => {
+		expect(getMoveKinds().map(({ label }) => label)).toEqual([
+			'Move for free',
+			'Forced Movement',
+			'Teleport',
+		]);
+	});
+
+	it('shows the sight setting for a teleport, and hides difficult terrain', () => {
+		expect(moveStepFields({ kind: 'teleport' })).toMatchObject({
+			ignoreDifficultTerrain: false,
+			sightOnly: true,
+		});
+	});
+
+	it('ticks "up to" for a new move for free and teleport, as the card words them, and not for a push', () => {
+		expect(moveStepFields({ kind: 'teleport' }).upTo).toBe(true);
+		expect(moveStepFields({ kind: 'free' }).upTo).toBe(true);
+		expect(moveStepFields({ kind: 'forced' }).upTo).toBe(false);
+		expect(moveStepFields({ kind: 'teleport', upTo: false }).upTo).toBe(false);
+	});
+
+	it('shows difficult terrain for the other kinds, and no sight setting', () => {
+		for (const kind of ['free', 'forced'] as const) {
+			expect(moveStepFields({ kind })).toMatchObject({
+				ignoreDifficultTerrain: true,
+				sightOnly: false,
+			});
+		}
+	});
+});
+
+describe('the Who Moves choice of a Move step', () => {
+	const labels = (context?: string | null) => getMoveRecipients(context).map(({ label }) => label);
+
+	it('moves each creature that fails, under On Failed Save only', () => {
+		expect(labels('failedSave')).toEqual([
+			'The creature that uses this',
+			'The targets',
+			'Each creature that fails',
+		]);
+		expect(getMoveRecipients('failedSave').at(-1)?.value).toBe('savers');
+		expect(labels('passedSave')).toEqual(['The creature that uses this', 'The targets']);
+		expect(labels(null)).toEqual(['The creature that uses this', 'The targets']);
+	});
+});
+
+describe('the Roll choice of a Save step', () => {
+	it('is Normal, Advantage or Disadvantage', () => {
+		expect(getSaveRollModes()).toEqual([
+			{ value: 0, label: 'Normal' },
+			{ value: 1, label: 'Advantage' },
+			{ value: -1, label: 'Disadvantage' },
+		]);
 	});
 });

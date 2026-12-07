@@ -6,7 +6,68 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "changeEffect",
+				"disabled": false,
+				"id": "gSVZNAmnVRPasG41",
+				"identifier": "",
+				"label": "Creature of the Fey",
+				"predicate": {},
+				"priority": 1,
+				"itemIdentifier": "beastshift",
+				"effectName": "Beastshift",
+				"removeMoments": [
+					"castSpell"
+				],
+				"addMoments": []
+			},
+			{
+				"type": "changeEffect",
+				"disabled": false,
+				"id": "9AoFBK3FezxokS9C",
+				"identifier": "",
+				"label": "Creature of the Fey",
+				"predicate": {},
+				"priority": 1,
+				"itemIdentifier": "fearsome-beast",
+				"effectName": "Fearsome Beast",
+				"removeMoments": [
+					"castSpell"
+				],
+				"addMoments": []
+			},
+			{
+				"type": "changeEffect",
+				"disabled": false,
+				"id": "xcrEubWfVJJV4Y0V",
+				"identifier": "",
+				"label": "Creature of the Fey",
+				"predicate": {},
+				"priority": 1,
+				"itemIdentifier": "beast-of-the-pack",
+				"effectName": "Beast of the Pack",
+				"removeMoments": [
+					"castSpell"
+				],
+				"addMoments": []
+			},
+			{
+				"type": "changeEffect",
+				"disabled": false,
+				"id": "afti9zFiwrh9BnRA",
+				"identifier": "",
+				"label": "Creature of the Fey",
+				"predicate": {},
+				"priority": 1,
+				"itemIdentifier": "beast-of-nightmares",
+				"effectName": "Beast of Nightmares",
+				"removeMoments": [
+					"castSpell"
+				],
+				"addMoments": []
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {

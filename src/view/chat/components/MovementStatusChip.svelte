@@ -46,7 +46,8 @@
 			background: var(--nimble-movement-chip-done-background-color);
 		}
 
-		&[data-status='short'] {
+		&[data-status='short'],
+		&[data-status='over'] {
 			color: var(--nimble-movement-chip-short-color);
 			background: var(--nimble-movement-chip-short-background-color);
 		}

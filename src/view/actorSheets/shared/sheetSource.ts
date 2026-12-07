@@ -85,6 +85,8 @@ export interface ConditionLike {
 	escape: { dc: number | null } | null;
 	/** as on an effect: the stacks of the effect that gives it */
 	stacks?: number;
+	/** on, but the creature is immune to it: it does nothing now */
+	dormant?: boolean;
 }
 
 export interface DicePoolLike {
