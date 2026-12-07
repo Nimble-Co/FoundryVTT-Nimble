@@ -1,6 +1,6 @@
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 import { adjustPool } from './chargePoolRecover.js';
-import { getPools } from './chargePoolSync.js';
+import { chargePoolById } from './chargePoolSync.js';
 import type { ChargeConsumptionDetail } from './types.js';
 
 export interface ChosenChargeSpend {
@@ -23,9 +23,8 @@ export async function spendChosenCharges(
 		if (!entry || typeof entry.poolId !== 'string') continue;
 		const count = Math.max(0, Math.floor(Number(entry.count) || 0));
 		if (count < 1) continue;
-		// 'add' takes only values of 0 or more, so set the pool to current minus count. getPools
-		// also reads a pool that is kept on the actor, not on an item.
-		const pool = getPools(actor).find((candidate) => candidate.id === entry.poolId);
+		// 'add' takes only values of 0 or more, so set the pool to current minus count.
+		const pool = chargePoolById(actor, entry.poolId);
 		if (!pool) continue;
 		const next = Math.max(0, pool.current - count);
 		if (next === pool.current) continue;

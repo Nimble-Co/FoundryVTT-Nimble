@@ -1,5 +1,6 @@
 import type { ResourceCost } from '#types/resourceCost.d.ts';
 import type { PaidUseCost, UseCost } from '#types/useCost.d.ts';
+import type { ChargeConsumptionDetail } from '#utils/chargePool/types.ts';
 
 /** Gives back one thing that a use spent or changed. */
 export type GiveBackStep = () => Promise<unknown>;
@@ -20,7 +21,11 @@ export interface CostsSpent {
 
 /** What an item use spent: the receipts to give back, and the costs as taken, for the card. */
 export interface UseSpend extends CostsSpent {
-	receipts: CostReceipt[];
+	receipts: Array<CostReceipt | GiveBackStep>;
+	/** What the fixed charge cost of the item took from each pool, for the card. */
+	charges?: ChargeConsumptionDetail[];
+	/** Until this runs, the pool tags read the fixed charge cost as not yet spent. */
+	releaseTags?: () => void;
 }
 
 /** What one item use costs. */

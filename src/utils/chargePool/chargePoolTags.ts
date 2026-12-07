@@ -1,4 +1,42 @@
 import { ChargePoolRuleConfig } from '#utils/chargePool/chargePoolRuleConfig.js';
+import type { ChargeConsumptionDetail } from './types.js';
+
+/** For each actor, the charges that each open use has paid, by pool key. */
+const heldSpends = new WeakMap<object, Array<Map<string, number>>>();
+
+/**
+ * Until the returned release runs, the pool tags of the actor read these charges as not yet spent.
+ * The release reads the pools again.
+ */
+function holdTagsBeforeSpend(
+	actor: { reset?(): void } | null | undefined,
+	spent: readonly ChargeConsumptionDetail[],
+): () => void {
+	const held = new Map<string, number>();
+	for (const { poolId, change } of spent) {
+		if (poolId && change < 0) held.set(poolId, (held.get(poolId) ?? 0) - change);
+	}
+	if (!actor || held.size < 1) return () => {};
+
+	const holds = heldSpends.get(actor) ?? [];
+	heldSpends.set(actor, [...holds, held]);
+	actor.reset?.();
+	let released = false;
+	return () => {
+		if (released) return;
+		released = true;
+		const rest = (heldSpends.get(actor) ?? []).filter((each) => each !== held);
+		if (rest.length > 0) heldSpends.set(actor, rest);
+		else heldSpends.delete(actor);
+		actor.reset?.();
+	};
+}
+
+function heldCharges(actor: object, poolKey: string): number {
+	let total = 0;
+	for (const held of heldSpends.get(actor) ?? []) total += held.get(poolKey) ?? 0;
+	return total;
+}
 
 /**
  * Read chargePool state directly from flag storage and emit domain tags.
@@ -11,30 +49,33 @@ import { ChargePoolRuleConfig } from '#utils/chargePool/chargePoolRuleConfig.js'
  *   - self:<id>ChargesMax    when current === max
  *   - self:<id>ChargePool:N  where N is the current count
  *
- * Timing note, deliberate and load-bearing: these tags are a snapshot taken at
- * data preparation, so during the activation that spends the last charge they
- * still read the pre-spend count. The spend itself lands in an awaited
- * continuation (consumeOnResolvedItemUse), while rules gated on these tags are
- * filtered synchronously during the same dispatch. That is what lets a rider
- * predicated on "the pool still has a charge" fire on the very use that empties
- * the pool, which is how a once-per-encounter rider is expressed. Do not
+ * Timing note, deliberate and load-bearing: a use pays its fixed charge cost
+ * before its card, but until the card is out the tags still read the pools as
+ * they were before that payment (see `holdTagsBeforeSpend`). That is what lets a
+ * rider predicated on "the pool still has a charge" fire on the very use that
+ * empties the pool, which is how a once-per-encounter rider is expressed. Do not
  * "fix" this by reading live post-spend state.
  */
 function populateChargePoolTags(
 	flagSource: { flags?: unknown; items?: { contents: Array<{ flags?: unknown }> } },
 	tags: Set<string>,
 ): void {
-	emitFromFlagBag(flagSource.flags, tags);
+	const held = (poolKey: string) => heldCharges(flagSource, poolKey);
+	emitFromFlagBag(flagSource.flags, tags, held);
 
 	const items = flagSource.items?.contents;
 	if (!items) return;
 
 	for (const item of items) {
-		emitFromFlagBag(item.flags, tags);
+		emitFromFlagBag(item.flags, tags, held);
 	}
 }
 
-function emitFromFlagBag(flags: unknown, tags: Set<string>): void {
+function emitFromFlagBag(
+	flags: unknown,
+	tags: Set<string>,
+	held: (poolKey: string) => number,
+): void {
 	if (!flags || typeof flags !== 'object') return;
 	const systemFlags = (flags as Record<string, unknown>)[ChargePoolRuleConfig.flagScope];
 	if (!systemFlags || typeof systemFlags !== 'object' || Array.isArray(systemFlags)) return;
@@ -55,7 +96,7 @@ function emitFromFlagBag(flags: unknown, tags: Set<string>): void {
 
 		const rawCurrent = typeof pool.current === 'number' ? pool.current : Number(pool.current);
 		if (!Number.isFinite(rawCurrent)) continue;
-		const current = Math.max(0, Math.floor(rawCurrent));
+		const current = Math.max(0, Math.floor(rawCurrent)) + held(poolId);
 		const max = typeof pool.max === 'number' ? pool.max : Number(pool.max);
 
 		tags.add(`self:${identifier}ChargePool:${current}`);
@@ -77,4 +118,4 @@ function capitalize(value: string): string {
 	return value[0].toUpperCase() + value.slice(1);
 }
 
-export { populateChargePoolTags };
+export { holdTagsBeforeSpend, populateChargePoolTags };

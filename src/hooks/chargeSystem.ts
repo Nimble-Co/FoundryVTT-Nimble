@@ -1,38 +1,15 @@
-import { SYSTEM_ID, systemHookName } from '#system';
-import { consumeOnResolvedItemUse } from '#utils/chargePool/chargePoolConsume.js';
+import { systemHookName } from '#system';
 import { applyEncounterRecovery, applyRestRecovery } from '#utils/chargePool/chargePoolRecover.js';
-import { RECOVERY_DOMAIN_FLAG, RECOVERY_GIVEN_FLAG } from '#utils/chargePool/chargePoolReroll.js';
 import { ChargePoolRuleConfig } from '#utils/chargePool/chargePoolRuleConfig.js';
 import { isChargePoolFlagUpdate, syncActorPools } from '#utils/chargePool/chargePoolSync.js';
-import { itemUseRecoveryDomain } from '#utils/chargePool/itemUseRecovery.js';
-import { notifyChargeFailure } from '#utils/chargePool/notifyChargeFailure.js';
-import { freeUseOf, refuseChargeCosts } from '#utils/chargePool/refuseChargeCosts.js';
-import type { AttackActivation } from '#utils/damage/attackDelivery.js';
-import { spendsChargesWithDice } from '#utils/dicePool/spendsChargesWithDice.js';
 import { isActiveGM } from '#utils/isActiveGM.js';
-import { critTriggerOutcome } from '#utils/reroll/firesCritTriggers.js';
-import { isResourceSpendingAutomationEnabled } from '../settings/automationSettings.js';
 
 type HookFn = (...args: unknown[]) => unknown;
 type SupportedRestType = (typeof ChargePoolRuleConfig.restTypes)[number];
 
-type ItemUseContext = {
-	isMiss?: boolean;
-	isCritical?: boolean;
-	freeUse?: boolean;
-	freeOfUses?: boolean;
-};
-
 type RestContext = {
 	restType?: SupportedRestType;
 };
-
-function toCharacterItem(item: unknown): Item.Implementation | null {
-	if (!item || typeof item !== 'object') return null;
-	const typedItem = item as Item.Implementation;
-	if (!typedItem.actor || typedItem.actor.type !== 'character') return null;
-	return typedItem;
-}
 
 function toCharacterActor(actor: unknown): Actor.Implementation | null {
 	if (!actor || typeof actor !== 'object') return null;
@@ -43,16 +20,6 @@ function toCharacterActor(actor: unknown): Actor.Implementation | null {
 
 function isSupportedRestType(restType: unknown): restType is SupportedRestType {
 	return restType === 'safe' || restType === 'field';
-}
-
-function toItemUseContext(context: unknown): ItemUseContext {
-	if (!context || typeof context !== 'object') return {};
-	const sourceContext = context as Record<string, unknown>;
-
-	return {
-		...critTriggerOutcome(sourceContext),
-		...freeUseOf(context),
-	};
 }
 
 function toRestContext(context: unknown): RestContext {
@@ -96,62 +63,6 @@ function registerActorSyncHooks(): void {
 		if (foundry.utils.hasProperty(changes, ChargePoolRuleConfig.flagPath)) return;
 
 		void syncActorPools(actor);
-	});
-}
-
-function registerItemUseHooks(): void {
-	registerCustomHook(systemHookName('preUseItem'), (item, context) => {
-		const characterItem = toCharacterItem(item);
-		return !characterItem || !refuseChargeCosts(characterItem, context);
-	});
-
-	registerCustomHook(systemHookName('useItem'), (item, chatMessage, context) => {
-		if (!isResourceSpendingAutomationEnabled()) return;
-		const characterItem = toCharacterItem(item);
-		if (!characterItem) return;
-		const used = context as { targets?: unknown[]; activation?: AttackActivation } | null;
-		const recoveryDomain = itemUseRecoveryDomain(
-			characterItem,
-			used?.targets as never,
-			used?.activation,
-		);
-		const itemUseContext = {
-			...toItemUseContext(context),
-			recoveryDomain,
-			...(spendsChargesWithDice(characterItem) ? { freeOfUses: true } : {}),
-		};
-		const typedChatMessage = chatMessage as {
-			flags?: Record<string, { chargeConsumption?: unknown[] } | undefined>;
-			update?(data: Record<string, unknown>): Promise<unknown>;
-		} | null;
-
-		void consumeOnResolvedItemUse(characterItem, itemUseContext).then(async (validation) => {
-			const cardChanges: Record<string, unknown> = {};
-			if (validation.consumption && validation.consumption.length > 0) {
-				// The card may already carry what the player spent in the activation
-				// dialog, which this rule-driven spend adds to rather than replaces.
-				const alreadyOnCard = typedChatMessage?.flags?.[SYSTEM_ID]?.chargeConsumption ?? [];
-				cardChanges[`flags.${SYSTEM_ID}.chargeConsumption`] = [
-					...alreadyOnCard,
-					...validation.consumption,
-				];
-			}
-			// A reroll on the card reads this to take back what the first roll gave.
-			if (validation.recoveryGiven) {
-				cardChanges[`flags.${SYSTEM_ID}.${RECOVERY_GIVEN_FLAG}`] = validation.recoveryGiven;
-			}
-			if (recoveryDomain.length > 0) {
-				cardChanges[`flags.${SYSTEM_ID}.${RECOVERY_DOMAIN_FLAG}`] = recoveryDomain;
-			}
-			if (Object.keys(cardChanges).length > 0 && typedChatMessage?.update) {
-				await typedChatMessage.update(cardChanges);
-			}
-
-			if (validation.ok) return;
-			const failure = validation.failure;
-			if (!failure) return;
-			notifyChargeFailure(characterItem.name, failure);
-		});
 	});
 }
 
@@ -226,7 +137,6 @@ function registerEncounterHooks(): void {
 export default function registerChargeSystemHooks(): void {
 	registerItemSyncHooks();
 	registerActorSyncHooks();
-	registerItemUseHooks();
 	registerRestHooks();
 	registerEncounterHooks();
 }

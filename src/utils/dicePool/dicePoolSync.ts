@@ -24,6 +24,12 @@ function getPools(actor: Actor | null | undefined): DicePoolState[] {
 	);
 }
 
+/** The dice pool with this id, as a use reads and writes it. Null when the actor has none. */
+function dicePoolById(actor: Actor | null | undefined, poolId: string): DicePoolState | null {
+	if (!isCharacterActor(actor)) return null;
+	return buildEffectiveDicePoolMap(actor)[poolId] ?? null;
+}
+
 function getPoolsForItem(
 	actor: Actor | null | undefined,
 	itemId: string,
@@ -54,4 +60,4 @@ async function syncActorPools(actor: Actor | null | undefined): Promise<void> {
 	await persistDicePoolMap(actor, nextPools);
 }
 
-export { getPools, getPoolsForItem, isDicePoolFlagUpdate, syncActorPools };
+export { dicePoolById, getPools, getPoolsForItem, isDicePoolFlagUpdate, syncActorPools };

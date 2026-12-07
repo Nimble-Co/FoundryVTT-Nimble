@@ -651,9 +651,8 @@ function itemOffersFreeUse(actor: CharacterActorLike, item: RuleBackedItem): boo
  * Total fixed charge cost this item takes from each pool, keyed by pool id.
  *
  * A variable spend has to stay inside what is left once these are reserved.
- * The two are deducted at different points in the activation, so an amount
- * sized against the raw balance can empty the pool first and leave the fixed
- * cost unpaid after the effect has already resolved.
+ * The roll window sizes it before the fixed cost is paid, so an amount sized
+ * against the raw balance would leave the pool short of the fixed cost.
  */
 function getFixedChargeCostsByPool(
 	actor: CharacterActorLike,

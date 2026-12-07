@@ -201,12 +201,12 @@ beforeEach(() => {
 	globals.CONFIG.sounds = { dice: 'dice' };
 
 	chargePools.clear();
-	vi.spyOn(chargePoolSync, 'getPools').mockImplementation(
-		() =>
-			[...chargePools].map(([id, pool]) => ({ id, label: id, ...pool })) as ReturnType<
-				typeof chargePoolSync.getPools
-			>,
-	);
+	vi.spyOn(chargePoolSync, 'chargePoolById').mockImplementation((_actor, id) => {
+		const pool = chargePools.get(id);
+		return (pool ? { id, label: id, ...pool } : null) as ReturnType<
+			typeof chargePoolSync.chargePoolById
+		>;
+	});
 	vi.spyOn(chargePoolRecover, 'adjustPool').mockImplementation(async (_actor, id, mode, value) => {
 		const pool = chargePools.get(id);
 		if (!pool) return false;
@@ -229,13 +229,10 @@ beforeEach(() => {
 		pool.current = Math.min(pool.max, pool.current + amount);
 		return true;
 	});
-	vi.spyOn(dicePoolSync, 'getPools').mockImplementation(
-		(actor) =>
-			Object.entries((actor as unknown as Hero).flags.nimble.dicePools).map(([id, pool]) => ({
-				id,
-				...pool,
-			})) as ReturnType<typeof dicePoolSync.getPools>,
-	);
+	vi.spyOn(dicePoolSync, 'dicePoolById').mockImplementation((actor, id) => {
+		const pool = (actor as unknown as Hero).flags.nimble.dicePools[id];
+		return (pool ? { id, ...pool } : null) as ReturnType<typeof dicePoolSync.dicePoolById>;
+	});
 	vi.spyOn(dicePoolRefill, 'setPoolFaces').mockImplementation(async (actor, id, faces) => {
 		const pools = (actor as unknown as Hero).flags.nimble.dicePools;
 		if (!pools[id]) return false;

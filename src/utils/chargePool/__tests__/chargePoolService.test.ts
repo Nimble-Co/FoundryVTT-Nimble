@@ -1961,3 +1961,52 @@ describe('a charge consumer that allows a use with no charge', () => {
 		expect(full.items.contents[0].update).not.toHaveBeenCalled();
 	});
 });
+
+describe('the fixed charge cost of a use', () => {
+	function wandWithTwoCosts(current: number) {
+		return createMockActor({
+			items: [
+				{
+					id: 'wand-item',
+					name: 'Wand',
+					rules: [
+						{ type: 'chargePool', id: 'pool', identifier: 'wand', scope: 'item', max: '4' },
+						{ type: 'chargeConsumer', id: 'bolt', poolIdentifier: 'wand', cost: '2' },
+						{ type: 'chargeConsumer', id: 'flare', poolIdentifier: 'wand', cost: '2' },
+					],
+					itemFlags: {
+						nimble: { chargePools: { wand: { current, max: 4, recoveries: [], seeded: true } } },
+					},
+				},
+			],
+		});
+	}
+
+	const wandPool = (actor: MockActor) =>
+		(actor.items.contents[0].flags.nimble.chargePools as Record<string, { current: number }>).wand;
+
+	it('adds up all the costs on one pool, and spends none of them when the pool cannot pay the sum', async () => {
+		const actor = wandWithTwoCosts(3);
+
+		const result = await consumeOnResolvedItemUse(
+			actor.items.contents[0] as unknown as Item.Implementation,
+		);
+
+		expect(result).toMatchObject({
+			ok: false,
+			failure: { code: 'insufficientCharges', required: 4, available: 3 },
+		});
+		expect(wandPool(actor).current).toBe(3);
+	});
+
+	it('spends the sum when the pool can pay it', async () => {
+		const actor = wandWithTwoCosts(4);
+
+		const result = await consumeOnResolvedItemUse(
+			actor.items.contents[0] as unknown as Item.Implementation,
+		);
+
+		expect(result.ok).toBe(true);
+		expect(wandPool(actor).current).toBe(0);
+	});
+});

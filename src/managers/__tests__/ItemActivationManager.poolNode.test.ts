@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import type { EffectNode, PoolNode } from '#types/effectTree.js';
 import * as chargePoolRecoverModule from '../../utils/chargePool/chargePoolRecover.js';
+import * as chargePoolSyncModule from '../../utils/chargePool/chargePoolSync.js';
 import { UseReceipt } from '../../utils/cost/useReceipt.js';
 import * as dicePoolRefillModule from '../../utils/dicePool/dicePoolRefill.js';
+import * as dicePoolSyncModule from '../../utils/dicePool/dicePoolSync.js';
 import { ItemActivationManager, testDependencies } from '../ItemActivationManager.js';
 
 // Spy on the helper module exports rather than vi.mock — the dispatcher
@@ -21,6 +23,25 @@ const mockEmitDicePoolChanged = vi
 	.mockImplementation(() => {});
 const mockSetPoolFaces = vi.spyOn(dicePoolRefillModule, 'setPoolFaces').mockResolvedValue(true);
 const mockAdjustPool = vi.spyOn(chargePoolRecoverModule, 'adjustPool').mockResolvedValue(true);
+
+/** The pool of this id that the actor or one of its items stores, in place of the rules. */
+function storedPool(actor: unknown, key: 'dicePools' | 'chargePools', poolId: string) {
+	const holder = actor as PoolMockActor | null;
+	const owners = [holder, ...(holder?.items.contents ?? [])];
+	for (const owner of owners) {
+		const pools = (
+			owner?.flags?.[SYSTEM_ID] as Record<string, Record<string, object>> | undefined
+		)?.[key];
+		if (pools?.[poolId]) return { id: poolId, ...pools[poolId] } as never;
+	}
+	return null;
+}
+vi.spyOn(dicePoolSyncModule, 'dicePoolById').mockImplementation((actor, poolId) =>
+	storedPool(actor, 'dicePools', poolId),
+);
+vi.spyOn(chargePoolSyncModule, 'chargePoolById').mockImplementation((actor, poolId) =>
+	storedPool(actor, 'chargePools', poolId),
+);
 
 interface PoolMockActor {
 	uuid: string;

@@ -40,10 +40,11 @@ import {
 	applyCasterConcentration,
 	type ConcentrationSource,
 } from '../../utils/actor/concentration.js';
-import { refuseChargeCosts } from '../../utils/chargePool/refuseChargeCosts.js';
+import { giveItemUseRecovery } from '../../utils/chargePool/giveItemUseRecovery.js';
 import { askOnce } from '../../utils/cost/askOnce.js';
 import confirmUsingBeyond from '../../utils/cost/confirmUsingBeyond.js';
 import { giveBack, spendResourceCosts } from '../../utils/cost/costLedger.js';
+import { withFixedChargeCost } from '../../utils/cost/fixedChargeCost.js';
 import { refuseResourceCosts } from '../../utils/cost/itemResourceCosts.js';
 import { emptyPoolNotice, spendPoolUses } from '../../utils/cost/poolUses.js';
 import { applyBeyondConsequence, costsGoingBeyond } from '../../utils/cost/resourceCost.js';
@@ -525,7 +526,11 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		});
 		if (!allowed) return null;
 
-		const costs = this._costsOfUse(manager);
+		const costs = withFixedChargeCost(
+			this as unknown as Item,
+			useContext,
+			this._costsOfUse(manager),
+		);
 		if (!(await costs.approve())) return null;
 		return {
 			actionCostChanges: manager.chosenOptions.actionCostChanges,
@@ -549,7 +554,6 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		const rolledFirst = steps.none ? await manager.getData() : null;
 		if (rolledFirst && (rolledFirst.activation === null || rolledFirst.rolls === null)) return null;
 
-		if (refuseChargeCosts(this as unknown as Item, useContext)) return null;
 		const spent = await costs.spend();
 		if (!spent) return null;
 		const receipt = new UseReceipt(this.actor);
@@ -569,6 +573,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			return null;
 		};
 		let card: ChatMessage | null;
+		let hookContext: Record<string, unknown> = {};
 		try {
 			if (!steps.none && !(await steps.finish())) return stop();
 			const {
@@ -588,6 +593,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			await manager.applyDeferredPoolNodes(receipt, useEvents);
 
 			const shouldHide = rollHidden && canHideRoll(this.actor);
+			const charges = [...receipt.charges, ...(spent.charges ?? [])];
 
 			let targets = manager.targets.map((token) => token.document.uuid);
 			if (targets.length === 0) targets = causingCardTargets(manager.free, this.actor);
@@ -620,7 +626,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 							...(options.opportunityAttack ? { opportunityAttack: true } : {}),
 							actorId: this.actor?.id,
 							tokenUuid: this.actor?.token?.uuid,
-							...(receipt.charges.length > 0 ? { chargeConsumption: receipt.charges } : {}),
+							...(charges.length > 0 ? { chargeConsumption: charges } : {}),
 							...(manager.free ? { freeUseReason: manager.free.reason } : {}),
 							...(options.useChain?.length ? { useChain: options.useChain } : {}),
 							...(actionCostChanges.length > 0 ? { actionCostChanges } : {}),
@@ -661,24 +667,30 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 				(chatData as Record<string, unknown>).whisper = gmUsers;
 			}
 
-			card = await this._createActivationCard(
-				chatData,
+			hookContext = {
 				rolls,
-				activation,
-				{
-					rolls,
-					isCritical,
-					isMiss,
-					discardedCritTriggers: rerollHistory?.discardedCritTriggers ?? false,
-					targets: manager.targets,
-					...useContext,
-				},
-				{ events: useEvents, free: manager.free, hidden: !!shouldHide, receipt },
-			);
+				isCritical,
+				isMiss,
+				discardedCritTriggers: rerollHistory?.discardedCritTriggers ?? false,
+				targets: manager.targets,
+				...useContext,
+			};
+			card = await this._createActivationCard(chatData, rolls, activation, hookContext, {
+				events: useEvents,
+				free: manager.free,
+				hidden: !!shouldHide,
+				receipt,
+			});
 			options.onUsed?.();
 		} catch (error) {
 			await stop();
 			throw error;
+		}
+		// The recoveries read the pool tags as the use found them, as the riders did.
+		try {
+			await giveItemUseRecovery(this as unknown as Item, card, hookContext, spent.charges ?? []);
+		} finally {
+			spent.releaseTags?.();
 		}
 		await this._afterUse(card, manager);
 		return card;

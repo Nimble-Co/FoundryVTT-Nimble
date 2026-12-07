@@ -19,13 +19,68 @@ import type {
 	ChargeConsumerState,
 	ChargeConsumptionDetail,
 	ChargeContext,
+	ChargePoolMap,
 	ChargeRecoveryGiven,
+	ChargeValidationFailure,
 	ChargeValidationResult,
 	RuleBackedItem,
 } from './types.js';
 
 function spendsTurnUse(consumers: readonly ChargeConsumerState[]): boolean {
 	return consumers.some((consumer) => consumer.oncePerTurn === true);
+}
+
+type PoolTally = Map<string, { identifier: string; required: number }>;
+
+/**
+ * What the consumers ask of each pool together, or the failure of a consumer whose pool is
+ * missing. Summed per pool, not one consumer at a time: costs that each fit alone can still
+ * overdraw the pool together. A variable consumer asks for its minimum.
+ */
+function requiredByPool(
+	item: Item,
+	consumers: readonly ChargeConsumerState[],
+	pools: ChargePoolMap,
+): PoolTally | ChargeValidationFailure {
+	const tally: PoolTally = new Map();
+	for (const consumer of consumers) {
+		if (!pools[consumer.poolId]) {
+			console.warn(
+				`[Nimble] chargeConsumer could not resolve pool "${consumer.poolIdentifier}" ` +
+					`on item "${item.name}". Check that a matching chargePool rule exists ` +
+					`and the identifier is spelled correctly.`,
+			);
+			return {
+				code: 'poolMissing',
+				poolIdentifier: consumer.poolIdentifier,
+				poolLabel: consumer.poolIdentifier,
+				required: consumer.cost,
+				available: 0,
+			};
+		}
+		const minimum = consumer.variable ? Math.max(1, consumer.cost) : consumer.cost;
+		const entry = tally.get(consumer.poolId);
+		if (entry) entry.required += minimum;
+		else tally.set(consumer.poolId, { identifier: consumer.poolIdentifier, required: minimum });
+	}
+	return tally;
+}
+
+/** The first pool that holds less than the consumers ask of it, or null. */
+function shortPool(tally: PoolTally, pools: ChargePoolMap): ChargeValidationFailure | null {
+	for (const [poolId, { identifier, required }] of tally) {
+		const available = toFiniteNonNegativeInteger(pools[poolId].current);
+		if (available < required) {
+			return {
+				code: 'insufficientCharges',
+				poolIdentifier: identifier,
+				poolLabel: pools[poolId].label,
+				required,
+				available,
+			};
+		}
+	}
+	return null;
 }
 
 /**
@@ -75,39 +130,8 @@ function validateItemChargeConsumption(
 		};
 	}
 
-	// Summed per pool, not checked one consumer at a time: costs that each fit
-	// alone can still overdraw the pool together, and the two kinds are deducted
-	// at different points in the activation, so nothing later catches it.
-	const requiredByPoolId = new Map<string, { identifier: string; required: number }>();
-	for (const consumer of consumers) {
-		const pool = pools[consumer.poolId];
-		if (!pool) {
-			console.warn(
-				`[Nimble] chargeConsumer could not resolve pool "${consumer.poolIdentifier}" ` +
-					`on item "${item.name}". Check that a matching chargePool rule exists ` +
-					`and the identifier is spelled correctly.`,
-			);
-			return {
-				ok: false,
-				failure: {
-					code: 'poolMissing',
-					poolIdentifier: consumer.poolIdentifier,
-					poolLabel: consumer.poolIdentifier,
-					required: consumer.cost,
-					available: 0,
-				},
-			};
-		}
-
-		const minimum = consumer.variable ? Math.max(1, consumer.cost) : consumer.cost;
-		const tally = requiredByPoolId.get(consumer.poolId);
-		if (tally) tally.required += minimum;
-		else
-			requiredByPoolId.set(consumer.poolId, {
-				identifier: consumer.poolIdentifier,
-				required: minimum,
-			});
-	}
+	const required = requiredByPool(item, consumers, pools);
+	if ('code' in required) return { ok: false, failure: required };
 
 	// See findUnofferableVariableSpends: an amount the activation could never ask
 	// about is an authoring mistake, not a spend of nothing.
@@ -125,21 +149,8 @@ function validateItemChargeConsumption(
 		};
 	}
 
-	for (const [poolId, tally] of requiredByPoolId) {
-		const available = toFiniteNonNegativeInteger(pools[poolId].current);
-		if (available < tally.required) {
-			return {
-				ok: false,
-				failure: {
-					code: 'insufficientCharges',
-					poolIdentifier: tally.identifier,
-					poolLabel: pools[poolId].label,
-					required: tally.required,
-					available,
-				},
-			};
-		}
-	}
+	const short = shortPool(required, pools);
+	if (short) return { ok: false, failure: short };
 
 	return { ok: true };
 }
@@ -164,39 +175,10 @@ async function consumeOnResolvedItemUse(
 	const nextPools = foundry.utils.deepClone(currentPools) as typeof currentPools;
 	const triggers = getApplicableUsageTriggers(context);
 
-	for (const consumer of consumers) {
-		const pool = nextPools[consumer.poolId];
-		if (!pool) {
-			console.warn(
-				`[Nimble] chargeConsumer could not resolve pool "${consumer.poolIdentifier}" ` +
-					`on item "${item.name}". Check that a matching chargePool rule exists ` +
-					`and the identifier is spelled correctly.`,
-			);
-			return {
-				ok: false,
-				failure: {
-					code: 'poolMissing',
-					poolIdentifier: consumer.poolIdentifier,
-					poolLabel: consumer.poolIdentifier,
-					required: consumer.cost,
-					available: 0,
-				},
-			};
-		}
-
-		if (pool.current < consumer.cost) {
-			return {
-				ok: false,
-				failure: {
-					code: 'insufficientCharges',
-					poolIdentifier: consumer.poolIdentifier,
-					poolLabel: pool.label,
-					required: consumer.cost,
-					available: pool.current,
-				},
-			};
-		}
-	}
+	const required = requiredByPool(item, consumers, nextPools);
+	if ('code' in required) return { ok: false, failure: required };
+	const short = shortPool(required, nextPools);
+	if (short) return { ok: false, failure: short };
 
 	const beforeConsumePayload = {
 		item: ruleBackedItem as Item.Implementation,
@@ -240,7 +222,7 @@ async function consumeOnResolvedItemUse(
 		recoveryGiven,
 		{
 			domain: context.recoveryDomain ?? [],
-			spentPoolIds: consumedPoolIds,
+			spentPoolIds: new Set([...consumedPoolIds, ...(context.spentPoolIds ?? [])]),
 		},
 	);
 
