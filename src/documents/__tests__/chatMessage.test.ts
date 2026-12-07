@@ -8,6 +8,7 @@ import { type InlineUseFixture, inlineUseFixture } from '../../../tests/fixtures
 import { inlineUseOfClass } from '../../../tests/fixtures/nimbleInlineUse.js';
 import { monsterArmorForm } from '../../../tests/fixtures/transformation.js';
 import { ApplyConditionRule } from '../../models/rules/applyCondition.js';
+import localize from '../../utils/localize.js';
 import { NimbleChatMessage } from '../chatMessage.js';
 
 type TestGlobals = {
@@ -3418,20 +3419,36 @@ describe('NimbleChatMessage.resolveRedirectReaction', () => {
 		});
 	});
 
-	it('drops an entry that is used without a refusal', async () => {
+	it('tells a hero whose Interpose another hero took first that it was refused', async () => {
 		reactionGlobals().game.user.id = 'gm-user';
 		globals().ui.notifications.warn.mockClear();
 		const message = createReactionMessage({
-			entries: [createRedirectEntry({ used: true })],
+			entries: [
+				createRedirectEntry(),
+				createRedirectEntry({
+					id: 'redirect-2',
+					actorUuid: 'Actor.other',
+					tokenUuid: 'Scene.scene.Token.other',
+				}),
+			],
+		});
+		message.update.mockImplementation(async (changes: { system?: Record<string, unknown> }) => {
+			Object.assign(message.system, changes.system ?? {});
 		});
 
 		await message.resolveRedirectReaction('redirect-1', 'gm-user');
+		message.update.mockClear();
+		await message.resolveRedirectReaction('redirect-2', 'gm-user');
 
 		expect(message.update).not.toHaveBeenCalled();
-		expect(globals().ui.notifications.warn).not.toHaveBeenCalled();
+		expect(globals().ui.notifications.warn).toHaveBeenCalledWith(
+			localize('NIMBLE.chat.incomingReactions.useFailed'),
+		);
 	});
 
-	it('does nothing when the entry has no protector token', async () => {
+	it('refuses an entry with no protector token', async () => {
+		reactionGlobals().game.user.id = 'gm-user';
+		globals().ui.notifications.warn.mockClear();
 		const message = createReactionMessage({
 			entries: [createRedirectEntry({ tokenUuid: null })],
 		});
@@ -3439,6 +3456,9 @@ describe('NimbleChatMessage.resolveRedirectReaction', () => {
 		await message.resolveRedirectReaction('redirect-1', 'gm-user');
 
 		expect(message.update).not.toHaveBeenCalled();
+		expect(globals().ui.notifications.warn).toHaveBeenCalledWith(
+			localize('NIMBLE.chat.incomingReactions.useFailed'),
+		);
 	});
 
 	it('still applies the target swap when the protector cannot be resolved for the announcement', async () => {

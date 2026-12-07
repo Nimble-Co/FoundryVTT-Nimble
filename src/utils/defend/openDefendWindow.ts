@@ -1,5 +1,6 @@
 import type { NimbleChatMessage } from '#documents/chatMessage.ts';
 import ChoiceDialog from '#documents/dialogs/ChoiceDialog.svelte.js';
+import type { CardRequestRejection } from '#types/cardRequestRejection.d.ts';
 import type {
 	DefendChoice,
 	DefendOption,
@@ -14,6 +15,7 @@ import type {
 	DefendWay,
 	WholeRoundDefend,
 } from '#types/defend.d.ts';
+import { CARD_REQUEST_REJECTED_HOOK } from '#utils/chat/cardOperations.js';
 import { cardOf, everyCard } from '#utils/chat/inlineUses.js';
 import { incomingReactionsOf } from '#utils/chat/reactionRun.js';
 import { isEffectParent } from '../../models/rules/_ruleParent.js';
@@ -543,26 +545,50 @@ async function spendDefend(
 	return used ? { actionsSpent: Math.max(0, before - actions()) } : null;
 }
 
-/** Wait until the card lists the token as a target (the GM writes an Interpose). */
+/**
+ * The GM's refusal of this entry. Listen before the request is sent: on a GM's
+ * client the refusal comes before the request returns.
+ */
+function refusalOf(cardId: string, entryId: string): { refused: Promise<void>; stop(): void } {
+	let stop = () => {};
+	const refused = new Promise<void>((resolve) => {
+		const hookId = Hooks.on(
+			CARD_REQUEST_REJECTED_HOOK as never,
+			((rejection: CardRequestRejection) => {
+				if (rejection.messageId !== cardId || rejection.entryId !== entryId) return;
+				stop();
+				resolve();
+			}) as never,
+		);
+		stop = () => Hooks.off(CARD_REQUEST_REJECTED_HOOK as never, hookId as never);
+	});
+	return { refused, stop };
+}
+
+/**
+ * Wait until the card lists the token as a target (the GM writes an Interpose),
+ * the GM refuses the Interpose, or the time runs out.
+ */
 function waitForTarget(
 	card: NimbleChatMessage,
 	tokenUuid: string,
+	refused: Promise<void>,
 	timeout = 5000,
-): Promise<boolean> {
+): Promise<'onCard' | 'refused' | 'late'> {
 	const has = () =>
 		((cardOf(card.id ?? '')?.system as { targets?: string[] })?.targets ?? []).includes(tokenUuid);
-	if (has()) return Promise.resolve(true);
+	if (has()) return Promise.resolve('onCard');
 	return new Promise((resolve) => {
-		const hookId = Hooks.on('updateChatMessage', (message: ChatMessage) => {
-			if (message.id !== card.id || !has()) return;
+		const finish = (arrival: 'onCard' | 'refused' | 'late') => {
 			Hooks.off('updateChatMessage', hookId);
 			clearTimeout(timer);
-			resolve(true);
+			resolve(arrival);
+		};
+		const hookId = Hooks.on('updateChatMessage', (message: ChatMessage) => {
+			if (message.id === card.id && has()) finish('onCard');
 		});
-		const timer = setTimeout(() => {
-			Hooks.off('updateChatMessage', hookId);
-			resolve(has());
-		}, timeout);
+		const timer = setTimeout(() => finish(has() ? 'onCard' : 'late'), timeout);
+		void refused.then(() => finish('refused'));
 	});
 }
 
@@ -816,17 +842,25 @@ export async function openDefendWindow(
 
 	if (entry) {
 		if (!ownInterpose && !(await spendInterpose(entry, limits))) return false;
-		const sent = await requestIncomingAttackReaction({
-			messageId: card.id ?? '',
-			entryId: entry.id,
-		});
-		if (!sent) {
-			await giveBackRowCost();
-			return false;
+		const refusal = refusalOf(card.id ?? '', entry.id);
+		let arrival: 'onCard' | 'refused' | 'late' = 'onCard';
+		try {
+			const sent = await requestIncomingAttackReaction({
+				messageId: card.id ?? '',
+				entryId: entry.id,
+			});
+			if (!sent) {
+				await giveBackRowCost();
+				return false;
+			}
+			if (ownInterpose) await markUsed(combat, combatant, 'interpose');
+			if (!option.defend && tickPicks.length < 1) return true;
+			if (defendedToken) arrival = await waitForTarget(card, defendedToken, refusal.refused);
+		} finally {
+			refusal.stop();
 		}
-		if (ownInterpose) await markUsed(combat, combatant, 'interpose');
-		if (!option.defend && tickPicks.length < 1) return true;
-		if (defendedToken && !(await waitForTarget(card, defendedToken))) {
+		if (arrival === 'refused') return false;
+		if (arrival === 'late') {
 			ui.notifications?.warn(localize(`${TEXT}.interposeNotOnCard`));
 			return true;
 		}

@@ -477,6 +477,69 @@ describe('a row with its own Interpose that uses a Form first', () => {
 	});
 });
 
+describe('an Interpose the GM refuses', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('stops at once when the refusal comes, with no Defend and no wait for the card', async () => {
+		const { CARD_REQUEST_REJECTED_HOOK } = await import('../../chat/cardOperations.js');
+		const listeners = new Map<number, { hook: string; fn: (payload: unknown) => void }>();
+		let nextId = 0;
+		vi.stubGlobal('Hooks', {
+			on: (hook: string, fn: (payload: unknown) => void) => {
+				nextId += 1;
+				listeners.set(nextId, { hook, fn });
+				return nextId;
+			},
+			off: (_hook: string, id: number) => listeners.delete(id),
+			callAll: (hook: string, payload: unknown) => {
+				for (const each of [...listeners.values()]) if (each.hook === hook) each.fn(payload);
+			},
+		});
+		const warn = vi.fn();
+		vi.stubGlobal('ui', { notifications: { warn, info: vi.fn(), error: vi.fn() } });
+		vi.useFakeTimers();
+		const paragon = defendRule({ id: 'paragon', way: 'freeDefend', withInterpose: true });
+		reactor = {
+			actor: { ...tessa(), rules: [paragon] },
+			targetTokenUuid: null,
+			interposes: [entryFor('n1')],
+			defend: null,
+		};
+		current.system.targets = [BRAM];
+		playerChooses = () => ({ optionId: 'freeboth:Item.paragon:paragon:n1', ticks: [] });
+		requestIncomingAttackReaction.mockImplementationOnce(async ({ entryId }) => {
+			log.push(`redirect:${entryId}`);
+			setTimeout(() => {
+				(Hooks as unknown as { callAll(hook: string, payload: unknown): void }).callAll(
+					CARD_REQUEST_REJECTED_HOOK,
+					{
+						messageId: 'm1',
+						entryId,
+						userId: 'gm',
+						reasonKey: 'NIMBLE.chat.incomingReactions.useFailed',
+					},
+				);
+			}, 10);
+			return true;
+		});
+
+		let reacted: boolean | null = null;
+		const using = openDefendWindow(card as never, reactor.actor as never).then((result) => {
+			reacted = result;
+		});
+		await vi.advanceTimersByTimeAsync(100);
+
+		expect(reacted).toBe(false);
+		expect(log).toEqual(['spendInterpose', 'redirect:n1']);
+		expect(requestDefend).not.toHaveBeenCalled();
+		expect(warn).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync(5000);
+		await using;
+	});
+});
+
 describe('the other free rows keep their results', () => {
 	it('a free Defend with the normal Interpose: the Interpose, then the row, then the Defend', async () => {
 		const paragon = defendRule({ id: 'paragon', way: 'freeDefend', withInterpose: true });

@@ -1846,14 +1846,16 @@ class NimbleChatMessage extends ChatMessage {
 				id: entryId,
 				kind: 'redirectToSelf',
 				entries: () => this.#incomingReactionEntries(),
-				silent: true,
 			},
-			work: ({ entry }) => this.#applyRedirectReaction(entry),
+			work: (use) => this.#applyRedirectReaction(use),
 		});
 	}
 
-	async #applyRedirectReaction(entry: IncomingReactionEntry): Promise<void> {
-		if (!entry.tokenUuid) return;
+	async #applyRedirectReaction({
+		entry,
+		refuse,
+	}: ReactionUse<IncomingReactionEntry>): Promise<void> {
+		if (!entry.tokenUuid) return refuse('NIMBLE.chat.incomingReactions.useFailed');
 
 		// The caller has already gated on `isActivationCard()`; that narrowing does
 		// not survive the hop into this method.

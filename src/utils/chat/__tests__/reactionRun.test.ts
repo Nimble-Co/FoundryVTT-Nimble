@@ -238,21 +238,6 @@ describe('runReaction', () => {
 		});
 	});
 
-	it('drops an entry that no longer stands without a word when the kind asks for that', async () => {
-		const work = vi.fn(async () => {});
-
-		await module.runReaction({
-			messageId: 'card-1',
-			requester: { userId: OWNER.id, viaSocket: true },
-			lockKey: null,
-			entry: { id: 'entry-1', kind: 'reroll', entries: () => [], silent: true },
-			work,
-		});
-
-		expect(work).not.toHaveBeenCalled();
-		expect(rejectCardRequest).not.toHaveBeenCalled();
-	});
-
 	it("sends the work's refusal to the one who asked, with the id the run names", async () => {
 		await module.runReaction({
 			messageId: 'card-1',

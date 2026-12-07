@@ -2,7 +2,7 @@ import type { NimbleChatMessage } from '#documents/chatMessage.ts';
 import type { RerollPick } from '#types/rerollPick.d.ts';
 import { cardOf } from '#utils/chat/inlineUses.js';
 import type { DieRef } from '../../dice/oneDieReroll.js';
-import { defineCardOperation } from '../chat/cardOperations.js';
+import { defineCardOperation, rejectCardRequest } from '../chat/cardOperations.js';
 import { incomingReactionsOf } from '../chat/reactionRun.js';
 import { REROLL_KEPT, type RerollKept } from './incomingReactionEntry.js';
 
@@ -90,9 +90,18 @@ export const requestIncomingAttackReaction = defineCardOperation<{
 	},
 	run: async ({ messageId, entryId, selection, forceHeroicReaction, pick }, requester) => {
 		const message = messageOf(messageId);
-		const entry = incomingReactionsOf(message?.system).find((e) => e.id === entryId);
-		if (!message || !entry) return;
+		if (!message) return;
 		const { userId, viaSocket } = requester;
+		const entry = incomingReactionsOf(message.system).find((e) => e.id === entryId);
+		if (!entry) {
+			rejectCardRequest({
+				messageId,
+				entryId,
+				userId,
+				reasonKey: 'NIMBLE.chat.incomingReactions.useFailed',
+			});
+			return;
+		}
 		// `runReaction` checks the entry again in the queue. A legacy kind has no
 		// executor and is ignored.
 		if (entry.kind === 'redirectToSelf') {

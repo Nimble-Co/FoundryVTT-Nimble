@@ -19,8 +19,6 @@ interface NamedEntry {
 	kind: IncomingReactionEntry['kind'];
 	/** The card's live entries. */
 	entries(): IncomingReactionEntry[];
-	/** An entry that no longer stands is dropped without a refusal. */
-	silent?: boolean;
 }
 
 interface RunBase {
@@ -109,7 +107,7 @@ function runInQueue<T>(run: EntryRun<T> | PlainRun<T>): Promise<T | undefined> {
 	if (!run.entry) return run.work({ entry: null, refuse });
 	const entry = standingEntry(run.entry, requester);
 	if (entry) return run.work({ entry, refuse });
-	if (!run.entry.silent) refuse('NIMBLE.chat.incomingReactions.useFailed');
+	refuse('NIMBLE.chat.incomingReactions.useFailed');
 	return Promise.resolve(undefined);
 }
 

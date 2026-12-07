@@ -402,6 +402,30 @@ describe('registerCardSocketListener', () => {
 		expect(message.cardRerolls.resolveRerollReaction).not.toHaveBeenCalled();
 	});
 
+	it('refuses a relayed request whose entry left the card, such as an Interpose another hero took first', async () => {
+		setUser({ id: 'gm-user', isGM: true });
+		const message = createMessage([]);
+		setMessages({ 'message-1': message });
+		const listener = await registerAndGetListener();
+
+		listener({
+			type: 'incomingAttackReaction',
+			messageId: 'message-1',
+			entryId: 'entry-1',
+			userId: 'player-1',
+		});
+		await flushAsync();
+
+		expect(message.resolveRedirectReaction).not.toHaveBeenCalled();
+		expect(globals().game.socket.emit).toHaveBeenCalledWith('system.nimble', {
+			type: 'incomingAttackReactionRejected',
+			messageId: 'message-1',
+			entryId: 'entry-1',
+			userId: 'player-1',
+			reasonKey: 'NIMBLE.chat.incomingReactions.useFailed',
+		});
+	});
+
 	it('ignores requests of a different type', async () => {
 		setUser({ id: 'gm-user', isGM: true });
 		const message = createMessage([{ id: 'entry-1', kind: 'reroll' }]);
