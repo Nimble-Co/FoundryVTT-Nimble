@@ -43,6 +43,7 @@ import resolveHeroicReactionActionCost from '../incomingReactions/resolveHeroicR
 import showReactionConfirmation from '../incomingReactions/showReactionConfirmation.js';
 import localize from '../localize.js';
 import { currentForm } from '../transformation/currentForm.js';
+import { takeBackTransformation } from '../transformation/endTransformation.js';
 import { formIdOf } from '../transformation/formPart.js';
 import { refuseUnusable, type UsedItemOrStrike } from '../transformation/refuseUnusable.js';
 import { refuseUnusableSource } from '../transformation/refuseUnusableSource.js';
@@ -841,16 +842,25 @@ export async function openDefendWindow(
 			await giveBack(actor as never, { cost: paid.cost, paid: paid.paid });
 		}
 	};
+	let startedForm: string | null = null;
+	// The Interpose did not happen: what the row spent before it comes back.
+	const takeBackRow = async () => {
+		await giveBackRowCost();
+		if (startedForm) await takeBackTransformation(actor as never, startedForm);
+	};
 	let tickPicks = pickedTicks;
 	// The row's cost and the item it uses go first, so the Interpose and the Defend use the hero after it.
 	if (usesItemFirst && row.pick) {
 		const paid = await payDefendOption(actor, row.pick);
 		if (!paid) return false;
 		uses.push(paid);
+		const formBefore = currentForm(actor as never)?.effectId ?? null;
 		if (!(await rowItem?.finish())) {
 			await giveBackRowCost();
 			return false;
 		}
+		const formNow = rowItem?.item && givesForm(rowItem.item) ? currentForm(actor as never) : null;
+		if (formNow && formNow.effectId !== formBefore) startedForm = formNow.effectId;
 		tickPicks = ticksNow(actor, card, pickedTicks);
 	}
 
@@ -869,7 +879,7 @@ export async function openDefendWindow(
 				...(spent ? { spent } : {}),
 			});
 			if (!sent) {
-				await giveBackRowCost();
+				await takeBackRow();
 				if (spent) await giveBackReactions(spent);
 				return false;
 			}
@@ -878,7 +888,10 @@ export async function openDefendWindow(
 		} finally {
 			refusal.stop();
 		}
-		if (arrival === 'refused') return false;
+		if (arrival === 'refused') {
+			await takeBackRow();
+			return false;
+		}
 		if (arrival === 'late') {
 			ui.notifications?.warn(localize(`${TEXT}.interposeNotOnCard`));
 			return true;

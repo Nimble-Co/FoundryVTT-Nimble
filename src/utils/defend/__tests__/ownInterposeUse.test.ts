@@ -40,6 +40,9 @@ const spendInterpose = vi.fn(async () => {
 const giveBack = vi.fn(async () => {
 	log.push('giveBack');
 });
+const takeBackTransformation = vi.fn(async (_actor: unknown, effectId: string) => {
+	log.push(`takeBack:${effectId}`);
+});
 const areWithinSpaces = vi.fn(
 	(_hero: unknown, _ally: unknown, _spaces: number, _overrides?: Map<string, object>) =>
 		withinRange,
@@ -77,6 +80,10 @@ beforeAll(async () => {
 	vi.doMock('../../cost/useCost.js', async (importOriginal) => ({
 		...(await importOriginal<object>()),
 		canPayUseCost: () => canPay,
+	}));
+	vi.doMock('../../transformation/endTransformation.js', async (importOriginal) => ({
+		...(await importOriginal<object>()),
+		takeBackTransformation,
 	}));
 	vi.doMock('../../tokens/tokenAdjacency.js', async (importOriginal) => ({
 		...(await importOriginal<object>()),
@@ -464,7 +471,7 @@ describe('a row with its own Interpose that uses a Form first', () => {
 		expect(log).toEqual([]);
 	});
 
-	it('gives the cost back, and leaves the Interpose open, when the Interpose cannot be sent', async () => {
+	it('gives the cost back, takes back the Form, and leaves the Interpose open, when the Interpose cannot be sent', async () => {
 		playerChooses = () => ({ optionId: ROW, ticks: [] });
 		requestIncomingAttackReaction.mockImplementationOnce(async () => false);
 
@@ -475,6 +482,7 @@ describe('a row with its own Interpose that uses a Form first', () => {
 			'form',
 			'used:interpose',
 			'giveBack',
+			'takeBack:form',
 			'back:interpose',
 		]);
 		expect(requestDefend).not.toHaveBeenCalled();
@@ -559,6 +567,33 @@ describe('an Interpose the GM refuses', () => {
 		expect(log).toEqual(['spendInterpose', 'redirect:n1']);
 		expect(requestDefend).not.toHaveBeenCalled();
 		expect(warn).not.toHaveBeenCalled();
+	});
+
+	it('a row with its own Interpose gives back its cost and takes back the Form it started', async () => {
+		await refuseAfterSend();
+		playerChooses = () => ({ optionId: ROW, ticks: [] });
+
+		expect(await useWindow()).toBe(false);
+		expect(requestIncomingAttackReaction).toHaveBeenCalledWith(
+			expect.objectContaining({
+				entryId: 'w1',
+				spent: { combatantId: 'c-tessa', reactionKeys: ['interpose'], actionsSpent: 0 },
+			}),
+		);
+		expect(giveBack).toHaveBeenCalledWith(reactor.actor, {
+			cost: { manaCost: 2 },
+			paid: { mana: 2 },
+		});
+		expect(log).toEqual([
+			'prepare',
+			'pay:windborne',
+			'form',
+			'used:interpose',
+			'redirect:w1',
+			'giveBack',
+			'takeBack:form',
+		]);
+		expect(requestDefend).not.toHaveBeenCalled();
 	});
 
 	it('Interpose and Defend: sends what the Interpose spent, so the GM can give it back, and spends no Defend', async () => {
