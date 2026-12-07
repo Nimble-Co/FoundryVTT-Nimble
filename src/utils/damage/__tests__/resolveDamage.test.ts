@@ -77,6 +77,19 @@ describe('resolveDamageForActor', () => {
 		expect(resolved.total).toBe(2);
 	});
 
+	it('spends a banked reduction across the packets of the attack', () => {
+		const resolved = resolveDamageForActor(creature(), [flat(3), flat(4)], { availableBank: 5 });
+		expect(resolved.components.map((part) => part.adjustedDamage)).toEqual([0, 2]);
+		expect(resolved.consumedBank).toBe(true);
+	});
+
+	it('keeps a banked reduction when the attack deals nothing', () => {
+		const immune = creature({ damageImmunities: ['fire'] });
+		const resolved = resolveDamageForActor(immune, [flat(6, 'fire')], { availableBank: 5 });
+		expect(resolved.total).toBe(0);
+		expect(resolved.consumedBank).toBe(false);
+	});
+
 	it('takes a Defend off the attack, but not off damage that ignores armor', () => {
 		expect(resolveDamageForActor(creature(), [flat(10)], { defend: 4 }).total).toBe(6);
 		const piercing: DamagePacket = { value: 10, options: { ignoreArmor: true } };

@@ -676,7 +676,7 @@ describe('an area attack on a target with a maximize change', () => {
 		expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledWith('ActiveEffect', ['doomed']);
 	});
 
-	it('gives the same damage to every way in: Defend preview, breakdown and apply', async () => {
+	it('gives the same damage to every way in: Defend preview, breakdown, can-apply and apply', async () => {
 		const actor = doomed();
 		globals().fromUuidSync = vi.fn((uuid: string) => {
 			if (uuid.includes('ActiveEffect')) return null;
@@ -686,6 +686,10 @@ describe('an area attack on a target with a maximize change', () => {
 
 		expect(card.cardDamage.preview('Scene.scene.Token.token', 0)).toBe(20);
 		expect(card.cardDamage.breakdown('Scene.scene.Token.token')?.total).toBe(20);
+		expect(card.cardDamage.plan(card.cardDamage.packets()).applicableTargets).toMatchObject([
+			{ adjustedDamage: 20 },
+		]);
+		expect(card.cardDamage.canApplyAll()).toBe(true);
 		await card.applyAllDamage();
 		expect(actor.applyDamage).toHaveBeenCalledWith(20);
 	});
