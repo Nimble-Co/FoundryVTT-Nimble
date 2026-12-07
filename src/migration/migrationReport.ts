@@ -1,12 +1,20 @@
 import type { TitleIndex } from './copyList.js';
 import type { MigrationKind } from './MigrationBase.js';
-import type { Holder, PlanError, PlannedCopy } from './planMigration.js';
+import type { Holder, PlanError, PlanGmEdit, PlannedCopy } from './planMigration.js';
 
 interface KeptOutCopy {
 	name: string;
 	holder: Holder;
 	/** The content changes the copy skipped. */
 	titles: string[];
+}
+
+/** A Compendium Copy that a content migration left alone because the GM changed it. */
+interface GmEditedCopy {
+	name: string;
+	holder: Holder;
+	title: string | null;
+	paths: string[];
 }
 
 interface ReportError {
@@ -52,6 +60,8 @@ interface MigrationReport {
 	/** Compendium Copies that took every change. */
 	copies: number;
 	keptOut: KeptOutCopy[];
+	/** Missing in reports saved before this field. */
+	gmEdited?: GmEditedCopy[];
 	errors: ReportError[];
 	/** Missing in reports saved before this field. */
 	migrations?: ReportMigration[];
@@ -71,6 +81,7 @@ interface ReportInput {
 	documents: ReadonlyMap<number, number>;
 	shown: ShownMessage[];
 	errors: PlanError[];
+	gmEdited: PlanGmEdit[];
 	written: number;
 	titles: TitleIndex;
 	systemVersion: string;
@@ -122,6 +133,12 @@ function buildReport(input: ReportInput): MigrationReport {
 		documents: input.written,
 		copies: input.copies.length - keptOut.length,
 		keptOut,
+		gmEdited: input.gmEdited.map((copy) => ({
+			name: copy.name,
+			holder: copy.holder,
+			title: input.titles.get(copy.version)?.title ?? null,
+			paths: copy.paths,
+		})),
 		errors: input.errors.map((error) => ({
 			name: error.name,
 			uuid: error.uuid,
@@ -169,6 +186,7 @@ function reportText(
 		`${words('date')}: ${report.date}`,
 		`${words('changed')}: ${countText(words, 'documents', report.documents)}, ${countText(words, 'copies', report.copies)}`,
 		`${words('keptOut')}: ${report.keptOut.length}`,
+		`${words('gmEdited')}: ${(report.gmEdited ?? []).length}`,
 		`${words('errors')}: ${report.errors.length}`,
 	];
 	if (report.stoppedRun) lines.push(words('stoppedRun', { date: report.stoppedRun }));
@@ -191,6 +209,14 @@ function reportText(
 		}
 		lines.push(words('structureStillRan'));
 	}
+	if ((report.gmEdited ?? []).length > 0) {
+		lines.push('', words('gmEditedHeading'));
+		for (const copy of report.gmEdited ?? []) {
+			const title = copy.title ? ` (${copy.title})` : '';
+			lines.push(`- ${copy.name} ${where(copy.holder)}${title}: ${copy.paths.join(', ')}`);
+		}
+		lines.push(words('gmEditedHint'));
+	}
 	if (report.errors.length > 0) {
 		lines.push('', words('errorsHeading'));
 		for (const error of report.errors) {
@@ -206,6 +232,7 @@ function reportText(
 
 export { buildReport, countText, placesText, reportText, shownText };
 export type {
+	GmEditedCopy,
 	KeptOutCopy,
 	MigrationReport,
 	ReportCopyGroup,

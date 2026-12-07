@@ -51,10 +51,21 @@ interface PlanError {
 	message: string;
 }
 
+/** A Compendium Copy that a content migration left alone because the GM changed it. */
+interface PlanGmEdit {
+	uuid: string;
+	name: string;
+	version: number;
+	/** The paths that hold neither the old pack value nor the new one. */
+	paths: string[];
+	holder: Holder;
+}
+
 interface MigrationPlan {
 	roots: PlannedRoot[];
 	copies: PlannedCopy[];
 	errors: PlanError[];
+	gmEdited: PlanGmEdit[];
 }
 
 interface PlanOptions {
@@ -96,9 +107,11 @@ class RootRun {
 
 	readonly data: Json;
 
-	readonly context: MigrationContext;
+	context: MigrationContext;
 
 	readonly errors: PlanError[] = [];
+
+	readonly gmEdited: PlanGmEdit[] = [];
 
 	constructor(
 		readonly root: PlanRoot,
@@ -109,6 +122,10 @@ class RootRun {
 	}
 
 	async step(migration: MigrationBase): Promise<void> {
+		this.context = {
+			uuid: this.root.uuid,
+			gmEdited: (document, paths) => this.#noteGmEdit(migration, document, paths),
+		};
 		const before = this.#snapshot();
 		await this.#alwaysHooks(migration);
 		const kept = migration.kind === 'content' ? this.#keepOut() : null;
@@ -151,6 +168,22 @@ class RootRun {
 				migration.alwaysUpdateEffect?.(effect, this.data, this.context),
 			);
 		}
+	}
+
+	/** Not for a copy the GM keeps out, nor for what an unlinked token takes from its base actor. */
+	#noteGmEdit(migration: MigrationBase, document: Json, paths: string[]): void {
+		const uuid = this.#uuidOf(document);
+		const isSelf = uuid === this.root.uuid;
+		if (this.excluded.has(this.root.uuid) || this.excluded.has(uuid)) return;
+		const delta = this.root.delta;
+		if (delta && (isSelf || !delta.itemIds.includes(document._id))) return;
+		this.gmEdited.push({
+			uuid,
+			name: document.name ?? '',
+			version: migration.version,
+			paths,
+			holder: this.root.holder ?? { kind: 'sidebar' },
+		});
 	}
 
 	#uuidOf(document: Json): string {
@@ -328,7 +361,7 @@ async function planMigration(
 	options: PlanOptions = {},
 ): Promise<MigrationPlan> {
 	const excluded = options.excluded ?? new Set<string>();
-	const plan: MigrationPlan = { roots: [], copies: [], errors: [] };
+	const plan: MigrationPlan = { roots: [], copies: [], errors: [], gmEdited: [] };
 	for (const root of roots) {
 		const run = new RootRun(root, excluded);
 		for (const migration of migrations) await run.step(migration);
@@ -341,9 +374,19 @@ async function planMigration(
 		});
 		plan.copies.push(...copiesOf(run));
 		plan.errors.push(...run.errors);
+		plan.gmEdited.push(...run.gmEdited);
 	}
 	return plan;
 }
 
 export { planMigration };
-export type { Holder, MigrationPlan, PlanError, PlannedCopy, PlannedRoot, PlanOptions, PlanRoot };
+export type {
+	Holder,
+	MigrationPlan,
+	PlanError,
+	PlanGmEdit,
+	PlannedCopy,
+	PlannedRoot,
+	PlanOptions,
+	PlanRoot,
+};

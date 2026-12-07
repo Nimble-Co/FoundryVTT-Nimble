@@ -43,6 +43,7 @@ Migrations are **in-system TypeScript**, not standalone scripts. They live in `s
 - `migrations/Migration0NNDescriptiveName.ts` — one class per migration, `static readonly version`, exported from `migrations/index.ts`.
 - `MigrationBase.ts` — the contract. Override only the hooks you need: `updateActor`, `updateItem`, `updateEffect`, `updateToken`, `updateScene`, `updateTable`, `updateJournalEntry`, `updateMacro`, `updateUser`, or a whole-world `migrate()`. Set `requiresFlush = true` when later migrations must see your writes.
 - `MigrationList.ts` / `MigrationRunner.ts` — discovery and execution.
+- `CopyRefreshMigrationBase.ts` — a new Content Migration that brings Compendium Copies up to a pack change, checklist passes included, is a table of `rows` (snapshot id, name, type, class, the old value at each path). `compendiumCopyRefresh.ts` owns the match, the compare, the pack read and the error policy (ADR 0008). Do not copy a `#packSource` into a new migration, and do not change the old migrations or `ChecklistMigrationBase`.
 
 Adding one: pick the next unused version number, write the class, export it from `migrations/index.ts`, and add a test. **Check for a numbering collision against `origin/main` before you commit** — parallel branches have claimed the same number before. Migrations transform existing user worlds, so they must be idempotent and must not throw on data that is already migrated or partially shaped.
 
