@@ -81,6 +81,7 @@ export interface DropTargetResolution {
 
 export interface ItemLike {
 	id?: string;
+	type?: string;
 	name?: string;
 	img?: string;
 	system?: {

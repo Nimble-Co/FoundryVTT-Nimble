@@ -1,7 +1,7 @@
 <!--
 @component
 The bottom of the rail: the actions that you use rarely. The level correction warning sits above Level Up.
-Level Up shows in all modes; Revert Last Level Up only in edit mode. The Edit switch is last.
+Level Up (End transformation while transformed) shows in all modes; Revert Last Level Up only in edit mode. The Edit switch is last.
 `compact` gives icon buttons for the narrow header.
 -->
 <script lang="ts">
@@ -31,12 +31,12 @@ Level Up shows in all modes; Revert Last Level Up only in edit mode. The Edit sw
 		<button
 			type="button"
 			class="nimble-u-reset-button secondary"
-			aria-label={compact ? view.levelUp.label : undefined}
-			data-tooltip={view.levelUp.tooltip}
-			disabled={!view.levelUp.intent}
-			onclick={() => view.levelUp.intent && perform(view.levelUp.intent)}
+			aria-label={compact ? view.levelUpOrEnd.label : undefined}
+			data-tooltip={view.levelUpOrEnd.tooltip}
+			disabled={!view.levelUpOrEnd.intent}
+			onclick={() => view.levelUpOrEnd.intent && perform(view.levelUpOrEnd.intent)}
 		>
-			<i class="fa-solid fa-arrow-up-right-dots"></i>{#if !compact}{view.levelUp.label}{/if}
+			<i class={view.levelUpOrEnd.icon}></i>{#if !compact}{view.levelUpOrEnd.label}{/if}
 		</button>
 		{#if editing && view.revertLevelUp}
 			{@const revert = view.revertLevelUp}
@@ -81,6 +81,10 @@ Level Up shows in all modes; Revert Last Level Up only in edit mode. The Edit sw
 		display: flex;
 		gap: 5px;
 	}
+	.rare:not(.compact) .row {
+		flex-wrap: wrap;
+		justify-content: flex-end;
+	}
 	.secondary,
 	.warning {
 		flex: 1;
@@ -97,6 +101,9 @@ Level Up shows in all modes; Revert Last Level Up only in edit mode. The Edit sw
 		font-weight: 700;
 		color: var(--nimble-ui-ink);
 		white-space: nowrap;
+	}
+	.secondary {
+		min-width: max-content;
 	}
 	.warning {
 		border-color: var(--nimble-ui-warn);

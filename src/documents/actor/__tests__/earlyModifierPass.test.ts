@@ -50,6 +50,7 @@ function makeCharacterStub(rules: { prePrepareData(): void }[] = []) {
 		system: makeSystem(),
 		rules,
 		items: { contents: [] },
+		effects: [],
 		classes: {},
 		levels: { character: 1 },
 		getClassAbilityBonuses: () => ({}),

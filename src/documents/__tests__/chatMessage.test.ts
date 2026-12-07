@@ -4,6 +4,7 @@ import {
 	FIRST_ATTACK_HALVE_FLAG,
 	HALVE_FIRST_ATTACK_PATH,
 } from '#utils/damage/firstAttackHalve.js';
+import { monsterArmorForm } from '../../../tests/fixtures/transformation.js';
 import { ApplyConditionRule } from '../../models/rules/applyCondition.js';
 import { NimbleChatMessage } from '../chatMessage.js';
 
@@ -338,6 +339,7 @@ describe('NimbleChatMessage.applyDamage', () => {
 	it('applies damage to target actor and consumes temporary hit points first', async () => {
 		const actor = {
 			applyDamage: vi.fn().mockResolvedValue(undefined),
+			effects: [],
 			system: {
 				attributes: {
 					hp: {
@@ -361,6 +363,7 @@ describe('NimbleChatMessage.applyDamage', () => {
 	it('delegates damage application to actor.applyDamage when available', async () => {
 		const actor = {
 			applyDamage: vi.fn().mockResolvedValue(undefined),
+			effects: [],
 			system: {
 				attributes: {
 					hp: {
@@ -492,6 +495,57 @@ describe('NimbleChatMessage.applyDamage', () => {
 		await message.applyDamage(8, { outcome: 'fullDamage', roll });
 
 		expect(actor.applyDamage).toHaveBeenCalledWith(6);
+	});
+
+	it.each([
+		['none', 8],
+		['medium', 6],
+		['heavy', 3],
+	] as const)(
+		'lowers damage to a hero whose Form gives %s monster armor, as for a monster',
+		async (armor, taken) => {
+			const actor = {
+				applyDamage: vi.fn().mockResolvedValue(undefined),
+				effects: [monsterArmorForm(armor)],
+				system: {
+					attributes: {
+						armor: { value: 0, components: [] },
+						hp: { value: 10, temp: 0, max: 10 },
+					},
+				},
+				update: vi.fn().mockResolvedValue(undefined),
+			};
+			globals().fromUuidSync.mockReturnValue({ actor });
+			const roll = createSerializedDamageRoll({
+				diceResults: [6],
+				flatBonus: 2,
+				isCritical: false,
+			});
+
+			await createActivationMessage().applyDamage(8, { outcome: 'fullDamage', roll });
+
+			expect(actor.applyDamage).toHaveBeenCalledWith(taken);
+		},
+	);
+
+	it("never lowers damage with a hero's own armor, also when its Form keeps it", async () => {
+		const actor = {
+			applyDamage: vi.fn().mockResolvedValue(undefined),
+			effects: [monsterArmorForm('heavy', { kept: true })],
+			system: {
+				attributes: {
+					armor: { value: 5, components: [] },
+					hp: { value: 10, temp: 0, max: 10 },
+				},
+			},
+			update: vi.fn().mockResolvedValue(undefined),
+		};
+		globals().fromUuidSync.mockReturnValue({ actor });
+		const roll = createSerializedDamageRoll({ diceResults: [6], flatBonus: 2, isCritical: false });
+
+		await createActivationMessage().applyDamage(8, { outcome: 'fullDamage', roll });
+
+		expect(actor.applyDamage).toHaveBeenCalledWith(8);
 	});
 
 	it('applies medium armor with halfDamage outcome using halved dice-only damage', async () => {
@@ -1876,6 +1930,7 @@ describe('NimbleChatMessage.applyDamage — resistance, immunity, and vulnerabil
 		return {
 			applyDamage: vi.fn().mockResolvedValue(undefined),
 			type: 'character',
+			effects: [],
 			system: {
 				attributes: {
 					armor: { baseValue: '@dexterity', components: [], hint: '', value: 4 },

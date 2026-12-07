@@ -5,8 +5,8 @@
 
 	let { actor } = $props();
 
-	// Get current size and available sizes from ancestry
-	let currentSize = $derived(actor.reactive.system.attributes.sizeCategory ?? 'medium');
+	// The stored size, not the size of a Form
+	let currentSize = $derived(actor.reactive._source.system.attributes.sizeCategory ?? 'medium');
 	let ancestryItem = $derived(
 		actor.reactive.items.find((item) => item.type === 'ancestry') ?? null,
 	);

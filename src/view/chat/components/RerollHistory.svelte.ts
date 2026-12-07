@@ -1,5 +1,6 @@
 import type { NimbleChatMessage } from '#documents/chatMessage.ts';
 import type { RerollHistoryProps } from '#types/components/RerollHistory.d.ts';
+import { nameOnCard } from '#utils/chat/cardLook.js';
 import { requestKeepChoice } from '#utils/incomingReactions/incomingAttackReactions.js';
 import type { KeepChoiceRoll, RerollKept } from '#utils/incomingReactions/incomingReactionEntry.ts';
 import localize from '../../../utils/localize.js';
@@ -44,8 +45,8 @@ export function createRerollHistoryState(
 	}
 
 	return {
-		get chooser() {
-			return chooser;
+		get chooserName() {
+			return nameOnCard(message, getProps().pendingKeep?.chooserUuid);
 		},
 		get canKeep() {
 			return canKeep;

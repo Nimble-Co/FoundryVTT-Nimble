@@ -19,3 +19,17 @@ export interface CostsSpent {
 export interface UseSpend extends CostsSpent {
 	receipts: CostReceipt[];
 }
+
+/** What one item use costs. */
+export interface UseCosts {
+	/**
+	 * Check the costs, ask what the player must confirm, and spend nothing. False stops the use;
+	 * the step reports why.
+	 */
+	approve(): Promise<boolean>;
+	/**
+	 * Check the costs again and spend them. It asks only what the player has not confirmed. Null
+	 * stops the use; the step reports why.
+	 */
+	spend(): Promise<UseSpend | null>;
+}

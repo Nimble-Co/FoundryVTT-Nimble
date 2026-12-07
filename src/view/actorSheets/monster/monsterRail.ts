@@ -1,5 +1,6 @@
 import type { SaveKeyType } from '#types/saveKey.js';
 import { signedNumber } from '#utils/signedNumber.ts';
+import { type EndFormView, endFormView, lineWithForm } from '../shared/formView.ts';
 import { MOVEMENT_ICONS, MOVEMENT_ORDER } from '../shared/movement.ts';
 import { portraitOf } from '../shared/portrait.ts';
 import type { MonsterArmor, MonsterConfigureTarget, MonsterIntent } from './monsterIntent.ts';
@@ -52,9 +53,13 @@ export interface MonsterRailView {
 	};
 	/** the Edit switch */
 	edit: { label: string; startHint: string; stopHint: string };
+	/** only while transformed; null also when the user cannot change the monster */
+	endForm: EndFormView | null;
 	/** the outlines of edit mode; null: the user cannot change the monster */
 	configure: Record<'metadata' | 'saves' | 'movement' | 'defenses', MonsterOutline | null>;
 	name: string;
+	/** the stored name, for the name field */
+	ownName: string;
 	/** "Level 1/3 Small Goblins", "Level 2 Solo Large Ogre" */
 	meta: string;
 	img: string;
@@ -181,9 +186,11 @@ export function monsterRail(
 			startHint: localize(`${RAIL}.editHint`),
 			stopHint: localize(`${RAIL}.stopEditing`),
 		},
+		endForm: endFormView(actor.form, localize),
 		configure: outlines(context),
 		name: actor.name,
-		meta: meta(actor, context),
+		ownName: actor.ownName,
+		meta: lineWithForm(actor.form, meta(actor, context), format),
 		img: actor.img,
 		portrait: portraitOf(actor.flags),
 		hp: minion

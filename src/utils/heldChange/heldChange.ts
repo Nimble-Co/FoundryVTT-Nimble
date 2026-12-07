@@ -334,6 +334,7 @@ function firstDamageNode(effects: unknown[] | undefined): AttackNodeLike | undef
 }
 
 interface ActivatedItem {
+	type?: string;
 	system?: {
 		activation?: {
 			effects?: AttackNodeLike[];
@@ -382,7 +383,7 @@ export function heldLinesForItem(
 		attacker,
 		target: firstTargetActor(),
 		area: !!activation.acquireTargetsFromTemplate && !!activation.template?.shape,
-		delivery: deliveryOfAttack(activation, attacker),
+		delivery: deliveryOfAttack(activation, attacker, item),
 	};
 	const maximize = heldMaximizeForAttack(attack);
 	return [

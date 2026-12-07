@@ -9,6 +9,7 @@ function createCoreTabActor() {
 		id: 'character-core-tab-actor',
 		name: 'Initiative Tester',
 		reactive: {
+			effects: [],
 			flags: {
 				nimble: {
 					editingEnabled: false,

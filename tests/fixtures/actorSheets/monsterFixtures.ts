@@ -58,7 +58,9 @@ function baseMonster(id: string): MonsterActorLike {
 	return {
 		id,
 		name: id,
+		ownName: id,
 		img: 'icons/svg/mystery-man.svg',
+		form: null,
 		type: 'npc',
 		system: {
 			savingThrows: {

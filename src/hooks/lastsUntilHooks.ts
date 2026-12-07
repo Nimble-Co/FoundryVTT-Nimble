@@ -25,6 +25,7 @@ import { eventHeading, fireEvent, fireItemUseEvents } from '#utils/lastsUntil/la
 import { turnMoment } from '#utils/lastsUntil/turnMoment.js';
 import { dropToZeroOnDelete } from '#utils/lastsUntil/zeroHpAtEnd.js';
 import { requestSaves } from '#utils/saveRequest/saveRequests.js';
+import { FORM_SIZE_OPTION } from '#utils/transformation/tokenSize.js';
 import { STATUS_EFFECT_IDS } from '../config/registerConditionsConfig.js';
 
 type HookFn = (...args: never[]) => unknown;
@@ -150,8 +151,13 @@ function onUpdateActor(actor: Actor, changes: Record<string, unknown>, options: 
 	if (state === 'bloodied' || state === 'lastStand') fireEvent('wounded', actor);
 }
 
-function onUpdateToken(token: TokenDocument, changes: Record<string, unknown>): void {
+function onUpdateToken(
+	token: TokenDocument,
+	changes: Record<string, unknown>,
+	options?: Record<string, unknown>,
+): void {
 	if (!isActiveGm() || !('x' in changes || 'y' in changes)) return;
+	if (options?.[FORM_SIZE_OPTION]) return;
 	fireEvent('move', token.actor as Actor | null);
 }
 

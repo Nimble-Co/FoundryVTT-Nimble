@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { monsterArmorForm } from '../../../../tests/fixtures/transformation.js';
 import { buildTargetDomain, getActiveConditionalBonuses } from '../conditionalBonuses.js';
 
 // getActiveConditionalBonuses drives real ConditionalBonusRule instances in production,
@@ -95,6 +96,26 @@ describe('conditionalBonuses', () => {
 			);
 			expect(option?.damageValue).toBe(damageValue);
 		});
+
+		it.each([
+			['medium', 4],
+			['none', 8],
+		] as const)(
+			'reads the %s monster armor that a Form gives a hero target',
+			(armor, damageValue) => {
+				const rule = damageRule([{ source: 'vital-shot', onlyNoArmor: true }]);
+				const hero = {
+					effects: [monsterArmorForm(armor)],
+					system: { attributes: { armor: { value: 0, components: [] } } },
+				};
+				const [option] = getActiveConditionalBonuses(
+					createAttacker([rule]),
+					attack('vital-shot'),
+					hero as never,
+				);
+				expect(option?.damageValue).toBe(damageValue);
+			},
+		);
 	});
 
 	describe('getActiveConditionalBonuses — delivery/source inference', () => {
@@ -118,18 +139,18 @@ describe('conditionalBonuses', () => {
 			expect(rule.matchesAttack).toHaveBeenCalledWith(null, 'weapon', '');
 		});
 
-		it('maps a monster attack with no attack type to melee, and a hero one to null', () => {
-			const item = {
-				type: 'monsterFeature',
-				system: { activation: { targets: { attackType: '' } } },
-			};
-			const deliveryFor = (type: string) => {
+		it('maps an attack with no attack type to melee when a monster or a monster ability makes it', () => {
+			const deliveryFor = (user: string, type: string) => {
 				const rule = createRule();
-				getActiveConditionalBonuses({ ...createAttacker([rule]), type } as never, item, undefined);
+				const item = { type, system: { activation: { targets: { attackType: '' } } } };
+				const attacker = { ...createAttacker([rule]), type: user };
+				getActiveConditionalBonuses(attacker as never, item, undefined);
 				return (rule.matchesAttack.mock.calls as unknown[][])[0]?.[0];
 			};
-			expect(deliveryFor('soloMonster')).toBe('melee');
-			expect(deliveryFor('character')).toBeNull();
+			expect(deliveryFor('soloMonster', 'monsterFeature')).toBe('melee');
+			expect(deliveryFor('character', 'monsterFeature')).toBe('melee');
+			expect(deliveryFor('soloMonster', 'object')).toBe('melee');
+			expect(deliveryFor('character', 'feature')).toBeNull();
 		});
 
 		it('infers a spell source for spell items', () => {

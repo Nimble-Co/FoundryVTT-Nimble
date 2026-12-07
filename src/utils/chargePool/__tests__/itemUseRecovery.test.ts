@@ -105,25 +105,34 @@ describe('recoveryDomainOf', () => {
 
 	it('names the target and how the attack reaches it', () => {
 		expect(
-			recoveryDomainOf(hunter, { targets: { attackType: 'reach' } }, [
-				{ actor: { uuid: 'Actor.ogre' } },
-			]),
+			recoveryDomainOf(
+				hunter,
+				{ targets: { attackType: 'reach' } },
+				[{ actor: { uuid: 'Actor.ogre' } }],
+				null,
+			),
 		).toEqual(['target:quarry', 'attack:melee']);
 	});
 
 	it('names no mark on another creature', () => {
 		expect(
-			recoveryDomainOf(hunter, { targets: { attackType: 'range' } }, [
-				{ actor: { uuid: 'Actor.wolf' } },
-			]),
+			recoveryDomainOf(
+				hunter,
+				{ targets: { attackType: 'range' } },
+				[{ actor: { uuid: 'Actor.wolf' } }],
+				null,
+			),
 		).toEqual(['attack:ranged']);
 	});
-	it('names a monster attack with no attack type melee, and a hero one by no delivery', () => {
+	it('names an attack with no attack type melee only when it is a monster attack', () => {
 		const target = [{ actor: { uuid: 'Actor.wolf' } }];
-		expect(
-			recoveryDomainOf({ ...hunter, type: 'npc' }, { targets: { attackType: '' } }, target),
-		).toEqual(['attack:melee']);
-		expect(recoveryDomainOf(hunter, { targets: { attackType: '' } }, target)).toEqual([]);
+		const domain = (userType: string, itemType: string) =>
+			recoveryDomainOf({ ...hunter, type: userType }, { targets: { attackType: '' } }, target, {
+				type: itemType,
+			});
+		expect(domain('npc', 'monsterFeature')).toEqual(['attack:melee']);
+		expect(domain('character', 'monsterFeature')).toEqual(['attack:melee']);
+		expect(domain('character', 'feature')).toEqual([]);
 	});
 
 	describe('with a rule that counts every creature as the quarry for melee attacks', () => {
@@ -135,25 +144,34 @@ describe('recoveryDomainOf', () => {
 
 		it('names the mark on any creature for a melee attack', () => {
 			expect(
-				recoveryDomainOf(resolute, { targets: { attackType: 'reach' } }, [
-					{ actor: { uuid: 'Actor.wolf' } },
-				]),
+				recoveryDomainOf(
+					resolute,
+					{ targets: { attackType: 'reach' } },
+					[{ actor: { uuid: 'Actor.wolf' } }],
+					null,
+				),
 			).toEqual(['target:quarry', 'attack:melee']);
 		});
 
 		it('names it once on the marked quarry', () => {
 			expect(
-				recoveryDomainOf(resolute, { targets: { attackType: 'reach' } }, [
-					{ actor: { uuid: 'Actor.ogre' } },
-				]),
+				recoveryDomainOf(
+					resolute,
+					{ targets: { attackType: 'reach' } },
+					[{ actor: { uuid: 'Actor.ogre' } }],
+					null,
+				),
 			).toEqual(['target:quarry', 'attack:melee']);
 		});
 
 		it('names no mark for a ranged attack', () => {
 			expect(
-				recoveryDomainOf(resolute, { targets: { attackType: 'range' } }, [
-					{ actor: { uuid: 'Actor.wolf' } },
-				]),
+				recoveryDomainOf(
+					resolute,
+					{ targets: { attackType: 'range' } },
+					[{ actor: { uuid: 'Actor.wolf' } }],
+					null,
+				),
 			).toEqual(['attack:ranged']);
 		});
 	});

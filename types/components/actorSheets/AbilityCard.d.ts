@@ -9,6 +9,8 @@ export interface AbilityCardProps {
 	icon?: string;
 	/** roll = d20, opens the roll window; chat = speech bubble, posts to chat */
 	kind?: 'roll' | 'chat';
+	/** a click that does something else: the icon before the name and the tooltip, in place of `kind` */
+	act?: { icon: string; hint: string };
 	range?: string;
 	uses?: RowUses;
 	description?: string;
@@ -20,6 +22,7 @@ export interface AbilityCardProps {
 	open?: boolean;
 	/** leave it out in edit mode: the name does not act */
 	onuse?: () => void;
+	/** leave it out when there is no item: no pen */
 	onedit?: () => void;
 	touch?: boolean;
 	/** just = you just used it; out = no uses left; both after the last use */

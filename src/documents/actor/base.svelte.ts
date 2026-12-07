@@ -7,7 +7,9 @@ import type { AbilityKeyType } from '#types/abilityKey.d.ts';
 import type { RollDialogType } from '#types/components/CheckRollDialog.d.ts';
 import type { ConditionRollMode } from '#types/conditionRollMode.d.ts';
 import type { MarkedActor } from '#types/marks.d.ts';
+import type { PreparedUse } from '#types/preparedUse.d.ts';
 import type { SaveKeyType } from '#types/saveKey.d.ts';
+import { type ArmoredActor, actorArmorType } from '#utils/actor/actorArmorType.js';
 import { STATUS_EFFECT_IDS } from '../../config/registerConditionsConfig.js';
 import { NimbleRoll } from '../../dice/NimbleRoll.js';
 import { actorAccumulatorPaths } from '../../models/rules/accumulatorRegistry.js';
@@ -37,6 +39,24 @@ import getRollFormula from '../../utils/rolls/getRollFormula.js';
 import { initiativeCardData } from '../../utils/rolls/initiativeCard.js';
 import toMessageMode from '../../utils/rolls/toMessageMode.js';
 import { ADJACENCY_QUALIFIER } from '../../utils/tokens/tokenAdjacency.js';
+import { applyFormMaxHp, type HpActor } from '../../utils/transformation/applyFormMaxHp.js';
+import {
+	applyFormNumbers,
+	type NumberedActor,
+} from '../../utils/transformation/applyFormNumbers.js';
+import {
+	type AssignedToken,
+	assignOwnTokenSize,
+} from '../../utils/transformation/assignOwnTokenSize.js';
+import {
+	currentForm,
+	type FormHolder,
+	isWithoutItsForm,
+} from '../../utils/transformation/currentForm.js';
+import { endTransformation } from '../../utils/transformation/endTransformation.js';
+import type { TransformedActor } from '../../utils/transformation/finishEnds.js';
+import type { FormPart } from '../../utils/transformation/formPart.js';
+import type { TokenSize } from '../../utils/transformation/tokenSize.js';
 import { resolveWouldDropToZero } from '../../utils/wounds/wouldDropToZero.js';
 import { woundSourceOfCard } from '../../utils/wounds/woundSource.js';
 import GenericDialog from '../dialogs/GenericDialog.svelte.js';
@@ -51,9 +71,6 @@ export type { ActorRollOptions, CheckRollDialogData, SystemActorTypes };
 // Forward declarations to avoid circular dependencies
 import type { SystemItemTypes } from '../item/itemInterfaces.js';
 
-/** The armor a monster's armor field can name. */
-const MONSTER_ARMOR = new Set(['none', 'medium', 'heavy']);
-
 interface NimbleBaseItem extends Item {
 	// Items in an actor's embedded collection are always stored, so these are non-null.
 	id: string;
@@ -62,7 +79,7 @@ interface NimbleBaseItem extends Item {
 	rules: RulesManagerInterface;
 	identifier: string;
 	hasMacro?: boolean;
-	activate?(options?: Record<string, unknown>): Promise<ChatMessage | null>;
+	prepareUse?(options?: Record<string, unknown>): Promise<PreparedUse | null>;
 	prepareActorData?(): void;
 	isType<TypeName extends SystemItemTypes>(
 		type: TypeName,
@@ -96,6 +113,19 @@ interface HpSnapshot {
 	value: number;
 	max: number;
 	temp: number;
+}
+
+/** The HP before damage or a change by hand that would bring them from above 0 to 0. */
+interface ZeroHpDrop {
+	value: number;
+	max: number;
+	temp: number;
+	nextTemp: number;
+	/** Null for a change by hand. */
+	damageAmount: number | null;
+	/** What `@damageTaken` reads; more than `damageAmount` for the extra damage after a Form. */
+	taken: number | null;
+	cardId: string | null;
 }
 
 interface HpTrackingOptions {
@@ -171,17 +201,18 @@ class NimbleBaseActor<
 	#subscribe: ReturnType<typeof createSubscriber>;
 	#lastHpSnapshot: HpSnapshot | null = null;
 
-	tags: Set<string> = new Set();
+	/** Made by `prepareBaseData`. A field value would replace the tags of the first preparation. */
+	declare tags: Set<string>;
 
 	// *************************************************
 	constructor(data: Actor.CreateData<ActorType>, context?: Actor.ConstructionContext) {
 		super(data, context);
+		this.tags ??= new Set();
 		this.#lastHpSnapshot = this.#getCurrentHpSnapshot();
 
 		this.#subscribe = createSubscriber((update) => {
-			const updateActorHook = Hooks.on('updateActor', (triggeringDocument, _, { diff }) => {
-				if (diff === false) return;
-
+			// A write with `diff: false` changes the actor too, as at the start of a Form.
+			const updateActorHook = Hooks.on('updateActor', (triggeringDocument) => {
 				if (triggeringDocument._id === this.id) {
 					update();
 				}
@@ -405,6 +436,7 @@ class NimbleBaseActor<
 		this.applyActiveEffects(AFTER_RULES_PHASE as never);
 
 		this._onAfterPrepareData();
+		applyFormNumbers(this as unknown as NumberedActor);
 	}
 
 	/** Subclass hook, before core data preparation. Reset memoized state here. */
@@ -423,12 +455,6 @@ class NimbleBaseActor<
 
 	_populateBaseTags(): void {
 		const dispositions = foundry.utils.invertObject(CONST.TOKEN_DISPOSITIONS);
-		const systemData = this.system as unknown as BaseActorSystemData;
-
-		if (systemData.attributes.sizeCategory) {
-			this.tags.add(`size:${systemData.attributes.sizeCategory}`);
-		}
-
 		this.tags.add(
 			`disposition:${dispositions[this.prototypeToken.disposition]?.toLowerCase() ?? 'neutral'}`,
 		);
@@ -436,6 +462,10 @@ class NimbleBaseActor<
 
 	override prepareEmbeddedDocuments(): void {
 		super.prepareEmbeddedDocuments();
+
+		// Not with the base tags: an effect can change the size in its initial phase.
+		const { sizeCategory } = (this.system as unknown as BaseActorSystemData).attributes;
+		if (sizeCategory) this.tags.add(`size:${sizeCategory}`);
 
 		this._preparePropagatedItemData();
 	}
@@ -450,7 +480,10 @@ class NimbleBaseActor<
 
 	/** The rules of the actor's items, and of the Active Effects that change the actor now. */
 	protected prepareRules() {
-		const itemRules = this.items.contents.flatMap((i) => [...i.rules.values()]);
+		const form = this as unknown as FormHolder;
+		const itemRules = this.items.contents.flatMap((i) =>
+			isWithoutItsForm(i as unknown as FormPart, form) ? [] : [...i.rules.values()],
+		);
 		const effectRules = [...this.allApplicableEffects()].flatMap((effect) => {
 			const { rules, modifiesActor } = effect as NimbleActiveEffect;
 			return modifiesActor && rules ? [...rules.values()] : [];
@@ -466,6 +499,7 @@ class NimbleBaseActor<
 		// Derived values that domain tags depend on (e.g. character hp.max) must be
 		// final before _populateDerivedTags() runs.
 		this._prepareEarlyDerivedData();
+		applyFormMaxHp(this as unknown as HpActor);
 
 		// Populate derived tags before rules run so predicates can evaluate against them
 		this._populateDerivedTags();
@@ -528,12 +562,12 @@ class NimbleBaseActor<
 			this.tags.add(`self:size:${sysData.attributes.sizeCategory}`);
 			this.tags.add(`target:size:${sysData.attributes.sizeCategory}`);
 		}
-		// Monsters have an armor field; a hero's armor is the armor it wears.
-		const armor = (sysData.attributes as { armor?: unknown }).armor;
-		if (typeof armor === 'string') {
-			const kind = MONSTER_ARMOR.has(armor) ? armor : 'none';
-			this.tags.add(`self:armor:${kind}`);
-			this.tags.add(`target:armor:${kind}`);
+		// Monster armor: a monster's own, or the creature's that a Form gives a hero. A hero's own armor is
+		// the armor it wears.
+		const armorType = actorArmorType(this as unknown as ArmoredActor);
+		if (armorType) {
+			this.tags.add(`self:armor:${armorType}`);
+			this.tags.add(`target:armor:${armorType}`);
 		}
 
 		if (hpMax > 0 && hpVal >= hpMax) {
@@ -727,15 +761,26 @@ class NimbleBaseActor<
 		const cardId = currentDamageCard();
 		const damageAmount = Math.floor(Math.abs(Number(damage)));
 		if (!Number.isFinite(damageAmount) || damageAmount <= 0) return;
+		await this.#takeDamage(damageAmount, cardId, { useTemp: true });
+	}
 
+	/**
+	 * The extra damage after the end of a Form does not use temp HP, because the Form's damage used
+	 * them. Its damage taken is the whole damage.
+	 */
+	async #takeDamage(
+		damageAmount: number,
+		cardId: string | null,
+		{ useTemp, taken = damageAmount }: { useTemp: boolean; taken?: number },
+	): Promise<void> {
 		const { value, max, temp } = this.#getCurrentHpSnapshot();
-		const absorbedByTemp = Math.min(temp, damageAmount);
+		const absorbedByTemp = useTemp ? Math.min(temp, damageAmount) : 0;
 		const nextTemp = temp - absorbedByTemp;
 		const remainingDamage = damageAmount - absorbedByTemp;
 		const nextHp = Math.max(value - remainingDamage, 0);
 
 		if (nextHp === 0 && value > 0 && remainingDamage > 0) {
-			await this.#crossToZeroHp({ value, max, temp, nextTemp, damageAmount, cardId });
+			await this.#crossToZeroHp({ value, max, temp, nextTemp, damageAmount, taken, cardId });
 			return;
 		}
 
@@ -743,7 +788,7 @@ class NimbleBaseActor<
 		if (nextTemp !== temp) updates['system.attributes.hp.temp'] = nextTemp;
 		if (nextHp !== value) updates['system.attributes.hp.value'] = nextHp;
 		if (Object.keys(updates).length > 0) {
-			updates[`flags.${SYSTEM_ID}.damageTaken`] = damageAmount;
+			updates[`flags.${SYSTEM_ID}.damageTaken`] = taken;
 			await this.#writeHp(updates, cardId);
 		}
 		if (value === 0 && this.type === 'character') await this.#woundWhileDying(cardId);
@@ -774,6 +819,7 @@ class NimbleBaseActor<
 				temp: hpData.temp,
 				nextTemp: hpData.temp,
 				damageAmount: null,
+				taken: null,
 				cardId: null,
 			});
 			return;
@@ -788,15 +834,17 @@ class NimbleBaseActor<
 		else await this.update(updates as Actor.UpdateData);
 	}
 
-	/** HP would fall from above 0 to 0. A prevented drop writes nothing and grants no Wound. */
-	async #crossToZeroHp(input: {
-		value: number;
-		max: number;
-		temp: number;
-		nextTemp: number;
-		damageAmount: number | null;
-		cardId: string | null;
-	}): Promise<void> {
+	/**
+	 * HP would fall from above 0 to 0. A prevented drop writes nothing and grants no Wound. A Form that
+	 * ends at 0 HP ends first, so the actor does not drop.
+	 */
+	async #crossToZeroHp(input: ZeroHpDrop): Promise<void> {
+		const form = currentForm(this as unknown as FormHolder);
+		if (form?.endsAtZero) {
+			await this.#endFormAtZeroHp(input, form.extraDamage);
+			return;
+		}
+
 		const source = woundSourceOfCard(input.cardId);
 		const drop = await resolveWouldDropToZero({
 			actor: this,
@@ -813,12 +861,29 @@ class NimbleBaseActor<
 		const updates: Record<string, unknown> = {};
 		if (input.nextTemp !== input.temp) updates['system.attributes.hp.temp'] = input.nextTemp;
 		if (hp !== input.value) updates['system.attributes.hp.value'] = hp;
-		if (input.damageAmount !== null) updates[`flags.${SYSTEM_ID}.damageTaken`] = input.damageAmount;
+		if (input.taken !== null) updates[`flags.${SYSTEM_ID}.damageTaken`] = input.taken;
 		await this.#writeHp(updates, input.cardId);
 
 		if (drop.response === 'land') await giveWounds(this, 1, { cause: 'dropToZero', source });
 		else if (drop.woundInstead > 0)
 			await giveWounds(this, drop.woundInstead, { cause: 'direct', source });
+	}
+
+	/**
+	 * The damage ends the Form and gives the actor its own HP back. With `extraDamage`, only the damage
+	 * above the Form's HP then goes on to the actor, once, after the temp HP that it already used.
+	 */
+	async #endFormAtZeroHp(input: ZeroHpDrop, extraDamage: boolean): Promise<void> {
+		const updates: Record<string, unknown> = {};
+		if (input.nextTemp !== input.temp) updates['system.attributes.hp.temp'] = input.nextTemp;
+		if (input.taken !== null) updates[`flags.${SYSTEM_ID}.damageTaken`] = input.taken;
+		await this.#writeHp(updates, input.cardId);
+		await endTransformation(this as unknown as TransformedActor);
+
+		const usedTemp = input.temp - input.nextTemp;
+		const extra = (input.damageAmount ?? 0) - usedTemp - input.value;
+		if (extraDamage && extra > 0)
+			await this.#takeDamage(extra, input.cardId, { useTemp: false, taken: input.taken ?? extra });
 	}
 
 	async setMaxHP(value: number): Promise<void> {
@@ -967,7 +1032,14 @@ class NimbleBaseActor<
 	/** ------------------------------------------------------ */
 	/**                  Roll Functions                        */
 	/** ------------------------------------------------------ */
+	/** Use an item of the actor: prepare the use, and finish it when it can go ahead. */
 	async activateItem(id: string, options: Record<string, any> = {}): Promise<ChatMessage | null> {
+		const use = await this.prepareItemUse(id, options);
+		return use ? use.finish() : null;
+	}
+
+	/** Prepare a use of an item, as `prepareUse` of the item does. */
+	async prepareItemUse(id: string, options: Record<string, any> = {}): Promise<PreparedUse | null> {
 		const item = this.items.get(id) as NimbleBaseItem;
 
 		if (!item) {
@@ -981,8 +1053,8 @@ class NimbleBaseActor<
 			options.executeMacro ??= item?.hasMacro;
 		}
 
-		if (!item.activate) return null;
-		return item.activate(options);
+		if (!item.prepareUse) return null;
+		return item.prepareUse(options);
 	}
 
 	async rollAbilityCheckToChat(
@@ -1408,6 +1480,11 @@ class NimbleBaseActor<
 			if (game.modules.get('tokenizer')?.active === false) {
 				foundry.utils.setProperty(changes, 'prototypeToken.texture.src', img);
 			}
+		}
+
+		const { prototypeToken } = changes as unknown as { prototypeToken?: AssignedToken };
+		if (prototypeToken) {
+			assignOwnTokenSize(prototypeToken, this.prototypeToken.toObject() as unknown as TokenSize);
 		}
 
 		return super._preUpdate(changes, options, user);

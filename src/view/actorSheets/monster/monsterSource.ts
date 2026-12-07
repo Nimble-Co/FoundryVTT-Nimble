@@ -1,4 +1,5 @@
 import type { SaveKeyType } from '#types/saveKey.js';
+import type { FormLike } from '../shared/formView.ts';
 import type { PoolRecovery } from '../shared/poolRecovery.ts';
 import type { PortraitFlags } from '../shared/portrait.ts';
 import type {
@@ -26,7 +27,11 @@ export interface MonsterItemLike extends ItemLike {
 export interface MonsterActorLike {
 	id: string;
 	name: string;
+	/** the stored name: the one that you edit */
+	ownName: string;
 	img: string;
+	/** null in the normal form */
+	form: FormLike | null;
 	type: MonsterType;
 	system: {
 		savingThrows: Partial<Record<SaveKeyType, MonsterSave>>;

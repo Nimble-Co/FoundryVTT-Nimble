@@ -203,11 +203,13 @@ export function createItemActivationConfigDialogState(
 				}
 			: itemSystem.activation;
 	const heldItemWith = (weapon: { attackType: string } | null) =>
-		({ system: { activation: activationWith(weapon) } }) as Parameters<typeof held.reread>[0];
+		({ type: item.type, system: { activation: activationWith(weapon) } }) as Parameters<
+			typeof held.reread
+		>[0];
 	if (weapons[0]) held.reread(heldItemWith(weapons[0]));
 
 	const attackDelivery: AttackDelivery = $derived(
-		deliveryOfAttack(activationWith(chosenWeapon) as AttackActivation | undefined, actor),
+		deliveryOfAttack(activationWith(chosenWeapon) as AttackActivation | undefined, actor, item),
 	);
 	const autoBonusPools: SpendablePool[] = $derived(
 		allRolledPools.filter(
@@ -224,6 +226,7 @@ export function createItemActivationConfigDialogState(
 			actor,
 			activationWith(weapon),
 			firstTargetActor ?? null,
+			item,
 			itemSystem.properties?.selected,
 		);
 	const initialConditionLines = conditionLinesFor(weapons[0] ?? null);

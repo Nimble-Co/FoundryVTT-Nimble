@@ -789,6 +789,11 @@ describe('the delivery a Held Roll filter reads (decisions 127, 133)', () => {
 	it('reads neither filter on a hero attack with no attack type', () => {
 		expect(lineTexts(withType('character'), untyped())).toEqual([]);
 	});
+
+	it('reads a melee-only change on a hero attack with a monster ability', () => {
+		const ability = { ...untyped(), type: 'monsterFeature' };
+		expect(lineTexts(withType('character'), ability)).toEqual(['Melee: +1 advantage']);
+	});
 });
 
 describe('the formula of an extra damage change', () => {

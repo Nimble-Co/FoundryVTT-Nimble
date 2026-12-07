@@ -15,6 +15,9 @@ describe('actor create/read/update/delete', () => {
 		for (const leftover of leftovers) {
 			await leftover.delete().catch((error) => console.error(error));
 		}
+		for (const scene of game.scenes.filter(({ name }) => name === TEST_ACTOR_NAME)) {
+			await scene.delete().catch((error) => console.error(error));
+		}
 	});
 
 	test('a character actor round-trips through the world database', async () => {
@@ -32,17 +35,12 @@ describe('actor create/read/update/delete', () => {
 		// hp attributes.
 		const nimbleActor = actor as unknown as {
 			tags: Set<string>;
-			prepareData: () => void;
 			system: { attributes: { hp: { value: number; max: number } } };
 		};
 		expect(nimbleActor.tags).toBeInstanceOf(Set);
 		expect(typeof nimbleActor.system.attributes.hp.max).toBe('number');
 
-		// The `tags` class-field initializer runs after the in-constructor
-		// preparation pass and resets the set, so a freshly constructed actor has
-		// empty tags until the next re-preparation (long-standing behavior, not
-		// V14-specific). Re-prepare explicitly and assert the pipeline populates.
-		nimbleActor.prepareData();
+		// A new actor keeps the tags of the preparation in its constructor.
 		expect([...nimbleActor.tags].some((tag) => tag.startsWith('disposition:'))).toBe(true);
 
 		// Update round-trips.
@@ -53,5 +51,22 @@ describe('actor create/read/update/delete', () => {
 		const id = actor!.id!;
 		await actor!.delete();
 		expect(game.actors.get(id)).toBeUndefined();
+	});
+
+	test('the actor of a new unlinked token has its tags at once', async () => {
+		const actor = (await Actor.create({
+			name: TEST_ACTOR_NAME,
+			type: 'npc',
+			system: { attributes: { armor: 'heavy' } },
+		})) as Actor;
+		const scene = (await Scene.create({ name: TEST_ACTOR_NAME })) as Scene;
+		const [token] = (await scene.createEmbeddedDocuments('Token', [
+			{ actorId: actor.id, actorLink: false, name: TEST_ACTOR_NAME },
+		] as never)) as unknown as TokenDocument[];
+
+		expect((token.actor as unknown as { tags: Set<string> }).tags).toContain('target:armor:heavy');
+
+		await scene.delete();
+		await actor.delete();
 	});
 });

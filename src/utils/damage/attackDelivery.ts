@@ -1,10 +1,10 @@
 import { isMonsterActorType } from '#documents/actor/monsterActorTypes.js';
 
 /**
- * How an attack reaches its target, derived from the activation's attack type.
- * `null` covers hero activations that declare no attack type at all (most
- * spells, consumables, utility features): those are neither melee nor ranged,
- * so a filtered rule never matches them.
+ * How an attack reaches its target. `null` is neither melee nor ranged, so a
+ * filtered rule never matches it: an activation with no attack type (most
+ * spells, consumables, utility features), unless it is a monster attack with
+ * no area.
  */
 type AttackDelivery = 'melee' | 'ranged' | null;
 
@@ -51,21 +51,39 @@ interface AttackActivation {
 	template?: { shape?: string | null } | null;
 }
 
+/** A document, read only for its type: the user or the item of an attack. */
+type Typed = { type?: string | null } | null | undefined;
+
+/** The parts of a chat card that say how its attack is delivered. */
+interface DeliveryCard {
+	activation?: AttackActivation | null;
+	/** The type of the item of a feature card. */
+	featureType?: string;
+}
+
 /**
- * How an attack by `user` with this activation is delivered. A monster attack
- * with no attack type has Reach 1 (GM 979), so it is melee; a monster area
- * attack with none follows its own rules (Core 1403) and has no delivery.
+ * How an attack by `user` with this activation of `item` is delivered. A monster
+ * attack with no attack type has Reach 1 (GM 979), so it is melee; a monster area
+ * attack with none follows its own rules (Core 1403) and has no delivery. An
+ * attack with a monster ability is a monster attack, whoever uses it.
  */
 function deliveryOfAttack(
 	activation: AttackActivation | null | undefined,
-	user: { type?: string | null } | null | undefined,
+	user: Typed,
+	item: Typed,
 ): AttackDelivery {
 	const attackType = activation?.targets?.attackType;
 	if (attackType === 'reach') return 'melee';
 	if (attackType === 'range') return 'ranged';
-	if (attackType || !isMonsterActorType(user?.type)) return null;
+	const monsterAttack = item?.type === 'monsterFeature' || isMonsterActorType(user?.type);
+	if (attackType || !monsterAttack) return null;
 	const area = !!activation?.acquireTargetsFromTemplate && !!activation.template?.shape;
 	return area ? null : 'melee';
+}
+
+/** How the attack of a card by `user` is delivered. */
+function deliveryOfCard(card: DeliveryCard | null | undefined, user: Typed): AttackDelivery {
+	return deliveryOfAttack(card?.activation, user, { type: card?.featureType });
 }
 
 /**
@@ -88,6 +106,7 @@ export {
 	matchesAttackSource,
 	ATTACK_DELIVERY_FILTERS,
 	deliveryOfAttack,
+	deliveryOfCard,
 	matchesAttackDelivery,
 };
-export type { AttackActivation, AttackDelivery, AttackDeliveryFilter };
+export type { AttackActivation, AttackDelivery, AttackDeliveryFilter, DeliveryCard, Typed };

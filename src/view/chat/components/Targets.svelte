@@ -6,6 +6,8 @@
 	} from '#documents/chatMessage.ts';
 
 	import { getContext } from 'svelte';
+	import { type ArmoredActor, actorArmorType } from '#utils/actor/actorArmorType.js';
+	import { lookOnCard } from '#utils/chat/cardLook.ts';
 	import { setDefendArmorApplies, undoDefend } from '#utils/defend/defendRequests.js';
 	import { isMovementOffersAutomationEnabled } from '../../../settings/automationSettings.js';
 	import localize from '../../../utils/localize.js';
@@ -38,11 +40,11 @@
 		messageDocument.addTargetedTokensAsTargets();
 	}
 
+	/** Monster armor lowers the damage: a monster's own, or the creature's that a Form gives a hero. */
 	function getArmorIcon(token: TokenDocument.Implementation) {
-		const armor = token.actor?.system?.attributes.armor;
-		const armorIcon = npcArmorIcons[armor];
-
+		const armor = token.actor ? actorArmorType(token.actor as unknown as ArmoredActor) : null;
 		if (armor !== 'heavy' && armor !== 'medium') return null;
+		const armorIcon = npcArmorIcons[armor];
 
 		return `
 		<i
@@ -174,6 +176,7 @@
 					? messageDocument?.reactive?.noDamageSourceFor?.(token.uuid)
 					: null}
 				{@const movementChips = movementChipsFor(messageDocument, token?.uuid ?? '', { tracking })}
+				{@const look = lookOnCard(messageDocument?.reactive, token as never)}
 				{@const mark = targetMarks.markOn(token as never)}
 				{@const defend = targetDefends.defendOn(token)}
 				{@const defendControls = targetDefends.controlsFor(defend, token)}
@@ -186,15 +189,15 @@
 				>
 					<img
 						class="nimble-card__img"
-						src={token.texture.src || 'icons/svg/mystery-man.svg'}
-						alt={token?.actor?.name || token.name}
+						src={look.img || 'icons/svg/mystery-man.svg'}
+						alt={look.actorName}
 					/>
 
 					<span class="nimble-card__title">
 						<!-- Badges and the damage total win the row, so a long name ellipsizes
 						     and carries the full text as a tooltip. -->
-						<span class="nimble-target-name" data-tooltip={token?.actor?.name || token.name}>
-							{token?.actor?.name || token.name}
+						<span class="nimble-target-name" data-tooltip={look.actorName}>
+							{look.actorName}
 						</span>
 						{#if applied}
 							<span
@@ -259,9 +262,8 @@
 						</span>
 					{/if}
 
-					{#if token?.actor?.type !== 'character'}
-						{@html getArmorIcon(token)}
-					{:else if defend && defendControls}
+					{@html getArmorIcon(token)}
+					{#if defend && defendControls}
 						<span class="nimble-target-defend">
 							<button
 								class="nimble-button nimble-target-defend__armor"

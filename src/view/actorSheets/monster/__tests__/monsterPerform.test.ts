@@ -64,6 +64,17 @@ beforeEach(() => {
 });
 
 describe('createMonsterPerform', () => {
+	it('ends the transformation', async () => {
+		const form = { id: 'owlForm', active: true, system: { form: { creature: { name: 'Owl' } } } };
+		Object.assign(actor, { effects: [form], items: [], getDependentTokens: () => [] });
+
+		await perform({ kind: 'endTransformation' });
+
+		expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledExactlyOnceWith('ActiveEffect', [
+			'owlForm',
+		]);
+	});
+
 	it.each([
 		[{ kind: 'setHp', value: 7 }, 'setCurrentHP', [7]],
 		[{ kind: 'setTempHp', value: 3 }, 'setTempHP', [3]],

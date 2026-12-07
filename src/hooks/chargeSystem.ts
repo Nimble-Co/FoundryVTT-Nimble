@@ -1,14 +1,12 @@
 import { SYSTEM_ID, systemHookName } from '#system';
-import {
-	consumeOnResolvedItemUse,
-	validateItemChargeConsumption,
-} from '#utils/chargePool/chargePoolConsume.js';
+import { consumeOnResolvedItemUse } from '#utils/chargePool/chargePoolConsume.js';
 import { applyEncounterRecovery, applyRestRecovery } from '#utils/chargePool/chargePoolRecover.js';
 import { RECOVERY_DOMAIN_FLAG, RECOVERY_GIVEN_FLAG } from '#utils/chargePool/chargePoolReroll.js';
 import { ChargePoolRuleConfig } from '#utils/chargePool/chargePoolRuleConfig.js';
 import { isChargePoolFlagUpdate, syncActorPools } from '#utils/chargePool/chargePoolSync.js';
 import { itemUseRecoveryDomain } from '#utils/chargePool/itemUseRecovery.js';
 import { notifyChargeFailure } from '#utils/chargePool/notifyChargeFailure.js';
+import { freeUseOf, refuseChargeCosts } from '#utils/chargePool/refuseChargeCosts.js';
 import type { AttackActivation } from '#utils/damage/attackDelivery.js';
 import { spendsChargesWithDice } from '#utils/dicePool/spendsChargesWithDice.js';
 import { isActiveGM } from '#utils/isActiveGM.js';
@@ -54,16 +52,6 @@ function toItemUseContext(context: unknown): ItemUseContext {
 	return {
 		...critTriggerOutcome(sourceContext),
 		...freeUseOf(context),
-	};
-}
-
-/** The player ticked a use with no charge in the roll window, or a rule gives the use free of its uses. */
-function freeUseOf(context: unknown): { freeUse?: true; freeOfUses?: true } {
-	const use = context as { freeUse?: unknown; free?: { of?: unknown } } | null;
-	const freeOf = Array.isArray(use?.free?.of) ? use.free.of : [];
-	return {
-		...(use?.freeUse === true ? { freeUse: true } : {}),
-		...(freeOf.includes('uses') ? { freeOfUses: true } : {}),
 	};
 }
 
@@ -113,19 +101,8 @@ function registerActorSyncHooks(): void {
 
 function registerItemUseHooks(): void {
 	registerCustomHook(systemHookName('preUseItem'), (item, context) => {
-		// With spending automation off, charge costs are neither validated nor
-		// enforced — the use is always allowed.
-		if (!isResourceSpendingAutomationEnabled()) return true;
 		const characterItem = toCharacterItem(item);
-		if (!characterItem) return true;
-
-		const validation = validateItemChargeConsumption(characterItem, freeUseOf(context));
-		if (validation.ok) return true;
-		const failure = validation.failure;
-		if (!failure) return false;
-
-		notifyChargeFailure(characterItem.name, failure);
-		return false;
+		return !characterItem || !refuseChargeCosts(characterItem, context);
 	});
 
 	registerCustomHook(systemHookName('useItem'), (item, chatMessage, context) => {

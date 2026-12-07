@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import * as giveWoundsModule from '../../../utils/actor/giveWounds.js';
 import { withDamageCard } from '../../../utils/damage/damageCard.js';
+import * as endTransformationModule from '../../../utils/transformation/endTransformation.js';
 import { NimbleBaseActor } from '../base.svelte.js';
 
 const give = vi.spyOn(giveWoundsModule, 'giveWounds').mockResolvedValue(null);
@@ -18,7 +19,7 @@ function hero(hp: { value: number; max?: number; temp?: number } = { value: 8 })
 		system: { attributes: { hp: { max: 10, temp: 0, ...hp } } },
 	} as never);
 	actor.rules = [];
-	return Object.assign(actor, { update: vi.fn(async () => undefined) });
+	return Object.assign(actor, { effects: [], update: vi.fn(async () => undefined) });
 }
 
 function prevent(extra: Record<string, unknown> = {}) {
@@ -200,5 +201,41 @@ describe('dropping to 0 HP', () => {
 		}
 
 		expect(attacks).toEqual([true, false, false]);
+	});
+});
+
+describe('a Form that ends at 0 HP', () => {
+	it('keeps the whole damage as the damage taken when the extra damage goes on', async () => {
+		const actor = hero({ value: 28, max: 28 });
+		const form = {
+			id: 'form',
+			active: true,
+			system: {
+				form: {
+					creature: { uuid: 'Actor.worg', name: 'Worg' },
+					numbers: { hp: 'form' },
+					maxHp: 28,
+					hp: { max: 'creature', formula: '', endAtZero: true, extraDamage: true },
+				},
+			},
+		};
+		actor.effects = [form] as never;
+		const end = vi
+			.spyOn(endTransformationModule, 'endTransformation')
+			.mockImplementation(async () => {
+				actor.effects = [] as never;
+				Object.assign(actor.system.attributes.hp, { value: 25, max: 40 });
+			});
+
+		try {
+			await actor.applyDamage(35);
+		} finally {
+			end.mockRestore();
+		}
+
+		expect(actor.update).toHaveBeenLastCalledWith({
+			'system.attributes.hp.value': 18,
+			[`flags.${SYSTEM_ID}.damageTaken`]: 35,
+		});
 	});
 });

@@ -1880,40 +1880,48 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		});
 
 		it.each([
-			['npc', '1d6 + 5'],
-			['character', '1d6'],
-		])('a melee bonus on a %s attack with no attack type gives %s', async (type, formula) => {
-			mockActor.type = type;
-			(mockActor.system as Record<string, unknown>).damageBonuses = [
-				{ value: 5, damageType: 'piercing', delivery: 'melee', source: 'weapon' },
-			];
-			mockItem.type = 'monsterFeature';
-			manager = new ItemActivationManager(
-				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
-				{ fastForward: true },
-			);
-			const damageNode = {
-				id: 'damage-1',
-				type: 'damage',
-				damageType: 'piercing',
-				formula: '1d6',
-				canCrit: true,
-				canMiss: true,
-				parentContext: null,
-				parentNode: null,
-			} as EffectNode;
-			manager.activationData = { effects: [damageNode], targets: { attackType: '' } };
-			mockReconstructEffectsTree.mockReturnValue([damageNode]);
-			const mockRoll = {
-				evaluate: vi.fn().mockResolvedValue(undefined),
-				toJSON: vi.fn().mockReturnValue({ total: 5 }),
-			};
-			vi.mocked(DamageRoll).mockImplementation(createMockConstructorImplementation(mockRoll));
+			['npc', 'monsterFeature', '1d6 + 5'],
+			['minion', 'monsterFeature', '1d6 + 5'],
+			['soloMonster', 'monsterFeature', '1d6 + 5'],
+			['character', 'monsterFeature', '1d6 + 5'],
+			['npc', 'object', '1d6 + 5'],
+			['character', 'object', '1d6'],
+			['character', 'feature', '1d6'],
+		])(
+			'a melee bonus on a %s attack with a %s and no attack type gives %s',
+			async (user, itemType, formula) => {
+				mockActor.type = user;
+				(mockActor.system as Record<string, unknown>).damageBonuses = [
+					{ value: 5, damageType: 'piercing', delivery: 'melee', source: 'weapon' },
+				];
+				mockItem.type = itemType;
+				manager = new ItemActivationManager(
+					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+					{ fastForward: true },
+				);
+				const damageNode = {
+					id: 'damage-1',
+					type: 'damage',
+					damageType: 'piercing',
+					formula: '1d6',
+					canCrit: true,
+					canMiss: true,
+					parentContext: null,
+					parentNode: null,
+				} as EffectNode;
+				manager.activationData = { effects: [damageNode], targets: { attackType: '' } };
+				mockReconstructEffectsTree.mockReturnValue([damageNode]);
+				const mockRoll = {
+					evaluate: vi.fn().mockResolvedValue(undefined),
+					toJSON: vi.fn().mockReturnValue({ total: 5 }),
+				};
+				vi.mocked(DamageRoll).mockImplementation(createMockConstructorImplementation(mockRoll));
 
-			await manager.getData();
+				await manager.getData();
 
-			expect(DamageRoll).toHaveBeenCalledWith(formula, expect.anything(), expect.anything());
-		});
+				expect(DamageRoll).toHaveBeenCalledWith(formula, expect.anything(), expect.anything());
+			},
+		);
 
 		it('records each damage bonus as a named part on the roll options', async () => {
 			mockActor.type = 'npc';
@@ -2546,11 +2554,11 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			);
 		});
 
-		it('should hold the charge spend until the caller clears the preUseItem gate', async () => {
-			// getData() runs before the gate, which validates a variable consumer's
-			// minimum against what is left in the pool. Spending during getData()
-			// would let a full spend fail that validation and lose the charges with
-			// no card, so the deduction waits for applyDeferredPoolNodes().
+		it('should hold the charge spend until the caller has spent the costs', async () => {
+			// After getData() the caller checks the charges again, with a variable
+			// consumer's minimum against what is left in the pool. Spending during
+			// getData() would let a full spend fail that check and lose the charges
+			// with no card, so the deduction waits for applyDeferredPoolNodes().
 			dialogState.result = {
 				rollMode: 0,
 				consumedVariableCharges: [{ poolId: 'focus', count: 10 }],
@@ -2828,9 +2836,9 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			expect(readFocusCharges()).toBe(0);
 		});
 
-		it('should hold spent pool dice until the caller clears the preUseItem gate', async () => {
-			// Same reason as the charge spend: the gate can still refuse the use over
-			// its charge cost, and a refused use must not have eaten the dice.
+		it('should hold spent pool dice until the caller has spent the costs', async () => {
+			// Same reason as the charge spend: a cost can still refuse the use, and a
+			// refused use must not have eaten the dice.
 			makeItemSpendVariableCharges();
 			// The rule defines the pool, the stored flag holds the rolled faces; the
 			// spend needs both, since the write resolves the pool from the definitions.
@@ -2865,12 +2873,12 @@ describe('ItemActivationManager.getData (rolls)', () => {
 
 			await manager.getData();
 
-			expect(readFuryFaces(), 'the dice are untouched before the gate').toEqual([4, 5, 6]);
-			expect(dicePoolWrites(), 'writes before the gate').toHaveLength(0);
+			expect(readFuryFaces(), 'the dice are untouched before the costs').toEqual([4, 5, 6]);
+			expect(dicePoolWrites(), 'writes before the costs').toHaveLength(0);
 
 			await manager.applyDeferredPoolNodes();
 
-			expect(dicePoolWrites(), 'writes after the gate').toHaveLength(1);
+			expect(dicePoolWrites(), 'writes after the costs').toHaveLength(1);
 		});
 
 		it('should refuse the use when two variable consumers share one pool', async () => {

@@ -202,6 +202,12 @@ function goesBeyond(actor: CostPayer, cost: ResourceCost, used = 0): boolean {
 	return amount !== null && amount > 0 && !hasEnough(actor, cost.kind, amount, used);
 }
 
+/** The costs that go beyond what the creature has, each after the costs before it. */
+function costsGoingBeyond(actor: CostPayer, costs: readonly ResourceCost[]): ResourceCost[] {
+	const used = usedBefore(costs, (cost) => fixedAmountOf(cost) ?? 0);
+	return costs.filter((cost, index) => goesBeyond(actor, cost, used[index]));
+}
+
 /** The damage the consequence of a use beyond what the creature has deals. */
 function beyondConsequenceDamage(actor: CostPayer, cost: ResourceCost): number {
 	if (cost.beyond !== 'halfMaxHpDamage') return 0;
@@ -286,6 +292,7 @@ export {
 	applyBeyondConsequence,
 	beyondConsequenceDamage,
 	canSpendResource,
+	costsGoingBeyond,
 	fixedAmountOf,
 	fixedResourceCost,
 	goesBeyond,

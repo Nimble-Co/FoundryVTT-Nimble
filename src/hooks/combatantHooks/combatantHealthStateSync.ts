@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from '#system';
 import { STATUS_EFFECT_IDS } from '../../config/registerConditionsConfig.js';
 import { isHealthStateSyncAutomationEnabled } from '../../settings/automationSettings.js';
 import {
@@ -15,9 +16,16 @@ import {
 	getActorHpValue,
 	getActorLastStandHp,
 } from '../../utils/actor/actorResources.js';
+import { PREPARED_MAX_HP_KEY } from '../../utils/actor/preparedMaxHpOption.js';
 import { damageCardIdOf } from '../../utils/damage/damageCard.js';
 
 let didRegisterCombatantHealthStateSync = false;
+
+/** The write changed the prepared maximum HP, as the start or end of a Form does. */
+const changesPreparedMaxHp = (options: unknown) =>
+	(options as Record<string, Record<string, unknown> | undefined> | null)?.[SYSTEM_ID]?.[
+		PREPARED_MAX_HP_KEY
+	] === true;
 
 type SoloMonsterLike = Actor.Implementation & {
 	activateLastStandFeature?: (options: {
@@ -201,7 +209,8 @@ export default function registerCombatantHealthStateSync() {
 	Hooks.on(
 		'updateActor',
 		(actor: Actor.Implementation, changes: Record<string, unknown>, options: unknown) => {
-			if (hasAnyActorChangeAt(changes, [ACTOR_HP_PATHS.value, ACTOR_HP_PATHS.max])) {
+			const hpPaths = [ACTOR_HP_PATHS.value, ACTOR_HP_PATHS.max];
+			if (hasAnyActorChangeAt(changes, hpPaths) || changesPreparedMaxHp(options)) {
 				void syncActorHealthState(actor, damageCardIdOf(options));
 				return;
 			}

@@ -1,11 +1,7 @@
 import type { NimbleChatMessage } from '#documents/chatMessage.ts';
+import { nameOnCard } from '#utils/chat/cardLook.js';
 import { useTargetChanges } from '../utils/useTargetChanges.svelte.ts';
 import { ricochetLineOf } from './ricochetViewerLine.ts';
-
-function tokenName(tokenUuid: string): string {
-	const token = fromUuidSync(tokenUuid) as { name?: string } | null;
-	return token?.name ?? '';
-}
 
 export function createRicochetLineState(getMessage: () => NimbleChatMessage | undefined) {
 	const targetChanges = useTargetChanges();
@@ -22,7 +18,7 @@ export function createRicochetLineState(getMessage: () => NimbleChatMessage | un
 		return ricochetLineOf(card, {
 			targets,
 			isGM: game.user?.isGM === true,
-			names: tokenName,
+			names: (tokenUuid) => nameOnCard(card, tokenUuid),
 		});
 	});
 

@@ -1,8 +1,9 @@
+import { type EndFormView, endFormView } from '../shared/formView.ts';
 import { placeOf } from '../shared/placeOf.ts';
 import { byName } from '../shared/rowOrder.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
 import { assessRow, moveRow, reactionRows, unarmedStrikeRow } from './heroicRows.ts';
-import { type HeroRowGroup, isEquipped, isWeapon, itemRow } from './heroRows.ts';
+import { type HeroRowGroup, type HeroRowView, isEquipped, isWeapon, itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
 
 const ACTIONS = 'NIMBLE.actorSheet.hero.actions';
@@ -24,7 +25,23 @@ function reactionsNote(context: HeroSheetContext): string {
 	return localize(`${ACTIONS}.reactionsNote.${combat.isTurn ? 'yourTurn' : 'notYourTurn'}`);
 }
 
-/** Equipped weapons, Unarmed Strike, the features that act, spells in combat, the heroic actions and the reactions. */
+function endFormRow({ id, label, hint, icon, intent }: EndFormView): HeroRowView {
+	return {
+		id,
+		name: label,
+		icon,
+		summary: hint,
+		cost: { free: true },
+		facts: [],
+		use: { kind: 'act', label, intent },
+		choice: null,
+		edit: null,
+		drag: null,
+		fields: [],
+	};
+}
+
+/** The form's own group while transformed, then equipped weapons, Unarmed Strike, the features that act, spells in combat, the heroic actions and the reactions. */
 export function heroActionsTab(
 	actor: HeroActorLike,
 	context: HeroSheetContext,
@@ -41,7 +58,14 @@ export function heroActionsTab(
 	);
 	const spells = combat ? actor.items.filter((item) => item.type === 'spell') : [];
 
+	const endForm = endFormView(actor.form, localize);
+
 	const turnGroups: HeroRowGroup[] = [
+		{
+			id: 'form',
+			label: actor.form?.name ?? '',
+			rows: endForm ? [endFormRow(endForm)] : [],
+		},
 		{
 			id: 'weapons',
 			label: localize(`${ACTIONS}.groups.weapons`),

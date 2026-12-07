@@ -6,6 +6,7 @@
 export const ACTOR_HP_PATHS = {
 	value: 'system.attributes.hp.value',
 	max: 'system.attributes.hp.max',
+	temp: 'system.attributes.hp.temp',
 } as const;
 
 export const ACTOR_WOUNDS_PATHS = {
@@ -37,6 +38,8 @@ export interface ActorUpdateBefore {
 	hpFollowingMax?: number;
 	/** The update gives back what damage took (an Undo): no HP it adds is healing. */
 	undoesDamage?: boolean;
+	/** The update starts or ends a Form: the HP it sets is not healing. */
+	preparedMaxHp?: boolean;
 }
 
 /** The update options of an Undo of damage, so the HP it gives back is not healing. */
@@ -66,13 +69,13 @@ export function hpBeforeUpdate(options: unknown): number | undefined {
 
 /**
  * HP the update healed; 0 when it healed none or did not record the HP before it.
- * HP that an Undo of damage gives back is not healing. HP that only follows a higher max HP (a
- * level up) is not healing either: the amount the update gives in `hpFollowingMax`, else the max
- * HP rise in this update.
+ * HP that an Undo of damage gives back, or that the start or end of a Form sets, is not healing.
+ * HP that only follows a higher max HP (a level up) is not healing either: the amount the update
+ * gives in `hpFollowingMax`, else the max HP rise in this update.
  */
 export function hpGained(actor: unknown, options: unknown): number {
 	const recorded = recordedBefore(options);
-	if (recorded.undoesDamage) return 0;
+	if (recorded.undoesDamage || recorded.preparedMaxHp) return 0;
 	const before = recorded.previousHp;
 	if (typeof before?.value !== 'number') return 0;
 	const valueRise = numberAt(actor, ACTOR_HP_PATHS.value) - before.value;

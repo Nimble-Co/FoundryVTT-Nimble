@@ -49,11 +49,101 @@ export const LASTS_UNTIL_EVENTS = [
 	'tempHpGone',
 ] as const;
 
+export const SAVE_KEYS = ['strength', 'dexterity', 'intelligence', 'will'] as const;
+
 /** The saves an Escape can allow. The author picks any set of them. */
-export const ESCAPE_SAVES = ['strength', 'dexterity', 'intelligence', 'will'] as const;
+export const ESCAPE_SAVES = SAVE_KEYS;
 
 /** The skills an Escape can allow, besides its saves: every skill, in the order of their names. */
 export const ESCAPE_SKILLS: readonly SkillKeyType[] = SKILL_KEYS;
+
+/** The name in a Form: the actor's own, the form's, or both. */
+export const FORM_NAMES = ['own', 'form', 'both'] as const;
+
+/** A part of the look in a Form: the actor's own or the form's. */
+export const FORM_PARTS = ['own', 'form'] as const;
+
+export type FormName = (typeof FORM_NAMES)[number];
+export type FormPart = (typeof FORM_PARTS)[number];
+
+export interface FormLook {
+	name: FormName;
+	/** The art, the token ring and the portrait. */
+	art: FormPart;
+	vision: FormPart;
+	light: FormPart;
+}
+
+export const DEFAULT_FORM_LOOK: Readonly<FormLook> = {
+	name: 'own',
+	art: 'form',
+	vision: 'own',
+	light: 'own',
+};
+
+/** A number in a Form: the actor's own, the higher of the two, or the creature's. */
+export const FORM_NUMBER_CHOICES = ['keep', 'higher', 'form'] as const;
+
+export type FormNumberChoice = (typeof FORM_NUMBER_CHOICES)[number];
+
+/** The rows of numbers, in the order of the window. `defenses` are resistances and immunities. */
+export const FORM_NUMBER_ROWS = ['hp', 'armor', 'saves', 'speeds', 'size', 'defenses'] as const;
+
+export type FormNumberRow = (typeof FORM_NUMBER_ROWS)[number];
+
+/** The rows that can use the higher of the two numbers. */
+export const HIGHER_NUMBER_ROWS: readonly FormNumberRow[] = ['saves', 'speeds'];
+
+export type FormNumberChoices = Record<FormNumberRow, FormNumberChoice>;
+
+/** Look only: every number is the actor's own, except the size. */
+export const LOOK_ONLY_NUMBERS: Readonly<FormNumberChoices> = {
+	hp: 'keep',
+	armor: 'keep',
+	saves: 'keep',
+	speeds: 'keep',
+	size: 'form',
+	defenses: 'keep',
+};
+
+/** The maximum HP of a Form whose HP is not kept: the creature's, or a custom number or formula. */
+export const FORM_MAX_HP_SOURCES = ['creature', 'custom'] as const;
+
+export interface FormHpChoices {
+	max: (typeof FORM_MAX_HP_SOURCES)[number];
+	formula: string;
+	endAtZero: boolean;
+	/** Only with `endAtZero`: the damage above the Form's HP goes on to the actor. */
+	extraDamage: boolean;
+}
+
+export const DEFAULT_FORM_HP: Readonly<FormHpChoices> = {
+	max: 'creature',
+	formula: '',
+	endAtZero: true,
+	extraDamage: false,
+};
+
+/** The values that each keep their current value at the end of a Form, or go back. */
+export const KEPT_AT_END = ['hp', 'tempHp', 'wounds', 'pools'] as const;
+
+export type FormKeepAtEnd = Record<(typeof KEPT_AT_END)[number], boolean>;
+
+export const KEEP_ALL_AT_END: Readonly<FormKeepAtEnd> = {
+	hp: true,
+	tempHp: true,
+	wounds: true,
+	pools: true,
+};
+
+/** From no armor to the most armor, so a step lower is the type before. */
+export const MONSTER_ARMOR_TYPES = ['none', 'medium', 'heavy'] as const;
+
+export type MonsterArmorType = (typeof MONSTER_ARMOR_TYPES)[number];
+
+export const SPEED_TYPES = ['walk', 'fly', 'swim', 'climb', 'burrow'] as const;
+
+export type SpeedType = (typeof SPEED_TYPES)[number];
 
 export type LastsUntilKind = (typeof LASTS_UNTIL_KINDS)[number];
 export type TurnBoundary = (typeof TURN_BOUNDARIES)[number];

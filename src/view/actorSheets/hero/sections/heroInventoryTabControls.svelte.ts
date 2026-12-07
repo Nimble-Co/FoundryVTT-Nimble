@@ -1,5 +1,5 @@
 import type { HeroInventoryTabProps } from '#types/components/actorSheets/HeroInventoryTab.d.ts';
-import { droppedItemData } from '../../shared/drag.ts';
+import { droppedData } from '#utils/documents/droppedData.js';
 import { setOpenRows, setPartyInventory } from '../../shared/sheetUiState.ts';
 import type { HeroIntent } from '../heroIntent.ts';
 
@@ -55,7 +55,7 @@ export function heroInventoryTabControls(props: () => HeroInventoryTabProps, men
 		},
 		ondrop(event: DragEvent) {
 			if (view.party) return;
-			const data = droppedItemData(event.dataTransfer);
+			const data = droppedData(event.dataTransfer, 'Item');
 			if (!data) return;
 			event.preventDefault();
 			event.stopPropagation();

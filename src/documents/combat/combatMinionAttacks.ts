@@ -271,6 +271,7 @@ async function rollSingleMinionAttack(params: {
 			resolvedActionContext.actor,
 			resolvedActionContext.selectedAction.system?.activation,
 			params.soleTargetActor,
+			resolvedActionContext.selectedAction,
 		).filter((line) => line.on);
 		const held = attackHeldPlanOf({
 			attacker: resolvedActionContext.actor as never,
@@ -280,6 +281,7 @@ async function rollSingleMinionAttack(params: {
 			delivery: deliveryOfAttack(
 				resolvedActionContext.selectedAction.system?.activation as AttackActivation | undefined,
 				resolvedActionContext.actor,
+				resolvedActionContext.selectedAction,
 			),
 			// Only the conditions give a minion group attack disadvantage.
 			noDisadvantageToIgnore: !conditions.some((line) => line.step < 0),

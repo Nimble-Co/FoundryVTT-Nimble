@@ -12,6 +12,7 @@ import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.j
 
 /** The parts of a chat card that the move node text reads. */
 export interface MoveTextCard {
+	flags?: object;
 	speaker?: OfferCard['speaker'] | null;
 	system?: unknown;
 }

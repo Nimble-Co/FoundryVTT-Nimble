@@ -168,6 +168,35 @@ describe('monsterRail', () => {
 		expect(monsterRail(goblin(), monsterContext()).defenses).toEqual([]);
 	});
 
+	it('starts its line with the form while transformed', () => {
+		const line = monsterRail(goblin(), monsterContext()).meta;
+
+		expect(
+			monsterRail(goblin({ form: { name: 'Owl', canEnd: false } }), monsterContext()).meta,
+		).toBe(`NIMBLE.actorSheet.shared.formLine ${JSON.stringify({ form: 'Owl', line })}`);
+	});
+
+	it('has the stored name in the name field, and shows the name of the form', () => {
+		const rail = monsterRail(goblin({ name: 'Owl', ownName: 'Goblin' }), monsterContext());
+
+		expect(rail).toMatchObject({ name: 'Owl', ownName: 'Goblin' });
+	});
+
+	it('has End transformation only while transformed, for a user who can end it', () => {
+		const transformed = goblin({ form: { name: 'Owl', canEnd: true } });
+		const others = goblin({ form: { name: 'Owl', canEnd: false } });
+
+		expect(monsterRail(transformed, monsterContext()).endForm).toEqual({
+			id: 'end-transformation',
+			label: 'NIMBLE.transformation.end',
+			hint: 'NIMBLE.transformation.endHint',
+			icon: 'fa-solid fa-arrow-rotate-left',
+			intent: { kind: 'endTransformation' },
+		});
+		expect(monsterRail(goblin(), monsterContext()).endForm).toBeNull();
+		expect(monsterRail(others, monsterContext()).endForm).toBeNull();
+	});
+
 	it('moves and scales the portrait by the image settings', () => {
 		const rail = monsterRail(
 			goblin({ flags: { actorImageXOffset: 4, actorImageYOffset: -2, actorImageScale: 120 } }),

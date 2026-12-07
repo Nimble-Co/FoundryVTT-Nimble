@@ -17,6 +17,7 @@ interface SpellLike {
 		name: string;
 		type: string;
 		token: null;
+		items: { contents: unknown[] };
 		system: { resources: { mana: { current: number; max: number } } };
 		update: ReturnType<typeof vi.fn>;
 	};
@@ -27,7 +28,7 @@ interface SpellLike {
 /**
  * The spell whose cost the stubbed manager should resolve. Activation reads
  * the cost off the manager, so the stub has to produce one the way the real
- * `getData` would.
+ * `choose` would.
  */
 let activatingSpell: SpellLike | null = null;
 
@@ -44,6 +45,7 @@ function createSpellLike(params: { tier: number; currentMana: number }): SpellLi
 			name: 'Test Caster',
 			type: 'character',
 			token: null,
+			items: { contents: [] },
 			system: { resources: { mana: { current: params.currentMana, max: 10 } } },
 			update: vi.fn(async () => undefined),
 		},
@@ -74,10 +76,10 @@ describe('NimbleSpellItem.activate mana spending', () => {
 		// The full activation manager drives dialogs and roll construction; stub
 		// its data preparation so activate() immediately receives a roll-less
 		// activation and proceeds straight to its resource-spending step.
-		vi.spyOn(ItemActivationManager.prototype, 'getData').mockImplementation(async function (
+		vi.spyOn(ItemActivationManager.prototype, 'choose').mockImplementation(async function (
 			this: ItemActivationManager,
 		) {
-			// The real getData resolves the cast's cost before returning; keep that
+			// The real choose resolves the cast's cost before returning; keep that
 			// part so activate() sees the cost it would see in play.
 			this.spellCost = activatingSpell
 				? resolveSpellCost(
@@ -85,13 +87,14 @@ describe('NimbleSpellItem.activate mana spending', () => {
 						activatingSpell as unknown as SpellCostSpellLike,
 					)
 				: null;
-			return {
-				activation: { effects: [] },
-				rolls: [],
-				rollHidden: false,
-				incomingReactions: [],
-			} as never;
+			return true;
 		});
+		vi.spyOn(ItemActivationManager.prototype, 'getData').mockResolvedValue({
+			activation: { effects: [] },
+			rolls: [],
+			rollHidden: false,
+			incomingReactions: [],
+		} as never);
 		vi.spyOn(ItemActivationManager.prototype, 'applyDeferredPoolNodes').mockResolvedValue(
 			undefined as never,
 		);

@@ -8,7 +8,9 @@ interface AttackerToken {
 interface MemberActor {
 	uuid?: string;
 	type?: string;
-	items?: { get(id: string): { system?: { activation?: AttackActivation } } | undefined };
+	items?: {
+		get(id: string): { type?: string; system?: { activation?: AttackActivation } } | undefined;
+	};
 }
 
 interface Member {
@@ -57,11 +59,11 @@ function groupAttackers(card: AttackCard): CardAttacker[] {
 		const member = row.memberCombatantId ? combatantById(row.memberCombatantId) : null;
 		const actor = member?.actor;
 		if (!actor?.uuid) continue;
-		const activation = row.actionId ? actor.items?.get(row.actionId)?.system?.activation : null;
+		const action = row.actionId ? actor.items?.get(row.actionId) : null;
 		attackers.push({
 			actor,
 			token: member?.token ?? null,
-			delivery: deliveryOfAttack(activation, actor),
+			delivery: deliveryOfAttack(action?.system?.activation, actor, action),
 			hit: row.isMiss !== true,
 		});
 	}

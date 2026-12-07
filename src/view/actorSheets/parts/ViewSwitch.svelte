@@ -22,7 +22,7 @@ The Spells tab uses it: "By tier" and "By school". The choice changes only the g
 			type="button"
 			class="nimble-u-reset-button"
 			aria-pressed={o.value === on}
-			onclick={() => pick(o.value)}>{o.label}</button
+			onclick={() => pick(o.value)}><span>{o.label}</span></button
 		>
 	{/each}
 </div>
@@ -32,6 +32,7 @@ The Spells tab uses it: "By tier" and "By school". The choice changes only the g
 		display: inline-flex;
 		flex: none;
 		gap: 2px;
+		max-width: 100%;
 		height: 28px;
 		padding: 2px;
 		border: 1px solid var(--nimble-ui-ring);
@@ -40,6 +41,7 @@ The Spells tab uses it: "By tier" and "By school". The choice changes only the g
 	button {
 		display: flex;
 		align-items: center;
+		min-width: 0;
 		padding: 0 8px;
 		border-radius: 2px;
 		font-size: 0.75rem;
@@ -49,6 +51,10 @@ The Spells tab uses it: "By tier" and "By school". The choice changes only the g
 		transition:
 			color 0.14s cubic-bezier(0.2, 0.8, 0.2, 1),
 			background-color 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	span {
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 	button:hover {
 		color: var(--nimble-ui-ink);

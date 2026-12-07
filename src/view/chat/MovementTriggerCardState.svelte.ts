@@ -1,3 +1,4 @@
+import { nameOnCard } from '#utils/chat/cardLook.js';
 import localize from '#utils/localize.js';
 import calculateHeaderTextColor from '../dataPreparationHelpers/calculateHeaderTextColor.js';
 
@@ -21,13 +22,13 @@ interface TriggerItem {
 
 interface TargetTokenDocument {
 	id: string;
-	name: string;
 	object?: unknown;
 }
 
 interface TriggerMessage {
 	reactive: {
 		system: unknown;
+		flags?: object;
 		author?: { color?: Parameters<typeof calculateHeaderTextColor>[0] } | null;
 	};
 }
@@ -69,7 +70,8 @@ export function createMovementTriggerCardState(getMessageDocument: () => Trigger
 	);
 	/** The creatures, unless the card names its only one already as the mover. */
 	const targetNames = $derived.by(() => {
-		const names = targetTokens.map((token) => token.name);
+		const card = getMessageDocument().reactive;
+		const names = (system.targets ?? []).filter(resolve).map((uuid) => nameOnCard(card, uuid));
 		return names.length === 1 && names[0] === system.moverName ? '' : names.join(', ');
 	});
 	const movement = $derived(movementText(system));

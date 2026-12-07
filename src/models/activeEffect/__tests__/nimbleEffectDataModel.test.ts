@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SYSTEM_ID } from '#system';
+import { FORM_PART_FLAG } from '#utils/transformation/formPart.js';
 import activeEffectDataModels from '../activeEffectDataModels.js';
 import {
 	CLOCKS,
@@ -206,6 +208,20 @@ describe('Nimble effect data model', () => {
 		expect(stackFields.at.options).toMatchObject({ nullable: true, initial: null, min: 2 });
 		expect(stackFields.effectId.options).toMatchObject({ blank: true, initial: '' });
 	});
+
+	it('is a Form only when it has one, and then stores its creature and its look', () => {
+		const { form } = schema();
+
+		expect(form.options).toMatchObject({ nullable: true, initial: null });
+		expect(Object.keys(form.fields?.creature.fields ?? {})).toEqual(['uuid', 'name']);
+		const look = Object.entries(form.fields?.look.fields ?? {});
+		expect(look.map(([part, { options }]) => [part, options.initial, options.choices])).toEqual([
+			['name', 'own', ['own', 'form', 'both']],
+			['art', 'form', ['own', 'form']],
+			['vision', 'own', ['own', 'form']],
+			['light', 'own', ['own', 'form']],
+		]);
+	});
 });
 
 describe('Nimble effect registration', () => {
@@ -238,5 +254,83 @@ describe('Nimble effect registration', () => {
 
 		expect(lang.TYPES.ActiveEffect[NIMBLE_EFFECT_TYPE]).toEqual(expect.any(String));
 		expect(lang.TYPES.ActiveEffect[LEGACY_CONDITION_EFFECT_TYPE]).toEqual(expect.any(String));
+	});
+});
+
+describe('the Form of a base actor, on its unlinked token', () => {
+	const form = { creature: { name: 'Owl' } };
+	const own = { _id: 'own', disabled: false, duration: { expired: false }, system: { form } };
+
+	/** Undefined leaves it to core, which suppresses an expired effect. */
+	function isSuppressed(id: string, actor: object, system: object = { form }) {
+		const effect = Object.create(NimbleEffectData.prototype);
+		Object.assign(effect, system, { parent: { id, parent: actor } });
+		return (effect as { isSuppressed?: boolean }).isSuppressed;
+	}
+	const tokenActor = (...effects: object[]) => ({ token: { _source: { delta: { effects } } } });
+
+	it('does nothing while the token has its own Form', () => {
+		expect(isSuppressed('base', tokenActor(own))).toBe(true);
+		expect(isSuppressed('own', tokenActor(own))).toBeUndefined();
+	});
+
+	it.each([
+		['is off', { ...own, disabled: true }],
+		['is expired', { ...own, duration: { expired: true } }],
+		['is not a Form', { ...own, system: { form: null } }],
+		['was removed', { _id: 'own', _tombstone: true }],
+	])('applies while the own effect %s', (_state, effect) => {
+		expect(isSuppressed('base', tokenActor(effect))).toBeUndefined();
+	});
+
+	it('applies on a token with no effects of its own, and on the actor', () => {
+		expect(isSuppressed('base', { token: { _source: { delta: null } } })).toBeUndefined();
+		expect(isSuppressed('base', { token: null })).toBeUndefined();
+	});
+
+	it('is the only effect that an own Form stops', () => {
+		expect(isSuppressed('base', tokenActor(own), { form: null })).toBeUndefined();
+	});
+});
+
+describe('a part of a Form that is not on', () => {
+	const owl = (changes: object = {}) => ({
+		id: 'owl',
+		active: true,
+		system: { form: { creature: { name: 'Owl' } } },
+		...changes,
+	});
+	const partOf = (id: string) => ({ flags: { [SYSTEM_ID]: { [FORM_PART_FLAG]: id } } });
+	const actor = (...effects: object[]) => ({ documentName: 'Actor', effects });
+
+	/** An effect with these flags on `holder`. Undefined leaves it to core. */
+	function isSuppressed(holder: object, flags: object = {}) {
+		const effect = Object.create(NimbleEffectData.prototype);
+		Object.assign(effect, { form: null, parent: { ...flags, parent: holder } });
+		return (effect as { isSuppressed?: boolean }).isSuppressed;
+	}
+
+	it('applies while its Form is on', () => {
+		expect(isSuppressed(actor(owl()), partOf('owl'))).toBeUndefined();
+	});
+
+	it.each([
+		['is gone', actor()],
+		['is off', actor(owl({ active: false }))],
+		['is not a Form', actor(owl({ system: { form: null } }))],
+	])('does nothing when its Form %s', (_state, holder) => {
+		expect(isSuppressed(holder, partOf('owl'))).toBe(true);
+	});
+
+	it('does nothing when it is on an item of a Form that is gone', () => {
+		const bite = { documentName: 'Item', ...partOf('owl'), actor: actor() };
+
+		expect(isSuppressed(bite)).toBe(true);
+		expect(isSuppressed({ ...bite, actor: actor(owl()) })).toBeUndefined();
+	});
+
+	it('is not a part when it has no link to a Form', () => {
+		expect(isSuppressed(actor())).toBeUndefined();
+		expect(isSuppressed({ documentName: 'Item', actor: actor() })).toBeUndefined();
 	});
 });

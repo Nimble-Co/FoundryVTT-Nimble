@@ -5,6 +5,7 @@
 	import { effectDeleteQuestion } from '#utils/actor/effectDeleteQuestion.js';
 	import { CONDITIONS_CHANGED_HOOK } from '../../settings/customConditionSettings.js';
 	import { SYSTEM_ID } from '#system';
+	import { type FormEffect, isOffForm } from '#utils/transformation/currentForm.js';
 
 	interface Props {
 		actor: (Actor.Implementation & { reactive: Actor.Implementation }) | null;
@@ -44,10 +45,11 @@
 	let actorEffects = $derived.by(() => {
 		void effectVersion;
 
-		if (typeof actor?.allApplicableEffects === 'function') {
-			return Array.from(actor.allApplicableEffects());
-		}
-		return Array.from(actor?.effects ?? []);
+		const effects =
+			typeof actor?.allApplicableEffects === 'function'
+				? Array.from(actor.allApplicableEffects())
+				: Array.from(actor?.effects ?? []);
+		return effects.filter((effect) => !isOffForm(effect as unknown as FormEffect));
 	});
 
 	// Enabled effects with no statuses at all. Status-bearing effects surface

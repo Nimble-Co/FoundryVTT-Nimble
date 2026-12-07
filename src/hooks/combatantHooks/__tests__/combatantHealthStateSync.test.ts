@@ -59,6 +59,24 @@ describe('registerCombatantHealthStateSync', () => {
 		});
 	});
 
+	it('follows a change of the prepared maximum HP, with no change of the stored HP', async () => {
+		const callbacks = createHookCapture(globals().Hooks.on);
+		const registerCombatantHealthStateSync = (await import('../combatantHealthStateSync.js'))
+			.default;
+		const { preparedMaxHpOption } = await import('../../../utils/actor/preparedMaxHpOption.js');
+		registerCombatantHealthStateSync();
+
+		const actor = createMockCombatActor({ type: 'character', hp: 8, hpMax: 35 });
+
+		callbacks.get('updateActor')?.(actor, { flags: {} }, preparedMaxHpOption());
+		await flushAsync();
+
+		expect(actor.toggleStatusEffect).toHaveBeenCalledWith('bloodied', {
+			active: true,
+			overlay: false,
+		});
+	});
+
 	it('enters Last Stand when HP hits 0 with lastStandHp configured', async () => {
 		const callbacks = createHookCapture(globals().Hooks.on);
 		const registerCombatantHealthStateSync = (await import('../combatantHealthStateSync.js'))

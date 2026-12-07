@@ -1,8 +1,8 @@
 import type { NimbleChatMessage } from '#documents/chatMessage.ts';
+import { nameOnCard } from '#utils/chat/cardLook.js';
 import { docLink, linkedParts } from '#utils/documents/docLink.ts';
 import type { IncomingReactionEntry } from '#utils/incomingReactions/incomingReactionEntry.ts';
 import localize from '#utils/localize.js';
-import { documentName } from './incomingReactionText.ts';
 import { leftOutRerollReason } from './leftOutRerollReason.ts';
 
 /** Lists the GM opened, by message id: a card renders again on every update. */
@@ -29,8 +29,8 @@ export function createLeftOutRerollsState(message: NimbleChatMessage | undefined
 
 	function names(entry: IncomingReactionEntry) {
 		return {
-			feature: documentName(entry.itemUuid) || entry.label,
-			name: documentName(entry.actorUuid),
+			feature: nameOnCard(message, entry.itemUuid) || entry.label,
+			name: nameOnCard(message, entry.actorUuid),
 		};
 	}
 
@@ -42,7 +42,7 @@ export function createLeftOutRerollsState(message: NimbleChatMessage | undefined
 
 	function reason(entry: IncomingReactionEntry): string {
 		return leftOutRerollReason(entry, {
-			allyName: documentName(entry.actorUuid),
+			allyName: nameOnCard(message, entry.actorUuid),
 			allyDisposition: dispositionOf(entry.tokenUuid),
 			rollerDisposition: dispositionOf(rollerTokenUuid(message)),
 		});

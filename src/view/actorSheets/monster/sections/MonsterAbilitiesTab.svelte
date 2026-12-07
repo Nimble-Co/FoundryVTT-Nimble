@@ -3,11 +3,14 @@
 The Abilities tab: the ability groups in columns, as a stat block. A click on a card rolls or posts it; the arrow
 shows or hides its text, which starts open; the pen opens its window. An attack sequence is a note above its actions.
 Drag a card to reorder it in its group, or to put an action in or out of an attack sequence. On a touch screen
-you drag only in edit mode. Each entry, with its edit mode, is a MonsterAbilityEntry.
+you drag only in edit mode. Each entry, with its edit mode, is a MonsterAbilityEntry. While transformed,
+End transformation is the last card of the Actions.
 -->
 <script lang="ts">
 	import type { MonsterAbilitiesTabProps } from '#types/components/actorSheets/MonsterAbilitiesTab.d.ts';
+	import AbilityCard from '../../parts/AbilityCard.svelte';
 	import GroupHeading from '../../parts/GroupHeading.svelte';
+	import { isCardOpen, toggleCard } from '../../shared/sheetUiState.ts';
 	import { abilityDrag } from './abilityDrag.svelte.ts';
 	import MonsterAbilityEntry from './MonsterAbilityEntry.svelte';
 
@@ -43,6 +46,18 @@ you drag only in edit mode. Each entry, with its edit mode, is a MonsterAbilityE
 						<MonsterAbilityEntry {entry} {ui} {perform} {uid} />
 					</div>
 				{/each}
+				{#if group.end}
+					{@const end = group.end}
+					<AbilityCard
+						id="{uid}-{end.id}"
+						name={end.label}
+						icon={end.icon}
+						act={{ icon: end.icon, hint: end.hint }}
+						description={end.description}
+						bind:open={() => isCardOpen(ui, end.id), () => toggleCard(ui, end.id)}
+						onuse={ui.editing ? undefined : () => perform(end.intent)}
+					/>
+				{/if}
 			</section>
 		{/each}
 	</div>

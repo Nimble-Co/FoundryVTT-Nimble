@@ -1,11 +1,25 @@
+import { isEffectWithoutItsForm } from '../../utils/transformation/currentForm.js';
+import { isReplacedForm } from '../../utils/transformation/isReplacedForm.js';
 import { rules } from '../item/common.js';
 import {
 	CLOCKS,
+	DEFAULT_FORM_HP,
+	DEFAULT_FORM_LOOK,
 	ESCAPE_SAVES,
 	ESCAPE_SKILLS,
 	EVENT_SUBJECTS,
+	FORM_MAX_HP_SOURCES,
+	FORM_NAMES,
+	FORM_NUMBER_CHOICES,
+	FORM_PARTS,
+	KEEP_ALL_AT_END,
+	KEPT_AT_END,
 	LASTS_UNTIL_EVENTS,
 	LASTS_UNTIL_KINDS,
+	LOOK_ONLY_NUMBERS,
+	MONSTER_ARMOR_TYPES,
+	SAVE_KEYS,
+	SPEED_TYPES,
 	TIME_UNITS,
 	TURN_BOUNDARIES,
 	TURN_SPANS,
@@ -61,16 +75,19 @@ const changesSchema = () => ({
 const nullableChoice = (choices: readonly string[]) =>
 	new fields.StringField({ required: true, nullable: true, initial: null, choices: [...choices] });
 
+const choice = <Choice extends string>(choices: readonly Choice[], initial: Choice) =>
+	new fields.StringField({
+		required: true,
+		nullable: false,
+		blank: false,
+		initial,
+		choices: [...choices],
+	});
+
 /** One moment that ends the effect. Fields that belong to another kind stay null or blank. */
 const momentSchema = () =>
 	new fields.SchemaField({
-		kind: new fields.StringField({
-			required: true,
-			nullable: false,
-			blank: false,
-			initial: 'turn',
-			choices: [...LASTS_UNTIL_KINDS],
-		}),
+		kind: choice(LASTS_UNTIL_KINDS, 'turn'),
 		boundary: nullableChoice(TURN_BOUNDARIES),
 		clock: nullableChoice(CLOCKS),
 		span: nullableChoice(TURN_SPANS),
@@ -90,6 +107,112 @@ const momentSchema = () =>
 			{ required: true, nullable: false, initial: () => [] },
 		),
 	});
+
+const KEEP_OR_FORM = ['keep', 'form'] as const;
+
+const numberSchema = (initial: number) =>
+	new fields.NumberField({ required: true, nullable: false, integer: true, initial });
+
+const damageTypesSchema = () =>
+	new fields.ArrayField(new fields.StringField({ required: true, nullable: false, blank: false }), {
+		required: true,
+		nullable: false,
+		initial: () => [],
+	});
+
+/** Keep, Use higher or neither for each number. Without them, a Form keeps the numbers of Look only. */
+const formNumbersSchema = () =>
+	new fields.SchemaField({
+		hp: choice(KEEP_OR_FORM, LOOK_ONLY_NUMBERS.hp as 'keep'),
+		armor: choice(KEEP_OR_FORM, LOOK_ONLY_NUMBERS.armor as 'keep'),
+		saves: choice(FORM_NUMBER_CHOICES, LOOK_ONLY_NUMBERS.saves),
+		speeds: choice(FORM_NUMBER_CHOICES, LOOK_ONLY_NUMBERS.speeds),
+		size: choice(KEEP_OR_FORM, LOOK_ONLY_NUMBERS.size as 'form'),
+		defenses: choice(KEEP_OR_FORM, LOOK_ONLY_NUMBERS.defenses as 'keep'),
+	});
+
+const nullableGroup = (group: Record<string, foundry.data.fields.DataField.Any>) =>
+	new fields.SchemaField(group, { required: true, nullable: true, initial: null });
+
+/**
+ * The creature's numbers when the Form began. A hero as the creature gives no armor, saves or
+ * resistances, so those are null.
+ */
+const creatureStatsSchema = () =>
+	nullableGroup({
+		hp: new fields.NumberField({ required: true, nullable: true, integer: true, initial: null }),
+		armor: new fields.StringField({
+			required: true,
+			nullable: true,
+			initial: null,
+			choices: [...MONSTER_ARMOR_TYPES],
+		}),
+		saves: nullableGroup(
+			Object.fromEntries(
+				SAVE_KEYS.map((save) => [
+					save,
+					new fields.SchemaField({ mod: numberSchema(0), rollMode: numberSchema(0) }),
+				]),
+			),
+		),
+		speeds: new fields.SchemaField(
+			Object.fromEntries(SPEED_TYPES.map((type) => [type, numberSchema(0)])),
+		),
+		defenses: nullableGroup({
+			resistances: damageTypesSchema(),
+			immunities: damageTypesSchema(),
+			vulnerabilities: damageTypesSchema(),
+		}),
+	});
+
+/**
+ * The Form that this effect is. The look and the size category copied from the creature are in the
+ * changes. Core does not apply a token size from a change, so that size is here.
+ */
+const formSchema = () =>
+	new fields.SchemaField(
+		{
+			creature: new fields.SchemaField({
+				uuid: new fields.StringField({ required: true, nullable: false, initial: '' }),
+				name: new fields.StringField({ required: true, nullable: false, initial: '' }),
+			}),
+			look: new fields.SchemaField({
+				name: choice(FORM_NAMES, DEFAULT_FORM_LOOK.name),
+				art: choice(FORM_PARTS, DEFAULT_FORM_LOOK.art),
+				vision: choice(FORM_PARTS, DEFAULT_FORM_LOOK.vision),
+				light: choice(FORM_PARTS, DEFAULT_FORM_LOOK.light),
+			}),
+			tokenSize: new fields.SchemaField({
+				width: new fields.NumberField({ required: true, nullable: false, initial: 1 }),
+				height: new fields.NumberField({ required: true, nullable: false, initial: 1 }),
+				depth: new fields.NumberField({ required: true, nullable: false, initial: 1 }),
+			}),
+			numbers: formNumbersSchema(),
+			stats: creatureStatsSchema(),
+			hp: new fields.SchemaField({
+				max: choice(FORM_MAX_HP_SOURCES, DEFAULT_FORM_HP.max),
+				formula: new fields.StringField({ required: true, nullable: false, initial: '' }),
+				endAtZero: new fields.BooleanField({ initial: DEFAULT_FORM_HP.endAtZero }),
+				extraDamage: new fields.BooleanField({ initial: DEFAULT_FORM_HP.extraDamage }),
+			}),
+			/** The maximum HP of the Form when it began, or null when the actor keeps its HP. */
+			maxHp: new fields.NumberField({
+				required: true,
+				nullable: true,
+				integer: true,
+				initial: null,
+			}),
+			keepAtEnd: new fields.SchemaField(
+				Object.fromEntries(
+					KEPT_AT_END.map((value) => [
+						value,
+						new fields.BooleanField({ initial: KEEP_ALL_AT_END[value] }),
+					]),
+				),
+			),
+		},
+		{ required: true, nullable: true, initial: null },
+	);
 
 const effectSchema = () => ({
 	lastsUntil: new fields.ArrayField(momentSchema(), {
@@ -142,6 +265,7 @@ const effectSchema = () => ({
 	untilRemoved: new fields.BooleanField({ required: true, nullable: false, initial: false }),
 	/** The rule formulas of a copy read the holder each time, not the applier at apply time. */
 	readsHolder: new fields.BooleanField({ required: true, nullable: false, initial: false }),
+	form: formSchema(),
 });
 
 declare namespace NimbleEffectData {
@@ -165,6 +289,14 @@ class NimbleEffectData extends foundry.abstract.TypeDataModel<
 			...rules(),
 			...effectSchema(),
 		};
+	}
+
+	/** Undefined leaves it to core, which suppresses an expired effect. */
+	get isSuppressed(): true | undefined {
+		const effect = this.parent as unknown as Parameters<typeof isReplacedForm>[0] &
+			Parameters<typeof isEffectWithoutItsForm>[0];
+		if (this.form) return isReplacedForm(effect) || undefined;
+		return isEffectWithoutItsForm(effect) || undefined;
 	}
 }
 

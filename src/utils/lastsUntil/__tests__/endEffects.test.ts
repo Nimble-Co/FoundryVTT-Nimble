@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import type { CardEvent, EndedEffectRow } from '#types/cardEvent.d.ts';
 import { EFFECT_RECREATED_OPTION } from '#utils/actor/applyConditionToActor.js';
+import { everyActor } from '#utils/actor/everyActor.js';
 import { END_LINES_OPTION } from '#utils/dicePool/emptyPoolLine.js';
-import { effectsEndingAt, endEffects, everyActor, undoEndedEffect } from '../endEffects.js';
+import { effectsEndingAt, endEffects, undoEndedEffect } from '../endEffects.js';
 import type { LastsUntilCheck, Moment } from '../momentReached.js';
 
 const moment = (text: string, key?: string) => ({
@@ -163,6 +164,22 @@ describe('endEffects', () => {
 			['Effect c', 'Ogre'],
 		]);
 		expect(rowsOf(card)[0].effect).toEqual({ _id: 'a', name: 'Effect a' });
+	});
+
+	it('gives the line of a Form no Undo, and the other effects keep their Undo', async () => {
+		const form = { creature: { name: 'Owl' } };
+		const owl = addEffect(goblin, 'owl', {
+			toObject: () => ({ _id: 'owl', name: 'Owl', system: { form } }),
+		});
+		const blind = addEffect(goblin, 'blind');
+
+		await endEffects([owl, blind], moment('Start of Tessa turn', 'combat:1:0:turnStart'));
+
+		const events = createdCard().flags[SYSTEM_ID].events;
+		expect(events.map((event) => [event.kind, event.action?.kind])).toEqual([
+			['effectEnded', undefined],
+			['effectEnded', 'undoEnd'],
+		]);
 	});
 
 	it('the reason of the moment goes on each line', async () => {

@@ -6,6 +6,7 @@
 	import ChaosButton from './ChaosButton.svelte';
 	import prepareRollTooltip from '../../dataPreparationHelpers/rollTooltips/prepareRollTooltip.js';
 
+	import { nameOnCard } from '#utils/chat/cardLook.ts';
 	import { partsText } from '#utils/documents/docLink.ts';
 	import RollSummary from './RollSummary.svelte';
 
@@ -13,7 +14,6 @@
 	import { primaryDieBonusNotAdded } from './attackOutcomeTags.ts';
 	import { damageOutcomeMultiplier, damageRollCaption } from './damageRollCaption.ts';
 	import { damageRollDetails } from './damageRollDetails.ts';
-	import { documentName } from './incomingReactionText.ts';
 
 	const { damageTypes } = CONFIG.NIMBLE;
 
@@ -40,7 +40,7 @@
 	let rollOptions = $derived(roll?.options ?? {});
 	let label = $derived.by(() => {
 		const type = damageTypes[damageType] ?? '';
-		const name = forTarget ? (fromUuidSync(forTarget)?.name ?? '') : '';
+		const name = nameOnCard(messageDocument, forTarget);
 		return name ? localize('NIMBLE.chat.damageForTarget', { type, name }) : type;
 	});
 	let details = $derived(
@@ -48,7 +48,9 @@
 			rollOptions,
 			roll,
 			primaryDieBonuses,
-			bonusNotAdded: bonusNotAddedText(primaryDieBonusNotAdded(rollOptions, rerolls, documentName)),
+			bonusNotAdded: bonusNotAddedText(
+				primaryDieBonusNotAdded(rollOptions, rerolls, (uuid) => nameOnCard(messageDocument, uuid)),
+			),
 			source,
 		}),
 	);

@@ -1,4 +1,4 @@
-import type { MeasurableTokenDocument } from '#types/movement.js';
+import type { MeasurableTokenDocument, TokenPosition } from '#types/movement.js';
 import { spacesBetween } from '../movement/spacesBetween.js';
 
 export const ADJACENCY_QUALIFIER = {
@@ -7,9 +7,8 @@ export const ADJACENCY_QUALIFIER = {
 
 export type AdjacencyQualifier = (typeof ADJACENCY_QUALIFIER)[keyof typeof ADJACENCY_QUALIFIER];
 
-// Map of token document ID → position override (x, y in canvas pixels).
-// Used to pass the NEW position from an updateToken change before document.x/y is committed.
-export type PositionOverrides = Map<string, { x: number; y: number }>;
+// Token document ID → its stored place and size, while core still animates them.
+export type PositionOverrides = Map<string, TokenPosition>;
 
 function measurable(token: Token.Implementation): MeasurableTokenDocument {
 	return token.document as unknown as MeasurableTokenDocument;

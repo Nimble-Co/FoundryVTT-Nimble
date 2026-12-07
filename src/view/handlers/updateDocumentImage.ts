@@ -40,7 +40,8 @@ export default async function updateDocumentImage(
 
 	const filePicker = new foundry.applications.apps.FilePicker.implementation({
 		type: 'image',
-		current: document.img ?? undefined,
+		// Select saves this path, so it must not be one that an effect shows.
+		current: document._source.img ?? undefined,
 		callback: async (path) => {
 			await document.update({ img: path });
 		},

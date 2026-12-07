@@ -13,8 +13,8 @@ import { itemEffectOf } from '../actor/itemEffectOf.js';
 import { payCost } from '../cost/costLedger.js';
 import { canPayUseCost } from '../cost/useCost.js';
 import {
-	type AttackActivation,
-	deliveryOfAttack,
+	type DeliveryCard,
+	deliveryOfCard,
 	matchesAttackDelivery,
 } from '../damage/attackDelivery.js';
 import type { IncomingReactionEntry } from '../incomingReactions/incomingReactionEntry.js';
@@ -32,11 +32,6 @@ interface DefendOptionEffect {
 	wholeRound: boolean;
 }
 
-function cardDelivery(card: DefendCardLike, attacker: Actor.Implementation | null) {
-	const activation = (card.system as { activation?: AttackActivation } | null)?.activation;
-	return deliveryOfAttack(activation, attacker);
-}
-
 /** The enabled Defend options of a way that fit this attack. Costs the hero cannot pay are left out. */
 export function defendOptionsOf(
 	actor: Actor.Implementation | null | undefined,
@@ -44,7 +39,7 @@ export function defendOptionsOf(
 	way: DefendOptionWay,
 ): DefendOptionPick[] {
 	const attacker = speakerActorOf(card);
-	const delivery = cardDelivery(card, attacker);
+	const delivery = deliveryOfCard(card.system as DeliveryCard | undefined, attacker);
 	return actorRules<DefendOptionRule>(actor as { rules?: unknown } | null)
 		.filter(
 			(rule) =>

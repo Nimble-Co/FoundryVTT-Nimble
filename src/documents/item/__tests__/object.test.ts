@@ -89,16 +89,17 @@ function setResourceSpendingAutomation(enabled: boolean): void {
 }
 
 describe('NimbleObjectItem.activate', () => {
-	let baseActivate: ReturnType<typeof vi.spyOn>;
+	let baseActivate: ReturnType<typeof vi.fn>;
 	let chat: ReturnType<typeof stubChatMessage>;
 
 	beforeEach(() => {
 		vi.restoreAllMocks();
 
-		// Base activation reports only whether a card was posted.
-		baseActivate = vi
-			.spyOn(NimbleBaseItem.prototype, 'activate')
-			.mockResolvedValue({ id: 'chat-1' } as never);
+		// The base use reports only whether a card was posted.
+		baseActivate = vi.fn().mockResolvedValue({ id: 'chat-1' });
+		vi.spyOn(NimbleBaseItem.prototype, 'prepareUse').mockResolvedValue({
+			finish: baseActivate,
+		} as never);
 
 		chat = stubChatMessage();
 		confirmDialog().mockResolvedValue(true);
@@ -352,6 +353,43 @@ describe('NimbleObjectItem.activate', () => {
 
 			expect(baseActivate).toHaveBeenCalled();
 			expect(scroll.delete).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('a prepared use of a scroll', () => {
+		it('keeps the scroll when it is dropped after the confirmation', async () => {
+			const scroll = createScroll({ actorSpellSchools: [SCHOOL] });
+
+			const use = await scroll.prepareUse();
+
+			expect(use).not.toBeNull();
+			expect(confirmDialog()).toHaveBeenCalled();
+			expect(scroll.delete).not.toHaveBeenCalled();
+			expect(baseActivate).not.toHaveBeenCalled();
+		});
+
+		it('shows a failed Arcana check, and wastes the scroll, only when it is finished', async () => {
+			const scroll = createScroll({
+				rollSkillCheck: vi.fn(async () => ({ roll: { total: 9 }, rollData: {} })),
+			});
+
+			const use = await scroll.prepareUse();
+			expect(chat.create).not.toHaveBeenCalled();
+			expect(scroll.delete).not.toHaveBeenCalled();
+
+			expect(await use?.finish()).toBeNull();
+			expect(scroll.actor.rollSkillCheck).toHaveBeenCalledTimes(1);
+			expect(chat.create).toHaveBeenCalledTimes(1);
+			expect(scroll.delete).toHaveBeenCalled();
+			expect(baseActivate).not.toHaveBeenCalled();
+		});
+
+		it('is stopped when the check dialog is closed', async () => {
+			const scroll = createScroll({
+				rollSkillCheck: vi.fn(async () => ({ roll: null, rollData: null })),
+			});
+
+			expect(await scroll.prepareUse()).toBeNull();
 		});
 	});
 

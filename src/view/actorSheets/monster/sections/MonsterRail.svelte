@@ -3,7 +3,7 @@
 The rail of the NPC sheet: the portrait, the HP and Temp plates (or the minion rules), the saves, armor and speed,
 the damage and condition defenses, and the tabs at the bottom. A click on a save rolls it. The rail stays dark in both themes.
 In the narrow form it has no portrait, no plates and no tabs: the header and the tab strip hold them.
-The Edit switch is last. In edit mode the plays rest (a save does not roll), you type the max HP, ARMOR is a select,
+The Edit switch is last, under End transformation while transformed. In edit mode the plays rest (a save does not roll), you type the max HP, ARMOR is a select,
 and quiet outlines on the saves, the speeds and the defenses open their configure windows.
 -->
 <script lang="ts">
@@ -15,6 +15,7 @@ and quiet outlines on the saves, the speeds and the defenses open their configur
 	import EditSwitch from '../../shared/EditSwitch.svelte';
 	import SheetPortrait from '../../shared/SheetPortrait.svelte';
 	import { setEditing, showTab } from '../../shared/sheetUiState.ts';
+	import MonsterEndForm from './MonsterEndForm.svelte';
 	import MonsterHitPoints from './MonsterHitPoints.svelte';
 
 	let { view, frame, ui, perform, narrow = false }: MonsterRailProps = $props();
@@ -134,6 +135,7 @@ and quiet outlines on the saves, the speeds and the defenses open their configur
 					onchange={(id) => showTab(ui, id)}
 				/>
 				<div class="switch">
+					{#if view.endForm}<MonsterEndForm view={view.endForm} {perform} />{/if}
 					<EditSwitch menu {editing} {...view.edit} onclick={() => setEditing(ui, !ui.editing)} />
 				</div>
 			</div>

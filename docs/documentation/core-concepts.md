@@ -21,6 +21,83 @@ Everything in the **Nimble Monsters** pack is an NPC or a minion; everything in 
 
 ![The Create Actor window showing the four actor kinds](/images/documentation/create-actor-type.png)
 
+### Transformations
+
+Any of these actors can turn into another creature and later turn back. The creature it turns into is its form. The sheet, items and effects stay the same. Only the look, the size and the numbers that you choose change.
+
+You can transform an actor that you own. No GM needs to be online, and the creature can be one whose sheet you cannot open. Start in one of three ways:
+
+- Drag a creature onto the actor's sheet.
+- Right-click the actor's token, then click the paw.
+- Open the menu of the sheet, then click **Transform**.
+
+If the box in the window is empty, drag a creature into it. Then click **Transform**. **Look only** gives the actor the art, portrait and size of the creature. Under **Advanced**, you choose whose name, art and portrait, vision and light the actor has. The name can also be both, such as "Tessa (Owl)".
+
+The **Keep** boxes under **Advanced** choose which numbers stay the actor's own: HP, armor, saves, speeds, size, and resistances and immunities. The others come from the creature.
+
+To turn back, click **End transformation**. It is free and it does not ask first:
+
+- On the character sheet, it takes the place of **Level Up**. It is also on the Actions tab, under the name of the form.
+- On the NPC sheet, it is above **Edit**. It is also the last card of the Actions.
+- On the token and in the menu of the sheet, it takes the place of **Transform**. With an old sheet, use one of these.
+
+A form also ends when you delete its effect on the sheet or the canvas panel, when you turn the effect off, and when its Lasts Until line or its time ends.
+
+An actor has one form at a time, so end the form that it has before you start another.
+
+::: details More about forms
+- The effect of a form, such as "Owl form", has a copy of the creature's look. If you change or delete the creature, the form stays the same.
+- A token that is not linked to its actor can transform alone. If you transform its actor from the Actors sidebar, all of that actor's unlinked tokens change, except a token that has its own form.
+- The disposition and the bars of a token never change, and neither does when its name shows. In edit mode, you still change the actor's own name and portrait.
+- If the creature's token has vision off, the actor keeps its own vision. Vision is off for the creatures in the system's compendiums. To use the vision of one, drag it to the Actors sidebar first, then use that copy.
+- The combat tracker shows the art of the token. A name or an image that a GM gave to a combatant stays in Foundry's combat list.
+- A form does not change the names and images on the cards that are already in chat. Transforming by hand posts nothing to chat, and it works the same with all Automation settings.
+- An actor in a compendium cannot transform. The Party Inventory cannot transform, and no actor can turn into it.
+:::
+
+::: details Numbers in a form
+- Ability scores, skills, mana, Wounds, class and level are always the actor's own.
+- When a box differs from Look only, the preset reads **Custom**.
+- Saves and speeds also have **Use higher**. It compares the actor's full number, with all its bonuses, and each Speed on its own, so a hero with Speed 7 that turns into an owl keeps Walk 7 and gets Fly 10. For each save, it takes the higher bonus and the better of advantage, normal and disadvantage.
+- A number that you keep stays exactly as it was. Vulnerabilities go with resistances and immunities.
+- When the actor uses the creature's save or Speed, its own bonuses to that number do not count.
+- A hero that does not keep its armor gets the monster's armor: None, Medium or Heavy. It lowers damage as it does on a monster, and the sheet shows it. The hero can still Defend, from 0 plus the armor bonuses that are on.
+- A monster that does not keep its armor gets the armor of the creature.
+- A hero as the creature gives only its look, size and speeds. The actor then keeps its armor, saves, and resistances and immunities, and the window says why.
+- When the form ends, every number goes back. A bonus that the actor got during the form stays.
+:::
+
+::: details HP in a form
+- When the actor does not keep its HP, the form has its own HP: the creature's maximum, or a custom number or formula such as `5 * @level`. The form starts with all of it, and the actor's own HP always comes back at the end.
+- **End the transformation at 0 HP** is on at first. Damage that would bring the form to 0 HP ends it, so a hero does not start Dying or get a Wound. Setting HP to 0 on the sheet also ends it. A change on the token's HP bar does not.
+- **Deal the extra damage** gives the actor only the damage above the form's HP, once. Resistances, armor and temp HP count only once. A hero with 30 of 40 HP is a Worg with 28 HP. 35 damage ends the form, and the hero has 23 HP. This damage can start Dying.
+- With **End the transformation at 0 HP** off, the normal Dying rules apply in the form. When the actor keeps its HP, 0 HP is its own, and the normal rules apply too.
+- Bloodied, Dying and Last Stand follow the HP at the start and at the end.
+- Healing, a rest or a change by hand in a form with its own HP changes the form's HP, not the actor's.
+- An unlinked token with its own HP gets the form's HP when its actor transforms, and its own HP back at the end.
+:::
+
+::: details What stays at the end
+- **When the transformation ends** has a box for HP (only when the actor keeps its HP), temp HP, Wounds and dice pools, such as Fury Dice. A ticked value keeps what it is at the end. An unticked value goes back to what it was at the start. All are ticked at first.
+- Only the dice pools that the actor had at the start go back. Charges always stay.
+- What happened in play stays: conditions, other effects, items, spent mana, Hit Dice, charges, actions and gold.
+:::
+
+::: details When a form ends
+- An effect that is off cannot hold a form, so the system deletes it when you turn it off.
+- An end by Lasts Until or by time needs a GM online. Its Events line has no **Undo**. A player can end their own form in the other ways with no GM online.
+- **Clear All** on the token removes conditions only, so the form stays.
+- If the connection is lost during an end, the system finishes the end when the world loads again, or before the actor transforms again. Until then, what is left of the form does nothing. When the world loads, a GM finishes these ends on all actors, and a player on their own actors.
+:::
+
+::: details The size of a token in a form
+- All tokens of the actor get the size of the creature's token, in every scene. The centre of each one stays as close to its place as the grid allows. Walls and other tokens do not stop the change.
+- At the end, each token gets its own size back, around the place where it is then. A token that you made during the form gets the size of the prototype token. A copy gets the own size of the token that you copied.
+- If you change the width or the height of a token during the form, it keeps both at the end. It also keeps a depth that you change.
+- The settings of a token show the size that it has in the form. The settings of the prototype token show the actor's own size, and so does the window where you change the size of the actor. **Assign Token** gives the prototype token the token's own size, not the size of the form.
+- A change of size is not movement. It adds no spaces moved, and a card still waits for its push or its move for free. When you undo a move, the token goes back to its place with the size that it has now.
+:::
+
 ## Things you drag onto them
 
 Everything else is an **item**, and in this system "item" means much more than physical gear. All of these are items you drag from a compendium (or the Items sidebar) onto a sheet:

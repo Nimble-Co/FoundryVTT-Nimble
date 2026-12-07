@@ -45,6 +45,7 @@ import combatantDataModels from '../models/combatant/combatantDataModels.js';
 import itemDataModels from '../models/item/itemDataModels.js';
 import { configureEffectExpiry } from '../utils/lastsUntil/configureExpiry.js';
 import { registerMovementActions } from '../utils/movement/movementActions.js';
+import { PARTY_INVENTORY_TYPE } from '../utils/partyInventory/partyInventoryType.js';
 import HeroSheet from '../view/actorSheets/hero/HeroSheetApplication.svelte.js';
 import MonsterSheet from '../view/actorSheets/monster/MonsterSheetApplication.svelte.js';
 import PartyInventorySheet from '../view/actorSheets/partyInventory/PartyInventorySheetApplication.svelte.js';
@@ -204,7 +205,7 @@ export default function init() {
 		SYSTEM_ID,
 		PartyInventorySheet as unknown as ActorSheetConstructor,
 		{
-			types: ['partyInventory'],
+			types: [PARTY_INVENTORY_TYPE],
 			makeDefault: true,
 			label: 'NIMBLE.sheets.partyInventory',
 		},

@@ -1,5 +1,6 @@
 <script>
 	import localize from '../../utils/localize.js';
+	import { PARTY_INVENTORY_TYPE } from '../../utils/partyInventory/partyInventoryType.js';
 
 	let { dialog } = $props();
 	const { Actor, actorImport, actorTypeBanners } = CONFIG.NIMBLE;
@@ -10,7 +11,7 @@
 
 <article>
 	<ul class="nimble-actor-type-list">
-		{#each Object.keys(documentClasses).filter((actorType) => actorType !== 'partyInventory') as actorType}
+		{#each Object.keys(documentClasses).filter((actorType) => actorType !== PARTY_INVENTORY_TYPE) as actorType}
 			{@const actorTypeName = localize(`TYPES.Actor.${actorType}`)}
 
 			<li class="nimble-actor-type-list__option nimble-card">

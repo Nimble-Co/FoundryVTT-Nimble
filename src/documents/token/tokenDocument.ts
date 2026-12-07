@@ -1,8 +1,28 @@
 import { AFTER_RULES_PHASE } from '#documents/activeEffect/multiplyDownChange.js';
 import { systemHookName } from '#system';
 import { isMovementTrackingAutomationEnabled } from '../../settings/automationSettings.js';
+import { isActiveGM } from '../../utils/isActiveGM.js';
 import { buildMovementRecord } from '../../utils/movement/buildMovementRecord.js';
 import { isInStartedCombat } from '../../utils/movement/isInStartedCombat.js';
+import { type DeltaToken, hasNoOwnDelta } from '../../utils/tokens/ownDelta.js';
+import { currentForm, type FormHolder } from '../../utils/transformation/currentForm.js';
+import { nextTokenSize, type SizedToken } from '../../utils/transformation/nextTokenSize.js';
+import { type PlacedToken, resizedPlace } from '../../utils/transformation/resizedPlace.js';
+import {
+	type ActorWithTokens,
+	changedByOthers,
+	syncTokenSizes,
+} from '../../utils/transformation/syncTokenSizes.js';
+import {
+	FORM_SIZE_OPTION,
+	type TokenPlace,
+	tokenSizeFlags,
+} from '../../utils/transformation/tokenSize.js';
+import type { NimbleCombatant } from '../combatant/combatant.svelte.js';
+import type { NimbleTokenLayer } from './tokenLayer.js';
+
+/** The token of a combatant has another image or name. */
+export const COMBATANT_LOOK_HOOK = systemHookName('combatantLookChanged');
 
 interface CombatantCreateData {
 	type: string;
@@ -10,6 +30,17 @@ interface CombatantCreateData {
 	sceneId: string;
 	actorId: string;
 	hidden: boolean;
+}
+
+/** The changes of effects that a combat tracker shows. */
+interface ShownOverrides {
+	name?: string;
+	texture?: { src?: string };
+}
+
+interface TokenMove {
+	origin: TokenPlace;
+	destination: TokenPlace;
 }
 
 interface StoredTokenActor {
@@ -30,6 +61,13 @@ function storedActorTokenTexture(actor: StoredTokenActor | null | undefined): st
 }
 
 export class NimbleTokenDocument extends TokenDocument {
+	override prepareBaseData(): void {
+		super.prepareBaseData();
+		const actor = this.actor as (FormHolder & { _source: { name: string } }) | null;
+		// A Form adds its name to this one, so do not start with the name that it gives the actor.
+		if (!this._source.name && actor && currentForm(actor)) this.name = actor._source.name;
+	}
+
 	/**
 	 * Core applies only its own phases to a token. The actor keeps the `token.` changes of the
 	 * phase after the rules (Multiply, round down) apart, so they apply here, after final.
@@ -44,9 +82,24 @@ export class NimbleTokenDocument extends TokenDocument {
 	}
 
 	/**
-	 * A drop can still arrive as the default image when the actor already stores token art.
-	 * Copy that stored path only. Do not fetch the file.
+	 * Core compares the look of an unlinked token with the one it kept. When a combat loads the actor
+	 * of the token with the world, core keeps the look without the effects, and the end of an effect
+	 * then changes nothing.
+	 * An actor can also load after a Form of its base actor changed, so its token gets its size here.
 	 */
+	protected override _onDeltaMaterialized(): void {
+		super._onDeltaMaterialized();
+		const token = this as unknown as { overrides: object; _priorOverrides: object | null };
+		token._priorOverrides = token.overrides;
+
+		const inScene = this.parent?.tokens.get(this.id ?? '') === this;
+		if (!game.ready || !inScene || !this.actor || !isActiveGM()) return;
+		if (changedByOthers.has(String(this.actor.id))) return;
+		syncTokenSizes(this.actor as unknown as ActorWithTokens).catch((error) =>
+			console.error('Nimble | Could not change the size of the token of a Form.', error),
+		);
+	}
+
 	protected override async _preCreate(
 		data: TokenDocument.CreateData,
 		options: TokenDocument.Database.PreCreateOptions,
@@ -55,15 +108,53 @@ export class NimbleTokenDocument extends TokenDocument {
 	): Promise<boolean | void> {
 		const allowed = await super._preCreate(data, options, user);
 		if (allowed === false) return false;
+		this.#takeFormSize({ isNew: !(options as { isUndo?: boolean }).isUndo });
+		this.#takeStoredTexture();
+		if (hasNoOwnDelta(this as unknown as DeltaToken)) this.updateSource({ delta: {} });
+		return allowed;
+	}
 
+	#takeFormSize({ isNew }: { isNew: boolean }): void {
+		const token = this as unknown as PlacedToken & SizedToken & { _source: TokenPlace };
+		const actor = this.actor as FormHolder | null;
+		const next = nextTokenSize(token, actor && currentForm(actor), { isNew });
+		if (!next) return;
+		this.updateSource({
+			...resizedPlace(token, token._source, next.size),
+			flags: tokenSizeFlags(token, next.stored),
+		} as object);
+	}
+
+	/**
+	 * A drop can still arrive as the default image when the actor already stores token art.
+	 * Copy that stored path only. Do not fetch the file.
+	 */
+	#takeStoredTexture(): void {
 		const actorId = this.actorId;
-		if (!actorId || isStoredTokenTexture(this.texture?.src)) return allowed;
+		if (!actorId || isStoredTokenTexture(this.texture?.src)) return;
 
 		const stored = storedActorTokenTexture(game.actors.get(actorId));
-		if (!stored) return allowed;
+		if (stored) this.updateSource({ texture: { src: stored } });
+	}
 
-		this.updateSource({ texture: { src: stored } });
-		return allowed;
+	/** Core calls this after effects can have changed the token, and changes `before` itself. */
+	protected override _renderActiveEffectChanges(
+		before: Parameters<TokenDocument['_renderActiveEffectChanges']>[0] & ShownOverrides,
+	): void {
+		const { overrides } = this as unknown as { overrides: ShownOverrides };
+		const changed =
+			before.name !== overrides.name || before.texture?.src !== overrides.texture?.src;
+		super._renderActiveEffectChanges(before);
+		if (!changed) return;
+		const combatants = [...(game.combats ?? [])].flatMap((combat) =>
+			[...combat.combatants].filter(
+				({ tokenId, sceneId }) => tokenId === this.id && sceneId === this.parent?.id,
+			),
+		) as unknown as NimbleCombatant[];
+		if (!combatants.length) return;
+		for (const combatant of combatants) combatant.followToken();
+		void ui.combat?.render();
+		(Hooks.callAll as (event: string) => void)(COMBATANT_LOOK_HOOK);
 	}
 
 	static getCombatantType(token: TokenDocument): string {
@@ -126,6 +217,38 @@ export class NimbleTokenDocument extends TokenDocument {
 		return created ?? [];
 	}
 
+	/** When a module stops a move, core still writes the other changes. The stored size must stay too. */
+	protected override async _preUpdate(
+		changed: TokenDocument.UpdateData,
+		options: TokenDocument.Database.PreUpdateOptions,
+		user: User.Stored,
+		// biome-ignore lint/suspicious/noConfusingVoidType: Matching parent class signature
+	): Promise<boolean | void> {
+		const allowed = await super._preUpdate(changed, options, user);
+		if (allowed === false) return false;
+		const { movement } = options as { movement?: Record<string, object> };
+		const resizes = FORM_SIZE_OPTION in options && movement?.[this.id ?? ''];
+		return resizes && !('width' in changed) ? false : allowed;
+	}
+
+	protected override _onUpdate(
+		changed: TokenDocument.UpdateData,
+		options: TokenDocument.Database.OnUpdateOptions,
+		userId: string,
+	): void {
+		super._onUpdate(changed, options, userId);
+		if (!(FORM_SIZE_OPTION in options) || canvas.scene !== this.parent) return;
+		const { _movement: moves } = options as { _movement?: Record<string, TokenMove> };
+		const here = this._source as unknown as TokenPlace;
+		// With no move, a Form ended and the token keeps a size that the GM set.
+		const { origin, destination } = moves?.[this.id ?? ''] ?? { origin: here, destination: here };
+		(canvas.tokens as unknown as NimbleTokenLayer).resizeUndo(
+			this as unknown as Parameters<NimbleTokenLayer['resizeUndo']>[0],
+			origin,
+			destination,
+		);
+	}
+
 	#lastFinishedMovementId: string | null = null;
 
 	// Core records only for the combat this client views; Spaces Moved This Turn
@@ -141,7 +264,7 @@ export class NimbleTokenDocument extends TokenDocument {
 		user: User.Stored,
 	): void {
 		super._onUpdateMovement(movement, operation, user);
-		if (this.movement.id !== movement.id) return;
+		if (FORM_SIZE_OPTION in operation || this.movement.id !== movement.id) return;
 		this.#emitMovementFinished();
 	}
 

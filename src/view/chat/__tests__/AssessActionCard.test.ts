@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/svelte';
 import { SYSTEM_ID } from '#system';
+import { cardToken } from '../../../../tests/fixtures/cardToken.js';
 import AssessActionCard from '../AssessActionCard.svelte';
 
 type Globals = Record<string, any>;
@@ -79,6 +80,22 @@ describe('the Assess card', () => {
 
 		const strip = screen.getByRole('region', { name: 'Events' });
 		expect(strip).toHaveTextContent('Pip rested');
+	});
+
+	it('keeps the own image of a target that transforms after the Assess', async () => {
+		const target = 'Scene.s1.Token.t1';
+		const own = { actorName: 'Tessa', name: 'Tessa', img: 'tessa.webp' };
+		const owl = { actorName: 'Owl', name: 'Owl', img: 'owl.webp' };
+		const fromUuid = globals.fromUuid;
+		globals.fromUuid = async () => cardToken(target, own, owl);
+		try {
+			const messageDocument = createMessage({ target, targetName: 'Tessa' }) as never;
+			render(AssessActionCard, { props: { messageDocument } });
+
+			expect(await screen.findByAltText('Tessa')).toHaveAttribute('src', 'tessa.webp');
+		} finally {
+			globals.fromUuid = fromUuid;
+		}
 	});
 
 	it('shows no such line on a card posted before the field', () => {

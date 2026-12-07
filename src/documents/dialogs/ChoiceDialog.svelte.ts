@@ -12,6 +12,7 @@ interface ChoiceDialogOptions {
 	/** Font Awesome class of the window icon */
 	icon: string;
 	title: string;
+	width?: number;
 	/** Props for the component, next to `actor` and `dialog` */
 	data?: object;
 }
@@ -28,11 +29,15 @@ export default class ChoiceDialog<T> extends SvelteApplicationMixin(ApplicationV
 
 	data: object;
 
-	constructor(actor: object, { component, icon, title, data = {} }: ChoiceDialogOptions) {
+	constructor(
+		actor: object,
+		{ component, icon, title, width = 360, data = {} }: ChoiceDialogOptions,
+	) {
 		super(
 			foundry.utils.mergeObject({} as SvelteApplicationRenderContext, {
 				document: actor,
 				window: { title, icon },
+				position: { width },
 			}),
 		);
 		this.root = component as svelte.Component<Record<string, never>>;
@@ -45,7 +50,7 @@ export default class ChoiceDialog<T> extends SvelteApplicationMixin(ApplicationV
 
 	static override DEFAULT_OPTIONS = {
 		classes: ['nimble-roll-window'],
-		position: { width: 360, height: 'auto' as const },
+		position: { height: 'auto' as const },
 		actions: {},
 	};
 

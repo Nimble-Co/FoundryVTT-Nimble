@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { hpGained, undoDamageOption, woundsGained } from '../actorHpChangePaths.js';
+import { preparedMaxHpOption } from '../preparedMaxHpOption.js';
 
 function actor(hp: number, wounds: number, max = 20) {
 	return {
@@ -57,6 +58,13 @@ describe('hpGained', () => {
 	it('is 0 for HP that an Undo of damage gives back', () => {
 		const undo = { nimble: { ...options({ hp: 9 }).nimble, ...undoDamageOption().nimble } };
 		expect(hpGained(actor(15, 0), undo)).toBe(0);
+	});
+
+	it('is 0 for HP that the start or the end of a Form sets', () => {
+		const form = {
+			nimble: { ...options({ hp: 9 }).nimble, ...(preparedMaxHpOption().nimble as object) },
+		};
+		expect(hpGained(actor(40, 0, 40), form)).toBe(0);
 	});
 
 	describe('when the update says how much HP follows the higher max HP', () => {

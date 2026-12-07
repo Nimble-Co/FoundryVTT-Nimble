@@ -1,10 +1,12 @@
 import { SYSTEM_ID } from '#system';
+import type { TokenPosition } from '#types/movement.js';
 import {
 	countAdjacentAllies,
 	countAdjacentEnemies,
 	type PositionOverrides,
 } from '../../utils/tokens/tokenAdjacency.js';
 
+const PLACE_FIELDS = ['x', 'y', 'width', 'height', 'shape'];
 const ADJACENCY_FLAG_PATH = `flags.${SYSTEM_ID}.adjacency`;
 
 interface AdjacencyFlagData {
@@ -122,9 +124,8 @@ export default function registerAdjacencySync() {
 	if (didRegisterAdjacencySync) return;
 	didRegisterAdjacencySync = true;
 
-	// Stores the latest x/y from updateToken changes before document.x/y is committed.
-	// FoundryVTT fires updateToken before the document properties are updated in memory,
-	// so we must capture the new position from the change object and pass it as overrides.
+	// Core animates the place and the size of a token, so its document still has in-between
+	// values when updateToken fires. The stored values are the new ones.
 	const pendingPositions: PositionOverrides = new Map();
 
 	let timer: ReturnType<typeof setTimeout> | null = null;
@@ -141,16 +142,11 @@ export default function registerAdjacencySync() {
 
 	Hooks.on(
 		'updateToken',
-		(_tokenDoc: TokenDocument.Implementation, changes: Record<string, unknown>) => {
-			const hasPos =
-				foundry.utils.hasProperty(changes, 'x') || foundry.utils.hasProperty(changes, 'y');
-			if (!hasPos) return;
-			if (_tokenDoc.id) {
-				const changeData = changes as Record<string, unknown>;
-				pendingPositions.set(_tokenDoc.id, {
-					x: typeof changeData.x === 'number' ? changeData.x : _tokenDoc.x,
-					y: typeof changeData.y === 'number' ? changeData.y : _tokenDoc.y,
-				});
+		(tokenDoc: TokenDocument.Implementation, changes: Record<string, unknown>) => {
+			if (!PLACE_FIELDS.some((field) => field in changes)) return;
+			if (tokenDoc.id) {
+				const { x, y, width, height, shape } = tokenDoc._source;
+				pendingPositions.set(tokenDoc.id, { x, y, width, height, shape } as TokenPosition);
 			}
 			scheduleSync();
 		},

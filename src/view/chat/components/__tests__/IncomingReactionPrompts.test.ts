@@ -55,6 +55,7 @@ vi.mock('../confirmRerollHeroicReaction.js', () => ({
 }));
 
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { cardToken } from '../../../../../tests/fixtures/cardToken.js';
 import IncomingReactionPromptsTestHarness from './IncomingReactionPrompts.testHarness.svelte';
 
 const { getPools, getDicePoolConsumers, requestIncomingAttackReaction, requestKeepChoice } = mocks;
@@ -1575,6 +1576,47 @@ describe('IncomingReactionPrompts', () => {
 
 				expect(rollPlace().queryByText('1 ally reroll left out')).toBeNull();
 			});
+		});
+
+		it('keeps the own name of a creature that transforms after the card', async () => {
+			const look = (actorName: string) => ({ actorName, name: actorName, img: '' });
+			const { actor } = cardToken('Scene.s.Token.w', look('Wren'), look('Owl'));
+			const g = globalThis as Record<string, any>;
+			g.fromUuidSync = vi.fn((uuid: string) =>
+				uuid.startsWith('Item.') ? { name: 'Pocket Sand' } : { ...actor, isOwner: false },
+			);
+			const message = createMessage(
+				[
+					createEntry({ id: 'redirected', used: true }),
+					createEntry({ id: 'legacy', kind: 'forceReroll', label: '', used: true }),
+					rerollEntry({ id: 'wren-1' }),
+					rerollEntry({
+						id: 'left-out',
+						leftOut: { reason: 'reach', spaces: 7, reach: 6 },
+					} as EntryOptions),
+				],
+				[rerollRecord({ entryId: 'other' })],
+			);
+			Object.assign(message.system, {
+				pendingKeep: {
+					entryId: 'other',
+					chooserUuid: 'Actor.wren',
+					roll: {},
+					reroll: rerollRecord(),
+					old: { total: 9, outcome: 'miss' },
+					new: { total: 12, outcome: 'hit' },
+					discardedCritTriggers: false,
+				},
+			});
+			const { container } = render(IncomingReactionPromptsTestHarness, {
+				props: { messageDocument: message },
+			});
+
+			expect(await groupNames()).toEqual(['Wren']);
+			expect(container.textContent).not.toContain('Owl');
+			expect(optionsPlace().getByText(/Attack redirected to Wren via/)).toBeTruthy();
+			expect(rollPlace().getByText('Attack rerolled by Wren')).toBeTruthy();
+			expect(rollPlace().getByRole('button', { name: 'Add Pocket Sand for Wren' })).toBeTruthy();
 		});
 
 		it('asks the card whether each reroll can still be used, and hides it when not', () => {

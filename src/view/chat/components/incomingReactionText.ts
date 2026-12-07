@@ -19,25 +19,19 @@ function reactingActor(entry: IncomingReactionEntry) {
 	return (fromUuidSync(entry.actorUuid) ?? null) as Actor.Implementation | null;
 }
 
-export function documentName(uuid: string | null | undefined): string {
-	if (!uuid) return '';
-	return ((fromUuidSync(uuid) as { name?: string } | null)?.name ?? '').trim();
-}
-
-function featureName(entry: IncomingReactionEntry): string {
-	return entry.itemUuid ? documentName(entry.itemUuid) : '';
-}
-
 function icon(entry: IncomingReactionEntry): string {
 	return REACTION_VERB_ICONS[reactionVerb(entry)];
 }
 
-function usedAttribution(entry: IncomingReactionEntry): LinkedPart[] {
-	const actorName = reactingActor(entry)?.name ?? '';
+function usedAttribution(
+	entry: IncomingReactionEntry,
+	actorName: string,
+	feature: string,
+): LinkedPart[] {
 	// Spend offers store their outcome as components, so the sentence is
 	// built on whichever client renders it rather than the one that spent.
 	if (entry.kind === 'spendPoolForDamage') {
-		const name = docLink(featureName(entry) || entry.label, entry.itemUuid);
+		const name = docLink(feature || entry.label, entry.itemUuid);
 		if (typeof entry.usedAmount !== 'number') return [name];
 		return linkedParts('NIMBLE.chat.incomingReactions.poolSpendNote', {
 			label: name,
@@ -67,15 +61,21 @@ function resultVerb(use: ResultUse): string {
 }
 
 /**
+ * `documentName` gives the name that the card shows for a uuid.
  * `getRerolls` gives the card's reroll records, which turn a reroll into "Reroll Again".
  * `resultUseOf` gives what a Change a Result entry does now.
  * `gainOf` gives what a row with no cost of its own shows at the right.
  */
 export function createIncomingReactionText(
+	documentName: (uuid: string) => string,
 	getRerolls: () => RerollRecord[],
 	resultUseOf: (entry: IncomingReactionEntry) => ResultUse | null,
 	gainOf: (entry: IncomingReactionEntry) => string,
 ): IncomingReactionText {
+	const featureName = (entry: IncomingReactionEntry) =>
+		entry.itemUuid ? documentName(entry.itemUuid) : '';
+	const actorName = (entry: IncomingReactionEntry) => documentName(entry.actorUuid);
+
 	function verb(entry: IncomingReactionEntry): string {
 		const use = entry.use === 'result' ? resultUseOf(entry) : null;
 		if (use) return resultVerb(use);
@@ -123,11 +123,12 @@ export function createIncomingReactionText(
 
 	return {
 		reactingActor,
+		actorName,
 		documentName,
 		featureName,
 		spendLabel,
 		row,
 		icon,
-		usedAttribution,
+		usedAttribution: (entry) => usedAttribution(entry, actorName(entry), featureName(entry)),
 	};
 }

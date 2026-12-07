@@ -7,6 +7,7 @@ import {
 } from '../damage/attackDelivery.js';
 import { identifierOf } from '../documents/itemIdentifier.js';
 import localize from '../localize.js';
+import { type ArmoredActor, actorArmorType } from './actorArmorType.js';
 import { countedMarkTags, getToggledTargetTags } from './toggledEffects.js';
 
 /**
@@ -99,7 +100,7 @@ function doublesDamage(
 	const entry = rule.doubleFor?.find((each) => sources.includes(each.source));
 	if (!entry) return false;
 	if (!entry.onlyNoArmor) return true;
-	const armor = foundry.utils.getProperty(targetActor ?? {}, 'system.attributes.armor');
+	const armor = targetActor ? actorArmorType(targetActor as unknown as ArmoredActor) : null;
 	return armor !== 'medium' && armor !== 'heavy';
 }
 
@@ -134,7 +135,7 @@ function getActiveConditionalBonuses(
 	if (!attacker || !item) return [];
 
 	const rules = (attacker.rules ?? []) as ConditionalBonusRule[];
-	const delivery = deliveryOfAttack(item.system?.activation, attacker);
+	const delivery = deliveryOfAttack(item.system?.activation, attacker, item);
 	// Anything that isn't a spell is treated as a weapon source, so feature and
 	// monster-attack activations also satisfy a `source: "weapon"` restriction. Fine
 	// for the current rules; a future author wanting to distinguish them will need a

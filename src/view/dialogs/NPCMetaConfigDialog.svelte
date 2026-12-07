@@ -74,7 +74,7 @@
 
 		<TagGroup
 			options={prepareSizeCategoryOptions()}
-			selectedOptions={[actor.reactive.system.attributes.sizeCategory]}
+			selectedOptions={[actor.reactive._source.system.attributes.sizeCategory]}
 			toggleOption={(newValue) => actor.update({ 'system.attributes.sizeCategory': newValue })}
 		/>
 	</div>

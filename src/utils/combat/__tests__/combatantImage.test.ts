@@ -5,6 +5,10 @@ import { getCombatantImage } from '../combatantImage.js';
 describe('getCombatantImage', () => {
 	const baseGame = game;
 
+	function tokenOf(src: string) {
+		return { _source: { texture: { src } }, overrides: {}, texture: { src } };
+	}
+
 	afterEach(() => {
 		vi.unstubAllGlobals();
 	});
@@ -25,18 +29,27 @@ describe('getCombatantImage', () => {
 	it('returns token texture when it is a normal path', () => {
 		stubTokenizerModulesActive(false, false);
 		const combatant = {
-			token: { texture: { src: 'systems/nimble/foo.webp' } },
-		} as Combatant.Implementation;
+			token: tokenOf('systems/nimble/foo.webp'),
+		} as unknown as Combatant.Implementation;
 
 		expect(getCombatantImage(combatant)).toBe('systems/nimble/foo.webp');
+	});
+
+	it('returns the image that the token gets, also while it still shows the one before', () => {
+		const token = tokenOf('tokens/tessa.webp');
+		const imageOf = (change: object) =>
+			getCombatantImage({ token: { ...token, ...change } } as unknown as Combatant.Implementation);
+
+		expect(imageOf({ overrides: { texture: { src: 'tokens/owl.webp' } } })).toBe('tokens/owl.webp');
+		expect(imageOf({ texture: { src: 'tokens/owl.webp' } })).toBe('tokens/tessa.webp');
 	});
 
 	it('skips tokenizer path when tokenizer modules are inactive', () => {
 		stubTokenizerModulesActive(false, false);
 		const combatant = {
-			token: { texture: { src: 'tokenizer/pc-images/chase.Token.webp' } },
+			token: tokenOf('tokenizer/pc-images/chase.Token.webp'),
 			img: 'icons/svg/mystery-man.svg',
-		} as Combatant.Implementation;
+		} as unknown as Combatant.Implementation;
 
 		expect(getCombatantImage(combatant)).toBe('icons/svg/mystery-man.svg');
 	});
@@ -44,8 +57,8 @@ describe('getCombatantImage', () => {
 	it('keeps tokenizer path when tokenizer module is active', () => {
 		stubTokenizerModulesActive(true, false);
 		const combatant = {
-			token: { texture: { src: 'tokenizer/pc-images/chase.Token.webp' } },
-		} as Combatant.Implementation;
+			token: tokenOf('tokenizer/pc-images/chase.Token.webp'),
+		} as unknown as Combatant.Implementation;
 
 		expect(getCombatantImage(combatant)).toBe('tokenizer/pc-images/chase.Token.webp');
 	});
@@ -53,10 +66,10 @@ describe('getCombatantImage', () => {
 	it('falls through to actor portrait when token and combatant images are tokenizer paths', () => {
 		stubTokenizerModulesActive(false, false);
 		const combatant = {
-			token: { texture: { src: 'tokenizer/pc-images/x.Token.webp' } },
+			token: tokenOf('tokenizer/pc-images/x.Token.webp'),
 			img: 'tokenizer/pc-images/x.Token.webp',
 			actor: { img: 'icons/svg/cowled.svg' },
-		} as Combatant.Implementation;
+		} as unknown as Combatant.Implementation;
 
 		expect(getCombatantImage(combatant, { includeActorImage: true })).toBe('icons/svg/cowled.svg');
 	});

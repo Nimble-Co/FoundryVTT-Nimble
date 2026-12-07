@@ -1,0 +1,684 @@
+import type { Mock } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ResourceCost } from '#types/resourceCost.d.ts';
+import { heldRollEffect } from '../../../../tests/fixtures/heldRollEffect.js';
+import { testDependencies } from '../../../managers/ItemActivationManager.js';
+import { ResourceCostRule } from '../../../models/rules/resourceCost.js';
+import { NimbleCharacter } from '../../actor/character.js';
+import { NimbleFeatureItem } from '../feature.js';
+import { NimbleSpellItem } from '../spell.js';
+
+type Globals = Record<string, any>;
+const globals = globalThis as Globals;
+
+const FURY = 'actor:fury';
+
+/** The hero has a Fury Dice pool, and a held change that its next attack uses. */
+function heroData({ mana = 5 } = {}) {
+	const pool = {
+		id: 'rage',
+		name: 'Rage',
+		type: 'feature',
+		flags: {},
+		system: {},
+		rules: new Map([
+			[
+				'pool',
+				{
+					type: 'dicePool',
+					disabled: false,
+					id: 'pool',
+					identifier: 'fury',
+					label: 'Fury Dice',
+					scope: 'actor',
+					dieSize: 'd6',
+					max: '3',
+					initial: 'zero',
+				},
+			],
+		]),
+	};
+	const items = [pool] as unknown[];
+	return {
+		id: 'hero',
+		uuid: 'Actor.hero',
+		name: 'Hero',
+		type: 'character',
+		token: null,
+		isOwner: true,
+		flags: {
+			nimble: {
+				dicePools: {
+					[FURY]: { identifier: 'fury', label: 'Fury Dice', dieSize: 'd6', max: 3, faces: [4, 5] },
+				},
+			},
+		},
+		rules: [] as unknown[],
+		statuses: new Set<string>(),
+		effects: [
+			heldRollEffect('held', { kind: 'advantage', label: 'Advantage', whichRoll: 'holderAttacks' }),
+		],
+		items: Object.assign(items, { contents: items, get: () => undefined as unknown }),
+		system: {
+			resources: { mana: { current: mana, max: 10 }, highestUnlockedSpellTier: 3 },
+			attributes: { hp: { value: 20, max: 20, temp: 0 }, wounds: { value: 0, max: 6 } },
+			damageBonuses: [] as unknown[],
+		},
+		getFlag: () => undefined as unknown,
+		getDomain: () => new Set<string>(),
+		getActiveTokens: () => [],
+		createEmbeddedDocuments: vi.fn(async () => []),
+		deleteEmbeddedDocuments: vi.fn(async () => []),
+		applyDamage: vi.fn(async () => undefined),
+	};
+}
+
+/** Adds what reads and writes the creature itself, and makes it the creature of its uuid. */
+function live<T extends ReturnType<typeof heroData>>(actor: T) {
+	globals.fromUuidSync = (uuid: string) => (uuid === actor.uuid ? actor : null);
+	return Object.assign(actor, {
+		getRollData: () => ({ mana: actor.system.resources.mana.current }),
+		update: vi.fn(async (changes: Record<string, unknown>) => {
+			for (const [path, value] of Object.entries(changes)) {
+				foundry.utils.setProperty(actor, path, value);
+			}
+		}),
+	});
+}
+
+function hero(options: { mana?: number } = {}) {
+	return live(heroData(options));
+}
+
+type Hero = ReturnType<typeof hero>;
+
+function manaOf(actor: Hero): number {
+	return actor.system.resources.mana.current;
+}
+
+function itemOf(prototype: object, actor: Hero, data: Record<string, unknown>) {
+	return Object.assign(Object.create(prototype), {
+		id: data.name,
+		uuid: `Item.${data.name}`,
+		img: 'icon.webp',
+		permission: 3,
+		tags: new Set<string>(),
+		actor,
+		rules: new Map(),
+		getDomain: () => new Set<string>(),
+		_createActivationCard: vi.fn(async (card: unknown) => card),
+		// The foundry mock merges shallowly, so the kind's card data would replace the base system.
+		prepareChatCardData: vi.fn(async () => ({})),
+		...data,
+	});
+}
+
+const DAMAGE = { id: 'dmg', type: 'damage', damageType: 'fire', formula: '1d8', canMiss: true };
+
+/** A tier 2 attack spell. */
+function spell(actor: Hero, activation: Record<string, unknown> = {}) {
+	return itemOf(NimbleSpellItem.prototype, actor, {
+		name: 'Fire Bolt',
+		type: 'spell',
+		system: {
+			identifier: 'fire-bolt',
+			tier: 2,
+			school: 'fire',
+			activation: { effects: [{ ...DAMAGE }], targets: { count: 1 }, ...activation },
+			description: { baseEffect: '', higherLevelEffect: '', upcastEffect: '' },
+			properties: { selected: [] },
+			scaling: null,
+		},
+	});
+}
+
+/** An attack of a feature. */
+function feature(actor: Hero) {
+	return itemOf(NimbleFeatureItem.prototype, actor, {
+		name: 'Wild Strike',
+		type: 'feature',
+		system: {
+			identifier: 'wild-strike',
+			activation: {
+				effects: [{ ...DAMAGE }],
+				targets: { count: 1, attackType: 'reach', distance: 1 },
+			},
+			properties: { selected: [] },
+		},
+	});
+}
+
+/** A real feature, so its private macro steps run. */
+function macroFeature(actor: Hero, macro = '') {
+	const item = new NimbleFeatureItem({
+		name: 'Wild Strike',
+		type: 'feature',
+		system: { macro, activation: {} },
+	} as never);
+	const makeCard = vi.fn();
+	Object.assign(item, { actor, _createActivationCard: makeCard });
+	return { item, makeCard };
+}
+
+/** The item has this cost, and can go beyond what the creature has. */
+function giveCost(
+	item: { rules: Map<string, unknown> },
+	kind: ResourceCost['kind'],
+	amount: number,
+) {
+	const beyond: ResourceCost['beyond'] = 'halfMaxHpDamage';
+	const rule = new ResourceCostRule({ type: 'resourceCost' } as never, { strict: false });
+	Object.assign(rule, {
+		id: kind,
+		type: 'resourceCost',
+		disabled: false,
+		kind,
+		amount: String(amount),
+		spendMode: 'fixed',
+		min: '',
+		max: '',
+		beyond,
+	});
+	Object.defineProperty(rule, 'parent', { get: () => item, configurable: true });
+	Object.defineProperty(rule, 'predicate', {
+		get: () => ({ size: 0, test: () => true }),
+		configurable: true,
+	});
+	item.rules.set(kind, rule);
+}
+
+/** The item spends 1 charge of its own pool. Gives the pool. */
+function giveCharge(actor: Hero, item: Record<string, any>) {
+	const pool = { identifier: 'focus', label: 'Focus', current: 1, max: 1 };
+	item.flags = { nimble: { chargePools: { focus: pool } } };
+	item.rules.set('pool', {
+		type: 'chargePool',
+		id: 'pool',
+		identifier: 'focus',
+		label: 'Focus',
+		scope: 'item',
+		max: '1',
+		initial: 'max',
+	});
+	item.rules.set('charge', {
+		type: 'chargeConsumer',
+		id: 'charge',
+		poolIdentifier: 'focus',
+		poolScope: 'item',
+		cost: '1',
+		appliesTo: () => true,
+	});
+	actor.items.contents.push(item);
+	return pool;
+}
+
+/** The hero's class pays for its spells from an empty pool, and can overdraw it. */
+function giveEmptySpellPool(actor: Hero) {
+	actor.items.contents.push({
+		id: 'class',
+		name: 'Class',
+		type: 'class',
+		system: {
+			spellcasting: {
+				castAtHighestTier: false,
+				cost: { poolIdentifier: 'power', amount: '1', overdraftConsequence: 'halfMaxHpDamage' },
+			},
+		},
+		flags: { nimble: { chargePools: { power: { current: 0, max: 3 } } } },
+		rules: new Map([
+			[
+				'pool',
+				{
+					type: 'chargePool',
+					id: 'pool',
+					identifier: 'power',
+					label: 'Power',
+					scope: 'item',
+					max: '3',
+					initial: 'max',
+					recoveries: [],
+				},
+			],
+		]),
+		update: vi.fn(async () => ({})),
+	});
+}
+
+const rolls: Array<{ formula: string; mana: unknown }> = [];
+
+class FakeDamageRoll {
+	formula: string;
+	options: Record<string, unknown>;
+	primaryDie = {};
+	#mana: unknown;
+
+	constructor(formula: string, data: Record<string, unknown>, options = {}) {
+		this.formula = formula;
+		this.options = options;
+		this.#mana = data.mana;
+	}
+
+	async evaluate() {
+		rolls.push({ formula: this.formula, mana: this.#mana });
+		return this;
+	}
+
+	toJSON() {
+		return { formula: this.formula, total: 6 };
+	}
+}
+
+const dialog = {
+	result: { rollMode: 0 } as Record<string, unknown> | null,
+	opened: [] as Array<Record<string, unknown>>,
+};
+
+function FakeDialog(_actor: unknown, _item: unknown, _title: string, data: object) {
+	dialog.opened.push(data as Record<string, unknown>);
+	return { render: async () => undefined, promise: Promise.resolve(dialog.result) };
+}
+
+const confirm = () => foundry.applications.api.DialogV2.confirm as unknown as Mock;
+
+function notices(): string[] {
+	return [
+		...vi.mocked(ui.notifications!.error).mock.calls,
+		...vi.mocked(ui.notifications!.warn).mock.calls,
+	].map(([message]) => String(message));
+}
+
+let saved: Record<string, unknown>;
+
+beforeEach(() => {
+	saved = {
+		settings: globals.game.settings,
+		combat: globals.game.combat,
+		targets: globals.game.user.targets,
+		fromUuidSync: globals.fromUuidSync,
+		dependencies: { ...testDependencies },
+	};
+	rolls.length = 0;
+	dialog.result = { rollMode: 0 };
+	dialog.opened = [];
+	Object.assign(testDependencies, {
+		SpellUpcastDialog: FakeDialog,
+		ItemActivationConfigDialog: FakeDialog,
+		DamageRoll: FakeDamageRoll,
+	});
+	const on = new Set([
+		'automation.resourceSpending',
+		'automation.actionTracking',
+		'automation.applyRuleEffects',
+	]);
+	globals.game.settings = { get: (_scope: string, key: string) => on.has(key) };
+	vi.mocked(Hooks.call).mockReset().mockReturnValue(true);
+	confirm().mockReset().mockResolvedValue(true);
+	globals.ChatMessage.getSpeaker = vi.fn(() => ({}));
+	globals.CONST.CHAT_MESSAGE_STYLES = { OTHER: 0 };
+	globals.CONFIG.sounds = { dice: 'dice' };
+	vi.mocked(ui.notifications!.error).mockClear();
+	vi.mocked(ui.notifications!.warn).mockClear();
+});
+
+afterEach(() => {
+	globals.game.settings = saved.settings;
+	globals.game.combat = saved.combat;
+	globals.game.user.targets = saved.targets;
+	globals.fromUuidSync = saved.fromUuidSync;
+	Object.assign(testDependencies, saved.dependencies);
+});
+
+describe('a prepared use', () => {
+	/** An attack with a cost, a chosen Fury die, and a held change that it uses. */
+	function attack() {
+		const actor = hero({ mana: 5 });
+		const item = feature(actor);
+		giveCost(item, 'mana', 2);
+		dialog.result = { rollMode: 0, consumedPoolDice: [{ poolId: FURY, faceIndex: 0 }] };
+		return { actor, item };
+	}
+
+	it('that is dropped has changed nothing', async () => {
+		const { actor, item } = attack();
+
+		const use = await item.prepareUse();
+
+		expect(use).not.toBeNull();
+		expect(dialog.opened).toHaveLength(1);
+		expect(rolls).toEqual([]);
+		expect(actor.update).not.toHaveBeenCalled();
+		expect(actor.flags.nimble.dicePools[FURY].faces).toEqual([4, 5]);
+		expect(actor.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+		expect(item._createActivationCard).not.toHaveBeenCalled();
+	});
+
+	it('that is finished rolls, spends its costs, dice and held changes, and gives the card', async () => {
+		const { actor, item } = attack();
+
+		const use = await item.prepareUse();
+		const card = await use?.finish();
+
+		expect(dialog.opened).toHaveLength(1);
+		expect(rolls.map((roll) => roll.formula)).toEqual(['1d8']);
+		expect(manaOf(actor)).toBe(3);
+		expect(actor.flags.nimble.dicePools[FURY].faces).toEqual([5]);
+		expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledWith('ActiveEffect', ['held']);
+		expect(item._createActivationCard).toHaveBeenCalledTimes(1);
+		expect(card).toMatchObject({
+			system: { costs: [{ kind: 'mana', amount: 2, source: 'Wild Strike' }] },
+		});
+	});
+
+	it('rolls with what the creature has before the costs are spent', async () => {
+		const actor = hero({ mana: 5 });
+
+		await (await spell(actor).prepareUse())?.finish();
+
+		expect(rolls).toEqual([{ formula: '1d8', mana: 5 }]);
+		expect(manaOf(actor)).toBe(3);
+	});
+
+	it('rolls against the targets it had when its window closed', async () => {
+		const target = (id: string) => ({ document: { uuid: `Token.${id}` }, actor: null });
+		globals.game.user.targets = new Set([target('first')]);
+
+		const use = await feature(hero()).prepareUse();
+		globals.game.user.targets.add(target('second'));
+		const card = await use.finish();
+
+		expect(card.rolls).toHaveLength(1);
+		expect(card.rolls[0].options).not.toHaveProperty('multiTarget');
+	});
+
+	it('of a macro runs the macro only when it is finished', async () => {
+		const actor = hero();
+		const { item, makeCard } = macroFeature(actor, 'actor.macroRuns = (actor.macroRuns ?? 0) + 1;');
+
+		const use = await item.prepareUse({ executeMacro: true });
+		expect(actor).not.toHaveProperty('macroRuns');
+
+		expect(await use?.finish()).toBeNull();
+		expect(actor).toHaveProperty('macroRuns', 1);
+		expect(makeCard).not.toHaveBeenCalled();
+	});
+});
+
+describe('a use that is stopped before its rolls', () => {
+	it('has a window that the player closed', async () => {
+		dialog.result = null;
+
+		expect(await spell(hero()).prepareUse()).toBeNull();
+		expect(rolls).toEqual([]);
+	});
+
+	it('costs more mana than the creature has', async () => {
+		const actor = hero({ mana: 1 });
+
+		expect(await spell(actor).prepareUse()).toBeNull();
+
+		expect(rolls).toEqual([]);
+		expect(actor.update).not.toHaveBeenCalled();
+		expect(notices()).toEqual(['Fire Bolt needs 2 mana, but only 1 is available.']);
+	});
+
+	it('costs more actions than the creature has, after the options', async () => {
+		const confirmActions = vi.fn(async () => false);
+
+		expect(await spell(hero()).prepareUse({ confirmActions })).toBeNull();
+
+		expect(dialog.opened).toHaveLength(1);
+		expect(confirmActions).toHaveBeenCalledTimes(1);
+		expect(Hooks.call).not.toHaveBeenCalled();
+		expect(rolls).toEqual([]);
+	});
+
+	it('is refused by a preUseItem listener, before the costs are checked', async () => {
+		vi.mocked(Hooks.call).mockReturnValue(false);
+
+		expect(await spell(hero({ mana: 1 })).prepareUse()).toBeNull();
+
+		expect(rolls).toEqual([]);
+		expect(notices()).toEqual([]);
+	});
+
+	it('has no macro to run', async () => {
+		const { item } = macroFeature(hero());
+
+		expect(await item.prepareUse({ executeMacro: true })).toBeNull();
+
+		expect(notices()).toEqual(['There is no macro configured for Wild Strike.']);
+	});
+});
+
+describe('a use that goes beyond what the creature has', () => {
+	function costly(mana: number) {
+		const actor = hero({ mana });
+		const item = feature(actor);
+		giveCost(item, 'mana', 3);
+		return { actor, item };
+	}
+
+	it('asks in the first part, and not again in the second', async () => {
+		const { actor, item } = costly(2);
+
+		const use = await item.prepareUse();
+		expect(confirm()).toHaveBeenCalledTimes(1);
+		expect(actor.update).not.toHaveBeenCalled();
+		expect(actor.applyDamage).not.toHaveBeenCalled();
+
+		await use.finish();
+		expect(confirm()).toHaveBeenCalledTimes(1);
+		expect(manaOf(actor)).toBe(0);
+		expect(actor.applyDamage).toHaveBeenCalledWith(10);
+	});
+
+	it('asks to overdraw a spell pool in the first part, and not again in the second', async () => {
+		const actor = hero();
+		giveEmptySpellPool(actor);
+
+		const use = await spell(actor).prepareUse();
+		expect(confirm()).toHaveBeenCalledTimes(1);
+		expect(actor.applyDamage).not.toHaveBeenCalled();
+
+		await use.finish();
+		expect(confirm()).toHaveBeenCalledTimes(1);
+		expect(actor.applyDamage).toHaveBeenCalledWith(10);
+		expect(manaOf(actor)).toBe(5);
+	});
+
+	it('stops before its rolls when the player declines', async () => {
+		const { actor, item } = costly(2);
+		confirm().mockResolvedValue(false);
+
+		expect(await item.prepareUse()).toBeNull();
+
+		expect(rolls).toEqual([]);
+		expect(actor.update).not.toHaveBeenCalled();
+		expect(notices()).toEqual([]);
+	});
+
+	it('asks in the second part when the creature had enough in the first', async () => {
+		const { actor, item } = costly(3);
+		confirm().mockResolvedValue(false);
+
+		const use = await item.prepareUse();
+		expect(confirm()).not.toHaveBeenCalled();
+		actor.system.resources.mana.current = 1;
+
+		expect(await use.finish()).toBeNull();
+		expect(confirm()).toHaveBeenCalledTimes(1);
+		expect(manaOf(actor)).toBe(1);
+		expect(actor.applyDamage).not.toHaveBeenCalled();
+		expect(item._createActivationCard).not.toHaveBeenCalled();
+	});
+
+	it('asks again in the second part when another cost goes beyond too', async () => {
+		const { actor, item } = costly(2);
+		giveCost(item, 'hp', 5);
+
+		const use = await item.prepareUse();
+		expect(confirm()).toHaveBeenCalledTimes(1);
+		actor.system.attributes.hp.value = 4;
+		confirm().mockResolvedValue(false);
+
+		expect(await use.finish()).toBeNull();
+		expect(confirm()).toHaveBeenCalledTimes(2);
+		expect(manaOf(actor)).toBe(2);
+		expect(actor.system.attributes.hp.value).toBe(4);
+		expect(actor.applyDamage).not.toHaveBeenCalled();
+	});
+});
+
+describe('a prepared use that the creature can no longer cover is refused, and spends nothing', () => {
+	it('when the mana is gone', async () => {
+		const actor = hero({ mana: 5 });
+		const item = spell(actor);
+
+		const use = await item.prepareUse();
+		actor.system.resources.mana.current = 1;
+
+		expect(await use.finish()).toBeNull();
+		expect(manaOf(actor)).toBe(1);
+		expect(item._createActivationCard).not.toHaveBeenCalled();
+		expect(notices()).toEqual(['Fire Bolt needs 2 mana, but only 1 is available.']);
+	});
+
+	it('when the charge is gone', async () => {
+		const actor = hero({ mana: 5 });
+		const item = spell(actor);
+		const pool = giveCharge(actor, item);
+
+		const use = await item.prepareUse();
+		pool.current = 0;
+
+		expect(await use.finish()).toBeNull();
+		expect(manaOf(actor)).toBe(5);
+		expect(item._createActivationCard).not.toHaveBeenCalled();
+		expect(notices()).toHaveLength(1);
+	});
+});
+
+describe('a prepared use of a hero in combat', () => {
+	/** A real character on its turn, so its private steps run. */
+	function fighter({ actions = 3, attacks = 0 } = {}) {
+		const character = new NimbleCharacter({ _id: 'hero', type: 'character' } as never);
+		const actor = live(Object.assign(character, heroData()) as never) as Hero;
+		const combatant = {
+			id: 'turn',
+			actorId: actor.id,
+			system: { actions: { base: { current: actions } } },
+			attacks: { round: 1, turn: 0, count: attacks },
+			getFlag: () => combatant.attacks,
+			setFlag: vi.fn(async (_scope: string, _key: string, value: typeof combatant.attacks) => {
+				combatant.attacks = value;
+			}),
+			update: vi.fn(async (changes: Record<string, unknown>) => {
+				for (const [path, value] of Object.entries(changes)) {
+					foundry.utils.setProperty(combatant, path, value);
+				}
+			}),
+		};
+		globals.game.combat = {
+			id: 'combat',
+			started: true,
+			round: 1,
+			turn: 0,
+			combatant,
+			combatants: Object.assign([combatant], {
+				get: (id: string) => (id === combatant.id ? combatant : undefined),
+			}),
+		};
+		const item = spell(actor, { cost: { type: 'action', quantity: 2 } });
+		actor.items.get = () => item;
+		const prepare = (options = {}) =>
+			NimbleCharacter.prototype.prepareItemUse.call(actor as never, 'Fire Bolt', options);
+		return { actor, combatant, item, prepare };
+	}
+
+	it('that is dropped spends no action and counts no attack', async () => {
+		const { combatant, prepare } = fighter();
+
+		expect(await prepare()).not.toBeNull();
+
+		expect(combatant.system.actions.base.current).toBe(3);
+		expect(combatant.attacks.count).toBe(0);
+	});
+
+	it('that is finished spends its actions and counts one attack', async () => {
+		const { combatant, prepare } = fighter();
+
+		await (await prepare())?.finish();
+
+		expect(combatant.system.actions.base.current).toBe(1);
+		expect(combatant.attacks.count).toBe(1);
+	});
+
+	it('that gives no card spends no action and counts no attack', async () => {
+		const { combatant, item, prepare } = fighter();
+		item._createActivationCard.mockResolvedValue(null);
+
+		expect(await (await prepare())?.finish()).toBeNull();
+
+		expect(combatant.system.actions.base.current).toBe(3);
+		expect(combatant.attacks.count).toBe(0);
+	});
+
+	it('asks for missing actions before the window, and a no stops it there', async () => {
+		const { prepare } = fighter({ actions: 1 });
+		confirm().mockResolvedValue(false);
+
+		expect(await prepare()).toBeNull();
+
+		expect(confirm()).toHaveBeenCalledTimes(1);
+		expect(dialog.opened).toEqual([]);
+	});
+
+	it('keeps the Rushed Attack disadvantage it had when it was prepared', async () => {
+		const { combatant, prepare } = fighter({ attacks: 1 });
+
+		const use = await prepare();
+		combatant.attacks.count = 2;
+
+		expect(dialog.opened[0]).toMatchObject({ rollMode: -1, rushedAttack: 2, spendsActions: 2 });
+		await use?.finish();
+		expect(dialog.opened).toHaveLength(1);
+		expect(combatant.attacks.count).toBe(3);
+	});
+
+	it('spends the actions it cost when it was prepared, also when the use ends what cut them', async () => {
+		const { actor, combatant, item, prepare } = fighter();
+		actor.rules.push({
+			type: 'actionCost',
+			mode: 'delta',
+			priority: 1,
+			appliesTo: () => true,
+			matchesItem: () => true,
+			resolveValue: () => -1,
+		});
+		item._createActivationCard.mockImplementation(async (card: unknown) => {
+			actor.rules.length = 0;
+			return card;
+		});
+
+		const use = await prepare();
+		expect(dialog.opened[0]).toMatchObject({ spendsActions: 1 });
+		await use?.finish();
+
+		expect(combatant.system.actions.base.current).toBe(2);
+	});
+
+	it('spends nothing from the turn on a free use', async () => {
+		const { combatant, prepare } = fighter({ actions: 1 });
+
+		const use = await prepare({
+			fastForward: true,
+			free: { of: ['mana'], reason: { key: 'For free' } },
+		});
+		await use?.finish();
+
+		expect(confirm()).not.toHaveBeenCalled();
+		expect(dialog.opened).toEqual([]);
+		expect(combatant.system.actions.base.current).toBe(1);
+		expect(combatant.attacks.count).toBe(1);
+	});
+});

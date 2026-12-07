@@ -201,6 +201,17 @@ describe('createHeroPerform', () => {
 		expect(actor[method]).toHaveBeenCalledOnce();
 	});
 
+	it('ends the transformation', async () => {
+		const form = { id: 'owlForm', active: true, system: { form: { creature: { name: 'Owl' } } } };
+		Object.assign(actor, { effects: [form], items: [], getDependentTokens: () => [] });
+
+		await perform({ kind: 'endTransformation' });
+
+		expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledExactlyOnceWith('ActiveEffect', [
+			'owlForm',
+		]);
+	});
+
 	it('sets the charges of a pool', async () => {
 		await perform({ kind: 'setPoolCharges', poolId: 'p', value: 2 });
 

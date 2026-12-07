@@ -1,0 +1,320 @@
+import { tick } from 'svelte';
+import type {
+	TransformAtEnd,
+	TransformDialogProps,
+	TransformHpPart,
+	TransformLookLine,
+	TransformNumberLine,
+} from '#types/components/TransformDialog.d.ts';
+import type { TransformableActor } from '#types/transformation.d.ts';
+import { droppedData } from '#utils/documents/droppedData.js';
+import localize from '#utils/localize.js';
+import { actorNumbers } from '#utils/transformation/actorNumbers.js';
+import { creatureStats } from '#utils/transformation/creatureStats.js';
+import { formMaxHp } from '#utils/transformation/formMaxHp.js';
+import { resolveFormNumbers } from '#utils/transformation/resolveFormNumbers.js';
+import { transformationRefusal } from '#utils/transformation/transformationRefusal.js';
+import { warnRefusal } from '#utils/transformation/warnRefusal.js';
+import {
+	DEFAULT_FORM_HP,
+	DEFAULT_FORM_LOOK,
+	FORM_MAX_HP_SOURCES,
+	FORM_NAMES,
+	FORM_NUMBER_ROWS,
+	FORM_PARTS,
+	type FormHpChoices,
+	type FormKeepAtEnd,
+	type FormLook,
+	type FormNumberChoices,
+	type FormNumberRow,
+	HIGHER_NUMBER_ROWS,
+	KEEP_ALL_AT_END,
+	KEPT_AT_END,
+	LOOK_ONLY_NUMBERS,
+} from '../../models/activeEffect/nimbleEffectChoices.js';
+import { formNumberTexts } from './formNumberTexts.js';
+
+const LOOK = 'NIMBLE.transformation.look';
+const NUMBERS = 'NIMBLE.transformation.numbers';
+const HP = 'NIMBLE.transformation.hp';
+const AT_END = 'NIMBLE.transformation.atEnd';
+/** The extra damage in the example of "Deal the extra damage". */
+const EXAMPLE_EXTRA = 6;
+
+/** "Level 5, Medium" */
+function infoOf({ levels, system }: TransformableActor, size: string): string {
+	return localize('NIMBLE.transformation.info', {
+		level: String(levels?.character ?? system.details?.level ?? ''),
+		size: localize(`NIMBLE.sizeCategories.${size}`),
+	});
+}
+
+export function createTransformDialogState(getProps: () => TransformDialogProps) {
+	let creature = $state.raw<TransformableActor | null>(getProps().creature ?? null);
+	let look = $state<FormLook>({ ...DEFAULT_FORM_LOOK });
+	let numbers = $state<FormNumberChoices>({ ...LOOK_ONLY_NUMBERS });
+	let hp = $state<FormHpChoices>({ ...DEFAULT_FORM_HP });
+	let keptAtEnd = $state<FormKeepAtEnd>({ ...KEEP_ALL_AT_END });
+	let advanced = $state(false);
+
+	const actor = $derived(getProps().actor);
+	const own = $derived({
+		name: actor.name,
+		img: actor.img,
+		info: infoOf(actor, actor.system.attributes.sizeCategory),
+	});
+
+	/** The stored data, as in the Form: a transformed creature shows its Form's look and size. */
+	const stored = $derived(creature?.toObject() ?? null);
+	const shown = $derived(
+		creature && stored
+			? {
+					name: stored.name,
+					img: stored.img ?? undefined,
+					info: infoOf(creature, stored.system.attributes.sizeCategory),
+				}
+			: null,
+	);
+	const form = $derived(shown?.name ?? localize('NIMBLE.transformation.creature'));
+
+	const stats = $derived(stored ? creatureStats(stored.system) : null);
+	/** A row stays Keep when the creature gives no number for it, as a hero gives no armor or saves. */
+	const locked = (row: FormNumberRow) => {
+		const given: Partial<Record<FormNumberRow, unknown>> | null = stats;
+		return given?.[row] === null;
+	};
+	const choices = $derived(
+		Object.fromEntries(
+			FORM_NUMBER_ROWS.map((row) => [row, locked(row) ? 'keep' : numbers[row]]),
+		) as FormNumberChoices,
+	);
+
+	/** The actor's own HP, and the maximum HP of the Form when it does not keep them. */
+	const ownHp = $derived(actor.system.attributes.hp ?? null);
+	const maxHp = $derived(stats && choices.hp === 'form' ? formMaxHp(actor, stats.hp, hp) : null);
+	/** The extra damage goes on only when the Form ends at 0 HP. */
+	const hpChoices = $derived({ ...hp, extraDamage: hp.endAtZero && hp.extraDamage });
+	const hpResult = $derived(
+		choices.hp === 'keep' ? ownHp : maxHp === null ? null : { value: maxHp, max: maxHp },
+	);
+
+	const numberLines = $derived.by((): TransformNumberLine[] => {
+		const size = choices.size === 'form' && stored ? stored.system : actor.system;
+		const results =
+			stats &&
+			formNumberTexts(
+				resolveFormNumbers(actorNumbers(actor.system), stats, choices),
+				size.attributes.sizeCategory,
+				hpResult,
+			);
+		return FORM_NUMBER_ROWS.map((row) => ({
+			row,
+			label: localize(`${NUMBERS}.rows.${row}`),
+			keep: choices[row] === 'keep',
+			higher: HIGHER_NUMBER_ROWS.includes(row) ? choices[row] === 'higher' : undefined,
+			locked: locked(row),
+			result: results?.[row] ?? '',
+		}));
+	});
+
+	const hpPart = $derived.by((): TransformHpPart | null => {
+		if (!stats || choices.hp === 'keep') return null;
+		const goesBack = {
+			name: own.name,
+			value: String(ownHp?.value ?? 0),
+			max: String(ownHp?.max ?? 0),
+		};
+		const example = maxHp ?? stats.hp ?? 0;
+		return {
+			heading: localize(`${HP}.heading`, { creature: form }),
+			max: {
+				label: localize(`${HP}.max`),
+				value: hp.max,
+				options: FORM_MAX_HP_SOURCES.map((value) => ({
+					value,
+					label:
+						value === 'custom'
+							? localize(`${HP}.custom`)
+							: localize(`${HP}.creatureMax`, { creature: form, hp: String(stats.hp ?? 0) }),
+				})),
+			},
+			custom:
+				hp.max === 'custom'
+					? {
+							label: localize(`${HP}.customMax`),
+							formula: hp.formula,
+							hint:
+								maxHp === null
+									? localize(`${HP}.formulaHelp`)
+									: localize(`${HP}.formulaGives`, { hp: String(maxHp) }),
+						}
+					: null,
+			endAtZero: {
+				label: localize(`${HP}.endAtZero`),
+				hint: localize(`${HP}.${hpChoices.extraDamage ? 'goesBackMinus' : 'goesBack'}`, goesBack),
+				on: hp.endAtZero,
+			},
+			extraDamage: {
+				label: localize(`${HP}.extraDamage`, { name: own.name }),
+				hint: localize(`${HP}.extraExample`, {
+					creature: form,
+					hp: String(example),
+					damage: String(example + EXAMPLE_EXTRA),
+					extra: String(EXAMPLE_EXTRA),
+					name: own.name,
+				}),
+				on: hpChoices.extraDamage,
+				disabled: !hp.endAtZero,
+			},
+		};
+	});
+
+	const noMax = $derived(!!hpPart && maxHp === null);
+
+	const atEnd = $derived.by((): TransformAtEnd => {
+		const ownHpBack = choices.hp === 'form';
+		const hero = actor.type === 'character';
+		const shown = KEPT_AT_END.filter((value) =>
+			value === 'hp' ? !ownHpBack : value === 'tempHp' || hero,
+		);
+		return {
+			help: localize(`${AT_END}.${ownHpBack ? 'helpOwnHp' : 'help'}`),
+			boxes: shown.map((value) => ({
+				value,
+				label: localize(`${AT_END}.values.${value}`),
+				kept: keptAtEnd[value],
+			})),
+		};
+	});
+
+	const lookLines = $derived.by((): TransformLookLine[] => {
+		const names = {
+			own: own.name,
+			form,
+			both: localize(`${LOOK}.both`, { name: own.name, form }),
+		};
+		const whose = FORM_PARTS.map((value) => ({
+			value,
+			label: localize(`${LOOK}.of`, { name: names[value] }),
+		}));
+		return (Object.keys(DEFAULT_FORM_LOOK) as (keyof FormLook)[]).map((part) => ({
+			part,
+			label: localize(`${LOOK}.${part}`),
+			value: look[part],
+			options:
+				part === 'name' ? FORM_NAMES.map((value) => ({ value, label: names[value] })) : whose,
+		}));
+	});
+
+	/** Core keeps a window on the screen only when it is placed, not when its content grows. */
+	function keepOnScreen(): void {
+		void tick().then(() => getProps().dialog.setPosition?.({}));
+	}
+
+	async function drop(event: DragEvent): Promise<void> {
+		const data = droppedData(event.dataTransfer, 'Actor');
+		if (!data) return;
+		event.preventDefault();
+		event.stopPropagation();
+		const found = (await fromUuid(data.uuid as never)) as TransformableActor | null;
+		const refusal = transformationRefusal(actor, found);
+		if (refusal) {
+			warnRefusal(refusal, actor);
+			return;
+		}
+		creature = found;
+		keepOnScreen();
+	}
+
+	return {
+		get title() {
+			return localize('NIMBLE.transformation.title', { name: own.name });
+		},
+		get actor() {
+			return own;
+		},
+		get creature() {
+			return shown;
+		},
+		get disabledReason() {
+			if (!creature) return localize('NIMBLE.transformation.noCreature');
+			return noMax ? localize(`${HP}.noMax`) : '';
+		},
+		get advanced() {
+			return advanced;
+		},
+		get look() {
+			return lookLines;
+		},
+		get numbers() {
+			return numberLines;
+		},
+		get numbersHelp() {
+			return localize(`${NUMBERS}.help`, { creature: form });
+		},
+		get resultHeading() {
+			return localize(`${NUMBERS}.result`, { creature: form });
+		},
+		get hpPart() {
+			return hpPart;
+		},
+		get atEnd() {
+			return atEnd;
+		},
+		get heroCreatureNote() {
+			return FORM_NUMBER_ROWS.some(locked)
+				? localize(`${NUMBERS}.heroCreature`, { creature: form })
+				: '';
+		},
+		/** Look only, or Custom when a box differs from it. */
+		get preset(): 'lookOnly' | 'custom' {
+			return FORM_NUMBER_ROWS.every((row) => choices[row] === LOOK_ONLY_NUMBERS[row])
+				? 'lookOnly'
+				: 'custom';
+		},
+		chooseMaxHp(value: FormHpChoices['max']) {
+			hp = { ...hp, max: value };
+		},
+		setFormula(formula: string) {
+			hp = { ...hp, formula };
+		},
+		setEndAtZero(on: boolean) {
+			hp = { ...hp, endAtZero: on };
+		},
+		setExtraDamage(on: boolean) {
+			hp = { ...hp, extraDamage: on };
+		},
+		keepAtEnd(value: keyof FormKeepAtEnd, kept: boolean) {
+			keptAtEnd = { ...keptAtEnd, [value]: kept };
+		},
+		toggleAdvanced() {
+			advanced = !advanced;
+			keepOnScreen();
+		},
+		choose(part: keyof FormLook, value: string) {
+			look = { ...look, [part]: value };
+		},
+		/** One box in a row: ticking one unticks the other, and with neither the creature's number is used. */
+		tick(row: FormNumberRow, box: 'keep' | 'higher', ticked: boolean) {
+			if (locked(row)) return;
+			numbers = { ...numbers, [row]: ticked ? box : 'form' };
+		},
+		drop,
+		clear() {
+			creature = null;
+		},
+		cancel() {
+			void getProps().dialog.close();
+		},
+		transform() {
+			if (!creature || noMax) return;
+			void getProps().dialog.submitActivation({
+				creature,
+				look: $state.snapshot(look),
+				numbers: { ...choices },
+				hp: { ...hpChoices },
+				keepAtEnd: { ...keptAtEnd },
+			});
+		},
+	};
+}

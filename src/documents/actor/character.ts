@@ -13,8 +13,10 @@ import type {
 } from '#types/components/CharacterLevelCorrectionDialog.d.ts';
 import type { ContainableObject } from '#types/inventoryContainers.js';
 import type { ResolvedOptionSwapOffer, ResolvedSwappableOptionPool } from '#types/optionSwap.d.ts';
+import type { PreparedUse } from '#types/preparedUse.d.ts';
 import type { SkillKeyType } from '#types/skillKey.js';
 import type { ActionCostChange } from '#types/useOption.d.ts';
+import { type ArmoredActor, actorArmorType } from '#utils/actor/actorArmorType.js';
 import { getChargePoolRollData } from '#utils/chargePool/helpers.js';
 import findMissingLevelSelections, {
 	type MissingLevelSelection,
@@ -489,7 +491,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			if ((item as unknown as NimbleObjectItem).system.objectType !== 'armor') return false;
 			return [...item.rules.values()].some((rule) => rule.type === 'armorClass' && !rule.disabled);
 		});
-		if (!hasEquippedArmor) {
+		if (!hasEquippedArmor && !actorArmorType(this as unknown as ArmoredActor)) {
 			this.tags.add('self:armor:none');
 			this.tags.add('target:armor:none');
 		}
@@ -2531,10 +2533,10 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		this.#dialogs.metaConfig.render(true);
 	}
 
-	override async activateItem(
+	override async prepareItemUse(
 		id: string,
 		options: Record<string, unknown> = {},
-	): Promise<ChatMessage | null> {
+	): Promise<PreparedUse | null> {
 		const item = this.items.get(id);
 		const paysActions = !options.skipActionDeduction && !options.free;
 		const force = options.force === true;
@@ -2550,7 +2552,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		// dialog and checks the final cost.
 		const checksAfterDialog = !!item && paysActions && offersActionCostChange(this, item);
 		if (item && paysActions && !checksAfterDialog) {
-			if (!(await this.#confirmActions(item, [], force))) return null;
+			if (!(await this.#confirmActions(item, itemActionCost, force))) return null;
 		}
 
 		const rushed = rollsWithRushedDisadvantage(item, {
@@ -2558,7 +2560,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		})
 			? attacksMadeThisTurn(this)
 			: 0;
-		const result = await super.activateItem(id, {
+		const use = await super.prepareItemUse(id, {
 			...options,
 			...(rushed > 0 && options.rollMode === undefined
 				? { rollMode: -rushed, rushedAttack: rushed + 1 }
@@ -2567,54 +2569,55 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			...(checksAfterDialog
 				? {
 						confirmActions: (changes: readonly ActionCostChange[]) =>
-							this.#confirmActions(item, changes, force),
+							this.#confirmActions(item, changes.reduce(withCostChange, itemActionCost), force),
 					}
 				: {}),
 		});
+		if (!use) return null;
 
-		if (result && usesCountAsAttack(item, options)) await recordAttack(this);
-
-		if (result && item && paysActions) {
-			const changes = (foundry.utils.getProperty(result, `flags.${SYSTEM_ID}.actionCostChanges`) ??
-				[]) as ActionCostChange[];
-			const actionCost = this.#actionCostWith(item, changes);
-			if (actionCost > 0) {
-				const combat = game.combat as Combat | null;
-				const combatant =
-					combat?.combatants?.find(
-						(entry: Combatant.Implementation) => entry.actorId === this.id,
-					) ?? null;
-				if (combat?.started && combatant?.id) {
-					await consumeCombatantAction({
-						combat,
-						combatantId: combatant.id,
-						actionCost,
-					});
-				}
-				await spendHeldIgnoreDisadvantage(this, item.name, {
-					add: (events) => addCardEvents(result as never, events),
-				});
-			}
-		}
-
-		return result;
+		return {
+			finish: async () => {
+				const card = await use.finish();
+				if (card && usesCountAsAttack(item, options)) await recordAttack(this);
+				if (card && item && paysActions) await this.#spendActions(item, card, itemActionCost);
+				return card;
+			},
+		};
 	}
 
-	/** The actions a use costs after the action cost changes of the options chosen for it. */
-	#actionCostWith(item: unknown, changes: readonly ActionCostChange[]): number {
-		return changes.reduce(
-			withCostChange,
-			resolveCharacterItemActionCost(this, item as ActivatableItem),
-		);
+	/** Spends the actions of a use with this card, after the changes of its options. */
+	async #spendActions(
+		item: Item.Implementation,
+		card: ChatMessage,
+		itemActionCost: number,
+	): Promise<void> {
+		const changes = (foundry.utils.getProperty(card, `flags.${SYSTEM_ID}.actionCostChanges`) ??
+			[]) as ActionCostChange[];
+		const actionCost = changes.reduce(withCostChange, itemActionCost);
+		if (actionCost <= 0) return;
+
+		const combat = game.combat as Combat | null;
+		const combatant =
+			combat?.combatants?.find((entry: Combatant.Implementation) => entry.actorId === this.id) ??
+			null;
+		if (combat?.started && combatant?.id) {
+			await consumeCombatantAction({
+				combat,
+				combatantId: combatant.id,
+				actionCost,
+			});
+		}
+		await spendHeldIgnoreDisadvantage(this, item.name, {
+			add: (events) => addCardEvents(card as never, events),
+		});
 	}
 
 	/** Whether the use may go ahead with the actions the combatant has left, asking if not. */
 	async #confirmActions(
 		item: { name?: string | null },
-		changes: readonly ActionCostChange[],
+		actionCost: number,
 		force: boolean,
 	): Promise<boolean> {
-		const actionCost = this.#actionCostWith(item, changes);
 		if (actionCost <= 0) return true;
 		const combat = game.combat as Combat | null;
 		const combatant =

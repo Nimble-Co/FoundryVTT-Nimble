@@ -7,6 +7,7 @@ import { SYSTEM_ID, systemHookName } from '#system';
 import type { DamageOutcomeNode, EffectNode, HealingNode } from '#types/effectTree.js';
 import type { AreaMaximizeFor, HeldChange } from '#types/heldChange.d.ts';
 import type { MovementOffer, OfferCard } from '#types/movement.js';
+import { type ArmoredActor, actorArmorType } from '#utils/actor/actorArmorType.js';
 import { runningRule } from '#utils/actor/actorRules.js';
 import { sideTokenOf } from '#utils/actor/isEnemyAttacker.js';
 import { tempHpChoiceEvent } from '#utils/actor/tempHpChoice.js';
@@ -19,7 +20,7 @@ import { appendTypedBonusDamage } from '#utils/damage/appendTypedBonusDamage.js'
 import {
 	type AttackActivation,
 	type AttackDelivery,
-	deliveryOfAttack,
+	deliveryOfCard,
 	matchesAttackDelivery,
 } from '#utils/damage/attackDelivery.js';
 import {
@@ -63,14 +64,20 @@ import { reconcileMovementOffers, withEventOffers } from '#utils/movement/moveme
 import { SKIP_DICE_SO_NICE, showDiceAnimation } from '#utils/rolls/showDiceAnimation.js';
 import { asksSave, requestSaves } from '#utils/saveRequest/saveRequests.js';
 import isTokenDefeated from '#utils/tokens/isTokenDefeated.js';
+import { hpForUndo } from '#utils/transformation/hpForUndo.js';
 import { getRelevantNodes } from '#view/dataPreparationHelpers/effectTree/getRelevantNodes.ts';
 import { DamageRoll } from '../dice/DamageRoll.js';
+import {
+	MONSTER_ARMOR_TYPES,
+	type MonsterArmorType,
+} from '../models/activeEffect/nimbleEffectChoices.js';
 import type { DamageReductionEntry } from '../models/rules/damageReduction.js';
 import { isRuleAutomationEnabled } from '../settings/automationSettings.js';
 import { spendsPoolAgain } from '../utils/chargePool/attackPoolSpends.js';
 import { rerollRecoveryChange } from '../utils/chargePool/chargePoolReroll.js';
 import { giveMarkedDeathRecovery } from '../utils/chargePool/itemUseRecovery.js';
 import { requestApplyCardDamage } from '../utils/chat/applyCardDamageRequest.js';
+import { addedFormLooks, FORM_LOOKS_FLAG, formLooksOf } from '../utils/chat/cardLook.js';
 import { type CardRequester, mayActFor, rejectCardRequest } from '../utils/chat/cardOperations.js';
 import {
 	clearBankedDamageReduction,
@@ -150,10 +157,12 @@ interface ActivationCardSystemData {
 	discardedCritTriggers?: boolean;
 	discardedCritTriggersFired?: boolean;
 	rerolls?: RerollRecord[];
-	activation?: {
+	activation?: AttackActivation & {
 		effects: unknown[];
 		[key: string]: unknown;
 	};
+	/** The type of the item of a feature card. */
+	featureType?: string;
 	appliedHealing?: Record<string, AppliedHealingRecord>;
 	appliedDamage?: AppliedDamageRecord;
 	[key: string]: unknown;
@@ -254,36 +263,25 @@ interface DamageApplicationPlan {
 	bankedReductionActors: HpMutableActor[];
 }
 
-/**
- * Only monsters carry the medium/heavy armor that reduces incoming damage, and
- * they store it as a string. A hero's `attributes.armor` is a schema object
- * whose value feeds the Defend reaction — "Armor represents your hero's ability
- * to dodge or block damage when you use the Defend reaction" — so it never
- * reduces damage on its own and always reports 'none' here. Callers must treat
- * that as a deliberate answer for heroes, not an absent one.
- */
-function getActorArmorType(actor: Actor.Implementation): 'none' | 'medium' | 'heavy' {
-	const armor = foundry.utils.getProperty(actor, 'system.attributes.armor');
-	if (armor === 'medium' || armor === 'heavy') return armor;
-	return 'none';
-}
-
-const ARMOR_STEPS = ['none', 'medium', 'heavy'] as const;
-
 /** The armor steps lower that a damage node asks for, as damage options. */
 function lowerArmorStepsOf(node: object): { lowerArmorSteps?: number } {
 	const steps = (node as { lowerArmorSteps?: number }).lowerArmorSteps;
 	return steps ? { lowerArmorSteps: steps } : {};
 }
 
-/** The target's armor, counted `options.lowerArmorSteps` steps lower. */
+/**
+ * The target's armor, counted `options.lowerArmorSteps` steps lower. Only monster armor reduces
+ * incoming damage: a monster's own, or the creature's that a Form gives a hero. A hero's own armor
+ * feeds the Defend reaction ("Armor represents your hero's ability to dodge or block damage when you
+ * use the Defend reaction"), so it never reduces damage on its own and counts as 'none' here.
+ */
 function getEffectiveArmorType(
 	actor: Actor.Implementation,
 	options?: DamageApplyOptions,
-): 'none' | 'medium' | 'heavy' {
-	const armor = getActorArmorType(actor);
+): MonsterArmorType {
+	const armor = actorArmorType(actor as unknown as ArmoredActor) ?? 'none';
 	const steps = Math.max(0, Math.trunc(Number(options?.lowerArmorSteps) || 0));
-	return ARMOR_STEPS[Math.max(0, ARMOR_STEPS.indexOf(armor) - steps)];
+	return MONSTER_ARMOR_TYPES[Math.max(0, MONSTER_ARMOR_TYPES.indexOf(armor) - steps)];
 }
 
 function getDamageRollTotal(serializedRoll: DamageRoll.SerializedData): number {
@@ -876,15 +874,9 @@ function areaMaximizeOf(
 	system: ActivationCardSystemData,
 	attacker: Actor | null,
 ): AreaMaximizeFor | undefined {
-	const activation = system.activation as
-		| {
-				acquireTargetsFromTemplate?: boolean;
-				template?: { shape?: string };
-				targets?: { attackType?: string };
-		  }
-		| undefined;
+	const { activation } = system;
 	if (!activation?.acquireTargetsFromTemplate || !activation.template?.shape) return undefined;
-	const delivery = deliveryOfAttack(activation, attacker);
+	const delivery = deliveryOfCard(system, attacker);
 	return (actor) => heldMaximizeOnAreaTarget(actor as never, attacker as never, delivery);
 }
 
@@ -1346,15 +1338,20 @@ class NimbleChatMessage extends ChatMessage {
 		if (allowed === false) return allowed;
 		const eventOffers = this.#eventOfferChanges(this.flags, undefined);
 		if (eventOffers) this.updateSource({ 'system.movementOffers': eventOffers } as never);
-		if (!this.isActivationCard()) return allowed;
-		const { incomingReactions } = this.#noDamageRowChanges(
-			(this.system as ActivationCardSystemData).targets ?? [],
-		);
-		if (incomingReactions) {
-			this.updateSource({ 'system.incomingReactions': incomingReactions } as Record<
-				string,
-				unknown
-			>);
+		if (this.isActivationCard()) {
+			const { incomingReactions } = this.#noDamageRowChanges(
+				(this.system as ActivationCardSystemData).targets ?? [],
+			);
+			if (incomingReactions) {
+				this.updateSource({ 'system.incomingReactions': incomingReactions } as Record<
+					string,
+					unknown
+				>);
+			}
+		}
+		const formLooks = addedFormLooks(this.system);
+		if (formLooks.length > 0) {
+			this.updateSource({ flags: { [SYSTEM_ID]: { [FORM_LOOKS_FLAG]: formLooks } } } as never);
 		}
 		return allowed;
 	}
@@ -1372,6 +1369,11 @@ class NimbleChatMessage extends ChatMessage {
 		const flags = changed.flags?.[SYSTEM_ID]?.events ? changed.flags : this.flags;
 		const eventOffers = this.#eventOfferChanges(flags, changed.system?.movementOffers);
 		if (eventOffers) changed.system = { ...changed.system, movementOffers: eventOffers };
+		const formLooks = addedFormLooks(changed.system, this.system);
+		if (formLooks.length > 0) {
+			const flag = { [FORM_LOOKS_FLAG]: [...formLooksOf(this), ...formLooks] };
+			changed.flags = { ...changed.flags, [SYSTEM_ID]: { ...changed.flags?.[SYSTEM_ID], ...flag } };
+		}
 		return allowed;
 	}
 
@@ -1843,6 +1845,9 @@ class NimbleChatMessage extends ChatMessage {
 			const target = entry.application;
 			const previousHp = hpOf(entry.actor);
 			const previousTempHp = tempHpOf(entry.actor);
+			const undoTo = recordApplied
+				? hpForUndo(entry.actor, { hp: previousHp, tempHp: previousTempHp })
+				: null;
 			if (target) {
 				hurt.push({
 					actor: target.actor as unknown as (typeof hurt)[number]['actor'],
@@ -1893,14 +1898,15 @@ class NimbleChatMessage extends ChatMessage {
 				}
 			}
 
-			if (recordApplied) {
+			if (undoTo) {
+				const { hp, tempHp } = undoTo();
 				records.push({
 					uuid: entry.uuid,
 					tokenName: entry.tokenName,
 					amount: target?.adjustedDamage ?? 0,
-					previousHp,
+					previousHp: hp,
 					newHp: hpOf(entry.actor),
-					previousTempHp,
+					previousTempHp: tempHp,
 					newTempHp: tempHpOf(entry.actor),
 				});
 			}
@@ -2548,9 +2554,8 @@ class NimbleChatMessage extends ChatMessage {
 
 	/** How this card's attack is delivered. */
 	#attackDelivery(): AttackDelivery {
-		const systemData = this.system as unknown as ActivationCardSystemData;
-		return deliveryOfAttack(
-			systemData.activation as AttackActivation | undefined,
+		return deliveryOfCard(
+			this.system as unknown as ActivationCardSystemData,
 			(this.constructor as typeof ChatMessage).getSpeakerActor(this.speaker),
 		);
 	}

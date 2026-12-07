@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/svelte';
 import { SYSTEM_ID } from '#system';
+import { cardToken } from '../../../../../tests/fixtures/cardToken.js';
 import MoveNode from '../MoveNode.svelte';
 import MoveNodeTestHarness from './MoveNode.testHarness.svelte';
 
@@ -20,6 +21,9 @@ function formatAll(key: string, data?: Record<string, string>): string {
 const SPEAKER_TOKEN = 'Scene.s1.Token.hero';
 const GOBLIN_TOKEN = 'Scene.s1.Token.tok1';
 const ARCHER_TOKEN = 'Scene.s1.Token.tok2';
+
+const tokenWith = (uuid: string, img: string) =>
+	cardToken(uuid, { actorName: 'Goblin', name: 'Goblin', img });
 
 function createNode(overrides: Record<string, unknown> = {}) {
 	return {
@@ -135,7 +139,7 @@ beforeEach(() => {
 	});
 	vi.stubGlobal(
 		'fromUuidSync',
-		vi.fn(() => ({})),
+		vi.fn((uuid: string) => tokenWith(uuid, '')),
 	);
 });
 
@@ -226,7 +230,7 @@ describe('MoveNode', () => {
 		it('keeps the row of a target whose token is gone, as TARGETS drops it', () => {
 			vi.stubGlobal(
 				'fromUuidSync',
-				vi.fn((uuid: string) => (uuid === GOBLIN_TOKEN ? null : {})),
+				vi.fn((uuid: string) => (uuid === GOBLIN_TOKEN ? null : tokenWith(uuid, ''))),
 			);
 			const { container } = renderNode([createOffer(), createArcherOffer()], {
 				targets: [GOBLIN_TOKEN, ARCHER_TOKEN],
@@ -257,8 +261,8 @@ describe('MoveNode', () => {
 
 		it('shows the token image, then the actor image, then the default image', () => {
 			const fromUuidSync = vi.fn((uuid: string) => {
-				if (uuid === GOBLIN_TOKEN) return { texture: { src: 'goblin.webp' } };
-				if (uuid === ARCHER_TOKEN) return { texture: { src: '' }, actor: { img: 'archer.webp' } };
+				if (uuid === GOBLIN_TOKEN) return tokenWith(uuid, 'goblin.webp');
+				if (uuid === ARCHER_TOKEN) return { ...tokenWith(uuid, ''), actor: { img: 'archer.webp' } };
 				return null;
 			});
 			vi.stubGlobal('fromUuidSync', fromUuidSync);
@@ -273,6 +277,16 @@ describe('MoveNode', () => {
 			expect(images).toEqual(['goblin.webp', 'archer.webp', 'icons/svg/mystery-man.svg']);
 			expect(fromUuidSync).toHaveBeenCalledWith(GOBLIN_TOKEN, { strict: false });
 		});
+	});
+
+	it('keeps the own image of a creature that transforms after the push', () => {
+		const own = { actorName: 'Goblin', name: 'Goblin', img: 'goblin.webp' };
+		const owl = { actorName: 'Owl', name: 'Owl', img: 'owl.webp' };
+		vi.stubGlobal('fromUuidSync', () => cardToken(GOBLIN_TOKEN, own, owl));
+		const { container } = renderNode();
+
+		const image = container.querySelector('.nimble-move-node__img');
+		expect(image?.getAttribute('src')).toBe('goblin.webp');
 	});
 
 	describe('chip', () => {
@@ -453,7 +467,7 @@ describe('MoveNode', () => {
 								uuid,
 								effects: { get: (id: string) => (id === 'e1' ? { name: 'Gust' } : undefined) },
 							}
-						: {},
+						: tokenWith(uuid, ''),
 				),
 			);
 			return render(MoveNodeTestHarness, {

@@ -1,3 +1,5 @@
+import { settledTokenImage } from '../tokens/settledTokenImage.js';
+
 /**
  * Paths produced by Tokenizer / VTTA Tokenizer live under these prefixes. When those modules are
  * not active, Foundry cannot serve the files (404 / Invalid Asset); prefer the next image candidate.
@@ -32,9 +34,9 @@ export function getCombatantImage(
 	combatant: Combatant.Implementation,
 	options: { includeActorImage?: boolean; fallback?: string | null } = {},
 ): string | null {
-	const tokenTextureSource = (combatant.token as unknown as { texture?: { src?: string } } | null)
-		?.texture?.src;
-	const fromToken = resolvePortraitCandidate(tokenTextureSource);
+	const fromToken = resolvePortraitCandidate(
+		combatant.token && settledTokenImage(combatant.token as never),
+	);
 	if (fromToken) return fromToken;
 
 	const combatantImage = (combatant as unknown as { img?: string }).img;

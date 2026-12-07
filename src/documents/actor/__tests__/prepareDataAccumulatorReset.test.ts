@@ -6,6 +6,7 @@ import { NimbleBaseActor } from '../base.svelte.js';
 interface ActorStub {
 	initialized: boolean;
 	system: Record<string, unknown>;
+	effects: unknown[];
 	rules: { afterPrepareData(): void }[];
 	reset(): void;
 	applyActiveEffects(phase: string): void;
@@ -17,6 +18,7 @@ function makeStub(overrides: Partial<ActorStub> = {}): ActorStub {
 	return {
 		initialized: false,
 		system: {},
+		effects: [],
 		rules: [],
 		reset: vi.fn(),
 		applyActiveEffects: vi.fn(),

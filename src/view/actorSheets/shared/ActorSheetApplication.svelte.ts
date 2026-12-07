@@ -5,7 +5,7 @@ import {
 	SvelteApplicationMixin,
 	type SvelteApplicationRenderContext,
 } from '#lib/SvelteApplicationMixin.svelte.js';
-import { droppedItemData } from './drag.ts';
+import { droppedData } from '#utils/documents/droppedData.js';
 import {
 	createSheetUiState,
 	type RevealRequest,
@@ -101,7 +101,7 @@ export abstract class ActorSheetApplication<
 	protected abstract watch(): void;
 
 	protected override async _onDrop(event: DragEvent): Promise<void> {
-		const data = droppedItemData(event.dataTransfer);
+		const data = droppedData(event.dataTransfer, 'Item');
 		if (!data) {
 			await super._onDrop(event);
 			return;

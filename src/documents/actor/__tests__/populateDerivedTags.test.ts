@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { monsterArmorForm } from '../../../../tests/fixtures/transformation.js';
 import { AUTOMATION_SETTING_KEYS } from '../../../settings/automationSettings.js';
 import { NimbleBaseActor } from '../base.svelte.js';
 import { NimbleCharacter } from '../character.js';
@@ -17,6 +18,7 @@ beforeAll(() => {
 
 interface ActorStub {
 	statuses: Set<string>;
+	effects: object[];
 	system: { attributes: { hp: { value: number; max: number }; [key: string]: unknown } };
 	tags: Set<string>;
 }
@@ -32,6 +34,7 @@ function makeStub({
 } = {}): ActorStub {
 	return {
 		statuses: new Set(statuses),
+		effects: [],
 		system: { attributes: { hp: { value: hp, max: hpMax } } },
 		tags: new Set<string>(),
 	};
@@ -431,6 +434,15 @@ describe('_populateDerivedTags — self / target state tags', () => {
 			expect(runPopulate(withAttributes({ armor: 'odd' })).has('target:armor:none')).toBe(true);
 		});
 
+		it('adds the monster armor that a Form gives a hero, and none when the Form keeps its armor', () => {
+			const hero = withAttributes({ armor: { value: 2, components: [] } });
+			hero.effects = [monsterArmorForm('medium')];
+			expect(runPopulate(hero).has('self:armor:medium')).toBe(true);
+			const kept = withAttributes({ armor: { value: 5, components: [] } });
+			kept.effects = [monsterArmorForm('medium', { kept: true })];
+			expect([...runPopulate(kept)].some((tag) => tag.includes('armor:medium'))).toBe(false);
+		});
+
 		it('adds no armor tag for a creature with no armor field', () => {
 			const tags = runPopulate(makeStub());
 			expect([...tags].some((tag) => tag.includes('armor:'))).toBe(false);
@@ -443,9 +455,10 @@ describe('_populateDerivedTags — self / target state tags', () => {
 			identifier: string;
 		}
 
-		function runCharacterPopulate(items: ItemStub[]): Set<string> {
+		function runCharacterPopulate(items: ItemStub[], effects: object[] = []): Set<string> {
 			const stub = {
 				...makeStub(),
+				effects,
 				levels: { character: 3, classes: {} },
 				classes: {},
 				ancestry: undefined,
@@ -476,6 +489,12 @@ describe('_populateDerivedTags — self / target state tags', () => {
 			const worn = runCharacterPopulate([armorItem(false) as unknown as ItemStub]);
 			expect(worn.has('target:armor:none')).toBe(false);
 			expect(worn.has('self:armor:none')).toBe(false);
+		});
+
+		it('gives a hero in the monster armor of a Form that armor, not armor:none', () => {
+			const tags = runCharacterPopulate([], [monsterArmorForm('heavy')]);
+			expect(tags.has('target:armor:heavy')).toBe(true);
+			expect(tags.has('target:armor:none')).toBe(false);
 		});
 
 		it('counts armor that is not worn as no armor', () => {
@@ -547,5 +566,33 @@ describe('_populateDerivedTags — self / target state tags', () => {
 			expect(tags.has('self:concentrating')).toBe(true);
 			expect(tags.has('target:concentrating')).toBe(true);
 		});
+	});
+});
+
+describe('the size tag', () => {
+	const core = Object.getPrototypeOf(NimbleBaseActor.prototype) as {
+		prepareEmbeddedDocuments?: () => void;
+	};
+	const original = core.prepareEmbeddedDocuments;
+
+	afterEach(() => {
+		core.prepareEmbeddedDocuments = original;
+	});
+
+	it('has the size that an effect gives in its initial phase', () => {
+		core.prepareEmbeddedDocuments = function (this: unknown) {
+			(this as ActorStub).system.attributes.sizeCategory = 'tiny';
+		};
+		const stub = Object.assign(makeStub(), {
+			prototypeToken: { disposition: 1 },
+			_preparePropagatedItemData: () => {},
+		});
+		stub.system.attributes.sizeCategory = 'medium';
+		const actor = Object.assign(Object.create(NimbleBaseActor.prototype), stub) as NimbleBaseActor;
+
+		actor._populateBaseTags();
+		actor.prepareEmbeddedDocuments();
+
+		expect([...stub.tags].filter((tag) => tag.startsWith('size:'))).toEqual(['size:tiny']);
 	});
 });

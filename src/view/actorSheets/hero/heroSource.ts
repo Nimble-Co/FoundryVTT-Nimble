@@ -2,6 +2,8 @@ import type { AbilityKeyType } from '#types/abilityKey.js';
 import type { SaveKeyType } from '#types/saveKey.js';
 import type { SkillKeyType } from '#types/skillKey.js';
 import type { HeroicReactionKey } from '#utils/incomingReactions/heroicActions.js';
+import type { MonsterArmorType } from '../../../models/activeEffect/nimbleEffectChoices.js';
+import type { FormLike } from '../shared/formView.ts';
 import type { PoolRecovery } from '../shared/poolRecovery.ts';
 import type { PortraitFlags } from '../shared/portrait.ts';
 import type {
@@ -23,7 +25,11 @@ export interface RolledValue {
 export interface HeroActorLike {
 	id: string;
 	name: string;
+	/** the stored name: the one that you edit */
+	ownName: string;
 	img: string;
+	/** null in the normal form */
+	form: FormLike | null;
 	system: {
 		abilities: Record<AbilityKeyType, RolledValue>;
 		savingThrows: Partial<Record<SaveKeyType, RolledValue>>;
@@ -31,7 +37,8 @@ export interface HeroActorLike {
 		attributes: {
 			hp: { value: number; max: number; temp: number };
 			wounds: { value: number; max: number; bonus: number };
-			armor: { value: number };
+			/** `type` is the monster armor that a Form gives the hero, or null for the hero's own. */
+			armor: { value: number; type: MonsterArmorType | null };
 			initiative: RolledValue & { bonuses: string };
 			movement: Record<string, number>;
 			sizeCategory: string;

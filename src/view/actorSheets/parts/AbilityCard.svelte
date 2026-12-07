@@ -4,7 +4,8 @@ One ability on the NPC sheet. It stays a card, because a GM reads the abilities 
 
 - A click on the name or the image does what the system does: kind `roll` (d20 icon) opens the roll window, kind `chat` (speech bubble) posts to chat.
 - When you point at the name, the whole card gets the accent border and a light tint. There is no box inside the card.
-- The arrow (at the start) and the pen are the same `RowButton`s as on a character row.
+- The arrow (at the start) and the pen are the same `RowButton`s as on a character row. A card with no item has no pen.
+- `act` is for a card that does something else, such as End transformation.
 - `descriptionHtml` (the text that Foundry enriched) replaces the plain `description`.
 - The range and the uses show on the right, with `RowCost`. `nested` indents the abilities of an attack sequence.
 - In edit mode, `fields` replaces the range and the uses with the numbers that you type, and with no `onuse` the name does not act.
@@ -22,6 +23,7 @@ One ability on the NPC sheet. It stays a card, because a GM reads the abilities 
 		img,
 		icon,
 		kind = 'chat',
+		act,
 		range,
 		uses,
 		description,
@@ -40,18 +42,20 @@ One ability on the NPC sheet. It stays a card, because a GM reads the abilities 
 	const roll = $derived(kind === 'roll');
 	const pid = $derived(id ? `${id}-text` : undefined);
 	const useText = $derived(
-		localize(
-			roll
-				? 'NIMBLE.actorSheet.parts.abilityCard.roll'
-				: 'NIMBLE.actorSheet.parts.abilityCard.post',
-			{ name },
-		),
+		act?.hint ??
+			localize(
+				roll
+					? 'NIMBLE.actorSheet.parts.abilityCard.roll'
+					: 'NIMBLE.actorSheet.parts.abilityCard.post',
+				{ name },
+			),
 	);
+	const useIcon = $derived(act?.icon ?? (roll ? 'fa-solid fa-dice-d20' : 'fa-solid fa-comment'));
 </script>
 
 {#snippet face()}
 	<RowTile {img} {icon} size="sm" />
-	<span class="nm"><i class="fa-solid {roll ? 'fa-dice-d20' : 'fa-comment'}"></i>{name}</span>
+	<span class="nm"><i class={useIcon}></i>{name}</span>
 {/snippet}
 
 <div class="card {state ?? ''}" class:nested class:touch>
@@ -83,7 +87,7 @@ One ability on the NPC sheet. It stays a card, because a GM reads the abilities 
 				compact
 				outTone="ink"
 			/>{/if}
-		<RowButton kind="edit" size="sm" {name} {touch} onclick={onedit} />
+		{#if onedit}<RowButton kind="edit" size="sm" {name} {touch} onclick={onedit} />{/if}
 	</div>
 	{#if open && descriptionHtml}
 		<div class="ds html" id={pid}>{@html descriptionHtml}</div>

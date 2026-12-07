@@ -1,4 +1,5 @@
 import type { ItemActivationManager } from '#managers/ItemActivationManager.js';
+import type { PreparedUse } from '#types/preparedUse.d.ts';
 import enrichDocumentHTML from '#utils/documents/enrichDocumentHTML.js';
 import localize from '#utils/localize.js';
 import { keptD20 } from '#utils/reroll/checkRollOfCard.js';
@@ -23,6 +24,12 @@ function refusesUnequippedAttack(item: NimbleObjectItem): boolean {
 
 /** The check a scroll's wielder must pass when they know no spell of its school. */
 const SPELL_SCROLL_ARCANA_DC = 10;
+
+/** The rolled Arcana check of a scroll, before it is posted. */
+interface ScrollArcanaCheck {
+	roll: { total?: number | null; terms?: unknown[] };
+	visibilityMode: string | undefined;
+}
 
 /**
  * Holds until Dice So Nice has finished throwing the dice for a message.
@@ -301,7 +308,7 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 	}
 
 	/**
-	 * Uses the object.
+	 * Prepares a use of the object.
 	 *
 	 * A spell scroll casts the spell inscribed on it, with three differences from
 	 * casting it normally: it costs no mana, it cannot be upcast, and the scroll is
@@ -313,15 +320,16 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 	 *
 	 * Cancelling the prompt leaves the scroll intact. Once confirmed, the scroll is
 	 * consumed either way: a failed Arcana check wastes it, while a successful one
-	 * casts the spell.
+	 * casts the spell. So the prompt is the last step that can stop the use. The
+	 * cast is part of the finish, also when it opens a window of its own.
 	 */
-	override async activate(
+	override async prepareUse(
 		options: ItemActivationManager.ActivationOptions = {},
-	): Promise<ChatMessage | null> {
+	): Promise<PreparedUse | null> {
 		if (refusesUnequippedAttack(this)) return null;
 
 		const scroll = getSpellScrollData(this);
-		if (!scroll || options?.executeMacro) return super.activate(options);
+		if (!scroll || options?.executeMacro) return super.prepareUse(options);
 
 		const needsArcanaCheck = !knowsSpellSchool(
 			this.actor as { items?: Iterable<{ type: string; system?: unknown }> } | null,
@@ -333,23 +341,25 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 		// there is still a chance to cancel before spending the scroll. We cannot rely
 		// on the spell's activation dialog for that because `skipRollDialog` or holding
 		// Alt can suppress it.
+		let check: ScrollArcanaCheck | null = null;
 		if (needsArcanaCheck) {
-			const outcome = await this.#rollScrollArcanaCheck(scroll.school);
-
-			if (outcome === 'cancelled') return null;
-			if (outcome === 'failed') {
-				await this.#consumeScroll();
-				return null;
-			}
+			check = await this.#rollScrollArcanaCheck(scroll.school);
+			if (!check) return null;
 		} else if (!(await this.#confirmScrollUse())) {
 			return null;
 		}
 
-		const chatCard = await super.activate(options);
+		return {
+			finish: async () => {
+				const readable = !check || (await this.#postScrollArcanaCheck(check));
+				const cast = readable ? await super.prepareUse(options) : null;
+				const chatCard = cast ? await cast.finish() : null;
 
-		await this.#consumeScroll();
+				await this.#consumeScroll();
 
-		return chatCard;
+				return chatCard;
+			},
+		};
 	}
 
 	async #confirmScrollUse(): Promise<boolean> {
@@ -368,9 +378,9 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 	 * giving the wielder the usual Configure Arcana Skill Check dialog and a chance
 	 * to apply situational modifiers.
 	 *
-	 * Closing the dialog returns `cancelled`, and the caller leaves the scroll
+	 * Closing the dialog returns null, and the caller leaves the scroll
 	 * untouched. If the player never agreed to make the check, the scroll should
-	 * not be spent.
+	 * not be spent. The result is shown only by `#postScrollArcanaCheck`.
 	 *
 	 * If the actor cannot roll a skill check, this throws instead of letting them
 	 * bypass it. Knowing a spell from the scroll's school is the only exemption in
@@ -381,14 +391,14 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 	 * only characters can carry a scroll. It matters if another actor type gains
 	 * an inventory later.
 	 */
-	async #rollScrollArcanaCheck(school: string): Promise<'passed' | 'failed' | 'cancelled'> {
+	async #rollScrollArcanaCheck(school: string): Promise<ScrollArcanaCheck | null> {
 		const actor = this.actor as
 			| (Actor & {
 					rollSkillCheck?: (
 						skillKey: 'arcana',
 						options?: Record<string, unknown>,
 					) => Promise<{
-						roll: { total?: number | null; terms?: unknown[] } | null;
+						roll: ScrollArcanaCheck['roll'] | null;
 						rollData: { visibilityMode?: string } | null;
 					}>;
 			  })
@@ -405,8 +415,11 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 				school: getSpellSchoolLabel(school),
 			}),
 		});
-		if (!roll) return 'cancelled';
+		return roll ? { roll, visibilityMode: rollData?.visibilityMode } : null;
+	}
 
+	/** Posts the Arcana check. Gives whether the wielder can read the scroll. */
+	async #postScrollArcanaCheck({ roll, visibilityMode }: ScrollArcanaCheck): Promise<boolean> {
 		const succeeded =
 			checkResult({
 				kind: 'skillCheck',
@@ -428,13 +441,13 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 
 		// A GM who hid the roll hid its outcome too, so the pass/fail line follows
 		// the roll's own mode.
-		ChatMessage.applyMode(chatData, toMessageMode(rollData?.visibilityMode));
+		ChatMessage.applyMode(chatData, toMessageMode(visibilityMode));
 
 		const message = await ChatMessage.create(chatData);
 
 		await waitForDiceAnimation(message?.id ?? undefined);
 
-		return succeeded ? 'passed' : 'failed';
+		return succeeded;
 	}
 
 	async #consumeScroll(): Promise<void> {

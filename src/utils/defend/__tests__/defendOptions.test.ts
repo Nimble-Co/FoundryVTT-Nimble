@@ -133,6 +133,22 @@ describe('defendOptionsOf', () => {
 		expect(ids('range')).toEqual(['ranged']);
 	});
 
+	it('treats the card of a monster ability with no attack type as melee, whoever used it', () => {
+		const actor = { rules: [rule({ id: 'melee', attackDelivery: 'melee' })] };
+		game.actors = new Map([['hero', { type: 'character' }]]) as never;
+		const ids = (featureType: string) =>
+			defendOptionsOf(
+				actor as never,
+				{
+					speaker: { actor: 'hero' },
+					system: { featureType, activation: { targets: { attackType: '' } } },
+				},
+				'withDefend',
+			).map((pick) => pick.rule.id);
+		expect(ids('monsterFeature')).toEqual(['melee']);
+		expect(ids('feature')).toEqual([]);
+	});
+
 	it('treats a monster attack with no attack type as melee', () => {
 		const actor = {
 			rules: [

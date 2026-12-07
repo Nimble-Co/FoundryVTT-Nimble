@@ -1,9 +1,11 @@
 import { createSubscriber } from 'svelte/reactivity';
 import { SYSTEM_ID, systemHookName } from '#system';
 import type { CardEvent, CardEventMoment, EventHost, EventSink } from '#types/cardEvent.d.ts';
-import type { CostReceipt, UseSpend } from '#types/costReceipt.d.ts';
+import type { CostReceipt, UseCosts } from '#types/costReceipt.d.ts';
 import type { EffectNode } from '#types/effectTree.js';
 import type { OfferActor, OfferCard } from '#types/movement.js';
+import type { PreparedUse } from '#types/preparedUse.d.ts';
+import type { ResourceCost } from '#types/resourceCost.d.ts';
 import { type ActivationEvents, openActivationEvents } from '#utils/chat/activationEvents.js';
 import type { EffectCard } from '#utils/chat/applyEffectFromCard.js';
 import { cardEventLink } from '#utils/chat/cardEventLink.js';
@@ -34,11 +36,13 @@ import {
 	applyCasterConcentration,
 	type ConcentrationSource,
 } from '../../utils/actor/concentration.js';
+import { refuseChargeCosts } from '../../utils/chargePool/refuseChargeCosts.js';
+import { askOnce } from '../../utils/cost/askOnce.js';
 import confirmUsingBeyond from '../../utils/cost/confirmUsingBeyond.js';
 import { giveBack, spendResourceCosts } from '../../utils/cost/costLedger.js';
 import { refuseResourceCosts } from '../../utils/cost/itemResourceCosts.js';
 import { emptyPoolNotice, spendPoolUses } from '../../utils/cost/poolUses.js';
-import { applyBeyondConsequence } from '../../utils/cost/resourceCost.js';
+import { applyBeyondConsequence, costsGoingBeyond } from '../../utils/cost/resourceCost.js';
 import { cardCostsOf } from '../../utils/cost/resourceCostWords.js';
 import { NO_DICE_SO_NICE_FLAGS } from '../../utils/rolls/showDiceAnimation.js';
 
@@ -49,6 +53,15 @@ interface UseCardOptions {
 	free: ItemActivationManager.FreeUse | null;
 	/** The card goes to the GMs only. */
 	hidden: boolean;
+}
+
+/** A use after its refusals and choices, as its finish needs it. */
+interface ChosenUse {
+	manager: ItemActivationManager;
+	options: ItemActivationManager.ActivationOptions;
+	costs: UseCosts;
+	/** What the `preUseItem` and `useItem` hooks both get. */
+	useContext: Record<string, unknown>;
 }
 
 /** The card types whose schema carries `system.concentration`. */
@@ -410,20 +423,76 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		return chatCard;
 	}
 
-	/**
-	 * Use the item: roll, ask the `preUseItem` gate, pay, post the card and fire
-	 * `useItem`. The one order for every item kind; a kind changes it only
-	 * through the protected steps below.
-	 */
+	/** Use the item: prepare the use, and finish it when it can go ahead. */
 	async activate(
 		options: ItemActivationManager.ActivationOptions = {},
 	): Promise<ChatMessage | null> {
-		if (options?.executeMacro) return this.#executeMacro();
+		const use = await this.prepareUse(options);
+		return use ? use.finish() : null;
+	}
+
+	/**
+	 * The first part of a use: every refusal and choice, the `preUseItem` gate and the check of
+	 * the costs. Null when one of them stops the use. It changes nothing, so a caller can drop
+	 * the use. The one order for every item kind; a kind changes it only through the protected
+	 * steps below.
+	 */
+	async prepareUse(
+		options: ItemActivationManager.ActivationOptions = {},
+	): Promise<PreparedUse | null> {
+		if (options?.executeMacro) return this.#prepareMacro();
 
 		const manager = new ItemActivationManager(
 			this as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 			options,
 		);
+		if (!(await manager.choose())) return null;
+		if (
+			options.confirmActions &&
+			!(await options.confirmActions(manager.chosenOptions.actionCostChanges))
+		) {
+			return null;
+		}
+		const useContext = {
+			activation: manager.activationData,
+			freeUse: manager.freeUse,
+			...(manager.free ? { free: manager.free } : {}),
+			...this._useContext(manager),
+		};
+
+		/**
+		 * A hook event that fires before an item is used: after its choices, and before its
+		 * rolls and costs.
+		 * @function nimble.preUseItem
+		 * @memberof hookEvents
+		 * @param {Item} item           The item being used
+		 * @param {Object} context       Additional context about the item use
+		 * @param {Token[]} context.targets The targets of the item use
+		 * @param {Object} context.activation The activation the use is made with, after the weapon pick
+		 * @returns {boolean}  Explicitly return `false` to prevent the item from being used.
+		 */
+		// @ts-expect-error - nimble.preUseItem is a custom hook
+		const allowed = Hooks.call(systemHookName('preUseItem'), this, {
+			targets: manager.targets,
+			...useContext,
+		});
+		if (!allowed) return null;
+
+		const costs = this._costsOfUse(manager);
+		if (!(await costs.approve())) return null;
+		return { finish: () => this._finishUse({ manager, options, costs, useContext }) };
+	}
+
+	/**
+	 * The second part of a use: roll, spend the costs, post the card and fire `useItem`. The
+	 * rolls come first, as they read the creature before its costs are spent.
+	 */
+	protected async _finishUse({
+		manager,
+		options,
+		costs,
+		useContext,
+	}: ChosenUse): Promise<ChatMessage | null> {
 		const {
 			activation,
 			rolls,
@@ -434,47 +503,11 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			noDiceThrown,
 			dualWieldKeep,
 		} = await manager.getData();
-		if (activation === null || rolls === null) {
-			return null;
-		}
-		if (
-			options.confirmActions &&
-			!(await options.confirmActions(manager.chosenOptions.actionCostChanges))
-		) {
-			return null;
-		}
+		if (activation === null || rolls === null) return null;
 		const { isCritical, isMiss } = rolls.find((roll) => roll instanceof DamageRoll) ?? {};
-		const useContext = {
-			activation,
-			freeUse: manager.freeUse,
-			...(manager.free ? { free: manager.free } : {}),
-			...this._useContext(manager),
-		};
 
-		/**
-		 * A hook event that fires before an item is used.
-		 * @function nimble.preUseItem
-		 * @memberof hookEvents
-		 * @param {Item} item           The item being used
-		 * @param {Object} context       Additional context about the item use
-		 * @param {Roll[]} context.rolls The rolls associated with the item use
-		 * @param {boolean} [context.isCritical] Whether the item use resulted in a critical hit
-		 * @param {boolean} [context.isMiss] Whether the item use resulted in a miss
-		 * @param {Token[]} context.targets The targets of the item use
-		 * @param {Object} context.activation The activation the use is made with, after the weapon pick
-		 * @returns {boolean}  Explicitly return `false` to prevent the item from being used.
-		 */
-		// @ts-expect-error - nimble.preUseItem is a custom hook
-		const allowed = Hooks.call(systemHookName('preUseItem'), this, {
-			rolls,
-			isCritical,
-			isMiss,
-			targets: manager.targets,
-			...useContext,
-		});
-		if (!allowed) return null;
-
-		const spent = await this._spendForUse(manager);
+		if (refuseChargeCosts(this as unknown as Item, useContext)) return null;
+		const spent = await costs.spend();
 		if (!spent) return null;
 		try {
 			for (const cost of spent.beyond) await applyBeyondConsequence(this.actor, cost);
@@ -594,36 +627,44 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		return {};
 	}
 
-	/**
-	 * Spend what the use costs, after the gate allows it: the Spend or Sacrifice costs, and
-	 * what this kind costs. Null stops the use; the step reports why.
-	 */
-	protected async _spendForUse(manager: ItemActivationManager): Promise<UseSpend | null> {
+	/** What the use costs: the Spend or Sacrifice costs, and what this kind costs. */
+	protected _costsOfUse(manager: ItemActivationManager): UseCosts {
+		const { actor } = this;
 		const { pools } = manager.chosenOptions;
-		const empty = emptyPoolNotice(this.actor, pools);
-		if (empty) {
-			ui.notifications?.error(empty);
-			return null;
-		}
 		const costs = [...manager.resourceCosts, ...manager.chosenOptions.costs];
-		const spent = await spendResourceCosts(this.actor, costs, {
-			confirmBeyond: (beyond) => confirmUsingBeyond(this.actor, beyond),
-		});
-		if (!spent) {
-			refuseResourceCosts(this.actor, costs);
-			return null;
-		}
-		const poolUses = await spendPoolUses(this.actor, pools);
-		if ('notice' in poolUses) {
-			await giveBack(this.actor, spent.receipt);
-			ui.notifications?.error(poolUses.notice);
-			return null;
-		}
-		return {
-			receipts: [spent.receipt, ...poolUses.receipts],
-			taken: spent.taken,
-			beyond: spent.beyond,
+		const confirmBeyond = askOnce((beyond: ResourceCost[]) => confirmUsingBeyond(actor, beyond));
+
+		const approve = async () => {
+			const empty = emptyPoolNotice(actor, pools);
+			if (empty) {
+				ui.notifications?.error(empty);
+				return false;
+			}
+			const beyond = costsGoingBeyond(actor, costs);
+			const confirmed = beyond.length < 1 || (await confirmBeyond(beyond));
+			return !refuseResourceCosts(actor, costs) && confirmed;
 		};
+
+		const spend = async () => {
+			const spent = await spendResourceCosts(actor, costs, { confirmBeyond });
+			if (!spent) {
+				refuseResourceCosts(actor, costs);
+				return null;
+			}
+			const poolUses = await spendPoolUses(actor, pools);
+			if ('notice' in poolUses) {
+				await giveBack(actor, spent.receipt);
+				ui.notifications?.error(poolUses.notice);
+				return null;
+			}
+			return {
+				receipts: [spent.receipt, ...poolUses.receipts],
+				taken: spent.taken,
+				beyond: spent.beyond,
+			};
+		};
+
+		return { approve, spend };
 	}
 
 	/** Whether a healing use with no target picked heals the user, as a potion does. */
@@ -645,12 +686,15 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		return {};
 	}
 
-	async #executeMacro(): Promise<null> {
+	#prepareMacro(): PreparedUse | null {
 		if (!this.hasMacro) {
 			ui.notifications?.error(`There is no macro configured for ${this.name}.`);
 			return null;
 		}
+		return { finish: () => this.#executeMacro() };
+	}
 
+	async #executeMacro(): Promise<null> {
 		try {
 			const systemData = this.system as unknown as BaseItemSystemData;
 			const macro = systemData.macro ?? '';

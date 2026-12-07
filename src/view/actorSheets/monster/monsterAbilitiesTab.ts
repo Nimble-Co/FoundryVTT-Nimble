@@ -1,5 +1,6 @@
 import type { RowUses } from '../parts/types.ts';
 import type { DragDescriptor } from '../shared/drag.ts';
+import { type EndFormView, endFormView } from '../shared/formView.ts';
 import { activationOf, isMonsterFeature, rawDescriptionOf } from '../shared/itemFields.ts';
 import { plainText } from '../shared/plainText.ts';
 import type { MonsterIntent } from './monsterIntent.ts';
@@ -83,6 +84,8 @@ export interface MonsterAbilityGroup {
 	label: string;
 	tone?: 'bloodied' | 'lastStand';
 	entries: MonsterAbilityEntry[];
+	/** the last card of the Actions while transformed */
+	end?: EndFormView & { description: string };
 }
 
 export interface MonsterAbilitiesTabView {
@@ -234,6 +237,8 @@ export function monsterAbilitiesTab(
 	context: MonsterSheetContext,
 ): MonsterAbilitiesTabView {
 	const abilities = actor.items.filter((item) => GROUPS.includes(groupOf(item)));
+	const { localize } = context;
+	const end = endFormView(actor.form, localize);
 	const groups = GROUPS.map((id): MonsterAbilityGroup => {
 		const items = abilities.filter((item) => groupOf(item) === id);
 		const ordered =
@@ -245,16 +250,25 @@ export function monsterAbilitiesTab(
 			label: context.localize(`${ABILITIES}.groups.${id}`),
 			...(id === 'bloodied' || id === 'lastStand' ? { tone: id } : {}),
 			entries: ordered.map(({ item, parentId }) => entryOf(item, id, parentId, context)),
+			...(id === 'action' && end
+				? {
+						end: {
+							...end,
+							description: localize('NIMBLE.actorSheet.shared.endTransformationFree'),
+						},
+					}
+				: {}),
 		};
-	}).filter((group) => group.entries.length > 0);
+	}).filter((group) => group.entries.length > 0 || group.end);
 	return {
 		groups,
 		empty: context.localize(`${ABILITIES}.empty`),
-		cardIds: groups.flatMap((group) =>
-			group.entries
+		cardIds: groups.flatMap((group) => [
+			...group.entries
 				.filter((entry) => entry.kind === 'card' && entry.description)
 				.map((entry) => entry.id),
-		),
+			...(group.end ? [group.end.id] : []),
+		]),
 		createFeature: context.editable
 			? {
 					label: context.localize('NIMBLE.npcSheet.createFeature'),

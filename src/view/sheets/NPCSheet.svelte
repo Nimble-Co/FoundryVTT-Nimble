@@ -172,7 +172,7 @@
 			class="nimble-heading"
 			data-heading-variant="document"
 			type="text"
-			value={actor.reactive.name}
+			value={actor.reactive._source.name}
 			autocomplete="off"
 			spellcheck="false"
 			onchange={({ target }) => actor.update({ name: target.value })}

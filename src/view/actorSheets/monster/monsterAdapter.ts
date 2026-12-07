@@ -3,6 +3,7 @@ import type { NimbleBaseActor } from '#documents/actor/base.svelte.js';
 import { SYSTEM_ID, systemHookName } from '#system';
 import { getPools, getPoolsForItem } from '#utils/chargePool/chargePoolSync.js';
 import localize from '#utils/localize.js';
+import { type FormEffect, isOffForm } from '#utils/transformation/currentForm.js';
 import prepareActorConditions from '#view/dataPreparationHelpers/prepareActorConditions.js';
 import {
 	buildCreditHtml,
@@ -20,6 +21,7 @@ import {
 } from '../shared/documentLikes.ts';
 import { recoveryOf } from '../shared/poolRecovery.ts';
 import { portraitFlags } from '../shared/portrait.ts';
+import { sheetForm } from '../shared/sheetForm.ts';
 import type {
 	MonsterActorLike,
 	MonsterItemPool,
@@ -60,7 +62,9 @@ export function monsterActorLike(actor: MonsterDocument): MonsterActorLike {
 	return {
 		id: source.id ?? '',
 		name: source.name ?? '',
+		ownName: source._source.name,
 		img: source.img ?? '',
+		form: sheetForm(source),
 		type: source.type as MonsterType,
 		system: {
 			savingThrows: Object.fromEntries(
@@ -96,9 +100,9 @@ export function monsterActorLike(actor: MonsterDocument): MonsterActorLike {
 			sort: (item as unknown as { sort?: number }).sort ?? 0,
 		})),
 		// item effects live on their item, so `actor.effects` alone would leave them out
-		effects: [...actor.allApplicableEffects()].map((effect) =>
-			effectLike(effect as EffectDocument),
-		),
+		effects: [...actor.allApplicableEffects()]
+			.filter((effect) => !isOffForm(effect as unknown as FormEffect))
+			.map((effect) => effectLike(effect as EffectDocument)),
 	};
 }
 

@@ -8,6 +8,7 @@ import type {
 import type { ResultChangeLine } from '#types/components/ResultChangeLines.d.ts';
 import type { PrimaryDieBonusLine } from '#types/primaryDieBonus.d.ts';
 import type { ResultChange } from '#types/resultChange.d.ts';
+import { nameOnCard } from '#utils/chat/cardLook.js';
 import { mayActHere } from '#utils/chat/cardOperations.js';
 import { registerCombatStateHooks } from '#utils/combat/combatState.js';
 import { rerollIsUsedByDefend } from '#utils/defend/defendOptions.js';
@@ -71,6 +72,7 @@ export function createIncomingReactionPromptsState(
 		(message?.reactive?.system as { rerolls?: RerollRecord[] })?.rerolls ?? [],
 	);
 	const text = createIncomingReactionText(
+		(uuid) => nameOnCard(message?.reactive, uuid),
 		() => rerolls,
 		(entry) => message?.cardRerolls.resultUseOf(entry) ?? null,
 		(entry) => {
@@ -108,9 +110,7 @@ export function createIncomingReactionPromptsState(
 					.map((entry) => ({
 						id: entry.id,
 						parts: linkedParts('NIMBLE.chat.incomingReactions.rerolledBy', {
-							label: entry.label
-								? docLink(entry.label, entry.itemUuid)
-								: (text.reactingActor(entry)?.name ?? ''),
+							label: entry.label ? docLink(entry.label, entry.itemUuid) : text.actorName(entry),
 						}),
 					}))
 			: [],
@@ -296,8 +296,7 @@ export function createIncomingReactionPromptsState(
 				// The card's header already names the one who rolled.
 				group = {
 					actorUuid: entry.actorUuid,
-					name:
-						entry.actorUuid === speakerUuid ? '' : (text.reactingActor(entry)?.name ?? '').trim(),
+					name: entry.actorUuid === speakerUuid ? '' : text.actorName(entry),
 					entries: [],
 				};
 				groups.set(entry.actorUuid, group);

@@ -1,5 +1,6 @@
 import { createSubscriber } from 'svelte/reactivity';
 import { initiativeRollLock } from '../../utils/combat/initiativeRollLock.js';
+import { settledTokenImage } from '../../utils/tokens/settledTokenImage.js';
 
 function getRequestedInitiativeRollLockData(
 	changes: Record<string, unknown>,
@@ -16,7 +17,15 @@ function getRequestedInitiativeRollLockData(
 	return initiativeRollLock.get(synthetic);
 }
 
+type FollowedToken = Parameters<typeof settledTokenImage>[0] & {
+	name: string;
+	_source: { name: string };
+};
+
 export class NimbleCombatant extends Combatant {
+	/** Core keeps the thumbnail of a video here. */
+	declare _thumb?: string;
+
 	#subscribe: any;
 
 	constructor(data, context) {
@@ -39,6 +48,31 @@ export class NimbleCombatant extends Combatant {
 		this.#subscribe();
 
 		return this;
+	}
+
+	override prepareDerivedData(): void {
+		// This loads the actor of an unlinked token, whose effects can change the token.
+		const { actor } = this;
+		const token = this.token as FollowedToken | null;
+		// An older combatant has a stored copy of these, which is not a choice of the GM.
+		const followsName = !!token && (!this.name || this.name === token._source.name);
+		const followsImage = !!token && (!this.img || this.img === token._source.texture.src);
+		super.prepareDerivedData();
+		if (followsName) this.name = token.name;
+		if (!followsImage) return;
+		const img = settledTokenImage(token);
+		// Core makes a thumbnail of a video.
+		this._videoSrc = foundry.helpers.media.VideoHelper.hasVideoExtension(img) ? img : null;
+		this.img = (this._videoSrc ? undefined : img || actor?.img) as typeof this.img;
+	}
+
+	/** Takes the image and the name that the token has now. */
+	followToken(): void {
+		const { _videoSrc } = this;
+		this.img = this._source.img;
+		this.name = this._source.name;
+		this.prepareDerivedData();
+		if (this._videoSrc !== _videoSrc) this._thumb = undefined;
 	}
 
 	override async _preCreate(data, _options, _userId) {
@@ -93,14 +127,5 @@ export class NimbleCombatant extends Combatant {
 
 		if (typeof super._preUpdate !== 'function') return true;
 		return super._preUpdate(changes, options, user);
-	}
-
-	override toObject(source = true) {
-		const data = super.toObject(source);
-
-		data.img = this.img;
-		data.name = this.name;
-
-		return data;
 	}
 }

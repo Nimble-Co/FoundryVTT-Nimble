@@ -11,7 +11,7 @@ import { firesCritTriggers } from '#utils/reroll/firesCritTriggers.js';
 import { askOwner } from '#utils/wounds/askOwner.js';
 import { isMovementOffersAutomationEnabled } from '../../settings/automationSettings.js';
 import { hasRuleCharge, withRuleCharge } from '../../utils/chargePool/ruleChargeGate.js';
-import { type AttackActivation, deliveryOfAttack } from '../../utils/damage/attackDelivery.js';
+import { type DeliveryCard, deliveryOfCard } from '../../utils/damage/attackDelivery.js';
 import { UNARMED_STRIKE } from '../../utils/damage/weaponAttack.js';
 import { findInitiativeCard } from '../../utils/movement/findInitiativeCard.js';
 import { offerMovement } from '../../utils/movement/postMovementOfferCard.js';
@@ -394,7 +394,7 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 }
 
 interface AttackCard {
-	system?: { activation?: AttackActivation | null };
+	system?: DeliveryCard;
 	flags?: Record<string, { weaponUuid?: string } | undefined>;
 }
 
@@ -406,7 +406,7 @@ interface UsedItem {
 /** The card is of a ranged attack made with a weapon: the weapon itself, or one an ability chose. */
 function isRangedWeaponAttack(card: ChatMessage, item: unknown, actor: Actor): boolean {
 	const { system, flags } = card as unknown as AttackCard;
-	if (deliveryOfAttack(system?.activation, actor) !== 'ranged') return false;
+	if (deliveryOfCard(system, actor) !== 'ranged') return false;
 	const used = item as UsedItem | null;
 	if (used?.type === 'object' && used.system?.objectType === 'weapon') return true;
 	const weaponUuid = flags?.[SYSTEM_ID]?.weaponUuid;

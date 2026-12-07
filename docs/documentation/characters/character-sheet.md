@@ -21,7 +21,7 @@ The rail is always visible, whatever tab is open:
 - **Field Rest** and **Safe Rest.** Only out of combat. See [Rest & Recovery](../playing/rest-and-recovery.md).
 - **Actions.** During combat, a box shows if it is your turn and your actions left. See [The action tracker](#the-action-tracker).
 - **Meters.** Hit Dice, mana (only if your class uses mana), dice pools, and the resource pools of your features. See [Dice pools and charges](#dice-pools-and-charges).
-- **Level Up** and **Edit.** At the bottom of the rail. See [Leveling Up](advancement.md) and [Edit mode](#edit-mode).
+- **Level Up** and **Edit.** At the bottom of the rail. See [Leveling Up](advancement.md) and [Edit mode](#edit-mode). While you are transformed, **End transformation** takes the place of **Level Up**. See [Transformations](../core-concepts.md#transformations).
 
 If the system finds a level choice that you did not make, a warning button shows above **Level Up**. Click it to correct the level.
 

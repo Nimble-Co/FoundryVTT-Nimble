@@ -126,6 +126,7 @@
 				"rail": {
 					"armor": "Armor",
 					"armorTooltip": "Armor {value}",
+					"formArmorTooltip": "Armor: {armor}, from the form. Defend {value}",
 					"endTurnQuestion": "You have actions left. End your turn?",
 					"hp": {
 						"bloodied": "Bloodied: at half HP or less.",
@@ -353,6 +354,8 @@
 				"used": "USED",
 				"free": "Free",
 				"endName": "End {name}",
+				"endTransformationFree": "Free. Ends the transformation and restores your actor.",
+				"formLine": "{form} form, {line}",
 				"mana": "{cost} mana",
 				"range": "Range {distance}",
 				"reach": "Reach {distance}",
@@ -7582,6 +7585,110 @@
 				"free": "Move for free: {spaces} of {limit}",
 				"forced": "Forced Movement: {spaces} of {limit}",
 				"switchTo": "{key}: switch to {movement}"
+			}
+		},
+		"transformation": {
+			"form": "{form} form",
+			"transform": "Transform",
+			"end": "End transformation",
+			"endHint": "Ends the transformation and restores your actor.",
+			"title": "Transform {name}",
+			"info": "Level {level}, {size}",
+			"dragHere": "Drag a creature here",
+			"noCreature": "First drag a creature into the box",
+			"removeCreature": "Remove {name}",
+			"creature": "Creature",
+			"whatChanges": "What changes",
+			"preset": "Preset:",
+			"presets": {
+				"lookOnly": {
+					"name": "Look only",
+					"description": "The art, portrait and size change."
+				},
+				"custom": {
+					"name": "Custom"
+				}
+			},
+			"advanced": "Advanced",
+			"numbers": {
+				"heading": "Numbers",
+				"help": "Select what to keep from your actor. The rest comes from the {creature}.",
+				"keep": "Keep",
+				"higher": "Use higher",
+				"keepRow": "Keep: {row}",
+				"higherRow": "Use higher: {row}",
+				"result": "As the {creature}",
+				"rows": {
+					"hp": "HP",
+					"armor": "Armor",
+					"saves": "Saves",
+					"speeds": "Speeds",
+					"size": "Size",
+					"defenses": "Resistances and immunities"
+				},
+				"heroCreature": "{creature} is a hero. A hero gives only its look, size and speeds.",
+				"saveNames": {
+					"strength": "STR",
+					"dexterity": "DEX",
+					"intelligence": "INT",
+					"will": "WIL"
+				},
+				"save": "{save} {mod}",
+				"saveAdvantage": "{save} {mod} with advantage",
+				"saveDisadvantage": "{save} {mod} with disadvantage",
+				"speedNames": {
+					"walk": "Walk",
+					"fly": "Fly",
+					"swim": "Swim",
+					"climb": "Climb",
+					"burrow": "Burrow"
+				},
+				"speed": "{speed} {value}",
+				"hpResult": "{value} / {max}",
+				"resist": "Resist {types}",
+				"immune": "Immune {types}",
+				"vulnerable": "Vulnerable {types}",
+				"none": "None"
+			},
+			"hp": {
+				"heading": "HP as the {creature}",
+				"max": "Maximum HP",
+				"creatureMax": "The {creature}'s ({hp})",
+				"custom": "Custom",
+				"customMax": "Custom maximum HP",
+				"formulaGives": "A number or a formula. This formula gives {hp}.",
+				"formulaHelp": "A number or a formula, such as 5 * @level.",
+				"noMax": "Give the form a maximum HP of 1 or more.",
+				"endAtZero": "End the transformation at 0 HP",
+				"goesBack": "{name} goes back to {value} / {max} HP.",
+				"goesBackMinus": "{name} goes back to {value} / {max} HP, minus the extra damage.",
+				"extraDamage": "Deal the extra damage to {name}",
+				"extraExample": "For example, if the {creature} has {hp} HP left, {damage} damage deals {extra} to {name}."
+			},
+			"atEnd": {
+				"heading": "When the transformation ends",
+				"help": "Select which current values to keep. The rest go back to what they were before.",
+				"helpOwnHp": "Select which current values to keep. The rest go back to what they were before. Your own HP always comes back.",
+				"values": {
+					"hp": "HP",
+					"tempHp": "Temp HP",
+					"wounds": "Wounds",
+					"pools": "Dice pools, such as Fury Dice"
+				}
+			},
+			"look": {
+				"heading": "Look",
+				"name": "Name",
+				"art": "Art and portrait",
+				"vision": "Vision",
+				"light": "Light",
+				"both": "{name} ({form})",
+				"of": "{name}'s"
+			},
+			"refusals": {
+				"notACreature": "The Party Inventory is not a creature.",
+				"alreadyTransformed": "{name} is already transformed. End that transformation first.",
+				"creatureNotFound": "The creature cannot be found."
 			}
 		},
 		"weapons": {

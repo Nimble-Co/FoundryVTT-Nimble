@@ -1,3 +1,5 @@
+import { COMBATANT_LOOK_HOOK } from '../../../documents/token/tokenDocument.js';
+
 export interface CtTopTrackerHookCallbacks {
 	updateCurrentCombat: (force?: boolean) => void;
 	onLayoutInvalidated: () => void;
@@ -24,6 +26,7 @@ export function registerCtTopTrackerHooks(callbacks: CtTopTrackerHookCallbacks):
 	register('createToken', () => callbacks.updateCurrentCombat(true));
 	register('updateToken', () => callbacks.updateCurrentCombat(true));
 	register('deleteToken', () => callbacks.updateCurrentCombat(true));
+	register(COMBATANT_LOOK_HOOK, () => callbacks.updateCurrentCombat(true));
 	register('canvasReady', () => callbacks.updateCurrentCombat(true));
 	register('updateScene', () => callbacks.updateCurrentCombat(true));
 	register('renderSceneNavigation', () => {

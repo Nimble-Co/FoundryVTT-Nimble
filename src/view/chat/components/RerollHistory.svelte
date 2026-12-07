@@ -205,7 +205,7 @@
 			<i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
 			<p>
 				{localize('NIMBLE.chat.incomingReactions.keepWaiting', {
-					name: keepChoice.chooser?.name ?? '',
+					name: keepChoice.chooserName,
 					old: String(pendingKeep.old.total),
 					new: String(pendingKeep.new.total),
 				})}

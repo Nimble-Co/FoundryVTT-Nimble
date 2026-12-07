@@ -49,6 +49,30 @@ describe('heroRail', () => {
 			expect(view.metaHint).toBe(`${RAIL}.metaSize {"size":"NIMBLE.sizeCategories.medium"}`);
 		});
 
+		it('starts with the form while transformed', () => {
+			const hero = blankHero();
+			const line = heroRail(hero, heroContext()).meta;
+
+			expect(heroRail({ ...hero, form: { name: 'Owl', canEnd: true } }, heroContext()).meta).toBe(
+				`NIMBLE.actorSheet.shared.formLine ${JSON.stringify({ form: 'Owl', line })}`,
+			);
+		});
+
+		it('shows only the form when the hero has no class or ancestry', () => {
+			const hero = blankHero();
+			hero.items.length = 0;
+
+			expect(heroRail({ ...hero, form: { name: 'Owl', canEnd: true } }, heroContext()).meta).toBe(
+				`NIMBLE.transformation.form ${JSON.stringify({ form: 'Owl' })}`,
+			);
+		});
+
+		it('has the stored name in the name field, and shows the name of the form', () => {
+			const view = heroRail(blankHero({ name: 'Owl', ownName: 'Tessa' }), heroContext());
+
+			expect(view).toMatchObject({ name: 'Owl', ownName: 'Tessa' });
+		});
+
 		it('adds the subclass to the class', () => {
 			const hero = blankHero();
 			hero.items.push(heroItem({ type: 'subclass', name: 'Path of the Red Mist' }));
@@ -334,8 +358,9 @@ describe('heroRail', () => {
 
 	describe('rare actions', () => {
 		it('lets a hero with a class below level 20 level up', () => {
-			expect(heroRail(blankHero(), heroContext()).levelUp).toEqual({
+			expect(heroRail(blankHero(), heroContext()).levelUpOrEnd).toEqual({
 				label: 'NIMBLE.prompts.levelUp',
+				icon: 'fa-solid fa-arrow-up-right-dots',
 				intent: { kind: 'levelUp' },
 				tooltip: `${RAIL}.levelUpHint`,
 			});
@@ -344,15 +369,35 @@ describe('heroRail', () => {
 		it('turns Level Up off with no class or at level 20, and says why', () => {
 			const max = blankHero();
 			max.items[0].system.classLevel = 20;
-			expect(heroRail(max, heroContext()).levelUp).toEqual({
+			expect(heroRail(max, heroContext()).levelUpOrEnd).toEqual({
 				label: 'NIMBLE.prompts.levelUp',
+				icon: 'fa-solid fa-arrow-up-right-dots',
 				intent: null,
 				tooltip: `${RAIL}.levelUpMax`,
 			});
 
 			const noClass = blankHero({ items: [] });
-			expect(heroRail(noClass, heroContext()).levelUp.intent).toBeNull();
-			expect(heroRail(noClass, heroContext()).levelUp.tooltip).toBe(`${RAIL}.levelUpNoClass`);
+			expect(heroRail(noClass, heroContext()).levelUpOrEnd.intent).toBeNull();
+			expect(heroRail(noClass, heroContext()).levelUpOrEnd.tooltip).toBe(`${RAIL}.levelUpNoClass`);
+		});
+
+		it('has End transformation in the place of Level Up while transformed', () => {
+			const transformed = blankHero({ form: { name: 'Owl', canEnd: true } });
+
+			expect(heroRail(transformed, heroContext()).levelUpOrEnd).toEqual({
+				label: 'NIMBLE.transformation.end',
+				icon: 'fa-solid fa-arrow-rotate-left',
+				intent: { kind: 'endTransformation' },
+				tooltip: 'NIMBLE.transformation.endHint',
+			});
+		});
+
+		it('keeps Level Up for a user who cannot end the transformation', () => {
+			const transformed = blankHero({ form: { name: 'Owl', canEnd: false } });
+
+			const levelUp = heroRail(blankHero(), heroContext()).levelUpOrEnd;
+			expect(heroRail(transformed, heroContext()).levelUpOrEnd).toEqual(levelUp);
+			expect(levelUp.label).toBe('NIMBLE.prompts.levelUp');
 		});
 
 		it('lets you revert a level up only with a history', () => {
@@ -406,6 +451,34 @@ describe('heroRail', () => {
 			expect(view.armor.value).toBe(2);
 			expect([view.speed.value, view.speed.note]).toEqual([8, '+2']);
 			expect(view.speed.tooltip).not.toContain('Wings');
+		});
+
+		it('shows no bonus of the hero on a Speed that its Form gives', () => {
+			const hero = blankHero({
+				form: { name: 'Owl', canEnd: true, givenSpeeds: ['walk', 'fly'] },
+				system: { attributes: { movement: { walk: 2, fly: 10 } } },
+				items: [
+					heroItem({
+						type: 'feature',
+						name: 'Lithe',
+						rules: [{ id: 'r', type: 'speedBonus', active: true, amount: 1, fields: {} }],
+					}),
+				],
+			});
+			const view = heroRail(hero, heroContext());
+
+			expect([view.speed.value, view.speed.note]).toEqual([2, null]);
+			expect(view.speed.tooltip).not.toContain('Lithe');
+		});
+
+		it('shows the monster armor of a Form, and the Defend number in its tooltip', () => {
+			const hero = blankHero({ system: { attributes: { armor: { value: 1, type: 'medium' } } } });
+			const { armor } = heroRail(hero, heroContext());
+
+			expect(armor.value).toBe('NIMBLE.armorTypes.medium');
+			expect(armor.tooltip).toBe(
+				`${RAIL}.formArmorTooltip {"armor":"NIMBLE.armorTypes.medium","value":"1"}`,
+			);
 		});
 
 		it('shows the walking speed when it is 0', () => {

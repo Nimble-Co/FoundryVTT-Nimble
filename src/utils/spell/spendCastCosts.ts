@@ -37,12 +37,16 @@ export interface CastCostsSpent extends Partial<CostsSpent> {
 }
 
 interface CastCosts {
+	confirmOverdraft: (available: number) => Promise<boolean> | boolean;
 	/** Costs spent with the spell: its Spend or Sacrifice costs and the options turned on. */
 	costs?: readonly ResourceCost[];
 	/** Pools that lose one use with the cast. */
 	pools?: readonly PoolUse[];
 	confirmBeyond?: ConfirmBeyond;
 }
+
+/** Why a cast is stopped. With no `failure` or `notice`, there is nothing to report. */
+export type CastStop = Pick<CastCostsSpent, 'cancelled' | 'failure' | 'notice'>;
 
 function fixedMana(cost: ResourceCost): number | null {
 	return cost.kind === 'mana' ? fixedAmountOf(cost) : null;
@@ -98,15 +102,49 @@ function castRefusal(
 	return validation.overdrawn ? { overdrawn: true, available: validation.available } : null;
 }
 
+function spellManaOf(cost: ResolvedSpellCost): number {
+	return cost.type === 'mana' ? cost.amount : 0;
+}
+
+/**
+ * Checks the costs of a cast and asks what the caster must confirm, and spends nothing. Gives
+ * the other costs that go beyond what the caster has, or why the cast is stopped.
+ */
+export async function approveCastCosts(
+	actor: CastCostPayer,
+	cost: ResolvedSpellCost,
+	{ confirmOverdraft, costs = [], pools = [], confirmBeyond = async () => false }: CastCosts,
+): Promise<{ beyond: ResourceCost[] } | { stop: CastStop }> {
+	if (!isResourceSpendingAutomationEnabled()) return { beyond: [] };
+
+	const refusal = castRefusal(actor, cost, costs, pools);
+	if (refusal && !refusal.overdrawn) return { stop: refusal };
+
+	const shares = manaShares(manaOf(actor) - spellManaOf(cost), costs);
+	const used = usedBefore(costs, (each) => fixedAmountOf(each) ?? 0);
+	const beyond = costs.filter((each, index) => {
+		const share = shares[index];
+		return share ? share.beyond : goesBeyond(actor, each, used[index]);
+	});
+	if (!refusal?.overdrawn && beyond.length < 1) return { beyond };
+
+	if (refusal?.overdrawn && !(await confirmOverdraft(refusal.available ?? 0))) {
+		return { stop: { cancelled: true } };
+	}
+	if (beyond.length > 0 && !(await confirmBeyond(beyond))) return { stop: { cancelled: true } };
+	const late = castRefusal(actor, cost, costs, pools);
+	return late && !late.overdrawn ? { stop: late } : { beyond };
+}
+
 /**
  * Spends the costs of a cast, in one step: validate, confirm an overdraw if the cost
  * permits one, spend, and apply the declared consequence. The costs and pool
  * uses that come with the cast are checked and spent in the same step, and the
  * spell mana and their mana are one write.
  *
- * This is one operation rather than a validate call and a later spend call
- * because anything awaited between the two can drain the pool the check just
- * approved, leaving the spend to fail after the cast has been committed.
+ * It approves the costs itself, also when the caller did so before, because
+ * anything awaited between the two can drain the pool the check just approved,
+ * leaving the spend to fail after the cast has been committed.
  *
  * The caller supplies the confirmations so this stays free of UI, and reports
  * `failure` itself so the message can name the item.
@@ -114,42 +152,17 @@ function castRefusal(
 export async function spendCastCosts(
 	actor: CastCostPayer,
 	cost: ResolvedSpellCost,
-	{
-		confirmOverdraft,
-		costs = [],
-		pools = [],
-		confirmBeyond = async () => false,
-	}: { confirmOverdraft: (available: number) => Promise<boolean> | boolean } & CastCosts,
+	request: CastCosts,
 ): Promise<CastCostsSpent> {
+	const { costs = [], pools = [] } = request;
 	if (!isResourceSpendingAutomationEnabled()) {
 		return { paid: true, receipt: receiptOf(), receipts: [], taken: [...costs], beyond: [] };
 	}
 
-	const refusal = castRefusal(actor, cost, costs, pools);
-	if (refusal && !refusal.overdrawn) return { paid: false, ...refusal };
+	const approval = await approveCastCosts(actor, cost, request);
+	if ('stop' in approval) return { paid: false, ...approval.stop };
 
-	const spellMana = cost.type === 'mana' ? cost.amount : 0;
-	const firstShares = manaShares(manaOf(actor) - spellMana, costs);
-	const used = usedBefore(costs, (each) => fixedAmountOf(each) ?? 0);
-	const otherBeyond = costs.filter((each, index) => {
-		const share = firstShares[index];
-		return share ? share.beyond : goesBeyond(actor, each, used[index]);
-	});
-
-	let waited = false;
-	if (refusal?.overdrawn) {
-		waited = true;
-		if (!(await confirmOverdraft(refusal.available ?? 0))) return { paid: false, cancelled: true };
-	}
-	if (otherBeyond.length > 0) {
-		waited = true;
-		if (!(await confirmBeyond(otherBeyond))) return { paid: false, cancelled: true };
-	}
-	if (waited) {
-		const late = castRefusal(actor, cost, costs, pools);
-		if (late && !late.overdrawn) return { paid: false, ...late };
-	}
-
+	const spellMana = spellManaOf(cost);
 	const shares = manaShares(manaOf(actor) - spellMana, costs);
 	const otherMana = shares.reduce((total, share) => total + (share?.take ?? 0), 0);
 	const receipts: CostReceipt[] = [];
@@ -200,7 +213,7 @@ export async function spendCastCosts(
 		receipts.push(...poolUses.receipts);
 
 		const others = receipts.filter((each) => each !== receipt);
-		const result = { paid: true, receipt, receipts: others, taken, beyond: otherBeyond };
+		const result = { paid: true, receipt, receipts: others, taken, beyond: approval.beyond };
 		if (!overdrawn) return result;
 		const damage = await applyOverdraftConsequence(actor, cost);
 		return { ...result, overdrawn: true, damage };
