@@ -17,6 +17,7 @@ import { rerollIsUsedByDefend } from '#utils/defend/defendOptions.js';
 import { cardTakesDefends } from '#utils/defend/defendRecords.js';
 import { docLink, linkedParts } from '#utils/documents/docLink.ts';
 import { cannotUseReason } from '#utils/heroicActions/cannotUse.js';
+import type { ReactionSpend } from '#utils/incomingReactions/giveBackReactions.js';
 import {
 	requestIncomingAttackReaction,
 	requestResultRemoval,
@@ -479,14 +480,17 @@ export function createIncomingReactionPromptsState(
 				return;
 			}
 
+			let spent: ReactionSpend | null = null;
 			if (entry.kind === 'redirectToSelf') {
-				const spent = await spendInterpose(entry);
-				if (!spent) return;
+				const used = await spendInterpose(entry);
+				if (!used) return;
+				spent = used.spent;
 			}
 
 			await requestIncomingAttackReaction({
 				messageId: message?.id ?? '',
 				entryId: entry.id,
+				...(spent ? { spent } : {}),
 			});
 		} catch (error) {
 			console.error('Nimble | Failed to use a chat card reaction', error);

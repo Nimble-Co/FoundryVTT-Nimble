@@ -11,13 +11,8 @@ import { applyEffectHere, payloadFromEffect } from '../actor/applyEffectToActor.
 import { itemEffectOf } from '../actor/itemEffectOf.js';
 import { defineCardOperation } from '../chat/cardOperations.js';
 import { queueCardWrite, runReaction } from '../chat/reactionRun.js';
-import { buildCombatantActionDeltaUpdate } from '../combat/requestCombatantActionDelta.js';
 import { giveBack } from '../cost/costLedger.js';
-import {
-	getHeroicReactionAvailabilityUpdate,
-	HEROIC_REACTIONS,
-	type HeroicReactionKey,
-} from '../incomingReactions/heroicActions.js';
+import { giveBackReactions } from '../incomingReactions/giveBackReactions.js';
 import localize from '../localize.js';
 import { cardTakesDefends, damageAppliedTo, defendsOf } from './defendRecords.js';
 import {
@@ -294,22 +289,5 @@ async function clearRoundMarks(record: DefendRecord): Promise<void> {
 async function refundDefend(record: DefendRecord): Promise<void> {
 	await refundUses(record.options);
 	if (record.id) await clearRoundMarks(record);
-	const combat = game.combat;
-	const combatant = record.combatantId ? combat?.combatants.get(record.combatantId) : null;
-	if (!combat || !combatant) return;
-	const keys = record.reactionKeys.filter((key): key is HeroicReactionKey =>
-		(HEROIC_REACTIONS as readonly string[]).includes(key),
-	);
-	const update: Record<string, unknown> = { _id: combatant.id };
-	for (const key of keys) Object.assign(update, getHeroicReactionAvailabilityUpdate(key, true));
-	if (record.actionsSpent) {
-		Object.assign(
-			update,
-			buildCombatantActionDeltaUpdate(combatant, {
-				currentDelta: record.actionsSpent,
-				pendingDelta: 0,
-			}),
-		);
-	}
-	await combat.updateEmbeddedDocuments('Combatant', [update]);
+	await giveBackReactions(record);
 }

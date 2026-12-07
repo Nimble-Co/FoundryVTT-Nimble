@@ -32,9 +32,10 @@ const requestIncomingAttackReaction = vi.fn(async ({ entryId }: { entryId: strin
 	log.push(`redirect:${entryId}`);
 	return true;
 });
+const INTERPOSE_SPENT = { combatantId: 'c-tessa', reactionKeys: ['interpose'], actionsSpent: 1 };
 const spendInterpose = vi.fn(async () => {
 	log.push('spendInterpose');
-	return true;
+	return { spent: INTERPOSE_SPENT };
 });
 const giveBack = vi.fn(async () => {
 	log.push('giveBack');
@@ -314,11 +315,15 @@ beforeEach(() => {
 		messages: { get: () => current },
 		combat: {
 			started: true,
-			combatants: { find: (test: (each: unknown) => boolean) => [combatant].find(test) },
+			combatants: {
+				find: (test: (each: unknown) => boolean) => [combatant].find(test),
+				get: (id: string) => (id === combatant.id ? combatant : undefined),
+			},
 			updateEmbeddedDocuments: vi.fn(async (_type: string, [update]: Record<string, unknown>[]) => {
 				for (const [path, value] of Object.entries(update)) {
 					if (path === '_id') continue;
-					log.push(`used:${path.split('.').at(-1)?.replace('Available', '')}`);
+					const word = value === true ? 'back' : 'used';
+					log.push(`${word}:${path.split('.').at(-1)?.replace('Available', '')}`);
 					foundry.utils.setProperty(combatant, path, value);
 				}
 			}),
@@ -356,8 +361,8 @@ describe('a row with its own Interpose that uses a Form first', () => {
 			'prepare',
 			'pay:windborne',
 			'form',
-			'redirect:w1',
 			'used:interpose',
+			'redirect:w1',
 			'used:defend',
 			'defend',
 			'redirect:r1',
@@ -464,7 +469,14 @@ describe('a row with its own Interpose that uses a Form first', () => {
 		requestIncomingAttackReaction.mockImplementationOnce(async () => false);
 
 		expect(await openDefendWindow(card as never, reactor.actor as never)).toBe(false);
-		expect(log).toEqual(['prepare', 'pay:windborne', 'form', 'giveBack']);
+		expect(log).toEqual([
+			'prepare',
+			'pay:windborne',
+			'form',
+			'used:interpose',
+			'giveBack',
+			'back:interpose',
+		]);
 		expect(requestDefend).not.toHaveBeenCalled();
 	});
 
@@ -482,7 +494,8 @@ describe('an Interpose the GM refuses', () => {
 		vi.useRealTimers();
 	});
 
-	it('stops at once when the refusal comes, with no Defend and no wait for the card', async () => {
+	/** The GM refuses the Interpose 10 ms after the request, through the real refusal hook. */
+	async function refuseAfterSend() {
 		const { CARD_REQUEST_REJECTED_HOOK } = await import('../../chat/cardOperations.js');
 		const listeners = new Map<number, { hook: string; fn: (payload: unknown) => void }>();
 		let nextId = 0;
@@ -500,15 +513,7 @@ describe('an Interpose the GM refuses', () => {
 		const warn = vi.fn();
 		vi.stubGlobal('ui', { notifications: { warn, info: vi.fn(), error: vi.fn() } });
 		vi.useFakeTimers();
-		const paragon = defendRule({ id: 'paragon', way: 'freeDefend', withInterpose: true });
-		reactor = {
-			actor: { ...tessa(), rules: [paragon] },
-			targetTokenUuid: null,
-			interposes: [entryFor('n1')],
-			defend: null,
-		};
 		current.system.targets = [BRAM];
-		playerChooses = () => ({ optionId: 'freeboth:Item.paragon:paragon:n1', ticks: [] });
 		requestIncomingAttackReaction.mockImplementationOnce(async ({ entryId }) => {
 			log.push(`redirect:${entryId}`);
 			setTimeout(() => {
@@ -524,19 +529,49 @@ describe('an Interpose the GM refuses', () => {
 			}, 10);
 			return true;
 		});
+		return warn;
+	}
 
+	async function useWindow(): Promise<boolean | null> {
 		let reacted: boolean | null = null;
 		const using = openDefendWindow(card as never, reactor.actor as never).then((result) => {
 			reacted = result;
 		});
 		await vi.advanceTimersByTimeAsync(100);
+		const early = reacted;
+		await vi.advanceTimersByTimeAsync(5000);
+		await using;
+		return early;
+	}
 
-		expect(reacted).toBe(false);
+	it('stops at once when the refusal comes, with no Defend and no wait for the card', async () => {
+		const warn = await refuseAfterSend();
+		const paragon = defendRule({ id: 'paragon', way: 'freeDefend', withInterpose: true });
+		reactor = {
+			actor: { ...tessa(), rules: [paragon] },
+			targetTokenUuid: null,
+			interposes: [entryFor('n1')],
+			defend: null,
+		};
+		playerChooses = () => ({ optionId: 'freeboth:Item.paragon:paragon:n1', ticks: [] });
+
+		expect(await useWindow()).toBe(false);
 		expect(log).toEqual(['spendInterpose', 'redirect:n1']);
 		expect(requestDefend).not.toHaveBeenCalled();
 		expect(warn).not.toHaveBeenCalled();
-		await vi.advanceTimersByTimeAsync(5000);
-		await using;
+	});
+
+	it('Interpose and Defend: sends what the Interpose spent, so the GM can give it back, and spends no Defend', async () => {
+		await refuseAfterSend();
+		reactor = { actor: tessa(), targetTokenUuid: null, interposes: [entryFor('n1')], defend: null };
+		playerChooses = () => ({ optionId: 'both:n1', ticks: [] });
+
+		expect(await useWindow()).toBe(false);
+		expect(requestIncomingAttackReaction).toHaveBeenCalledWith(
+			expect.objectContaining({ entryId: 'n1', spent: INTERPOSE_SPENT }),
+		);
+		expect(log).toEqual(['spendInterpose', 'redirect:n1']);
+		expect(requestDefend).not.toHaveBeenCalled();
 	});
 });
 

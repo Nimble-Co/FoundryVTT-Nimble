@@ -1835,10 +1835,10 @@ class NimbleChatMessage extends ChatMessage {
 		entryId: string,
 		requestingUserId: string,
 		viaSocket = false,
-	): Promise<void> {
-		if (!this.isActivationCard()) return;
+	): Promise<boolean> {
+		if (!this.isActivationCard()) return false;
 
-		await runReaction({
+		const interposed = await runReaction({
 			messageId: this.id ?? '',
 			requester: { userId: requestingUserId, viaSocket },
 			lockKey: null,
@@ -1847,21 +1847,26 @@ class NimbleChatMessage extends ChatMessage {
 				kind: 'redirectToSelf',
 				entries: () => this.#incomingReactionEntries(),
 			},
-			work: (use) => this.#applyRedirectReaction(use),
+			work: async ({ entry, refuse }) => {
+				if (!entry.tokenUuid) {
+					refuse('NIMBLE.chat.incomingReactions.useFailed');
+					return false;
+				}
+				await this.#applyRedirectReaction(entry, entry.tokenUuid);
+				return true;
+			},
 		});
+		return interposed === true;
 	}
 
-	async #applyRedirectReaction({
-		entry,
-		refuse,
-	}: ReactionUse<IncomingReactionEntry>): Promise<void> {
-		if (!entry.tokenUuid) return refuse('NIMBLE.chat.incomingReactions.useFailed');
-
+	async #applyRedirectReaction(
+		entry: IncomingReactionEntry,
+		protectorToken: string,
+	): Promise<void> {
 		// The caller has already gated on `isActivationCard()`; that narrowing does
 		// not survive the hop into this method.
 		const systemData = this.system as unknown as ActivationCardSystemData;
 		// The protector takes the place of the protected target, also as the first target.
-		const protectorToken = entry.tokenUuid;
 		const before = systemData.targets || [];
 		const targets = before.filter((t) => t !== protectorToken);
 		const place = targets.indexOf(entry.targetTokenUuid ?? '');
@@ -1886,12 +1891,12 @@ class NimbleChatMessage extends ChatMessage {
 				// The protector is the new target, with its own target-side rows.
 				incomingReactions: this.isMinionGroupAttackCard()
 					? updatedEntries
-					: this.cardRerolls.withInterposeEntries(targets, entry.tokenUuid, updatedEntries),
+					: this.cardRerolls.withInterposeEntries(targets, protectorToken, updatedEntries),
 				...this.#movementOfferChanges({ targets }),
 			},
 		} as Record<string, unknown>);
 
-		const tokenDoc = fromUuidSync(entry.tokenUuid) as TokenDocument | null;
+		const tokenDoc = fromUuidSync(protectorToken) as TokenDocument | null;
 		const protector = (tokenDoc?.actor ??
 			fromUuidSync(entry.actorUuid)) as Actor.Implementation | null;
 		if (!protector) return;

@@ -31,6 +31,7 @@ import {
 	getHeroicReactionUsageState,
 	isSoftBlockedReason,
 } from '../incomingReactions/getHeroicReactionUsageState.js';
+import { giveBackReactions, type ReactionSpend } from '../incomingReactions/giveBackReactions.js';
 import {
 	getHeroicReactionAvailability,
 	getHeroicReactionAvailabilityUpdate,
@@ -636,6 +637,19 @@ async function markUsed(
 	]);
 }
 
+/**
+ * A row's own Interpose: its cost pays for it, so the Interpose is only marked used, before the
+ * request goes, so that a refusal can give it back. Null outside combat.
+ */
+async function markOwnInterposeUsed(
+	combat: ReactionCombat | null,
+	combatant: Combatant.Implementation | null,
+): Promise<ReactionSpend | null> {
+	if (!combat?.started || !combatant?.id) return null;
+	await markUsed(combat, combatant, 'interpose');
+	return { combatantId: combatant.id, reactionKeys: ['interpose'], actionsSpent: 0 };
+}
+
 /** The card as the GM last wrote it. */
 function currentCard(card: NimbleChatMessage): NimbleChatMessage {
 	return (cardOf(card.id ?? '') as NimbleChatMessage | undefined) ?? card;
@@ -841,19 +855,24 @@ export async function openDefendWindow(
 	}
 
 	if (entry) {
-		if (!ownInterpose && !(await spendInterpose(entry, limits))) return false;
+		const used = ownInterpose
+			? { spent: await markOwnInterposeUsed(combat, combatant) }
+			: await spendInterpose(entry, limits);
+		if (!used) return false;
+		const { spent } = used;
 		const refusal = refusalOf(card.id ?? '', entry.id);
 		let arrival: 'onCard' | 'refused' | 'late' = 'onCard';
 		try {
 			const sent = await requestIncomingAttackReaction({
 				messageId: card.id ?? '',
 				entryId: entry.id,
+				...(spent ? { spent } : {}),
 			});
 			if (!sent) {
 				await giveBackRowCost();
+				if (spent) await giveBackReactions(spent);
 				return false;
 			}
-			if (ownInterpose) await markUsed(combat, combatant, 'interpose');
 			if (!option.defend && tickPicks.length < 1) return true;
 			if (defendedToken) arrival = await waitForTarget(card, defendedToken, refusal.refused);
 		} finally {
