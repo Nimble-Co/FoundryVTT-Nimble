@@ -52,7 +52,7 @@ import {
 	resourceCostsOfUse,
 	settleResourceCosts,
 } from '../utils/cost/itemResourceCosts.js';
-import { UseReceipt } from '../utils/cost/useReceipt.js';
+import type { UseReceipt } from '../utils/cost/useReceipt.js';
 import {
 	type AttackDelivery,
 	attackSourceOf,
@@ -1577,8 +1577,8 @@ class ItemActivationManager {
 	 * activation. All it spends goes on `receipt`.
 	 */
 	async applyDeferredPoolNodes(
+		receipt: UseReceipt,
 		events: ActivationEvents | null = null,
-		receipt: UseReceipt = new UseReceipt(this.actor),
 	): Promise<void> {
 		const nodes = this.#deferredPoolNodes;
 		this.#deferredPoolNodes = [];
@@ -1689,9 +1689,11 @@ class ItemActivationManager {
 			const suppressChat = node.suppressChat === true || asLine;
 			const showDice = asLine;
 			// The pool as `setPoolFaces` reads it, to put back when the use fails.
-			const was = getDicePools(actor).find((pool) => pool.id === poolId)?.faces;
+			const facesBefore = getDicePools(actor).find((pool) => pool.id === poolId)?.faces;
 			const giveBackDice = () => {
-				if (was) receipt.add(() => setPoolFaces(actor, poolId, [...was], 'refund'));
+				if (facesBefore) {
+					receipt.add(() => setPoolFaces(actor, poolId, [...facesBefore], 'refund'));
+				}
 			};
 			const rollLine = async (
 				label: string | undefined,
@@ -1815,9 +1817,11 @@ class ItemActivationManager {
 			};
 
 			// The pool as `adjustPool` reads it, to put back when the use fails.
-			const was = getChargePools(actor).find((pool) => pool.id === poolId)?.current;
+			const chargesBefore = getChargePools(actor).find((pool) => pool.id === poolId)?.current;
 			const giveBackCharges = () => {
-				if (was !== undefined) receipt.add(() => adjustPool(actor, poolId, 'set', was));
+				if (chargesBefore !== undefined) {
+					receipt.add(() => adjustPool(actor, poolId, 'set', chargesBefore));
+				}
 			};
 
 			if (node.action === 'fillCount') {

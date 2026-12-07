@@ -1,5 +1,6 @@
 import type { DamageRoll } from '../src/dice/DamageRoll.ts';
 import type { CardEvent } from './cardEvent.d.ts';
+import type { GiveBackStep } from './costReceipt.d.ts';
 import type { DamageNode } from './effectTree.d.ts';
 import type { HeldChange } from './heldChange.d.ts';
 
@@ -28,7 +29,5 @@ export interface AttackHeldPlan {
 	 * Remove what the attack spent; with `lines`, each spent change is an ended line on the card.
 	 * Gives the step that puts the removed changes back.
 	 */
-	spend(
-		lines?: { add(events: CardEvent[]): Promise<boolean> } | null,
-	): Promise<() => Promise<void>>;
+	spend(lines?: { add(events: CardEvent[]): Promise<boolean> } | null): Promise<GiveBackStep>;
 }

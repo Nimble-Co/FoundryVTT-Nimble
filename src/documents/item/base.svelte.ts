@@ -65,7 +65,7 @@ interface UseCardOptions {
 	/** The card goes to the GMs only. */
 	hidden: boolean;
 	/** What the use spent, to give back when the card fails. */
-	receipt?: UseReceipt;
+	receipt: UseReceipt | null;
 }
 
 /** A use after its refusals and choices, as its finish needs it. */
@@ -362,7 +362,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		rolls: unknown[],
 		activation: { effects?: unknown[] } | null,
 		hookContext: Record<string, unknown>,
-		use: UseCardOptions = { events: null, free: null, hidden: false },
+		use: UseCardOptions = { events: null, free: null, hidden: false, receipt: null },
 	): Promise<ChatMessage | null> {
 		const suppressCard = this._shouldSuppressActivationCard(rolls, activation);
 		const context = use.free ? { ...hookContext, free: use.free } : hookContext;
@@ -585,7 +585,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			const { isCritical, isMiss } = rolls.find((roll) => roll instanceof DamageRoll) ?? {};
 
 			// Pool-node side effects run only after the gate allowed the use and it is paid for.
-			await manager.applyDeferredPoolNodes(useEvents, receipt);
+			await manager.applyDeferredPoolNodes(receipt, useEvents);
 
 			const shouldHide = rollHidden && canHideRoll(this.actor);
 

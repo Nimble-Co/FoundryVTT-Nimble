@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EffectNode } from '#types/effectTree.js';
 import { taggedCreature } from '../../../tests/fixtures/conditionCreature.js';
+import { UseReceipt } from '../../utils/cost/useReceipt.js';
 import { ItemActivationManager, testDependencies } from '../ItemActivationManager.js';
 
 const dialogState = { result: undefined as unknown };
@@ -234,7 +235,7 @@ describe('ItemActivationManager: conditions that change the roll mode', () => {
 		const actor = attacker(['despair']);
 
 		const { manager, rollOptions } = await attack(actor);
-		await manager.applyDeferredPoolNodes();
+		await manager.applyDeferredPoolNodes(new UseReceipt(null));
 
 		expect(used(rollOptions)).toEqual(['self:despair:-1']);
 		expect(actor.toggleStatusEffect).not.toHaveBeenCalled();

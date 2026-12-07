@@ -1,11 +1,8 @@
-import type { CostReceipt } from '#types/costReceipt.d.ts';
+import type { CostReceipt, GiveBackStep } from '#types/costReceipt.d.ts';
 import type { CostPayer } from '#types/useCost.d.ts';
 import { giveBackChosenCharges } from '../chargePool/spendChosenCharges.js';
 import type { ChargeConsumptionDetail } from '../chargePool/types.js';
 import { giveBack } from './costLedger.js';
-
-/** Gives back one thing that a use spent or changed. */
-export type GiveBackStep = () => Promise<unknown>;
 
 /**
  * All that one item use spends before its card. When the card fails, `giveBack` gives it all

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import type { EffectNode, PoolNode } from '#types/effectTree.js';
 import * as chargePoolRecoverModule from '../../utils/chargePool/chargePoolRecover.js';
+import { UseReceipt } from '../../utils/cost/useReceipt.js';
 import * as dicePoolRefillModule from '../../utils/dicePool/dicePoolRefill.js';
 import { ItemActivationManager, testDependencies } from '../ItemActivationManager.js';
 
@@ -108,7 +109,7 @@ describe('ItemActivationManager: pool effect node dispatch', () => {
 		const manager = buildManager(actor, [original]);
 		const result = await manager.getData();
 		// Pool side effects are deferred: a use calls this after its costs are spent.
-		await manager.applyDeferredPoolNodes();
+		await manager.applyDeferredPoolNodes(new UseReceipt(null));
 		const dispatched = (result.activation?.effects ?? []).find(
 			(n: EffectNode) => n.id === original.id,
 		);
@@ -124,11 +125,11 @@ describe('ItemActivationManager: pool effect node dispatch', () => {
 
 		expect(mockRollDieIntoPool).not.toHaveBeenCalled();
 
-		await manager.applyDeferredPoolNodes();
+		await manager.applyDeferredPoolNodes(new UseReceipt(null));
 		expect(mockRollDieIntoPool).toHaveBeenCalledTimes(1);
 
 		// Idempotent: a second call must not re-apply the same nodes.
-		await manager.applyDeferredPoolNodes();
+		await manager.applyDeferredPoolNodes(new UseReceipt(null));
 		expect(mockRollDieIntoPool).toHaveBeenCalledTimes(1);
 	});
 
@@ -158,7 +159,7 @@ describe('ItemActivationManager: pool effect node dispatch', () => {
 
 		const manager = buildManager(makeActor(3), [healing, poolNodeUnderHealing]);
 		await manager.getData();
-		await manager.applyDeferredPoolNodes();
+		await manager.applyDeferredPoolNodes(new UseReceipt(null));
 
 		expect(mockRollDieIntoPool).toHaveBeenCalledTimes(1);
 	});
@@ -458,7 +459,7 @@ describe('ItemActivationManager: pool effect node dispatch', () => {
 				poolNode({ poolType: 'dice', action: 'rollDie', value: 1, poolIdentifier: 'actor:fury' }),
 			]);
 			await manager.getData();
-			await manager.applyDeferredPoolNodes(use);
+			await manager.applyDeferredPoolNodes(new UseReceipt(null), use);
 
 			expect(mockRollDieIntoPool).toHaveBeenCalledWith(
 				actor,
@@ -485,7 +486,7 @@ describe('ItemActivationManager: pool effect node dispatch', () => {
 				poolNode({ poolType: 'dice', action: 'rollDie', value: 1, suppressChat: true }),
 			]);
 			await manager.getData();
-			await manager.applyDeferredPoolNodes(use);
+			await manager.applyDeferredPoolNodes(new UseReceipt(null), use);
 
 			expect(use?.take()).toEqual([]);
 			use?.close();

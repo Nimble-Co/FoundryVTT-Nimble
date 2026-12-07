@@ -1,9 +1,9 @@
 import type { CostReceipt } from '#types/costReceipt.d.ts';
 import type { EffectNode } from '#types/effectTree.js';
 import type { ActiveMaxDamage, MaxDamageChoice } from '#types/maxDamage.d.ts';
+import type { CostPayer } from '#types/useCost.d.ts';
 import { ruleLabel } from '#utils/actor/actorRules.js';
 import type { DamageRoll } from '../../dice/DamageRoll.js';
-import type { spendRuleCharge } from '../../utils/chargePool/ruleChargeGate.js';
 import { spendRuleChargeWithReceipt } from '../../utils/cost/costLedger.js';
 import { maxDamageRuleOf } from '../../utils/damage/maxDamageOffers.js';
 
@@ -59,7 +59,7 @@ export function noDiceThrown(
 
 /** Spend the charge of the max damage rule the roll used. Gives the receipt of what was taken. */
 export async function spendMaxDamageCharge(
-	actor: Parameters<typeof spendRuleCharge>[0],
+	actor: CostPayer,
 	maxDamage: ActiveMaxDamage | null,
 ): Promise<CostReceipt | null> {
 	const identifier = maxDamage?.rule.chargePoolIdentifier;

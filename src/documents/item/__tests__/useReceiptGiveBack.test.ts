@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Predicate } from '../../../etc/Predicate.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { AttackOutcomeRule } from '../../../models/rules/attackOutcome.js';
+import { UNDO_APPLICATION_OPTION } from '../../../utils/actor/effectStacks.js';
 import * as chargePoolRecover from '../../../utils/chargePool/chargePoolRecover.js';
 import * as chargePoolSync from '../../../utils/chargePool/chargePoolSync.js';
 import * as ruleChargeGate from '../../../utils/chargePool/ruleChargeGate.js';
@@ -438,7 +439,7 @@ describe('a use whose card fails after the use is paid', () => {
 			expect(createEffect).toHaveBeenCalledTimes(1);
 			expect(deleteEffects).toHaveBeenCalledWith(
 				['focus-effect'],
-				expect.objectContaining({ parent: actor }),
+				expect.objectContaining({ parent: actor, [UNDO_APPLICATION_OPTION]: true }),
 			);
 		});
 	});

@@ -1486,7 +1486,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 					]);
 					expect(target.deleteEmbeddedDocuments).not.toHaveBeenCalled();
 
-					await manager.applyDeferredPoolNodes();
+					await manager.applyDeferredPoolNodes(new UseReceipt(null));
 					expect(target.deleteEmbeddedDocuments).toHaveBeenCalledWith('ActiveEffect', ['opening']);
 				});
 
@@ -1537,7 +1537,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 								outcomeSources: { keptAmount: ['Rampage'] },
 							}),
 						);
-						await manager.applyDeferredPoolNodes();
+						await manager.applyDeferredPoolNodes(new UseReceipt(null));
 						expect(deleted).toHaveBeenCalledWith('ActiveEffect', ['kept']);
 					});
 
@@ -1571,7 +1571,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 						await manager.getData();
 
 						expect(vi.mocked(DamageRoll).mock.calls.at(-1)?.[0]).toBe('1d8');
-						await manager.applyDeferredPoolNodes();
+						await manager.applyDeferredPoolNodes(new UseReceipt(null));
 						expect(deleted).toHaveBeenCalledWith('ActiveEffect', ['kept']);
 					});
 
@@ -1616,7 +1616,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 						await manager.getData();
 
 						expect(vi.mocked(DamageRoll).mock.calls.at(-1)?.[0]).not.toBe('13');
-						await manager.applyDeferredPoolNodes();
+						await manager.applyDeferredPoolNodes(new UseReceipt(null));
 						expect(deleted).toHaveBeenCalledWith('ActiveEffect', ['kept']);
 					});
 				});
@@ -1722,7 +1722,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 							}),
 						);
 						await manager.getData();
-						await manager.applyDeferredPoolNodes();
+						await manager.applyDeferredPoolNodes(new UseReceipt(null));
 						return vi.mocked(DamageRoll).mock.calls.at(-1) as unknown[];
 					}
 
@@ -1752,7 +1752,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 						const target = targetWithOpening();
 
 						await rollAttack('reach');
-						await manager.applyDeferredPoolNodes();
+						await manager.applyDeferredPoolNodes(new UseReceipt(null));
 
 						expect(DamageRoll).toHaveBeenCalledWith(
 							'1d8',
@@ -1819,7 +1819,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				it('spends nothing when the roll has no Primary Die', async () => {
 					const target = targetWithOpening();
 					await rollAttack('reach', null);
-					await manager.applyDeferredPoolNodes();
+					await manager.applyDeferredPoolNodes(new UseReceipt(null));
 					expect(target.deleteEmbeddedDocuments).not.toHaveBeenCalled();
 				});
 
@@ -1833,7 +1833,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 						},
 					};
 					await rollAttack('range');
-					await manager.applyDeferredPoolNodes();
+					await manager.applyDeferredPoolNodes(new UseReceipt(null));
 
 					expect(DamageRoll).toHaveBeenCalledWith(
 						'1d8',
@@ -2647,7 +2647,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			// After getData() the caller checks the charges again, with a variable
 			// consumer's minimum against what is left in the pool. Spending during
 			// getData() would let a full spend fail that check and lose the charges
-			// with no card, so the deduction waits for applyDeferredPoolNodes().
+			// with no card, so the deduction waits for applyDeferredPoolNodes(new UseReceipt(null)).
 			dialogState.result = {
 				rollMode: 0,
 				consumedVariableCharges: [{ poolId: 'focus', count: 10 }],
@@ -2675,7 +2675,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			expect(readFocusCharges()).toBeUndefined();
 
 			const receipt = new UseReceipt(mockActor as never);
-			await manager.applyDeferredPoolNodes(null, receipt);
+			await manager.applyDeferredPoolNodes(receipt);
 
 			expect(readFocusCharges()).toBe(0);
 			expect(receipt.charges).toEqual([
@@ -2803,7 +2803,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			stubRollsByFormula();
 
 			await manager.getData();
-			await manager.applyDeferredPoolNodes();
+			await manager.applyDeferredPoolNodes(new UseReceipt(null));
 
 			// 5 charges less the fixed cost of 4 leaves 1 to spend, not the 6 asked for.
 			expect(MockRoll).toHaveBeenCalledWith(
@@ -2868,7 +2868,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			stubRollsByFormula();
 
 			await manager.getData();
-			await manager.applyDeferredPoolNodes();
+			await manager.applyDeferredPoolNodes(new UseReceipt(null));
 
 			// 3 from focus and 8 from vigor, not the 14 the dialog named.
 			expect(MockRoll).toHaveBeenCalledWith(
@@ -2915,7 +2915,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			stubRollsByFormula();
 
 			await manager.getData();
-			await manager.applyDeferredPoolNodes();
+			await manager.applyDeferredPoolNodes(new UseReceipt(null));
 
 			expect(MockRoll).toHaveBeenCalledWith(
 				'@spent',
@@ -2965,7 +2965,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			expect(readFuryFaces(), 'the dice are untouched before the costs').toEqual([4, 5, 6]);
 			expect(dicePoolWrites(), 'writes before the costs').toHaveLength(0);
 
-			await manager.applyDeferredPoolNodes();
+			await manager.applyDeferredPoolNodes(new UseReceipt(null));
 
 			expect(dicePoolWrites(), 'writes after the costs').toHaveLength(1);
 		});
@@ -3058,7 +3058,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 
 				await manager.getData();
 				const receipt = new UseReceipt(mockActor as never);
-				await manager.applyDeferredPoolNodes(null, receipt);
+				await manager.applyDeferredPoolNodes(receipt);
 
 				expect(MockRoll).toHaveBeenCalledWith(
 					'@spent',

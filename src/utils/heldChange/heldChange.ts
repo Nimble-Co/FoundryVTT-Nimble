@@ -1,5 +1,6 @@
 import { SYSTEM_ID } from '#system';
 import type { CardEvent } from '#types/cardEvent.d.ts';
+import type { GiveBackStep } from '#types/costReceipt.d.ts';
 import type { HeldChange, HeldChangeData, HeldChangeEnd } from '#types/heldChange.d.ts';
 import { formulaWithStacks, stacksOf, UNDO_APPLICATION_OPTION } from '#utils/actor/effectStacks.js';
 import { askActiveGm } from '#utils/askActiveGm.js';
@@ -581,7 +582,7 @@ export async function spendHeldChanges(
 	held: HeldChange[],
 	lines: SpendLines | null = null,
 	cause = USED_BY_ROLL,
-): Promise<() => Promise<void>> {
+): Promise<GiveBackStep> {
 	const spent = new Set<string>();
 	const removed: { holder: Holder; effect: object }[] = [];
 	for (const change of held) {

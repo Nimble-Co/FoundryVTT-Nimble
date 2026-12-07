@@ -1,6 +1,9 @@
 import type { ResourceCost } from '#types/resourceCost.d.ts';
 import type { PaidUseCost, UseCost } from '#types/useCost.d.ts';
 
+/** Gives back one thing that a use spent or changed. */
+export type GiveBackStep = () => Promise<unknown>;
+
 /** What one use paid, kept to give it back later. */
 export interface CostReceipt {
 	cost: UseCost;

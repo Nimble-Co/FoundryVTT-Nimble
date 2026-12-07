@@ -1,4 +1,5 @@
 import { SYSTEM_ID } from '#system';
+import type { GiveBackStep } from '#types/costReceipt.d.ts';
 import type {
 	DualWieldChoice,
 	DualWieldOffer,
@@ -41,7 +42,7 @@ function dualWieldUsedThisRound(actor: DualWieldActor | null | undefined): boole
 /** Spend the use of this round. Gives the step that gives it back, or null when nothing changed. */
 export async function markDualWieldUse(
 	actor: DualWieldActor | null | undefined,
-): Promise<(() => Promise<unknown>) | null> {
+): Promise<GiveBackStep | null> {
 	const round = currentRoundId();
 	if (!round || !actor?.update) return null;
 	const path = `flags.${SYSTEM_ID}.${FLAG}`;

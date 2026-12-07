@@ -1,4 +1,5 @@
 import { SYSTEM_ID } from '#system';
+import type { GiveBackStep } from '#types/costReceipt.d.ts';
 import { STATUS_EFFECT_IDS } from '../../config/registerConditionsConfig.js';
 import { isConditionImmune } from '../../hooks/conditionImmunityGuard.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
@@ -6,6 +7,7 @@ import type { Moment } from '../lastsUntil/momentReached.js';
 import { statusLastsUntil } from '../lastsUntil/statusLastsUntil.js';
 import { getSpellScrollData } from '../spell/createScrollFromSpell.js';
 import applyConditionToActor from './applyConditionToActor.js';
+import { UNDO_APPLICATION_OPTION } from './effectStacks.js';
 
 /** The track every school no `concentrationTrack` rule names shares. */
 export const DEFAULT_CONCENTRATION_TRACK = 'default';
@@ -140,10 +142,10 @@ function activatedSpellSchool(item: ConcentrationSource): string | null {
 /** What came of a cast's concentration, and the step that ends it when the cast put it on. */
 export interface CasterConcentration {
 	outcome: ConcentrationOutcome;
-	end: (() => Promise<unknown>) | null;
+	end: GiveBackStep | null;
 }
 
-const NOT_APPLIED = {
+const NO_CONCENTRATION = {
 	skipped: { outcome: 'skipped', end: null },
 	refused: { outcome: 'refused', end: null },
 } as const;
@@ -159,14 +161,14 @@ export async function applyCasterConcentration(
 	item: ConcentrationSource,
 	activation?: { duration?: ActivationDuration | null } | null,
 ): Promise<CasterConcentration> {
-	if (!item.tags.has(CONCENTRATION_PROPERTY_TAG)) return NOT_APPLIED.skipped;
-	if (!isRuleAutomationEnabled()) return NOT_APPLIED.skipped;
+	if (!item.tags.has(CONCENTRATION_PROPERTY_TAG)) return NO_CONCENTRATION.skipped;
+	if (!isRuleAutomationEnabled()) return NO_CONCENTRATION.skipped;
 
 	const caster = item.actor;
-	if (!caster) return NOT_APPLIED.skipped;
+	if (!caster) return NO_CONCENTRATION.skipped;
 
 	// An immune caster is not a failure to report: nothing was meant to land.
-	if (isConditionImmune(caster, STATUS_EFFECT_IDS.concentration)) return NOT_APPLIED.skipped;
+	if (isConditionImmune(caster, STATUS_EFFECT_IDS.concentration)) return NO_CONCENTRATION.skipped;
 
 	const track = concentrationTrackForCast(activatedSpellSchool(item), caster);
 
@@ -177,16 +179,17 @@ export async function applyCasterConcentration(
 		replaces: concentrationsEndedBy(caster, track),
 		lastsUntil: concentrationLastsUntil(item, activation?.duration),
 	});
-	if (!effect) return NOT_APPLIED.refused;
+	if (!effect) return NO_CONCENTRATION.refused;
 
 	const effectClass = (
 		ActiveEffect as unknown as {
 			implementation: { deleteDocuments(ids: string[], operation: object): Promise<unknown> };
 		}
 	).implementation;
+	// The cast is taken back, so its Concentration does not end as a held one does.
+	const takeBack = { parent: caster, [UNDO_APPLICATION_OPTION]: true };
 	return {
 		outcome: 'applied',
-		end: async () =>
-			effect.id ? effectClass.deleteDocuments([effect.id], { parent: caster }) : null,
+		end: async () => (effect.id ? effectClass.deleteDocuments([effect.id], takeBack) : null),
 	};
 }
