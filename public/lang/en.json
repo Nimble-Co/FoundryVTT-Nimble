@@ -1109,6 +1109,7 @@
 				"cannotPay": "{label}: its cost could not be spent.",
 				"rerollNotFound": "{label}: no reroll for this attack on the card.",
 				"interposeNotOnCard": "The Interpose is not on the card yet. Do the rest of the reaction by hand.",
+				"claimNoAnswer": "The GM did not answer, so the Interpose did not start. Nothing was spent.",
 				"allyUse": "{label}: {name} Defended",
 				"optionsUsed": "With: {labels}",
 				"reminderFor": "For {name}: {reminder}",

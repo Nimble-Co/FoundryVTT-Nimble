@@ -165,8 +165,8 @@ The **Defend** and **Interpose** rows on the sheet's Actions tab and the hotbar 
 - A Defend that covers every attack this round is an effect on the hero until the start of their next turn.
 - A free Defend that is a spell, such as Flame Barrier, has its own row. Cast from that row, its effect that hurts attackers also counts the attack you answer.
 - Medium Protect Me! asks whether the companion attacks the attacker for 1d4 plus your level. The attacker's armor applies.
-- When the GM cannot do your Interpose, for example because another hero Interposed for that ally first, you get a message and the rest of the row stops: no Defend is written, and the reaction and action that the Interpose spent come back at once. A row that uses a feature first also gives back what it paid (mana or a use), and a Form that the row started ends as if it never started. The line of that feature's use goes off the attack card.
-- A row with its own Interpose, such as Windborne Protector, works from farther away and its own cost covers the Interpose. It is not there when Interpose or Defend is already used this round. When it uses an item first, such as a Form, you make that item's choices before anything is spent, and the Form's ticks work for this Defend.
+- When the GM cannot do your Interpose, for example because another hero Interposed for that ally first, you get a message and the rest of the row stops: no Defend is written, and the reaction and action that the Interpose spent come back at once.
+- A row with its own Interpose, such as Windborne Protector, works from farther away and its own cost covers the Interpose. It is not there when Interpose or Defend is already used this round. When it uses an item first, such as a Form, you make that item's choices before anything is spent, and the Form's ticks work for this Defend. The GM then holds the Interpose for you before the row pays or starts its Form, so when another hero was first, nothing is spent and a Form you are in stays. If the row stops later, it gives back what it paid, ends the Form it started, and takes that item's line off the attack card.
 :::
 
 ## The Initiative card

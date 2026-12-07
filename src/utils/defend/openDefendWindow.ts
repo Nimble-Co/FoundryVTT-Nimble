@@ -48,6 +48,7 @@ import { takeBackTransformation } from '../transformation/endTransformation.js';
 import { formIdOf } from '../transformation/formPart.js';
 import { refuseUnusable, type UsedItemOrStrike } from '../transformation/refuseUnusable.js';
 import { refuseUnusableSource } from '../transformation/refuseUnusableSource.js';
+import { claimInterpose, releaseInterpose } from './claimInterpose.js';
 import { offerDefendOptionAttacks } from './defendOptionAttack.js';
 import {
 	cardRerollFor,
@@ -837,6 +838,16 @@ export async function openDefendWindow(
 
 	const uses: DefendOptionUse[] = [];
 	const usesItemFirst = (row.pick?.rule.items.length ?? 0) > 0;
+	// A row that pays or starts a Form before its Interpose holds that Interpose first, so a refusal spends nothing.
+	const claimed = !!entry && usesItemFirst;
+	if (claimed) {
+		const answer = await claimInterpose(card.id ?? '', entry.id);
+		if (answer === 'noAnswer') ui.notifications?.warn(localize(`${TEXT}.claimNoAnswer`));
+		if (answer !== 'granted') return false;
+	}
+	const releaseClaim = async () => {
+		if (claimed && entry) await releaseInterpose(card.id ?? '', entry.id);
+	};
 	const giveBackRowCost = async () => {
 		const [paid] = uses;
 		if (usesItemFirst && paid?.cost && paid.paid) {
@@ -850,17 +861,22 @@ export async function openDefendWindow(
 		await giveBackRowCost();
 		if (startedForm) await takeBackTransformation(actor as never, startedForm);
 		if (rowUseCard) await takeBackUseCard(rowUseCard as never);
+		await releaseClaim();
 	};
 	let tickPicks = pickedTicks;
 	// The row's cost and the item it uses go first, so the Interpose and the Defend use the hero after it.
 	if (usesItemFirst && row.pick) {
 		const paid = await payDefendOption(actor, row.pick);
-		if (!paid) return false;
+		if (!paid) {
+			await releaseClaim();
+			return false;
+		}
 		uses.push(paid);
 		const formBefore = currentForm(actor as never)?.effectId ?? null;
 		const finished = await rowItem?.finish();
 		if (!finished) {
 			await giveBackRowCost();
+			await releaseClaim();
 			return false;
 		}
 		rowUseCard = finished.card;
@@ -873,7 +889,10 @@ export async function openDefendWindow(
 		const used = ownInterpose
 			? { spent: await markOwnInterposeUsed(combat, combatant) }
 			: await spendInterpose(entry, limits);
-		if (!used) return false;
+		if (!used) {
+			await takeBackRow();
+			return false;
+		}
 		const { spent } = used;
 		const refusal = refusalOf(card.id ?? '', entry.id);
 		let arrival: 'onCard' | 'refused' | 'late' = 'onCard';

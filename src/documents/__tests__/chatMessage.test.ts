@@ -8,6 +8,10 @@ import { type InlineUseFixture, inlineUseFixture } from '../../../tests/fixtures
 import { inlineUseOfClass } from '../../../tests/fixtures/nimbleInlineUse.js';
 import { monsterArmorForm } from '../../../tests/fixtures/transformation.js';
 import { ApplyConditionRule } from '../../models/rules/applyCondition.js';
+import {
+	claimInterposeOnCard,
+	releaseInterposeClaim,
+} from '../../utils/incomingReactions/interposeClaims.js';
 import localize from '../../utils/localize.js';
 import { NimbleChatMessage } from '../chatMessage.js';
 
@@ -3444,6 +3448,80 @@ describe('NimbleChatMessage.resolveRedirectReaction', () => {
 		expect(globals().ui.notifications.warn).toHaveBeenCalledWith(
 			localize('NIMBLE.chat.incomingReactions.useFailed'),
 		);
+	});
+
+	describe('an Interpose that a hero claimed first', () => {
+		const GM = { userId: 'gm-user', viaSocket: false };
+
+		function twoHeroes() {
+			reactionGlobals().game.user.id = 'gm-user';
+			globals().ui.notifications.warn.mockClear();
+			const message = createReactionMessage({
+				entries: [
+					createRedirectEntry(),
+					createRedirectEntry({
+						id: 'redirect-2',
+						actorUuid: 'Actor.other',
+						tokenUuid: 'Scene.scene.Token.other',
+					}),
+				],
+			});
+			message.update.mockImplementation(async (changes: { system?: Record<string, unknown> }) => {
+				Object.assign(message.system, changes.system ?? {});
+			});
+			return message;
+		}
+
+		it('refuses another hero an Interpose for that ally, and lets the claimer Interpose', async () => {
+			const message = twoHeroes();
+
+			expect(await claimInterposeOnCard(message, 'redirect-1', GM)).toBe(true);
+			expect(await message.resolveRedirectReaction('redirect-2', 'gm-user')).toBe(false);
+			expect(message.update).not.toHaveBeenCalled();
+			expect(globals().ui.notifications.warn).toHaveBeenCalledWith(
+				localize('NIMBLE.chat.incomingReactions.useFailed'),
+			);
+
+			expect(await message.resolveRedirectReaction('redirect-1', 'gm-user')).toBe(true);
+			expect(message.system.targets).toEqual(['Scene.scene.Token.protector']);
+		});
+
+		it('refuses a second claim for the same ally', async () => {
+			const message = twoHeroes();
+
+			expect(await claimInterposeOnCard(message, 'redirect-1', GM)).toBe(true);
+			expect(await claimInterposeOnCard(message, 'redirect-2', GM)).toBe(false);
+			expect(globals().ui.notifications.warn).toHaveBeenCalledWith(
+				localize('NIMBLE.chat.incomingReactions.useFailed'),
+			);
+			releaseInterposeClaim(message.id ?? '', 'redirect-1', GM);
+		});
+
+		it('lets another hero Interpose once the claim is given back', async () => {
+			const message = twoHeroes();
+
+			await claimInterposeOnCard(message, 'redirect-1', GM);
+			releaseInterposeClaim(message.id ?? '', 'redirect-1', GM);
+
+			expect(await message.resolveRedirectReaction('redirect-2', 'gm-user')).toBe(true);
+		});
+
+		it('lets another hero Interpose once a claim that was not used has run out', async () => {
+			const message = twoHeroes();
+			const now = vi.spyOn(Date, 'now').mockReturnValue(1_000);
+			await claimInterposeOnCard(message, 'redirect-1', GM);
+			now.mockReturnValue(1_000 + 60_000);
+
+			expect(await message.resolveRedirectReaction('redirect-2', 'gm-user')).toBe(true);
+			now.mockRestore();
+		});
+
+		it('refuses a claim for an Interpose that is no longer on the card', async () => {
+			const message = twoHeroes();
+			await message.resolveRedirectReaction('redirect-1', 'gm-user');
+
+			expect(await claimInterposeOnCard(message, 'redirect-2', GM)).toBe(false);
+		});
 	});
 
 	it('refuses an entry with no protector token', async () => {

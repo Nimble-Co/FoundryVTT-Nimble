@@ -11,6 +11,7 @@ import {
 import { incomingReactionsOf } from '../chat/reactionRun.js';
 import { giveBackReactions, type ReactionSpend, reactionSpendFrom } from './giveBackReactions.js';
 import { REROLL_KEPT, type RerollKept } from './incomingReactionEntry.js';
+import { claimInterposeOnCard, releaseInterposeClaim } from './interposeClaims.js';
 
 const DAMAGE_BACK_ACTIONS = ['deal', 'double'] as const;
 type DamageBackAction = (typeof DAMAGE_BACK_ACTIONS)[number];
@@ -147,6 +148,49 @@ export const requestIncomingAttackReaction = defineCardOperation<{
 				pick ?? {},
 			);
 		}
+	},
+});
+
+/** The card and the entry of a socket payload, or null. */
+function entryRequestFrom(
+	raw: Record<string, unknown>,
+): { messageId: string; entryId: string } | null {
+	const messageId = textFrom(raw.messageId);
+	const entryId = textFrom(raw.entryId);
+	return messageId && entryId ? { messageId, entryId } : null;
+}
+
+/**
+ * Hold an Interpose for its hero before the hero pays its row or starts its Form. The GM grants
+ * or refuses it, and tells the hero.
+ */
+export const requestInterposeClaim = defineCardOperation<{ messageId: string; entryId: string }>({
+	type: 'interposeClaim',
+	parse: entryRequestFrom,
+	run: async ({ messageId, entryId }, requester) => {
+		const message = messageOf(messageId);
+		if (message?.isActivationCard()) {
+			return claimInterposeOnCard(message, entryId, requester);
+		}
+		rejectCardRequest({
+			messageId,
+			entryId,
+			userId: requester.userId,
+			reasonKey: 'NIMBLE.chat.incomingReactions.useFailed',
+		});
+		return false;
+	},
+});
+
+/** Give back an Interpose claim that the hero does not use. */
+export const releaseInterposeClaimRequest = defineCardOperation<{
+	messageId: string;
+	entryId: string;
+}>({
+	type: 'interposeRelease',
+	parse: entryRequestFrom,
+	run: async ({ messageId, entryId }, requester) => {
+		releaseInterposeClaim(messageId, entryId, requester);
 	},
 });
 

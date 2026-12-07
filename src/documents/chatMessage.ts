@@ -55,6 +55,7 @@ import { getPools as getDicePools } from '#utils/dicePool/dicePoolSync.js';
 import { substituteSpendFormula } from '#utils/dicePool/substituteSpendFormula.js';
 import { cardSchemaHas } from '#utils/documents/cardSchemaHas.js';
 import { isAttackRoll, spendHeldChanges } from '#utils/heldChange/heldChange.js';
+import { claimedByAnother, dropInterposeClaim } from '#utils/incomingReactions/interposeClaims.js';
 import localize from '#utils/localize.ts';
 import { reconcileMovementOffers, withEventOffers } from '#utils/movement/movementOffers.js';
 import { SKIP_DICE_SO_NICE, showDiceAnimation } from '#utils/rolls/showDiceAnimation.js';
@@ -1848,11 +1849,12 @@ class NimbleChatMessage extends ChatMessage {
 				entries: () => this.#incomingReactionEntries(),
 			},
 			work: async ({ entry, refuse }) => {
-				if (!entry.tokenUuid) {
+				if (!entry.tokenUuid || claimedByAnother(this.id ?? '', entry)) {
 					refuse('NIMBLE.chat.incomingReactions.useFailed');
 					return false;
 				}
 				await this.#applyRedirectReaction(entry, entry.tokenUuid);
+				dropInterposeClaim(this.id ?? '', entry);
 				return true;
 			},
 		});
