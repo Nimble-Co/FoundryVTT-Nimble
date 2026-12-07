@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EffectNode } from '#types/effectTree.js';
-import { type ClickerLookup, clickersOf, isViewersStep } from '../inlineUseClickers.js';
+import { type ClickerLookup, clickersOf, isViewersStep, useParts } from '../inlineUseClickers.js';
 
 const step = (type: string, fields: Record<string, unknown> = {}) =>
 	({ id: type, type, parentNode: null, parentContext: null, ...fields }) as unknown as EffectNode;
@@ -56,5 +56,22 @@ describe('isViewersStep', () => {
 		expect(isViewersStep(p2, { id: 'p2', isGM: false })).toBe(true);
 		expect(isViewersStep(p2, { id: 'p3', isGM: false })).toBe(false);
 		expect(isViewersStep(gm, { id: 'p2', isGM: false })).toBe(false);
+	});
+});
+
+describe('useParts', () => {
+	it('puts the steps of the same users in one part, and the area with the player of the use', () => {
+		const parts = useParts({}, lookup(['p3'], ['p2']));
+		expect(parts.partOf(step('damage'))).toBe(
+			parts.partOf(step('wound', { recipient: 'targets' })),
+		);
+		expect(parts.partOf(step('healing', { recipient: 'self' }))).toBe(parts.areaPart);
+		expect(parts.partOf(step('damage'))).not.toBe(parts.areaPart);
+	});
+
+	it('gives every step and the area to the GM part when no player is in the use', () => {
+		const parts = useParts({}, lookup([], []));
+		expect(parts.partOf(step('damage'))).toBe(parts.areaPart);
+		expect(parts.partOf(step('useItem'))).toBe(parts.areaPart);
 	});
 });

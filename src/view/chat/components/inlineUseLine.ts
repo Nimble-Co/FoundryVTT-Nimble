@@ -1,7 +1,12 @@
 import { SvelteMap } from 'svelte/reactivity';
 import type { NimbleChatMessage } from '#documents/chatMessage.ts';
 import type { CardEvent, CardEventText } from '#types/cardEvent.d.ts';
-import { clickersOf, foundryClickers, isViewersStep } from '#utils/chat/inlineUseClickers.js';
+import {
+	clickersOf,
+	foundryClickers,
+	isViewersStep,
+	useParts,
+} from '#utils/chat/inlineUseClickers.js';
 import {
 	inlineUseClickSteps,
 	inlineUseLeft,
@@ -35,9 +40,10 @@ export function inlineUseLine(event: CardEvent): InlineUseLine | null {
 	if (!useId || !use) return null;
 	const card = use.reactive;
 	const open = shown.get(useId) ?? false;
-	const left = inlineUseLeft(card as never);
+	const parts = useParts(card);
+	const left = inlineUseLeft(card as never, parts);
 	const viewer = { id: game.user?.id, isGM: game.user?.isGM === true };
-	const mine = inlineUseClickSteps(card as never).filter((node) =>
+	const mine = inlineUseClickSteps(card as never, parts).filter((node) =>
 		isViewersStep(clickersOf(node, card, foundryClickers), viewer),
 	).length;
 	return {

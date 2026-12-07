@@ -8,6 +8,7 @@
 	import { cardEventParts, cardEventText } from '#utils/chat/cardEvents.js';
 	import { splitByWaiting } from '#utils/chat/eventsFold.js';
 	import { currentViewer, eventsForViewer, inlineUseActor } from '#utils/chat/eventsForViewer.js';
+	import { useParts } from '#utils/chat/inlineUseClickers.js';
 	import { inlineUseWaits } from '#utils/chat/inlineUseState.js';
 	import { cardOf } from '#utils/chat/inlineUses.js';
 	import localize from '#utils/localize.js';
@@ -23,7 +24,7 @@
 	const split = $derived(
 		splitByWaiting(shown, (useId) => {
 			const use = cardOf<{ reactive: object }>(useId);
-			return use ? inlineUseWaits(use.reactive as never) : false;
+			return use ? inlineUseWaits(use.reactive as never, useParts(use.reactive)) : false;
 		}),
 	);
 	const fold = eventsFold(() => messageDocument.id ?? '');

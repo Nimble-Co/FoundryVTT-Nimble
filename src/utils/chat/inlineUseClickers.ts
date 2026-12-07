@@ -1,4 +1,5 @@
 import type { EffectNode } from '#types/effectTree.js';
+import type { UseParts } from './inlineUseState.js';
 
 /** Who is to click a step: the GM, or these players. */
 export interface Clickers {
@@ -71,3 +72,18 @@ export const foundryClickers: ClickerLookup = {
 		return author?.id && !author.isGM ? [author.id] : [];
 	},
 };
+
+function partKey(clickers: Clickers): string {
+	return clickers.gm ? 'gm' : [...clickers.userIds].sort().join(',');
+}
+
+/** The parts of a use: its steps grouped by who clicks them. The area is the player's of the use. */
+export function useParts(card: unknown, lookup: ClickerLookup = foundryClickers): UseParts {
+	const players = lookup.usePlayers(card);
+	return {
+		partOf: (node) => partKey(clickersOf(node, card, lookup)),
+		areaPart: partKey(
+			players.length > 0 ? { gm: false, userIds: players } : { gm: true, userIds: [] },
+		),
+	};
+}

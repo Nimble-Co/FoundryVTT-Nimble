@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { SYSTEM_ID } from '#system';
-import { inlineUseLeft, inlineUseSummary, inlineUseWaits } from '../inlineUseState.js';
+import {
+	inlineUseClickSteps,
+	inlineUseLeft,
+	inlineUseSummary,
+	inlineUseWaits,
+	type UseParts,
+} from '../inlineUseState.js';
 
 const node = (fields: Record<string, unknown>) => ({
 	id: String(fields.id ?? fields.type),
@@ -184,5 +190,69 @@ describe('inlineUseLeft', () => {
 		});
 		expect(inlineUseLeft(used)).toBe(0);
 		expect(inlineUseLeft(useWith([node({ type: 'note', text: 'Read me' })]))).toBe(0);
+	});
+});
+
+describe('parts of a use', () => {
+	// The steps on the targets are the GM's; the user's temp HP, move and area are the player's.
+	const parts: UseParts = {
+		partOf: (step) => (['damage', 'applyEffect'].includes(step.type) ? 'gm' : 'p2'),
+		areaPart: 'p2',
+	};
+	const effects = [
+		node({ type: 'damage' }),
+		node({ type: 'applyEffect', id: 'dazed', recipient: 'targets' }),
+		node({ type: 'healing', id: 'temp' }),
+		node({ type: 'move', id: 'step', recipient: 'self' }),
+	];
+	const offers = [{ nodeId: 'step', state: 'open' }];
+	const playerClicked = useWith(effects, {
+		system: {
+			movementOffers: offers,
+			appliedHealing: { temp: { healingType: 'tempHealing', amount: 3, targets: [] } },
+		},
+	});
+
+	it('keeps the GM part waiting after the player clicks a step of their part', () => {
+		expect(inlineUseWaits(playerClicked, parts)).toBe(true);
+		expect(inlineUseLeft(playerClicked, parts)).toBe(2);
+		expect(inlineUseClickSteps(playerClicked, parts).map((step) => step.id)).toEqual([
+			'damage',
+			'dazed',
+		]);
+	});
+
+	it('keeps the player part waiting after the GM clicks a step of theirs', () => {
+		const gmClicked = useWith(effects, {
+			system: { movementOffers: offers },
+			flags: { appliedEffects: { dazed: [{ effectUuid: 'E', actorName: 'Goblin' }] } },
+		});
+		expect(inlineUseLeft(gmClicked, parts)).toBe(2);
+		expect(inlineUseClickSteps(gmClicked, parts).map((step) => step.id)).toEqual(['temp']);
+	});
+
+	it('folds a part when its move is taken, and is done when every part is done', () => {
+		const moved = useWith(effects, {
+			system: { movementOffers: [{ nodeId: 'step', state: 'taken' }] },
+			flags: { appliedEffects: { dazed: [{ effectUuid: 'E', actorName: 'Goblin' }] } },
+		});
+		expect(inlineUseWaits(moved, parts)).toBe(false);
+		expect(inlineUseLeft(moved, parts)).toBe(0);
+	});
+
+	it('counts the area in the part of the player of the use', () => {
+		const area = useWith([node({ type: 'damage' })], {
+			system: {
+				targets: [],
+				activation: {
+					effects: [node({ type: 'damage' })],
+					acquireTargetsFromTemplate: true,
+					template: { shape: 'circle' },
+				},
+				appliedDamage: { targets: [{ uuid: 'T', tokenName: 'Goblin', amount: 3 }] },
+			},
+		});
+		expect(inlineUseLeft(area, parts)).toBe(1);
+		expect(inlineUseClickSteps(area, parts)).toEqual([]);
 	});
 });

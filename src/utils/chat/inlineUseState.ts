@@ -27,7 +27,7 @@ interface UseCard {
 			string,
 			{ healingType?: string; targets?: NamedTarget[]; amount?: number }
 		>;
-		movementOffers?: Array<{ state?: string }>;
+		movementOffers?: Array<{ state?: string; nodeId?: string }>;
 	} | null;
 	flags?: Record<string, unknown>;
 }
@@ -95,30 +95,69 @@ function areaWaits(use: UseCard): boolean {
 	return (use.system?.targets?.length ?? 0) < 1;
 }
 
+/** Who clicks what: the key of the part a step is in, and the part of the area. */
+export interface UseParts {
+	partOf(node: EffectNode): string;
+	areaPart: string;
+}
+
+/** One part for every click, as when one reader clicks them all. */
+const ONE_PART: UseParts = { partOf: () => '', areaPart: '' };
+
+interface WaitingPart {
+	steps: EffectNode[];
+	count: number;
+}
+
 /**
- * Whether the use waits for a click, so its rows stay open: a step, a move or its area waits, and
- * the reader has not clicked a step yet. A use can offer steps to choose from, so one click folds it.
+ * The parts of the use that wait for a click. A part waits while a step, a move or the area in
+ * it waits and no one clicked a step of it. A use can offer steps to choose from, so one click
+ * folds its part. The other parts wait on their own.
  */
-export function inlineUseWaits(use: UseCard): boolean {
-	const offers = use.system?.movementOffers ?? [];
-	if (offers.some((offer) => offer.state === 'taken')) return false;
-	const clickSteps = stepsOf(use).filter(isClickStep);
-	if (clickSteps.some((node) => stepUsed(use, node))) return false;
-	return areaWaits(use) || offers.some((offer) => offer.state === 'open') || clickSteps.length > 0;
+function waitingParts(use: UseCard, parts: UseParts): WaitingPart[] {
+	const all = stepsOf(use);
+	const byPart = new Map<
+		string,
+		{ steps: EffectNode[]; open: number; taken: boolean; area: boolean }
+	>();
+	const part = (key: string) => {
+		let entry = byPart.get(key);
+		if (!entry) {
+			entry = { steps: [], open: 0, taken: false, area: false };
+			byPart.set(key, entry);
+		}
+		return entry;
+	};
+	for (const node of all.filter(isClickStep)) part(parts.partOf(node)).steps.push(node);
+	for (const offer of use.system?.movementOffers ?? []) {
+		const node = all.find((step) => step.id === offer.nodeId);
+		const entry = part(node ? parts.partOf(node) : parts.areaPart);
+		if (offer.state === 'open') entry.open += 1;
+		if (offer.state === 'taken') entry.taken = true;
+	}
+	if (areaWaits(use)) part(parts.areaPart).area = true;
+	return [...byPart.values()]
+		.filter((entry) => !entry.taken && !entry.steps.some((node) => stepUsed(use, node)))
+		.map((entry) => ({
+			steps: entry.steps,
+			count: entry.steps.length + entry.open + (entry.area ? 1 : 0),
+		}))
+		.filter((entry) => entry.count > 0);
 }
 
-/** The steps, moves and area that wait for a click, until the first click. 0 once the use is done. */
-export function inlineUseLeft(use: UseCard): number {
-	if (!inlineUseWaits(use)) return 0;
-	const openOffers = (use.system?.movementOffers ?? []).filter((offer) => offer.state === 'open');
-	const count =
-		stepsOf(use).filter(isClickStep).length + openOffers.length + (areaWaits(use) ? 1 : 0);
-	return Math.max(1, count);
+/** Whether a part of the use waits for a click, so its rows stay open. */
+export function inlineUseWaits(use: UseCard, parts: UseParts = ONE_PART): boolean {
+	return waitingParts(use, parts).length > 0;
 }
 
-/** The steps that wait for a click until the first click, as `inlineUseLeft` counts them. */
-export function inlineUseClickSteps(use: UseCard): EffectNode[] {
-	return inlineUseWaits(use) ? stepsOf(use).filter(isClickStep) : [];
+/** The steps, moves and area of the parts that wait for a click. 0 once the use is done. */
+export function inlineUseLeft(use: UseCard, parts: UseParts = ONE_PART): number {
+	return waitingParts(use, parts).reduce((sum, entry) => sum + entry.count, 0);
+}
+
+/** The steps of the parts that wait for a click, as `inlineUseLeft` counts them. */
+export function inlineUseClickSteps(use: UseCard, parts: UseParts = ONE_PART): EffectNode[] {
+	return waitingParts(use, parts).flatMap((entry) => entry.steps);
 }
 
 /** The name of the item that the use card is of. */
