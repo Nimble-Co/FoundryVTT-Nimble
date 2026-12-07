@@ -4,6 +4,7 @@ import type { MaxDamageChoice, MaxDamageOffer } from '#types/maxDamage.d.ts';
 import type { ResourceCost, ResourceCostKind } from '#types/resourceCost.d.ts';
 import type { ResolvedSpellCost } from '#types/spellCost.d.ts';
 import type { ScalingDelta, SpellScaling } from '#types/spellScaling.d.ts';
+import type { FormCreatureAnswers, FormQuestion } from '#types/transformation.d.ts';
 import type { ChosenUseOption, UseOption, UseOptionGroup } from '#types/useOption.d.ts';
 import { offersLessManaFor } from '#utils/chaos/lessMana.js';
 import { withCostChange } from '#utils/combat/withCostChange.js';
@@ -23,6 +24,7 @@ import {
 	tickedConditionRollModes,
 } from '#utils/rolls/appliedConditionRollModes.js';
 import { attackConditionLines } from '#utils/rolls/attackConditionLines.js';
+import { canHideRoll } from '#utils/rolls/canHideRoll.js';
 import { openRollModeTicks } from '#utils/rolls/rollModeTicks.js';
 import { computeUpcastBounds } from '#utils/spell/computeUpcastBounds.js';
 import { effectMomentNumbers } from '#utils/spell/effectMomentNumbers.js';
@@ -35,9 +37,11 @@ import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.j
 import { NimbleRoll } from '../../dice/NimbleRoll.js';
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 import { conditionRollModeOptions } from './components/conditionRollModeOptions.ts';
+import { createCreaturePicksState } from './components/creaturePicksState.svelte.ts';
 import { rollSpendLine } from './components/rollSpendLine.ts';
 import { heldChangeChoice } from './heldChangeChoice.svelte.ts';
 import { resourceAmounts } from './resourceAmounts.svelte.ts';
+import { rollsDiceNow } from './rollsDiceNow.ts';
 
 type EffectNode = { id?: string; type: string; formula?: string };
 
@@ -76,6 +80,8 @@ export interface CreateSpellUpcastDialogStateOptions {
 	useOptionGroups?: readonly UseOptionGroup[];
 	/** The change to the mana each tier costs, resolved by the activation manager. */
 	manaCostChange?: number;
+	/** The creature choices of the transformation effects of the cast. */
+	formQuestions?: readonly FormQuestion[];
 }
 
 /** The amount a player chooses for a variable option cost. */
@@ -140,6 +146,8 @@ export interface SpellCastData {
 	upcast: { manaToSpend: number; choiceIndex: number | undefined } | undefined;
 	resourceAmounts?: Record<string, number>;
 	useOptions?: ChosenUseOption[];
+	/** The creature that the player picked for each transformation effect, by node id. */
+	formCreatures?: FormCreatureAnswers;
 }
 
 function sumOfMana(costs: readonly ResourceCost[]): number {
@@ -171,6 +179,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 	const spellItem = spell.parent ?? options.item?.() ?? null;
 	const activatedItem = { system: spell } as never;
 	const rollData = () => actor.getRollData() as NimbleRoll.Data;
+	const rollsNow = rollsDiceNow('spell', spell.activation?.effects);
 
 	const conditionLines = attackConditionLines(
 		actor as never,
@@ -381,7 +390,9 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 								: [],
 						).spends,
 					];
-		return rollSpendLine(actionsSpent, [...mana, ...parts.spends], parts.sacrifices);
+		return rollSpendLine(actionsSpent, [...mana, ...parts.spends], parts.sacrifices, {
+			rolls: rollsNow,
+		});
 	});
 
 	/** The spell's own cost, as its Spend button names it. */
@@ -671,6 +682,8 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 		return '';
 	});
 
+	const creaturePicks = createCreaturePicksState(options.formQuestions);
+
 	const castData = $derived<SpellCastData>({
 		rollMode: rollModeWithoutConditions(selectedRollMode, conditionRollModes) - held.rollMode,
 		conditionRollModes,
@@ -687,6 +700,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 			? { manaToSpend, choiceIndex: hasChoices ? choiceIndex : undefined }
 			: undefined,
 		...(resources.variableCosts.length > 0 ? { resourceAmounts: resources.amounts } : {}),
+		...creaturePicks.submitted,
 		...(chosenOptions.length > 0
 			? {
 					useOptions: chosenOptions.map(({ option, amount, damageType }) => ({
@@ -786,6 +800,9 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 		get spendLine() {
 			return spendLine;
 		},
+		/** With nothing to roll, the window has no dice fields. */
+		rollsNow,
+		canHideRoll: canHideRoll(actor),
 		pinnedCastTier,
 		get effectiveCastTier() {
 			return manaSet === null ? effectiveCastTier : null;
@@ -844,5 +861,6 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 		get castData() {
 			return castData;
 		},
+		creaturePicks,
 	};
 }

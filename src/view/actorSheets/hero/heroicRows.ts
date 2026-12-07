@@ -21,6 +21,7 @@ import {
 	perWord,
 } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
+import { shownMovementTypes } from './heroSpeed.ts';
 
 const SHARED = 'NIMBLE.actorSheet.shared';
 const ACTIONS = 'NIMBLE.actorSheet.hero.actions';
@@ -77,6 +78,18 @@ export function unarmedStrikeRow(actor: HeroActorLike, context: HeroSheetContext
 	});
 }
 
+/** "Speed 7, Fly 10": walking first, then each other Speed the hero has. */
+function speedsLine(actor: HeroActorLike, { format }: HeroSheetContext): string {
+	const { movement } = actor.system.attributes;
+	return shownMovementTypes(actor)
+		.map((type) =>
+			format(type === 'walk' ? `${ACTIONS}.speed` : `${ACTIONS}.otherSpeed.${type}`, {
+				speed: String(movement[type] ?? 0),
+			}),
+		)
+		.join(', ');
+}
+
 export function moveRow(actor: HeroActorLike, context: HeroSheetContext): HeroRowView {
 	const { localize, format } = context;
 	const definition = builtIn('move');
@@ -84,9 +97,7 @@ export function moveRow(actor: HeroActorLike, context: HeroSheetContext): HeroRo
 	return heroicRow('move', 'action', context, {
 		name,
 		icon: definition.icon,
-		summary: format(`${ACTIONS}.speed`, {
-			speed: String(actor.system.attributes.movement.walk ?? 0),
-		}),
+		summary: speedsLine(actor, context),
 		description: plainText(localize(`${HEROIC}.move.panelDescription`)),
 		use: {
 			kind: 'act',

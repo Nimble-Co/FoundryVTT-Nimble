@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
-import { monsterArmorForm } from '../../../../tests/fixtures/transformation.js';
+import { monsterArmorForm, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { AUTOMATION_SETTING_KEYS } from '../../../settings/automationSettings.js';
 import { NimbleBaseActor } from '../base.svelte.js';
 import { NimbleCharacter } from '../character.js';
@@ -45,6 +45,37 @@ function runPopulate(stub: ActorStub): Set<string> {
 	fn.call(stub as unknown as InstanceType<typeof NimbleBaseActor>);
 	return stub.tags;
 }
+
+describe('_populateDerivedTags — a Form', () => {
+	const formFrom = (identifier?: string) => {
+		const effect = wolfForm();
+		Object.assign(effect.system.form, identifier === undefined ? {} : { identifier });
+		return effect;
+	};
+
+	it('says that the creature is transformed, and names its form by the identifier of its item', () => {
+		const stub = makeStub();
+		stub.effects = [formFrom('fearsome-beast')];
+
+		const tags = runPopulate(stub);
+
+		expect([...tags].filter((tag) => /transformed|form:/.test(tag)).sort()).toEqual([
+			'self:form:fearsome-beast',
+			'self:transformed',
+		]);
+	});
+
+	it('a manual Form has no form tag, and the normal form has neither', () => {
+		const manual = makeStub();
+		manual.effects = [formFrom()];
+		const normal = makeStub();
+
+		expect([...runPopulate(manual)].filter((tag) => /transformed|form:/.test(tag))).toEqual([
+			'self:transformed',
+		]);
+		expect([...runPopulate(normal)].filter((tag) => /transformed|form:/.test(tag))).toEqual([]);
+	});
+});
 
 describe('_populateDerivedTags — self / target state tags', () => {
 	describe('condition tags', () => {

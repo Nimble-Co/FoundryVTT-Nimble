@@ -153,6 +153,63 @@ describe('the upcast dialog spend line', () => {
 	});
 });
 
+describe('the upcast dialog of a spell with nothing to roll', () => {
+	const user = gameGlobal.game.user as { isGM?: boolean };
+	const featherFall = () =>
+		fireBolt({
+			scaling: { mode: 'none', deltas: [] },
+			activation: { effects: [{ id: 'c', type: 'condition', condition: 'prone' }], targets: {} },
+		});
+
+	afterEach(() => {
+		delete user.isGM;
+	});
+
+	it('does not roll, and says what the cast spends with no roll in the text', () => {
+		const state = open(caster(), featherFall(), { spendsActions: 1 });
+
+		expect(state.rollsNow).toBe(false);
+		expect(state.spendLine).toBe('This spends 1 action and 1 Mana.');
+	});
+
+	it('rolls with a damage or healing step', () => {
+		expect(open(caster(), fireBolt()).rollsNow).toBe(true);
+		expect(
+			open(
+				caster(),
+				fireBolt({
+					activation: { effects: [{ id: 'h', type: 'healing', formula: '1d6' }], targets: {} },
+				}),
+			).rollsNow,
+		).toBe(true);
+	});
+
+	it('asks which creature of a list the Form makes, and casts with the pick', () => {
+		const owl = { uuid: 'Actor.Owl', name: 'Owl', img: null, info: 'Level 1/4, Tiny' };
+		const rat = { uuid: 'Actor.Rat', name: 'Rat', img: null, info: 'Level 1/4, Tiny' };
+		const state = open(caster(), featherFall(), {
+			formQuestions: [
+				{ nodeId: 'apply', options: [owl, rat] },
+				{ nodeId: 'one', options: [rat] },
+			],
+		});
+
+		expect(state.creaturePicks.questions).toEqual([{ nodeId: 'apply', options: [owl, rat] }]);
+		expect(state.castData.formCreatures).toEqual({ apply: owl.uuid });
+		state.creaturePicks.pick('apply', rat.uuid);
+		expect(state.castData.formCreatures).toEqual({ apply: rat.uuid });
+		expect(open(caster(), featherFall()).castData.formCreatures).toBeUndefined();
+	});
+
+	it('lets a GM hide the roll of a monster, never of a hero', () => {
+		user.isGM = true;
+
+		expect(open(caster()).canHideRoll).toBe(false);
+		expect(open({ ...caster(), type: 'npc' }).canHideRoll).toBe(true);
+		expect(open({ ...caster(), type: 'soloMonster' }).canHideRoll).toBe(true);
+	});
+});
+
 describe('the upcast dialog less mana tick', () => {
 	const chaos = { type: 'tableRoll', table: 'chaos', when: 'lessManaOrCrit', invokesChaos: true };
 

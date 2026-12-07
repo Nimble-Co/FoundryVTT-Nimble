@@ -1,8 +1,9 @@
-import type { TurnPlace } from '#types/cardEvent.d.ts';
+import type { FreeUseHost, TurnPlace } from '#types/cardEvent.d.ts';
 import type { EffectNode } from '#types/effectTree.js';
 import type { FormulaActor, FormulaCheckOptions } from '#types/formulaReferences.d.ts';
 import type { MovementRecord } from '#types/movement.js';
 import type { NimbleRollData } from '#types/rollData.d.ts';
+import type { FormEvent } from '#utils/transformation/formEvents.js';
 import getDeterministicBonus from '../../dice/getDeterministicBonus.js';
 import { Predicate, type PredicateLike } from '../../etc/Predicate.js';
 import { formulaWithStacks, stacksOf } from '../../utils/actor/effectStacks.js';
@@ -138,6 +139,17 @@ interface SaveResolvedContext {
 interface RestContext {
 	actor: NimbleBaseActor;
 	restType: 'safe' | 'field';
+}
+
+/**
+ * Events of a Form. The rules got them because their conditions passed when the events happened: at
+ * an end, with the Form that ends. What a rule makes belongs to the actor after the event.
+ */
+interface FormEventContext {
+	actor: NimbleBaseActor;
+	events: readonly FormEvent[];
+	/** The card of the action that caused the events, or the moment of their own card. */
+	host: FreeUseHost;
 }
 
 interface InitiativeRolledContext {
@@ -653,6 +665,11 @@ abstract class NimbleBaseRule<
 		// Default implementation does nothing
 	}
 
+	/** Hook called when the actor transforms, changes form, or returns to its normal form. */
+	async onFormEvent(_context: FormEventContext): Promise<void> {
+		// Default implementation does nothing
+	}
+
 	/** Hook called when an actor rolls initiative. */
 	async onInitiativeRolled(_context: InitiativeRolledContext): Promise<void> {
 		// Default implementation does nothing
@@ -752,6 +769,7 @@ export {
 	type ActorHealthContext,
 	type SaveResolvedContext,
 	type RestContext,
+	type FormEventContext,
 	type InitiativeRolledContext,
 	type ActivationCardContext,
 	type EncounterEndContext,

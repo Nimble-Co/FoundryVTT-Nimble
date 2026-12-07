@@ -47,6 +47,8 @@ These are the tag families that exist:
 | `self:prone`, `self:distracted`, ... | Has this condition, by the condition's id. There is one tag for each condition on the creature, except Bloodied and Concentration, which have the tags above. A condition that includes other conditions also gives their tags. |
 | `self:fullHp` | Currently at maximum hit points. |
 | `self:size:small` | The creature's size category. |
+| `self:transformed` | The creature is in a form. |
+| `self:form:owl-shape` | The creature is in the form that an item gave, by the item's identifier. A form from the Transform window has no such tag. |
 | `self:armor:none` | A hero who wears no armor, or a monster with no armor. Monsters also have `self:armor:medium` and `self:armor:heavy`. Heroes who wear armor have no armor tag. |
 | `minion` / `solo-monster` | Present on minions and solo monsters respectively. |
 | `enemiesAdjacent:2` / `enemiesAdjacent:most` | How many enemies are adjacent to the token, and whether this token has the most adjacent enemies. Only present when the adjacency tracking setting is enabled. |

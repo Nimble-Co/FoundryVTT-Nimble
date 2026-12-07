@@ -82,6 +82,8 @@ Because the item heals, a drink with no target selected targets the drinker's ow
 - for a GM who uses an item of a non-player character, a **Hide From Players?** checkbox that whispers the card to GMs only,
 - a **Roll** button.
 
+A use with nothing to roll at once, such as one whose damage waits for a later roll or whose healing has no dice, has none of the dice fields, and its button says **Use**.
+
 Hold **Alt** when you click the item to skip the window and roll with the defaults.
 
 ![The activation roll window showing roll mode, the Add to Roll field, and the formula preview pills](/images/documentation/roll-dialog-simple-attack.png)

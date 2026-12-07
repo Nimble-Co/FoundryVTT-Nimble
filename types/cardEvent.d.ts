@@ -44,7 +44,8 @@ export type CardEventKind =
 	| 'stackGain'
 	| 'waitingEnd'
 	| 'emptyPool'
-	| 'critDiceSave';
+	| 'critDiceSave'
+	| 'formRefused';
 
 /** The creature a line of the Events strip is about. Its owner or a GM acts on the line. */
 export interface HolderLine {

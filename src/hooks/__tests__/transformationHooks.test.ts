@@ -8,6 +8,7 @@ import {
 	standInOwl,
 } from '../../../tests/fixtures/transformation.js';
 import { currentForm } from '../../utils/transformation/currentForm.js';
+import { FORM_END_HOST_OPTION } from '../../utils/transformation/formEndings.js';
 import { FORM_PART_FLAG } from '../../utils/transformation/formPart.js';
 import { startTransformation } from '../../utils/transformation/startTransformation.js';
 import { registerTransformationHooks } from '../transformationHooks.js';
@@ -101,6 +102,65 @@ describe('a Form that starts, ends or changes by any path', () => {
 		hooks.call('createActiveEffect', { ...tessa.effects[0], parent: tessa }, {}, 'me');
 
 		await vi.waitFor(() => expect(tessa.effects).toEqual([]));
+	});
+
+	describe('the rules that the end reaches', () => {
+		const fromForm = { label: 'fromForm', test: () => true };
+		async function owlWithRule() {
+			const made = await owl();
+			Object.defineProperty(made.tessa, 'rules', {
+				get: () => (currentForm(made.tessa) ? [fromForm] : []),
+			});
+			Object.assign(hooks, { callAll: vi.fn() });
+			return made;
+		}
+		const sent = () =>
+			vi
+				.mocked((hooks as unknown as { callAll: (...args: unknown[]) => void }).callAll)
+				.mock.calls.map(([, payload]) => {
+					const { events, rules, host } = payload as {
+						events: string[];
+						rules: { label: string }[];
+						host: unknown;
+					};
+					return { events, rules: rules.map(({ label }) => label), host };
+				});
+
+		it('are read before core deletes the effect, with the card that the delete names', async () => {
+			const { tessa } = await owlWithRule();
+			const host = { cardId: 'ended1' };
+
+			hooks.call(
+				'preDeleteActiveEffect',
+				{ ...tessa.effects[0], parent: tessa },
+				{ [FORM_END_HOST_OPTION]: host },
+				'me',
+			);
+			remove(tessa, 'me');
+
+			await vi.waitFor(() =>
+				expect(sent()).toEqual([{ events: ['onReturnToNormal'], rules: ['fromForm'], host }]),
+			);
+		});
+
+		it('are read before the Off switch turns the Form off', async () => {
+			const { tessa } = await owlWithRule();
+
+			hooks.call(
+				'preUpdateActiveEffect',
+				{ ...tessa.effects[0], parent: tessa },
+				{ disabled: true },
+				{},
+				'me',
+			);
+			await change(tessa, { disabled: true });
+
+			await vi.waitFor(() =>
+				expect(sent().map(({ events, rules }) => [events, rules])).toEqual([
+					[['onReturnToNormal'], ['fromForm']],
+				]),
+			);
+		});
 	});
 
 	it('leaves an effect that another user turns off to that user', async () => {

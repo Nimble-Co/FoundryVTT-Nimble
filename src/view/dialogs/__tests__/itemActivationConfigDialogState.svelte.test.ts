@@ -44,11 +44,16 @@ afterAll(() => {
 	math.clamp = ownClamp;
 });
 
+const sword = {
+	type: 'weapon',
+	system: { activation: { effects: [{ id: 'd', type: 'damage', formula: '1d8' }] } },
+};
+
 function openWith(targetActors: object[]) {
 	user.targets = new Set(targetActors.map((actor) => ({ actor })));
 	createState({
 		actor: () => ({ rules: [], system: {}, items: [], getFlag: () => undefined }) as never,
-		item: () => ({ type: 'weapon', system: { activation: { effects: [] } } }) as never,
+		item: () => sword as never,
 		hideRollsDefault: false,
 	});
 	return (conditionalBonuses.mock.calls[0] as unknown[])[2];
@@ -70,7 +75,7 @@ describe('the activation dialog conditional bonuses', () => {
 		user.targets = new Set([{ actor: goblin }, { actor: { uuid: 'Actor.kobold' } }]);
 		createState({
 			actor: () => ({ rules: [], system: {}, items: [], getFlag: () => undefined }) as never,
-			item: () => ({ type: 'weapon', system: { activation: { effects: [] } } }) as never,
+			item: () => sword as never,
 			hideRollsDefault: false,
 			sharesOneAttack: true,
 		});
@@ -82,7 +87,7 @@ describe('the activation dialog conditional bonuses', () => {
 		user.targets = new Set();
 		createState({
 			actor: () => ({ rules: [], system: {}, items: [], getFlag: () => undefined }) as never,
-			item: () => ({ type: 'weapon', system: { activation: { effects: [] } } }) as never,
+			item: () => sword as never,
 			hideRollsDefault: false,
 			attackOrigin: 'granting-feature',
 		});
@@ -973,6 +978,11 @@ describe('the activation dialog condition ticks', () => {
 	});
 });
 
+const rollingFeature = {
+	type: 'feature',
+	system: { activation: { effects: [{ id: 'd', type: 'damage', formula: '1d6' }] } },
+};
+
 describe('the activation dialog spend line', () => {
 	const cost = (kind: 'mana' | 'hp' | 'tempHp' | 'wounds', amount: number) => ({
 		kind,
@@ -986,7 +996,7 @@ describe('the activation dialog spend line', () => {
 		user.targets = new Set();
 		return createState({
 			actor: () => ({ rules: [], system: {}, items: [], getFlag: () => undefined }) as never,
-			item: () => ({ type: 'feature', system: { activation: { effects: [] } } }) as never,
+			item: () => rollingFeature as never,
 			hideRollsDefault: false,
 			...options,
 		});
@@ -1062,7 +1072,7 @@ describe('the activation dialog amount of a variable cost', () => {
 					items: [],
 					getFlag: () => undefined,
 				}) as never,
-			item: () => ({ type: 'feature', system: { activation: { effects: [] } } }) as never,
+			item: () => rollingFeature as never,
 			hideRollsDefault: false,
 			resourceCosts,
 		});
@@ -1362,5 +1372,210 @@ describe('the activation dialog weapon pick', () => {
 
 			expect(state.rangeLine).toBe('');
 		});
+	});
+});
+
+describe('the activation dialog of an item with nothing to roll', () => {
+	const gameGlobal = globalThis as unknown as { game: { user: { isGM?: boolean } } };
+
+	afterEach(() => {
+		delete gameGlobal.game.user.isGM;
+	});
+
+	function open(
+		effects: object[],
+		{
+			activation = {},
+			actorType = 'character',
+			...more
+		}: { activation?: object; actorType?: string } & Partial<
+			Parameters<typeof createState>[0]
+		> = {},
+	) {
+		user.targets = new Set();
+		return createState({
+			actor: () =>
+				({
+					type: actorType,
+					rules: [],
+					system: { resources: { mana: { current: 3 } } },
+					items: [],
+					getFlag: () => undefined,
+				}) as never,
+			item: () =>
+				({ type: 'feature', system: { activation: { ...activation, effects } } }) as never,
+			hideRollsDefault: false,
+			...more,
+		});
+	}
+
+	const save = (failed: object[]) => ({
+		id: 's',
+		type: 'savingThrow',
+		saveType: 'strength',
+		on: { failedSave: failed },
+	});
+
+	it('does not roll with no damage or healing step', () => {
+		expect(open([]).rollsNow).toBe(false);
+		expect(open([save([{ id: 'c', type: 'condition', condition: 'prone' }])]).rollsNow).toBe(false);
+	});
+
+	it('rolls with a damage or healing step anywhere in its steps', () => {
+		expect(open([{ id: 'd', type: 'damage', formula: '1d6' }]).rollsNow).toBe(true);
+		expect(open([{ id: 'h', type: 'healing', formula: '2d4' }]).rollsNow).toBe(true);
+		expect(open([save([{ id: 'd', type: 'damage', formula: '2d6' }])]).rollsNow).toBe(true);
+	});
+
+	it('does not roll for a healing or temp HP step with no dice, such as Fearsome Beast', () => {
+		expect(
+			open([
+				{
+					id: 't',
+					type: 'healing',
+					healingType: 'temporaryHealing',
+					formula: '@dexterity + @level',
+				},
+			]).rollsNow,
+		).toBe(false);
+		expect(open([{ id: 'h', type: 'healing', formula: '(@will)d8' }]).rollsNow).toBe(true);
+	});
+
+	it('does not roll when its only damage rolls later', () => {
+		expect(open([{ id: 'd', type: 'damage', formula: '1d6', deferredRoll: true }]).rollsNow).toBe(
+			false,
+		);
+	});
+
+	it('does not roll for an item type that never rolls', () => {
+		user.targets = new Set();
+		const state = createState({
+			actor: () => ({ rules: [], system: {}, items: [], getFlag: () => undefined }) as never,
+			item: () =>
+				({
+					type: 'ancestry',
+					system: { activation: { effects: [{ id: 'd', type: 'damage', formula: '1d6' }] } },
+				}) as never,
+			hideRollsDefault: false,
+		});
+
+		expect(state.rollsNow).toBe(false);
+	});
+
+	it('offers no conditional bonus, so none of its advantage or damage goes on the use', () => {
+		conditionalBonuses.mockReturnValueOnce([
+			{
+				key: 'Item.mark:rule',
+				label: 'Mark',
+				advantage: 1,
+				damageValue: null,
+				damageFormula: '1d6',
+				damageType: 'fire',
+				startsChosen: true,
+			},
+		] as never);
+		const state = open([]);
+
+		expect(state.hasConditionalBonuses).toBe(false);
+		expect(state.conditionalTypedDamages).toEqual([]);
+		expect(state.submittedRollMode).toBe(0);
+	});
+
+	it('rolls when it attacks with a weapon', () => {
+		expect(open([], { activation: { weaponAttack: 'melee' } }).rollsNow).toBe(true);
+	});
+
+	it('rolls once a split option puts an amount in a pick with damage', () => {
+		const state = open([], {
+			useOptionGroups: [
+				{
+					key: 'group',
+					label: 'Shape',
+					used: false,
+					options: [
+						{
+							key: 'split',
+							name: 'Split',
+							cost: {
+								kind: 'mana',
+								amount: 0,
+								spend: { mode: 'variable', min: '0', max: '3' },
+								beyond: 'notAllowed',
+							},
+							chargePoolIdentifier: '',
+							actionCostChange: null,
+							rangePerMana: 0,
+							cardNote: '',
+							damageTypes: [],
+							manaChange: null,
+							freeCopy: false,
+							replacesSpellCost: false,
+							manaSet: null,
+							effect: null,
+							used: false,
+							picks: [
+								{ key: 'armor', name: 'Armor', damage: '', damageType: '', lowerArmorSteps: 1 },
+								{ key: 'fire', name: 'Fire', damage: '2', damageType: 'fire', lowerArmorSteps: 0 },
+							],
+						},
+					],
+				} as never,
+			],
+		});
+
+		expect(state.setPick('split', 'armor', 1)).toBe(1);
+		expect(state.rollsNow).toBe(false);
+
+		state.setPick('split', 'fire', 1);
+		expect(state.rollsNow).toBe(true);
+	});
+
+	it('says what the use spends, with no roll in the text', () => {
+		expect(open([], { spendsActions: 1 }).spendLine).toBe('This spends 1 action.');
+	});
+
+	const owl = { uuid: 'Actor.Owl', name: 'Owl', img: null, info: 'Level 1/4, Tiny' };
+	const rat = { uuid: 'Actor.Rat', name: 'Rat', img: null, info: 'Level 1/4, Tiny' };
+
+	it('asks which creature of a list the Form makes, with the first one picked', () => {
+		const state = open([], {
+			formQuestions: [
+				{ nodeId: 'apply', options: [owl, rat] },
+				{ nodeId: 'one', options: [rat] },
+				{ nodeId: 'none', options: [] },
+			],
+		});
+
+		expect(state.creaturePicks.questions).toEqual([{ nodeId: 'apply', options: [owl, rat] }]);
+		expect(state.creaturePicks.answers).toEqual({ apply: owl.uuid });
+		state.creaturePicks.pick('apply', rat.uuid);
+		expect(state.creaturePicks.answers).toEqual({ apply: rat.uuid });
+	});
+
+	it('is a Transform button when the use gives a Form and rolls nothing', () => {
+		expect(open([], { formQuestions: [{ nodeId: 'none', options: [] }] }).useButton).toBe(
+			'transform',
+		);
+		expect(open([]).useButton).toBe('use');
+		expect(
+			open([{ id: 'd', type: 'damage', formula: '1d6' }], {
+				formQuestions: [{ nodeId: 'apply', options: [owl] }],
+			}).useButton,
+		).toBe('roll');
+	});
+
+	it('lets a GM hide the roll of a monster, never of a hero', () => {
+		gameGlobal.game.user.isGM = true;
+
+		expect(open([], { actorType: 'character' }).canHideRoll).toBe(false);
+		expect(open([], { actorType: 'npc' }).canHideRoll).toBe(true);
+		expect(open([], { actorType: 'minion' }).canHideRoll).toBe(true);
+		expect(open([], { actorType: 'soloMonster' }).canHideRoll).toBe(true);
+	});
+
+	it('lets a player hide no roll', () => {
+		gameGlobal.game.user.isGM = false;
+
+		expect(open([], { actorType: 'npc' }).canHideRoll).toBe(false);
 	});
 });

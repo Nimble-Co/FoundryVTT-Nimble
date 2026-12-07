@@ -9,6 +9,8 @@ export interface FormLike {
 	name: string;
 	/** this user can end it */
 	canEnd: boolean;
+	/** false when the Form has no End transformation, so it ends only with its effect */
+	endable?: boolean;
 	/** The Speeds that are the creature's number, so the actor's own bonuses to them do not count. */
 	givenSpeeds?: readonly string[];
 	/** the Form keeps no Unarmed Strike; absent = usable */

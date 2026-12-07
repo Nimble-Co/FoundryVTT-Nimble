@@ -77,6 +77,21 @@ describe('HeroRail', () => {
 		expect(perform).toHaveBeenCalledWith({ kind: 'revertLevelUp' });
 	});
 
+	it('greys Level Up with its reason, which shows on hover, and sends nothing on a click', async () => {
+		const perform = vi.fn();
+		const view = heroRail(blankHero({ system: { levelUpHistory: [{}] } }), heroContext());
+		const reason = `${RAIL}.levelUpTransformed`;
+		view.levelUpOrEnd = { ...view.levelUpOrEnd, intent: null, tooltip: reason };
+		render(HeroRail, { view, ui: createSheetUiState('core'), perform });
+
+		const button = screen.getByRole('button', { name: 'NIMBLE.prompts.levelUp' });
+		expect(button).toHaveAttribute('aria-disabled', 'true');
+		expect(button).not.toBeDisabled();
+		expect(button).toHaveAttribute('data-tooltip', reason);
+		await fireEvent.click(button);
+		expect(perform).not.toHaveBeenCalled();
+	});
+
 	it('asks before End turn while actions are left, and sends nothing until you confirm', async () => {
 		const { perform } = renderRail({ combat: heroTurn() });
 

@@ -37,7 +37,7 @@ result. A note says why some settings do nothing.
 					class="nimble-u-reset-button delete"
 					aria-label={localize(`${TEXT}.presets.delete`, { name })}
 					data-tooltip={localize(`${TEXT}.presets.delete`, { name })}
-					onclick={() => ondelete(id)}><i class="fa-solid fa-trash"></i></button
+					onclick={() => ondelete?.(id)}><i class="fa-solid fa-trash"></i></button
 				>
 			{/if}
 		</div>
@@ -106,7 +106,7 @@ result. A note says why some settings do nothing.
 	.choice:has(input:checked) {
 		background: color-mix(in srgb, var(--nimble-crimson) 15%, transparent);
 	}
-	.choice input {
+	.choice input[type='radio'] {
 		appearance: none;
 		flex: none;
 		display: grid;
@@ -119,18 +119,18 @@ result. A note says why some settings do nothing.
 		background: transparent;
 		box-shadow: inset 0 0 0 1.5px var(--nimble-ui-ink-dim);
 	}
-	.choice input:checked {
+	.choice input[type='radio']:checked {
 		background: var(--nimble-crimson);
 		box-shadow: none;
 	}
-	.choice input:focus-visible {
+	.choice input[type='radio']:focus-visible {
 		outline: 2px solid var(--nimble-crimson);
 		outline-offset: 2px;
 	}
-	.choice input::before {
+	.choice input[type='radio']::before {
 		content: none;
 	}
-	.choice input::after {
+	.choice input[type='radio']::after {
 		content: '';
 		position: static;
 		width: 5px;
@@ -139,7 +139,7 @@ result. A note says why some settings do nothing.
 		background: var(--nimble-ui-fill-ink);
 		opacity: 0;
 	}
-	.choice input:checked::after {
+	.choice input[type='radio']:checked::after {
 		opacity: 1;
 	}
 	.delete {

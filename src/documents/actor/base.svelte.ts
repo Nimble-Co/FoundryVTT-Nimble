@@ -552,6 +552,11 @@ class NimbleBaseActor<
 			}
 		}
 
+		const form = currentForm(this as unknown as FormHolder);
+		if (form) {
+			this.tags.add('self:transformed');
+			if (form.identifier) this.tags.add(`self:form:${form.identifier}`);
+		}
 		if (sysData.attributes.sizeCategory) {
 			this.tags.add(`self:size:${sysData.attributes.sizeCategory}`);
 			this.tags.add(`target:size:${sysData.attributes.sizeCategory}`);
@@ -872,7 +877,9 @@ class NimbleBaseActor<
 		if (input.nextTemp !== input.temp) updates['system.attributes.hp.temp'] = input.nextTemp;
 		if (input.taken !== null) updates[`flags.${SYSTEM_ID}.damageTaken`] = input.taken;
 		await this.#writeHp(updates, input.cardId);
-		await endTransformation(this as unknown as TransformedActor);
+		await endTransformation(this as unknown as TransformedActor, {
+			host: input.cardId ? { cardId: input.cardId } : undefined,
+		});
 
 		const usedTemp = input.temp - input.nextTemp;
 		const extra = (input.damageAmount ?? 0) - usedTemp - input.value;

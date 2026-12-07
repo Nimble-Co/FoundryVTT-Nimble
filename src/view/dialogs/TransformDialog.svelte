@@ -7,19 +7,15 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 	import type { TransformDialogProps } from '#types/components/TransformDialog.d.ts';
 	import localize from '#utils/localize.js';
 	import { TRANSFORM } from '#utils/transformation/transformControls.js';
-	import GroupHeading from '#view/actorSheets/parts/GroupHeading.svelte';
-	import SettingLine from '#view/actorSheets/parts/SettingLine.svelte';
-	import ViewSwitch from '#view/actorSheets/parts/ViewSwitch.svelte';
+	import FormSettingsParts from '#view/components/transformation/FormSettingsParts.svelte';
 	import RollWindow from './components/RollWindow.svelte';
-	import TransformPresets from './components/TransformPresets.svelte';
+	import TransformPresets from '#view/components/transformation/TransformPresets.svelte';
 	import { createTransformDialogState } from './transformDialogState.svelte.js';
 
 	let { actor, creature, dialog }: TransformDialogProps = $props();
 
 	const TEXT = 'NIMBLE.transformation';
-	const NUMBERS = `${TEXT}.numbers`;
 	const view = createTransformDialogState(() => ({ actor, creature, dialog }));
-	const uid = $props.id();
 	let dragOver = $state(false);
 </script>
 
@@ -94,7 +90,7 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 		<TransformPresets
 			presets={view.presets}
 			summary={view.summary}
-			note={view.heroCreatureNote}
+			note={view.parts.heroCreatureNote}
 			onchoose={view.choosePreset}
 			ondelete={(id) => void view.deletePreset(id)}
 		/>
@@ -111,205 +107,7 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 	</button>
 
 	{#if view.advanced}
-		<div>
-			<GroupHeading label={localize(`${NUMBERS}.heading`)} flush />
-			<p class="help">{view.numbersHelp}</p>
-			<table class="numbers">
-				<thead>
-					<tr>
-						<td></td>
-						<th scope="col">{localize(`${NUMBERS}.keep`)}</th>
-						<th scope="col">{localize(`${NUMBERS}.higher`)}</th>
-						<th scope="col">{view.resultHeading}</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each view.numbers as { row, label, keep, higher, locked, result } (row)}
-						<tr>
-							<th scope="row">{label}</th>
-							<td>
-								<label class="check" class:locked>
-									<input
-										type="checkbox"
-										checked={keep}
-										disabled={locked}
-										aria-label={localize(`${NUMBERS}.keepRow`, { row: label })}
-										onchange={(event) => view.tick(row, 'keep', event.currentTarget.checked)}
-									/>
-								</label>
-							</td>
-							<td>
-								{#if higher !== undefined}
-									<label class="check" class:locked>
-										<input
-											type="checkbox"
-											checked={higher}
-											disabled={locked}
-											aria-label={localize(`${NUMBERS}.higherRow`, { row: label })}
-											onchange={(event) => view.tick(row, 'higher', event.currentTarget.checked)}
-										/>
-									</label>
-								{/if}
-							</td>
-							<td class="result">{result}</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-			{#if view.heroCreatureNote}
-				<p class="help note">{view.heroCreatureNote}</p>
-			{/if}
-		</div>
-		{#if view.hpPart}
-			{@const { heading, max, custom, endAtZero, extraDamage } = view.hpPart}
-			<div class="settings">
-				<GroupHeading label={heading} flush />
-				<SettingLine label={max.label}>
-					<ViewSwitch
-						label={max.label}
-						value={max.value}
-						options={max.options}
-						onchange={(next) => view.chooseMaxHp(next as typeof max.value)}
-					/>
-				</SettingLine>
-				{#if custom}
-					<SettingLine id="{uid}-formula" label={custom.label} hint={custom.hint}>
-						<input
-							id="{uid}-formula"
-							type="text"
-							class="value wide"
-							value={custom.formula}
-							aria-describedby="{uid}-formula-hint"
-							oninput={(event) => view.setFormula(event.currentTarget.value)}
-						/>
-					</SettingLine>
-				{/if}
-				<SettingLine id="{uid}-end" label={endAtZero.label} hint={endAtZero.hint}>
-					<input
-						id="{uid}-end"
-						type="checkbox"
-						role="switch"
-						checked={endAtZero.on}
-						aria-describedby="{uid}-end-hint"
-						onchange={(event) => view.setEndAtZero(event.currentTarget.checked)}
-					/>
-				</SettingLine>
-				<SettingLine id="{uid}-extra" label={extraDamage.label} hint={extraDamage.hint}>
-					<input
-						id="{uid}-extra"
-						type="checkbox"
-						role="switch"
-						checked={extraDamage.on}
-						disabled={extraDamage.disabled}
-						aria-describedby="{uid}-extra-hint"
-						onchange={(event) => view.setExtraDamage(event.currentTarget.checked)}
-					/>
-				</SettingLine>
-			</div>
-		{/if}
-		<div>
-			<GroupHeading label={localize(`${TEXT}.keep.heading`)} flush />
-			<p class="help">{view.keep.help}</p>
-			<div class="groups">
-				{#each view.keep.groups as { group, label, count, kept, mixed, open, items } (group)}
-					<div class="group">
-						<label class="check">
-							<input
-								type="checkbox"
-								checked={kept}
-								indeterminate={mixed}
-								onchange={(event) => view.keepGroup(group, event.currentTarget.checked)}
-							/>
-							{label}
-						</label>
-						{#if count !== null}
-							<button
-								type="button"
-								class="nimble-u-reset-button show-items"
-								aria-expanded={open}
-								aria-label={localize(`${TEXT}.keep.itemsOf`, { group: label })}
-								data-tooltip={localize(`${TEXT}.keep.itemsOf`, { group: label })}
-								onclick={() => view.toggleGroup(group)}
-							>
-								{count}<i class="fa-solid fa-chevron-{open ? 'up' : 'down'}"></i>
-							</button>
-						{/if}
-					</div>
-					{#if open && items.length}
-						<div class="items" role="group" aria-label={label}>
-							{#each items as item (item.id)}
-								<label class="check">
-									<input
-										type="checkbox"
-										checked={item.kept}
-										onchange={(event) => view.keepItem(group, item.id, event.currentTarget.checked)}
-									/>
-									{item.name}
-								</label>
-							{/each}
-						</div>
-					{/if}
-				{/each}
-			</div>
-		</div>
-		{#if view.abilities}
-			{@const { heading, boxes, actionCost } = view.abilities}
-			<div class="settings">
-				<GroupHeading label={heading} flush />
-				<div class="kept abilities">
-					{#each boxes as { kind, label, on } (kind)}
-						<label class="check">
-							<input
-								type="checkbox"
-								checked={on}
-								onchange={(event) => view.tickAbility(kind, event.currentTarget.checked)}
-							/>
-							{label}
-						</label>
-					{/each}
-				</div>
-				{#if actionCost}
-					<SettingLine id="{uid}-cost" label={actionCost.label} hint={actionCost.hint}>
-						<input
-							id="{uid}-cost"
-							type="number"
-							class="value"
-							min="0"
-							step="1"
-							value={actionCost.value}
-							disabled={actionCost.disabled}
-							aria-describedby="{uid}-cost-hint"
-							onchange={(event) => view.setActionCost(event.currentTarget.valueAsNumber)}
-						/>
-					</SettingLine>
-				{/if}
-			</div>
-		{/if}
-		<div>
-			<GroupHeading label={localize(`${TEXT}.look.heading`)} flush />
-			{#each view.look as { part, label, value, options } (part)}
-				<div class="line">
-					<span>{label}</span>
-					<ViewSwitch {label} {value} {options} onchange={(next) => view.choose(part, next)} />
-				</div>
-			{/each}
-		</div>
-		<div>
-			<GroupHeading label={localize(`${TEXT}.atEnd.heading`)} flush />
-			<p class="help">{view.atEnd.help}</p>
-			<div class="kept">
-				{#each view.atEnd.boxes as { value, label, kept } (value)}
-					<label class="check">
-						<input
-							type="checkbox"
-							checked={kept}
-							onchange={(event) => view.keepAtEnd(value, event.currentTarget.checked)}
-						/>
-						{label}
-					</label>
-				{/each}
-			</div>
-		</div>
+		<FormSettingsParts parts={view.parts} controls={view} />
 	{/if}
 </RollWindow>
 
@@ -436,139 +234,5 @@ HP of the Form, the features, spells and items that stay, the Look, and what sta
 		width: 10px;
 		font-size: 0.688rem;
 		color: var(--nimble-ui-ink-dim);
-	}
-	.help {
-		margin: 0 0 4px;
-		font-size: 0.812rem;
-		font-weight: 500;
-		line-height: 1.4;
-		color: var(--nimble-ui-ink);
-	}
-	.note {
-		margin: 4px 0 0;
-		color: var(--nimble-ui-ink-muted);
-	}
-	.numbers {
-		width: 100%;
-		margin: 0;
-		border: 0;
-		border-collapse: collapse;
-		background: none;
-		font-size: 0.812rem;
-		font-weight: 500;
-	}
-	.numbers thead,
-	.numbers tr {
-		border: 0;
-		background: none;
-	}
-	.numbers th,
-	.numbers td {
-		padding: 2px 4px 2px 0;
-		border: 0;
-		background: none;
-		text-align: left;
-		text-shadow: none;
-		vertical-align: middle;
-		color: var(--nimble-ui-ink);
-	}
-	.numbers thead th {
-		font-weight: 700;
-		white-space: nowrap;
-	}
-	.numbers tbody th {
-		width: 30%;
-		font-weight: 500;
-	}
-	.numbers :is(th, td):nth-child(2) {
-		width: 2.75rem;
-		text-align: center;
-	}
-	.numbers :is(th, td):nth-child(3) {
-		width: 4.75rem;
-		text-align: center;
-	}
-	.numbers .check {
-		justify-content: center;
-	}
-	.numbers .locked {
-		cursor: default;
-		opacity: 0.55;
-	}
-	.numbers .locked input {
-		cursor: default;
-	}
-	.result {
-		line-height: 1.3;
-		color: var(--nimble-ui-ink);
-	}
-	.settings :global(.line) {
-		padding-inline: 0;
-	}
-	.groups {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		grid-auto-flow: row dense;
-		gap: 4px 12px;
-		font-size: 0.812rem;
-		font-weight: 500;
-	}
-	.group {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 4px;
-		min-width: 0;
-		min-height: 24px;
-	}
-	.group .check {
-		min-width: 0;
-	}
-	.show-items {
-		flex: none;
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		min-height: 24px;
-		padding: 0 4px;
-		border-radius: 4px;
-		font-variant-numeric: tabular-nums;
-		color: var(--nimble-ui-ink);
-	}
-	.show-items:hover {
-		background: var(--nimble-ui-hover);
-	}
-	.show-items i {
-		font-size: 0.688rem;
-		color: var(--nimble-ui-ink-dim);
-	}
-	.items {
-		grid-column: 1 / -1;
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 4px 12px;
-		padding: 4px 0 4px 20px;
-		border-left: 2px solid var(--nimble-ui-ring);
-	}
-	.kept {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 4px 12px;
-		font-size: 0.812rem;
-		font-weight: 500;
-	}
-	.abilities {
-		grid-template-rows: repeat(2, auto);
-		grid-auto-flow: column;
-	}
-	.line {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 4px 12px;
-		min-height: 36px;
-		font-size: 0.812rem;
-		font-weight: 500;
 	}
 </style>

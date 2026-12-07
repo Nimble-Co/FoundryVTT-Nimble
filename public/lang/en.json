@@ -141,6 +141,7 @@
 					"levelUpHint": "Level Up. This opens the Level Up window",
 					"levelUpMax": "You are at the highest level",
 					"levelUpNoClass": "Add a class to level up",
+					"levelUpTransformed": "You cannot level up while transformed. This form has no End transformation, so it ends only with its effect.",
 					"metaLevel": "Lv {level}",
 					"metaSize": "Size: {size}",
 					"metaSubclass": "{line} - {subclass}",
@@ -218,6 +219,12 @@
 					"chooseSkill": "Choose a skill",
 					"assessSummary": "DC {dc} skill check",
 					"speed": "Speed {speed}",
+					"otherSpeed": {
+						"fly": "Fly {speed}",
+						"climb": "Climb {speed}",
+						"swim": "Swim {speed}",
+						"burrow": "Burrow {speed}"
+					},
 					"target": "Target: {name}",
 					"targets": "Targets: {names}",
 					"noTarget": "No target",
@@ -616,6 +623,18 @@
 				"applyToTargets": "Apply to Targets",
 				"applyToYou": "Apply to You",
 				"on": "On {names}",
+				"nowA": "On {names}, now a {form}",
+				"nowAn": "On {names}, now an {form}",
+				"nowAnFirstLetters": "aeiou",
+				"notOn": {
+					"alreadyTransformed": "Not on {names}: already transformed",
+					"noEndTransformation": "Not on {names}: the current Form has no End transformation",
+					"notStarted": "Not on {names}: the Form could not start, so the creature is in its normal form",
+					"creatureNotFound": "Not on {names}: the creature cannot be found",
+					"noCreatureChosen": "Not on {names}: no creature was chosen from the list",
+					"noCreatureToChoose": "Not on {names}: the list of creatures is empty",
+					"notACreature": "Not on {names}: not a creature"
+				},
 				"withStacks": "{name} ({count} stacks)",
 				"goesOnFailers": "Goes on each creature that fails the save",
 				"goesOnSavers": "Goes on each creature that makes the save",
@@ -2856,7 +2875,7 @@
 				"description": "Let a creature move for free, on a chat card, when an event occurs. The player chooses where to move, or chooses not to move.",
 				"trigger": {
 					"label": "Trigger",
-					"hint": "The event that lets the creature move for free. onActivation: this item is used. onPoolGain: a dice pool gains dice. onChargePoolGain: a charge pool gains one or more charges. onInitiativeRolled: this creature rolls Initiative. onTurnStart: the turn of this creature starts. onCritReceived: this creature takes a critical hit. afterPoolDiceToMax: a Pool Die to Max rule of this item fires. onCritThrough: an attack made through this item is a crit; the move goes on the card of that attack. onRangedWeaponAttack: this creature attacks with a ranged weapon, with any item; the move goes on the card of that attack. onWound: this creature gains a Wound. The player is asked first, and a no does not spend a charge."
+					"hint": "The event that lets the creature move for free. onActivation: this item is used. onPoolGain: a dice pool gains dice. onChargePoolGain: a charge pool gains one or more charges. onInitiativeRolled: this creature rolls Initiative. onTurnStart: the turn of this creature starts. onCritReceived: this creature takes a critical hit. afterPoolDiceToMax: a Pool Die to Max rule of this item fires. onCritThrough: an attack made through this item is a crit; the move goes on the card of that attack. onRangedWeaponAttack: this creature attacks with a ranged weapon, with any item; the move goes on the card of that attack. onWound: this creature gains a Wound. The player is asked first, and a no does not spend a charge. onTransform, onChangeForm, onReturnToNormal, onEndTransformation: this creature transforms, changes form, returns to its normal form, or uses End transformation. A change of form sends only onChangeForm."
 				},
 				"poolIdentifier": {
 					"label": "Dice pool",
@@ -2904,7 +2923,11 @@
 					"onCritReceived": "took a critical hit",
 					"onCritThrough": "crit with {item}",
 					"onRangedWeaponAttack": "attacked with a ranged weapon",
-					"onWound": "gained a Wound"
+					"onWound": "gained a Wound",
+					"onTransform": "transformed",
+					"onChangeForm": "changed form",
+					"onReturnToNormal": "returned to normal form",
+					"onEndTransformation": "used End transformation"
 				}
 			},
 			"movementTrigger": {
@@ -3405,7 +3428,11 @@
 						"onInitiative": "You roll Initiative",
 						"onCritReceived": "An enemy crits you",
 						"onDying": "You start Dying",
-						"onSpellCast": "You cast a spell"
+						"onSpellCast": "You cast a spell",
+						"onTransform": "You transform",
+						"onChangeForm": "You change form",
+						"onReturnToNormal": "You return to your normal form",
+						"onEndTransformation": "You use End transformation"
 					}
 				},
 				"manaAtLeast": {
@@ -3443,7 +3470,11 @@
 					"onCritReceived": "an enemy hit you with a crit",
 					"onDying": "you started Dying",
 					"onSpellCast": "you cast a spell",
-					"onSpellCastMana": "you spent {mana} or more mana on a spell"
+					"onSpellCastMana": "you spent {mana} or more mana on a spell",
+					"onTransform": "you transformed",
+					"onChangeForm": "you changed form",
+					"onReturnToNormal": "you returned to your normal form",
+					"onEndTransformation": "you used End transformation"
 				}
 			},
 			"additionalMark": {
@@ -5111,7 +5142,8 @@
 				"details": "Details",
 				"lastsUntil": "Lasts Until",
 				"changes": "Changes",
-				"rules": "Rules"
+				"rules": "Rules",
+				"form": "Form"
 			},
 			"changeImage": "Change the effect image",
 			"namePlaceholder": "Effect name",
@@ -6358,6 +6390,7 @@
 			"cancelHint": "Close. Nothing is spent",
 			"castAtTier": "Cast at tier",
 			"roll": "Roll",
+			"use": "Use",
 			"rollMode": "Advantage and disadvantage",
 			"rollModeHelp": {
 				"advantage": "Roll {count} more {dice} and remove the lowest.",
@@ -6375,6 +6408,9 @@
 			"spends": "When you roll, it spends {cost}.",
 			"sacrifices": "When you roll, you sacrifice {cost}.",
 			"spendsAndSacrifices": "When you roll, it spends {spent} and you sacrifice {sacrificed}.",
+			"useSpends": "This spends {cost}.",
+			"useSacrifices": "You sacrifice {cost}.",
+			"useSpendsAndSacrifices": "This spends {spent} and you sacrifice {sacrificed}.",
 			"tierBase": "Tier {tier}, the base cost",
 			"tierUpcast": "Upcast to tier {tier}, {tier} mana"
 		},
@@ -7613,7 +7649,10 @@
 			"endHint": "Ends the transformation and restores your actor.",
 			"title": "Transform {name}",
 			"info": "Level {level}, {size}",
+			"rowHp": "HP {hp}",
+			"transformInto": "Transform into",
 			"dragHere": "Drag a creature here",
+			"noCreatureName": "Form",
 			"noCreature": "First drag a creature into the box",
 			"removeCreature": "Remove {name}",
 			"creature": "Creature",
@@ -7774,7 +7813,80 @@
 			"refusals": {
 				"notACreature": "The Party Inventory is not a creature.",
 				"alreadyTransformed": "{name} is already transformed. End that transformation first.",
-				"creatureNotFound": "The creature cannot be found."
+				"noEndTransformation": "The current Form has no End transformation.",
+				"notStarted": "The Form could not start, so the creature is in its normal form.",
+				"creatureNotFound": "The creature cannot be found.",
+				"noCreatureToChoose": "The list of creatures is empty.",
+				"noCreatureChosen": "No creature was chosen from the list."
+			},
+			"endFirst": "End the transformation first.",
+			"events": {
+				"heading": {
+					"onTransform": "{name} transforms",
+					"onChangeForm": "{name} changes form",
+					"onReturnToNormal": "{name} returns to normal form",
+					"onEndTransformation": "{name} uses End transformation"
+				}
+			},
+			"formTab": {
+				"isTransformation": "This effect is a transformation",
+				"isTransformationHint": "The actor stays transformed until this effect ends.",
+				"creatureHeading": "Creature",
+				"whichCreature": "Which creature?",
+				"whichCreatureHint": "Always the creature below.",
+				"whichCreatureHintList": "The player chooses one of these when they use the item.",
+				"whichCreatureHintNone": "Set the image, size and abilities below.",
+				"choices": {
+					"one": "Always the same",
+					"list": "The player chooses",
+					"none": "None"
+				},
+				"listMissing": "This creature cannot be found.",
+				"dragCreatures": "Drag creatures here, or a folder to add all its creatures",
+				"image": "Image",
+				"imageHint": "The token and the portrait use it.",
+				"chooseImage": "Choose image",
+				"size": "Size",
+				"abilities": "Abilities",
+				"abilitiesHint": "The actor has these items only while transformed.",
+				"creatureMissing": "This creature cannot be found. Drag a creature here to replace it.",
+				"endable": "Add End transformation",
+				"endableHint": "A free feature that ends the transformation at any time.",
+				"keepTempHpOnChange": "Keep temp HP when the form changes",
+				"keepTempHpOnChangeHint": "When the creature changes to another form, its temp HP from this form stay. They go when the transformation ends.",
+				"change": "Change",
+				"changePreset": "Change the preset",
+				"actor": "the actor",
+				"creature": "creature",
+				"look": {
+					"own": "Actor's",
+					"form": "Creature's",
+					"both": "Both"
+				},
+				"presets": {
+					"lookOnly": "The art, portrait and size change.",
+					"extraAbilities": "Keep everything from the actor. Adds the creature's abilities, and uses its saves and speeds if they are higher.",
+					"keepHpAndArmor": "Use the creature's abilities, and the higher saves and speeds. The actor's features, spells and items are unusable.",
+					"fullCreature": "Use the creature's HP, armor, saves, speeds and abilities. The actor's features, spells and items are unusable."
+				},
+				"numbersHelp": "Select what to keep from the actor. The rest comes from the creature.",
+				"keepHelp": "Select what to keep from the actor. The rest is unusable while transformed. The numbers you keep do not change.",
+				"atEndHelpOwnHp": "Select which current values to keep. The rest go back to what they were before. The actor's own HP always comes back.",
+				"hp": {
+					"creatureMax": "The creature's",
+					"goesBack": "The actor goes back to its own HP.",
+					"goesBackMinus": "The actor goes back to its own HP, minus the extra damage.",
+					"extraHint": "The damage above the creature's HP goes on to the actor."
+				},
+				"abilitiesHeading": "Abilities from the creature",
+				"abilitiesHelp": "Select what to add.",
+				"alwaysKeep": "Always keep",
+				"neverKeep": "Never keep",
+				"dragItems": "Drag items here",
+				"removeItem": "Remove {name}",
+				"noIdentifier": "{name} has no identifier, so the transformation cannot find it on the actor.",
+				"moreAbilities": "More abilities",
+				"moreAbilitiesHelp": "Add items that the actor has only while transformed."
 			}
 		},
 		"weapons": {

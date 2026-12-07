@@ -54,7 +54,9 @@ To turn back, click **End transformation**. It is free and it does not ask first
 
 A form also ends when you delete its effect on the sheet or the canvas panel, when you turn the effect off, and when its Lasts Until line or its time ends.
 
-An actor has one form at a time, so end the form that it has before you start another.
+An actor has one form at a time, so end the form that it has before you start another. A level change, and a change of options or skill points at a rest, also waits until the form ends: it says "End the transformation first." and changes nothing. Field Rests and Safe Rests still work in a form.
+
+An item, feature or spell can transform too. See [Transformation effects](homebrew/effects.md#transformation-effects).
 
 ::: details More about forms
 - Under the presets, the window shows the HP, armor, Speeds, size and abilities that the actor gets, and how many of its items are Unusable.

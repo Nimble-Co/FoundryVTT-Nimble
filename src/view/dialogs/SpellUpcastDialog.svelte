@@ -9,6 +9,7 @@
 	import AmountStepper from './components/AmountStepper.svelte';
 	import KeptAmountField from './components/KeptAmountField.svelte';
 	import DamageMultiplierField from './components/DamageMultiplierField.svelte';
+	import FormCreaturePicks from './components/FormCreaturePicks.svelte';
 	import HeldChangeLines from './components/HeldChangeLines.svelte';
 	import LessManaField from './components/LessManaField.svelte';
 	import MaxDamageField from './components/MaxDamageField.svelte';
@@ -38,7 +39,10 @@
 		resourceCosts: untrack(() => data.resourceCosts ?? []),
 		useOptionGroups: untrack(() => data.useOptionGroups ?? []),
 		manaCostChange: untrack(() => data.manaCostChange ?? 0),
+		formQuestions: untrack(() => data.formQuestions),
 	});
+	const showsDiceFields = $derived(upcast.rollsNow && !upcast.keptInUse);
+	const showsDiceChanges = $derived(showsDiceFields && !upcast.maxDamageChoice);
 
 	/** The amount of the chosen option of a group, after the state kept it in range. */
 	function amountOf(key: string): number | undefined {
@@ -110,6 +114,8 @@
 		<p class="note nimble-spell-cost">{upcast.spendLine}</p>
 	{/if}
 
+	<FormCreaturePicks picks={upcast.creaturePicks} />
+
 	{#if upcast.effectiveCastTier !== null}
 		<p class="note nimble-spell-pinned-tier">
 			{localize(spellUpcastDialog.castsAtTier, { tier: String(upcast.effectiveCastTier) })}
@@ -132,7 +138,7 @@
 		/>
 	{/if}
 
-	{#if !upcast.keptInUse}
+	{#if showsDiceFields}
 		<RollModeField bind:value={upcast.selectedRollMode} rushedAttack={data.rushedAttack} />
 		<SituationalRollModeList
 			options={upcast.conditionOptions}
@@ -146,11 +152,11 @@
 
 	{#if upcast.choosesHeldChanges}
 		<HeldChangeLines lines={upcast.heldLines} choosing bind:chosen={upcast.chosenHeldChanges} />
-	{:else if !upcast.maxDamageChoice && !upcast.keptInUse}
+	{:else if showsDiceChanges}
 		<HeldChangeLines lines={upcast.heldLines} />
 	{/if}
 
-	{#if !upcast.maxDamageChoice && !upcast.keptInUse}
+	{#if showsDiceChanges}
 		<RollModifierFields
 			bind:situationalModifiers={upcast.situationalModifiers}
 			bind:primaryDieValue={upcast.primaryDieValue}
@@ -273,7 +279,7 @@
 		</div>
 	{/if}
 
-	{#if game.user?.isGM}
+	{#if upcast.canHideRoll}
 		<label class="check">
 			<input type="checkbox" bind:checked={upcast.shouldRollBeHidden} />
 			<i class="fa-solid fa-eye-slash" aria-hidden="true"></i>

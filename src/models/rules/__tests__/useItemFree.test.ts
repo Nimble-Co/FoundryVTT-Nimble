@@ -352,6 +352,45 @@ describe('UseItemFreeRule', () => {
 		expect(useItemForFree).toHaveBeenCalledTimes(1);
 	});
 
+	describe('the events of a Form', () => {
+		const formEvent = (actor: object, events: string[]) =>
+			({ actor, events, host: { cardId: 'form-card' } }) as never;
+
+		it('uses the item on each event it has, on the card of that event', async () => {
+			const actor = makeActor();
+			const rule = freeRule(actor, { triggers: ['onReturnToNormal', 'onEndTransformation'] });
+
+			await rule.onFormEvent(formEvent(actor, ['onTransform']));
+			await rule.onFormEvent(formEvent(actor, ['onReturnToNormal']));
+
+			expect(useItemForFree).toHaveBeenCalledTimes(1);
+			expect(useItemForFree.mock.calls[0][2]).toMatchObject({
+				host: { cardId: 'form-card' },
+				reason: { data: { trigger: { key: 'NIMBLE.rules.useItemFree.reasons.onReturnToNormal' } } },
+			});
+		});
+
+		it('acts after the Form is gone: its conditions passed when the event happened', async () => {
+			const actor = makeActor([]);
+			const rule = freeRule(actor, {
+				triggers: ['onReturnToNormal'],
+				predicate: { self: 'transformed' },
+			});
+
+			await rule.onFormEvent(formEvent(actor, ['onReturnToNormal']));
+
+			expect(useItemForFree).toHaveBeenCalledTimes(1);
+		});
+
+		it("does nothing for another creature's events", async () => {
+			const rule = freeRule(makeActor(), { triggers: ['onTransform'] });
+
+			await rule.onFormEvent(formEvent(makeActor(), ['onTransform']));
+
+			expect(useItemForFree).not.toHaveBeenCalled();
+		});
+	});
+
 	describe('the host of the use', () => {
 		const hostOf = (index = 0) =>
 			(useItemForFree.mock.calls[index]?.[2] as { host?: unknown } | undefined)?.host;

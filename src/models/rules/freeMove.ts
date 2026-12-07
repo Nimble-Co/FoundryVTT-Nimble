@@ -8,6 +8,7 @@ import { alliesWithin } from '#utils/movement/alliesWithin.js';
 import { findActorToken } from '#utils/movement/findActorToken.js';
 import { speakerTokenUuid } from '#utils/movement/movementOffers.js';
 import { firesCritTriggers } from '#utils/reroll/firesCritTriggers.js';
+import { FORM_EVENTS, type FormEvent } from '#utils/transformation/formEvents.js';
 import { askOwner } from '#utils/wounds/askOwner.js';
 import { isMovementOffersAutomationEnabled } from '../../settings/automationSettings.js';
 import { hasRuleCharge, withRuleCharge } from '../../utils/chargePool/ruleChargeGate.js';
@@ -17,6 +18,7 @@ import { findInitiativeCard } from '../../utils/movement/findInitiativeCard.js';
 import { offerMovement } from '../../utils/movement/postMovementOfferCard.js';
 import { withWidget } from './_widgetOption.js';
 import {
+	type FormEventContext,
 	type InitiativeRolledContext,
 	type ItemActivatedContext,
 	type ItemUsedContext,
@@ -36,6 +38,7 @@ const TRIGGERS = [
 	'onCritThrough',
 	'onRangedWeaponAttack',
 	'onWound',
+	...FORM_EVENTS,
 ] as const;
 
 type FreeMoveTrigger = (typeof TRIGGERS)[number];
@@ -171,6 +174,7 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 		'onAttackReceived',
 		'onPoolGain',
 		'onChargePoolGain',
+		'onFormEvent',
 	];
 
 	declare trigger: FreeMoveTrigger;
@@ -269,6 +273,17 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 			{ key: `${REASONS}.onCritReceived` },
 			targetTokenOf(context.card, this.actor),
 			context.card ? { card: context.card } : null,
+		);
+	}
+
+	/** The conditions passed when the events happened, so they are not read again after an end. */
+	override async onFormEvent({ actor, events, host }: FormEventContext): Promise<void> {
+		if (actor !== this.actor || !events.includes(this.trigger as FormEvent)) return;
+		const card = 'cardId' in host ? game.messages?.get(host.cardId) : null;
+		await this.#offer(
+			{ key: `${REASONS}.${this.trigger}` },
+			null,
+			'moment' in host ? { moment: host.moment } : card ? { card } : null,
 		);
 	}
 

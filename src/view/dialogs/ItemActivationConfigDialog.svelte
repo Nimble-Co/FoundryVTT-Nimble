@@ -4,11 +4,13 @@
 	import { getDieFaceIcon } from '#utils/dicePool/dieFaceIcons.js';
 	import localize from '#utils/localize.js';
 	import { displayFormula } from '#utils/rolls/displayFormula.ts';
+	import { TRANSFORM } from '#utils/transformation/transformControls.js';
 	import { SYSTEM_ID } from '#system';
 	import { createDiceDivisionState } from './diceDivisionState.svelte.ts';
 	import { createItemActivationConfigDialogState } from './itemActivationConfigDialogState.svelte.ts';
 	import AmountStepper from './components/AmountStepper.svelte';
 	import DualWieldField from './components/DualWieldField.svelte';
+	import FormCreaturePicks from './components/FormCreaturePicks.svelte';
 	import DamageMultiplierField from './components/DamageMultiplierField.svelte';
 	import HeldChangeLines from './components/HeldChangeLines.svelte';
 	import KeptAmountField from './components/KeptAmountField.svelte';
@@ -35,6 +37,7 @@
 		attackOrigin,
 		sharesOneAttack,
 		diceDivision,
+		formQuestions,
 	}: ItemActivationConfigDialogProps = $props();
 
 	const state = createItemActivationConfigDialogState({
@@ -48,10 +51,17 @@
 		useOptionGroups: untrack(() => useOptionGroups ?? []),
 		attackOrigin: untrack(() => attackOrigin),
 		sharesOneAttack: untrack(() => sharesOneAttack),
+		formQuestions: untrack(() => formQuestions),
 	});
+	const BUTTONS = {
+		roll: { label: 'NIMBLE.rollWindow.roll', icon: undefined },
+		transform: TRANSFORM,
+		use: { label: 'NIMBLE.rollWindow.use', icon: 'fa-solid fa-check' },
+	};
+	const button = $derived(BUTTONS[state.useButton]);
 	const division = createDiceDivisionState(untrack(() => diceDivision));
 	const keptInUse = $derived(!!state.keptAmount && state.usesKeptAmount);
-	const rollsNoDice = $derived(keptInUse || !!state.maxDamageChoice);
+	const rollsNoDice = $derived(keptInUse || !!state.maxDamageChoice || !state.rollsNow);
 	const rollData = $derived(
 		(actor as unknown as { getRollData(item?: unknown): Record<string, unknown> }).getRollData(
 			item,
@@ -109,6 +119,7 @@
 			consumedChargePools: state.consumedChargePools,
 			consumedVariableCharges: state.consumedVariableCharges,
 			resourceAmounts: state.resourceAmounts,
+			...state.creaturePicks.submitted,
 			...(state.useOptions.length > 0 ? { useOptions: state.useOptions } : {}),
 			// Typed conditional-bonus damage rolls as its own damage effect so the
 			// chosen type applies; untyped choices are already folded into rollFormula.
@@ -120,13 +131,16 @@
 <RollWindow
 	title={item.name}
 	img={item.img}
-	rollLabel={localize('NIMBLE.rollWindow.roll')}
+	rollLabel={localize(button.label)}
+	rollIcon={button.icon}
 	rollDisabledReason={state.cannotRollReason || division.cannotRollReason}
 	oncancel={() => dialog.close()}
 	onroll={onSubmit}
 >
 	{#if attackNote}<p class="spends">{attackNote}</p>{/if}
 	{#if state.spendLine}<p class="spends">{state.spendLine}</p>{/if}
+
+	<FormCreaturePicks picks={state.creaturePicks} />
 
 	{#if state.needsWeapon}
 		<div class="fld">
@@ -298,7 +312,7 @@
 		<HeldChangeLines lines={state.heldLines} />
 	{/if}
 
-	{#if !keptInUse}
+	{#if !keptInUse && state.rollsNow}
 		<RollModifierFields
 			bind:situationalModifiers={state.situationalModifiers}
 			bind:primaryDieValue={state.primaryDieValue}
@@ -534,7 +548,7 @@
 			<p class="nimble-pool-spend__total">{split.totalLine}</p>
 		</div>
 	{/each}
-	{#if game.user?.isGM}
+	{#if state.canHideRoll}
 		<label class="check">
 			<input type="checkbox" bind:checked={state.shouldRollBeHidden} />
 			<i class="fa-solid fa-eye-slash" aria-hidden="true"></i>

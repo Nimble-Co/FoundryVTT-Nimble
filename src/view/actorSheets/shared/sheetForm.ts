@@ -24,7 +24,8 @@ export function sheetForm(actor: SheetActor, speeds: Speeds = {}): FormLike | nu
 		form && {
 			id: form.effectId,
 			name: form.name,
-			canEnd: canTransformByHand(actor),
+			canEnd: form.endable && canTransformByHand(actor),
+			endable: form.endable,
 			givenSpeeds: givenSpeeds(form, speeds),
 			unarmedStrikeUnusable: !!unusableReason(actor, UNARMED_STRIKE),
 		}

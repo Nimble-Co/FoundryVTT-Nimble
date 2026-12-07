@@ -48,6 +48,18 @@ describe('applyEffectRow', () => {
 		expect(view.appliedLines).toEqual(['On Goblin']);
 	});
 
+	it('says what each creature that a Form went on is now', () => {
+		const view = row({
+			applied: [
+				{ effectUuid: 'x', actorName: 'Tessa', form: 'Owl' },
+				{ effectUuid: 'y', actorName: 'Kira', form: 'Owl' },
+				{ effectUuid: 'z', actorName: 'Bram', form: 'Worg' },
+			],
+		});
+
+		expect(view.appliedLines).toEqual(['On Tessa, Kira, now an Owl', 'On Bram, now a Worg']);
+	});
+
 	it('names the stacks of a holder that has more than one', () => {
 		const view = row({
 			applied: [

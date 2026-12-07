@@ -29,6 +29,11 @@ export interface FormData {
 	keep?: FormKeep;
 	/** The creature's abilities that the Form gave. A Form from before them gave none. */
 	abilities?: FormAbilities;
+	/** False when the author of a Form from an item left out End transformation. */
+	endable?: boolean;
+	keepTempHpOnChange?: boolean;
+	/** The identifier of the item that gave the Form. A manual Form has none. */
+	identifier?: string;
 }
 
 export interface FormEffect extends FormPart {
@@ -57,7 +62,13 @@ export interface CurrentForm {
 	endsAtZero: boolean;
 	/** The damage above the Form's HP goes on to the actor when the Form ends at 0 HP. */
 	extraDamage: boolean;
-	keep: FormKeep;
+	keep: Required<FormKeep>;
+	/** The Form has End transformation. */
+	endable: boolean;
+	/** Its linked temp HP stay, linked to the next Form, on a change of form. */
+	keepTempHpOnChange: boolean;
+	/** The identifier of the item that gave the Form, or empty. */
+	identifier: string;
 }
 
 const formOf = ({ system }: { system?: object | null }) =>
@@ -124,7 +135,12 @@ export function currentForm(actor: FormHolder): CurrentForm | null {
 				keep: {
 					groups: { ...KEEP_ALL.groups, ...form.keep?.groups },
 					items: { ...form.keep?.items },
+					always: [...(form.keep?.always ?? [])],
+					never: [...(form.keep?.never ?? [])],
 				},
+				endable: form.endable !== false,
+				keepTempHpOnChange: form.keepTempHpOnChange === true,
+				identifier: form.identifier ?? '',
 			};
 		}
 	}

@@ -685,6 +685,7 @@ describe('events', () => {
 			update: vi.fn(async () => undefined),
 		});
 		const effect = {
+			id: 'frost',
 			parent: holder,
 			name: 'Frost Shield',
 			statuses: new Set(),
@@ -694,8 +695,11 @@ describe('events', () => {
 		hook('deleteActiveEffect')(effect, {}, game.user?.id);
 		hook('deleteActiveEffect')(effect, {}, 'someone else');
 		hook('deleteActiveEffect')(effect, { nimbleConditionReplaced: true }, game.user?.id);
+		hook('deleteActiveEffect')(effect, { nimbleTempHpKept: 'frost' }, game.user?.id);
 
-		expect(holder.update, 'a replaced copy leaves its temp HP').toHaveBeenCalledTimes(1);
+		expect(holder.update, 'a replaced copy or kept temp HP stay').toHaveBeenCalledTimes(1);
+		hook('deleteActiveEffect')(effect, { nimbleTempHpKept: 'form' }, game.user?.id);
+		expect(holder.update, 'only the kept effect keeps them').toHaveBeenCalledTimes(2);
 		expect(holder.update).toHaveBeenCalledWith({ 'system.attributes.hp.temp': 3 });
 	});
 

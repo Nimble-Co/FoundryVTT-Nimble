@@ -476,6 +476,308 @@ describe('a use of an Unusable item', () => {
 	});
 });
 
+describe('a use of an item whose effect is a transformation', () => {
+	/** Fire Bolt also puts Beastshift on its target, which turns it into `creatureUuid`. */
+	function shiftingSpell(actor: Hero, creatureUuid: string) {
+		const item = spell(actor, {
+			effects: [
+				{ ...DAMAGE },
+				{ id: 'apply', type: 'applyEffect', effectId: 'shift', recipient: 'targets' },
+			],
+		});
+		const creature = { uuid: creatureUuid, name: 'Owl', img: null };
+		item.effects = new Map([
+			['shift', { name: 'Beastshift', system: { transformation: { creature } } }],
+		]);
+		return item;
+	}
+
+	beforeEach(() => {
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async (uuid: string) =>
+				uuid === 'Actor.Owl'
+					? { uuid, type: 'npc', system: { attributes: { sizeCategory: 'tiny' }, details: {} } }
+					: null,
+			),
+		);
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it('is refused with the reason before its window opens when the creature cannot be found', async () => {
+		const actor = hero({ mana: 5 });
+
+		expect(await shiftingSpell(actor, 'Actor.gone').prepareUse()).toBeNull();
+
+		expect(notices()).toEqual(['Fire Bolt: The creature cannot be found.']);
+		expect(dialog.opened).toEqual([]);
+		expect(manaOf(actor)).toBe(5);
+	});
+
+	it('is refused too when the effect is on another item, such as one in a compendium', async () => {
+		const actor = hero({ mana: 5 });
+		const other = {
+			uuid: 'Compendium.world.forms.Item.potion',
+			effects: new Map([
+				['shift', { system: { transformation: { creature: { uuid: 'Actor.gone' } } } }],
+			]),
+		};
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async (uuid: string) => (uuid === other.uuid ? other : null)),
+		);
+		const item = spell(actor, {
+			effects: [
+				{ ...DAMAGE },
+				{
+					id: 'apply',
+					type: 'applyEffect',
+					effectId: 'shift',
+					effectItemUuid: other.uuid,
+					recipient: 'targets',
+				},
+			],
+		});
+
+		expect(await item.prepareUse()).toBeNull();
+
+		expect(notices()).toEqual(['Fire Bolt: The creature cannot be found.']);
+		expect(manaOf(actor)).toBe(5);
+	});
+
+	it('goes on when the creature is there', async () => {
+		const actor = hero({ mana: 5 });
+
+		await (await shiftingSpell(actor, 'Actor.Owl').prepareUse())?.finish();
+
+		expect(notices()).toEqual([]);
+		expect(manaOf(actor)).toBe(3);
+	});
+});
+
+describe('a use of an item whose Form comes from a list of creatures', () => {
+	const owl = { uuid: 'Actor.Owl', name: 'Owl', img: 'owl.webp' };
+	const rat = { uuid: 'Actor.Rat', name: 'Rat', img: 'rat.webp' };
+	const gone = { uuid: 'Actor.gone', name: 'Gone', img: null };
+	const creatures: Record<string, object> = {
+		'Actor.Owl': {
+			...owl,
+			type: 'npc',
+			system: {
+				attributes: {
+					sizeCategory: 'tiny',
+					armor: 'none',
+					hp: { max: 8 },
+					movement: { walk: 1, fly: 10 },
+				},
+				details: { level: '1/4' },
+			},
+		},
+		'Actor.Rat': {
+			...rat,
+			type: 'npc',
+			system: {
+				attributes: {
+					sizeCategory: 'tiny',
+					armor: 'none',
+					hp: { max: 4 },
+					movement: { walk: 4, climb: 4 },
+				},
+				details: { level: '1/4' },
+			},
+		},
+	};
+	const smallWindow = { opened: [] as Record<string, unknown>[], result: null as unknown };
+
+	/** `withDamage`: the item also rolls, so its own window opens. */
+	function shifter(list: object[], { withDamage = false, choice = 'list' } = {}) {
+		const actor = hero({ mana: 5 });
+		const item = itemOf(NimbleFeatureItem.prototype, actor, {
+			name: 'Beastshift',
+			type: 'feature',
+			system: {
+				identifier: 'beastshift',
+				activation: {
+					effects: [
+						...(withDamage ? [{ ...DAMAGE }] : []),
+						{ id: 'apply', type: 'applyEffect', effectId: 'shift', recipient: 'self' },
+					],
+					targets: { count: 0 },
+				},
+				properties: { selected: [] },
+			},
+		});
+		item.effects = new Map([
+			[
+				'shift',
+				{
+					name: 'Beastshift',
+					system: { transformation: { creatureChoice: choice, creature: null, creatures: list } },
+				},
+			],
+		]);
+		return { actor, item };
+	}
+
+	const chosenOn = (item: { _createActivationCard: ReturnType<typeof vi.fn> }) => {
+		const card = item._createActivationCard.mock.calls[0]?.[0] as {
+			system: { activation: { effects: { id: string; formCreature?: unknown }[] } };
+		};
+		return card.system.activation.effects.find(({ id }) => id === 'apply')?.formCreature;
+	};
+
+	beforeEach(() => {
+		smallWindow.opened = [];
+		smallWindow.result = null;
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async (uuid: string) => creatures[uuid] ?? null),
+		);
+		Object.assign(testDependencies, {
+			openFormCreatureWindow: async (_actor: unknown, data: Record<string, unknown>) => {
+				smallWindow.opened.push(data);
+				return smallWindow.result;
+			},
+		});
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it('asks in its own window, with the creatures that can be found, and the card has the choice', async () => {
+		// Each row: level, size, HP and each Speed other than Walk.
+		const { item } = shifter([owl, gone, rat], { withDamage: true });
+		dialog.result = { rollMode: 0, formCreatures: { apply: rat.uuid } };
+
+		await (await item.prepareUse())?.finish();
+
+		expect(dialog.opened[0]?.formQuestions).toEqual([
+			{
+				nodeId: 'apply',
+				options: [
+					{ ...owl, info: 'Level 1/4, Tiny, HP 8, Fly 10' },
+					{ ...rat, info: 'Level 1/4, Tiny, HP 4, Climb 4' },
+				],
+			},
+		]);
+		expect(smallWindow.opened).toEqual([]);
+		expect(chosenOn(item)).toEqual(rat);
+	});
+
+	it('asks in the cast window of a spell', async () => {
+		const actor = hero({ mana: 5 });
+		const item = spell(actor, {
+			effects: [{ id: 'apply', type: 'applyEffect', effectId: 'shift', recipient: 'self' }],
+		});
+		item.effects = new Map([
+			[
+				'shift',
+				{
+					name: 'Beastshift',
+					system: {
+						transformation: { creatureChoice: 'list', creature: null, creatures: [owl, rat] },
+					},
+				},
+			],
+		]);
+		dialog.result = { rollMode: 0, formCreatures: { apply: rat.uuid } };
+
+		await (await item.prepareUse())?.finish();
+
+		expect(dialog.opened[0]?.formQuestions).toEqual([expect.objectContaining({ nodeId: 'apply' })]);
+		expect(smallWindow.opened).toEqual([]);
+		expect(chosenOn(item)).toEqual(rat);
+	});
+
+	it('opens a small window with the list when the item has no window, also on a quick use', async () => {
+		const { item } = shifter([owl, rat]);
+		smallWindow.result = { apply: owl.uuid };
+
+		await (await item.prepareUse({ fastForward: true }))?.finish();
+
+		expect(dialog.opened).toEqual([]);
+		expect(smallWindow.opened).toEqual([
+			expect.objectContaining({
+				title: 'Beastshift',
+				questions: [expect.objectContaining({ nodeId: 'apply' })],
+			}),
+		]);
+		expect(chosenOn(item)).toEqual(owl);
+	});
+
+	it('asks nothing when only one creature can be found', async () => {
+		const { item } = shifter([gone, rat]);
+
+		await (await item.prepareUse())?.finish();
+
+		expect(smallWindow.opened).toEqual([]);
+		expect(chosenOn(item)).toEqual(rat);
+	});
+
+	it('spends nothing when the player closes the small window', async () => {
+		const { actor, item } = shifter([owl, rat]);
+		giveCost(item, 'mana', 2);
+
+		expect(await item.prepareUse()).toBeNull();
+		expect(manaOf(actor)).toBe(5);
+		expect(item._createActivationCard).not.toHaveBeenCalled();
+	});
+
+	it('is refused with the reason, and spends nothing, when the list is empty', async () => {
+		const { actor, item } = shifter([]);
+		giveCost(item, 'mana', 2);
+
+		expect(await item.prepareUse()).toBeNull();
+		expect(notices()).toEqual(['Beastshift: The list of creatures is empty.']);
+		expect(manaOf(actor)).toBe(5);
+	});
+
+	it('is refused when no creature of the list can be found', async () => {
+		const { item } = shifter([gone]);
+
+		expect(await item.prepareUse()).toBeNull();
+		expect(notices()).toEqual(['Beastshift: The creature cannot be found.']);
+	});
+
+	it("refuses a change of the user's own Form that has no End transformation, and spends nothing", async () => {
+		const { actor, item } = shifter([owl]);
+		const wolf = wolfForm();
+		setEffects(actor, ...actor.effects, {
+			...wolf,
+			system: { ...wolf.system, form: { ...wolf.system.form, endable: false } },
+		});
+		giveCost(item, 'mana', 2);
+
+		expect(await item.prepareUse()).toBeNull();
+		expect(notices()).toEqual(['Beastshift: The current Form has no End transformation.']);
+		expect(manaOf(actor)).toBe(5);
+	});
+
+	it("goes on to change the user's own Form that has End transformation", async () => {
+		const { actor, item } = shifter([owl]);
+		setEffects(actor, ...actor.effects, wolfForm());
+
+		await (await item.prepareUse())?.finish();
+
+		expect(notices()).toEqual([]);
+		expect(chosenOn(item)).toEqual(owl);
+	});
+
+	it('asks nothing for a Form with no creature', async () => {
+		const { item } = shifter([], { choice: 'none' });
+
+		await (await item.prepareUse())?.finish();
+
+		expect(notices()).toEqual([]);
+		expect(smallWindow.opened).toEqual([]);
+		expect(chosenOn(item)).toBeUndefined();
+	});
+});
+
 describe('a use that is stopped before its rolls', () => {
 	it('has a window that the player closed', async () => {
 		dialog.result = null;

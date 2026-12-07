@@ -44,7 +44,9 @@ import { refuseResourceCosts } from '../../utils/cost/itemResourceCosts.js';
 import { emptyPoolNotice, spendPoolUses } from '../../utils/cost/poolUses.js';
 import { applyBeyondConsequence, costsGoingBeyond } from '../../utils/cost/resourceCost.js';
 import { cardCostsOf } from '../../utils/cost/resourceCostWords.js';
+import { canHideRoll } from '../../utils/rolls/canHideRoll.js';
 import { NO_DICE_SO_NICE_FLAGS } from '../../utils/rolls/showDiceAnimation.js';
+import { formCreatureQuestions } from '../../utils/transformation/formCreatureQuestions.js';
 import { FORM_PART_PATH, formIdOf } from '../../utils/transformation/formPart.js';
 import { isFormPartCreate } from '../../utils/transformation/formPartCreate.js';
 import { refuseUnusable } from '../../utils/transformation/refuseUnusable.js';
@@ -445,12 +447,14 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 	): Promise<PreparedUse | null> {
 		if (refuseUnusable(this.actor, this)) return null;
 		if (options?.executeMacro) return this.#prepareMacro();
+		const formQuestions = await formCreatureQuestions(this);
+		if (!formQuestions) return null;
 
 		const manager = new ItemActivationManager(
 			this as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 			options,
 		);
-		if (!(await manager.choose())) return null;
+		if (!(await manager.choose(formQuestions))) return null;
 		// A Form can start while the window is open.
 		if (refuseUnusable(this.actor, this, ...manager.alsoUsed)) return null;
 		if (
@@ -529,9 +533,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			// Pool-node side effects run only after the gate allowed the use and it is paid for.
 			await manager.applyDeferredPoolNodes(useEvents);
 
-			// Only allow hiding rolls for GM users rolling for non-PC actors
-			const canHideRoll = game.user?.isGM && this.actor?.type !== 'character';
-			const shouldHide = rollHidden && canHideRoll;
+			const shouldHide = rollHidden && canHideRoll(this.actor);
 
 			let targets = manager.targets.map((token) => token.document.uuid);
 			const hasHealingEffect = activation.effects?.some(

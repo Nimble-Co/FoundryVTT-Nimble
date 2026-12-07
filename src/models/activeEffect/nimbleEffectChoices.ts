@@ -155,6 +155,10 @@ export interface FormKeep {
 	groups: Record<KeepGroup, boolean>;
 	/** The single ticks of a manual Form, by item id. A tick wins over its group. */
 	items: Record<string, boolean>;
+	/** The identifiers of the items that a Form from an item always keeps, also when they are gained later. */
+	always?: readonly string[];
+	/** The identifiers of the items that a Form from an item never keeps. It wins over Always keep. */
+	never?: readonly string[];
 }
 
 export const KEEP_ALL: Readonly<FormKeep> = {
@@ -207,6 +211,53 @@ export interface FormSettings {
 	keepAtEnd: FormKeepAtEnd;
 	keep: Record<KeepGroup, boolean>;
 	abilities: FormAbilities;
+}
+
+/** An item that Always keep or Never keep names. It matches the actor's items by identifier. */
+export interface KeptItem {
+	identifier: string;
+	name: string;
+	img: string | null;
+	uuid: string;
+}
+
+/** Which creature a Form from an item is: always the same one, one that the player chooses from a list, or none. */
+export const FORM_CREATURE_CHOICES = ['one', 'list', 'none'] as const;
+
+export type FormCreatureChoice = (typeof FORM_CREATURE_CHOICES)[number];
+
+/** A creature as the effect names it. */
+export interface FormCreatureRef {
+	uuid: string;
+	name: string;
+	img: string | null;
+}
+
+/** The look of a Form with no creature. */
+export interface NoCreatureLook {
+	img: string | null;
+	/** A size category. */
+	size: string;
+}
+
+export const DEFAULT_NO_CREATURE_LOOK: Readonly<NoCreatureLook> = { img: null, size: 'medium' };
+
+/** The settings of a transformation effect on an item: a Form with all its settings, and no preset link. */
+export interface ItemTransformation extends FormSettings {
+	creatureChoice: FormCreatureChoice;
+	/** The creature of `one`. */
+	creature: FormCreatureRef | null;
+	/** The creatures of `list`. */
+	creatures: FormCreatureRef[];
+	/** The look of `none`. Its abilities are More abilities. */
+	none: NoCreatureLook;
+	always: KeptItem[];
+	never: KeptItem[];
+	/** Item data that the Form adds. */
+	moreAbilities: ({ type: string } & Record<string, unknown>)[];
+	endable: boolean;
+	/** The temp HP linked to the Form stay, linked to the next Form, when the creature changes form. */
+	keepTempHpOnChange: boolean;
 }
 
 const KEEP_NONE = Object.fromEntries(KEEP_GROUPS.map((group) => [group, false])) as Record<

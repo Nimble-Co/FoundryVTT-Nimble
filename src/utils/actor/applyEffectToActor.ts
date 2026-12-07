@@ -3,6 +3,7 @@ import type { EffectPayload, StackReached } from '#types/effectPayload.d.ts';
 import type { MomentRaise, RuleRaise } from '#types/spellScaling.js';
 import { askActiveGm } from '#utils/askActiveGm.js';
 import { effectCardOption } from '#utils/damage/damageCard.js';
+import { identifierOf } from '#utils/documents/itemIdentifier.js';
 import { keyedQueue } from '#utils/keyedQueue.js';
 import { applicationOf, newApplicationLastsLonger } from '#utils/lastsUntil/lastsLonger.js';
 import type { Moment } from '#utils/lastsUntil/momentReached.js';
@@ -10,7 +11,12 @@ import { raiseMoments } from '#utils/lastsUntil/raiseMoments.js';
 import { roundSeconds, secondsOf } from '#utils/lastsUntil/secondsOf.js';
 import { checkFormulaReferences } from '#utils/rolls/formulaReferences.js';
 import { resolveSaveNodeDC } from '#utils/rolls/saveNodeDC.js';
-import { NIMBLE_EFFECT_TYPE } from '../../models/activeEffect/nimbleEffectChoices.js';
+import type { TransformationRefusal } from '#utils/transformation/transformationRefusal.js';
+import { transformWithEffect } from '#utils/transformation/transformWithEffect.js';
+import {
+	type ItemTransformation,
+	NIMBLE_EFFECT_TYPE,
+} from '../../models/activeEffect/nimbleEffectChoices.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
 import applyConditionToActor, {
 	CONDITION_REPLACED_OPTION,
@@ -40,6 +46,10 @@ export interface AppliedEffect {
 	stackReached?: StackReached;
 	/** The source data of the older copies this application replaced. */
 	replaced?: Record<string, unknown>[];
+	/** The effect is a transformation: the name of the creature the holder is now. */
+	form?: string;
+	/** The effect is a transformation, and the holder could not transform. */
+	refused?: TransformationRefusal;
 }
 
 interface SourceUser {
@@ -360,6 +370,8 @@ async function applyHere(
 		documentOrUuid(payload.sourceActorUuid),
 	]);
 	const data = payload.data;
+	// A Form can change the name.
+	const actorName = target.name ?? '';
 	const grantsBefore = tempHpGrants(target);
 	const statuses = Array.isArray(data.statuses) ? (data.statuses as string[]) : [];
 	const lastsUntil = (data.system as { lastsUntil?: Moment[] } | undefined)?.lastsUntil ?? [];
@@ -367,9 +379,31 @@ async function applyHere(
 	const stacking = stacksOf(data.system);
 	const copy = stackingCopyOf(target, data);
 	const before = copy ? (stacksOf(copy.system)?.count ?? 1) : 0;
+	const transformation = (data.system as { transformation?: ItemTransformation | null } | undefined)
+		?.transformation;
 	let effect: CreatedEffect | null;
 	let replacedCopies: Record<string, unknown>[] = [];
-	if (copy && !statuses.length) {
+	let form: string | undefined;
+	if (transformation) {
+		const origin = sourceItem?.uuid ?? sourceActor?.uuid ?? null;
+		const result = await transformWithEffect(
+			target as never,
+			transformation,
+			{ ...data, origin },
+			{
+				options: createOptions,
+				userUuid: sourceActor?.uuid ?? null,
+				identifier: sourceItem
+					? identifierOf(sourceItem as Parameters<typeof identifierOf>[0])
+					: '',
+			},
+		);
+		if (result && 'refused' in result) {
+			return { effectUuid: '', actorName, refused: result.refused };
+		}
+		effect = result ? formEffect(target, result.formId) : null;
+		form = result?.form;
+	} else if (copy && !statuses.length) {
 		await stackUp(
 			copy,
 			{ lastsUntil, duration: data.duration as StackingEffect['duration'] },
@@ -394,7 +428,7 @@ async function applyHere(
 			sourceItem?.uuid ?? sourceActor?.uuid ?? null,
 			createOptions,
 		);
-		if (plain.stays) return { effectUuid: plain.stays, actorName: target.name ?? '', stays: true };
+		if (plain.stays) return { effectUuid: plain.stays, actorName, stays: true };
 		effect = plain.created;
 		replacedCopies = plain.replaced ?? [];
 	}
@@ -408,9 +442,10 @@ async function applyHere(
 	if (grant.owned) await effect.update?.({ 'system.tempHp': grant.owned });
 	const applied: AppliedEffect = {
 		effectUuid: effect.uuid,
-		actorName: target.name ?? '',
+		actorName,
 		...(grant.refused ? { tempHpRefused: grant.refused } : {}),
 		...(replacedCopies.length ? { replaced: replacedCopies } : {}),
+		...(form ? { form } : {}),
 	};
 	if (!stacking) return applied;
 	const count = effect === copy ? before + 1 : stacking.count;
@@ -430,6 +465,19 @@ async function applyHere(
 	);
 	await postStackGain(target, applied.stackReached, payload.cardId);
 	return applied;
+}
+
+/** The effect of a new Form on the target. */
+function formEffect(target: EffectHolder, formId: string): CreatedEffect | null {
+	const found = [...(target.effects ?? [])].find((entry) => entry.id === formId) as
+		| CreatedEffect
+		| undefined;
+	if (!found) return null;
+	return {
+		id: formId,
+		uuid: found.uuid ?? `${target.uuid}.ActiveEffect.${formId}`,
+		update: found.update?.bind(found),
+	};
 }
 
 /** The temp HP that each effect on the target gave, by effect id. */

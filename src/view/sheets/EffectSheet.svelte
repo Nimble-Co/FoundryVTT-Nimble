@@ -1,6 +1,7 @@
 <!--
 @component
-The window of a Nimble Active Effect: Details, Lasts Until, Changes and Rules.
+The window of a Nimble Active Effect: Details, Form, Lasts Until, Changes and Rules.
+Only an effect on an item has Form: a Form that is on an actor is set up already.
 Each field saves when it changes, as in the item windows.
 -->
 <script lang="ts">
@@ -13,6 +14,7 @@ Each field saves when it changes, as in the item windows.
 	import ItemTabs from './components/ItemTabs.svelte';
 	import EffectChangesTab from './pages/EffectChangesTab.svelte';
 	import EffectDetailsTab from './pages/EffectDetailsTab.svelte';
+	import EffectFormTab from './pages/EffectFormTab.svelte';
 	import EffectLastsUntilTab from './pages/EffectLastsUntilTab.svelte';
 	import ItemRulesTab from './pages/ItemRulesTab.svelte';
 
@@ -20,12 +22,26 @@ Each field saves when it changes, as in the item windows.
 
 	const TABS = 'NIMBLE.effectSheet.tabs';
 
+	const hasFormTab = $derived(
+		effect.parent?.documentName === 'Item' &&
+			!(effect.reactive.system as { form?: unknown } | undefined)?.form,
+	);
+
 	const navigation = [
 		{
 			component: detailsTab,
 			icon: 'fa-solid fa-book',
 			tooltip: `${TABS}.details`,
 			name: 'details',
+		},
+		{
+			component: formTab,
+			icon: 'fa-solid fa-paw',
+			tooltip: `${TABS}.form`,
+			name: 'form',
+			get display() {
+				return hasFormTab;
+			},
 		},
 		{
 			component: lastsUntilTab,
@@ -61,6 +77,10 @@ Each field saves when it changes, as in the item windows.
 
 {#snippet detailsTab()}
 	<EffectDetailsTab {effect} />
+{/snippet}
+
+{#snippet formTab()}
+	<EffectFormTab {effect} editable={sheet.isEditable} />
 {/snippet}
 
 {#snippet lastsUntilTab()}

@@ -1,3 +1,4 @@
+import type { Snippet } from 'svelte';
 import type { TransformableActor } from '#types/transformation.d.ts';
 import type {
 	FormAbilities,
@@ -99,6 +100,8 @@ export interface TransformKeep {
 /** The part with the creature's abilities: a box for each kind, and the action cost for a hero. */
 export interface TransformAbilities {
 	heading: string;
+	/** Only in the Form tab. */
+	help?: string;
 	boxes: { kind: FormAbilityKind; label: string; on: boolean }[];
 	/** Only on a hero. Off while the Form gives no Actions. */
 	actionCost: { label: string; hint: string; value: number; disabled: boolean } | null;
@@ -126,5 +129,51 @@ export interface TransformPresetsProps {
 	/** Why some settings do nothing, as with a hero as the creature. Empty when there is no reason. */
 	note: string;
 	onchoose(id: string): void;
-	ondelete(id: string): void;
+	/** Only needed when a preset is deletable. */
+	ondelete?(id: string): void;
+}
+
+/** The parts of the settings of a Form, shared by the Transform window and the Form tab of an effect. */
+export interface FormSettingsLines {
+	look: TransformLookLine[];
+	numbers: TransformNumberLine[];
+	numbersHelp: string;
+	resultHeading: string;
+	/** Empty when no setting is locked. */
+	heroCreatureNote: string;
+	hpPart: TransformHpPart | null;
+	atEnd: TransformAtEnd;
+	keep: TransformKeep;
+	abilities: TransformAbilities | null;
+}
+
+/** What each part does on a change. Only the Transform window has single items in the keep groups. */
+export interface FormSettingsControls {
+	tick(row: FormNumberRow, box: 'keep' | 'higher', ticked: boolean): void;
+	chooseMaxHp(value: FormHpChoices['max']): void;
+	setFormula(formula: string): void;
+	setEndAtZero(on: boolean): void;
+	setExtraDamage(on: boolean): void;
+	keepGroup(group: KeepGroup, kept: boolean): void;
+	toggleGroup?(group: KeepGroup): void;
+	keepItem?(group: KeepGroup, id: string, kept: boolean): void;
+	tickAbility(kind: FormAbilityKind, on: boolean): void;
+	setActionCost(cost: number): void;
+	choose(part: keyof FormLook, value: string): void;
+	keepAtEnd(value: keyof FormKeepAtEnd, kept: boolean): void;
+}
+
+export interface FormSettingsPartsProps {
+	parts: FormSettingsLines;
+	controls: FormSettingsControls;
+	/** The Form tab has no actor, so it shows no result. */
+	showResults?: boolean;
+	/** The formula saves when the author leaves the field, not at each key. */
+	saveOnChange?: boolean;
+	/** Parts after the keep groups, such as Always keep and Never keep. */
+	afterKeep?: Snippet;
+	/** Parts after the creature's abilities, such as More abilities. */
+	afterAbilities?: Snippet;
+	/** False for a Form with no creature: only the keep groups and the end show. */
+	hasCreature?: boolean;
 }

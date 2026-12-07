@@ -2,7 +2,14 @@ import { PARTY_INVENTORY_TYPE } from '../partyInventory/partyInventoryType.js';
 import { currentForm, type FormHolder } from './currentForm.js';
 
 /** Why an actor cannot turn into a creature. Each one is a key of `NIMBLE.transformation.refusals`. */
-export type TransformationRefusal = 'notACreature' | 'alreadyTransformed' | 'creatureNotFound';
+export type TransformationRefusal =
+	| 'notACreature'
+	| 'alreadyTransformed'
+	| 'noEndTransformation'
+	| 'creatureNotFound'
+	| 'noCreatureToChoose'
+	| 'noCreatureChosen'
+	| 'notStarted';
 
 interface CreatureType {
 	type: string;
@@ -15,13 +22,18 @@ export function isCreature({ type }: CreatureType): boolean {
 
 /**
  * Why `actor` cannot transform now, or cannot turn into `creature` when there already is one. A
- * creature that cannot be found is null. Gives null when the actor can transform. Changes nothing.
+ * creature that cannot be found is null. With `change`, the actor uses its own new Form, which ends
+ * the current one when that has End transformation. Gives null when the actor can transform.
+ * Changes nothing.
  */
 export function transformationRefusal(
 	actor: CreatureType & FormHolder,
 	creature?: CreatureType | null,
+	{ change = false } = {},
 ): TransformationRefusal | null {
 	if (!isCreature(actor) || (creature && !isCreature(creature))) return 'notACreature';
-	if (currentForm(actor)) return 'alreadyTransformed';
+	const form = currentForm(actor);
+	if (form && !change) return 'alreadyTransformed';
+	if (form && !form.endable) return 'noEndTransformation';
 	return creature === null ? 'creatureNotFound' : null;
 }

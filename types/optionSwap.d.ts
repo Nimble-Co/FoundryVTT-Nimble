@@ -10,6 +10,8 @@ export interface ResolvedSwappableOptionPool extends SwappableOptionPool {
 /** Everything a rest surface needs to offer a swap. */
 export interface ResolvedOptionSwapOffer extends OptionSwapOffer {
 	pools: ResolvedSwappableOptionPool[];
+	/** Why no option can change now, such as a Form that is on. */
+	blockedReason?: string;
 }
 
 /** One of a pool's places: the pick standing in it, or nothing while it is empty. */

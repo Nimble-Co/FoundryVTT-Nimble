@@ -195,7 +195,15 @@
 			></i>
 		</button>
 
-		{#if section.isExpanded}
+		{#if section.isExpanded && offer?.blockedReason}
+			<div class="nimble-option-swap__body">
+				<Hint
+					hintText={offer.blockedReason}
+					hintIcon="fa-solid fa-circle-exclamation"
+					hintType="warning"
+				/>
+			</div>
+		{:else if section.isExpanded}
 			<div class="nimble-option-swap__body">
 				{#each section.cards as card (card.key)}
 					<article

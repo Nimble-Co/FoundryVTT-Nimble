@@ -2,6 +2,7 @@ import { everyActor } from '#utils/actor/everyActor.js';
 import { holdsForm } from '#utils/transformation/currentForm.js';
 import { repairTransformation } from '#utils/transformation/endTransformation.js';
 import type { TransformedActor } from '#utils/transformation/finishEnds.js';
+import { formEndings } from '#utils/transformation/formEndings.js';
 import { changedByOthers } from '#utils/transformation/syncTokenSizes.js';
 
 interface ChangedEffect {
@@ -45,6 +46,20 @@ export function registerTransformationHooks(): void {
 	});
 	Hooks.on('deleteActiveEffect', (effect, _options, userId) => {
 		onChange(effect as unknown as ChangedEffect, userId);
+	});
+	// Before a Form goes, the rules that its end reaches are read, with the Form still on.
+	const noteEnd = (effect: ChangedEffect & { id?: string | null }, options: unknown) => {
+		const actor = effect.parent as TransformedActor | null;
+		if (!effect.id || !holdsForm(effect) || !actor?.getDependentTokens) return;
+		formEndings.note(actor, effect.id, formEndings.hostIn(options));
+	};
+	Hooks.on('preDeleteActiveEffect', (effect, options) => {
+		noteEnd(effect as unknown as ChangedEffect, options);
+	});
+	Hooks.on('preUpdateActiveEffect', (effect, changes) => {
+		if ((changes as { disabled?: boolean }).disabled === true) {
+			noteEnd(effect as unknown as ChangedEffect, undefined);
+		}
 	});
 	Hooks.once('ready', () => {
 		for (const actor of actorsToRepair()) void repair(actor as unknown as TransformedActor);

@@ -4,6 +4,7 @@ import type {
 	ActorDyingContext,
 	ActorHealthContext,
 	EncounterEndContext,
+	FormEventContext,
 	InitiativeRolledContext,
 	ItemActivatedContext,
 	ItemUsedContext,
@@ -360,6 +361,23 @@ function handleInitiativeRolled(payload: NimbleInitiativePayload): void {
 	void dispatch(payload.actor, 'onInitiativeRolled', context);
 }
 
+interface NimbleFormEventPayload {
+	actor: ActorWithRules;
+	events: FormEventContext['events'];
+	/** The rules whose conditions passed when the events happened. */
+	rules: NimbleBaseRule[];
+	host: FormEventContext['host'];
+}
+
+function handleFormEvent({ actor, events, rules, host }: NimbleFormEventPayload): void {
+	const context: FormEventContext = {
+		actor: actor as unknown as FormEventContext['actor'],
+		events,
+		host,
+	};
+	void dispatchToRules(rules, 'onFormEvent', context);
+}
+
 interface UseItemContext {
 	targets?: Array<{ actor?: ActorWithRules | null; document?: TokenDocument } | null>;
 	manaSpent?: number;
@@ -538,6 +556,7 @@ export default function registerRuleEventDispatch(): void {
 	onHook(systemHookName('saveResolved'), handleSaveResolved as HookFn);
 	onHook(systemHookName('rest'), handleRest as HookFn);
 	onHook(systemHookName('initiativeRolled'), handleInitiativeRolled as HookFn);
+	onHook(systemHookName('formEvent'), handleFormEvent as HookFn);
 	onHook('updateCombat', handleUpdateCombat as HookFn);
 	onHook('deleteCombat', handleDeleteCombat as HookFn);
 	onHook(systemHookName('conditionApplied'), handleConditionApplied as HookFn);

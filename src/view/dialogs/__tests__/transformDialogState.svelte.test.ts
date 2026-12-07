@@ -213,7 +213,7 @@ describe('the Transform window', () => {
 	it('gives the look that the player chose', () => {
 		const { state, dialog } = stateOf(hero(), owl());
 
-		for (const { part } of state.look) state.choose(part, part === 'art' ? 'own' : 'form');
+		for (const { part } of state.parts.look) state.choose(part, part === 'art' ? 'own' : 'form');
 		state.choose('name', 'both');
 		state.transform();
 
@@ -232,7 +232,7 @@ describe('the Transform window', () => {
 			{ value: 'own', label: "Tessa's" },
 			{ value: 'form', label: "Owl's" },
 		];
-		expect(state.look).toEqual([
+		expect(state.parts.look).toEqual([
 			{
 				part: 'name',
 				label: 'Name',
@@ -252,7 +252,7 @@ describe('the Transform window', () => {
 	it('names the choices of the form before there is a creature', () => {
 		const { state } = stateOf();
 
-		expect(state.look[0].options.map(({ label }) => label)).toEqual([
+		expect(state.parts.look[0].options.map(({ label }) => label)).toEqual([
 			'Tessa',
 			'Creature',
 			'Tessa (Creature)',
@@ -341,16 +341,16 @@ function numberedOwl(
 }
 
 const resultOf = (state: ReturnType<typeof stateOf>['state']) =>
-	Object.fromEntries(state.numbers.map(({ row, result }) => [row, result]));
+	Object.fromEntries(state.parts.numbers.map(({ row, result }) => [row, result]));
 
 const boxesOf = (state: ReturnType<typeof stateOf>['state']) =>
-	Object.fromEntries(state.numbers.map(({ row, keep, higher }) => [row, [keep, higher]]));
+	Object.fromEntries(state.parts.numbers.map(({ row, keep, higher }) => [row, [keep, higher]]));
 
 describe('the Numbers of the Transform window', () => {
 	it('keeps every number except the size, as Look only does, and shows each result', () => {
 		const { state } = stateOf(tessa(), numberedOwl());
 
-		expect(state.numbers.map(({ label }) => label)).toEqual([
+		expect(state.parts.numbers.map(({ label }) => label)).toEqual([
 			'HP',
 			'Armor',
 			'Saves',
@@ -374,10 +374,10 @@ describe('the Numbers of the Transform window', () => {
 			size: 'Tiny',
 			defenses: 'Resist Fire',
 		});
-		expect(state.numbersHelp).toBe(
+		expect(state.parts.numbersHelp).toBe(
 			'Select what to keep from your actor. The rest comes from the Owl.',
 		);
-		expect(state.resultHeading).toBe('As the Owl');
+		expect(state.parts.resultHeading).toBe('As the Owl');
 		expect(state.preset).toBe('lookOnly');
 	});
 
@@ -461,14 +461,14 @@ describe('the Numbers of the Transform window', () => {
 		state.tick('speeds', 'keep', false);
 
 		expect(
-			state.numbers.filter(({ locked }) => locked).map(({ row, keep }) => [row, keep]),
+			state.parts.numbers.filter(({ locked }) => locked).map(({ row, keep }) => [row, keep]),
 		).toEqual([
 			['hp', true],
 			['armor', true],
 			['saves', true],
 			['defenses', true],
 		]);
-		expect(state.heroCreatureNote).toBe(
+		expect(state.parts.heroCreatureNote).toBe(
 			'Tessa is a hero. A hero gives only its look, size and speeds.',
 		);
 		expect(resultOf(state)).toMatchObject({ armor: 'Heavy', speeds: 'Walk 7' });
@@ -485,14 +485,14 @@ describe('the Numbers of the Transform window', () => {
 	it('says nothing about a hero when the creature is a monster', () => {
 		const { state } = stateOf(tessa(), numberedOwl());
 
-		expect(state.heroCreatureNote).toBe('');
-		expect(state.numbers.some(({ locked }) => locked)).toBe(false);
+		expect(state.parts.heroCreatureNote).toBe('');
+		expect(state.parts.numbers.some(({ locked }) => locked)).toBe(false);
 	});
 });
 
 /** The settings of the HP part, as a player reads them. */
 function hpPartOf(state: ReturnType<typeof stateOf>['state']) {
-	const part = state.hpPart;
+	const part = state.parts.hpPart;
 	if (!part) return null;
 	return {
 		heading: part.heading,
@@ -507,7 +507,7 @@ describe('the HP of the Transform window', () => {
 	it("keeps the actor's HP, and has no HP part until Keep is not ticked", () => {
 		const { state } = stateOf(tessa(), numberedOwl());
 
-		expect(state.hpPart).toBeNull();
+		expect(state.parts.hpPart).toBeNull();
 
 		state.tick('hp', 'keep', false);
 
@@ -519,7 +519,7 @@ describe('the HP of the Transform window', () => {
 			endAtZero: [true, 'Tessa goes back to 25 / 35 HP.'],
 			extraDamage: [false, false, 'Deal the extra damage to Tessa'],
 		});
-		expect(state.hpPart?.extraDamage.hint).toBe(
+		expect(state.parts.hpPart?.extraDamage.hint).toBe(
 			'For example, if the Owl has 8 HP left, 14 damage deals 6 to Tessa.',
 		);
 	});
@@ -585,13 +585,13 @@ describe('the HP of the Transform window', () => {
 
 /** The boxes of the part "When the transformation ends", as label and tick. */
 const atEndOf = (state: ReturnType<typeof stateOf>['state']) =>
-	state.atEnd.boxes.map(({ label, kept }) => [label, kept]);
+	state.parts.atEnd.boxes.map(({ label, kept }) => [label, kept]);
 
 describe('what the Transform window keeps at the end', () => {
 	it('keeps every current value by default, with HP when the actor keeps its HP', () => {
 		const { state } = stateOf(tessa(), numberedOwl());
 
-		expect(state.atEnd.help).toBe(
+		expect(state.parts.atEnd.help).toBe(
 			'Select which current values to keep. The rest go back to what they were before.',
 		);
 		expect(atEndOf(state)).toEqual([
@@ -607,7 +607,7 @@ describe('what the Transform window keeps at the end', () => {
 
 		state.tick('hp', 'keep', false);
 
-		expect(state.atEnd.help).toBe(
+		expect(state.parts.atEnd.help).toBe(
 			'Select which current values to keep. The rest go back to what they were before. Your own HP always comes back.',
 		);
 		expect(atEndOf(state).map(([label]) => label)).toEqual([
@@ -685,12 +685,12 @@ describe('the features, spells and items that the Transform window keeps', () =>
 	type State = ReturnType<typeof stateOf>['state'];
 
 	const groupsOf = (state: State) =>
-		state.keep.groups.map(({ label, count, kept, mixed }) => [label, count, kept, mixed]);
+		state.parts.keep.groups.map(({ label, count, kept, mixed }) => [label, count, kept, mixed]);
 
 	it('lists the groups of a hero with the number of items, all kept', async () => {
 		const { state } = stateOf(await heroWithItems(), owl());
 
-		expect(state.keep.help).toBe(
+		expect(state.parts.keep.help).toBe(
 			'Select what to keep from your actor. The rest is unusable while transformed. The numbers you keep do not change.',
 		);
 		expect(groupsOf(state)).toEqual([
@@ -709,7 +709,7 @@ describe('the features, spells and items that the Transform window keeps', () =>
 		const tessa = await heroWithItems([{ name: 'Claws', type: 'monsterFeature', system: {} }]);
 		const { state } = stateOf(tessa, owl());
 
-		expect(state.keep.groups.at(-1)).toMatchObject({ label: 'Monster abilities', count: 1 });
+		expect(state.parts.keep.groups.at(-1)).toMatchObject({ label: 'Monster abilities', count: 1 });
 	});
 
 	it("lists a monster's abilities first, then only the groups that it has items in", async () => {
@@ -732,7 +732,7 @@ describe('the features, spells and items that the Transform window keeps', () =>
 		const { state } = stateOf(await heroWithItems(), owl());
 
 		state.toggleGroup('ancestry');
-		const ancestry = state.keep.groups.find(({ group }) => group === 'ancestry')!;
+		const ancestry = state.parts.keep.groups.find(({ group }) => group === 'ancestry')!;
 
 		expect(ancestry.open).toBe(true);
 		expect(ancestry.items.map(({ name, kept }) => [name, kept])).toEqual([
@@ -742,7 +742,7 @@ describe('the features, spells and items that the Transform window keeps', () =>
 		]);
 
 		state.toggleGroup('ancestry');
-		expect(state.keep.groups.find(({ group }) => group === 'ancestry')!.open).toBe(false);
+		expect(state.parts.keep.groups.find(({ group }) => group === 'ancestry')!.open).toBe(false);
 	});
 
 	it('is Look only while it keeps every group and item, and Custom with one Unusable', async () => {
@@ -776,7 +776,7 @@ describe('the features, spells and items that the Transform window keeps', () =>
 	it('shows a group with single ticks as mixed, and its box sets all items again', async () => {
 		const tessa = await heroWithItems();
 		const { state } = stateOf(tessa, owl());
-		const ancestry = () => state.keep.groups.find(({ group }) => group === 'ancestry')!;
+		const ancestry = () => state.parts.keep.groups.find(({ group }) => group === 'ancestry')!;
 
 		state.keepGroup('ancestry', false);
 		state.keepItem('ancestry', idOf(tessa, 'Lithe'), true);
@@ -808,7 +808,7 @@ describe('the features, spells and items that the Transform window keeps', () =>
 
 /** The part with the creature's abilities, as a player reads it. */
 function abilitiesOf(state: ReturnType<typeof stateOf>['state']) {
-	const part = state.abilities;
+	const part = state.parts.abilities;
 	if (!part) return null;
 	return {
 		heading: part.heading,
@@ -886,8 +886,8 @@ describe("the creature's abilities in the Transform window", () => {
 	it('has no abilities part when the creature is a hero, which gives none', () => {
 		const { state } = stateOf(tessa(), owl());
 
-		expect(state.abilities).toBeNull();
-		expect(state.heroCreatureNote).toBe(
+		expect(state.parts.abilities).toBeNull();
+		expect(state.parts.heroCreatureNote).toBe(
 			'Owl is a hero. A hero gives only its look, size and speeds.',
 		);
 	});
@@ -1088,7 +1088,7 @@ describe('the presets of the Transform window', () => {
 		state.choosePreset('fullCreature');
 
 		expect(summaryOf(state)).toMatchObject({ Armor: '5', Abilities: 'None' });
-		expect(state.heroCreatureNote).not.toBe('');
+		expect(state.parts.heroCreatureNote).not.toBe('');
 		expect(state.preset).toBe('fullCreature');
 	});
 });

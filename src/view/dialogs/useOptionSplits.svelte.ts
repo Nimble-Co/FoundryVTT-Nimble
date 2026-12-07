@@ -131,6 +131,12 @@ export function useOptionSplits(actor: CostPayer, groups: readonly UseOptionGrou
 		get chosen() {
 			return chosen;
 		},
+		/** A pick with damage has an amount, so the use rolls that damage. */
+		get rollsDamage() {
+			return splits.some(({ option }) =>
+				option.picks.some((pick) => pick.damage && (amounts[option.key]?.[pick.key] ?? 0) > 0),
+			);
+		},
 		/** The costs of the split options with an amount, for the spend line. */
 		costs(): ResourceCost[] {
 			return chosen.flatMap((choice) => {

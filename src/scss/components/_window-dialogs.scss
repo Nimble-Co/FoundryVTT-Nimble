@@ -62,22 +62,22 @@
 		}
 	}
 
-	// The sheet table is a card with stripes; in the window it is rows on the surface.
-	.nimble-window__content table {
+	// The sheet table is a card with stripes; in the window, or with data-look="plain", it is rows on the surface.
+	:is(.nimble-window__content table, table[data-look="plain"]) {
 		border-radius: 0;
 		background: none;
 		box-shadow: none;
 	}
 
-	.nimble-window__content table tr:nth-child(2n) {
+	:is(.nimble-window__content table, table[data-look="plain"]) tr:nth-child(2n) {
 		background: none;
 	}
 
-	.nimble-window__content table tbody tr + tr {
+	:is(.nimble-window__content table, table[data-look="plain"]) tbody tr + tr {
 		border-top: 1px solid var(--nimble-ui-soft);
 	}
 
-	.nimble-window__content table :is(thead, tfoot) {
+	:is(.nimble-window__content table, table[data-look="plain"]) :is(thead, tfoot) {
 		border: 0;
 		background: none;
 		color: var(--nimble-ui-ink);

@@ -89,7 +89,9 @@ describe('start a Transformation', () => {
 		};
 		const owl = standInOwl({ token: { width: 0.5, height: 0.5, depth: 0.5 } });
 
-		await expect(startTransformation(tessa, { creature: owl })).rejects.toThrow('A module');
+		vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+		expect(await startTransformation(tessa, { creature: owl })).toBe('notStarted');
 
 		expect([tessa.effects, tessa.look()]).toEqual([
 			[],
@@ -116,6 +118,30 @@ const OWL_EYES = {
 	},
 	detectionModes: { seeInvisibility: { enabled: true, range: 10 } },
 };
+
+describe('a change of form', () => {
+	it('sizes the token once, from the old form to the new one, with no step between', async () => {
+		const tessa = standInCreature();
+		const scene = standInScene();
+		const token = scene.place(tessa, { x: 300, y: 500 });
+		await startTransformation(tessa, {
+			creature: standInOwl({ token: { width: 2, height: 2, depth: 2 } }),
+		});
+		const before = scene.writes.length;
+
+		await startTransformation(tessa, {
+			creature: standInOwl({ name: 'Rat', token: { width: 0.5, height: 0.5, depth: 0.5 } }),
+			change: true,
+		});
+
+		const sizes = scene.writes
+			.slice(before)
+			.flatMap(({ options }) => Object.values(options.movement ?? {}))
+			.map(({ waypoints }) => waypoints.at(-1)?.width);
+		expect(sizes).toEqual([0.5]);
+		expect(placeOf(token)).toMatchObject({ width: 0.5, height: 0.5 });
+	});
+});
 
 describe('the look of a Form', () => {
 	it('keeps the name, vision and light of the actor, and what the GM sees on its token', async () => {

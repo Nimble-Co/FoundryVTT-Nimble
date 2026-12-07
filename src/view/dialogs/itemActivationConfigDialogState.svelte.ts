@@ -11,6 +11,7 @@ import type { AppliedTicks } from '#types/conditionRollMode.d.ts';
 import type { DualWieldOffer } from '#types/dualWield.d.ts';
 import type { MaxDamageChoice, MaxDamageOffer } from '#types/maxDamage.d.ts';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
+import type { FormQuestion } from '#types/transformation.d.ts';
 import type { UseOptionGroup } from '#types/useOption.d.ts';
 import {
 	type ConditionalBonusOption,
@@ -49,10 +50,12 @@ import {
 	tickedConditionRollModes,
 } from '#utils/rolls/appliedConditionRollModes.js';
 import { attackConditionLines } from '#utils/rolls/attackConditionLines.js';
+import { canHideRoll } from '#utils/rolls/canHideRoll.js';
 import { MAX_ROLL_MODE, openRollModeTicks } from '#utils/rolls/rollModeTicks.js';
 import { soleTarget } from '#utils/tokens/soleTarget.js';
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 import { conditionRollModeOptions } from './components/conditionRollModeOptions.ts';
+import { createCreaturePicksState } from './components/creaturePicksState.svelte.ts';
 import { rollSpendLine } from './components/rollSpendLine.ts';
 import { heldChangeChoice } from './heldChangeChoice.svelte.ts';
 import {
@@ -64,6 +67,7 @@ import {
 	extractVariableChargeSpends,
 } from './itemActivationConfigDialogHelpers.js';
 import { resourceAmounts } from './resourceAmounts.svelte.ts';
+import { rollsDiceNow } from './rollsDiceNow.ts';
 import { useOptionSplits } from './useOptionSplits.svelte.ts';
 
 type ConditionalChoice = 'advantage' | 'damage' | 'none';
@@ -94,6 +98,8 @@ export interface CreateItemActivationConfigDialogStateOptions {
 	attackOrigin?: string;
 	/** The extra targets share one attack, so the first target decides. */
 	sharesOneAttack?: boolean;
+	/** The creature choices of the transformation effects of the use. */
+	formQuestions?: readonly FormQuestion[];
 }
 
 export function createItemActivationConfigDialogState(
@@ -195,6 +201,7 @@ export function createItemActivationConfigDialogState(
 		activation?: Parameters<typeof attackConditionLines>[1];
 		properties?: { selected?: string[] };
 	};
+	const itemRolls = rollsDiceNow(item.type, itemSystem.activation?.effects) || !!weaponAttack;
 	const activationWith = (weapon: { attackType: string } | null) =>
 		weapon
 			? {
@@ -238,18 +245,21 @@ export function createItemActivationConfigDialogState(
 	// the dialog is open, the choice is not checked again at submit.
 	// One spend of a pool per attack: a bonus does not spend from a pool the use already spends from.
 	const poolsSpentByUse = new Set(fixedChargeCosts.map((cost) => cost.poolId));
+	// A use with nothing to roll is no attack, so it gets no bonus.
 	const conditionalBonusesFor = (weapon: WeaponOption | null) =>
-		getActiveConditionalBonuses(
-			actor as unknown as { rules?: unknown[]; getFlag(scope: string, key: string): unknown },
-			{
-				type: item.type,
-				identifier: (item as { identifier?: string }).identifier,
-				system: { activation: activationWith(weapon) as { targets?: { attackType?: string } } },
-			},
-			firstTargetActor,
-			weaponItemOf(weapon?.uuid),
-			options.attackOrigin,
-		).filter((option) => !option.charge || !poolsSpentByUse.has(option.charge.poolId));
+		!itemRolls
+			? []
+			: getActiveConditionalBonuses(
+					actor as unknown as { rules?: unknown[]; getFlag(scope: string, key: string): unknown },
+					{
+						type: item.type,
+						identifier: (item as { identifier?: string }).identifier,
+						system: { activation: activationWith(weapon) as { targets?: { attackType?: string } } },
+					},
+					firstTargetActor,
+					weaponItemOf(weapon?.uuid),
+					options.attackOrigin,
+				).filter((option) => !option.charge || !poolsSpentByUse.has(option.charge.poolId));
 	const initialConditionalBonusOptions = conditionalBonusesFor(weapons[0] ?? null);
 	let conditionalBonusOptions = $state<ConditionalBonusOption[]>(initialConditionalBonusOptions);
 	const conditionOptions = $derived(conditionRollModeOptions(conditionLines));
@@ -427,7 +437,11 @@ export function createItemActivationConfigDialogState(
 			.filter((charge) => !charge.hidden)
 			.map((charge) => ({ label: charge.label, amount: 1, current: charge.current })),
 	]);
+	const rollsNow = $derived(itemRolls || splits.rollsDamage);
+	const creaturePicks = createCreaturePicksState(options.formQuestions);
+	const givesForm = (options.formQuestions?.length ?? 0) > 0;
 	// One line for every cost of the roll, charges with what is left after the roll.
+
 	const spendLine = $derived.by(() => {
 		const costParts = rollWindowCostParts([...resources.chosen(), ...splits.costs()]);
 		const charges = chargeCosts.map((cost) =>
@@ -441,6 +455,7 @@ export function createItemActivationConfigDialogState(
 			options.spendsActions,
 			[...costParts.spends, ...charges],
 			costParts.sacrifices,
+			{ rolls: rollsNow },
 		);
 	});
 	const consumedChargePools = $derived([
@@ -679,6 +694,17 @@ export function createItemActivationConfigDialogState(
 		get spendLine() {
 			return spendLine;
 		},
+		/** With nothing to roll, the window has no dice fields. */
+		get rollsNow() {
+			return rollsNow;
+		},
+		creaturePicks,
+		/** What the button does: roll dice, or else turn into a Form, or else only use the item. */
+		get useButton(): 'roll' | 'transform' | 'use' {
+			if (rollsNow) return 'roll';
+			return givesForm ? 'transform' : 'use';
+		},
+		canHideRoll: canHideRoll(actor),
 		get variableResourceCosts() {
 			return resources.variableCosts;
 		},
