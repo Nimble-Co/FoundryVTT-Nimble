@@ -344,6 +344,20 @@ describe('the fixed charge cost of a use', () => {
 		expect(oathUses(actor)).toBe(2);
 	});
 
+	it('gives back no pool use that Resource Spending off never took, when the card fails', async () => {
+		globals.game.settings = { get: () => false };
+		const actor = hero({ uses: 0, max: 2 });
+		const option = giveOathOption(actor);
+		const item = smite(actor);
+		item.rules.clear();
+		dialog.result = { rollMode: 0, useOptions: [{ key: option.key, picks: { 0: 1 } }] };
+		item._createActivationCard.mockRejectedValue(new Error('card failed'));
+
+		await expect(item.activate()).rejects.toThrow('card failed');
+
+		expect(oathUses(actor)).toBe(0);
+	});
+
 	it('is not spent with Resource Spending off', async () => {
 		globals.game.settings = { get: () => false };
 		const actor = hero({ uses: 0, max: 2 });
