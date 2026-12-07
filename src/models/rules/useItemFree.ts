@@ -15,7 +15,6 @@ import { lineChoice } from '#utils/chat/lineChoice.js';
 import { isActiveGM } from '#utils/isActiveGM.js';
 import { turnMoment } from '#utils/lastsUntil/turnMoment.js';
 import { findInitiativeCard } from '#utils/movement/findInitiativeCard.js';
-import { firesCritTriggers } from '#utils/reroll/firesCritTriggers.js';
 import { cardAttackOutcome, cardAttackRollMode } from '#utils/rolls/cardAttackOutcome.js';
 import { isTieredSpell } from '#utils/spell/isTieredSpell.js';
 import { givesCurrentForm } from '#utils/transformation/currentForm.js';
@@ -36,15 +35,11 @@ import {
 } from './_triggers.js';
 import { withWidget } from './_widgetOption.js';
 import {
-	type ActorDyingContext,
-	type ActorHealthContext,
+	type FiredTrigger,
 	type FormEventContext,
-	type InitiativeRolledContext,
 	type ItemActivatedContext,
 	type ItemUsedContext,
 	NimbleBaseRule,
-	type RestContext,
-	type SaveResolvedContext,
 	type TurnContext,
 } from './base.js';
 
@@ -379,9 +374,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 
 	override async onItemActivated(context: ItemActivatedContext): Promise<void> {
 		if (context.sourceActor !== this.actor || this.#causedUse(context)) return;
-		if (spellCastMatches(context.sourceItem, context.manaSpent, this.manaAtLeast)) {
-			await this.#useOnce('onSpellCast', context.card, context);
-		}
+		await super.onItemActivated(context);
 		if (!context.card) return;
 		const outcome = cardAttackOutcome(context.card);
 		if (!outcome) return;
@@ -405,47 +398,57 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		return targets.some((target) => getToggledTargetTags(this.actor, target).has('target:quarry'));
 	}
 
-	override async onAttackReceived(context: ItemUsedContext): Promise<void> {
-		if (context.targetActor !== this.actor) return;
-		if (!firesCritTriggers(context)) return;
-		if (!isEnemyAttacker(context.sourceActor, this.actor, context.card)) return;
-		await this.#useOnce('onCritReceived', context.card, context);
+	protected override usedTriggers(): readonly string[] {
+		return this.triggers;
 	}
 
-	override async onActiveGmTurnStart(context: TurnContext): Promise<void> {
-		await this.#on('onTurnStart', context, turnHost('turnStart', context));
-	}
-
-	override async onTurnEnd(context: TurnContext): Promise<void> {
-		await this.#on('onTurnEnd', context, turnHost('turnEnd', context));
-	}
-
-	override async onActorKilled(context: ActorHealthContext): Promise<void> {
-		await this.#on('onKill', context);
-	}
-
-	override async onActorWounded(context: ActorHealthContext): Promise<void> {
-		await this.#on('onWound', context);
-	}
-
-	override async onSaveResolved(context: SaveResolvedContext): Promise<void> {
-		if (context.outcome !== 'fail') return;
-		await this.#on('onSaveFail', context, undefined, async () => ({ cardId: context.messageId }));
-	}
-
-	override async onRest(context: RestContext): Promise<void> {
-		await this.#on('onRest', context);
-	}
-
-	override async onInitiativeRolled(context: InitiativeRolledContext): Promise<void> {
-		await this.#on('onInitiative', context, undefined, async () => {
-			const card = await findInitiativeCard(context.combatant, context.rollId);
-			return card?.id ? { cardId: card.id } : null;
-		});
-	}
-
-	override async onActorDying(context: ActorDyingContext): Promise<void> {
-		await this.#on('onDying', context);
+	protected override async onTrigger(fired: FiredTrigger): Promise<void> {
+		switch (fired.trigger) {
+			case 'onSpellCast': {
+				const { context } = fired;
+				if (!spellCastMatches(context.sourceItem, context.manaSpent, this.manaAtLeast)) return;
+				await this.#useOnce('onSpellCast', context.card, context);
+				return;
+			}
+			case 'onCritReceived': {
+				const { context } = fired;
+				if (!isEnemyAttacker(context.sourceActor, this.actor, context.card)) return;
+				await this.#useOnce('onCritReceived', context.card, context);
+				return;
+			}
+			case 'onTurnStart': {
+				const { context } = fired;
+				await this.#use('onTurnStart', { host: turnHost('turnStart', context), event: context });
+				return;
+			}
+			case 'onTurnEnd': {
+				const { context } = fired;
+				await this.#use('onTurnEnd', { host: turnHost('turnEnd', context), event: context });
+				return;
+			}
+			case 'onSaveFail': {
+				const { context } = fired;
+				if (context.outcome !== 'fail') return;
+				const eventCard = async () => ({ cardId: context.messageId });
+				await this.#use('onSaveFail', { event: context, eventCard });
+				return;
+			}
+			case 'onInitiative': {
+				const { context } = fired;
+				const eventCard = async () => {
+					const card = await findInitiativeCard(context.combatant, context.rollId);
+					return card?.id ? { cardId: card.id } : null;
+				};
+				await this.#use('onInitiative', { event: context, eventCard });
+				return;
+			}
+			case 'onKill':
+			case 'onWound':
+			case 'onRest':
+			case 'onDying':
+				await this.#use(fired.trigger, { event: fired.context });
+				return;
+		}
 	}
 
 	/** The conditions passed when the events happened, so they are not read again after an end. */
@@ -512,16 +515,6 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		if (!this.notCurrentForm) return false;
 		const identifier = item.identifier || item.system?.identifier || '';
 		return givesCurrentForm(this.actor as never, identifier);
-	}
-
-	async #on(
-		trigger: RuleTrigger,
-		context: { actor?: unknown },
-		host?: FreeUseHost,
-		eventCard?: () => Promise<FreeUseHost | null>,
-	): Promise<void> {
-		if (context.actor !== this.actor) return;
-		await this.#use(trigger, { host, event: context, eventCard });
 	}
 
 	/** The card of the attack is the host of the use. */

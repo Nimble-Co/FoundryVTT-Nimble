@@ -23,13 +23,11 @@ import {
 } from '../../utils/movement/postMovementOfferCard.js';
 import { withWidget } from './_widgetOption.js';
 import {
+	type FiredTrigger,
 	type FormEventContext,
-	type InitiativeRolledContext,
 	type ItemActivatedContext,
-	type ItemUsedContext,
 	NimbleBaseRule,
 	type PoolGainContext,
-	type TurnContext,
 } from './base.js';
 
 const TRIGGERS = [
@@ -252,19 +250,65 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 		);
 	}
 
-	override async onItemActivated(context: ItemActivatedContext): Promise<void> {
-		if (!this.isOnActor) return;
-		if (!this.test()) return;
-		if (this.trigger === 'onCritThrough') {
-			await this.#offerOnCritThrough(context.card);
-			return;
+	protected override usedTriggers(): readonly string[] {
+		return [this.trigger];
+	}
+
+	protected override async onTrigger(fired: FiredTrigger): Promise<void> {
+		if (!this.isOnActor || !this.test()) return;
+		switch (fired.trigger) {
+			case 'onActivation':
+				await this.#offerOnActivation(fired.context);
+				return;
+			case 'onCritThrough':
+				await this.#offerOnCritThrough(fired.context.card);
+				return;
+			case 'onRangedWeaponAttack':
+				await this.#offerOnRangedWeaponAttack(fired.context);
+				return;
+			case 'onInitiativeRolled': {
+				const { context } = fired;
+				const card = await findInitiativeCard(context.combatant, context.rollId);
+				await this.#offer(
+					{ key: `${REASONS}.onInitiativeRolled` },
+					context.combatant?.token ?? null,
+					card ? { card } : null,
+				);
+				return;
+			}
+			case 'onTurnStart': {
+				const { context } = fired;
+				const turn = turnMoment('turnStart', context.combatant as never, context.place);
+				await this.#offer(
+					{ key: `${REASONS}.onTurnStart` },
+					context.combatant?.token ?? null,
+					turn ? { moment: turn.moment } : null,
+				);
+				return;
+			}
+			case 'onCritReceived': {
+				const { context } = fired;
+				await this.#offer(
+					{ key: `${REASONS}.onCritReceived` },
+					targetTokenOf(context.card, this.actor),
+					context.card ? { card: context.card } : null,
+				);
+				return;
+			}
+			case 'onPoolGain':
+				await this.#offerOnPoolGain('onPoolGain', this.poolIdentifier, fired.context);
+				return;
+			case 'onChargePoolGain':
+				await this.#offerOnPoolGain(
+					'onChargePoolGain',
+					this.chargePoolGainIdentifier,
+					fired.context,
+				);
+				return;
 		}
-		if (this.trigger === 'onRangedWeaponAttack') {
-			await this.#offerOnRangedWeaponAttack(context);
-			return;
-		}
-		if (this.trigger !== 'onActivation') return;
-		if (!this.item || context.sourceItem?.uuid !== this.item.uuid) return;
+	}
+
+	async #offerOnActivation(context: ItemActivatedContext): Promise<void> {
 		const use = activationEventsOf(this.actor);
 		const host: MovementOfferHost | null = context.card
 			? { card: context.card }
@@ -278,45 +322,6 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 		);
 	}
 
-	override async onInitiativeRolled(context: InitiativeRolledContext): Promise<void> {
-		if (!this.isOnActor) return;
-		if (!this.test()) return;
-		if (this.trigger !== 'onInitiativeRolled') return;
-		if (context.actor !== this.actor) return;
-		const card = await findInitiativeCard(context.combatant, context.rollId);
-		await this.#offer(
-			{ key: `${REASONS}.onInitiativeRolled` },
-			context.combatant?.token ?? null,
-			card ? { card } : null,
-		);
-	}
-
-	// The stored trigger stays `onTurnStart`; the active-GM hook posts the card once.
-	override async onActiveGmTurnStart(context: TurnContext): Promise<void> {
-		if (!this.isOnActor) return;
-		if (!this.test()) return;
-		if (this.trigger !== 'onTurnStart') return;
-		if (context.actor !== this.actor) return;
-		const turn = turnMoment('turnStart', context.combatant as never, context.place);
-		await this.#offer(
-			{ key: `${REASONS}.onTurnStart` },
-			context.combatant?.token ?? null,
-			turn ? { moment: turn.moment } : null,
-		);
-	}
-
-	override async onAttackReceived(context: ItemUsedContext): Promise<void> {
-		if (!this.isOnActor) return;
-		if (!this.test()) return;
-		if (this.trigger !== 'onCritReceived') return;
-		if (!firesCritTriggers(context) || context.targetActor !== this.actor) return;
-		await this.#offer(
-			{ key: `${REASONS}.onCritReceived` },
-			targetTokenOf(context.card, this.actor),
-			context.card ? { card: context.card } : null,
-		);
-	}
-
 	/** The conditions passed when the events happened, so they are not read again after an end. */
 	override async onFormEvent({ actor, events, host }: FormEventContext): Promise<void> {
 		if (actor !== this.actor || !events.includes(this.trigger as FormEvent)) return;
@@ -326,10 +331,6 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 			null,
 			'moment' in host ? { moment: host.moment } : card ? { card } : null,
 		);
-	}
-
-	override async onPoolGain(context: PoolGainContext): Promise<void> {
-		await this.#offerOnPoolGain('onPoolGain', this.poolIdentifier, context);
 	}
 
 	/**
@@ -347,16 +348,11 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 		await this.#offer({ key: `${REASONS}.onWound` }, null, null);
 	}
 
-	override async onChargePoolGain(context: PoolGainContext): Promise<void> {
-		await this.#offerOnPoolGain('onChargePoolGain', this.chargePoolGainIdentifier, context);
-	}
-
 	async #offerOnPoolGain(
 		trigger: 'onPoolGain' | 'onChargePoolGain',
 		configured: string,
 		context: PoolGainContext,
 	): Promise<void> {
-		if (!this.isOnActor || !this.test() || this.trigger !== trigger) return;
 		const identifier = configured.trim();
 		if (!identifier || identifier !== context.poolIdentifier) return;
 		const pool = context.poolLabel || identifier;
@@ -392,7 +388,7 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 	/** The owner attacked with a ranged weapon, with any item: the move goes on that attack's card. */
 	async #offerOnRangedWeaponAttack(context: ItemActivatedContext): Promise<void> {
 		const { card } = context;
-		if (!card || context.sourceActor !== this.actor) return;
+		if (!card) return;
 		if (!isRangedWeaponAttack(card, context.sourceItem, this.actor)) return;
 		await this.#offer({ key: `${REASONS}.onRangedWeaponAttack` }, speakerToken(card), { card });
 	}

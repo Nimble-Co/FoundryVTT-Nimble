@@ -1052,6 +1052,18 @@ describe('FreeMoveRule', () => {
 			);
 		});
 
+		it('does not offer on the Bloodied event, which other rules call a wound', async () => {
+			const harness = makeRule({ trigger: 'onWound', distance: '12' });
+
+			await harness.rule.onActorWounded({
+				actor: harness.actor,
+				previousHp: 10,
+				currentHp: 4,
+			} as never);
+
+			expect(postMovementOfferCard).not.toHaveBeenCalled();
+		});
+
 		it('does nothing for another trigger', async () => {
 			const harness = makeRule({ trigger: 'onActivation', distance: '12' });
 

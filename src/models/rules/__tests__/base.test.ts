@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Predicate } from '../../../etc/Predicate.js';
 import { AbilityBonusRule } from '../abilityBonus.js';
 import { ArmorClassRule } from '../armorClass.js';
-import { NimbleBaseRule } from '../base.js';
+import { type FiredTrigger, NimbleBaseRule } from '../base.js';
 import { DamageBonusRule } from '../damageBonus.js';
 import { GrantMovementRule } from '../grantMovement.js';
 import { SavingThrowRollModeRule } from '../savingThrowRollMode.js';
@@ -374,6 +374,109 @@ describe('NimbleBaseRule', () => {
 
 			expect(createRule(AutoTrueRule, 'auto').suppressesActivationCard(context)).toBe(false);
 			expect(createRule(AutoFalseRule, 'always').suppressesActivationCard(context)).toBe(true);
+		});
+	});
+
+	describe('trigger table', () => {
+		class TriggerRule extends NimbleBaseRule {
+			declare triggers: readonly string[];
+			fired: FiredTrigger[] = [];
+
+			protected override usedTriggers(): readonly string[] {
+				return this.triggers;
+			}
+
+			protected override async onTrigger(fired: FiredTrigger): Promise<void> {
+				this.fired.push(fired);
+			}
+		}
+
+		const actor = { name: 'Hero' };
+		const other = { name: 'Goblin' };
+		const item = { uuid: 'Actor.hero.Item.sword', isEmbedded: true, actor };
+
+		function ruleWith(triggers: readonly string[]) {
+			const rule = new TriggerRule({} as never, {
+				parent: item as unknown as foundry.abstract.DataModel.Any,
+				strict: false,
+			});
+			Object.defineProperty(rule, 'parent', { get: () => item, configurable: true });
+			rule.triggers = triggers;
+			return rule;
+		}
+
+		const triggersOf = (rule: TriggerRule) => rule.fired.map(({ trigger }) => trigger);
+
+		it('calls the rule once when its trigger fires, with the context of the event', async () => {
+			const rule = ruleWith(['onRest']);
+			const context = { actor, restType: 'safe' };
+			await rule.onRest(context as never);
+			expect(rule.fired).toEqual([{ trigger: 'onRest', context }]);
+		});
+
+		it('maps each trigger to its event', async () => {
+			const rule = ruleWith(['onTurnStart', 'onTurnEnd', 'onKill', 'onWound', 'onDying']);
+			await rule.onActiveGmTurnStart({ actor } as never);
+			await rule.onTurnEnd({ actor } as never);
+			await rule.onActorKilled({ actor } as never);
+			await rule.onActorWounded({ actor } as never);
+			await rule.onActorDying({ actor } as never);
+			await rule.onTurnStart({ actor } as never);
+			expect(triggersOf(rule)).toEqual([
+				'onTurnStart',
+				'onTurnEnd',
+				'onKill',
+				'onWound',
+				'onDying',
+			]);
+		});
+
+		it('does not fire for an event of another creature', async () => {
+			const rule = ruleWith(['onTurnEnd', 'onCritReceived', 'onSpellCast']);
+			await rule.onTurnEnd({ actor: other } as never);
+			await rule.onAttackReceived({ targetActor: other, isCritical: true } as never);
+			await rule.onItemActivated({ sourceActor: other, sourceItem: { type: 'spell' } } as never);
+			expect(rule.fired).toEqual([]);
+		});
+
+		it('does not fire for a trigger the rule does not use', async () => {
+			const rule = ruleWith(['onKill']);
+			await rule.onRest({ actor } as never);
+			await rule.onActorWounded({ actor } as never);
+			expect(rule.fired).toEqual([]);
+		});
+
+		it('fires a crit received only for a crit, and a spell cast only for a spell', async () => {
+			const rule = ruleWith(['onCritReceived', 'onSpellCast']);
+			await rule.onAttackReceived({ targetActor: actor, isCritical: false } as never);
+			await rule.onItemActivated({ sourceActor: actor, sourceItem: { type: 'feature' } } as never);
+			expect(rule.fired).toEqual([]);
+			await rule.onAttackReceived({ targetActor: actor, isCritical: true } as never);
+			await rule.onItemActivated({ sourceActor: actor, sourceItem: { type: 'spell' } } as never);
+			expect(triggersOf(rule)).toEqual(['onCritReceived', 'onSpellCast']);
+		});
+
+		it('fires the use of the rule item only for that item', async () => {
+			const rule = ruleWith(['onActivation']);
+			await rule.onItemActivated({
+				sourceActor: actor,
+				sourceItem: { uuid: 'Item.other' },
+			} as never);
+			expect(rule.fired).toEqual([]);
+			await rule.onItemActivated({ sourceActor: actor, sourceItem: { uuid: item.uuid } } as never);
+			expect(triggersOf(rule)).toEqual(['onActivation']);
+		});
+
+		it('fires a trigger named twice only once', async () => {
+			const rule = ruleWith(['onKill', 'onKill']);
+			await rule.onActorKilled({ actor } as never);
+			expect(triggersOf(rule)).toEqual(['onKill']);
+		});
+
+		it('ignores a trigger that the table does not know', async () => {
+			const rule = ruleWith(['onHit', 'transformStart']);
+			await rule.onItemActivated({ sourceActor: actor, sourceItem: null, card: null } as never);
+			expect(rule.fired).toEqual([]);
 		});
 	});
 
