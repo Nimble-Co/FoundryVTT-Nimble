@@ -23,6 +23,7 @@ import { useCostParts } from '../../view/chat/components/incomingReactionCost.js
 import { spendInterpose } from '../../view/chat/components/spendInterpose.ts';
 import DefendDialog from '../../view/dialogs/DefendDialog.svelte';
 import { applyEffectToActor } from '../actor/applyEffectToActor.js';
+import { takeBackUseCard } from '../chat/takeBackUseCard.js';
 import { giveBack } from '../cost/costLedger.js';
 import { canPayUseCost } from '../cost/useCost.js';
 import { getPrimaryActiveGmId } from '../getPrimaryActiveGmId.js';
@@ -843,10 +844,12 @@ export async function openDefendWindow(
 		}
 	};
 	let startedForm: string | null = null;
+	let rowUseCard: ChatMessage | null = null;
 	// The Interpose did not happen: what the row spent before it comes back.
 	const takeBackRow = async () => {
 		await giveBackRowCost();
 		if (startedForm) await takeBackTransformation(actor as never, startedForm);
+		if (rowUseCard) await takeBackUseCard(rowUseCard as never);
 	};
 	let tickPicks = pickedTicks;
 	// The row's cost and the item it uses go first, so the Interpose and the Defend use the hero after it.
@@ -855,10 +858,12 @@ export async function openDefendWindow(
 		if (!paid) return false;
 		uses.push(paid);
 		const formBefore = currentForm(actor as never)?.effectId ?? null;
-		if (!(await rowItem?.finish())) {
+		const finished = await rowItem?.finish();
+		if (!finished) {
 			await giveBackRowCost();
 			return false;
 		}
+		rowUseCard = finished.card;
 		const formNow = rowItem?.item && givesForm(rowItem.item) ? currentForm(actor as never) : null;
 		if (formNow && formNow.effectId !== formBefore) startedForm = formNow.effectId;
 		tickPicks = ticksNow(actor, card, pickedTicks);

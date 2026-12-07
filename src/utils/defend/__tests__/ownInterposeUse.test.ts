@@ -43,6 +43,9 @@ const giveBack = vi.fn(async () => {
 const takeBackTransformation = vi.fn(async (_actor: unknown, effectId: string) => {
 	log.push(`takeBack:${effectId}`);
 });
+const takeBackUseCard = vi.fn(async (card: { id?: string } | null) => {
+	log.push(`takeBackCard:${card?.id}`);
+});
 const areWithinSpaces = vi.fn(
 	(_hero: unknown, _ally: unknown, _spaces: number, _overrides?: Map<string, object>) =>
 		withinRange,
@@ -85,6 +88,7 @@ beforeAll(async () => {
 		...(await importOriginal<object>()),
 		takeBackTransformation,
 	}));
+	vi.doMock('../../chat/takeBackUseCard.js', () => ({ takeBackUseCard }));
 	vi.doMock('../../tokens/tokenAdjacency.js', async (importOriginal) => ({
 		...(await importOriginal<object>()),
 		areWithinSpaces,
@@ -483,6 +487,7 @@ describe('a row with its own Interpose that uses a Form first', () => {
 			'used:interpose',
 			'giveBack',
 			'takeBack:form',
+			'takeBackCard:fearsome-card',
 			'back:interpose',
 		]);
 		expect(requestDefend).not.toHaveBeenCalled();
@@ -592,6 +597,7 @@ describe('an Interpose the GM refuses', () => {
 			'redirect:w1',
 			'giveBack',
 			'takeBack:form',
+			'takeBackCard:fearsome-card',
 		]);
 		expect(requestDefend).not.toHaveBeenCalled();
 	});
