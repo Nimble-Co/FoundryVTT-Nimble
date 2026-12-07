@@ -15,6 +15,7 @@ import type {
 	WholeRoundDefend,
 } from '#types/defend.d.ts';
 import { cardOf, everyCard } from '#utils/chat/inlineUses.js';
+import { incomingReactionsOf } from '#utils/chat/reactionRun.js';
 import { isEffectParent } from '../../models/rules/_ruleParent.js';
 import { useCostParts } from '../../view/chat/components/incomingReactionCost.js';
 import { spendInterpose } from '../../view/chat/components/spendInterpose.ts';
@@ -674,9 +675,7 @@ function ownInterposeRefusal(
 	pick: DefendOptionPick,
 	item: FirstItem | null,
 ): string | null {
-	const entries =
-		(currentCard(card).system as { incomingReactions?: DefendReactor['interposes'] } | undefined)
-			?.incomingReactions ?? [];
+	const entries = incomingReactionsOf(currentCard(card).system);
 	const onCard = entries.find((each) => each.id === entry.id);
 	if (!onCard || onCard.used) return localize(`${TEXT}.interposeTaken`);
 	if (!canPayUseCost(actor, pick.rule.optionCost)) {

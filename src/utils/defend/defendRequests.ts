@@ -9,8 +9,8 @@ import { cardOf as findCard } from '#utils/chat/inlineUses.js';
 import { CONDITION_REPLACED_OPTION } from '../actor/applyConditionToActor.js';
 import { applyEffectHere, payloadFromEffect } from '../actor/applyEffectToActor.js';
 import { itemEffectOf } from '../actor/itemEffectOf.js';
-import { defineCardOperation, rejectCardRequest } from '../chat/cardOperations.js';
-import { queueReactionWrite } from '../chat/reactionWriteQueue.js';
+import { defineCardOperation } from '../chat/cardOperations.js';
+import { queueCardWrite, runReaction } from '../chat/reactionRun.js';
 import { buildCombatantActionDeltaUpdate } from '../combat/requestCombatantActionDelta.js';
 import { giveBack } from '../cost/costLedger.js';
 import {
@@ -195,13 +195,18 @@ export const requestDefendAllyUse = defineCardOperation<DefendAllyUse>({
 	type: 'defendAllyUse',
 	noGmKey: 'NIMBLE.chat.defend.refused.noGm',
 	parse: (raw) => requestOf<DefendAllyUse>(raw),
-	run: async (request) => {
-		let written = false;
-		await queueReactionWrite(request.messageId, async () => {
-			written = await writeAllyUse(request);
-			if (!written) await refundUses([request.use]);
+	run: async (request, requester) => {
+		const written = await runReaction({
+			messageId: request.messageId,
+			requester,
+			lockKey: null,
+			work: async () => {
+				const done = await writeAllyUse(request);
+				if (!done) await refundUses([request.use]);
+				return done;
+			},
 		});
-		return written;
+		return written === true;
 	},
 });
 
@@ -213,14 +218,20 @@ export const requestDefend = defineCardOperation<DefendRequest>({
 	type: 'defendRequest',
 	noGmKey: 'NIMBLE.chat.defend.refused.noGm',
 	parse: (raw) => requestOf<DefendRequest>(raw),
-	run: async (request, { userId }) => {
-		const refusal = await queueReactionWrite(request.messageId, async () => {
-			const refused = await writeDefend(request, userId);
-			if (refused) await refundRefused(refused, request);
-			return refused;
+	run: async (request, requester) => {
+		const written = await runReaction({
+			messageId: request.messageId,
+			requester,
+			lockKey: null,
+			work: async ({ refuse }) => {
+				const refused = await writeDefend(request, requester.userId);
+				if (!refused) return true;
+				await refundRefused(refused, request);
+				refuse(refused);
+				return false;
+			},
 		});
-		if (refusal) rejectCardRequest({ messageId: request.messageId, userId, reasonKey: refusal });
-		return !refusal;
+		return written === true;
 	},
 });
 
@@ -231,7 +242,7 @@ export async function setDefendArmorApplies(
 	armorApplies: boolean,
 ): Promise<void> {
 	if (!game.user?.isGM) return;
-	await queueReactionWrite(messageId, async () => {
+	await queueCardWrite(messageId, async () => {
 		const card = cardOf(messageId);
 		if (!card) return;
 		const defends = defendsOf(card.system).map((record) =>
@@ -244,7 +255,7 @@ export async function setDefendArmorApplies(
 /** GM only: take a Defend back and give back what it spent. */
 export async function undoDefend(messageId: string, defendId: string): Promise<void> {
 	if (!game.user?.isGM) return;
-	await queueReactionWrite(messageId, async () => {
+	await queueCardWrite(messageId, async () => {
 		const card = cardOf(messageId);
 		if (!card) return;
 		const record = defendsOf(card.system).find((entry) => entry.id === defendId);

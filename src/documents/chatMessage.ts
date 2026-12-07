@@ -5,14 +5,19 @@ import { createSubscriber } from 'svelte/reactivity';
 import { SYSTEM_ID, systemHookName } from '#system';
 import type { EffectNode, HealingNode } from '#types/effectTree.js';
 import type { MovementOffer, OfferCard } from '#types/movement.js';
-import { runningRule } from '#utils/actor/actorRules.js';
 import { sideTokenOf } from '#utils/actor/isEnemyAttacker.js';
 import { tempHpChoiceEvent } from '#utils/actor/tempHpChoice.js';
 import { giveEnemyKillRecovery } from '#utils/chargePool/killRecovery.js';
 import { givenByAnEffect } from '#utils/chat/applyEffectFromCard.js';
 import { addCardEvents } from '#utils/chat/cardEvents.js';
 import { cardTargetTokens } from '#utils/chat/cardTargetTokens.js';
-import { inFlightSpendOffers, queueReactionWrite } from '#utils/chat/reactionWriteQueue.js';
+import {
+	incomingReactionsOf,
+	queueCardWrite,
+	type ReactionUse,
+	runReaction,
+	withUsed,
+} from '#utils/chat/reactionRun.js';
 import { collectInterposeOffers, spendLineCharges } from '#utils/combat/grantedActionOffers.js';
 import { appendTypedBonusDamage } from '#utils/damage/appendTypedBonusDamage.js';
 import {
@@ -330,9 +335,6 @@ class NimbleChatMessage extends ChatMessage {
 		// Not `speakerActor`: it falls back to the author's character.
 		attacker: () => this.#cardActor() as unknown as RerollingActor | null,
 		flags: () => (this.flags as Record<string, Record<string, unknown> | undefined>)?.[SYSTEM_ID],
-		incomingReactions: () => this.#incomingReactionEntries(),
-		validateIncomingReaction: (entryId, kind, requestingUserId, viaSocket) =>
-			this.#validateIncomingReaction(entryId, kind, requestingUserId, viaSocket),
 		attackDelivery: () => this.#attackDelivery(),
 		movementOfferChanges: (changes) => this.#movementOfferChanges(changes),
 		update: (changes) => this.update(changes),
@@ -348,9 +350,7 @@ class NimbleChatMessage extends ChatMessage {
 		attackDelivery: () => this.#attackDelivery(),
 		sourceItem: () => this.#cardSourceItem(),
 		spendsPoolAgain: (entry) => this.#spendsPoolAgain(entry),
-		queueSpendOffer: (entryId, apply) => this.#queueSpendOffer(entryId, apply),
-		spendOfferEntry: (entryId, requestingUserId, viaSocket) =>
-			this.#spendOfferEntry(entryId, requestingUserId, viaSocket),
+		runSpendOffer: (entryId, requester, work) => this.#runSpendOffer(entryId, requester, work),
 		landSpendForDamage: (entry, reject, spend) => this.#landSpendForDamage(entry, reject, spend),
 	});
 
@@ -679,7 +679,7 @@ class NimbleChatMessage extends ChatMessage {
 		// The queue orders writes on this client only. The task reads the card when it
 		// runs, so a GM write that lands while it waits stays. A write from another
 		// client between that read and this write can still be lost.
-		return queueReactionWrite(this.id ?? '', () => this.#writeAddedTargets(added));
+		return queueCardWrite(this.id ?? '', () => this.#writeAddedTargets(added));
 	}
 
 	#targetsWith(added: readonly string[]): string[] {
@@ -1135,7 +1135,7 @@ class NimbleChatMessage extends ChatMessage {
 		await this.#adoptCurrentTargetsWhenEmpty();
 		let refusal: string | null = null;
 		// The plan reads the Defends, so a Defend request waits until the targets are marked applied.
-		const applied = await queueReactionWrite(this.id ?? '', () => {
+		const applied = await queueCardWrite(this.id ?? '', () => {
 			if (recordApplied) {
 				if (this.cardRerolls.pendingKeep()) refusal = 'NIMBLE.chat.incomingReactions.keepFirst';
 				else if (this.isDamageApplied()) refusal = 'NIMBLE.chat.damageAlreadyApplied';
@@ -1268,7 +1268,7 @@ class NimbleChatMessage extends ChatMessage {
 		if (!tokenUuid || !actor) refusal = 'NIMBLE.chat.userDamage.noToken';
 		else if (!mayActFor(actor, requester)) refusal = 'NIMBLE.chat.cannotApplyDamage';
 		else {
-			await queueReactionWrite(this.id ?? '', async () => {
+			await queueCardWrite(this.id ?? '', async () => {
 				if (this.cardRerolls.pendingKeep()) refusal = 'NIMBLE.chat.incomingReactions.keepFirst';
 				else if (this.#userDamageRecord(nodeId)) refusal = 'NIMBLE.chat.damageAlreadyApplied';
 				const packets = refusal ? [] : this.cardDamage.userPackets(nodeId);
@@ -1506,7 +1506,7 @@ class NimbleChatMessage extends ChatMessage {
 	 */
 	async undoAppliedDamage(): Promise<void> {
 		if (!this.isActivationCard() || game.user?.isGM !== true) return;
-		await queueReactionWrite(this.id ?? '', () => this.#undoAppliedDamageNow());
+		await queueCardWrite(this.id ?? '', () => this.#undoAppliedDamageNow());
 	}
 
 	async #undoAppliedDamageNow(): Promise<void> {
@@ -1570,57 +1570,8 @@ class NimbleChatMessage extends ChatMessage {
 	/**              Incoming Attack Reactions                 */
 	/** ------------------------------------------------------ */
 
-	/**
-	 * Validate a pending incoming-attack reaction entry. Eligibility was
-	 * snapshotted at card creation; this is a light revalidation only: the
-	 * entry must be unused and of the expected kind, the requesting user must
-	 * be a GM or own the reacting actor, and a rule-granted entry's rule must
-	 * still exist and be enabled.
-	 *
-	 * `viaSocket` marks a player-relayed request, whose `requestingUserId` is
-	 * client-supplied and therefore unauthenticated over the base socket. A
-	 * genuine GM always executes on their own client (the direct path), so a
-	 * relayed request that claims GM identity is a spoof and is rejected — this
-	 * keeps a player from escalating past the ownership check by borrowing a
-	 * GM's id.
-	 */
-	#validateIncomingReaction(
-		entryId: string,
-		kind: IncomingReactionEntry['kind'],
-		requestingUserId: string,
-		viaSocket: boolean,
-	): IncomingReactionEntry | null {
-		const entry = this.#incomingReactionEntries().find((e) => e.id === entryId);
-		if (!entry || entry.used || entry.kind !== kind) return null;
-
-		if (!mayActFor(entry.actorUuid, { userId: requestingUserId, viaSocket })) return null;
-
-		if (entry.source === 'rule' && entry.itemUuid && !runningRule(entry.itemUuid, entry.ruleId)) {
-			return null;
-		}
-
-		return entry;
-	}
-
 	#incomingReactionEntries(): IncomingReactionEntry[] {
-		return (
-			(this.system as unknown as { incomingReactions?: IncomingReactionEntry[] })
-				.incomingReactions ?? []
-		);
-	}
-
-	/**
-	 * Read the card's current offers and mark the matching ones used. Read here
-	 * rather than reused from validation time so the array written back is the
-	 * one on the card now, not the one from before this resolver's awaits.
-	 */
-	#markIncomingReactionsUsed(
-		predicate: (entry: IncomingReactionEntry) => boolean,
-		patch: Partial<IncomingReactionEntry> = {},
-	): IncomingReactionEntry[] {
-		return this.#incomingReactionEntries().map((e) =>
-			predicate(e) ? { ...e, used: true, ...patch } : e,
-		);
+		return incomingReactionsOf(this.system);
 	}
 
 	/** Whether using the entry would spend again from a charge pool this attack spent from. */
@@ -1647,9 +1598,7 @@ class NimbleChatMessage extends ChatMessage {
 	 *
 	 * Executes on the primary GM's client, like the other reaction resolvers,
 	 * because a chat message is updatable only by its author or a GM (owning the
-	 * acting actor does not imply either). That gives one writing client;
-	 * `queueReactionWrite` is what keeps a concurrent reaction on the same card
-	 * from clobbering `incomingReactions` on it.
+	 * acting actor does not imply either).
 	 *
 	 * A spend with no damage type of its own is added to the existing roll rather
 	 * than posted as a second one, which keeps the target's armor, resistances
@@ -1667,24 +1616,18 @@ class NimbleChatMessage extends ChatMessage {
 		selection: PoolSpendSelection,
 		viaSocket = false,
 	): Promise<void> {
-		if (!game.user?.isGM) return;
 		if (!this.isActivationCard()) return;
 		if (!selection?.faceIndices?.length) return;
 
-		await this.#queueSpendOffer(entryId, () =>
-			this.#applySpendPoolForDamageOffer(entryId, requestingUserId, selection, viaSocket),
+		await this.#runSpendOffer(entryId, { userId: requestingUserId, viaSocket }, (use) =>
+			this.#applySpendPoolForDamageOffer(use, selection),
 		);
 	}
 
 	async #applySpendPoolForDamageOffer(
-		entryId: string,
-		requestingUserId: string,
+		{ entry, refuse: reject }: ReactionUse<IncomingReactionEntry>,
 		selection: PoolSpendSelection,
-		viaSocket: boolean,
 	): Promise<void> {
-		const { entry, reject } = this.#spendOfferEntry(entryId, requestingUserId, viaSocket);
-		if (!entry) return reject('NIMBLE.chat.incomingReactions.useFailed');
-
 		const actor = fromUuidSync(entry.actorUuid as `Actor.${string}`) as Actor.Implementation | null;
 		if (!actor) return reject('NIMBLE.chat.incomingReactions.poolSpendUnavailable');
 
@@ -1752,45 +1695,23 @@ class NimbleChatMessage extends ChatMessage {
 		await this.cardChargeSpend.resolve(entryId, requestingUserId, viaSocket);
 	}
 
-	/**
-	 * Run a spend from the card once at a time per entry, and after any other
-	 * reaction write on this card (see `queueReactionWrite`).
-	 */
-	async #queueSpendOffer(entryId: string, apply: () => Promise<void>): Promise<void> {
-		const lockKey = `${this.id}:${entryId}`;
-		if (inFlightSpendOffers.has(lockKey)) return;
-		inFlightSpendOffers.add(lockKey);
-
-		try {
-			await queueReactionWrite(this.id ?? '', apply);
-		} finally {
-			inFlightSpendOffers.delete(lockKey);
-		}
-	}
-
-	/** The spend entry the request names, if it still stands, and how to refuse the request. */
-	#spendOfferEntry(
+	/** A spend from the card: one at a time for each entry, as a reroll of that entry. */
+	#runSpendOffer(
 		entryId: string,
-		requestingUserId: string,
-		viaSocket: boolean,
-	): { entry: IncomingReactionEntry | null; reject: (reasonKey: string) => void } {
-		// Every refusal reports back to whoever asked. The executor runs on the
-		// GM's client, so a bare `return` would leave the spending player
-		// watching their button come back unexplained when its hold lapses.
-		const reject = (reasonKey: string) =>
-			rejectCardRequest({
-				messageId: this.id ?? '',
-				entryId,
-				userId: requestingUserId,
-				reasonKey,
-			});
-		const entry = this.#validateIncomingReaction(
-			entryId,
-			'spendPoolForDamage',
-			requestingUserId,
-			viaSocket,
-		);
-		return { entry, reject };
+		requester: CardRequester,
+		work: (use: ReactionUse<IncomingReactionEntry>) => Promise<void>,
+	): Promise<void> {
+		return runReaction({
+			messageId: this.id ?? '',
+			requester,
+			lockKey: entryId,
+			entry: {
+				id: entryId,
+				kind: 'spendPoolForDamage',
+				entries: () => this.#incomingReactionEntries(),
+			},
+			work,
+		}).then(() => undefined);
 	}
 
 	/**
@@ -1831,7 +1752,7 @@ class NimbleChatMessage extends ChatMessage {
 			rolls: patched.rolls,
 			system: {
 				activation: patched.activation,
-				incomingReactions: this.#markIncomingReactionsUsed((e) => e.id === entry.id, {
+				incomingReactions: withUsed(this.#incomingReactionEntries(), (e) => e.id === entry.id, {
 					usedAmount: bonusDamage,
 					usedPoolLabel: spend.poolLabel,
 					usedFaces: spend.usedFaces(roll),
@@ -1915,26 +1836,23 @@ class NimbleChatMessage extends ChatMessage {
 		requestingUserId: string,
 		viaSocket = false,
 	): Promise<void> {
-		if (!game.user?.isGM) return;
 		if (!this.isActivationCard()) return;
 
-		return queueReactionWrite(this.id ?? '', () =>
-			this.#applyRedirectReaction(entryId, requestingUserId, viaSocket),
-		);
+		await runReaction({
+			messageId: this.id ?? '',
+			requester: { userId: requestingUserId, viaSocket },
+			lockKey: null,
+			entry: {
+				id: entryId,
+				kind: 'redirectToSelf',
+				entries: () => this.#incomingReactionEntries(),
+				silent: true,
+			},
+			work: ({ entry }) => this.#applyRedirectReaction(entry),
+		});
 	}
 
-	async #applyRedirectReaction(
-		entryId: string,
-		requestingUserId: string,
-		viaSocket: boolean,
-	): Promise<void> {
-		const entry = this.#validateIncomingReaction(
-			entryId,
-			'redirectToSelf',
-			requestingUserId,
-			viaSocket,
-		);
-		if (!entry) return;
+	async #applyRedirectReaction(entry: IncomingReactionEntry): Promise<void> {
 		if (!entry.tokenUuid) return;
 
 		// The caller has already gated on `isActivationCard()`; that narrowing does
@@ -1950,7 +1868,8 @@ class NimbleChatMessage extends ChatMessage {
 
 		// The ally is no longer the target, so every other offer tied to them is
 		// stale: their reroll offers are used, and the other Interposes go.
-		const updatedEntries = this.#markIncomingReactionsUsed(
+		const updatedEntries = withUsed(
+			this.#incomingReactionEntries(),
 			(e) => e.id === entry.id || e.targetTokenUuid === entry.targetTokenUuid,
 		).filter(
 			(e) =>

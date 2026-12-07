@@ -3,11 +3,8 @@ import type { RerollPick } from '#types/rerollPick.d.ts';
 import { cardOf } from '#utils/chat/inlineUses.js';
 import type { DieRef } from '../../dice/oneDieReroll.js';
 import { defineCardOperation } from '../chat/cardOperations.js';
-import {
-	type IncomingReactionEntry,
-	REROLL_KEPT,
-	type RerollKept,
-} from './incomingReactionEntry.js';
+import { incomingReactionsOf } from '../chat/reactionRun.js';
+import { REROLL_KEPT, type RerollKept } from './incomingReactionEntry.js';
 
 const DAMAGE_BACK_ACTIONS = ['deal', 'double'] as const;
 type DamageBackAction = (typeof DAMAGE_BACK_ACTIONS)[number];
@@ -65,8 +62,8 @@ function pickFrom(value: unknown): RerollPick {
 
 /**
  * Use a pending offer on an attack card. Routing every kind through the GM
- * narrows `incomingReactions` to a single writing client; serializing the
- * resolvers on that client is the executors' own job.
+ * narrows `incomingReactions` to a single writing client; `runReaction` puts
+ * the resolvers on that client in one queue per card.
  */
 export const requestIncomingAttackReaction = defineCardOperation<{
 	messageId: string;
@@ -93,13 +90,11 @@ export const requestIncomingAttackReaction = defineCardOperation<{
 	},
 	run: async ({ messageId, entryId, selection, forceHeroicReaction, pick }, requester) => {
 		const message = messageOf(messageId);
-		const system = message?.system as { incomingReactions?: IncomingReactionEntry[] } | undefined;
-		const entry = system?.incomingReactions?.find((e) => e.id === entryId);
+		const entry = incomingReactionsOf(message?.system).find((e) => e.id === entryId);
 		if (!message || !entry) return;
 		const { userId, viaSocket } = requester;
-		// The executors revalidate (unused entry, ownership, rule still enabled, and
-		// for socket-relayed requests that the userId is not claiming GM identity).
-		// A legacy kind has no executor and is ignored.
+		// `runReaction` checks the entry again in the queue. A legacy kind has no
+		// executor and is ignored.
 		if (entry.kind === 'redirectToSelf') {
 			await message.resolveRedirectReaction(entryId, userId, viaSocket);
 		} else if (entry.kind === 'spendPoolForDamage') {

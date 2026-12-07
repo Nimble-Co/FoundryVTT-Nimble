@@ -11,6 +11,7 @@ import type { PrimaryDieBonusLine } from '#types/primaryDieBonus.d.ts';
 import type { ResultChange } from '#types/resultChange.d.ts';
 import { nameOnCard } from '#utils/chat/cardLook.js';
 import { mayActHere } from '#utils/chat/cardOperations.js';
+import { incomingReactionsOf } from '#utils/chat/reactionRun.js';
 import { registerCombatStateHooks } from '#utils/combat/combatState.js';
 import { rerollIsUsedByDefend } from '#utils/defend/defendOptions.js';
 import { cardTakesDefends } from '#utils/defend/defendRecords.js';
@@ -67,10 +68,7 @@ export function createIncomingReactionPromptsState(
 			(message as { speakerActor?: { uuid?: string } | null })?.speakerActor?.uuid ||
 			'',
 	);
-	const storedEntries = $derived(
-		(message?.reactive?.system as { incomingReactions?: IncomingReactionEntry[] })
-			?.incomingReactions ?? [],
-	);
+	const storedEntries = $derived(incomingReactionsOf(message?.reactive?.system));
 	const rerolls = $derived(
 		(message?.reactive?.system as { rerolls?: RerollRecord[] })?.rerolls ?? [],
 	);

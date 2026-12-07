@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { queueReactionWrite } from '#utils/chat/reactionWriteQueue.js';
+import { queueCardWrite } from '#utils/chat/reactionRun.js';
 import { type InlineUseFixture, inlineUseFixture } from '../../../tests/fixtures/inlineUse.js';
 import { inlineUseOfClass } from '../../../tests/fixtures/nimbleInlineUse.js';
 import { flushAsync } from '../../../tests/helpers.js';
@@ -464,35 +464,6 @@ describe('resolveRerollReaction', () => {
 		expect(message.update).toHaveBeenCalledTimes(1);
 	});
 
-	it('refuses a player who does not own the actor', async () => {
-		const { target } = setupWorld();
-		target.testUserPermission.mockReturnValue(false);
-		const message = createMessage();
-
-		await message.cardRerolls.resolveRerollReaction('entry-1', 'player-1', true);
-
-		expect(message.update).not.toHaveBeenCalled();
-	});
-
-	it('does nothing on a client that is not a GM', async () => {
-		setupWorld();
-		globals().game.user.isGM = false;
-		const message = createMessage();
-
-		await message.cardRerolls.resolveRerollReaction('entry-1', 'gm-user');
-
-		expect(message.update).not.toHaveBeenCalled();
-	});
-
-	it('uses one entry once', async () => {
-		setupWorld();
-		const message = createMessage({ entries: [rerollEntry({ used: true })] });
-
-		await message.cardRerolls.resolveRerollReaction('entry-1', 'gm-user');
-
-		expect(message.update).not.toHaveBeenCalled();
-	});
-
 	it('adds a new entry for a feature that can still be used on the new roll', async () => {
 		const { target, rule } = setupWorld();
 		target.rules = [{ ...rule, parentDocument: { name: 'Pocket Sand', uuid: 'Item.sand' } }];
@@ -618,52 +589,6 @@ describe('resolveRerollReaction', () => {
 
 		const payload = message.update.mock.calls[0][0] as { system: { movementOffers: unknown[] } };
 		expect(payload.system.movementOffers).toEqual([]);
-	});
-
-	it('writes two entries used at the same time one after the other', async () => {
-		setupWorld();
-		const message = createMessage({ entries: [rerollEntry(), rerollEntry({ id: 'entry-2' })] });
-		Object.defineProperty(message, 'id', { value: 'message-1' });
-		message.update.mockImplementation(async (changes: Record<string, unknown>) => {
-			const next = (changes.system as { incomingReactions?: unknown[] } | undefined)
-				?.incomingReactions;
-			if (next) Object.assign(message.system, { incomingReactions: next });
-		});
-
-		await Promise.all([
-			message.cardRerolls.resolveRerollReaction('entry-1', 'gm-user'),
-			message.cardRerolls.resolveRerollReaction('entry-2', 'gm-user'),
-		]);
-
-		expect(message.update).toHaveBeenCalledTimes(2);
-		const entries = message.system.incomingReactions as Array<{ used: boolean }>;
-		expect(entries.map((entry) => entry.used)).toEqual([true, true]);
-	});
-
-	it.each([
-		['an unknown entry', () => ({ entryId: 'missing-entry' })],
-		['an entry of another kind', () => ({ entries: [rerollEntry({ kind: 'redirectToSelf' })] })],
-		['an unknown user', () => ({ userId: 'ghost-user' })],
-		['a relayed request that claims GM identity', () => ({ viaSocket: true })],
-		['a disabled rule', () => ({ ruleOverrides: { disabled: true } })],
-	])('refuses %s', async (_name, scenario) => {
-		const { entries, entryId, userId, viaSocket, ruleOverrides } = scenario() as {
-			entries?: Array<Record<string, unknown>>;
-			entryId?: string;
-			userId?: string;
-			viaSocket?: boolean;
-			ruleOverrides?: Record<string, unknown>;
-		};
-		setupWorld(ruleOverrides);
-		const message = createMessage({ entries });
-
-		await message.cardRerolls.resolveRerollReaction(
-			entryId ?? 'entry-1',
-			userId ?? 'gm-user',
-			viaSocket ?? false,
-		);
-
-		expect(message.update).not.toHaveBeenCalled();
 	});
 
 	it('refuses when the card has no damage roll', async () => {
@@ -2227,7 +2152,7 @@ describe('adding a target to a card', () => {
 		const message = createMessage({ entries: [] });
 		Object.assign(message, { id: 'targets-card' });
 		let finishWrite = () => {};
-		const inFlight = queueReactionWrite(
+		const inFlight = queueCardWrite(
 			'targets-card',
 			() =>
 				new Promise<void>((resolve) => {
@@ -2259,7 +2184,7 @@ describe('adding a target to a card', () => {
 		const message = createMessage({ entries: [] });
 		Object.assign(message, { id: 'gm-write-card' });
 		let finishWrite = () => {};
-		const inFlight = queueReactionWrite(
+		const inFlight = queueCardWrite(
 			'gm-write-card',
 			() =>
 				new Promise<void>((resolve) => {

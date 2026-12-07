@@ -3418,25 +3418,17 @@ describe('NimbleChatMessage.resolveRedirectReaction', () => {
 		});
 	});
 
-	it('does nothing on non-GM clients', async () => {
-		reactionGlobals().game.user.isGM = false;
-		const message = createReactionMessage({ entries: [createRedirectEntry()] });
-
-		await message.resolveRedirectReaction('redirect-1', 'gm-user');
-
-		expect(message.update).not.toHaveBeenCalled();
-		expect(reactionGlobals().ChatMessage.create).not.toHaveBeenCalled();
-	});
-
-	it('does nothing for an unknown or already-used entry', async () => {
+	it('drops an entry that is used without a refusal', async () => {
+		reactionGlobals().game.user.id = 'gm-user';
+		globals().ui.notifications.warn.mockClear();
 		const message = createReactionMessage({
 			entries: [createRedirectEntry({ used: true })],
 		});
 
 		await message.resolveRedirectReaction('redirect-1', 'gm-user');
-		await message.resolveRedirectReaction('missing-entry', 'gm-user');
 
 		expect(message.update).not.toHaveBeenCalled();
+		expect(globals().ui.notifications.warn).not.toHaveBeenCalled();
 	});
 
 	it('does nothing when the entry has no protector token', async () => {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { queueReactionWrite } from '#utils/chat/reactionWriteQueue.js';
+import { queueCardWrite } from '#utils/chat/reactionRun.js';
 import { NimbleChatMessage } from '../chatMessage.js';
 
 type TestGlobals = {
@@ -214,7 +214,7 @@ describe('Defend armor on an attack card', () => {
 		const message = card([packet('a', 'slashing', 10)], { armor: 4 });
 		const order: string[] = [];
 		let release = () => {};
-		const inFlight = queueReactionWrite(message.id ?? '', async () => {
+		const inFlight = queueCardWrite(message.id ?? '', async () => {
 			await new Promise<void>((resolve) => {
 				release = resolve;
 			});
@@ -265,7 +265,7 @@ describe('Defend armor on an attack card', () => {
 		const applied = message.applyAllDamage();
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		let seenApplied: unknown = null;
-		const lateDefend = queueReactionWrite(message.id ?? '', async () => {
+		const lateDefend = queueCardWrite(message.id ?? '', async () => {
 			seenApplied = (message.system as { damageAppliedTo?: unknown }).damageAppliedTo;
 		});
 		finishDamage();

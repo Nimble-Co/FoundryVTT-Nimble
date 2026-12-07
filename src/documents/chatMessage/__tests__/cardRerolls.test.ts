@@ -24,7 +24,10 @@ const spendsPoolAgain = vi.fn();
 let CardRerolls: typeof CardRerollsClass;
 
 type Globals = {
-	game: { user: { isGM: boolean; id: string } };
+	game: {
+		user: { isGM: boolean; id: string };
+		users: { get: (id: string) => { isGM: boolean; id: string } | undefined };
+	};
 };
 
 function globals(): Globals {
@@ -119,9 +122,6 @@ function makeHost(input: {
 		isActivationCard: () => input.isActivationCard,
 		attacker: () => (input.attacker ?? null) as ReturnType<RerollCard['attacker']>,
 		flags: () => ({}),
-		incomingReactions: () => data.incomingReactions,
-		validateIncomingReaction: (entryId) =>
-			data.incomingReactions.find((entry) => entry.id === entryId && !entry.used) ?? null,
 		attackDelivery: () => 'melee',
 		movementOfferChanges: (changes) => changes,
 		update: vi.fn(async (changes: { system?: Record<string, unknown> }) => {
@@ -224,6 +224,7 @@ beforeEach(async () => {
 	payCost.mockResolvedValue(PAID);
 	vi.spyOn(console, 'error').mockImplementation(() => {});
 	globals().game.user = { isGM: true, id: 'gm-user' };
+	globals().game.users = { get: (id) => (id === 'gm-user' ? globals().game.user : undefined) };
 
 	vi.doMock('#utils/cost/costLedger.js', async (importOriginal) => ({
 		...(await importOriginal<object>()),

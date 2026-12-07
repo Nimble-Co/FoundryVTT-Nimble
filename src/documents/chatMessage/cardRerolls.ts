@@ -15,9 +15,15 @@ import {
 import { spentPoolIdsOf } from '#utils/chargePool/itemUseRecovery.js';
 import { withKillSettled } from '#utils/chargePool/killRecovery.js';
 import type { ChargeConsumptionDetail, ChargeRecoveryGiven } from '#utils/chargePool/types.js';
-import { mayActFor, rejectCardRequest } from '#utils/chat/cardOperations.js';
+import { type CardRequester, mayActFor } from '#utils/chat/cardOperations.js';
 import { cardOf } from '#utils/chat/inlineUses.js';
-import { inFlightSpendOffers, queueReactionWrite } from '#utils/chat/reactionWriteQueue.js';
+import {
+	incomingReactionsOf,
+	queueCardWrite,
+	type Refuse,
+	runReaction,
+	withUsed,
+} from '#utils/chat/reactionRun.js';
 import { followInitiativeCard } from '#utils/combat/followInitiativeCard.js';
 import { giveBack, payCost } from '#utils/cost/costLedger.js';
 import { canPayUseCost, costForDice, keepsTurnCost } from '#utils/cost/useCost.js';
@@ -245,13 +251,6 @@ export interface RerollCard {
 	attacker(): RerollingActor | null;
 	/** The card's system flags. */
 	flags(): Record<string, unknown> | undefined;
-	incomingReactions(): IncomingReactionEntry[];
-	validateIncomingReaction(
-		entryId: string,
-		kind: IncomingReactionEntry['kind'],
-		requestingUserId: string,
-		viaSocket: boolean,
-	): IncomingReactionEntry | null;
 	attackDelivery(): AttackDelivery;
 	movementOfferChanges(changes: Record<string, unknown>): Record<string, unknown>;
 	update(changes: Record<string, unknown>): Promise<unknown>;
@@ -265,12 +264,16 @@ export class CardRerolls {
 		this.#host = host;
 	}
 
+	#entries(): IncomingReactionEntry[] {
+		return incomingReactionsOf(this.#host.system());
+	}
+
 	/** Whether a waiting reroll on this card can be used by the actor with this uuid. */
 	waitsOnRerollActor(actorUuid: string | undefined): boolean {
 		if (!actorUuid) return false;
-		return this.#host
-			.incomingReactions()
-			.some((entry) => entry.kind === 'reroll' && !entry.used && entry.actorUuid === actorUuid);
+		return this.#entries().some(
+			(entry) => entry.kind === 'reroll' && !entry.used && entry.actorUuid === actorUuid,
+		);
 	}
 
 	/**
@@ -286,7 +289,7 @@ export class CardRerolls {
 		const found = collectRerollEntries(damageRollContext(card, roll, false, allies));
 		if (found.manual.length < 1 && found.automatic.length < 1) return null;
 		return {
-			entries: withNewRerollEntries(this.#host.incomingReactions(), found.manual),
+			entries: withNewRerollEntries(this.#entries(), found.manual),
 			automatic: found.automatic,
 		};
 	}
@@ -322,7 +325,7 @@ export class CardRerolls {
 					null) as RerollingActor | null;
 			},
 			rollsSource: () => this.#host.rollsSource(),
-			incomingReactions: () => this.#host.incomingReactions(),
+			incomingReactions: () => this.#entries(),
 			resultChanges: () => this.#resultChanges(),
 			dc: () => system().dc,
 			update: (changes) => this.#host.update(changes),
@@ -479,7 +482,7 @@ export class CardRerolls {
 		};
 		const entry = dualWieldEntry(input) as IncomingReactionEntry;
 		await this.#host.update({
-			system: { incomingReactions: [...this.#host.incomingReactions(), entry] },
+			system: { incomingReactions: [...this.#entries(), entry] },
 		} as Record<string, unknown>);
 		await this.#waitForKeep(
 			entry,
@@ -516,38 +519,24 @@ export class CardRerolls {
 		requestingUserId: string,
 		viaSocket = false,
 	): Promise<void> {
-		if (!game.user?.isGM) return;
-		await this.#runLocked(`${this.#host.id()}:keep`, () =>
-			this.#applyKeepChoice(choice, requestingUserId, viaSocket),
-		);
-	}
-
-	/** Run a write in the card's queue, once at a time for each key. */
-	async #runLocked(lockKey: string, task: () => Promise<void>): Promise<void> {
-		if (inFlightSpendOffers.has(lockKey)) return;
-		inFlightSpendOffers.add(lockKey);
-		try {
-			await queueReactionWrite(this.#host.id() ?? '', task);
-		} finally {
-			inFlightSpendOffers.delete(lockKey);
-		}
+		const requester = { userId: requestingUserId, viaSocket };
+		await runReaction({
+			messageId: this.#host.id() ?? '',
+			requester,
+			lockKey: 'keep',
+			work: ({ refuse }) => this.#applyKeepChoice(choice, requester, refuse),
+		});
 	}
 
 	async #applyKeepChoice(
 		choice: RerollKept,
-		requestingUserId: string,
-		viaSocket: boolean,
+		requester: CardRequester,
+		refuse: Refuse,
 	): Promise<void> {
 		const pending = this.pendingKeep();
 		if (!pending) return;
-		const reject = (reasonKey: string) =>
-			rejectCardRequest({
-				messageId: this.#host.id() ?? '',
-				entryId: pending.entryId,
-				userId: requestingUserId,
-				reasonKey,
-			});
-		if (!mayActFor(pending.chooserUuid, { userId: requestingUserId, viaSocket })) {
+		const reject = (reasonKey: string) => refuse(reasonKey, pending.entryId);
+		if (!mayActFor(pending.chooserUuid, requester)) {
 			return reject('NIMBLE.chat.incomingReactions.useFailed');
 		}
 
@@ -565,7 +554,7 @@ export class CardRerolls {
 				...(folded ? { rolls: folded.rolls } : {}),
 				system: {
 					...(folded ? { activation: folded.activation } : {}),
-					incomingReactions: withNewRerollEntries(this.#host.incomingReactions(), found),
+					incomingReactions: withNewRerollEntries(this.#entries(), found),
 					rerolls: [kept],
 					rollChanges: this.#withRollChanges(kept.changes),
 					pendingKeep: null,
@@ -574,7 +563,7 @@ export class CardRerolls {
 			return;
 		}
 
-		const entry = this.#host.incomingReactions().find((e) => e.id === pending.entryId);
+		const entry = this.#entries().find((e) => e.id === pending.entryId);
 		const target = this.#rerollTarget()?.findRoll();
 		if (!entry || !target) return reject('NIMBLE.chat.incomingReactions.useFailed');
 		try {
@@ -638,9 +627,9 @@ export class CardRerolls {
 
 	/** The card's entries with `entry` stamped used; added when the card does not have it yet. */
 	#withEntryUsed(entry: IncomingReactionEntry): IncomingReactionEntry[] {
-		const entries = this.#host.incomingReactions();
+		const entries = this.#entries();
 		if (!entries.some((e) => e.id === entry.id)) return [...entries, { ...entry, used: true }];
-		return entries.map((e) => (e.id === entry.id ? { ...e, used: true } : e));
+		return withUsed(entries, (e) => e.id === entry.id);
 	}
 
 	/**
@@ -749,7 +738,7 @@ export class CardRerolls {
 		const target = this.#rerollTarget();
 		const found = target?.findRoll();
 		if (!target || !found || this.#spendsPoolAgain(entry)) return hidden;
-		const usable = usableRerollEntry(entry, target.context(), this.#host.incomingReactions());
+		const usable = usableRerollEntry(entry, target.context(), this.#entries());
 		if (!usable.ok) {
 			return usable.reason === 'naturalOne'
 				? { state: 'naturalOne', needs: NEEDS_NOTHING }
@@ -762,15 +751,15 @@ export class CardRerolls {
 	#spendsPoolAgain(entry: IncomingReactionEntry): boolean {
 		return spendsPoolAgain(entry, {
 			consumption: this.#host.flags()?.chargeConsumption,
-			entries: this.#host.incomingReactions(),
+			entries: this.#entries(),
 		});
 	}
 
 	/** Give an ally reroll the scan left out its button on this card. GM only. */
 	async addLeftOutReroll(entryId: string): Promise<void> {
 		if (!game.user?.isGM) return;
-		await queueReactionWrite(this.#host.id() ?? '', async () => {
-			const entries = this.#host.incomingReactions();
+		await queueCardWrite(this.#host.id() ?? '', async () => {
+			const entries = this.#entries();
 			if (!entries.some((entry) => entry.id === entryId && entry.leftOut)) return;
 			await this.#host.update({
 				system: {
@@ -785,7 +774,7 @@ export class CardRerolls {
 	/** These entries with the no-damage rows of these targets added. */
 	withNoDamageEntries(
 		targets: readonly string[],
-		entries: IncomingReactionEntry[] = this.#host.incomingReactions(),
+		entries: IncomingReactionEntry[] = this.#entries(),
 	): IncomingReactionEntry[] {
 		return this.#withDamageCardEntries(entries, (card) => noDamageEntries(card, targets));
 	}
@@ -836,50 +825,39 @@ export class CardRerolls {
 		forceHeroicReaction = false,
 		pick: RerollPick = {},
 	): Promise<void> {
-		if (!game.user?.isGM) return;
 		const target = this.#rerollTarget();
 		if (!target) return;
 
-		await this.#runLocked(`${this.#host.id()}:${entryId}`, () =>
-			this.#applyRerollReaction(
-				target,
-				entryId,
-				requestingUserId,
-				viaSocket,
-				forceHeroicReaction,
-				pick,
-			),
-		);
+		await runReaction({
+			messageId: this.#host.id() ?? '',
+			requester: { userId: requestingUserId, viaSocket },
+			lockKey: entryId,
+			entry: { id: entryId, kind: 'reroll', entries: () => this.#entries() },
+			work: ({ entry, refuse }) =>
+				this.#applyRerollReaction(
+					target,
+					entry,
+					refuse,
+					requestingUserId,
+					forceHeroicReaction,
+					pick,
+				),
+		});
 	}
 
 	async #applyRerollReaction(
 		rollTarget: RerollRollTarget,
-		entryId: string,
+		entry: IncomingReactionEntry,
+		reject: Refuse,
 		requestingUserId: string,
-		viaSocket: boolean,
 		forceHeroicReaction: boolean,
 		pick: RerollPick,
 	): Promise<void> {
-		const reject = (reasonKey: string) =>
-			rejectCardRequest({
-				messageId: this.#host.id() ?? '',
-				entryId,
-				userId: requestingUserId,
-				reasonKey,
-			});
-
-		const entry = this.#host.validateIncomingReaction(
-			entryId,
-			'reroll',
-			requestingUserId,
-			viaSocket,
-		);
-		if (!entry) return reject('NIMBLE.chat.incomingReactions.useFailed');
 		if (this.pendingKeep()) return reject('NIMBLE.chat.incomingReactions.keepFirst');
 
 		// Every gate again, from the live rule and this card: the card's outcome,
 		// its targets and the actor's state can all change after stamping.
-		const usable = usableRerollEntry(entry, rollTarget.context(), this.#host.incomingReactions());
+		const usable = usableRerollEntry(entry, rollTarget.context(), this.#entries());
 		if (!usable.ok) return reject(REJECT_REASON_KEYS[usable.reason]);
 		if (this.#spendsPoolAgain(entry)) return reject(REJECT_REASON_KEYS.unavailable);
 		const found = rollTarget.findRoll();
@@ -1333,32 +1311,28 @@ export class CardRerolls {
 		requestingUserId: string,
 		viaSocket = false,
 	): Promise<void> {
-		if (!game.user?.isGM) return;
-		await this.#runLocked(`${this.#host.id()}:remove:${lineId}`, () =>
-			this.#applyResultRemoval(lineId, requestingUserId, viaSocket),
-		);
+		const requester = { userId: requestingUserId, viaSocket };
+		await runReaction({
+			messageId: this.#host.id() ?? '',
+			requester,
+			lockKey: `remove:${lineId}`,
+			refusalId: lineId,
+			work: ({ refuse }) => this.#applyResultRemoval(lineId, requester, refuse),
+		});
 	}
 
 	async #applyResultRemoval(
 		lineId: string,
-		requestingUserId: string,
-		viaSocket: boolean,
+		requester: CardRequester,
+		reject: Refuse,
 	): Promise<void> {
-		const reject = (reasonKey: string) =>
-			rejectCardRequest({
-				messageId: this.#host.id() ?? '',
-				entryId: lineId,
-				userId: requestingUserId,
-				reasonKey,
-			});
-
 		const changes = this.#resultChanges();
 		const line = standingResultChanges(changes).filter((change) => change.lineId === lineId);
 		const first = line[0];
 		if (!first) return reject('NIMBLE.chat.incomingReactions.useFailed');
 		const refusal = resultRemovalRefusal(this.#host.system(), first);
 		if (refusal === 'NIMBLE.chat.incomingReactions.keepFirst') return reject(refusal);
-		if (!mayActFor(first.actorUuid, { userId: requestingUserId, viaSocket })) {
+		if (!mayActFor(first.actorUuid, requester)) {
 			return reject('NIMBLE.chat.incomingReactions.useFailed');
 		}
 		if (refusal) return reject(refusal);
@@ -1382,7 +1356,7 @@ export class CardRerolls {
 		// A rule that could not pay when the card last looked can pay now.
 		const context = this.#rerollTarget()?.context();
 		if (!context) return;
-		const entries = this.#host.incomingReactions();
+		const entries = this.#entries();
 		const withNew = withNewRerollEntries(entries, this.#resultEntriesFound(context));
 		if (withNew.length !== entries.length) {
 			await this.#host.update({ system: { incomingReactions: withNew } } as Record<
