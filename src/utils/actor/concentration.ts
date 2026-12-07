@@ -137,6 +137,17 @@ function activatedSpellSchool(item: ConcentrationSource): string | null {
 	return getSpellScrollData(item)?.school ?? null;
 }
 
+/** What came of a cast's concentration, and the step that ends it when the cast put it on. */
+export interface CasterConcentration {
+	outcome: ConcentrationOutcome;
+	end: (() => Promise<unknown>) | null;
+}
+
+const NOT_APPLIED = {
+	skipped: { outcome: 'skipped', end: null },
+	refused: { outcome: 'refused', end: null },
+} as const;
+
 /**
  * Put concentration on an activated item's owner, ending whatever they were
  * already concentrating on that this cast displaces.
@@ -147,15 +158,15 @@ function activatedSpellSchool(item: ConcentrationSource): string | null {
 export async function applyCasterConcentration(
 	item: ConcentrationSource,
 	activation?: { duration?: ActivationDuration | null } | null,
-): Promise<ConcentrationOutcome> {
-	if (!item.tags.has(CONCENTRATION_PROPERTY_TAG)) return 'skipped';
-	if (!isRuleAutomationEnabled()) return 'skipped';
+): Promise<CasterConcentration> {
+	if (!item.tags.has(CONCENTRATION_PROPERTY_TAG)) return NOT_APPLIED.skipped;
+	if (!isRuleAutomationEnabled()) return NOT_APPLIED.skipped;
 
 	const caster = item.actor;
-	if (!caster) return 'skipped';
+	if (!caster) return NOT_APPLIED.skipped;
 
 	// An immune caster is not a failure to report: nothing was meant to land.
-	if (isConditionImmune(caster, STATUS_EFFECT_IDS.concentration)) return 'skipped';
+	if (isConditionImmune(caster, STATUS_EFFECT_IDS.concentration)) return NOT_APPLIED.skipped;
 
 	const track = concentrationTrackForCast(activatedSpellSchool(item), caster);
 
@@ -166,6 +177,16 @@ export async function applyCasterConcentration(
 		replaces: concentrationsEndedBy(caster, track),
 		lastsUntil: concentrationLastsUntil(item, activation?.duration),
 	});
+	if (!effect) return NOT_APPLIED.refused;
 
-	return effect ? 'applied' : 'refused';
+	const effectClass = (
+		ActiveEffect as unknown as {
+			implementation: { deleteDocuments(ids: string[], operation: object): Promise<unknown> };
+		}
+	).implementation;
+	return {
+		outcome: 'applied',
+		end: async () =>
+			effect.id ? effectClass.deleteDocuments([effect.id], { parent: caster }) : null,
+	};
 }

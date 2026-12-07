@@ -49,6 +49,30 @@ function receiptOf(
 	};
 }
 
+/**
+ * Spend charges for a rule that fired, as `spendRuleCharge` does. Gives the receipt of what was
+ * taken, or null when nothing was: the pool was short, or nothing limits the rule.
+ */
+async function spendRuleChargeWithReceipt(
+	actor: CostPayer,
+	identifier: string,
+	amount = 1,
+): Promise<CostReceipt | null> {
+	const id = identifier.trim();
+	if (!id || !isResourceSpendingAutomationEnabled()) return null;
+	if (!(await spendRuleCharge(actor, id, amount))) return null;
+	return receiptOf({ charges: amount, chargePoolIdentifier: id });
+}
+
+/** The receipt of a 1/turn use that was spent. */
+function turnUseReceipt(turnUseKey: string): CostReceipt {
+	const receipt = receiptOf();
+	return {
+		cost: { ...receipt.cost, turnUseKey },
+		paid: { ...receipt.paid, turnUse: true },
+	};
+}
+
 interface HeroicReactionCombat {
 	id?: string | null;
 	useHeroicReactions?: (
@@ -300,4 +324,14 @@ async function giveBackPart(
 	};
 }
 
-export { giveBack, giveBackPart, payCost, receiptOf, recordTaken, spendMana, spendResourceCosts };
+export {
+	giveBack,
+	giveBackPart,
+	payCost,
+	receiptOf,
+	recordTaken,
+	spendMana,
+	spendResourceCosts,
+	spendRuleChargeWithReceipt,
+	turnUseReceipt,
+};

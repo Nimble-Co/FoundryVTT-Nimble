@@ -38,9 +38,17 @@ function dualWieldUsedThisRound(actor: DualWieldActor | null | undefined): boole
 	return !!round && actor?.getFlag?.(SYSTEM_ID, FLAG) === round;
 }
 
-export async function markDualWieldUse(actor: DualWieldActor | null | undefined): Promise<void> {
+/** Spend the use of this round. Gives the step that gives it back, or null when nothing changed. */
+export async function markDualWieldUse(
+	actor: DualWieldActor | null | undefined,
+): Promise<(() => Promise<unknown>) | null> {
 	const round = currentRoundId();
-	if (round) await actor?.update?.({ [`flags.${SYSTEM_ID}.${FLAG}`]: round });
+	if (!round || !actor?.update) return null;
+	const path = `flags.${SYSTEM_ID}.${FLAG}`;
+	const before = actor.getFlag?.(SYSTEM_ID, FLAG);
+	await actor.update({ [path]: round });
+	if (before === round) return null;
+	return () => actor.update!({ [path]: before ?? new foundry.data.operators.ForcedDeletion() });
 }
 
 function firstDamage(item: WeaponItem) {

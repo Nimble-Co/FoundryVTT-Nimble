@@ -104,6 +104,27 @@ describe('the Dual wield tick', () => {
 		expect(actor.update).toHaveBeenCalledWith({ [`flags.${SYSTEM_ID}.dualWieldRound`]: 'c:2' });
 	});
 
+	it('gives back the use of this round, to the round it was spent before', async () => {
+		const items = [weapon('sword', '1d8'), weapon('axe', '1d6')];
+		const actor = hero(items, 'c:1');
+
+		const giveBack = await markDualWieldUse(actor);
+		await giveBack?.();
+
+		expect(actor.update).toHaveBeenLastCalledWith({ [`flags.${SYSTEM_ID}.dualWieldRound`]: 'c:1' });
+	});
+
+	it('gives back a first use by taking the mark off', async () => {
+		const actor = hero([weapon('sword', '1d8'), weapon('axe', '1d6')]);
+
+		const giveBack = await markDualWieldUse(actor);
+		await giveBack?.();
+
+		expect(actor.update).toHaveBeenLastCalledWith({
+			[`flags.${SYSTEM_ID}.dualWieldRound`]: expect.any(foundry.data.operators.ForcedDeletion),
+		});
+	});
+
 	it('has no limit outside combat', () => {
 		vi.stubGlobal('game', { combat: null });
 		const sword = weapon('sword', '1d8');

@@ -1,7 +1,7 @@
 import { createSubscriber } from 'svelte/reactivity';
 import { SYSTEM_ID, systemHookName } from '#system';
 import type { CardEvent, CardEventMoment, EventHost, EventSink } from '#types/cardEvent.d.ts';
-import type { CostReceipt, UseCosts } from '#types/costReceipt.d.ts';
+import type { UseCosts } from '#types/costReceipt.d.ts';
 import type { EffectNode } from '#types/effectTree.js';
 import type { OfferActor, OfferCard } from '#types/movement.js';
 import type { PreparedUse } from '#types/preparedUse.d.ts';
@@ -48,6 +48,7 @@ import { refuseResourceCosts } from '../../utils/cost/itemResourceCosts.js';
 import { emptyPoolNotice, spendPoolUses } from '../../utils/cost/poolUses.js';
 import { applyBeyondConsequence, costsGoingBeyond } from '../../utils/cost/resourceCost.js';
 import { cardCostsOf } from '../../utils/cost/resourceCostWords.js';
+import { UseReceipt } from '../../utils/cost/useReceipt.js';
 import { canHideRoll } from '../../utils/rolls/canHideRoll.js';
 import { NO_DICE_SO_NICE_FLAGS } from '../../utils/rolls/showDiceAnimation.js';
 import { formCreatureQuestions } from '../../utils/transformation/formCreatureQuestions.js';
@@ -63,6 +64,8 @@ interface UseCardOptions {
 	free: ItemActivationManager.FreeUse | null;
 	/** The card goes to the GMs only. */
 	hidden: boolean;
+	/** What the use spent, to give back when the card fails. */
+	receipt?: UseReceipt;
 }
 
 /** A use after its refusals and choices, as its finish needs it. */
@@ -199,19 +202,6 @@ interface BaseItemSystemData {
  * Override and extend the basic Item implementation.
  * @extends {Item}
  */
-/** The use did not happen, so it costs nothing: give back what it took. */
-async function giveBackUse(
-	actor: Parameters<typeof giveBack>[0],
-	receipts: Array<CostReceipt | null>,
-): Promise<void> {
-	for (const paid of receipts) {
-		if (!paid) continue;
-		await giveBack(actor, paid).catch((refundError) =>
-			console.error('Nimble | Could not give back the cost of a failed use.', refundError),
-		);
-	}
-}
-
 class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends Item<ItemType> {
 	declare type: ItemType;
 
@@ -379,11 +369,12 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 
 		let concentrating = false;
 		try {
-			const outcome = await applyCasterConcentration(
+			const { outcome, end } = await applyCasterConcentration(
 				this as object as ConcentrationSource,
 				activation as Parameters<typeof applyCasterConcentration>[1],
 			);
 			concentrating = outcome === 'applied';
+			use.receipt?.add(end);
 
 			if (outcome === 'refused') {
 				ui.notifications?.warn('NIMBLE.chat.concentrationFailed', { localize: true });
@@ -561,10 +552,12 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		if (refuseChargeCosts(this as unknown as Item, useContext)) return null;
 		const spent = await costs.spend();
 		if (!spent) return null;
+		const receipt = new UseReceipt(this.actor);
+		receipt.add(...spent.receipts);
 		try {
 			for (const cost of spent.beyond) await applyBeyondConsequence(this.actor, cost);
 		} catch (error) {
-			await giveBackUse(this.actor, spent.receipts);
+			await receipt.giveBack();
 			throw error;
 		}
 		const { actionCostChanges } = manager.chosenOptions;
@@ -572,7 +565,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		const useEvents = openActivationEvents(this.actor);
 		const stop = async () => {
 			useEvents?.close();
-			await giveBackUse(this.actor, spent.receipts);
+			await receipt.giveBack();
 			return null;
 		};
 		let card: ChatMessage | null;
@@ -592,7 +585,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			const { isCritical, isMiss } = rolls.find((roll) => roll instanceof DamageRoll) ?? {};
 
 			// Pool-node side effects run only after the gate allowed the use and it is paid for.
-			await manager.applyDeferredPoolNodes(useEvents);
+			await manager.applyDeferredPoolNodes(useEvents, receipt);
 
 			const shouldHide = rollHidden && canHideRoll(this.actor);
 
@@ -627,9 +620,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 							...(options.opportunityAttack ? { opportunityAttack: true } : {}),
 							actorId: this.actor?.id,
 							tokenUuid: this.actor?.token?.uuid,
-							...(manager.chargeConsumption.length > 0
-								? { chargeConsumption: manager.chargeConsumption }
-								: {}),
+							...(receipt.charges.length > 0 ? { chargeConsumption: receipt.charges } : {}),
 							...(manager.free ? { freeUseReason: manager.free.reason } : {}),
 							...(options.useChain?.length ? { useChain: options.useChain } : {}),
 							...(actionCostChanges.length > 0 ? { actionCostChanges } : {}),
@@ -682,7 +673,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 					targets: manager.targets,
 					...useContext,
 				},
-				{ events: useEvents, free: manager.free, hidden: !!shouldHide },
+				{ events: useEvents, free: manager.free, hidden: !!shouldHide, receipt },
 			);
 			options.onUsed?.();
 		} catch (error) {

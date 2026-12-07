@@ -41,3 +41,14 @@ export async function spendChosenCharges(
 	}
 	return spent;
 }
+
+/** Gives back the charges that `spendChosenCharges` took. */
+export async function giveBackChosenCharges(
+	actor: Actor | null | undefined,
+	spent: readonly ChargeConsumptionDetail[],
+): Promise<void> {
+	for (const entry of spent) {
+		if (entry.poolId && entry.change < 0)
+			await adjustPool(actor, entry.poolId, 'add', -entry.change);
+	}
+}

@@ -3,6 +3,7 @@ import type { EffectNode } from '#types/effectTree.js';
 import { MockRollConstructor } from '../../../tests/mocks/foundry.js';
 import { keyPressStore } from '../../stores/keyPressStore.js';
 import { ChargePoolRuleConfig } from '../../utils/chargePool/chargePoolRuleConfig.js';
+import { UseReceipt } from '../../utils/cost/useReceipt.js';
 import { DicePoolRuleConfig } from '../../utils/dicePool/dicePoolRuleConfig.js';
 import { findNodesByContexts } from '../../utils/treeManipulation/findNodesByContexts.js';
 import { ItemActivationManager, testDependencies } from '../ItemActivationManager.js';
@@ -2672,12 +2673,12 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			await manager.getData();
 
 			expect(readFocusCharges()).toBeUndefined();
-			expect(manager.chargeConsumption).toEqual([]);
 
-			await manager.applyDeferredPoolNodes();
+			const receipt = new UseReceipt(mockActor as never);
+			await manager.applyDeferredPoolNodes(null, receipt);
 
 			expect(readFocusCharges()).toBe(0);
-			expect(manager.chargeConsumption).toEqual([
+			expect(receipt.charges).toEqual([
 				expect.objectContaining({ previousValue: 10, currentValue: 0, change: -10 }),
 			]);
 		});
@@ -3056,7 +3057,8 @@ describe('ItemActivationManager.getData (rolls)', () => {
 				stubRolls(4);
 
 				await manager.getData();
-				await manager.applyDeferredPoolNodes();
+				const receipt = new UseReceipt(mockActor as never);
+				await manager.applyDeferredPoolNodes(null, receipt);
 
 				expect(MockRoll).toHaveBeenCalledWith(
 					'@spent',
@@ -3064,7 +3066,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 					undefined,
 				);
 				expect(readFocusCharges()).toBeUndefined();
-				expect(manager.chargeConsumption).toEqual([]);
+				expect(receipt.charges).toEqual([]);
 			} finally {
 				gameGlobal.game.settings = realSettings;
 			}
