@@ -3945,6 +3945,63 @@ describe('NimbleCombat', () => {
 		expect(defendingActor.toggleStatusEffect).not.toHaveBeenCalled();
 	});
 
+	it('gives back an Interpose spent off-turn, also one the GM refused, when the hero next ends a turn (Core 492, 518)', async () => {
+		const combatId = 'combat-refused-interpose';
+		const activeCharacter = createMockCombatant({
+			id: 'active-character',
+			type: 'character',
+			sort: 1,
+			initiative: 15,
+			actionsCurrent: 3,
+			actionsMax: 3,
+			actor: createCombatActorFixture({ hp: 8, woundsValue: 0, woundsMax: 6 }),
+			combatId,
+		});
+		const hero = createMockCombatant({
+			id: 'interposing-hero',
+			type: 'character',
+			sort: 2,
+			initiative: 12,
+			actionsCurrent: 3,
+			actionsMax: 3,
+			actor: createCombatActorFixture({ hp: 8, woundsValue: 0, woundsMax: 6 }),
+			combatId,
+		});
+		const combat = new NimbleCombat({
+			id: combatId,
+			round: 1,
+			combatants: createCombatantsCollectionFixture([activeCharacter, hero]),
+			turns: [activeCharacter, hero],
+			turn: 0,
+			combatant: activeCharacter,
+		} as unknown as Combat.CreateData) as NimbleCombat & {
+			updateEmbeddedDocuments: ReturnType<typeof vi.fn>;
+		};
+		combat.updateEmbeddedDocuments = vi.fn(
+			async (_type: string, [update]: Record<string, unknown>[]) => {
+				for (const [path, value] of Object.entries(update)) {
+					if (path !== '_id') foundry.utils.setProperty(hero, path, value);
+				}
+				return [];
+			},
+		);
+
+		// The Defend window spends the Interpose before it sends the request; the GM's refusal
+		// writes nothing on the combatant.
+		expect(await combat.useHeroicReactions('interposing-hero', ['interpose'])).toBe(true);
+		expect(foundry.utils.getProperty(hero, 'system.actions.heroic.interposeAvailable')).toBe(false);
+		expect(foundry.utils.getProperty(hero, 'system.actions.base.current')).toBe(2);
+
+		await combat._onEndTurn(hero, { round: 1, turn: 1 } as Combat.TurnEventContext);
+
+		expect(hero.update).toHaveBeenCalledWith(
+			expect.objectContaining({
+				'system.actions.base.current': 3,
+				'system.actions.heroic.interposeAvailable': true,
+			}),
+		);
+	});
+
 	it('does not refill or fire the end-of-turn hook for skipped turn-end dispatches', async () => {
 		// Foundry dispatches turn events for every turn in the advanced interval; a combatant
 		// whose turn was jumped over (`skipped: true`) never acted, so no refill and no hook.
