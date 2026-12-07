@@ -3,6 +3,7 @@ import { cycleOfferedDragAction } from '#utils/movement/cycleOfferedDragAction.j
 import { movementOfferAction } from '#utils/movement/movementActions.js';
 import { findArmedMovementOffer } from '#utils/movement/movementOffers.js';
 import { tagDragMovements } from '#utils/movement/movementOfferTag.js';
+import { teleportStreakAlpha } from '../../canvas/teleportStreak/teleportStreak.js';
 import { type OutlinedToken, TeleportRangeOutline } from './teleportRangeOutline.js';
 
 interface ConstrainOptions {
@@ -130,6 +131,11 @@ export class NimbleToken extends foundry.canvas.placeables.Token {
 	protected override _finalizeDragLeft(event: DragEvent): void {
 		for (const token of NimbleToken.#draggedTokens(event)) token.#teleportOutline.hide();
 		super._finalizeDragLeft(event);
+	}
+
+	/** A token that teleports shows only when its streak lands. */
+	protected override _getTargetAlpha(): number {
+		return super._getTargetAlpha() * teleportStreakAlpha(this);
 	}
 
 	/** Labels the drag, so an offered Movement never draws on the creature's own speed. */

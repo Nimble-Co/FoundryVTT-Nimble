@@ -38,7 +38,7 @@ function show(message: ReturnType<typeof card>) {
 	});
 }
 
-const takeButton = () => screen.queryByRole('button', { name: /Take the Damage|Damage Taken/ });
+const takeButton = () => screen.queryByRole('button', { name: /Take the Damage|Took \d+ damage/ });
 
 beforeEach(() => {
 	saved = {
@@ -73,7 +73,7 @@ describe('the damage that the user takes', () => {
 		show(card({ amount: 5, taken: 5 }));
 
 		const button = takeButton() as HTMLButtonElement;
-		expect(button.textContent?.trim()).toBe('Damage Taken: 5');
+		expect(button.textContent?.trim()).toBe('Took 5 damage');
 		expect(button.disabled).toBe(true);
 	});
 

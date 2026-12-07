@@ -1,0 +1,17 @@
+**What it uses** is one item, a list of items that the player chooses from, or a spell that the player chooses. **How** sets when the use happens:
+
+- **At once** uses one item with no window.
+- **With a button on the card** puts a **Use** button on the card of the event. It opens the item's normal window with the player's targets, and spends no action.
+- **When the player uses it as normal** adds no button. While the Condition box matches, the normal use is free.
+
+**Charge pool** spends 1 charge when the item is used. **Not for the current form** leaves out the item that gave the creature's current form, so going back into the same form is not free.
+
+**A spell that the player chooses** has **Spell tiers**, from the lowest to the highest. 0 is a cantrip. The button lists the spells that the creature knows, can use and has unlocked in that range, with a tab for each tier. With **Mana** on, the spell and each upcast up to the highest tier cost no mana, and the window shows no higher tier. When no spell fits, the button says why. **Tiered spells only** limits the attack triggers to attacks with a tiered spell. **Same advantage or disadvantage** starts the free use with the advantage or disadvantage that the attack has when the player clicks, also after a reroll. Raging Tempest uses all three: a crit with a tiered spell puts a button for one free cantrip on the card.
+
+**Choose one** gives rules a shared name. A Use an item for free and a Move for Free can share one. When one of them is used, the others on that card go away. For example, a Use an item for free with a button and a Move for Free, both named `swiftshift` with the trigger **You roll Initiative**, let the player change form or move, not both.
+
+::: details More about Use an item for free
+- A Charge pool is spent when the item is used, not when the button goes on the card. The click checks the pool again, so two open cards cannot use the same last charge. With no charge left, the line says why.
+- A button from an event with no card of its own, such as a rest, goes on a new card. A player who can use the button can read its card.
+- A Move for Free counts as used when the creature makes the move. A free use counts only when the item is used: a closed window does not count.
+:::

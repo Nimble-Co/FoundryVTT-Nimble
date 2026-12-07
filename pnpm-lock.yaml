@@ -85,8 +85,8 @@ importers:
         specifier: ^3.12.5
         version: 3.15.0(eslint@9.39.2)(svelte@5.53.0)
       fvtt-types:
-        specifier: github:Fronix/foundry-vtt-types#v14.363.1
-        version: '@league-of-foundry-developers/foundry-vtt-types@https://codeload.github.com/Fronix/foundry-vtt-types/tar.gz/f94d1fc4252da584d52d4d4e271bbdad8b65eb1c(6c574db58d500d3ecfd5fe5f98038db3)'
+        specifier: github:Nimble-Co/foundry-vtt-types#v14.371
+        version: '@league-of-foundry-developers/foundry-vtt-types@https://codeload.github.com/Nimble-Co/foundry-vtt-types/tar.gz/54797800660e5c0d2606a86e1716eaf2b089822d(6c574db58d500d3ecfd5fe5f98038db3)'
       glob:
         specifier: ^11.0.3
         version: 11.1.0
@@ -564,9 +564,9 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@league-of-foundry-developers/foundry-vtt-types@https://codeload.github.com/Fronix/foundry-vtt-types/tar.gz/f94d1fc4252da584d52d4d4e271bbdad8b65eb1c':
-    resolution: {tarball: https://codeload.github.com/Fronix/foundry-vtt-types/tar.gz/f94d1fc4252da584d52d4d4e271bbdad8b65eb1c}
-    version: 14.363.1
+  '@league-of-foundry-developers/foundry-vtt-types@https://codeload.github.com/Nimble-Co/foundry-vtt-types/tar.gz/54797800660e5c0d2606a86e1716eaf2b089822d':
+    resolution: {tarball: https://codeload.github.com/Nimble-Co/foundry-vtt-types/tar.gz/54797800660e5c0d2606a86e1716eaf2b089822d}
+    version: 14.371.0
     peerDependencies:
       '@typescript/native-preview': '*'
       typescript: '>=5.4'
@@ -4127,7 +4127,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@league-of-foundry-developers/foundry-vtt-types@https://codeload.github.com/Fronix/foundry-vtt-types/tar.gz/f94d1fc4252da584d52d4d4e271bbdad8b65eb1c(6c574db58d500d3ecfd5fe5f98038db3)':
+  '@league-of-foundry-developers/foundry-vtt-types@https://codeload.github.com/Nimble-Co/foundry-vtt-types/tar.gz/54797800660e5c0d2606a86e1716eaf2b089822d(6c574db58d500d3ecfd5fe5f98038db3)':
     dependencies:
       '@codemirror/lang-html': 6.4.11
       '@codemirror/lang-javascript': 6.2.5

@@ -15,3 +15,7 @@ A level that offers a choice between alternatives, where one alternative grants 
 A pick is an item on the sheet whose source is a member of a pool, however it got there. Two items of the same option are two picks, shown as two places, and each can be traded on its own. The class level decides how many picks each pool grants, and the window shows the number chosen against the number granted. A one-for-one trade is always allowed. A shortfall can be filled in the window. An excess is reported under the pool and never blocked. The window does not compare the picks with the wording of each level, so a trade across the lists a class names is allowed without comment. The one rule the swap enforces is the book's "choose another": a member is offered a second time only when its grant allows duplicates.
 
 The swap covers class option pools only. It never touches a subclass, an ability score increase, or spells known, because those choices are not recorded in a way that can be undone. For moving a skill point on a rest, use **Skill Point Move** instead.
+
+::: details Picks from a subclass feature
+A subclass feature whose level-up option adds picks to a class pool, such as Master of Forms (2), adds them to that pool's count, and the missing-choice banner counts them the same way.
+:::

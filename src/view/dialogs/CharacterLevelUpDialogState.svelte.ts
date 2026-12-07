@@ -15,6 +15,7 @@ import planSubclassOptions, {
 	type ChoiceFeature,
 	type ReleasedPick,
 } from '#utils/classProgression/planSubclassOptions.ts';
+import subclassFeatureGroup from '#utils/classProgression/subclassFeatureGroup.ts';
 import getChoicesFromCompendium from '#utils/documents/getChoicesFromCompendium.ts';
 import isLevelUpOptionApplicable from '#utils/optionSwap/isLevelUpOptionApplicable.ts';
 import type { SpellIndex, SpellIndexEntry } from '#utils/spell/getSpells.js';
@@ -183,23 +184,17 @@ export function createLevelUpState(
 					characterClass.system?.groupIdentifiers,
 				);
 
-				// Determine the subclass group key for feature lookup.
-				// Features use a slugified subclass name as their system.group.
 				let subclassGroup: string | undefined;
 
 				if (currentSelectedSubclass) {
-					subclassGroup = (
-						currentSelectedSubclass.name as string & { slugify(opts: { strict: boolean }): string }
-					).slugify({ strict: true });
+					subclassGroup = subclassFeatureGroup(currentSelectedSubclass.name as string);
 				} else {
 					const existingSubclass = (getDocument().items ?? []).find(
 						(item) =>
 							item.type === 'subclass' && item.system?.parentClass === parentClassIdentifier,
 					);
 					if (existingSubclass?.name) {
-						subclassGroup = (
-							existingSubclass.name as string & { slugify(opts: { strict: boolean }): string }
-						).slugify({ strict: true });
+						subclassGroup = subclassFeatureGroup(existingSubclass.name);
 					}
 				}
 

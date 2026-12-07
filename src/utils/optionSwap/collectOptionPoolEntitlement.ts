@@ -4,6 +4,7 @@ import collectOptionPoolCandidates from '#utils/optionSwap/collectOptionPoolCand
 import collectOptionPoolRequirements, {
 	buildOptionPoolKey,
 	type OptionPoolRequirement,
+	type SubclassScope,
 } from '#utils/optionSwap/collectOptionPoolRequirements.ts';
 
 /** One level's offer from a pool: the groups it names, and how many picks it asks for. */
@@ -58,6 +59,7 @@ export default async function collectOptionPoolEntitlement(
 	classLevel: number,
 	allowedGroups: ReadonlySet<string> | null,
 	groupIdentifiers: string[] = [],
+	subclass: SubclassScope | null = null,
 ): Promise<OptionPoolEntitlement[]> {
 	if (!classIdentifier || classLevel < 1) return [];
 
@@ -66,6 +68,7 @@ export default async function collectOptionPoolEntitlement(
 		classIdentifier,
 		classLevel,
 		groupIdentifiers,
+		subclass,
 	);
 
 	const buckets: OptionPoolBucket[] = [];

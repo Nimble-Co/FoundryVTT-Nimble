@@ -19,7 +19,9 @@ The rule posts nothing while the **Pushes, Pulls and Moves for Free** toggle is 
 
 **Trigger** `onChargePoolGain` lets the creature move when **Gained charge pool** gains one or more charges. It does not fire when a dice pool gains dice, and **Trigger** `onPoolGain` does not fire when a charge pool gains charges. I Have the High Ground uses it for Thrill of the Hunt, and a second Move for Free rule with `onInitiativeRolled`. Both use **Distance** `floor(@speed / 2)` and **Ignores difficult terrain**. The player still chooses where to stop, or chooses not to move.
 
+::: details Kind Teleport
 **Kind** `Teleport` gives a teleport in place of a move for free, with the range in **Distance**. **Only to places the creature can see** then makes the outline leave out the spaces behind walls that block sight. A teleport crosses difficult terrain, so the rule hides **Ignores difficult terrain** for it. See [Teleports](../gm/combat.md#teleports).
+:::
 
 **Trigger** `onCritThrough` puts the move on the card of an attack made through this item, when that attack is a crit. How'd YOU get here?! uses it: its card gives the Cheat an attack line, and a crit with that attack lets them "teleport" up to 4 spaces again.
 

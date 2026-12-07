@@ -7,6 +7,7 @@ import collectHeldPicks, {
 import collectOptionPoolEntitlement, {
 	type OptionPoolSlot,
 } from '#utils/optionSwap/collectOptionPoolEntitlement.ts';
+import type { SubclassScope } from '#utils/optionSwap/collectOptionPoolRequirements.ts';
 
 /**
  * A pool of class features the character is still owed picks from, and the level whose
@@ -50,6 +51,7 @@ export default async function findMissingLevelSelections(
 	features: ReadonlyArray<HeldFeature>,
 	history: ReadonlyArray<HeldPickHistoryEntry>,
 	groupIdentifiers: string[] = [],
+	subclass: SubclassScope | null = null,
 ): Promise<MissingLevelSelection[]> {
 	if (!classIdentifier || classLevel < 1) return [];
 
@@ -59,6 +61,7 @@ export default async function findMissingLevelSelections(
 		classLevel,
 		null,
 		groupIdentifiers,
+		subclass,
 	);
 	const heldByPool = collectHeldPicks(features, entitlements, history);
 

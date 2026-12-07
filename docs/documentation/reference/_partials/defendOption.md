@@ -3,9 +3,13 @@ The Defend Option rule is something the owner can do with a Defend. It shows in 
 **Shows as** picks the kind:
 
 - **With Defend**: a tick under "When you Defend". It works only with a row that Defends. **Only when you Interpose** shows the tick only on Interpose and Defend, not on a Defend alone.
-- **Free Defend**: a row of its own that Defends with no action. It still uses the Defend for the round. **Use this item** casts the item (a spell pays its own mana and action); **More armor per upcast** adds armor for each step the player upcasts it. **Only when you Interpose** shows the row only as Interpose and Defend. **Own Interpose range** then gives the row an Interpose of its own, up to that many spaces from the ally. The row's own cost pays it, and Interpose and Defend both count as used for the round. The normal Interpose (2 spaces) stays a row of its own. `0` uses the normal Interpose. **Use an item first** uses one of the items before the Interpose and the Defend, free of its action and its use limits.
+- **Free Defend**: a row of its own that Defends with no action. It still uses the Defend for the round. **Use this item** casts the item (a spell spends its own mana and action); **More armor per upcast** adds armor for each step the player upcasts it. **Only when you Interpose** shows the row only as Interpose and Defend.
 
-::: details How a row with an item first works
+::: details Own Interpose range, and an item first
+**Own Interpose range** gives a row with **Only when you Interpose** an Interpose of its own, up to that many spaces from the ally. The row's own cost covers it, and Interpose and Defend both count as used for the round. The normal Interpose (2 spaces) stays a row of its own. `0` uses the normal Interpose.
+
+**Use an item first** uses one of the items before the Interpose and the Defend, free of its action and its use limits. Such a row works in this order:
+
 1. The player picks the row and its ticks. The ticks of a Form that the item starts show already.
 2. The item's own window opens, for example for the boons of the Form. A cancel spends nothing.
 3. The row checks its cost, that Interpose and Defend are not used this round, Cannot use, and the range, with the size of the Form's token. When a check fails, nothing is spent.

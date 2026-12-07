@@ -14,7 +14,14 @@
 				"temp": 0,
 				"value": 74
 			},
-			"sizeCategory": "large"
+			"sizeCategory": "large",
+			"movement": {
+				"burrow": 8,
+				"climb": 0,
+				"fly": 0,
+				"swim": 0,
+				"walk": 6
+			}
 		},
 		"description": "",
 		"details": {

@@ -60,6 +60,7 @@ export default defineConfigWithTheme<NimbleThemeConfig>({
 						{ text: 'Welcome', link: '/documentation/' },
 						{ text: 'Installation & First Steps', link: '/documentation/installation' },
 						{ text: 'Core Concepts', link: '/documentation/core-concepts' },
+						{ text: 'Transformations', link: '/documentation/transformations' },
 					],
 				},
 				{
@@ -114,7 +115,14 @@ export default defineConfigWithTheme<NimbleThemeConfig>({
 							collapsed: true,
 							items: [
 								{ text: 'Item Activations & Effects', link: '/documentation/homebrew/activations' },
-								{ text: 'On Use Steps', link: '/documentation/homebrew/activation-steps' },
+								{
+									text: 'On Use Steps: Rolls and Saves',
+									link: '/documentation/homebrew/activation-steps',
+								},
+								{
+									text: 'On Use Steps: Effects, Moves and Items',
+									link: '/documentation/homebrew/activation-steps-effects',
+								},
 								{ text: 'Effects', link: '/documentation/homebrew/effects' },
 								{
 									text: 'Transformation Effects',

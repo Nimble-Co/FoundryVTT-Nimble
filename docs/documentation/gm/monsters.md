@@ -33,7 +33,7 @@ The sheet has four tabs, in the menu at the bottom of the rail:
 - **Notes**: the monster's description and any notes of your own. For an imported monster, the credit line is at the bottom.
 - **Settings**: the monster's level, size, creature type and monster type (to read), the controls for how the portrait sits in its frame (offset and scale; the frame always shows the whole image, so raise the scale to fill it), whether item macros run, and the coins the creature carries.
 
-While a monster is transformed, **End transformation** is above **Edit** in that menu. See [Transformations](../core-concepts.md#transformations).
+While a monster is transformed, **End transformation** is above **Edit** in that menu. See [Transformations](../transformations.md).
 
 ### Edit mode
 

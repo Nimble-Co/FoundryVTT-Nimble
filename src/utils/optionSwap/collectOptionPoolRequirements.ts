@@ -1,6 +1,8 @@
+import type { SubclassFeatureIndex } from '#types/subclassFeatures.d.ts';
 import getClassFeaturesFromIndex, {
 	type ClassFeatureIndex,
 } from '#utils/classProgression/getClassFeatures.ts';
+import getSubclassFeaturesFromIndex from '#utils/classProgression/getSubclassFeatures.ts';
 import isLevelUpOptionApplicable from '#utils/optionSwap/isLevelUpOptionApplicable.ts';
 
 /** One level's demand on one option pool: a set of feature groups a class asks a pick from. */
@@ -38,6 +40,13 @@ function duplicateAllowedUuids(rules: ReadonlyArray<Record<string, unknown>>): s
 		.map((rule) => rule.uuid as string);
 }
 
+/** The character's subclass, whose features can also ask for picks at a level. */
+export interface SubclassScope {
+	index: SubclassFeatureIndex;
+	/** The `system.group` of the subclass's features. */
+	featureGroup: string;
+}
+
 /** Order-independent identity for an option pool, so the same groups always resolve to one bucket. */
 export function buildOptionPoolKey(groups: readonly string[]): string {
 	return [...groups].sort().join('+');
@@ -52,12 +61,16 @@ export function buildOptionPoolKey(groups: readonly string[]): string {
  *
  * Every option is an item on the sheet, so every level is counted. Such a level must not be
  * skipped again: skipping is what hid a deleted pick at that level from the sheet.
+ *
+ * A subclass feature's level-up option adds its picks to the pool it names. It does not name
+ * the pool, so its feature name is not the heading.
  */
 export default async function collectOptionPoolRequirements(
 	index: ClassFeatureIndex,
 	classIdentifier: string,
 	classLevel: number,
 	groupIdentifiers: string[] = [],
+	subclass: SubclassScope | null = null,
 ): Promise<OptionPoolRequirement[]> {
 	const requirements: OptionPoolRequirement[] = [];
 
@@ -84,7 +97,16 @@ export default async function collectOptionPoolRequirements(
 			});
 		}
 
-		for (const feature of offered.optionFeatures) {
+		const subclassFeatures = subclass
+			? await getSubclassFeaturesFromIndex(
+					subclass.index,
+					classIdentifier,
+					subclass.featureGroup,
+					level,
+				)
+			: [];
+
+		for (const feature of [...offered.optionFeatures, ...subclassFeatures]) {
 			const applicable = (feature.system.levelUpOptions ?? []).filter((option) =>
 				isLevelUpOptionApplicable(option, level),
 			);
@@ -107,7 +129,7 @@ export default async function collectOptionPoolRequirements(
 				// Compendium options may leave the count unset, meaning a single pick. A choice
 				// between alternatives is one pick whichever way it went.
 				requiredCount: isSingle ? (option.selectionCount ?? 1) : 1,
-				displayName: feature.name ?? null,
+				displayName: feature.system.subclass ? null : (feature.name ?? null),
 				optionLabel: isSingle ? option.label || null : null,
 			});
 		}

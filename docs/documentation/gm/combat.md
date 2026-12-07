@@ -112,6 +112,15 @@ With the **Movement Count** automation toggle on (the default), the system watch
 
 The system never moves a token for anyone and never stops a drag. It measures what happened and tells the features that care.
 
+Each move with Foundry's **Blink** action, also when a player picks it by hand in the Token HUD, plays a streak in the colour of the player who moved the token: a burst where the token was, a trail of sparks, and a burst and a ring where it lands. Foundry's **Photosensitive Mode** turns off the bursts and the ring for that player; the trail still shows where the token went.
+
+::: details More about the teleport streak
+- The token shows again when the streak lands.
+- A **Displace** move, such as an Undo, plays nothing.
+- Each player sees only the parts in their token's vision, and a hidden token shows nothing to players.
+- The streak needs no module and has no setting. It plays whether movement tracking is on or off.
+:::
+
 ## Moves on the ruler
 
 On a character's own turn, dragging its token shows its **Moves** on the ruler. No setting turns this off.
@@ -162,7 +171,7 @@ While you drag, an outline shows the spaces in range. Only the person who drags 
 The tag then shows how far the creature teleported, for example **4/6**. A teleport past the range shows a warning sign, such as **8/6**. If you do not want to teleport, move the token another way or leave it where it is. Nothing else on the card waits for the teleport.
 
 ::: details How a teleport works with the other moves
-A teleport is not Movement. It adds nothing to Spaces Moved This Turn or to the Moves on the ruler, and it starts no feature that reacts to movement. A walk or another normal move leaves a waiting teleport unused, the same as for a push. A teleport does nothing to a waiting push or move for free. A move that Foundry makes without a drag, such as Undo, does not use the teleport. A teleport waits until the turn ends, and follows the toggles, the same as the other moves.
+A teleport is not Movement. It adds nothing to Spaces Moved This Turn or to the Moves on the ruler, and it starts no feature that reacts to movement. A walk or another normal move ends a waiting teleport, the same as for a push. A teleport does nothing to a waiting push or move for free. A move that Foundry makes without a drag, such as Undo, does not use the teleport. A teleport waits until the turn ends, and follows the toggles, the same as the other moves.
 :::
 
 ## Features that react to movement
