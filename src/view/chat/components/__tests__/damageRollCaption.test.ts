@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { damageOutcomeMultiplier, damageRollCaption } from '../damageRollCaption.ts';
+import {
+	damageOutcomeMultiplier,
+	damageRollCaption,
+	damageTypeWord,
+} from '../damageRollCaption.ts';
 
 const caption = (input: Partial<Parameters<typeof damageRollCaption>[0]>) =>
 	damageRollCaption({
@@ -45,5 +49,16 @@ describe('damageOutcomeMultiplier', () => {
 		expect(damageOutcomeMultiplier('halfDamage')).toBe(0.5);
 		expect(damageOutcomeMultiplier('noDamage')).toBe(1);
 		expect(damageOutcomeMultiplier('other')).toBe(0);
+	});
+});
+
+describe('damageTypeWord', () => {
+	it('names the type of the damage', () => {
+		expect(damageTypeWord('fire')).toBe('Fire');
+	});
+
+	it('says No type for damage with no type', () => {
+		expect(damageTypeWord('')).toBe('No type');
+		expect(damageTypeWord(undefined)).toBe('No type');
 	});
 });

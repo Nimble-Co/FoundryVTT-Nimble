@@ -436,6 +436,68 @@ describe('ChargePoolService', () => {
 		).toBe(3);
 	});
 
+	it('gives a crit or kill refill on a crit, once, and nothing on a plain hit', async () => {
+		const recoveries = [
+			{ trigger: 'onCritOrKill', mode: 'add', value: '1' },
+			{ trigger: 'onEnemyKill', mode: 'add', value: '1' },
+		];
+		const makeActor = () =>
+			createMockActor({
+				items: [
+					{
+						id: 'feature-1',
+						name: 'Beast of the Pack',
+						rules: [
+							{
+								type: 'chargePool',
+								id: 'pool-rule',
+								identifier: 'thunder',
+								scope: 'actor',
+								max: '99',
+								initial: 'zero',
+								recoveries,
+							},
+						],
+					},
+				],
+				chargePools: {
+					'actor:thunder': {
+						id: 'actor:thunder',
+						identifier: 'thunder',
+						scope: 'actor',
+						sourceItemId: 'feature-1',
+						sourceItemName: 'Beast of the Pack',
+						label: 'Thunderfang',
+						current: 0,
+						max: 99,
+						recoveries,
+					},
+				},
+			});
+		const thunder = (actor: ReturnType<typeof makeActor>) =>
+			foundry.utils.getProperty(
+				actor.flags,
+				`${ChargePoolRuleConfig.flagScope}.${ChargePoolRuleConfig.flagKey}.actor:thunder.current`,
+			);
+
+		const crit = makeActor();
+		const critUse = await consumeOnResolvedItemUse(
+			crit.items.contents[0] as unknown as Item.Implementation,
+			{ isMiss: false, isCritical: true },
+		);
+		expect(thunder(crit)).toBe(1);
+		expect(critUse.recoveryGiven).toEqual([
+			{ poolId: 'actor:thunder', trigger: 'onCritOrKill', change: 1 },
+		]);
+
+		const hit = makeActor();
+		await consumeOnResolvedItemUse(hit.items.contents[0] as unknown as Item.Implementation, {
+			isMiss: false,
+			isCritical: false,
+		});
+		expect(thunder(hit)).toBe(0);
+	});
+
 	it('spends charges on resolved use and applies onHit/onCriticalHit recoveries', async () => {
 		const actor = createMockActor({
 			items: [

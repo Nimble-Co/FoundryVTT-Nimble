@@ -4,9 +4,12 @@ import type {
 	SpendablePool,
 	VariableChargeSpend,
 } from '#types/components/ItemActivationConfigDialog.d.ts';
+import type { ResourceCost } from '#types/resourceCost.d.ts';
 import { getPools as getChargePools } from '#utils/chargePool/chargePoolSync.js';
 import { getChargeConsumers, getFixedChargeCostsByPool } from '#utils/chargePool/helpers.js';
 import type { CharacterActorLike, RuleBackedItem } from '#utils/chargePool/types.js';
+import { resourceCostRollData } from '#utils/cost/itemResourceCosts.js';
+import { stepsThatThrowDice } from '#utils/damage/firstDiceOf.js';
 import { getPools as getDicePools } from '#utils/dicePool/dicePoolSync.js';
 import { flattenEffectsTree } from '../../utils/treeManipulation/flattenEffectsTree.js';
 
@@ -168,4 +171,20 @@ export function extractDamageEffectsFromItem(
 	}
 
 	return allDamageEffects;
+}
+
+/** The roll data of the window's damage lines: `@cost` is what the player chose to spend. */
+export function previewRollData(
+	rollData: Record<string, unknown>,
+	costs: ReadonlyArray<Pick<ResourceCost, 'kind' | 'amount'>>,
+): Record<string, unknown> {
+	return { ...rollData, cost: resourceCostRollData(costs) };
+}
+
+/** The damage lines the roll will throw: a later step that throws no dice is left off. */
+export function damagePreviewsWithDice<T extends { formula: string }>(
+	previews: readonly T[],
+	rollData: Record<string, unknown>,
+): T[] {
+	return stepsThatThrowDice(previews, ({ formula }) => formula, rollData);
 }

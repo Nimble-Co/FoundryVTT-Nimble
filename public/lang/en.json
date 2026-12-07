@@ -604,6 +604,12 @@
 			"placementFailed": "Could not place the area of effect. See the console for details."
 		},
 		"chat": {
+			"userDamage": {
+				"apply": "Take the Damage",
+				"taken": "Damage Taken: {amount}",
+				"yours": "{name} takes this damage.",
+				"noToken": "The creature that used this has no token on the scene."
+			},
 			"cardMeta": {
 				"hit": "Hit",
 				"miss": "Miss",
@@ -1704,7 +1710,8 @@
 			"radiant": "Radiant",
 			"slashing": "Slashing",
 			"thunder": "Thunder",
-			"unknown": "Unknown Type"
+			"unknown": "Unknown Type",
+			"noType": "No type"
 		},
 		"diceSoNice": {
 			"category": "Nimble",
@@ -2190,6 +2197,7 @@
 			"combatMana": "Combat Mana",
 			"concentrationTrack": "Concentration Track",
 			"conditionalBonus": "Conditional Bonus",
+			"cannotUse": "Cannot Use",
 			"conditionImmunity": "Condition Immunity",
 			"damageBonus": "Damage Bonus",
 			"damageReduction": "Damage Reduction",
@@ -2665,6 +2673,13 @@
 					"hint": "Each school named here gets a concentration of its own. Naming schools splits the caster's single concentration rather than adding one, so casting in a school no rule names ends every concentration they hold."
 				}
 			},
+			"cannotUse": {
+				"description": "Stop the creature from using Defend, Interpose, Opportunity Attack or Help. The button stays, greyed, and names this item or effect.",
+				"actions": {
+					"label": "Cannot use",
+					"hint": "The reactions that the creature cannot use while this rule is on."
+				}
+			},
 			"conditionImmunity": {
 				"description": "Make the actor immune to one or more named conditions.",
 				"conditions": {
@@ -2728,7 +2743,7 @@
 				},
 				"damageType": {
 					"label": "Damage type",
-					"hint": "Restrict to attacks of this type. Leave blank to match all."
+					"hint": "Restrict to damage of this type. Damage with no type does not match. Leave blank to match all damage."
 				},
 				"delivery": {
 					"label": "Delivery",
@@ -3773,8 +3788,8 @@
 					"hint": "A formula for the armor this Defend adds, for example @key. Empty adds none."
 				},
 				"useReroll": {
-					"label": "Use this item's reroll",
-					"hint": "Rerolls the attack with this item's Reroll rule. Its Change This Roll row does not show on the card."
+					"label": "Use the reroll on this item or effect",
+					"hint": "Rerolls the attack with the Reroll rule on the same item or effect. Its Change This Roll row does not show on the card."
 				},
 				"attackerEffectId": {
 					"label": "Effect on the attacker",
@@ -4956,6 +4971,8 @@
 				"onAnyTurnStart": "Start of Each Creature's Turn",
 				"onRoundStart": "Round Start",
 				"onKill": "Kill",
+				"onEnemyKill": "Kill an Enemy (once for each attack)",
+				"onCritOrKill": "Crit or Kill an Enemy (once for each attack)",
 				"onBloodied": "Bloodied",
 				"onMarkedDeath": "Marked creature dies"
 			},
@@ -5210,6 +5227,7 @@
 			"escape": "Escape",
 			"effectEnds": "{name} ends",
 			"anotherEffectEnds": "another effect ends",
+			"onlyIf": "{phrase} (only if a condition is true)",
 			"combatEnds": "combat ends",
 			"combatEndsCount": {
 				"2": "the 2nd combat ends",
@@ -5379,8 +5397,15 @@
 					"event": "What happens",
 					"effectName": "The name of the other effect",
 					"combatCount": "Which combat end",
+					"onlyIf": "In every case or only if a condition is true",
 					"add": "Add a moment"
 				},
+				"onlyIf": {
+					"always": "in every case",
+					"condition": "only if a condition is true"
+				},
+				"conditionsLabel": "Conditions of moment {number}",
+				"conditionIntro": "The moment ends the effect only if every row is true of the creature that has the effect at that time.",
 				"effectNamePlaceholder": "Rage",
 				"ofType": "of a type:",
 				"gainPick": "a condition...",
@@ -6214,6 +6239,9 @@
 		"itemMacro": {
 			"command": "Command"
 		},
+		"cannotUse": {
+			"reason": "{source}: you cannot use {action}."
+		},
 		"chatTargets": {
 			"targets": "Targets",
 			"noTargetsSelected": "No targets selected",
@@ -6306,6 +6334,10 @@
 			},
 			"damage": "Damage",
 			"damageOutcome": "Damage Outcome",
+			"damageOutcomeNode": {
+				"recipient": "Who Takes It",
+				"recipients": { "targets": "The targets", "self": "The creature that uses this" }
+			},
 			"healing": "Healing",
 			"move": "Move",
 			"endConditions": "End Conditions",

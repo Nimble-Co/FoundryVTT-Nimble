@@ -1,5 +1,6 @@
 import type { ReactionPanelStateOptions } from '#types/components/ReactionPanel.d.ts';
 import { openDefendWindowOnNewestCard } from '#utils/defend/openDefendWindow.js';
+import { refuseIfCannotUse } from '#utils/heroicActions/cannotUse.js';
 import showReactionConfirmation from '#utils/incomingReactions/showReactionConfirmation.js';
 import localize from '#utils/localize.js';
 import { getTargetedTokens, getTargetName } from '#utils/tokens/targeting.js';
@@ -36,6 +37,7 @@ export function createDefendPanelState(options: ReactionPanelStateOptions) {
 	});
 
 	async function handleDefend(): Promise<void> {
+		if (refuseIfCannotUse(getActor(), ['defend'])) return;
 		if (
 			(await openDefendWindowOnNewestCard(getActor() as Actor.Implementation, 'defend')) !== null
 		) {

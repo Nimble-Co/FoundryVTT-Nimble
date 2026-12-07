@@ -40,19 +40,32 @@ the damage the hero takes with it.
 	icon="fa-solid fa-shield-halved"
 	rollIcon="fa-solid fa-shield-halved"
 	rollLabel={picked?.confirm ?? ''}
-	rollDisabledReason={picked ? '' : localize('NIMBLE.chat.defend.nothingToDo')}
+	rollDisabledReason={picked ? picked.blocked : localize('NIMBLE.chat.defend.nothingToDo')}
 	oncancel={() => dialog.close()}
 	onroll={onConfirm}
 >
 	<div class="options">
 		{#each data.options as option (option.id)}
 			{@const takes = takesFor(option)}
-			<label class="check option" class:option--on={optionId === option.id}>
-				<input type="radio" name="defend-option" value={option.id} bind:group={optionId} />
+			<label
+				class="check option"
+				class:option--on={optionId === option.id}
+				class:option--off={option.blocked !== ''}
+				data-tooltip={option.blocked || null}
+			>
+				<input
+					type="radio"
+					name="defend-option"
+					value={option.id}
+					disabled={option.blocked !== ''}
+					bind:group={optionId}
+				/>
 				<span class="option__text">
 					<b>{option.title}</b>
 					<small>{option.cost}</small>
-					{#if option.note}
+					{#if option.blocked}
+						<small class="option__blocked">{option.blocked}</small>
+					{:else if option.note}
 						<small class="option__note">{option.note}</small>
 					{/if}
 				</span>
@@ -122,6 +135,11 @@ the damage the hero takes with it.
 			border-color: var(--nimble-ui-highlight);
 			background: var(--nimble-ui-well);
 		}
+
+		&--off {
+			cursor: default;
+			opacity: 0.55;
+		}
 	}
 
 	.option__text,
@@ -140,6 +158,10 @@ the damage the hero takes with it.
 
 	.option__note {
 		color: var(--nimble-ui-highlight);
+	}
+
+	.option__blocked {
+		font-weight: 700;
 	}
 
 	.ticks {

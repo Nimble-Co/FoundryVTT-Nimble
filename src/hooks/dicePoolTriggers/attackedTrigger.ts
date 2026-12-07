@@ -108,7 +108,9 @@ export function registerAttackedTriggerHooks(): void {
 		isCritical?: boolean;
 		discardedCritTriggers?: boolean;
 		discardedCritTriggersFired?: boolean;
+		selfInflicted?: boolean;
 	}) => {
+		if (payload?.selfInflicted) return;
 		const target = payload?.targetActor;
 		if (!target || typeof target !== 'object') return;
 		const actor = target as Actor.Implementation;

@@ -97,6 +97,7 @@ These rules work with the effects of an item. A state such as Rage uses them: se
 - **Tags** (under **Conditions**) adds tags, such as `self:raging`, while its item or effect is on the creature. Other rules read them in their Condition box. An effect such as "considered undead" is a Tags rule with `target:undead`: the system makes no tag from a monster's creature type.
 - **Save on an Event** (under **Triggers**) asks the owner for a save on the card that caused the event: when a crit hits the creature, or when it takes damage. A failure ends the effect the rule is on. Concentration uses it for its DC 10 STR save on a crit.
 - **Damage on escape** (under **Triggers**) works only on an effect. When the holder escapes the effect, it takes the **Damage**, and the roll card of the escape gets a line. The damage ignores armor and Defend.
+- **Cannot Use** (under **Conditions**) stops the creature from using the reactions you pick: **Defend**, **Interpose**, **Opportunity Attack** or **Help**. Each button for them stays, greyed, and names the item or effect that holds the rule. It also works on an effect.
 - **Max Actions Bonus** (under **Bonuses**) adds to the creature's max actions while it is on, for example "+1 max action". It also works on an effect.
 - **Empty pools at end** (under **Resources**) works only on an effect. When the effect ends by any path, the dice pools in **Pools** are emptied. A new use that replaces the effect is not an end.
 - **0 HP at end** (under **Triggers**) works only on an effect. When the effect ends by any path, also a removal by hand, the creature drops to 0 HP. A line on the card of the end tells it, with Undo. With Feature Effects off, the line has a **Drop to 0 HP** button. A new use that replaces the effect is not an end. Dragonform uses it.
@@ -109,6 +110,7 @@ These rules work with the effects of an item. A state such as Rage uses them: se
 - **Spell Mana Cost** (under **Resources**) changes the mana a tiered spell costs, such as `-5` for 5 fewer mana, down to 0. Upcast tiers cost less too. Put it on an effect with a Lasts Until of **they cast a tiered spell** for "your next tiered spell costs less". **Tiered spells only** on an Action Cost rule keeps a cantrip at its own action cost. See [Spell Mana Cost](../reference/rules-resource.md#spell-mana-cost).
 
 ::: details More about these rules
+- Cannot Use greys the reaction in every place it can start: the sheet, the buttons on attack cards, the Defend window and the attack lines that features give. A choice of Interpose and Defend needs both. When the item or effect goes, the buttons work again. A cost that spends the reaction, and the reaction box in the combat tracker, are not changed.
 - A rule that reads the tags before the other rules run needs a higher **Priority** than the Tags rule.
 - Empty pools at end looks for each pool on the item that gave the effect first, then on the creature.
 - With **Use limits** on, a free use does not count toward a limit such as 1/turn, and it needs no use left.

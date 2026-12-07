@@ -34,6 +34,7 @@
 					{@const groups = lines.getChoiceGroups(offer)}
 					{@const chosen = lines.getChosen(offer, groups)}
 					{@const name = lines.recipientName(offer)}
+					{@const stopped = lines.getStoppedReason(offer)}
 
 					<li class="nimble-granted-action-offer">
 						<p
@@ -74,12 +75,20 @@
 									style="--nimble-card-action-color: currentColor"
 									type="button"
 									disabled={lines.busy}
+									aria-disabled={stopped ? 'true' : undefined}
+									data-tooltip={stopped}
 									onclick={() => lines.attackWith(offer, chosen)}
 								>
 									<i class="fa-solid fa-dice-d20" aria-hidden="true"></i>
 									{localize('NIMBLE.chat.grantedActionOffers.attack')}
 								</button>
 							</div>
+							{#if stopped}
+								<p class="nimble-granted-action-offer__warning">
+									<i class="fa-solid fa-ban" aria-hidden="true"></i>
+									<span>{stopped}</span>
+								</p>
+							{/if}
 						{:else}
 							<p class="nimble-granted-action-offer__empty">
 								{localize('NIMBLE.chat.grantedActionOffers.noEligibleItems')}
@@ -152,6 +161,11 @@
 			grid-template-columns: minmax(0, 1fr) auto;
 			align-items: center;
 			gap: 0.375rem;
+
+			.nimble-button[aria-disabled='true'] {
+				cursor: default;
+				opacity: 0.55;
+			}
 		}
 
 		&__choice {

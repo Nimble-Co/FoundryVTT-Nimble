@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { itemsAfterDrop } from '#utils/documents/itemsAfterDrop.js';
 import {
+	damageTypeChoices,
+	getDamageOutcomeRecipients,
 	getEndableConditions,
 	getNodeOptions,
 	getSelfAppliesOptions,
 	getUseItemFreeOf,
 	getUseItemWhen,
+	hasWhoTakesIt,
 	toggleInList,
 } from '../itemActivationEffectsConfigTabHelpers.js';
 
@@ -123,5 +126,30 @@ describe('the Use an Item step editor', () => {
 				'Beast of the Pack has no identifier, so a step cannot find it on the creature.',
 			);
 		});
+	});
+});
+
+describe('the damage type of a damage step', () => {
+	it('offers No type first, then each damage type', () => {
+		const choices = damageTypeChoices();
+		expect(choices[0]).toEqual({ value: '', label: 'No type' });
+		expect(choices.slice(1).map(({ value }) => value)).toEqual(
+			Object.keys(CONFIG.NIMBLE.damageTypes),
+		);
+	});
+});
+
+describe('the Who Takes It choice of a Damage Outcome step', () => {
+	it('is the targets or the creature that uses this', () => {
+		expect(getDamageOutcomeRecipients()).toEqual([
+			{ value: 'targets', label: 'The targets' },
+			{ value: 'self', label: 'The creature that uses this' },
+		]);
+	});
+
+	it('shows under a damage step, and not under a save', () => {
+		expect(hasWhoTakesIt({ type: 'damage' })).toBe(true);
+		expect(hasWhoTakesIt({ type: 'savingThrow' })).toBe(false);
+		expect(hasWhoTakesIt(null)).toBe(false);
 	});
 });

@@ -352,6 +352,43 @@ describe('GrantedActionOffers', () => {
 		expect(screen.getByText('Sir Brannon attacked with Longsword.')).toBeTruthy();
 	});
 
+	it('greys an opportunity attack line that a Cannot use rule stops, with the reason, and a click attacks with nothing', async () => {
+		const g = globalThis as Record<string, any>;
+		const activateItem = vi.fn(async () => ({}));
+		const stopped = {
+			...createRecipient({ activateItem }),
+			system: { cannotUse: [{ actions: ['opportunityAttack'], source: 'Heavy Chains' }] },
+		};
+		g.fromUuidSync = vi.fn(() => stopped);
+		const warn = vi.fn();
+		const previousUi = g.ui;
+		g.ui = { notifications: { warn } };
+		onTestFinished(() => {
+			g.ui = previousUi;
+		});
+
+		render(GrantedActionOffersTestHarness, {
+			props: {
+				messageDocument: createMessage([
+					createOffer({ free: true, spendsReaction: true }),
+					createOffer({ id: 'offer-2', free: true }),
+				]),
+			},
+		});
+
+		const [opportunity, free] = screen.getAllByRole('button', { name: /Attack/ });
+		expect(opportunity.getAttribute('aria-disabled')).toBe('true');
+		expect(opportunity.getAttribute('data-tooltip')).toBe(
+			'Heavy Chains: you cannot use Opportunity Attack.',
+		);
+		expect(screen.getByText('Heavy Chains: you cannot use Opportunity Attack.')).toBeTruthy();
+		expect(free.getAttribute('aria-disabled')).toBeNull();
+
+		await fireEvent.click(opportunity);
+		expect(warn).toHaveBeenCalledWith('Heavy Chains: you cannot use Opportunity Attack.');
+		expect(activateItem).not.toHaveBeenCalled();
+	});
+
 	it('replaces a used line with what the creature attacked with, and keeps the heading', () => {
 		render(GrantedActionOffersTestHarness, {
 			props: {

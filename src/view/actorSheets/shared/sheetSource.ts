@@ -39,6 +39,8 @@ export interface EffectLike {
 	name: string;
 	img: string;
 	disabled: boolean;
+	/** on, but off for now, such as the effect of an item that is Unusable in a Form */
+	suppressed?: boolean;
 	statuses: string[];
 	/** the uuid of the document that made the effect */
 	origin: string | null;
@@ -59,6 +61,8 @@ export interface EffectLike {
 	poolsLost: string[];
 	/** the stacks of an effect with Stacks on; missing or 1 shows no count */
 	stacks?: number;
+	/** the rules of the effect, with the amounts that they applied */
+	rules: RuleLike[];
 }
 
 /** A condition of the system, on the actor or not. */

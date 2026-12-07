@@ -17,6 +17,8 @@ const ChargeUiConfig = {
 		onAnyTurnStart: 'NIMBLE.charges.recoveryTrigger.onAnyTurnStart',
 		onRoundStart: 'NIMBLE.charges.recoveryTrigger.onRoundStart',
 		onKill: 'NIMBLE.charges.recoveryTrigger.onKill',
+		onEnemyKill: 'NIMBLE.charges.recoveryTrigger.onEnemyKill',
+		onCritOrKill: 'NIMBLE.charges.recoveryTrigger.onCritOrKill',
 		onBloodied: 'NIMBLE.charges.recoveryTrigger.onBloodied',
 		onMarkedDeath: 'NIMBLE.charges.recoveryTrigger.onMarkedDeath',
 	},

@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { effectNamed, readItem } from '../../../../tests/fixtures/packContent.js';
+import { rerollIsUsedByDefend, tickCost } from '../defendOptions.js';
 import { defendWindowPlan, useRowItem } from '../openDefendWindow.js';
 
 const TOKEN = 'Scene.s.Token.pip';
@@ -110,6 +112,56 @@ function planWithDefendTicks() {
 }
 
 describe('defendWindowPlan', () => {
+	describe('a Cannot use rule', () => {
+		function stoppedPlan(actions: string[]) {
+			const actor = {
+				...hero([rule({ id: 'smoke', way: 'freeDefend' })]),
+				system: {
+					attributes: { armor: { value: 3 } },
+					cannotUse: [{ actions, source: 'Heavy Chains' }],
+				},
+			};
+			return defendWindowPlan(card as never, {
+				actor: actor as never,
+				targetTokenUuid: TOKEN,
+				interposes: [
+					{ id: 'e1', targetTokenUuid: 'Scene.s.Token.ally', tokenUuid: TOKEN } as never,
+				],
+				defend: null,
+			});
+		}
+		const blockedOf = (actions: string[]) =>
+			Object.fromEntries(
+				stoppedPlan(actions).data.options.map((option) => [option.id, option.blocked]),
+			);
+
+		it('greys each row that needs a stopped reaction, with the reason, and picks the first open row', () => {
+			const { data } = stoppedPlan(['defend']);
+
+			expect(blockedOf(['defend'])).toEqual({
+				defend: 'NIMBLE.cannotUse.reason',
+				'free:Item.smoke:smoke': 'NIMBLE.cannotUse.reason',
+				'interpose:e1': '',
+				'both:e1': 'NIMBLE.cannotUse.reason',
+			});
+			expect(data.picked).toBe('interpose:e1');
+		});
+
+		it('keeps Defend open when only Interpose is stopped', () => {
+			expect(blockedOf(['interpose'])).toMatchObject({
+				defend: '',
+				'interpose:e1': 'NIMBLE.cannotUse.reason',
+				'both:e1': 'NIMBLE.cannotUse.reason',
+			});
+		});
+
+		it('greys no row for a hero with no such rule', () => {
+			const { data } = plan([]);
+			expect(data.options.map((option) => option.blocked)).toEqual(['']);
+			expect(data.picked).toBeUndefined();
+		});
+	});
+
 	it('lists the "When you Defend" ticks', () => {
 		const { data } = planWithDefendTicks();
 
@@ -318,6 +370,93 @@ describe('defendWindowPlan', () => {
 			expect(tickIds('interpose:interpose-1')).toEqual([]);
 			expect(tickIds('both:interpose-1')).toEqual(['Item.pocket:pocket']);
 		});
+	});
+});
+
+describe('Fearsome on the effect of a form', () => {
+	const formEffect = effectNamed(
+		readItem('packs/classFeatures/core/stormshifter/direbeast-form/fearsome-beast.json'),
+		'Fearsome Beast',
+	);
+	const formRule = (type: string) =>
+		(formEffect.system.rules as Record<string, unknown>[]).find((each) => each.type === type) ?? {};
+	const rerollCost = {
+		chargePoolIdentifier: '',
+		chargeCost: 1,
+		manaCost: Number(formRule('reroll').manaCost),
+		woundCost: 0,
+		heroicReaction: '',
+	};
+	const FORM = 'Actor.pip.ActiveEffect.form';
+
+	function fearsomeOnForm({ on = true } = {}) {
+		const form = {
+			uuid: FORM,
+			documentName: 'ActiveEffect',
+			name: 'Fearsome Beast',
+			modifiesActor: on,
+			getDomain: () => new Set(),
+			rules: new Map<string, unknown>(),
+		};
+		const defend = rule({ ...formRule('defendOption'), id: 'defend', parentDocument: form });
+		const reroll = { ...formRule('reroll'), id: 'reroll', rollUseCost: rerollCost };
+		form.rules.set('defend', defend);
+		form.rules.set('reroll', reroll);
+		return { form, defend };
+	}
+	const TICK = `${FORM}:defend`;
+	const attackOnPip = {
+		...card,
+		system: {
+			...card.system,
+			incomingReactions: [
+				{ kind: 'reroll', used: false, itemUuid: FORM, ruleId: 'reroll', targetTokenUuid: TOKEN },
+			],
+		},
+	};
+	const interpose = {
+		id: 'interpose-1',
+		source: 'baseline',
+		tokenUuid: TOKEN,
+		targetTokenUuid: 'Scene.s.Token.ally',
+	};
+	const tickIds = (data: ReturnType<typeof defendWindowPlan>['data'], id: string) =>
+		data.options.find((option) => option.id === id)?.tickIds;
+
+	it("is a tick of the Defend row when the form's reroll is on the card, at the reroll's cost", () => {
+		const { defend } = fearsomeOnForm();
+		const { data } = defendWindowPlan(attackOnPip as never, {
+			actor: hero([defend]) as never,
+			targetTokenUuid: TOKEN,
+			interposes: [],
+			defend: null,
+		});
+
+		expect(tickIds(data, 'defend')).toEqual([TICK]);
+		expect(tickCost(defend as never, attackOnPip, TOKEN)).toBe(rerollCost);
+	});
+
+	it('goes with an Interpose alone, and with an Interpose and a Defend', () => {
+		const { defend } = fearsomeOnForm();
+		const { data } = defendWindowPlan(card as never, {
+			actor: hero([defend]) as never,
+			targetTokenUuid: null,
+			interposes: [interpose] as never,
+			defend: null,
+		});
+
+		expect(tickIds(data, 'interpose:interpose-1')).toEqual([TICK]);
+		expect(tickIds(data, 'both:interpose-1')).toEqual([TICK]);
+	});
+
+	it("hides the card's own reroll prompt while the form is on, and not when it is off", () => {
+		const globals = globalThis as unknown as Globals;
+		for (const on of [true, false]) {
+			const { form } = fearsomeOnForm({ on });
+			globals.fromUuidSync = vi.fn((uuid: string) => (uuid === FORM ? form : null));
+
+			expect(rerollIsUsedByDefend(FORM)).toBe(on);
+		}
 	});
 });
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import registerConditionsConfig from '../../../config/registerConditionsConfig.js';
-import { effectEndsAt, turnsSeenAfter } from '../effectEndsAt.js';
+import { effectEndsAt, endingMoment, turnsSeenAfter } from '../effectEndsAt.js';
 import { seatOf } from '../effectSubject.js';
 import type { LastsUntilCheck, Moment } from '../momentReached.js';
 
@@ -112,6 +112,30 @@ describe('effectEndsAt', () => {
 		expect(effectEndsAt(effect, dies(bruno), combat)).toBe(true);
 		expect(effectEndsAt(effect, dies(goblin), combat)).toBe(true);
 		expect(effectEndsAt(effect, dies(tessa), combat)).toBe(false);
+	});
+
+	it('ends a line with a condition only on a holder for which it is true, and keeps it in the ended line', () => {
+		const sized = (uuid: string, size: string) =>
+			Object.assign(makeActor(uuid), { getDomain: () => new Set([`self:size:${size}`]) });
+		const pip = sized('Actor.pip', 'tiny');
+		const ogre = sized('Actor.ogre', 'medium');
+		const line = moment({
+			kind: 'event',
+			who: 'holder',
+			event: 'takeDamage',
+			predicate: { 'self:size': 'tiny' },
+		});
+		const damaged = (actor: object): LastsUntilCheck => ({
+			type: 'event',
+			event: 'takeDamage',
+			actor,
+		});
+		const onPip = makeEffect({ parent: pip, lastsUntil: [line] });
+		const onOgre = makeEffect({ parent: ogre, lastsUntil: [line] });
+
+		expect(effectEndsAt(onPip, damaged(pip), combat)).toBe(true);
+		expect(effectEndsAt(onOgre, damaged(ogre), combat)).toBe(false);
+		expect(endingMoment(onPip, damaged(pip), combat)?.predicate).toEqual({ 'self:size': 'tiny' });
 	});
 
 	it('reads a prepared start, whose combat is the Combat document', () => {

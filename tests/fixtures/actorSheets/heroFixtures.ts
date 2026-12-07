@@ -556,6 +556,7 @@ export function effectLike(
 		escape: null,
 		description: '',
 		poolsLost: [],
+		rules: [],
 		...overrides,
 	};
 }

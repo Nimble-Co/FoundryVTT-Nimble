@@ -100,6 +100,7 @@ An item, feature or spell can transform too. See [Transformation Effects](homebr
 - A hero sees them first on Actions and Features, under the form's name. An Action with no cost costs a hero the **Action cost for a hero**.
 - On a hero, formulas use the hero's level. An attack with no attack type and no area is melee with Reach 1. Damage bonuses apply, and it counts for Rushed Attacks.
 - An effect that an ability puts on the actor ends with the form. One on another creature stays.
+- So does an effect that the item which gave the form puts on the actor later, such as from a button on its card.
 - The copies go at the end. A given, moved or dropped copy is a normal item and stays. Nothing joins a stack of the form.
 :::
 

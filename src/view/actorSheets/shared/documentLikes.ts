@@ -60,8 +60,12 @@ function ruleLike(
 	};
 }
 
+function rulesOf(document: unknown): RuleLike[] {
+	const rules = (document as { rules?: Map<string, AnyRecord> }).rules;
+	return rules ? [...rules.values()].map(ruleLike) : [];
+}
+
 export function itemLike(item: Item): ItemLike {
-	const rules = (item as unknown as { rules?: Map<string, AnyRecord> }).rules;
 	return {
 		id: item.id ?? '',
 		uuid: item.uuid ?? '',
@@ -69,7 +73,7 @@ export function itemLike(item: Item): ItemLike {
 		img: item.img ?? '',
 		type: item.type,
 		system: item.system as unknown as AnyRecord,
-		rules: rules ? [...rules.values()].map(ruleLike) : [],
+		rules: rulesOf(item),
 		unusable: !!unusableReason((item.actor ?? {}) as FormHolder, item),
 		formId: formIdOf(item) ?? undefined,
 	};
@@ -108,6 +112,7 @@ export function effectLike(effect: EffectDocument): EffectLike {
 		name: effect.name ?? '',
 		img: effect.img ?? '',
 		disabled: effect.disabled === true,
+		suppressed: effect.isSuppressed === true,
 		statuses: [...(effect.statuses ?? [])],
 		origin: (effect.origin as string | null) ?? null,
 		itemId,
@@ -119,6 +124,7 @@ export function effectLike(effect: EffectDocument): EffectLike {
 		description: plainText(effect.description ?? ''),
 		poolsLost: poolsLostOnEnd(effect as never),
 		stacks: stacksOf(effect.system)?.count,
+		rules: rulesOf(effect),
 	};
 }
 

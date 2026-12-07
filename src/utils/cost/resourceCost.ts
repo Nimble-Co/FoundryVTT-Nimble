@@ -3,6 +3,7 @@ import type { CostPayer, UseCost } from '#types/useCost.d.ts';
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 import { ACTOR_HP_PATHS, ACTOR_WOUNDS_PATHS } from '../actor/actorHpChangePaths.js';
 import { getActorWoundsValueAndMax } from '../actor/actorResources.js';
+import { dealDamage } from '../damage/damageTaken.js';
 
 const RESOURCE_COST_KINDS = [
 	'mana',
@@ -217,8 +218,8 @@ function beyondConsequenceDamage(actor: CostPayer, cost: ResourceCost): number {
 /** Apply the consequence of a use beyond what the creature has. */
 async function applyBeyondConsequence(actor: CostPayer, cost: ResourceCost): Promise<void> {
 	const damage = beyondConsequenceDamage(actor, cost);
-	const target = actor as { applyDamage?: (damage: number) => Promise<void> } | null | undefined;
-	if (damage > 0) await target?.applyDamage?.(damage);
+	const target = actor as { uuid?: string; applyDamage?(amount: number): Promise<unknown> } | null;
+	await dealDamage(target, damage, { sourceUuid: target?.uuid ?? null });
 }
 
 /**

@@ -210,10 +210,11 @@ describe('Stormshifter costs that wait on the Direbeast forms', () => {
 		});
 	});
 
-	it('Supercharge in Beast of the Pack lets the player spend 0 to WIL mana', () => {
-		const item = readItem(`${STORMSHIFTER}/direbeast-form/beast-of-the-pack.json`);
+	it("Supercharge on the Beast of the Pack's Thunderfang lets the player spend 0 to WIL mana", () => {
+		const [form] = readItem(`${STORMSHIFTER}/direbeast-form/beast-of-the-pack.json`).effects;
+		const [thunderfang] = form.system.transformation.moreAbilities;
 
-		expect(costOf(item)).toMatchObject({
+		expect(costOf(thunderfang)).toMatchObject({
 			kind: 'mana',
 			spendMode: 'variable',
 			min: '0',

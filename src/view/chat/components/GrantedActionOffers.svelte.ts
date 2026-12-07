@@ -16,6 +16,7 @@ import { type GrantedAttackKind, grantedAttackKind } from '#utils/combat/granted
 import { attackOriginName } from '#utils/damage/attackOrigin.js';
 import { UNARMED_STRIKE } from '#utils/damage/unarmedStrikeId.js';
 import { type DocLink, docLink, type LinkedPart, linkedParts } from '#utils/documents/docLink.ts';
+import { cannotUseReason } from '#utils/heroicActions/cannotUse.js';
 import localize from '#utils/localize.js';
 import { speakerTokenUuid } from '#utils/movement/movementOffers.js';
 import { isMovementOffersAutomationEnabled } from '../../../settings/automationSettings.js';
@@ -246,12 +247,23 @@ export function createGrantedActionOffersState(getMessage: () => NimbleChatMessa
 		chosenByOffer[offer.id] = choice;
 	}
 
+	/** Why the creature cannot make this line's opportunity attack. */
+	function getStoppedReason(offer: GrantedActionOffer): string | null {
+		if (!offer.spendsReaction) return null;
+		return cannotUseReason(getRecipientActor(offer), ['opportunityAttack']);
+	}
+
 	/**
 	 * Make the attack of the line, then mark the line used with what it attacked with. A cancelled
 	 * attack leaves the line available.
 	 */
 	async function attackWith(offer: GrantedActionOffer, choice: string) {
 		if (busy || !choice) return;
+		const stopped = getStoppedReason(offer);
+		if (stopped) {
+			ui.notifications?.warn(stopped);
+			return;
+		}
 		busy = true;
 
 		try {
@@ -281,6 +293,7 @@ export function createGrantedActionOffersState(getMessage: () => NimbleChatMessa
 		choose,
 		getOfferTooltip,
 		getUsedLine: (offer: GrantedActionOffer) => usedLine(offer, recipientName(offer)),
+		getStoppedReason,
 		attackWith,
 	};
 }

@@ -1,4 +1,3 @@
-import { actorRules } from '#utils/actor/actorRules.js';
 import localize from '#utils/localize.ts';
 import { spacesBetween } from '#utils/movement/spacesBetween.js';
 
@@ -24,8 +23,8 @@ interface SplashToken {
 
 /** The reach of the first applicable rule, or null when the item has none. */
 function reachOf(item: unknown): number | null {
-	const holder = item as { rules?: unknown } | null;
-	for (const rule of actorRules<KillSplashRule>(holder)) {
+	const rules = (item as { rules?: { values?(): Iterable<KillSplashRule> } } | null)?.rules;
+	for (const rule of rules?.values?.() ?? []) {
 		if (rule?.type !== 'halfDamageOnKill' || rule.disabled) continue;
 		const reach = rule.halfOnKill();
 		if (reach != null) return reach;

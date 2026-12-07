@@ -689,6 +689,12 @@ const CALCULATED_FORMULA_PATHS: FormulaPathEntry[] = [
 			'Face count of the die of the charge pool with this identifier, for example 8 for a d8. Only for pools with a die.',
 		actors: { character: { late: false } },
 	},
+	{
+		path: 'pools.<identifier>.current',
+		description:
+			'The charges that the charge pool with this identifier has now. 0 when the character has no such pool.',
+		actors: { character: { late: false } },
+	},
 ];
 
 // Formula rule types that resolve before and after the late values exist.
@@ -908,6 +914,7 @@ it('generates the documentation reference pages', () => {
 		'`@strengthSave`',
 		'`@details.level`',
 		'`@pools.<identifier>.faces`',
+		'`@pools.<identifier>.current`',
 	]) {
 		expect(formulaPage, `formula-reference.md should list ${reference}`).toContain(reference);
 	}

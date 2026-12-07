@@ -714,6 +714,10 @@ export function createItemActivationConfigDialogState(
 		get resourceAmounts() {
 			return resources.amounts;
 		},
+		/** The Spend or Sacrifice costs with the amounts the player chose. */
+		get chosenResourceCosts() {
+			return resources.chosen();
+		},
 		setResourceAmount: resources.set,
 		adjustResourceAmount: resources.adjust,
 		get optionSplits() {

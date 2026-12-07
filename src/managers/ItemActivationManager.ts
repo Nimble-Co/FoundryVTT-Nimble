@@ -88,7 +88,7 @@ import { damageMultiplierOf } from '../utils/damage/damageMultiplier.js';
 import { divideDice } from '../utils/damage/divideDice.js';
 import { markDualWieldUse } from '../utils/damage/dualWield.js';
 import type { DiceShare } from '../utils/damage/evenDiceShares.js';
-import { withDiceCountsWorkedOut } from '../utils/damage/firstDiceOf.js';
+import { throwsNoDice, withDiceCountsWorkedOut } from '../utils/damage/firstDiceOf.js';
 import { DEFAULT_MISS_THRESHOLD } from '../utils/damage/missThreshold.js';
 import { normalizeDamageRollFormula } from '../utils/damage/normalizeDamageRollFormula.js';
 import { UNARMED_STRIKE } from '../utils/damage/unarmedStrikeId.js';
@@ -994,7 +994,20 @@ class ItemActivationManager {
 		// class features) is 'weapon'. Monster features are physical attacks, not spells.
 		const source = this.#item.type === 'spell' ? 'spell' : 'weapon';
 
+		// A damage step after the attack that throws no dice, as at a cost of 0 mana, is left off the
+		// card with the steps under it.
+		const leftOff = new Set<string>();
 		for (const node of flattenEffectsTree(effects)) {
+			if (
+				(node.parentNode && leftOff.has(node.parentNode)) ||
+				(node.type === 'damage' &&
+					foundDamageRoll &&
+					!node.deferredRoll &&
+					throwsNoDice(node.formula ?? '', activationRollData))
+			) {
+				leftOff.add(node.id);
+				continue;
+			}
 			if (node.type === 'damage' && this.#damageMultiplier !== 1) {
 				node.damageMultiplier = this.#damageMultiplier;
 			}

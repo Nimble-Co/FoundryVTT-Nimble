@@ -21,6 +21,7 @@ import { spendInterpose } from '../../view/chat/components/spendInterpose.ts';
 import DefendDialog from '../../view/dialogs/DefendDialog.svelte';
 import { applyEffectToActor } from '../actor/applyEffectToActor.js';
 import { getPrimaryActiveGmId } from '../getPrimaryActiveGmId.js';
+import { cannotUseReason } from '../heroicActions/cannotUse.js';
 import {
 	getHeroicReactionUsageState,
 	isSoftBlockedReason,
@@ -208,7 +209,7 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 	const interposeTicks = keysOf(tickPicks.filter((pick) => pick.rule.alsoInterpose));
 
 	const addRow = (
-		option: Omit<DefendOption, 'takes' | 'note' | 'tickIds'> & {
+		option: Omit<DefendOption, 'takes' | 'note' | 'tickIds' | 'blocked'> & {
 			note?: string;
 			tickIds?: string[];
 		},
@@ -219,7 +220,12 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 			: plan.token
 				? card.previewDamageFor(plan.token, 0)
 				: null;
-		options.push({ note: '', tickIds: [], ...option, takes });
+		const needs: HeroicReactionKey[] = [
+			...(option.interposeEntryId ? (['interpose'] as const) : []),
+			...(option.defend ? (['defend'] as const) : []),
+		];
+		const blocked = cannotUseReason(actor, needs) ?? '';
+		options.push({ note: '', tickIds: [], ...option, takes, blocked });
 		rows.set(option.id, plan);
 	};
 	const freeCost = (pick: DefendOptionPick) =>
@@ -351,10 +357,12 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 	const hitDamage = hitToken ? card.previewDamageFor(hitToken, 0) : null;
 	const attack = cardName(card);
 	const name = nameOfToken(hitToken);
+	const firstOpen = options.find((option) => !option.blocked);
 	return {
 		rows,
 		ticks,
 		data: {
+			...(firstOpen && options[0]?.blocked ? { picked: firstOpen.id } : {}),
 			heading:
 				hitDamage === null
 					? localize(`${TEXT}.headingNoDamage`, { attack, name })
@@ -452,9 +460,10 @@ function waitForTarget(
 }
 
 function firstOf(data: DefendWindowData, way: DefendWay): string | undefined {
+	const open = data.options.filter((option) => !option.blocked);
 	if (way === 'defend')
-		return data.options.find((option) => option.id === 'round' || option.id === 'defend')?.id;
-	return data.options.find((option) => option.id.startsWith(`${way}:`))?.id;
+		return open.find((option) => option.id === 'round' || option.id === 'defend')?.id;
+	return open.find((option) => option.id.startsWith(`${way}:`))?.id;
 }
 
 /**
@@ -577,7 +586,7 @@ export async function openDefendWindow(
 
 	const plan = defendWindowPlan(card, reactor);
 	const { data } = plan;
-	if (way) data.picked = firstOf(data, way);
+	if (way) data.picked = firstOf(data, way) ?? data.picked;
 	const dialog = new ChoiceDialog<DefendChoice>(actor, {
 		component: DefendDialog,
 		icon: 'fa-solid fa-shield-halved',
@@ -593,6 +602,10 @@ export async function openDefendWindow(
 	const row = choice ? plan.rows.get(choice.optionId) : undefined;
 	const option = choice ? data.options.find((each) => each.id === choice.optionId) : undefined;
 	if (!choice || !row || !option || (!option.defend && !option.interposeEntryId)) return false;
+	if (option.blocked) {
+		ui.notifications?.warn(option.blocked);
+		return false;
+	}
 
 	const tickPicks = ticksOfRow(option, choice.ticks).flatMap((id) => plan.ticks.get(id) ?? []);
 	const combat = (game.combat ?? null) as ReactionCombat | null;

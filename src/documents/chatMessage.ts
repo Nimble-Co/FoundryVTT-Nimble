@@ -11,6 +11,7 @@ import { type ArmoredActor, actorArmorType } from '#utils/actor/actorArmorType.j
 import { runningRule } from '#utils/actor/actorRules.js';
 import { sideTokenOf } from '#utils/actor/isEnemyAttacker.js';
 import { tempHpChoiceEvent } from '#utils/actor/tempHpChoice.js';
+import { giveEnemyKillRecovery } from '#utils/chargePool/killRecovery.js';
 import { givenByAnEffect } from '#utils/chat/applyEffectFromCard.js';
 import { addCardEvents } from '#utils/chat/cardEvents.js';
 import { cardTargetTokens } from '#utils/chat/cardTargetTokens.js';
@@ -77,8 +78,14 @@ import { spendsPoolAgain } from '../utils/chargePool/attackPoolSpends.js';
 import { rerollRecoveryChange } from '../utils/chargePool/chargePoolReroll.js';
 import { giveMarkedDeathRecovery } from '../utils/chargePool/itemUseRecovery.js';
 import { requestApplyCardDamage } from '../utils/chat/applyCardDamageRequest.js';
+import { requestApplyUserDamage } from '../utils/chat/applyUserDamageRequest.js';
 import { addedFormLooks, FORM_LOOKS_FLAG, formLooksOf } from '../utils/chat/cardLook.js';
-import { type CardRequester, mayActFor, rejectCardRequest } from '../utils/chat/cardOperations.js';
+import {
+	type CardRequester,
+	mayActFor,
+	mayActHere,
+	rejectCardRequest,
+} from '../utils/chat/cardOperations.js';
 import {
 	clearBankedDamageReduction,
 	getBankedDamageReduction,
@@ -86,6 +93,7 @@ import {
 } from '../utils/damage/bankedDamageReduction.js';
 import { sendCritBack } from '../utils/damage/critBack.js';
 import { withDamageCard } from '../utils/damage/damageCard.js';
+import { damageTypesOf, dealDamage } from '../utils/damage/damageTaken.js';
 import { applyHitConditions } from '../utils/damage/hitCondition.js';
 import type { PoolSpendSelection } from '../utils/incomingReactions/incomingAttackReactions.js';
 import {
@@ -172,6 +180,19 @@ type HpMutableActor = Actor.Implementation &
 	Pick<NimbleBaseActorInterface, 'applyDamage' | 'applyHealing' | 'setCurrentHP' | 'setTempHP'>;
 
 type DamageApplyOutcome = DamageOutcomeNode['outcome'] | 'noDamage';
+
+/** The damage of an outcome that the creature that used the item takes, as its button shows it. */
+export interface UserDamageState {
+	/** After the user's defenses; null when the user has no token on the scene. */
+	amount: number | null;
+	/** What it dealt, once taken. */
+	taken: number | null;
+	userName: string;
+	/** This client's user may click: the GM, or a player who owns the user. */
+	mayTake: boolean;
+	/** A roll of the card has a result to keep first. */
+	waits: boolean;
+}
 
 type DamageApplyOptions = {
 	damageType?: string;
@@ -462,9 +483,10 @@ function calculateArmorAdjustedDamage(params: {
 	const serializedRolls = getSerializedDamageRolls(damageOptions);
 	const applyOutcomeHalfDamage = damageOptions?.outcome === 'halfDamage';
 	const applyHeavyArmor = armorType === 'heavy';
+	const attackIsCritical = damageOptions?.attackIsCritical === true;
 
 	if (serializedRolls.length < 1) {
-		if (damageOptions?.isCritical === true) {
+		if (damageOptions?.isCritical === true || attackIsCritical) {
 			if (applyOutcomeHalfDamage) return Math.ceil(params.damage * 0.5);
 			return params.damage;
 		}
@@ -480,9 +502,7 @@ function calculateArmorAdjustedDamage(params: {
 	let totalAdjustedDamage = 0;
 	for (const serializedRoll of serializedRolls) {
 		const rollTotal = getDamageRollTotal(serializedRoll);
-		const isCritical = serializedRoll.isCritical === true;
-
-		if (isCritical) {
+		if (serializedRoll.isCritical === true || attackIsCritical) {
 			const critDamage = rollTotal * damageMultiplier;
 			totalAdjustedDamage += applyOutcomeHalfDamage ? Math.ceil(critDamage * 0.5) : critDamage;
 			continue;
@@ -989,13 +1009,7 @@ function buildDamageApplicationPlan(params: {
 			adjustedDamage: resolved.total,
 			usedVulnerabilities: resolved.usedVulnerabilities,
 			usedMaximize,
-			damageTypes: [
-				...new Set(
-					resolved.components.flatMap((part) =>
-						part.damageType && part.adjustedDamage > 0 ? [part.damageType] : [],
-					),
-				),
-			],
+			damageTypes: damageTypesOf(resolved.components),
 		};
 		applicableTargets.push(application);
 		considered.push({ uuid, tokenName, actor, application });
@@ -1078,6 +1092,7 @@ class NimbleChatMessage extends ChatMessage {
 	/** Damage Back on this card. */
 	readonly cardDamageBack = new CardDamageBack({
 		id: () => this.id,
+		card: () => this,
 		// Not `speakerActor`: it falls back to the author's character.
 		attacker: () =>
 			(this.constructor as typeof ChatMessage).getSpeakerActor(
@@ -1103,10 +1118,12 @@ class NimbleChatMessage extends ChatMessage {
 	/** The ricochet of a hit on this card. */
 	readonly cardRicochet = new CardRicochet({
 		id: () => this.id,
+		card: () => this,
 		isHit: () => this.isActivationCard() && this.system.isMiss !== true,
 		attacker: () =>
 			(this.constructor as typeof ChatMessage).getSpeakerActor(this.speaker) as {
 				rules?: unknown;
+				uuid?: string | null;
 			} | null,
 		flags: () => (this.flags as Record<string, CardRicochetFlags | undefined>)?.[SYSTEM_ID],
 		damagePackets: () => this.#applicableDamagePackets(),
@@ -1841,6 +1858,7 @@ class NimbleChatMessage extends ChatMessage {
 		const recoil = this.cardDamageBack.recoilRules();
 		const hurt: Array<Parameters<CardDamageBack['afterDamage']>[0][number]> = [];
 		const records: AppliedDamageTarget[] = [];
+		const killed: unknown[] = [];
 		for (const entry of damageApplicationPlan.considered) {
 			const target = entry.application;
 			const previousHp = hpOf(entry.actor);
@@ -1882,6 +1900,7 @@ class NimbleChatMessage extends ChatMessage {
 				});
 
 				if (wasKilled) {
+					killed.push(fromUuidSync(target.tokenUuid));
 					await giveMarkedDeathRecovery(target.actor, sourceItem);
 					const attacker = (this as unknown as { actor: Actor.Implementation | null }).actor;
 					if (attacker) {
@@ -1893,7 +1912,14 @@ class NimbleChatMessage extends ChatMessage {
 						killedToken: fromUuidSync(target.tokenUuid),
 						attackerToken: this.#attackerToken(sourceActor),
 						rolled: target.rolledDamage,
-						deal: (actor, amount) => withDamageCard(this.id, () => actor.applyDamage(amount)),
+						deal: (actor, amount) =>
+							withDamageCard(this.id, () =>
+								dealDamage(actor, amount, {
+									damageTypes: target.damageTypes,
+									card: this,
+									sourceUuid: sourceActor?.uuid ?? null,
+								}),
+							),
 					});
 				}
 			}
@@ -1912,6 +1938,13 @@ class NimbleChatMessage extends ChatMessage {
 			}
 		}
 
+		await giveEnemyKillRecovery(
+			this,
+			sourceActor,
+			this.#attackerToken(sourceActor),
+			killed,
+			sourceItem,
+		);
 		await this.#markDamageApplied(targets, recordApplied ? records : undefined);
 		return { damageApplicationPlan, hurt, recoil, sourceActor, sourceItem };
 	}
@@ -2074,7 +2107,10 @@ class NimbleChatMessage extends ChatMessage {
 	 * Each entry mirrors what `RollSummary` forwards to `applyDamage`: the
 	 * outcome-scaled value plus the options needed for armor adjustment.
 	 */
-	#collectApplicableDamageRolls(): Array<{ value: number; options: DamageApplyOptions }> {
+	#collectApplicableDamageRolls({ userNodeId }: { userNodeId?: string } = {}): Array<{
+		value: number;
+		options: DamageApplyOptions;
+	}> {
 		const entries: Array<{ value: number; options: DamageApplyOptions }> = [];
 		if (this.isMinionGroupAttackCard()) {
 			const total = Math.max(0, Math.floor(Number(this.system.totalDamage ?? 0)));
@@ -2086,6 +2122,10 @@ class NimbleChatMessage extends ChatMessage {
 		for (const group of this.effectNodes) {
 			for (const node of group) {
 				if (node.type !== 'damage' && node.type !== 'damageOutcome') continue;
+				const forUser =
+					node.type === 'damageOutcome' && (node as DamageOutcomeNode).recipient === 'self';
+				if (!userNodeId && forUser) continue;
+				if (userNodeId && (!forUser || node.id !== userNodeId)) continue;
 
 				const roll = (node as { roll?: Record<string, unknown> }).roll;
 				if (!roll || typeof roll.class !== 'string') continue;
@@ -2221,6 +2261,116 @@ class NimbleChatMessage extends ChatMessage {
 		return { add: (events: CardEvent[]) => addCardEvents(this, events) };
 	}
 
+	/** The token of the creature that used the item: the card's speaker, or its first token. */
+	#userTokenUuid(): string | null {
+		const { scene, token } = this.speaker ?? {};
+		if (scene && token) return `Scene.${scene}.Token.${token}`;
+		const actor = (this.constructor as typeof ChatMessage).getSpeakerActor(this.speaker) as {
+			getActiveTokens?: () => { document?: { uuid?: string } }[];
+		} | null;
+		return actor?.getActiveTokens?.()[0]?.document?.uuid ?? null;
+	}
+
+	/** The packets of one outcome that the user takes, while the card shows that outcome. */
+	#userDamagePackets(nodeId: string): DamagePacket[] {
+		return this.#collectApplicableDamageRolls({ userNodeId: nodeId }).filter(
+			({ value, options }) => options.outcome !== 'noDamage' && Number.isFinite(value) && value > 0,
+		);
+	}
+
+	#userDamageRecord(nodeId: string): { amount: number } | null {
+		const records = (this.flags?.[SYSTEM_ID] as { userDamage?: Record<string, { amount: number }> })
+			?.userDamage;
+		return records?.[nodeId] ?? null;
+	}
+
+	/** The creature that used the item, and its token. */
+	#user(): { tokenUuid: string | null; actor: HpMutableActor | null } {
+		const tokenUuid = this.#userTokenUuid();
+		return { tokenUuid, actor: tokenUuid ? actorOfToken(tokenUuid) : null };
+	}
+
+	/**
+	 * The damage of an outcome that the user takes, while the card shows that outcome: what it deals
+	 * after the user's defenses (null without the user's token), what it dealt once taken, whether
+	 * this client may click, and whether a result to keep makes it wait.
+	 */
+	userDamage(nodeId: string): UserDamageState | null {
+		if (!this.isActivationCard()) return null;
+		const packets = this.#userDamagePackets(nodeId);
+		if (packets.length < 1) return null;
+		const { actor } = this.#user();
+		const speaker = (this.constructor as typeof ChatMessage).getSpeakerActor(this.speaker) as {
+			name?: string | null;
+		} | null;
+		return {
+			amount: actor
+				? resolveDamageForActor(actor, packets, {
+						firstAttackHalve: this.#halvesFirstAttack(actor),
+					}).total
+				: null,
+			taken: this.#userDamageRecord(nodeId)?.amount ?? null,
+			userName: actor?.name ?? speaker?.name ?? '',
+			mayTake: mayActHere((actor ?? speaker) as never),
+			waits: !!this.cardRerolls.pendingKeep(),
+		};
+	}
+
+	/** The click on an outcome's button: the user takes its damage, once. */
+	async applyUserDamage(nodeId: string): Promise<void> {
+		if (!this.isActivationCard() || !this.id || !game.user?.id) return;
+		if (game.user.isGM) {
+			await this.applyUserDamageRequested(nodeId, { userId: game.user.id, viaSocket: false });
+			return;
+		}
+		await requestApplyUserDamage({ messageId: this.id, nodeId });
+	}
+
+	/** Runs on the GM's client, for the GM or for a player who owns the user. */
+	async applyUserDamageRequested(nodeId: string, requester: CardRequester): Promise<boolean> {
+		if (game.user?.isGM !== true || !this.isActivationCard()) return false;
+		const { tokenUuid, actor } = this.#user();
+		let refusal: string | null = null;
+		if (!tokenUuid || !actor) refusal = 'NIMBLE.chat.userDamage.noToken';
+		else if (!mayActFor(actor, requester)) refusal = 'NIMBLE.chat.cannotApplyDamage';
+		else {
+			await queueReactionWrite(this.id ?? '', async () => {
+				if (this.cardRerolls.pendingKeep()) refusal = 'NIMBLE.chat.incomingReactions.keepFirst';
+				else if (this.#userDamageRecord(nodeId)) refusal = 'NIMBLE.chat.damageAlreadyApplied';
+				const packets = refusal ? [] : this.#userDamagePackets(nodeId);
+				if (!refusal && packets.length < 1) refusal = 'NIMBLE.chat.noDamageToApply';
+				if (refusal) return;
+				const user = actor as HpMutableActor;
+				const resolved = resolveDamageForActor(user, packets, {
+					firstAttackHalve: this.#halvesFirstAttack(user),
+				});
+				if (resolved.consumedBank) await clearBankedDamageReduction(user);
+				if (resolved.total > 0) {
+					await withDamageCard(this.id, () => user.applyDamage(resolved.total));
+				}
+				await spendHeldChanges(resolved.usedVulnerabilities, this.#endedLines());
+				await this.setFlag(SYSTEM_ID, `userDamage.${nodeId}`, { amount: resolved.total });
+				// Taking damage, not an attack: no attacker, no kill, no attacked triggers.
+				// @ts-expect-error - nimble.damageApplied is a custom Nimble hook
+				Hooks.callAll(systemHookName('damageApplied'), {
+					sourceItem: null,
+					sourceActor: null,
+					targetActor: user,
+					card: this,
+					damageTypes: [...new Set(packets.map(({ options }) => options.damageType ?? ''))],
+					isCritical: false,
+					isMiss: false,
+					selfInflicted: true,
+				});
+			});
+		}
+		if (!refusal) return true;
+		if (requester.viaSocket) {
+			rejectCardRequest({ messageId: this.id ?? '', userId: requester.userId, reasonKey: refusal });
+		} else ui.notifications?.warn(localize(refusal));
+		return false;
+	}
+
 	/** What a click would deal to the creature, or null when nothing can be dealt. */
 	latchedMissDamage(creatureUuid: string): number | null {
 		if (!this.isActivationCard()) return null;
@@ -2232,7 +2382,14 @@ class NimbleChatMessage extends ChatMessage {
 		const resolved = this.#missedDamageOn(creatureUuid);
 		if (!resolved) return;
 		if (resolved.consumedBank) await clearBankedDamageReduction(resolved.actor);
-		await withDamageCard(this.id, () => resolved.actor.applyDamage(resolved.total));
+		await withDamageCard(this.id, () =>
+			dealDamage(resolved.actor, resolved.total, {
+				damageTypes: damageTypesOf(resolved.components),
+				card: this,
+				sourceUuid:
+					(this.constructor as typeof ChatMessage).getSpeakerActor(this.speaker)?.uuid ?? null,
+			}),
+		);
 		await spendHeldChanges(resolved.usedVulnerabilities, this.#endedLines());
 		await this.setFlag(SYSTEM_ID, LATCHED_DAMAGE_FLAG, true);
 	}

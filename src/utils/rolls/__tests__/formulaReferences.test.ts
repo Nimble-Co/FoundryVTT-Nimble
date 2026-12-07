@@ -33,6 +33,17 @@ describe('formula references', () => {
 		).toEqual(['@leve', '@{abilites.x}']);
 	});
 
+	it('does not report the charges of a pool the actor does not have, which read as 0', () => {
+		const rollData = { pools: { thunder: { current: 2 } } };
+
+		expect(
+			findMissingReferences(
+				'(@pools.storm.current)d4 + @pools.thunder.current + @pools.storm.faces',
+				rollData,
+			),
+		).toEqual(['@pools.storm.faces']);
+	});
+
 	it('names the item and the actor for a formula of the item itself', async () => {
 		const actor = { name: 'Hero', getRollData: () => ({ level: 1 }) };
 		checkFormulaReferences('1d6 + @lvl', actor, { item: { name: 'Club', isOwner: true } });

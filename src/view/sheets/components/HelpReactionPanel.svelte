@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { ReactionPanelProps } from '../../../../types/components/ReactionPanel.d.ts';
 	import getHeroicReactionCostLabel from '../../../utils/incomingReactions/heroicReactionCostLabel.js';
+	import { cannotUseReason } from '../../../utils/heroicActions/cannotUse.js';
 	import localize from '../../../utils/localize.js';
 	import { createHelpPanelState } from './HelpReactionPanel.svelte.ts';
 	import TargetSelector from './TargetSelector.svelte';
@@ -26,6 +27,7 @@
 	const availableTargets = $derived(state.availableTargets);
 	const selectedTarget = $derived(state.selectedTarget);
 	const costLabel = $derived(getHeroicReactionCostLabel(actor.reactive, ['help']));
+	const blocked = $derived(cannotUseReason(actor.reactive, ['help']));
 	const { getTargetName, handleHelp } = state;
 
 	function handleHelpDragStart(event: DragEvent) {
@@ -85,6 +87,8 @@
 		draggable="true"
 		ondragstart={handleHelpDragStart}
 		onclick={handleHelp}
+		aria-disabled={blocked !== null}
+		data-tooltip={blocked}
 	>
 		<i class="fa-solid fa-handshake-angle"></i>
 		{localize('NIMBLE.ui.heroicActions.reactions.help.confirm')}

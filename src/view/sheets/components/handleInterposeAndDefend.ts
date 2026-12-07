@@ -1,6 +1,7 @@
 import type { ReactionPanelStateOptions } from '#types/components/ReactionPanel.d.ts';
 import { collectInterposeOffers, spendLineCharges } from '#utils/combat/grantedActionOffers.js';
 import { openDefendWindowOnNewestCard } from '#utils/defend/openDefendWindow.js';
+import { refuseIfCannotUse } from '#utils/heroicActions/cannotUse.js';
 import showReactionConfirmation from '#utils/incomingReactions/showReactionConfirmation.js';
 import localize from '#utils/localize.js';
 import { getTargetedTokens } from '#utils/tokens/targeting.js';
@@ -26,6 +27,8 @@ export default async function handleInterposeAndDefend(
 		getCombinedReactionDisabled,
 		getOnUseCombinedReaction,
 	} = options;
+
+	if (refuseIfCannotUse(getActor(), ['interpose', 'defend'])) return;
 
 	if ((await openDefendWindowOnNewestCard(getActor() as Actor.Implementation, 'both')) !== null) {
 		return;

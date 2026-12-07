@@ -7,6 +7,7 @@ import {
 	attackCannotBeDefended,
 	canReactFor,
 	defendReactors,
+	reactorCannotUseReason,
 } from '#utils/defend/defendReactors.js';
 import { defendLinesOf, defendsOf } from '#utils/defend/defendRecords.js';
 import { openDefendWindow } from '#utils/defend/openDefendWindow.js';
@@ -78,6 +79,7 @@ export function createDefendReactionsState(getMessage: () => NimbleChatMessage) 
 		get opening() {
 			return opening;
 		},
+		cannotUseReason: reactorCannotUseReason,
 		react(actor: Actor.Implementation) {
 			return once(actor.uuid ?? '', () => openDefendWindow(getMessage(), actor));
 		},

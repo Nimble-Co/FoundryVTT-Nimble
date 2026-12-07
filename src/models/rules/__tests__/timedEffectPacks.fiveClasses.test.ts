@@ -42,10 +42,10 @@ function expectOnFailedSave(item: Json, step: Json, saveId: string): void {
 }
 
 /** An effect that only the Apply Effect step gives: not on the owner, nine keys per moment. */
-function expectTimedEffect(effect: Json): void {
+function expectTimedEffect(effect: Json, ignore: string[] = []): void {
 	expect(effect.transfer).toBe(false);
 	expect(effect.type).toBe('nimble');
-	expectNineKeys(effect);
+	expectNineKeys(effect, ignore);
 }
 
 /** A pool of 1 use on the item with its consumer, as Hold the Line! has. */
@@ -362,8 +362,8 @@ describe('Beastshift', () => {
 	const item = readItem(FILES.beastshift);
 	const effect = effectNamed(item, 'Beastshift');
 
-	it('the form is a marker until you drop to 0 HP or cast a spell', () => {
-		expectTimedEffect(effect);
+	it('the form lasts until you drop to 0 HP, cast a spell, or take damage while Tiny', () => {
+		expectTimedEffect(effect, ['predicate']);
 		expect(effect.statuses).toEqual([]);
 		expect(effect.description).toBe(
 			'You are a harmless beast (squirrel, pigeon, etc.) and can speak with animals.',
@@ -371,6 +371,7 @@ describe('Beastshift', () => {
 		expect(effect.system.lastsUntil).toEqual([
 			exactMoment(onEvent('holder', 'zeroHp')),
 			exactMoment(onEvent('holder', 'castSpell')),
+			exactMoment(onEvent('holder', 'takeDamage', { predicate: { 'self:size': 'tiny' } })),
 		]);
 	});
 
@@ -395,23 +396,18 @@ describe('Beast of Nightmares', () => {
 	const item = readItem(FILES.beastOfNightmares);
 	const effect = effectNamed(item, 'Silent But Deadly');
 
-	it('is a marker until you attack, drop to 0 HP, cast a spell or take any damage (Tiny beast)', () => {
+	it('is a marker until you attack (the Form ends it too)', () => {
 		expectTimedEffect(effect);
 		expect(effect.statuses).toEqual([]);
 		expect(effect.description).toBe(
 			'Attackers cannot target you until you become conspicuous (for example, seen transforming or attacking).',
 		);
-		expect(effect.system.lastsUntil).toEqual([
-			exactMoment(onEvent('holder', 'attack')),
-			exactMoment(onEvent('holder', 'zeroHp')),
-			exactMoment(onEvent('holder', 'castSpell')),
-			exactMoment(onEvent('holder', 'takeDamage')),
-		]);
+		expect(effect.system.lastsUntil).toEqual([exactMoment(onEvent('holder', 'attack'))]);
 	});
 
-	it('applies to you at the root', () => {
+	it('applies to you at the root, from its button', () => {
 		const step = stepApplying(item, effect._id);
-		expect(step.recipient).toBe('self');
+		expect(step).toMatchObject({ recipient: 'self', waitsForClick: true });
 		expectAtRoot(item, step);
 	});
 });

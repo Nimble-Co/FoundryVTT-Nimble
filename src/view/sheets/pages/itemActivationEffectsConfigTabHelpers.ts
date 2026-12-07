@@ -8,6 +8,15 @@ import localize from '#utils/localize.js';
 
 export const POOL_PREDICATE_PLACEHOLDER = '{ "level": { "min": 5 } }';
 
+/** The choices of a damage step's type: No type, then each damage type. */
+export function damageTypeChoices(): LabeledOption[] {
+	const types = CONFIG.NIMBLE.damageTypes as Record<string, string>;
+	return [
+		{ value: '', label: localize('NIMBLE.damageTypes.noType') },
+		...Object.entries(types).map(([value, label]) => ({ value, label: localize(label) })),
+	];
+}
+
 /**
  * Available child-node options for the "Add Effect" picker. The set depends
  * on the parent node type: top-level adds (node === null) can create
@@ -163,6 +172,25 @@ export function getPoolActions(): LabeledOption[] {
 			label: localize('NIMBLE.activationEffects.poolNode.config.actionMaximizeDie'),
 		},
 	];
+}
+
+/** Who takes the damage of a Damage Outcome step. Unset is the targets. */
+export function getDamageOutcomeRecipients(): LabeledOption[] {
+	return [
+		{
+			value: 'targets',
+			label: localize('NIMBLE.activationEffects.damageOutcomeNode.recipients.targets'),
+		},
+		{
+			value: 'self',
+			label: localize('NIMBLE.activationEffects.damageOutcomeNode.recipients.self'),
+		},
+	];
+}
+
+/** Who Takes It is for the outcome of an attack, not of a save, whose damage goes by each save. */
+export function hasWhoTakesIt(parentNode: { type?: string } | null | undefined): boolean {
+	return parentNode?.type === 'damage';
 }
 
 export function getMoveKinds(): LabeledOption[] {

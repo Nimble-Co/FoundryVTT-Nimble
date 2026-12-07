@@ -169,6 +169,49 @@ describe('NimbleActiveEffect._preCreate', () => {
 		});
 	});
 
+	describe('an effect from the item that gave the Form', () => {
+		const NIGHTMARES = 'Actor.tessa.Item.nightmares';
+		const form = (id: string, origin: string, active = true) => ({
+			id,
+			origin,
+			active,
+			system: { form: { creature: { uuid: '', name: 'Beast of Nightmares' } } },
+		});
+		const tessa = (...effects: object[]) => ({
+			uuid: 'Actor.tessa',
+			items: new Map([['nightmares', { flags: {} }]]),
+			effects,
+		});
+		const onTessa = (holder: object, source: Record<string, unknown>) =>
+			Object.assign(pendingEffect({ type: NIMBLE_EFFECT_TYPE, ...source }), { parent: holder });
+
+		it('belongs to that Form, so it ends with it', async () => {
+			const effect = onTessa(tessa(form('nightForm', NIGHTMARES)), { origin: NIGHTMARES });
+
+			await effect._preCreate({}, {}, {});
+
+			expect(effect.updateSource).toHaveBeenCalledWith({
+				[`flags.${SYSTEM_ID}.form`]: 'nightForm',
+			});
+		});
+
+		it('stays when another item gave the Form, when the Form is off, or when it is a Form itself', async () => {
+			const cases = [
+				onTessa(tessa(form('packForm', 'Actor.tessa.Item.pack')), { origin: NIGHTMARES }),
+				onTessa(tessa(form('nightForm', NIGHTMARES, false)), { origin: NIGHTMARES }),
+				onTessa(tessa(form('nightForm', NIGHTMARES)), {
+					origin: NIGHTMARES,
+					system: { form: { creature: { uuid: '', name: 'Beast of Nightmares' } } },
+				}),
+			];
+			for (const effect of cases) {
+				await effect._preCreate({}, {}, {});
+
+				expect(effect.updateSource).not.toHaveBeenCalled();
+			}
+		});
+	});
+
 	it('does nothing when core refuses the creation', async () => {
 		corePreCreate.mockResolvedValue(false);
 		const effect = pendingEffect({ type: 'base' });

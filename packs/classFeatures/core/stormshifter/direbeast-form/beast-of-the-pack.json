@@ -8,19 +8,58 @@
 		"identifier": "",
 		"rules": [
 			{
-				"type": "resourceCost",
+				"type": "chargeConsumer",
 				"disabled": false,
-				"id": "supercharge-cost",
+				"id": "KXy5QEtj3z8Zv0Dv",
 				"identifier": "",
-				"label": "Supercharge",
+				"label": "",
 				"predicate": {},
 				"priority": 1,
-				"kind": "mana",
-				"spendMode": "variable",
-				"amount": "0",
-				"min": "0",
-				"max": "@will",
-				"beyond": "notAllowed"
+				"poolIdentifier": "beastshift",
+				"poolScope": "item",
+				"costMode": "fixed",
+				"cost": "1",
+				"maxCost": "",
+				"allowFree": true
+			},
+			{
+				"type": "chargePool",
+				"disabled": false,
+				"id": "qtfRKKdqb5HLQnZn",
+				"identifier": "thunderfang",
+				"label": "Thunderfang dice",
+				"predicate": {},
+				"priority": 2,
+				"scope": "item",
+				"max": "99",
+				"dieSize": null,
+				"initial": "zero",
+				"hidden": false,
+				"showAsResource": false,
+				"hideMax": true,
+				"spentByFeaturesOnly": false,
+				"recoveries": [
+					{
+						"trigger": "onCritOrKill",
+						"mode": "add",
+						"value": "1",
+						"temporary": false,
+						"notWhenSpent": false,
+						"needsFeatureEffects": false,
+						"predicate": {
+							"self:form": "beast-of-the-pack"
+						}
+					},
+					{
+						"trigger": "encounterEnd",
+						"mode": "set",
+						"value": "0",
+						"temporary": false,
+						"notWhenSpent": false,
+						"needsFeatureEffects": false,
+						"predicate": {}
+					}
+				]
 			}
 		],
 		"activation": {
@@ -36,7 +75,16 @@
 				"quantity": 1,
 				"type": "none"
 			},
-			"effects": [],
+			"effects": [
+				{
+					"id": "Iu8E4s7JMRC3XzL5",
+					"type": "applyEffect",
+					"effectId": "N4WqK0b1Y0HjGQjC",
+					"recipient": "self",
+					"parentContext": null,
+					"parentNode": null
+				}
+			],
 			"showDescription": true,
 			"targets": {
 				"count": 1,
@@ -59,7 +107,291 @@
 			3
 		]
 	},
-	"effects": [],
+	"effects": [
+		{
+			"_id": "N4WqK0b1Y0HjGQjC",
+			"name": "Beast of the Pack",
+			"img": "icons/creatures/abilities/wolf-howl-moon-purple.webp",
+			"type": "nimble",
+			"system": {
+				"changes": [],
+				"rules": [
+					{
+						"type": "speedBonus",
+						"disabled": false,
+						"id": "ACzpeI7FDW5TGvbG",
+						"identifier": "",
+						"label": "Beast of the Pack",
+						"predicate": {},
+						"priority": 1,
+						"value": "@dexterity",
+						"movementType": null
+					},
+					{
+						"type": "modifyIncomingAttack",
+						"disabled": false,
+						"id": "GAw5HZI1NFhiMsUi",
+						"identifier": "",
+						"label": "Tiny beast",
+						"predicate": {
+							"self:size": "tiny"
+						},
+						"priority": 3,
+						"modifier": "disadvantage",
+						"range": "2",
+						"missThreshold": 2
+					}
+				],
+				"lastsUntil": [
+					{
+						"kind": "event",
+						"boundary": null,
+						"clock": null,
+						"span": null,
+						"value": null,
+						"units": null,
+						"who": "holder",
+						"event": "zeroHp",
+						"effectName": ""
+					},
+					{
+						"kind": "event",
+						"boundary": null,
+						"clock": null,
+						"span": null,
+						"value": null,
+						"units": null,
+						"who": "holder",
+						"event": "castSpell",
+						"effectName": ""
+					},
+					{
+						"kind": "event",
+						"boundary": null,
+						"clock": null,
+						"span": null,
+						"value": null,
+						"units": null,
+						"who": "holder",
+						"event": "takeDamage",
+						"effectName": "",
+						"predicate": {
+							"self:size": "tiny"
+						}
+					}
+				],
+				"escape": {
+					"dc": "",
+					"saves": [
+						"strength",
+						"dexterity"
+					]
+				},
+				"tempHp": null,
+				"minor": false,
+				"readsHolder": true,
+				"transformation": {
+					"creatureChoice": "none",
+					"creature": null,
+					"creatures": [],
+					"none": {
+						"img": "icons/creatures/abilities/wolf-howl-moon-purple.webp",
+						"size": "medium"
+					},
+					"look": {
+						"name": "own",
+						"art": "form",
+						"vision": "own",
+						"light": "own"
+					},
+					"numbers": {
+						"hp": "keep",
+						"armor": "keep",
+						"saves": "keep",
+						"speeds": "keep",
+						"size": "form",
+						"defenses": "keep"
+					},
+					"hp": {
+						"max": "creature",
+						"formula": "",
+						"endAtZero": true,
+						"extraDamage": false
+					},
+					"keepAtEnd": {
+						"hp": true,
+						"tempHp": true,
+						"wounds": true,
+						"pools": true
+					},
+					"keep": {
+						"classFeatures": true,
+						"spells": true,
+						"ancestry": true,
+						"boons": true,
+						"weapons": false,
+						"unarmedStrike": false,
+						"armor": true,
+						"otherItems": true,
+						"monsterAbilities": true
+					},
+					"always": [],
+					"never": [],
+					"abilities": {
+						"features": false,
+						"actions": false,
+						"bloodied": false,
+						"lastStand": false,
+						"actionCost": 1
+					},
+					"moreAbilities": [
+						{
+							"name": "Thunderfang",
+							"type": "monsterFeature",
+							"img": "icons/magic/lightning/bolt-strike-blue.webp",
+							"system": {
+								"identifier": "thunderfang",
+								"subtype": "action",
+								"rules": [
+									{
+										"type": "resourceCost",
+										"disabled": false,
+										"id": "RuzzbWzk0JYwnn28",
+										"identifier": "",
+										"label": "Supercharge",
+										"predicate": {},
+										"priority": 1,
+										"kind": "mana",
+										"spendMode": "variable",
+										"amount": "0",
+										"min": "0",
+										"max": "@will",
+										"beyond": "notAllowed"
+									}
+								],
+								"activation": {
+									"acquireTargetsFromTemplate": false,
+									"cost": {
+										"details": "",
+										"quantity": 1,
+										"type": "action",
+										"isReaction": false
+									},
+									"duration": {
+										"details": "",
+										"quantity": 1,
+										"type": "none"
+									},
+									"effects": [
+										{
+											"id": "UhSL5PdtaDpc9PyZ",
+											"type": "damage",
+											"damageType": "piercing",
+											"formula": "1d4+@level",
+											"canCrit": true,
+											"canMiss": true,
+											"parentContext": null,
+											"parentNode": null,
+											"on": {
+												"hit": [
+													{
+														"id": "RVfJZ98nUNIAHmCb",
+														"type": "damageOutcome",
+														"outcome": "fullDamage",
+														"parentContext": "hit",
+														"parentNode": "UhSL5PdtaDpc9PyZ"
+													}
+												]
+											}
+										},
+										{
+											"id": "dnwK5bOL0NrGTVBm",
+											"type": "damage",
+											"damageType": "lightning",
+											"formula": "(@pools.thunderfang.current)d4",
+											"parentContext": null,
+											"parentNode": null,
+											"on": {
+												"hit": [
+													{
+														"id": "Hp8LfkJEsYJ9G6g5",
+														"type": "damageOutcome",
+														"outcome": "fullDamage",
+														"parentContext": "hit",
+														"parentNode": "dnwK5bOL0NrGTVBm"
+													}
+												]
+											}
+										},
+										{
+											"id": "rAErppmEJcYCloE1",
+											"type": "damage",
+											"damageType": "lightning",
+											"formula": "(@cost.mana)d8",
+											"parentContext": null,
+											"parentNode": null,
+											"on": {
+												"hit": [
+													{
+														"id": "JFCW9zygDTvIUwoI",
+														"type": "damageOutcome",
+														"outcome": "fullDamage",
+														"parentContext": "hit",
+														"parentNode": "rAErppmEJcYCloE1"
+													}
+												],
+												"miss": [
+													{
+														"id": "9zOPScwthHLU9VfW",
+														"type": "damageOutcome",
+														"outcome": "fullDamage",
+														"recipient": "self",
+														"parentContext": "miss",
+														"parentNode": "rAErppmEJcYCloE1"
+													}
+												]
+											}
+										}
+									],
+									"showDescription": true,
+									"targets": {
+										"count": 1,
+										"restrictions": "",
+										"attackType": "",
+										"distance": 1
+									},
+									"template": {
+										"length": 1,
+										"radius": 1,
+										"shape": "",
+										"width": 1
+									}
+								},
+								"description": "<p>Action: 1d4+LVL piercing damage, +1d4 lightning damage for each crit or kill in this form until combat ends.</p><p><strong>Supercharge</strong>. Spend up to WIL mana: +1d8 lightning damage per mana spent (you take this damage on a miss).</p>"
+							},
+							"effects": [],
+							"flags": {}
+						}
+					],
+					"endable": true,
+					"keepTempHpOnChange": false,
+					"features": {
+						"from": "none",
+						"group": "",
+						"items": [],
+						"count": 1
+					}
+				}
+			},
+			"description": "You are a Medium beast with +DEX Speed and Thunderfang.",
+			"disabled": false,
+			"origin": null,
+			"transfer": false,
+			"statuses": [],
+			"flags": {},
+			"folder": null
+		}
+	],
 	"flags": {},
 	"_stats": {
 		"coreVersion": "13.347",

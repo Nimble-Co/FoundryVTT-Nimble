@@ -8,7 +8,7 @@ import {
 } from '../actor/toggledEffects.js';
 import { applyRecoveryToActorIfEligible } from './chargePoolRecover.js';
 import { RECOVERY_DOMAIN_FLAG, RECOVERY_GIVEN_FLAG } from './chargePoolReroll.js';
-import { getChargeConsumers } from './helpers.js';
+import { getApplicableUsageTriggers, getChargeConsumers } from './helpers.js';
 import type { CharacterActorLike, ChargeRecoveryGiven } from './types.js';
 
 const QUERY_NAME = `${SYSTEM_ID}.markedDeath`;
@@ -24,7 +24,13 @@ interface TargetToken {
 	actor?: { uuid?: string } | null;
 }
 
-/** What a recovery predicate reads of an attack: the first target and how it attacked. */
+/** The attacker's form tags at the use. A kill refill comes after the cast of a spell ends the form. */
+function formTagsOf(attacker: unknown): string[] {
+	const domain = (attacker as { getDomain?: () => Iterable<string> } | null)?.getDomain?.() ?? [];
+	return [...domain].filter((tag) => tag === 'self:transformed' || tag.startsWith('self:form:'));
+}
+
+/** What a recovery predicate reads of an attack: the attacker's form, the first target and how it attacked. */
 export function recoveryDomainOf(
 	attacker: unknown,
 	activation: AttackActivation | undefined,
@@ -32,7 +38,7 @@ export function recoveryDomainOf(
 	item: UsedItem | null,
 ): string[] {
 	const target = targets?.[0]?.actor;
-	const tags = [...getToggledTargetTags(attacker as never, target)];
+	const tags = [...formTagsOf(attacker), ...getToggledTargetTags(attacker as never, target)];
 	const delivery = deliveryOfAttack(activation, attacker as { type?: string } | null, item);
 	if (target) tags.push(...countedMarkTags(attacker as never, delivery));
 	const unique = [...new Set(tags)];
@@ -70,12 +76,8 @@ export async function giveUnarmedHitRecovery(
 ): Promise<Record<string, unknown>> {
 	const domain = recoveryDomainOf(actor, { targets: { attackType: 'reach' } }, targets, null);
 	const given: ChargeRecoveryGiven = [];
-	if (!roll.isMiss) {
-		const use = { domain };
-		await applyRecoveryToActorIfEligible(actor, 'onHit', undefined, use, given);
-		if (roll.isCritical) {
-			await applyRecoveryToActorIfEligible(actor, 'onCriticalHit', undefined, use, given);
-		}
+	for (const trigger of getApplicableUsageTriggers(roll)) {
+		await applyRecoveryToActorIfEligible(actor, trigger, undefined, { domain }, given);
 	}
 	return {
 		[`flags.${SYSTEM_ID}.${RECOVERY_GIVEN_FLAG}`]: given,

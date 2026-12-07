@@ -1,5 +1,6 @@
 import type { SkillKeyType } from '#types/skillKey.js';
 import { ASSESS_DC, assessOptions } from '#utils/assessOptions.js';
+import { cannotUseReason } from '#utils/heroicActions/cannotUse.js';
 import {
 	BUILT_IN_HEROIC_ACTIONS,
 	BUILT_IN_HEROIC_REACTIONS,
@@ -198,14 +199,17 @@ function reactionRow(
 	const spent = context.combat?.reactionsSpent.includes(definition.reactionKey) ?? false;
 	const round = perWord('round', context) ?? '';
 	const opportunity = definition.reactionKey === 'opportunityAttack';
+	const blocked = cannotUseReason(actor, [definition.reactionKey]);
 	return heroicRow(definition.actionId, 'reaction', context, {
 		name,
 		icon: definition.icon,
 		tag: spent ? localize(`${SHARED}.used`) : undefined,
-		state: spent ? 'used' : undefined,
-		summary: spent
-			? format(`${SHARED}.reason.usedThis`, { per: round })
-			: firstSentence(plainText(description), name),
+		state: blocked ? 'out' : spent ? 'used' : undefined,
+		summary:
+			blocked ??
+			(spent
+				? format(`${SHARED}.reason.usedThis`, { per: round })
+				: firstSentence(plainText(description), name)),
 		description,
 		cost: {
 			...actionCost(1, context),
@@ -218,16 +222,20 @@ function reactionRow(
 				format(`${SHARED}.usesBack`, { left: spent ? '0' : '1', max: '1', per: round }),
 			],
 		],
-		use: { kind: 'choose', label: format(`${ACTIONS}.chooseUse`, { name }) },
-		choice: {
-			kind: 'options',
-			label: opportunity ? localize(`${HEROIC}.reactions.opportunity.selectWeapon`) : name,
-			lines: [
-				targetLine(context),
-				...(opportunity ? [localize(`${HEROIC}.reactions.opportunity.disadvantage`)] : []),
-			],
-			options: reactionOptions(definition, actor, context),
-		},
+		use: blocked
+			? { kind: 'blocked', label: `${name}. ${blocked}`, reason: blocked }
+			: { kind: 'choose', label: format(`${ACTIONS}.chooseUse`, { name }) },
+		choice: blocked
+			? null
+			: {
+					kind: 'options',
+					label: opportunity ? localize(`${HEROIC}.reactions.opportunity.selectWeapon`) : name,
+					lines: [
+						targetLine(context),
+						...(opportunity ? [localize(`${HEROIC}.reactions.opportunity.disadvantage`)] : []),
+					],
+					options: reactionOptions(definition, actor, context),
+				},
 	});
 }
 

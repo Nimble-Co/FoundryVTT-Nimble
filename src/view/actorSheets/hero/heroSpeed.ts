@@ -13,17 +13,24 @@ export function shownMovementTypes(actor: HeroActorLike): string[] {
 	return MOVEMENT_ORDER.filter((type) => type === 'walk' || (movement[type] ?? 0) > 0);
 }
 
-/** The Speed bonuses that count: none on a Speed that is the Form's creature's. */
+/**
+ * The Speed bonuses that count, from items and from effects that are on: none on a Speed that is
+ * the Form's creature's.
+ */
 export function speedBonuses(actor: HeroActorLike): SpeedBonus[] {
 	const given = actor.form?.givenSpeeds ?? [];
-	return actor.items
-		.flatMap((item) =>
-			item.rules
+	const sources = [
+		...actor.items,
+		...actor.effects.filter((effect) => !effect.disabled && !effect.suppressed),
+	];
+	return sources
+		.flatMap(({ name, rules }) =>
+			rules
 				.filter((rule) => rule.type === 'speedBonus' && rule.active && rule.amount)
 				.map((rule) => ({
 					type: (rule.fields.movementType as string | null) ?? 'walk',
 					amount: rule.amount ?? 0,
-					source: item.name,
+					source: name,
 				})),
 		)
 		.filter(({ type }) => !given.includes(type));

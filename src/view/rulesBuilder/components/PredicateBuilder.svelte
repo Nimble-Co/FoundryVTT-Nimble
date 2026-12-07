@@ -13,7 +13,8 @@
 	} from './PredicateBuilderState.svelte.js';
 	import { loadCompendiumKeys } from './predicateKeyCache.svelte.js';
 
-	let { value, onChange, previewDomain, appliesInPrePrepareData }: PredicateBuilderProps = $props();
+	let { value, onChange, previewDomain, appliesInPrePrepareData, intro }: PredicateBuilderProps =
+		$props();
 
 	const state = createPredicateBuilderState(
 		() => value,
@@ -31,7 +32,7 @@
 
 <div class="nimble-predicate-builder">
 	<p class="nimble-predicate-builder__intro">
-		{localize('NIMBLE.rulesBuilder.predicateIntro')}
+		{intro ?? localize('NIMBLE.rulesBuilder.predicateIntro')}
 	</p>
 
 	{#each state.rows as row, index (index)}

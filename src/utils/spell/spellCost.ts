@@ -8,6 +8,7 @@ import type {
 	UpcastSelection,
 } from '#types/spellCost.d.ts';
 import { rulesOfType } from '#utils/actor/actorRules.js';
+import { dealDamage } from '#utils/damage/damageTaken.js';
 import {
 	buildEffectiveChargePoolMap,
 	findChargePoolByIdentifier,
@@ -280,6 +281,6 @@ export async function applyOverdraftConsequence(
 	cost: ResolvedSpellCost,
 ): Promise<number> {
 	const damage = previewOverdraftDamage(actor, cost);
-	if (damage > 0) await actor.applyDamage?.(damage);
+	await dealDamage(actor, damage, { sourceUuid: (actor as { uuid?: string }).uuid ?? null });
 	return damage;
 }

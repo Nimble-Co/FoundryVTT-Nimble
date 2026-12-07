@@ -75,6 +75,63 @@ describe('heroActionsTab', () => {
 			});
 		});
 
+		it('leaves a later damage step that throws no dice off the summary, and shows the count of the others', () => {
+			const form = { formId: 'packForm' };
+			const thunderfang = monsterAbility('thunderfang', 'Thunderfang', 'action', {
+				...form,
+				cost: { type: 'action', quantity: 1 },
+			});
+			thunderfang.system.activation = {
+				...(thunderfang.system.activation as object),
+				effects: [
+					{ type: 'damage', formula: '1d4+@level', damageType: 'piercing' },
+					{ type: 'damage', formula: '(@pools.thunderfang.current)d4', damageType: 'lightning' },
+					{ type: 'damage', formula: '(@cost.mana)d8', damageType: 'lightning' },
+				],
+			};
+			const summary = (dice: number) => {
+				const hero = blankHero({
+					form: { id: 'packForm', name: 'Beast of the Pack', canEnd: true },
+				});
+				hero.items = [thunderfang];
+				const values: Record<string, string> = {
+					level: '6',
+					'pools.thunderfang.current': String(dice),
+				};
+				const context = heroContext({
+					formula: (text) => text.replace(/@([\w.]+)/g, (_, key: string) => values[key] ?? '0'),
+				});
+				return row(heroActionsTab(hero, context).turnGroups, 'thunderfang')?.summary;
+			};
+
+			expect(summary(2)).toBe(`1d4+6 + 2d4, ${REACH_1}`);
+			expect(summary(0)).toBe(`1d4+6, ${REACH_1}`);
+		});
+
+		it('leaves the damage that only a crit adds off the summary', () => {
+			const sting = monsterAbility('sting', 'Sting', 'action', {
+				cost: { type: 'action', quantity: 1 },
+			});
+			sting.system.activation = {
+				...(sting.system.activation as object),
+				effects: [
+					{
+						type: 'damage',
+						formula: '1d4',
+						damageType: 'piercing',
+						on: { criticalHit: [{ type: 'damage', formula: '6', damageType: 'acid' }] },
+					},
+					{ type: 'damage', formula: '18', damageType: 'acid' },
+				],
+			};
+			const hero = blankHero();
+			hero.items = [sting];
+
+			expect(row(heroActionsTab(hero, heroContext()).turnGroups, 'sting')?.summary).toBe(
+				`1d4 + 18, ${REACH_1}`,
+			);
+		});
+
 		it('puts other monster actions with the features that act, and a monster reaction with the reactions', () => {
 			const hero = blankHero();
 			hero.items = [
@@ -323,6 +380,31 @@ describe('heroActionsTab', () => {
 			expect(opportunity?.choice?.kind === 'options' && opportunity.choice.options).toEqual([
 				{ label: 'Greataxe', intent: { kind: 'opportunityAttack', weaponId: 'greataxe' } },
 			]);
+		});
+
+		it('greys a reaction that a Cannot use rule stops, with its reason, and keeps the others', () => {
+			const hero = blankHero({
+				system: {
+					cannotUse: [{ actions: ['defend', 'opportunityAttack'], source: 'Heavy Chains' }],
+				},
+			});
+			const combat = heroTurn({ isTurn: false, reactionsSpent: ['defend'] });
+			const rows = heroActionsTab(hero, heroContext({ combat })).reactionGroups;
+
+			for (const [id, action] of [
+				['heroic-defend', 'Defend'],
+				['heroic-opportunity', 'Opportunity Attack'],
+			]) {
+				const reason = `Heavy Chains: you cannot use ${action}.`;
+				expect(row(rows, id)).toMatchObject({
+					state: 'out',
+					summary: reason,
+					use: { kind: 'blocked', reason },
+					choice: null,
+				});
+			}
+			expect(row(rows, 'heroic-interpose')).toMatchObject({ use: { kind: 'choose' } });
+			expect(row(rows, 'heroic-help')?.state).toBeUndefined();
 		});
 
 		it('marks a reaction used this round, and still lets you open it', () => {

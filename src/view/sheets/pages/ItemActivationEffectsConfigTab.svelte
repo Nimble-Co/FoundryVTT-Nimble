@@ -10,11 +10,13 @@
 	import { itemsAfterDrop } from '#utils/documents/itemsAfterDrop.js';
 	import {
 		POOL_PREDICATE_PLACEHOLDER,
+		damageTypeChoices,
 		getDamageOutcomes,
 		getDispositionOptions,
 		getEndableConditions,
 		getEndConditionsWhich,
 		getMoveDirections,
+		getDamageOutcomeRecipients,
 		getMoveKinds,
 		getMoveRecipients,
 		getNodeOptions,
@@ -24,14 +26,16 @@
 		getSelfAppliesOptions,
 		getUseItemFreeOf,
 		getUseItemWhen,
+		hasWhoTakesIt,
 		getValidActionConsequences,
 		prepareSavingThrowOptions,
 		toggleInList,
 	} from './itemActivationEffectsConfigTabHelpers.js';
 
-	const { damageTypes, healingTypes, savingThrows, saves } = CONFIG.NIMBLE;
+	const { healingTypes, savingThrows, saves } = CONFIG.NIMBLE;
 
 	const damageOutcomes = getDamageOutcomes();
+	const damageOutcomeRecipients = getDamageOutcomeRecipients();
 	const dispositionOptions = getDispositionOptions();
 	const noteTypes = getNoteTypes();
 	const moveKinds = getMoveKinds();
@@ -270,8 +274,8 @@
 							onchange={({ target }) =>
 								updateEffectNode(document, effects, node, 'damageType', target.value)}
 						>
-							{#each Object.entries(damageTypes) as [value, label]}
-								<option {value} selected={value === node.damageType}>{label}</option>
+							{#each damageTypeChoices() as { value, label }}
+								<option {value} selected={value === (node.damageType ?? '')}>{label}</option>
 							{/each}
 						</select>
 					</label>
@@ -743,6 +747,26 @@
 						{/each}
 					</select>
 				</label>
+
+				{#if hasWhoTakesIt(parentNode)}
+					<div style="width: 100%;">
+						<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+							{localize('NIMBLE.activationEffects.damageOutcomeNode.recipient')}
+						</h5>
+						<TagGroup
+							options={damageOutcomeRecipients}
+							selectedOptions={[node.recipient === 'self' ? 'self' : 'targets']}
+							toggleOption={(value) =>
+								updateEffectNode(
+									document,
+									effects,
+									node,
+									'recipient',
+									value === 'self' ? 'self' : null,
+								)}
+						/>
+					</div>
+				{/if}
 			</div>
 		</div>
 	</li>

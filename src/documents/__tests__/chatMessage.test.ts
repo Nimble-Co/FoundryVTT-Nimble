@@ -2716,11 +2716,13 @@ describe('NimbleChatMessage.applyDamage — half damage on a kill', () => {
 		applyDamage: ReturnType<typeof vi.fn>;
 		update: ReturnType<typeof vi.fn>;
 		getFlag: () => undefined;
+		effects: object[];
 	}
 
 	function creature(name: string, hp: number): Creature {
 		const actor: Creature = {
 			name,
+			effects: [],
 			system: {
 				attributes: {
 					armor: 'none',

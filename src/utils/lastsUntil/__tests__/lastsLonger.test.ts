@@ -37,6 +37,14 @@ describe('estimateRounds', () => {
 		expect(rounds([second])).toBe(2);
 	});
 
+	it('gives a line with a condition no end, as it may not end the effect', () => {
+		const tiny = { 'self:size': 'tiny' };
+		const turn = moment({ boundary: 'end', clock: 'holder', span: 'nextTurn', predicate: tiny });
+		const time = moment({ kind: 'time', value: 3, units: 'rounds', predicate: tiny });
+		expect(rounds([turn, time])).toBe(Number.POSITIVE_INFINITY);
+		expect(rounds([turn, moment({ kind: 'time', value: 3, units: 'rounds' })])).toBe(3);
+	});
+
 	it('counts N rounds as N, and world time by what is left', () => {
 		expect(rounds([moment({ kind: 'time', value: 3, units: 'rounds' })])).toBe(3);
 		expect(rounds([moment({ kind: 'time', value: 1, units: 'minutes' })])).toBe(10);

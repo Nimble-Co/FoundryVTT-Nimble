@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STATUS_EFFECT_IDS } from '../../../config/registerConditionsConfig.js';
-import { attackCannotBeDefended, defendReactors } from '../defendReactors.js';
+import {
+	attackCannotBeDefended,
+	defendReactors,
+	reactorCannotUseReason,
+} from '../defendReactors.js';
 
 const PIP_TOKEN = 'Scene.s.Token.pip';
 const BRAM_TOKEN = 'Scene.s.Token.bram';
@@ -127,5 +131,36 @@ describe('attackCannotBeDefended', () => {
 		globals().game.actors = { get: vi.fn(() => ({ statuses: new Set() })) };
 
 		expect(attackCannotBeDefended(card({}, { actor: 'ogre' }))).toBe(false);
+	});
+});
+
+describe('reactorCannotUseReason', () => {
+	const stopped = (actions: string[]) => ({
+		system: { cannotUse: [{ actions, source: 'Heavy Chains' }] },
+	});
+	const reactor = (actor: object, { target = true, interposes = 0 } = {}) =>
+		({
+			actor,
+			targetTokenUuid: target ? 'Scene.s.Token.t' : null,
+			interposes: Array.from({ length: interposes }, (_, i) => ({ id: `e${i}` })),
+			defend: null,
+		}) as never;
+
+	it('gives the reason when every way the hero has is stopped', () => {
+		expect(reactorCannotUseReason(reactor(stopped(['defend'])))).toBe(
+			'Heavy Chains: you cannot use Defend.',
+		);
+		expect(
+			reactorCannotUseReason(reactor(stopped(['interpose']), { target: false, interposes: 1 })),
+		).toBe('Heavy Chains: you cannot use Interpose.');
+		expect(
+			reactorCannotUseReason(reactor(stopped(['defend', 'interpose']), { interposes: 1 })),
+		).toBe('Heavy Chains: you cannot use Interpose.');
+	});
+
+	it('gives no reason while the hero still has a way that is not stopped', () => {
+		expect(reactorCannotUseReason(reactor(stopped(['defend']), { interposes: 1 }))).toBeNull();
+		expect(reactorCannotUseReason(reactor(stopped(['interpose']), { interposes: 1 }))).toBeNull();
+		expect(reactorCannotUseReason(reactor({ system: {} }))).toBeNull();
 	});
 });

@@ -23,6 +23,8 @@ The tab reads as a sentence. Each row is one moment, and each word in a box is a
 
 "Their" is the holder, the creature that has the effect. "Your" is the creature that used the item that applied it, as the book uses the word. "The creature they hold" is a creature the effect was tied to when it went on, such as the one a stirge latched onto; the sheet names them once the effect is on a creature.
 
+Each moment, of any kind, ends the effect **in every case** or **only if a condition is true**. The second choice opens the rows of the [Condition box](../rules-builder/predicates.md), which the moment checks on the holder when it happens.
+
 The first moment that happens ends the effect. An effect with no moment stays until someone removes it. An effect with a condition takes the condition's own Lasts Until, such as "until the end of their next turn" for Dazed. Turn on **Stays until someone removes it** to keep the effect on. When an effect ends, a line in the **Events** part of a card says so, with **Undo**. See [How an effect works](effects.md#how-an-effect-works). With the **Feature Effects** automation setting off, the effect does not end by itself. Its line has an **End** button instead. See [When an effect ends](../playing/how-long-effects-last.md#when-an-effect-ends).
 
 ::: details "The next hero's" and "the" turn
@@ -35,6 +37,8 @@ They can attack, move, cast a spell, cast a tiered spell, make a roll (an attack
 - **The creature they hold** is set by the feature that applied the effect, such as Latch On. An effect applied by hand has none, and a moment about them ends nothing.
 
 - **Take damage** can name damage types. Turn on **fire** and **radiant** for "until they take fire or radiant damage". With none on, any damage ends it.
+- All damage that the system deals counts, each time. That is **Apply Damage** on a card, also for half damage on a miss and damage on a failed save. It is also a ricochet, half damage on a kill, damage back to an attacker, damage to a latched creature on a miss, damage at the start or end of a turn, damage on an escape, and damage that a cost deals to its user. Damage that takes only temp HP counts. Damage that armor or a defense makes 0 does not count.
+- A change of HP by hand, healing, a rest and **Undo** are not damage. Damage from an obstacle in a forced move has no button, so the GM changes the HP by hand. That does not count.
 - **Gain** and **apply** name a condition, or an effect by its name ("an effect named..."). A condition also counts the conditions that count as it, so gaining Stunned is a gain of Incapacitated. To end an effect when any effect of a group goes on, give each effect of the group the same custom condition, and name that condition. An effect never ends on its own gain.
 - **Apply** looks at the creature the new effect came from (its origin).
 :::
@@ -43,6 +47,14 @@ They can attack, move, cast a spell, cast a tiered spell, make a roll (an attack
 - **Lose its temp HP** ends the effect when the temp HP it gave are gone. They are gone when they reach 0, or when another effect or a potion replaces them.
 - **Combat ends** counts each combat that the effect is part of. The effect is part of a combat when it went on in that combat, or when its holder or the creature that applied it is in that combat. The combat in progress when the effect goes on is the 1st. A combat that the GM deletes before round 1 counts for nothing and ends only the effects that went on in it.
 - An older effect can also have a core duration, such as 1 round. The tab shows it, and it still ends the effect.
+:::
+
+::: details Conditions on a moment
+- Example: until **they** **take damage**, **only if a condition is true**, with the row `self:size` **is** `tiny`. Damage ends the effect on a Tiny creature, but not on a Medium one.
+- Cards and sheets add "(only if a condition is true)" to the moment. **in every case** removes the rows.
+- Use `self:size`, not `size`. `size` is the size before effects change it, so a form that makes the creature Tiny does not change it.
+- A turn, round or time moment whose condition is false when it comes does not end the effect then. It ends the effect at the first later turn, round or time check at which the condition is true.
+- When the same condition goes on again, a moment with a condition counts as one with no end, as an event does, because it may not end the effect. See [the same condition again](../playing/how-long-effects-last.md#the-same-condition-again).
 :::
 
 ## Stacks

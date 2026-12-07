@@ -70,6 +70,8 @@ export interface RichTextEditorProps {
 export interface PredicateBuilderProps {
 	value: RawPredicate;
 	onChange: (next: RawPredicate) => void;
+	/** The text above the rows. The default is about a rule. */
+	intro?: string;
 	/**
 	 * Optional domain to render the "currently matches" preview against. When
 	 * omitted, the preview is suppressed (the builder is in a context with no

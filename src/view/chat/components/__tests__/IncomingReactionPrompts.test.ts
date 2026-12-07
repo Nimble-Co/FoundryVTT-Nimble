@@ -305,6 +305,25 @@ describe('IncomingReactionPrompts', () => {
 		}
 	});
 
+	it('greys the Interpose of a hero that a Cannot use rule stops, with the reason, and a click sends nothing', async () => {
+		const g = globalThis as Record<string, any>;
+		g.fromUuidSync = vi.fn(() => ({
+			name: 'Sir Brannon',
+			isOwner: true,
+			system: { cannotUse: [{ actions: ['interpose'], source: 'Heavy Chains' }] },
+		}));
+		render(IncomingReactionPromptsTestHarness, {
+			props: { messageDocument: createMessage([createEntry()]) },
+		});
+
+		await useFeature(rollPlace(), /Interpose with Aura of Refuge/);
+
+		const row = rollPlace().getByRole('button', { name: /Interpose with Aura of Refuge/ });
+		expect(row.getAttribute('aria-disabled')).toBe('true');
+		expect(row.textContent).toContain('Heavy Chains: you cannot use Interpose.');
+		expect(requestIncomingAttackReaction).not.toHaveBeenCalled();
+	});
+
 	it('puts the rows that do not change the roll under the card when it has no damage section', async () => {
 		const message = createMessage([
 			createEntry(),

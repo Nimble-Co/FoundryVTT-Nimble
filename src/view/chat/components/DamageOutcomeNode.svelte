@@ -1,5 +1,6 @@
 <script>
 	import DamageRoll from './DamageRoll.svelte';
+	import UserDamageLine from './UserDamageLine.svelte';
 
 	let { node } = $props();
 	let damageType = $derived(node.damageType);
@@ -18,3 +19,7 @@
 	source={node.source ?? null}
 	forTarget={node.forTarget ?? null}
 />
+
+{#if node.recipient === 'self'}
+	<UserDamageLine {node} />
+{/if}

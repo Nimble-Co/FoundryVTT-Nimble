@@ -18,6 +18,8 @@ export interface DefendOption {
 	/** The "When you Defend" ticks that can go with this row. */
 	tickIds: string[];
 	interposeEntryId: string | null;
+	/** Why the hero cannot pick this row (a Cannot use rule). Empty when it can. */
+	blocked: string;
 }
 
 /** A "When you Defend" option: a tick under the rows. */

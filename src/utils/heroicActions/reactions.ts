@@ -13,6 +13,7 @@ import showReactionConfirmation from '#utils/incomingReactions/showReactionConfi
 import localize from '#utils/localize.js';
 import { getTargetedTokens } from '#utils/tokens/targeting.js';
 import { isActionTrackingAutomationEnabled } from '../../settings/automationSettings.js';
+import { refuseIfCannotUse } from './cannotUse.js';
 import { rollUnarmedStrike } from './unarmedStrike.js';
 
 type CombatWithHeroicReactionUse = Combat & {
@@ -62,6 +63,7 @@ export async function checkReactionConfirmation(
 	reactionKeys: HeroicReactionKey[],
 	reactionName: string,
 ): Promise<ReactionConfirmationResult> {
+	if (refuseIfCannotUse(actor, reactionKeys)) return { confirmed: false, force: false };
 	const { combat, combatant } = findCombatant(actor);
 
 	if (!combat || !combatant) return { confirmed: true, force: false };
@@ -239,6 +241,7 @@ export async function useChatReaction(
 	actor: NimbleCharacter,
 	reaction: ChatReactionId,
 ): Promise<boolean> {
+	if (refuseIfCannotUse(actor, REACTION_CONFIGS[reaction].reactionKeys)) return false;
 	const way = DEFEND_WAYS[reaction];
 	if (way) {
 		const reacted = await openDefendWindowOnNewestCard(actor as Actor.Implementation, way);
@@ -255,6 +258,7 @@ export async function attackWithReaction(
 	actor: NimbleCharacter,
 	attack: () => Promise<boolean>,
 ): Promise<boolean> {
+	if (refuseIfCannotUse(actor, ['opportunityAttack'])) return false;
 	const reactionName = localize('NIMBLE.ui.heroicActions.reactions.opportunity.label');
 	const { combat, combatantId } = findCombatant(actor);
 	if (!combat || !combatantId) {

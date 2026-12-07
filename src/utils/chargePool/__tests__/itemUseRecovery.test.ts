@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyRecoveryTriggersToPools } from '../helpers.js';
-import { recoveryDomainOf } from '../itemUseRecovery.js';
+import { giveUnarmedHitRecovery, recoveryDomainOf } from '../itemUseRecovery.js';
 
 const globals = globalThis as unknown as Record<string, any>;
 
@@ -72,6 +72,17 @@ describe('a recovery that reads the attack', () => {
 		expect(current).toBe(2);
 	});
 
+	it('gains for a refill in a form from the tags of the use, after the form has ended', () => {
+		const pools = pool({
+			trigger: 'onCritOrKill',
+			predicate: { 'self:form': 'beast-of-the-pack' },
+		});
+		expect(gainFrom(pools, ['onCritOrKill'], { domain: [] }).current).toBe(1);
+		expect(
+			gainFrom(pools, ['onCritOrKill'], { domain: ['self:form:beast-of-the-pack'] }).current,
+		).toBe(2);
+	});
+
 	it('gains nothing from a use that spent from this pool (H:757)', () => {
 		const pools = pool({ trigger: 'onHit', notWhenSpent: true });
 		expect(gainFrom(pools, ['onHit'], { spentPoolIds: new Set(['thrill']) }).current).toBe(1);
@@ -112,6 +123,17 @@ describe('recoveryDomainOf', () => {
 				null,
 			),
 		).toEqual(['target:quarry', 'attack:melee']);
+	});
+
+	it('names the form the attacker is in, so a refill later reads the form of the attack', () => {
+		const shifted = {
+			...hunter,
+			getDomain: () =>
+				new Set(['self:transformed', 'self:form:beast-of-the-pack', 'self:bloodied']),
+		};
+		const domain = recoveryDomainOf(shifted, { targets: { attackType: 'range' } }, [], null);
+
+		expect(domain).toEqual(['self:transformed', 'self:form:beast-of-the-pack', 'attack:ranged']);
 	});
 
 	it('names no mark on another creature', () => {
@@ -174,5 +196,72 @@ describe('recoveryDomainOf', () => {
 				),
 			).toEqual(['attack:ranged']);
 		});
+	});
+});
+
+describe('the recoveries of an Unarmed Strike', () => {
+	afterEach(() => {
+		delete globals.game.settings;
+	});
+
+	function striker() {
+		const recoveries = [{ trigger: 'onCritOrKill', mode: 'add', value: '1' }];
+		const chargePools: Record<string, Record<string, unknown>> = {
+			'actor:thunder': {
+				id: 'actor:thunder',
+				identifier: 'thunder',
+				scope: 'actor',
+				sourceItemId: 'feature-1',
+				label: 'Thunder',
+				current: 0,
+				max: 99,
+				seeded: true,
+				recoveries,
+			},
+		};
+		const hero = {
+			type: 'character',
+			flags: { nimble: { chargePools } },
+			items: { contents: [] as unknown[], get: () => undefined },
+			getRollData: () => ({}),
+			getDomain: () => new Set<string>(),
+			getFlag: (_scope: string, key: string) => (key === 'chargePools' ? chargePools : undefined),
+			update: vi.fn(async (changes: Record<string, unknown>) => {
+				Object.assign(chargePools, changes['flags.nimble.chargePools']);
+				return hero;
+			}),
+		};
+		const rule = {
+			type: 'chargePool',
+			id: 'pool',
+			identifier: 'thunder',
+			scope: 'actor',
+			max: '99',
+			initial: 'zero',
+			recoveries,
+		};
+		hero.items.contents = [
+			{
+				id: 'feature-1',
+				name: 'Pack',
+				actor: hero,
+				rules: new Map([['0', rule]]),
+				flags: {},
+				update: vi.fn(),
+			},
+		];
+		return { hero, thunder: () => chargePools['actor:thunder'].current };
+	}
+
+	it('gives Crit or Kill on a crit, as an item use does', async () => {
+		globals.game.settings = { get: () => true };
+		const { hero, thunder } = striker();
+
+		const flags = await giveUnarmedHitRecovery(hero as never, { isCritical: true }, []);
+
+		expect(thunder()).toBe(1);
+		expect(flags['flags.nimble.chargeRecoveryGiven']).toEqual([
+			{ poolId: 'actor:thunder', trigger: 'onCritOrKill', change: 1 },
+		]);
 	});
 });

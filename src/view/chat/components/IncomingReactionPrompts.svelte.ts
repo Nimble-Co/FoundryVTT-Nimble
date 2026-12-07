@@ -14,6 +14,7 @@ import { registerCombatStateHooks } from '#utils/combat/combatState.js';
 import { rerollIsUsedByDefend } from '#utils/defend/defendOptions.js';
 import { cardTakesDefends } from '#utils/defend/defendRecords.js';
 import { docLink, linkedParts } from '#utils/documents/docLink.ts';
+import { cannotUseReason } from '#utils/heroicActions/cannotUse.js';
 import {
 	requestIncomingAttackReaction,
 	requestResultRemoval,
@@ -138,6 +139,13 @@ export function createIncomingReactionPromptsState(
 				)
 			: [],
 	);
+	/** Why the reacting hero cannot Interpose. */
+	function interposeStopped(entry: IncomingReactionEntry): string | null {
+		return cannotUseReason(fromUuidSync(entry.actorUuid) as { system?: unknown } | null, [
+			'interpose',
+		]);
+	}
+
 	// The rows that show, and the reason of each that shows but cannot be used now.
 	const pendingRows = $derived.by(() => {
 		// A click or a Remove can bring a row back or take it away with no new entry.
@@ -154,6 +162,8 @@ export function createIncomingReactionPromptsState(
 					localize('NIMBLE.chat.incomingReactions.changeThisRoll.naturalOneFails'),
 				);
 			}
+			const stopped = entry.kind === 'redirectToSelf' ? interposeStopped(entry) : null;
+			if (stopped) blocked.set(entry.id, stopped);
 			shown.push(entry);
 		}
 		return { shown, blocked };

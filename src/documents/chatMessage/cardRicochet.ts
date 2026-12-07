@@ -7,6 +7,7 @@ import { spendHeldChanges } from '#utils/heldChange/heldChange.js';
 import type { Ricochet } from '../../models/rules/ricochet.js';
 import { clearBankedDamageReduction } from '../../utils/damage/bankedDamageReduction.js';
 import { withDamageCard } from '../../utils/damage/damageCard.js';
+import { type DamageTaken, damageTypesOf, dealDamage } from '../../utils/damage/damageTaken.js';
 
 /** The creature a ricochet goes to, and the damage it took once applied. */
 export const RICOCHET_FLAG = 'ricochet';
@@ -34,6 +35,7 @@ type RicochetActor = Actor.Implementation & { applyDamage(amount: number): Promi
 /** Damage after the defenses of a creature. */
 export interface RicochetDamage {
 	total: number;
+	components?: { damageType?: string | null; adjustedDamage: number }[];
 	consumedBank: boolean;
 	usedVulnerabilities: HeldChange[];
 }
@@ -41,9 +43,11 @@ export interface RicochetDamage {
 /** What the ricochet of a card reads from the card. */
 export interface RicochetCard {
 	id(): string | null;
+	/** The card itself, for the lines of the damage it deals. */
+	card?(): DamageTaken['card'];
 	/** An activation card that did not miss. */
 	isHit(): boolean;
-	attacker(): { rules?: unknown } | null;
+	attacker(): { rules?: unknown; uuid?: string | null } | null;
 	flags(): CardRicochetFlags | undefined;
 	/** The card's damage packets that would remove HP. */
 	damagePackets(): RicochetPacket[];
@@ -102,7 +106,13 @@ export class CardRicochet {
 		const resolved = this.#damageOn(tokenUuid);
 		if (!resolved) return;
 		if (resolved.consumedBank) await clearBankedDamageReduction(resolved.actor);
-		await withDamageCard(this.#host.id(), () => resolved.actor.applyDamage(resolved.total));
+		await withDamageCard(this.#host.id(), () =>
+			dealDamage(resolved.actor, resolved.total, {
+				damageTypes: damageTypesOf(resolved.components ?? []),
+				card: this.#host.card?.() ?? null,
+				sourceUuid: this.#host.attacker()?.uuid ?? null,
+			}),
+		);
 		await spendHeldChanges(resolved.usedVulnerabilities, this.#host.endedLines());
 		await this.#host.setFlag(RICOCHET_FLAG, {
 			targetUuid: tokenUuid,

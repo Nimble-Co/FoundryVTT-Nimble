@@ -8,6 +8,9 @@ import localize from '#utils/localize.js';
 
 const FORMULA_REFERENCE = /@{[-.\w]+}|@[-.\w]+/g;
 
+/** The charges of a pool the actor does not have read as 0, as the docs promise. */
+const POOL_CHARGES = /^pools\.[-\w]+\.current$/;
+
 // Session-lifetime: one entry per distinct misconfigured formula reference.
 const warned = new Set<string>();
 
@@ -28,9 +31,10 @@ function poolOwner(
 /** The `@` references of a formula that the roll data has no value for. */
 function findMissingReferences(formula: string, rollData: object): string[] {
 	const references = formula.match(FORMULA_REFERENCE) ?? [];
-	return references.filter(
-		(reference) => foundry.utils.getProperty(rollData, reference.replace(/^@{?|}?$/g, '')) == null,
-	);
+	return references.filter((reference) => {
+		const path = reference.replace(/^@{?|}?$/g, '');
+		return !POOL_CHARGES.test(path) && foundry.utils.getProperty(rollData, path) == null;
+	});
 }
 
 function warningKey(actor: FormulaActor, owner: FormulaOwner, reference: string): string {

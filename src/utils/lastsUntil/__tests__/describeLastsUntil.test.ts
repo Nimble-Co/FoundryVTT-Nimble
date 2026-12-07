@@ -44,6 +44,21 @@ function read(moments: Moment[], reader: DescribeInput['reader'], hasEscape = fa
 describe('describeLastsUntil', () => {
 	const endOfTheirNextTurn = turn({ boundary: 'end', clock: 'holder', span: 'nextTurn' });
 
+	it('says that a line has a condition, and not for a line in every case', () => {
+		const tiny = { ...event('holder', 'takeDamage'), predicate: { 'self:size': 'tiny' } };
+		const zero = { ...event('holder', 'zeroHp'), predicate: {} };
+		expect(read([zero, tiny], CARD_TARGETS_READER)).toBe(
+			'Until they drop to 0 HP, or until they take damage (only if a condition is true)',
+		);
+	});
+
+	it('says that a turn line has a condition', () => {
+		const line = { ...endOfTheirNextTurn, predicate: { 'self:size': 'tiny' } };
+		expect(read([line], holderReader(null))).toBe(
+			'Until the end of your next turn (only if a condition is true)',
+		);
+	});
+
 	it('reads "gain" with the name of the effect', () => {
 		const gain = {
 			...blank,

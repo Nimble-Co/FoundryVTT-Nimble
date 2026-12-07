@@ -1,5 +1,6 @@
 import type { RowCostProps } from '#types/components/actorSheets/RowCost.d.ts';
 import { deliveryOfAttack } from '#utils/damage/attackDelivery.js';
+import { stepsThatThrowDice, withDiceCountsWorkedOut } from '#utils/damage/firstDiceOf.js';
 import type { RowUses, ViewOption } from '../parts/types.ts';
 import type { DragDescriptor } from '../shared/drag.ts';
 import {
@@ -221,17 +222,21 @@ function gateReason(gate: ChargeGateLike, context: HeroSheetContext): string {
 
 type EffectNode = Record<string, unknown>;
 
-/** Every node of an activation effect tree, the `on` branches included. */
-function effectNodes(nodes: unknown): EffectNode[] {
+/** Every node of an activation effect tree, the `on` branches included, except the `skip` branches. */
+function effectNodes(nodes: unknown, skip: readonly string[] = []): EffectNode[] {
 	if (!Array.isArray(nodes)) return [];
 	return nodes.flatMap((node: EffectNode) => {
 		const on = (node?.on ?? {}) as Record<string, unknown>;
-		return [node, ...Object.values(on).flatMap((branch) => effectNodes(branch))];
+		const branches = Object.entries(on).filter(([context]) => !skip.includes(context));
+		return [node, ...branches.flatMap(([, branch]) => effectNodes(branch, skip))];
 	});
 }
 
-function damageNodes(item: ItemLike): { formula: string; damageType: string }[] {
-	return effectNodes(activationOf(item).effects)
+function damageNodes(
+	item: ItemLike,
+	skip: readonly string[] = [],
+): { formula: string; damageType: string }[] {
+	return effectNodes(activationOf(item).effects, skip)
 		.filter((node) => node.type === 'damage')
 		.map((node) => ({
 			formula: typeof node.formula === 'string' ? node.formula : '',
@@ -252,12 +257,16 @@ export function damageWords(item: ItemLike, context: HeroSheetContext): string[]
 	);
 }
 
+/**
+ * The damage formulas with the hero's numbers; the damage that only a crit adds and a later step
+ * that throws no dice are left off.
+ */
 function damageFormula(item: ItemLike, context: HeroSheetContext): string {
-	return damageNodes(item)
+	const formulas = damageNodes(item, ['criticalHit'])
 		.map((node) => node.formula)
 		.filter(Boolean)
-		.map((formula) => context.formula(formula))
-		.join(' + ');
+		.map((formula) => withDiceCountsWorkedOut(context.formula(formula), {}));
+	return stepsThatThrowDice(formulas, (formula) => formula, {}).join(' + ');
 }
 
 type Span = { min?: number | null; max?: number | null };
@@ -269,15 +278,18 @@ export function rangeWords(item: ItemLike, context: HeroSheetContext): string {
 	const properties = (item.system.properties ?? {}) as { range?: Span; reach?: Span };
 	const selected = selectedProperties(item);
 	const targets = (activationOf(item).targets ?? {}) as { attackType?: string; distance?: number };
-	const words = (key: 'range' | 'reach', distance: number) =>
-		distance ? context.format(`${SHARED}.${key}`, { distance: String(distance) }) : '';
-	if (selected.includes('range')) return words('range', spanEnd(properties.range));
-	if (selected.includes('reach')) return words('reach', spanEnd(properties.reach));
+	const words = (key: 'range' | 'reach', distance: number | undefined) =>
+		distance === undefined
+			? ''
+			: context.format(`${SHARED}.${key}`, { distance: String(distance) });
+	const spanEndOrNone = (span: Span | undefined) => spanEnd(span) || undefined;
+	if (selected.includes('range')) return words('range', spanEndOrNone(properties.range));
+	if (selected.includes('reach')) return words('reach', spanEndOrNone(properties.reach));
 	if (targets.attackType === 'range') {
-		return words('range', targets.distance || spanEnd(properties.range));
+		return words('range', targets.distance ?? spanEndOrNone(properties.range));
 	}
 	if (targets.attackType === 'reach') {
-		return words('reach', targets.distance || spanEnd(properties.reach));
+		return words('reach', targets.distance ?? spanEndOrNone(properties.reach));
 	}
 	return isMonsterMelee(item) ? words('reach', 1) : '';
 }

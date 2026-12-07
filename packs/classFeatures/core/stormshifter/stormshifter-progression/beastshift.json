@@ -99,7 +99,22 @@
 			"type": "nimble",
 			"system": {
 				"changes": [],
-				"rules": [],
+				"rules": [
+					{
+						"type": "modifyIncomingAttack",
+						"disabled": false,
+						"id": "b7TqLw2RnX4sKd9M",
+						"identifier": "",
+						"label": "Tiny beast",
+						"predicate": {
+							"self:size": "tiny"
+						},
+						"priority": 1,
+						"modifier": "disadvantage",
+						"range": "2",
+						"missThreshold": 2
+					}
+				],
 				"lastsUntil": [
 					{
 						"kind": "event",
@@ -122,6 +137,20 @@
 						"who": "holder",
 						"event": "castSpell",
 						"effectName": ""
+					},
+					{
+						"kind": "event",
+						"boundary": null,
+						"clock": null,
+						"span": null,
+						"value": null,
+						"units": null,
+						"who": "holder",
+						"event": "takeDamage",
+						"effectName": "",
+						"predicate": {
+							"self:size": "tiny"
+						}
 					}
 				],
 				"escape": {
@@ -132,7 +161,71 @@
 					]
 				},
 				"tempHp": null,
-				"minor": false
+				"minor": false,
+				"transformation": {
+					"creatureChoice": "none",
+					"creature": null,
+					"creatures": [],
+					"none": {
+						"img": "icons/creatures/birds/corvid-watchful-glowing-green.webp",
+						"size": "tiny"
+					},
+					"look": {
+						"name": "own",
+						"art": "form",
+						"vision": "own",
+						"light": "own"
+					},
+					"numbers": {
+						"hp": "keep",
+						"armor": "keep",
+						"saves": "keep",
+						"speeds": "keep",
+						"size": "form",
+						"defenses": "keep"
+					},
+					"hp": {
+						"max": "creature",
+						"formula": "",
+						"endAtZero": true,
+						"extraDamage": false
+					},
+					"keepAtEnd": {
+						"hp": true,
+						"tempHp": true,
+						"wounds": true,
+						"pools": true
+					},
+					"keep": {
+						"classFeatures": true,
+						"spells": true,
+						"ancestry": true,
+						"boons": true,
+						"weapons": false,
+						"unarmedStrike": false,
+						"armor": true,
+						"otherItems": true,
+						"monsterAbilities": true
+					},
+					"always": [],
+					"never": [],
+					"abilities": {
+						"features": false,
+						"actions": false,
+						"bloodied": false,
+						"lastStand": false,
+						"actionCost": 1
+					},
+					"moreAbilities": [],
+					"endable": true,
+					"keepTempHpOnChange": false,
+					"features": {
+						"from": "none",
+						"group": "",
+						"items": [],
+						"count": 1
+					}
+				}
 			},
 			"description": "You are a harmless beast (squirrel, pigeon, etc.) and can speak with animals.",
 			"disabled": false,

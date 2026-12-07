@@ -4,6 +4,7 @@ import {
 	anyMomentReached,
 	combatEndRelates,
 	countedAt,
+	hasPredicate,
 	type LastsUntilCheck,
 	type Moment,
 	momentCount,
@@ -97,6 +98,7 @@ export function endingMoment(
 		event: found.event ?? null,
 		effectName: found.effectName ?? '',
 		damageTypes: [...(found.damageTypes ?? [])],
+		...(hasPredicate(found) ? { predicate: { ...found.predicate } } : {}),
 	};
 }
 

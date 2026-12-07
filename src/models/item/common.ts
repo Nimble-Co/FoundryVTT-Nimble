@@ -112,7 +112,7 @@ export const activation = () => ({
 				required: true,
 				nullable: false,
 				initial: 1,
-				min: 1,
+				min: 0,
 				integer: true,
 			}),
 		}),

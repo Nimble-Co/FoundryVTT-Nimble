@@ -19,6 +19,8 @@ const ChargePoolRuleConfig = {
 		'onAnyTurnStart',
 		'onRoundStart',
 		'onKill',
+		'onEnemyKill',
+		'onCritOrKill',
 		'onBloodied',
 		'onInitiativeRolled',
 		'onMarkedDeath',
