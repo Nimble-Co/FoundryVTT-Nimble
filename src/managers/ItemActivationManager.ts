@@ -25,7 +25,6 @@ import {
 	findConflictingVariablePools,
 	findUnofferableVariableSpends,
 	getChargeConsumers,
-	getFixedChargeCostsByPool,
 	itemOffersFreeUse,
 } from '#utils/chargePool/helpers.js';
 import { rulePoolState } from '#utils/chargePool/ruleChargeGate.js';
@@ -1441,8 +1440,9 @@ class ItemActivationManager {
 	 * by pool id.
 	 *
 	 * Two claims come off the same pool later in the activation and are reserved
-	 * rather than spent twice over: the item's own fixed charge costs, and any
-	 * rollable charges the player also chose to spend from that pool.
+	 * rather than spent twice over: what the item's own fixed charge cost still
+	 * owes (`#chargesOwed`, none once it is paid), and any rollable charges the
+	 * player also chose to spend from that pool.
 	 */
 	#getVariableChargeCeilings(
 		rollableSpends: Array<{ poolId: string; count: number }> = [],
@@ -1463,16 +1463,13 @@ class ItemActivationManager {
 		);
 		if (variablePoolIds.size < 1) return ceilings;
 
-		const fixedCosts = getFixedChargeCostsByPool(
-			actor as unknown as CharacterActorLike,
-			this.#item as unknown as RuleBackedItem,
-		);
 		for (const poolId of variablePoolIds) {
 			const current = chargePoolById(actor, poolId)?.current ?? 0;
 			const rollable = rollableSpends
 				.filter((entry) => entry?.poolId === poolId)
 				.reduce((total, entry) => total + Math.max(0, Math.floor(Number(entry.count) || 0)), 0);
-			ceilings.set(poolId, Math.max(0, current - (fixedCosts.get(poolId) ?? 0) - rollable));
+			const owed = this.#chargesOwed.get(poolId) ?? 0;
+			ceilings.set(poolId, Math.max(0, current - owed - rollable));
 		}
 
 		return ceilings;

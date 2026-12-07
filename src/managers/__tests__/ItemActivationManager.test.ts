@@ -2719,8 +2719,8 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		});
 
 		it('should cap @spent at what a same-pool fixed cost leaves behind', async () => {
-			// The fixed cost is taken after the variable spend, so a spend sized
-			// against the whole pool would empty it and leave that cost unpaid.
+			// The fixed cost is not paid yet when the rolls run, so a spend sized
+			// against the whole pool would leave the pool short of that cost.
 			dialogState.result = {
 				rollMode: 0,
 				consumedVariableCharges: [{ poolId: 'focus', count: 10 }],
@@ -2751,7 +2751,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			mockReconstructEffectsTree.mockReturnValue([healingNode]);
 			stubRollsByFormula();
 
-			await manager.getData();
+			await manager.getData({ chargesOwed: new Map([['focus', 4]]) });
 
 			expect(MockRoll).toHaveBeenCalledWith(
 				'@spent',
@@ -2802,7 +2802,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			mockReconstructEffectsTree.mockReturnValue([healingNode]);
 			stubRollsByFormula();
 
-			await manager.getData();
+			await manager.getData({ chargesOwed: new Map([['focus', 4]]) });
 			await manager.applyDeferredPoolNodes(new UseReceipt(null));
 
 			// 5 charges less the fixed cost of 4 leaves 1 to spend, not the 6 asked for.
