@@ -274,8 +274,7 @@ class NimbleChatMessage extends ChatMessage {
 		isMinionGroupAttack: () => this.isMinionGroupAttackCard(),
 		system: () => this.system as unknown as ReturnType<DamageCard['system']>,
 		effectNodes: () => this.effectNodes,
-		attacker: () =>
-			(this.constructor as typeof ChatMessage).getSpeakerActor(this.speaker) as Actor | null,
+		attacker: () => this.#attacker(),
 		halvesFirstAttack: (actor) => this.#halvesFirstAttack(actor),
 		pendingKeep: () => !!this.cardRerolls.pendingKeep(),
 		mayApply: () => this.mayApplyCardDamage(),
@@ -510,6 +509,13 @@ class NimbleChatMessage extends ChatMessage {
 		return nodes;
 	}
 
+	/** The creature that made the card: the speaker's token actor, else the speaker's actor. */
+	#attacker(): Actor.Implementation | null {
+		return (this.constructor as typeof ChatMessage).getSpeakerActor(
+			this.speaker,
+		) as Actor.Implementation | null;
+	}
+
 	/** The item the card was made with, or null when it is not found. */
 	#cardSourceItem(): { type?: string } | null {
 		const uuid = (this.flags?.[SYSTEM_ID] as { itemUuid?: unknown } | undefined)?.itemUuid;
@@ -526,8 +532,7 @@ class NimbleChatMessage extends ChatMessage {
 		delivery: AttackDelivery;
 	}): EffectNode[] {
 		type CardNodeRule = { getActivationCardNodes?: (ctx: typeof context) => EffectNode[] };
-		const actorId = this.speaker?.actor;
-		const actor = actorId ? game.actors?.get(actorId) : null;
+		const actor = this.#attacker();
 		const rules = [
 			...((actor as unknown as { rules?: CardNodeRule[] } | null)?.rules ?? []),
 			...originOwnerRules<CardNodeRule>(actor, originOfCard(this)),
@@ -769,8 +774,7 @@ class NimbleChatMessage extends ChatMessage {
 		const node = findRollableDeferredDamageNode(activation, nodeId);
 		if (!node) return;
 
-		const speakerActorId = this.speaker?.actor;
-		const actor = speakerActorId ? (game.actors?.get(speakerActorId) ?? null) : null;
+		const actor = this.#attacker();
 		checkFormulaReferences(node.formula, actor, {});
 		const roll = new DamageRoll(
 			node.formula || '0',
@@ -1003,8 +1007,7 @@ class NimbleChatMessage extends ChatMessage {
 		// narrowing does not survive the hop into this method.
 		const systemData = this.system as unknown as ActivationCardSystemData;
 		const targets = systemData.targets || [];
-		const sourceActorId = this.speaker?.actor;
-		const sourceActor = sourceActorId ? (game.actors?.get(sourceActorId) ?? null) : null;
+		const sourceActor = this.#attacker();
 		const damageApplicationPlan = this.cardDamage.plan(packets);
 		if (!damageApplicationPlan.hasTargets) {
 			ui.notifications?.warn(localize('NIMBLE.chat.noTargetsSelected'));

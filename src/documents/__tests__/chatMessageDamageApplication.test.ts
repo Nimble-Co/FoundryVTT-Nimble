@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID, systemHookName } from '#system';
 import { NimbleChatMessage } from '../chatMessage.js';
 
@@ -829,5 +829,59 @@ describe('a damage node with a multiplier on an armored target', () => {
 
 	it('doubles what medium armor lets through', async () => {
 		expect(await dealt('medium', { total: 6, damageMultiplier: 2 })).toBe(12);
+	});
+});
+
+describe('an attack from an unlinked token', () => {
+	type SpeakerGlobals = { game: { scenes?: unknown; actors?: unknown } };
+	const world = { name: 'Goblin', uuid: 'Actor.goblin', rules: [], items: new Map() };
+	const onToken = {
+		name: 'Goblin (hurt)',
+		uuid: 'Scene.scene.Token.gob.Actor.goblin',
+		rules: [] as unknown[],
+		items: new Map(),
+	};
+	let saved: { scenes?: unknown; actors?: unknown };
+
+	function fromToken(card: NimbleChatMessage) {
+		Object.assign(card, { speaker: { scene: 'scene', token: 'gob', actor: 'goblin' } });
+		return card;
+	}
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		const game = (globalThis as unknown as SpeakerGlobals).game;
+		saved = { scenes: game.scenes, actors: game.actors };
+		game.scenes = new Map([['scene', { tokens: new Map([['gob', { actor: onToken }]]) }]]);
+		game.actors = new Map([['goblin', world]]);
+		globals().game.user.isGM = true;
+		globals().Hooks = { call: vi.fn(), callAll: vi.fn() };
+		globals().fromUuidSync = vi.fn();
+		onToken.rules = [];
+	});
+
+	afterEach(() => {
+		Object.assign((globalThis as unknown as SpeakerGlobals).game, saved);
+	});
+
+	it("names the token's actor as the attacker when the damage lands", async () => {
+		const actor = createTarget();
+		globals().fromUuidSync.mockReturnValue({ actor });
+		const card = fromToken(createCard([{ damageType: 'slashing', total: 5 }]));
+
+		await card.applyAllDamage();
+
+		const landed = globals().Hooks.callAll.mock.calls.find(
+			([hook]) => hook === systemHookName('damageApplied'),
+		);
+		expect(landed?.[1]).toEqual(expect.objectContaining({ sourceActor: onToken }));
+	});
+
+	it("reads the card lines that the token's actor rules add", () => {
+		const line = { id: 'note', type: 'note', text: 'Hurt', parentNode: null, parentContext: null };
+		onToken.rules = [{ getActivationCardNodes: () => [line] }];
+		const card = fromToken(createCard([{ damageType: 'slashing', total: 5 }]));
+
+		expect(card.effectNodes.flat()).toContainEqual(line);
 	});
 });
