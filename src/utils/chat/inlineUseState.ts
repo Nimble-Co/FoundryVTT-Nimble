@@ -89,6 +89,15 @@ function stepUsed(use: UseCard, node: EffectNode): boolean {
 	}
 }
 
+/** Temp healing that an Apply Effect step gives: its chip has no button of its own. */
+function givenTempHealing(steps: readonly EffectNode[]): Set<string> {
+	return new Set(
+		steps.flatMap((node) =>
+			node.type === 'applyEffect' && node.tempHealingNodeId ? [node.tempHealingNodeId] : [],
+		),
+	);
+}
+
 function areaWaits(use: UseCard): boolean {
 	const activation = use.system?.activation;
 	if (!activation?.acquireTargetsFromTemplate || !activation.template?.shape) return false;
@@ -128,7 +137,10 @@ function waitingParts(use: UseCard, parts: UseParts): WaitingPart[] {
 		}
 		return entry;
 	};
-	for (const node of all.filter(isClickStep)) part(parts.partOf(node)).steps.push(node);
+	const given = givenTempHealing(all);
+	for (const node of all.filter((step) => isClickStep(step) && !given.has(step.id))) {
+		part(parts.partOf(node)).steps.push(node);
+	}
 	for (const offer of use.system?.movementOffers ?? []) {
 		const node = all.find((step) => step.id === offer.nodeId);
 		const entry = part(node ? parts.partOf(node) : parts.areaPart);
