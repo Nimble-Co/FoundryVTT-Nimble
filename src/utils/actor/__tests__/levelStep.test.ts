@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
+import { hpGained } from '../actorHpChangePaths.js';
+
 import {
 	applyLevel,
-	type ItemSource,
 	type LevelChoices,
 	type LevelStepActor,
 	type LevelStepClass,
 	type LevelStepPlan,
+	type LevelStepSource,
 	type LevelUpHistoryEntry,
 	resetToLevelOne,
 	subclassIdsUndone,
@@ -21,7 +23,7 @@ interface PlainItem {
 }
 
 interface PlainCharacter {
-	actor: LevelStepActor & { items: PlainItem[] };
+	actor: Omit<LevelStepActor, 'items'> & { items: PlainItem[] };
 	characterClass: LevelStepClass;
 }
 
@@ -89,7 +91,7 @@ function ids() {
 	return () => `id-${next++}`;
 }
 
-function source(name: string, type = 'feature'): ItemSource {
+function source(name: string, type = 'feature'): LevelStepSource {
 	return { name, type, system: {}, _stats: { compendiumSource: `uuid-${name}` } };
 }
 
@@ -147,7 +149,7 @@ function levelUp(character: PlainCharacter, picks: Partial<LevelChoices> = {}) {
 	return { plan, after: write(character, plan) };
 }
 
-function levelDown(character: PlainCharacter, restored = new Map<string, ItemSource>()) {
+function levelDown(character: PlainCharacter, restored = new Map<string, LevelStepSource>()) {
 	const plan = undoLevel(character.actor, character.characterClass, restored, ids());
 	if (!plan) throw new Error('nothing to undo');
 	return { plan, after: write(character, plan) };
@@ -278,14 +280,26 @@ describe('undoLevel', () => {
 		expect(plan.deleteItemIds).toEqual(['id-0']);
 	});
 
-	it('takes back the HP the level added, as HP that follows the max, and not below 0', () => {
+	it('takes back the HP the level added, as HP that follows the max', () => {
+		const { plan, after } = levelDown(levelUp(hero(1)).after);
+
+		expect(after.actor.system.attributes.hp.value).toBe(12);
+		expect(plan.hpFollowingMax).toBe(-6);
+	});
+
+	it('takes HP no lower than 0, and sends only the HP it took as following the max', () => {
 		const levelled = levelUp(hero(1)).after;
 		levelled.actor.system.attributes.hp.value = 4;
 
 		const { plan, after } = levelDown(levelled);
 
 		expect(after.actor.system.attributes.hp.value).toBe(0);
-		expect(plan.hpFollowingMax).toBe(-6);
+		expect(
+			hpGained(after.actor, {
+				nimble: { previousHp: { value: 4 }, hpFollowingMax: plan.hpFollowingMax },
+			}),
+		).toBe(0);
+		expect(plan.hpFollowingMax).toBe(-4);
 	});
 
 	it('takes the class level from the history entry', () => {

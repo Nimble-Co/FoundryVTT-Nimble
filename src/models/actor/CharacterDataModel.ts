@@ -393,7 +393,7 @@ const characterSchema = () => ({
 				}),
 				{ required: false, nullable: false, initial: () => [] },
 			),
-			// The three records below are absent on an entry written before them.
+			// Absent on an entry written before they were recorded.
 			subclassId: new fields.StringField({ required: false, nullable: true, blank: false }),
 			schoolChoices: new fields.ArrayField(
 				new fields.SchemaField({

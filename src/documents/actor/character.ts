@@ -21,8 +21,8 @@ import {
 	applyLevel,
 	type LevelStepActor,
 	type LevelStepClass,
-	type ItemSource as LevelStepItemSource,
 	type LevelStepPlan,
+	type LevelStepSource,
 	resetToLevelOne,
 	undoLevel,
 } from '#utils/actor/levelStep.ts';
@@ -222,13 +222,13 @@ function levelStepActorOf(actor: NimbleCharacter): LevelStepActor {
 function sourceCopyOf(
 	document: { toObject(): unknown },
 	uuid: string | null | undefined,
-): LevelStepItemSource {
-	const source = document.toObject() as LevelStepItemSource & { _stats?: object };
+): LevelStepSource {
+	const source = document.toObject() as LevelStepSource & { _stats?: object };
 	source._stats = { ...source._stats, compendiumSource: uuid ?? undefined };
 	return source;
 }
 
-async function sourceFromUuid(uuid: string): Promise<LevelStepItemSource | null> {
+async function sourceFromUuid(uuid: string): Promise<LevelStepSource | null> {
 	const document = await fromUuid(uuid as `Item.${string}`);
 	return document ? sourceCopyOf(document as Item, uuid) : null;
 }
@@ -236,10 +236,10 @@ async function sourceFromUuid(uuid: string): Promise<LevelStepItemSource | null>
 /** The sources of the class features gained on level-up: auto grants, picks and option items. */
 async function levelUpFeatureSources(
 	classFeatures: LevelUpDialogData['classFeatures'],
-): Promise<LevelStepItemSource[]> {
+): Promise<LevelStepSource[]> {
 	if (!classFeatures) return [];
 
-	const sources: LevelStepItemSource[] = [];
+	const sources: LevelStepSource[] = [];
 	for (const uuid of classFeatures.autoGrant ?? []) {
 		const source = await sourceFromUuid(uuid);
 		if (source) sources.push(source);
@@ -254,8 +254,8 @@ async function levelUpFeatureSources(
 	return sources;
 }
 
-async function spellSources(uuids: readonly string[]): Promise<LevelStepItemSource[]> {
-	const sources: LevelStepItemSource[] = [];
+async function spellSources(uuids: readonly string[]): Promise<LevelStepSource[]> {
+	const sources: LevelStepSource[] = [];
 	for (const uuid of new Set(uuids)) {
 		const source = await sourceFromUuid(uuid);
 		if (source) sources.push(source);
@@ -2162,7 +2162,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		const characterClass = this.classes[lastHistory.classIdentifier];
 		if (!characterClass) return;
 
-		const restoredSources = new Map<string, LevelStepItemSource>();
+		const restoredSources = new Map<string, LevelStepSource>();
 		for (const feature of lastHistory.releasedFeatures ?? []) {
 			if (!feature.uuid || restoredSources.has(feature.uuid)) continue;
 			const source = await sourceFromUuid(feature.uuid);

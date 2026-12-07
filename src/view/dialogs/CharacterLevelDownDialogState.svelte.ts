@@ -59,7 +59,6 @@ export function createLevelDownState(
 			})),
 	);
 
-	// The subclasses the revert removes
 	const subclasses = $derived.by(() => {
 		const owned = getActor().items.contents.flatMap((item) =>
 			item.type === 'subclass' && item.id ? [{ ...item, id: item.id }] : [],

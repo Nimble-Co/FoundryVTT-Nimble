@@ -33,7 +33,6 @@ export interface LevelUpHistoryEntry {
 	releasedFeatures: ReleasedFeature[];
 	/** The subclass the level made, or null when it made none. */
 	subclassId: string | null | undefined;
-	/** Null in the type, absent in the data, on an entry from before the record. */
 	schoolChoices: LevelSchoolChoice[] | null;
 	/** The HP the level added to current HP because max HP rose. */
 	hpFollowingMax: number | undefined;
@@ -69,17 +68,17 @@ export interface LevelStepActor {
 	items: readonly LevelStepItem[];
 }
 
-export type ItemSource = Record<string, unknown> & { system?: unknown };
+export type LevelStepSource = Record<string, unknown> & { system?: unknown };
 
 export interface LevelChoices {
 	/** The HP roll. */
 	hpGain: number;
 	abilityScore: string | string[] | null;
 	skillPointChanges: Record<string, number>;
-	subclass: { name: string; parentClass: string; source: ItemSource } | null;
+	subclass: { name: string; parentClass: string; source: LevelStepSource } | null;
 	/** The epic boon first, then the class features. */
-	featureSources: readonly ItemSource[];
-	spellSources: readonly ItemSource[];
+	featureSources: readonly LevelStepSource[];
+	spellSources: readonly LevelStepSource[];
 	schoolChoices: SchoolChoices;
 	releasedFeatures: readonly ReleasedPick[];
 }
@@ -88,7 +87,7 @@ export interface LevelStepPlan {
 	actorUpdate: Record<string, unknown>;
 	classUpdate: Record<string, unknown>;
 	/** Each source carries the id it must keep, so the history can name it before the write. */
-	createItems: ItemSource[];
+	createItems: LevelStepSource[];
 	deleteItemIds: string[];
 	itemUpdates: ChosenSchoolUpdate[];
 	/** HP the actor update adds or takes only because max HP moved. */
@@ -106,8 +105,12 @@ export interface LevelUndoPlan extends LevelStepPlan {
 	skillShortfalls: Array<{ skill: string; shortfall: number }>;
 }
 
-function withId(source: ItemSource, id: string, schoolChoices: SchoolChoices): ItemSource {
-	const copy: ItemSource = { ...source, _id: id };
+function withId(
+	source: LevelStepSource,
+	id: string,
+	schoolChoices: SchoolChoices,
+): LevelStepSource {
+	const copy: LevelStepSource = { ...source, _id: id };
 	if (source.system && typeof source.system === 'object') copy.system = { ...source.system };
 	storeChosenSchoolsOnSource(copy, schoolChoices);
 	return copy;
@@ -249,7 +252,7 @@ export function subclassIdsUndone(
 export function undoLevel(
 	actor: LevelStepActor,
 	characterClass: LevelStepClass,
-	restoredSources: ReadonlyMap<string, ItemSource>,
+	restoredSources: ReadonlyMap<string, LevelStepSource>,
 	newId: () => string,
 ): LevelUndoPlan | null {
 	const history = actor.system.levelUpHistory;
@@ -265,7 +268,7 @@ export function undoLevel(
 
 	// Restored before anything is deleted: a restore that fails leaves both, which the player
 	// can sort out; deleting first would not.
-	const createItems: ItemSource[] = [];
+	const createItems: LevelStepSource[] = [];
 	const restoredIdsByLevel = new Map<number, string[]>();
 	for (const feature of entry.releasedFeatures ?? []) {
 		const source = feature.uuid ? restoredSources.get(feature.uuid) : undefined;
@@ -286,10 +289,9 @@ export function undoLevel(
 	];
 	const deleted = new Set(deleteItemIds);
 
-	const following = entry.hpFollowingMax ?? entry.hpIncrease;
-	const actorUpdate: Record<string, unknown> = {
-		'system.attributes.hp.value': Math.max(0, actor.system.attributes.hp.value - following),
-	};
+	const hp = actor.system.attributes.hp.value;
+	const hpAfter = Math.max(0, hp - (entry.hpFollowingMax ?? entry.hpIncrease));
+	const actorUpdate: Record<string, unknown> = { 'system.attributes.hp.value': hpAfter };
 	if (entry.hitDieAdded) {
 		const hitDice = hitDiceAt(actor, characterClass);
 		actorUpdate[hitDice.path] = {
@@ -333,7 +335,7 @@ export function undoLevel(
 			actor.items.filter((item) => !deleted.has(item.id)),
 			schoolChoices,
 		),
-		hpFollowingMax: -following,
+		hpFollowingMax: hpAfter - hp,
 		skillShortfalls,
 	};
 }
