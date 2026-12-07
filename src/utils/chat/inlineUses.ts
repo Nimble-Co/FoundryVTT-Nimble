@@ -3,7 +3,7 @@ import { keyedQueue } from '#utils/keyedQueue.js';
 
 /**
  * Inline Uses: item uses stored on another chat card (the host card) under
- * `flags.nimble.inlineUses.<useId>`, with no chat message of their own. Each one is a chat message
+ * the system flag `inlineUses.<useId>`, with no chat message of their own. Each one is a chat message
  * document in memory, with the use id as its id. Its writes go into the host card, and the
  * document hooks of chat messages run for it, so card actions and hook handlers work on it as on a
  * card.
