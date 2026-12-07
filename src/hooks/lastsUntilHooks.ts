@@ -70,12 +70,9 @@ function onRound(type: 'roundStart' | 'roundEnd') {
 	};
 }
 
-const endedCombats = new Set<string>();
-
 /** A combat can start and end again, so each start and each end has its own moment card. */
-function endCombat(combat: Combat): void {
-	if (!isActiveGm() || !combat?.id || endedCombats.has(combat.id)) return;
-	endedCombats.add(combat.id);
+function endCombat({ combat }: { combat: Combat }): void {
+	if (!combat?.id) return;
 	const moment = {
 		key: `combatEnd:${combat.id}:${foundry.utils.randomID()}`,
 		heading: { key: 'NIMBLE.lastsUntil.chat.heading.combatEnd' },
@@ -90,7 +87,6 @@ function endCombat(combat: Combat): void {
 /** A core duration can end as combat starts. */
 function startCombat(combat: Combat): void {
 	if (!isActiveGm() || !combat.id) return;
-	endedCombats.delete(combat.id);
 	const moment = {
 		key: `combatStart:${combat.id}:${foundry.utils.randomID()}`,
 		heading: { key: 'NIMBLE.lastsUntil.chat.heading.combatStart' },
@@ -99,13 +95,7 @@ function startCombat(combat: Combat): void {
 }
 
 function onUpdateCombat(combat: Combat, changes: Record<string, unknown>): void {
-	if (changes.started === false) endCombat(combat);
 	if (changes.started === true) startCombat(combat);
-}
-
-function onDeleteCombat(combat: Combat): void {
-	endCombat(combat);
-	if (combat.id) endedCombats.delete(combat.id);
 }
 
 function onWorldTime(worldTime: number, delta: number): void {
@@ -333,7 +323,7 @@ export default function registerLastsUntilHooks(): void {
 	on('nimbleCombatRoundStart', onRound('roundStart'));
 	on('nimbleCombatRoundEnd', onRound('roundEnd'));
 	on('updateCombat', onUpdateCombat);
-	on('deleteCombat', onDeleteCombat);
+	onRuleEvent('encounterEnd', endCombat);
 	on('updateWorldTime', onWorldTime);
 	on('updateActor', onUpdateActor);
 	onRuleEvent('zeroHp', healthEvent('zeroHp'));

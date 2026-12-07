@@ -204,7 +204,7 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 	static override alwaysDispatchedEvents: readonly (keyof NimbleBaseRule)[] = [
 		'onItemActivated',
 		'onInitiativeRolled',
-		'onActiveGmTurnStart',
+		'onTurnStart',
 		'onAttackReceived',
 		'onPoolGain',
 		'onChargePoolGain',

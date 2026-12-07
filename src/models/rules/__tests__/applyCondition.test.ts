@@ -406,14 +406,14 @@ describe('ApplyConditionRule', () => {
 				ownerActor,
 			);
 
-			await rule.onActiveGmTurnStart({
+			await rule.onTurnStart({
 				combat: {} as Combat,
 				combatant: {} as Combatant,
 				actor: otherActor as unknown as Parameters<ApplyConditionRule['onTurnStart']>[0]['actor'],
 			});
 			expect(conditionsAppliedTo(ownerActor)).toEqual([]);
 
-			await rule.onActiveGmTurnStart({
+			await rule.onTurnStart({
 				combat: {} as Combat,
 				combatant: {} as Combatant,
 				actor: ownerActor as unknown as Parameters<ApplyConditionRule['onTurnStart']>[0]['actor'],
@@ -466,7 +466,7 @@ describe('ApplyConditionRule', () => {
 				ownerActor,
 			);
 
-			await rule.onActiveGmTurnStart({
+			await rule.onTurnStart({
 				combat: {} as Combat,
 				combatant: {} as Combatant,
 				actor: ownerActor as unknown as Parameters<ApplyConditionRule['onTurnStart']>[0]['actor'],
@@ -1004,7 +1004,7 @@ describe('ApplyConditionRule', () => {
 			const rule = createApplyConditionRule({ condition: 'prone', trigger: 'onTurnStart' }, owner);
 			type Ctx = Parameters<ApplyConditionRule['onTurnStart']>[0];
 
-			await rule.onActiveGmTurnStart({ actor: owner } as unknown as Ctx);
+			await rule.onTurnStart({ actor: owner } as unknown as Ctx);
 
 			expect(conditionsAppliedTo(owner)).toEqual(['prone']);
 		});
@@ -1053,10 +1053,10 @@ describe('ApplyConditionRule', () => {
 			const caster = asActor(createMockActor());
 			const rule = ruleOnEffect(holder, caster);
 
-			await rule.onActiveGmTurnStart(turnStart(caster));
+			await rule.onTurnStart(turnStart(caster));
 			expect(appliedEffects).toHaveLength(0);
 
-			await rule.onActiveGmTurnStart(turnStart(holder));
+			await rule.onTurnStart(turnStart(holder));
 			expect(conditionsAppliedTo(holder)).toEqual(['focused']);
 			expect(conditionsAppliedTo(caster)).toEqual([]);
 		});
@@ -1461,7 +1461,7 @@ describe('ApplyConditionRule', () => {
 			);
 			type Ctx = Parameters<ApplyConditionRule['onTurnStart']>[0];
 
-			await rule.onActiveGmTurnStart({ actor: holder } as unknown as Ctx);
+			await rule.onTurnStart({ actor: holder } as unknown as Ctx);
 
 			expect(holder.update).toHaveBeenCalledWith({ 'system.attributes.wounds.value': 4 });
 		});

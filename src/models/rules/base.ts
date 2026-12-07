@@ -168,8 +168,7 @@ interface InitiativeRolledContext {
 }
 
 // Context passed to onEncounterEnd. Fires once per combatant when a combat
-// ends (either via updateCombat transitioning started: true → false, or via
-// deleteCombat as a fallback; the dispatcher dedup's the pair).
+// ends (the encounterEnd rule event).
 interface EncounterEndContext {
 	combat: Combat;
 	actor: NimbleBaseActor;
@@ -219,7 +218,7 @@ interface PoolGainContext {
 interface TriggerEventContexts {
 	onItemActivated: ItemActivatedContext;
 	onAttackReceived: ItemUsedContext;
-	onActiveGmTurnStart: TurnContext;
+	onTurnStart: TurnContext;
 	onTurnEnd: TurnContext;
 	onActorKilled: ActorHealthContext;
 	onActorWounded: ActorHealthContext;
@@ -254,7 +253,7 @@ const ofActor = (rule: TriggerRule, context: { actor: unknown }) => context.acto
 
 /** Each trigger, the event it fires on, and when that event is the rule's. */
 const TRIGGER_EVENTS = {
-	onTurnStart: on('onActiveGmTurnStart', ofActor),
+	onTurnStart: on('onTurnStart', ofActor),
 	onTurnEnd: on('onTurnEnd', ofActor),
 	onKill: on('onActorKilled', ofActor),
 	onWound: on('onActorWounded', ofActor),
@@ -732,21 +731,12 @@ abstract class NimbleBaseRule<
 		await this.#fireTriggers('onAttackReceived', context);
 	}
 
-	/** Hook called at the start of a combatant's turn. */
-	async onTurnStart(_context: TurnContext): Promise<void> {
-		// Default implementation does nothing
+	/** Hook called once at the start of a combatant's turn, on the active GM. */
+	async onTurnStart(context: TurnContext): Promise<void> {
+		await this.#fireTriggers('onTurnStart', context);
 	}
 
-	/**
-	 * Hook called once per turn start, on the active GM. Unlike onTurnStart, which
-	 * runs on the client that advanced the turn, this runs where every actor's
-	 * data can be changed.
-	 */
-	async onActiveGmTurnStart(context: TurnContext): Promise<void> {
-		await this.#fireTriggers('onActiveGmTurnStart', context);
-	}
-
-	/** Hook called at the end of a combatant's turn. */
+	/** Hook called once at the end of a combatant's turn, on the active GM. */
 	async onTurnEnd(context: TurnContext): Promise<void> {
 		await this.#fireTriggers('onTurnEnd', context);
 	}

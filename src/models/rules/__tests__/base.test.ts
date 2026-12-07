@@ -416,12 +416,11 @@ describe('NimbleBaseRule', () => {
 
 		it('maps each trigger to its event', async () => {
 			const rule = ruleWith(['onTurnStart', 'onTurnEnd', 'onKill', 'onWound', 'onDying']);
-			await rule.onActiveGmTurnStart({ actor } as never);
+			await rule.onTurnStart({ actor } as never);
 			await rule.onTurnEnd({ actor } as never);
 			await rule.onActorKilled({ actor } as never);
 			await rule.onActorWounded({ actor } as never);
 			await rule.onActorDying({ actor } as never);
-			await rule.onTurnStart({ actor } as never);
 			expect(triggersOf(rule)).toEqual([
 				'onTurnStart',
 				'onTurnEnd',

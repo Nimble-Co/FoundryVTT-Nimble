@@ -133,7 +133,7 @@ describe('UseItemFreeRule', () => {
 	it('uses the named item at the start of the actor turn, on the active GM', async () => {
 		const actor = makeActor();
 
-		await freeRule(actor, { triggers: ['onTurnStart'] }).onActiveGmTurnStart(turn(actor));
+		await freeRule(actor, { triggers: ['onTurnStart'] }).onTurnStart(turn(actor));
 
 		expect(useItemForFree).toHaveBeenCalledTimes(1);
 		const [usedBy, identifier, free] = useItemForFree.mock.calls[0] as [
@@ -186,9 +186,9 @@ describe('UseItemFreeRule', () => {
 	it('does nothing for another creature, a trigger not in its list, or no item named', async () => {
 		const actor = makeActor();
 
-		await freeRule(actor, { triggers: ['onTurnStart'] }).onActiveGmTurnStart(turn(makeActor()));
-		await freeRule(actor, { triggers: ['onTurnEnd'] }).onActiveGmTurnStart(turn(actor));
-		await freeRule(actor, { triggers: ['onTurnStart'], itemIdentifier: ' ' }).onActiveGmTurnStart(
+		await freeRule(actor, { triggers: ['onTurnStart'] }).onTurnStart(turn(makeActor()));
+		await freeRule(actor, { triggers: ['onTurnEnd'] }).onTurnStart(turn(actor));
+		await freeRule(actor, { triggers: ['onTurnStart'], itemIdentifier: ' ' }).onTurnStart(
 			turn(actor),
 		);
 
@@ -198,10 +198,8 @@ describe('UseItemFreeRule', () => {
 	it('does nothing when disabled or off an actor', async () => {
 		const actor = makeActor();
 
-		await freeRule(actor, { triggers: ['onTurnStart'], disabled: true }).onActiveGmTurnStart(
-			turn(actor),
-		);
-		await freeRule(null, { triggers: ['onTurnStart'] }).onActiveGmTurnStart(turn(actor));
+		await freeRule(actor, { triggers: ['onTurnStart'], disabled: true }).onTurnStart(turn(actor));
+		await freeRule(null, { triggers: ['onTurnStart'] }).onTurnStart(turn(actor));
 
 		expect(useItemForFree).not.toHaveBeenCalled();
 	});
@@ -211,10 +209,8 @@ describe('UseItemFreeRule', () => {
 		const dying = makeActor(['self:dying']);
 		const predicate = { self: 'dying' };
 
-		await freeRule(calm, { triggers: ['onTurnStart'], predicate }).onActiveGmTurnStart(turn(calm));
-		await freeRule(dying, { triggers: ['onTurnStart'], predicate }).onActiveGmTurnStart(
-			turn(dying),
-		);
+		await freeRule(calm, { triggers: ['onTurnStart'], predicate }).onTurnStart(turn(calm));
+		await freeRule(dying, { triggers: ['onTurnStart'], predicate }).onTurnStart(turn(dying));
 
 		expect(useItemForFree).toHaveBeenCalledTimes(1);
 		expect(useItemForFree.mock.calls[0]?.[0]).toBe(dying);
@@ -435,7 +431,7 @@ describe('UseItemFreeRule', () => {
 		it('a turn start or end: the card of that turn moment, keyed as the Lasts Until ends', async () => {
 			const actor = makeActor();
 
-			await freeRule(actor, { triggers: ['onTurnStart'] }).onActiveGmTurnStart(
+			await freeRule(actor, { triggers: ['onTurnStart'] }).onTurnStart(
 				turnIn(actor, { round: 3, turn: 1 }),
 			);
 			await freeRule(actor, { triggers: ['onTurnEnd'] }).onTurnEnd(
@@ -459,7 +455,7 @@ describe('UseItemFreeRule', () => {
 		it('the host is plain data, so a GM query can carry it', async () => {
 			const actor = makeActor();
 
-			await freeRule(actor, { triggers: ['onTurnStart'] }).onActiveGmTurnStart(
+			await freeRule(actor, { triggers: ['onTurnStart'] }).onTurnStart(
 				turnIn(actor, { round: 3, turn: 1 }),
 			);
 
@@ -469,7 +465,7 @@ describe('UseItemFreeRule', () => {
 		it('a turn outside a combat, or an event with no card: a card of that event', async () => {
 			const actor = makeActor();
 
-			await freeRule(actor, { triggers: ['onTurnStart'] }).onActiveGmTurnStart(turn(actor));
+			await freeRule(actor, { triggers: ['onTurnStart'] }).onTurnStart(turn(actor));
 			await freeRule(actor, { triggers: ['onRest'] }).onRest({ actor, restType: 'safe' } as never);
 
 			const hosts = [hostOf(0), hostOf(1)] as Array<{ moment: { key: string } }>;

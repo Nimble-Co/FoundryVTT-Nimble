@@ -201,3 +201,201 @@ describe('rule events', () => {
 		errors.mockRestore();
 	});
 });
+
+describe('turn, round, encounter end and acting-user events', () => {
+	const COMBAT_EVENTS: RuleEvent[] = ['turnStart', 'turnEnd', 'roundChanged', 'encounterEnd'];
+	const ACTING_USER_EVENTS: RuleEvent[] = [
+		'itemActivated',
+		'rest',
+		'initiativeRolled',
+		'poolGained',
+		'chargePoolGained',
+		'formEvent',
+	];
+
+	beforeEach(() => {
+		vi.resetModules();
+		globals().foundry.utils.hasProperty = createHasPropertyMock();
+		globals().game.user = { id: 'gm', isGM: true };
+		globals().game.users = { activeGM: { id: 'gm' } };
+	});
+
+	async function listen(): Promise<Fixture> {
+		const hooks = createHookCapture(globals().Hooks.on as never) as Map<string, Hook>;
+		const { onRuleEvent } = await import('../ruleEvents.js');
+		const sent: [RuleEvent, unknown][] = [];
+		for (const event of [...COMBAT_EVENTS, ...ACTING_USER_EVENTS]) {
+			onRuleEvent(event, (context) => void sent.push([event, context]));
+		}
+		return { hooks, sent };
+	}
+
+	const actor = { rules: [] };
+	const combat = { id: 'combat-1', combatants: { contents: [{ actor }] } };
+	const combatant = { actor, combat };
+
+	function fireCombatHooks(hooks: Fixture['hooks']): void {
+		hooks.get('nimbleCombatTurnEnd')?.(combatant, { round: 1, turn: 0 });
+		hooks.get('nimbleCombatTurnStart')?.(combatant, { round: 2, turn: 0 });
+		hooks.get('updateCombat')?.(combat, { round: 2 });
+		hooks.get('updateCombat')?.(combat, { started: false });
+	}
+
+	function fireActingUserHooks(hooks: Fixture['hooks']): void {
+		hooks.get(systemHookName('useItem'))?.({ actor }, null, { targets: [] });
+		hooks.get(systemHookName('rest'))?.({ actor, restType: 'safe' });
+		hooks.get(systemHookName('initiativeRolled'))?.({ actor, combatant });
+		hooks.get(systemHookName('dicePool.changed'))?.({
+			actor,
+			poolId: 'fury',
+			previousFaces: [],
+			newFaces: [3],
+		});
+		hooks.get(systemHookName('chargePool.changed'))?.({
+			actor,
+			poolId: 'focus',
+			previousValue: 0,
+			newValue: 1,
+		});
+		hooks.get(systemHookName('formEvent'))?.({
+			actor,
+			events: ['onTransform'],
+			rules: [],
+			host: null,
+		});
+	}
+
+	it('a turn start and a turn end carry the combat, combatant, actor and place', async () => {
+		const { hooks, sent } = await listen();
+
+		hooks.get('nimbleCombatTurnStart')?.(combatant, { round: 2, turn: 1 });
+		hooks.get('nimbleCombatTurnEnd')?.(combatant);
+
+		expect(sent).toEqual([
+			['turnStart', { combat, combatant, actor, place: { round: 2, turn: 1 } }],
+			['turnEnd', { combat, combatant, actor }],
+		]);
+	});
+
+	it('a combatant with no actor has no turn events', async () => {
+		const { hooks, sent } = await listen();
+
+		hooks.get('nimbleCombatTurnStart')?.({ actor: null, combat });
+
+		expect(sent).toEqual([]);
+	});
+
+	it('a round change in either direction sends roundChanged', async () => {
+		const { hooks, sent } = await listen();
+
+		hooks.get('updateCombat')?.(combat, { round: 3 });
+		hooks.get('updateCombat')?.(combat, { round: 2 });
+		hooks.get('updateCombat')?.(combat, { turn: 1 });
+
+		expect(sent).toEqual([
+			['roundChanged', { combat, round: 3 }],
+			['roundChanged', { combat, round: 2 }],
+		]);
+	});
+
+	it('a combat that ends and is then deleted ends once', async () => {
+		const { hooks, sent } = await listen();
+
+		hooks.get('updateCombat')?.(combat, { started: false });
+		hooks.get('deleteCombat')?.(combat);
+
+		expect(sent).toEqual([['encounterEnd', { combat }]]);
+	});
+
+	it('a deleted combat that did not end before ends at the delete', async () => {
+		const { hooks, sent } = await listen();
+
+		hooks.get('deleteCombat')?.(combat);
+
+		expect(sent).toEqual([['encounterEnd', { combat }]]);
+	});
+
+	it('a combat that starts again can end again', async () => {
+		const { hooks, sent } = await listen();
+
+		hooks.get('updateCombat')?.(combat, { started: false });
+		hooks.get('updateCombat')?.(combat, { started: true });
+		hooks.get('updateCombat')?.(combat, { started: false });
+
+		expect(names(sent)).toEqual(['encounterEnd', 'encounterEnd']);
+	});
+
+	it('sends no turn, round or encounter end event on the client of a player', async () => {
+		globals().game.user = { id: 'player', isGM: false };
+		const { hooks, sent } = await listen();
+
+		fireCombatHooks(hooks);
+		hooks.get('deleteCombat')?.(combat);
+
+		expect(sent).toEqual([]);
+	});
+
+	it('sends the turn, round and encounter end events on the active GM', async () => {
+		const { hooks, sent } = await listen();
+
+		fireCombatHooks(hooks);
+
+		expect(names(sent)).toEqual(['turnEnd', 'turnStart', 'roundChanged', 'encounterEnd']);
+	});
+
+	it('sends the acting-user events on the client of a player', async () => {
+		globals().game.user = { id: 'player', isGM: false };
+		const { hooks, sent } = await listen();
+
+		fireActingUserHooks(hooks);
+
+		expect(names(sent)).toEqual(ACTING_USER_EVENTS);
+	});
+
+	it('an item use carries its actor, item, targets, card, mana and free use', async () => {
+		const { hooks, sent } = await listen();
+		const item = { actor };
+		const token = { uuid: 'Scene.s.Token.t' };
+		const goblin = { rules: [] };
+		const free = { of: ['action'], causedBy: ['Item.a:r1'] };
+
+		hooks.get(systemHookName('useItem'))?.(item, null, {
+			targets: [{ actor: goblin, document: token }, null],
+			manaSpent: 2,
+			free,
+		});
+		hooks.get(systemHookName('unarmedStrike'))?.(actor, null, { targets: [] });
+
+		expect(sent).toEqual([
+			[
+				'itemActivated',
+				{
+					sourceItem: item,
+					sourceActor: actor,
+					targetActors: [goblin],
+					targetTokens: [token],
+					card: null,
+					manaSpent: 2,
+					free,
+				},
+			],
+			[
+				'itemActivated',
+				{ sourceItem: null, sourceActor: actor, targetActors: [], targetTokens: [], card: null },
+			],
+		]);
+	});
+
+	it('a pool change that is not a gain sends nothing', async () => {
+		const { hooks, sent } = await listen();
+
+		hooks.get(systemHookName('chargePool.changed'))?.({
+			actor,
+			poolId: 'focus',
+			previousValue: 2,
+			newValue: 1,
+		});
+
+		expect(sent).toEqual([]);
+	});
+});

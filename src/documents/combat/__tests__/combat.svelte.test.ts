@@ -650,6 +650,59 @@ describe('NimbleCombat', () => {
 		expect(update).not.toHaveBeenCalledWith(expect.objectContaining({ round: expect.anything() }));
 	});
 
+	it('ends the turn of a depleted hero once when the turn is handed forward', async () => {
+		const combatId = 'combat-hand-off-turn-end';
+		const playerOne = createMockCombatant({
+			id: 'player-one',
+			type: 'character',
+			sort: 1,
+			isOwner: true,
+			actionsCurrent: 0,
+			actionsMax: 3,
+			actor: createCombatActorFixture({ hp: 8, woundsValue: 0, woundsMax: 6 }),
+			combatId,
+		});
+		const playerTwo = createMockCombatant({
+			id: 'player-two',
+			type: 'character',
+			sort: 2,
+			isOwner: true,
+			actor: createCombatActorFixture({ hp: 8, woundsValue: 0, woundsMax: 6 }),
+			combatId,
+		});
+		const combat = new NimbleCombat({
+			id: combatId,
+			started: true,
+			round: 1,
+			combatants: createCombatantsCollectionFixture([playerOne, playerTwo]),
+			turns: [playerOne, playerTwo],
+			turn: 0,
+			combatant: playerOne,
+		} as unknown as Combat.CreateData);
+		// On the GM, Foundry runs the turn events of a forward turn change.
+		const update = vi.fn(async (data: Record<string, unknown>) => {
+			if ('turn' in data) {
+				await combat._onEndTurn(playerOne, {
+					round: 1,
+					turn: 0,
+					skipped: false,
+				} as Combat.TurnEventContext);
+			}
+			return combat;
+		});
+		(combat as unknown as { update: typeof update }).update = update;
+		(
+			combat as NimbleCombat & { updateEmbeddedDocuments: ReturnType<typeof vi.fn> }
+		).updateEmbeddedDocuments = vi.fn().mockResolvedValue([]);
+
+		await combat.setActiveTurnToCombatant('player-two', { previousActiveCombatant: playerOne });
+
+		const turnEndCalls = (
+			globals().Hooks.call as unknown as ReturnType<typeof vi.fn>
+		).mock.calls.filter(([hook]) => hook === 'nimbleCombatTurnEnd');
+		expect(turnEndCalls).toHaveLength(1);
+	});
+
 	it('does not change the turn when the target is already active', async () => {
 		const combatId = 'combat-set-active-turn';
 		const playerOne = createMockCombatant({

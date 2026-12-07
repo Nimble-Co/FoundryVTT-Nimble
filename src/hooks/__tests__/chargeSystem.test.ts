@@ -33,7 +33,11 @@ function captureHooks(): HookCallbackMap {
 	const hooks = new Map<string, HookCallback>();
 	(globalThis as unknown as { Hooks: { on: ReturnType<typeof vi.fn> } }).Hooks = {
 		on: vi.fn((event: string, callback: HookCallback) => {
-			hooks.set(event, callback);
+			const earlier = hooks.get(event);
+			hooks.set(event, (...args) => {
+				earlier?.(...args);
+				return callback(...args);
+			});
 			return 1;
 		}),
 	};
