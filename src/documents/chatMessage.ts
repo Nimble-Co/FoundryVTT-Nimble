@@ -267,14 +267,12 @@ class NimbleChatMessage extends ChatMessage {
 
 	#subscribe: ReturnType<typeof createSubscriber>;
 
-	/** What this card's damage does to a creature. */
 	readonly cardDamage = new CardDamage({
-		id: () => this.id,
 		isActivationCard: () => this.isActivationCard(),
 		isMinionGroupAttack: () => this.isMinionGroupAttackCard(),
 		system: () => this.system as unknown as ReturnType<DamageCard['system']>,
 		effectNodes: () => this.effectNodes,
-		attacker: () => this.#attacker(),
+		attacker: () => this.#cardActor(),
 		halvesFirstAttack: (actor) => this.#halvesFirstAttack(actor),
 		pendingKeep: () => !!this.cardRerolls.pendingKeep(),
 		mayApply: () => this.mayApplyCardDamage(),
@@ -288,18 +286,13 @@ class NimbleChatMessage extends ChatMessage {
 		id: () => this.id,
 		card: () => this,
 		// Not `speakerActor`: it falls back to the author's character.
-		attacker: () =>
-			(this.constructor as typeof ChatMessage).getSpeakerActor(
-				this.speaker,
-			) as unknown as ReturnType<DamageBackCard['attacker']>,
+		attacker: () => this.#cardActor() as unknown as ReturnType<DamageBackCard['attacker']>,
 		records: () => (this.system as { damageBack?: DamageBackRecord[] }).damageBack ?? [],
 		update: (changes) => this.update(changes),
 		attackers: () =>
-			cardAttackers(
-				this as never,
-				(this.constructor as typeof ChatMessage).getSpeakerActor(this.speaker),
-				this.#attackDelivery(),
-			) as ReturnType<NonNullable<DamageBackCard['attackers']>>,
+			cardAttackers(this as never, this.#cardActor(), this.#attackDelivery()) as ReturnType<
+				NonNullable<DamageBackCard['attackers']>
+			>,
 		delivery: () => this.#attackDelivery(),
 		damageAfterDefenses: (actor, amount, { damageType, roll }) =>
 			this.cardDamage.afterDefenses(
@@ -315,7 +308,7 @@ class NimbleChatMessage extends ChatMessage {
 		card: () => this,
 		isHit: () => this.isActivationCard() && this.system.isMiss !== true,
 		attacker: () =>
-			(this.constructor as typeof ChatMessage).getSpeakerActor(this.speaker) as {
+			this.#cardActor() as {
 				rules?: unknown;
 				uuid?: string | null;
 			} | null,
@@ -335,10 +328,7 @@ class NimbleChatMessage extends ChatMessage {
 		rollsSource: () => ((this._source as { rolls?: string[] }).rolls ?? []) as string[],
 		isActivationCard: () => this.isActivationCard(),
 		// Not `speakerActor`: it falls back to the author's character.
-		attacker: () =>
-			(this.constructor as typeof ChatMessage).getSpeakerActor(
-				this.speaker,
-			) as unknown as RerollingActor | null,
+		attacker: () => this.#cardActor() as unknown as RerollingActor | null,
 		flags: () => (this.flags as Record<string, Record<string, unknown> | undefined>)?.[SYSTEM_ID],
 		incomingReactions: () => this.#incomingReactionEntries(),
 		validateIncomingReaction: (entryId, kind, requestingUserId, viaSocket) =>
@@ -509,8 +499,8 @@ class NimbleChatMessage extends ChatMessage {
 		return nodes;
 	}
 
-	/** The creature that made the card: the speaker's token actor, else the speaker's actor. */
-	#attacker(): Actor.Implementation | null {
+	/** The speaker's token actor, else the speaker's actor. */
+	#cardActor(): Actor.Implementation | null {
 		return (this.constructor as typeof ChatMessage).getSpeakerActor(
 			this.speaker,
 		) as Actor.Implementation | null;
@@ -532,7 +522,7 @@ class NimbleChatMessage extends ChatMessage {
 		delivery: AttackDelivery;
 	}): EffectNode[] {
 		type CardNodeRule = { getActivationCardNodes?: (ctx: typeof context) => EffectNode[] };
-		const actor = this.#attacker();
+		const actor = this.#cardActor();
 		const rules = [
 			...((actor as unknown as { rules?: CardNodeRule[] } | null)?.rules ?? []),
 			...originOwnerRules<CardNodeRule>(actor, originOfCard(this)),
@@ -774,7 +764,7 @@ class NimbleChatMessage extends ChatMessage {
 		const node = findRollableDeferredDamageNode(activation, nodeId);
 		if (!node) return;
 
-		const actor = this.#attacker();
+		const actor = this.#cardActor();
 		checkFormulaReferences(node.formula, actor, {});
 		const roll = new DamageRoll(
 			node.formula || '0',
@@ -1007,7 +997,7 @@ class NimbleChatMessage extends ChatMessage {
 		// narrowing does not survive the hop into this method.
 		const systemData = this.system as unknown as ActivationCardSystemData;
 		const targets = systemData.targets || [];
-		const sourceActor = this.#attacker();
+		const sourceActor = this.#cardActor();
 		const damageApplicationPlan = this.cardDamage.plan(packets);
 		if (!damageApplicationPlan.hasTargets) {
 			ui.notifications?.warn(localize('NIMBLE.chat.noTargetsSelected'));
@@ -1170,7 +1160,7 @@ class NimbleChatMessage extends ChatMessage {
 			},
 			recoil,
 		);
-		const speakerActor = (this.constructor as typeof ChatMessage).getSpeakerActor(this.speaker);
+		const speakerActor = this.#cardActor();
 		await applyHitConditions({
 			attacker: speakerActor,
 			item: sourceItem,
@@ -1242,7 +1232,7 @@ class NimbleChatMessage extends ChatMessage {
 	#userTokenUuid(): string | null {
 		const { scene, token } = this.speaker ?? {};
 		if (scene && token) return `Scene.${scene}.Token.${token}`;
-		const actor = (this.constructor as typeof ChatMessage).getSpeakerActor(this.speaker) as {
+		const actor = this.#cardActor() as {
 			getActiveTokens?: () => { document?: { uuid?: string } }[];
 		} | null;
 		return actor?.getActiveTokens?.()[0]?.document?.uuid ?? null;
@@ -1322,8 +1312,7 @@ class NimbleChatMessage extends ChatMessage {
 			dealDamage(resolved.actor, resolved.total, {
 				damageTypes: damageTypesOf(resolved.components),
 				card: this,
-				sourceUuid:
-					(this.constructor as typeof ChatMessage).getSpeakerActor(this.speaker)?.uuid ?? null,
+				sourceUuid: this.#cardActor()?.uuid ?? null,
 			}),
 		);
 		await spendHeldChanges(resolved.usedVulnerabilities, this.#endedLines());
@@ -1379,7 +1368,7 @@ class NimbleChatMessage extends ChatMessage {
 		if (recipient !== 'self') await this.#adoptCurrentTargetsWhenEmpty();
 
 		const systemData = this.system as ActivationCardSystemData;
-		const self = (this.constructor as typeof ChatMessage).getSpeakerActor(this.speaker);
+		const self = this.#cardActor();
 		const targets =
 			recipient === 'self' ? (self?.uuid ? [self.uuid] : []) : systemData.targets || [];
 
@@ -1647,10 +1636,7 @@ class NimbleChatMessage extends ChatMessage {
 
 	/** How this card's attack is delivered. */
 	#attackDelivery(): AttackDelivery {
-		return deliveryOfCard(
-			this.system as unknown as ActivationCardSystemData,
-			(this.constructor as typeof ChatMessage).getSpeakerActor(this.speaker),
-		);
+		return deliveryOfCard(this.system as unknown as ActivationCardSystemData, this.#cardActor());
 	}
 
 	/**

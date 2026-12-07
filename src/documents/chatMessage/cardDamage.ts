@@ -39,7 +39,6 @@ export interface DamageCardSystem {
 
 /** What the damage of a card reads from the card. */
 export interface DamageCard {
-	id(): string | null;
 	isActivationCard(): boolean;
 	isMinionGroupAttack(): boolean;
 	system(): DamageCardSystem;
@@ -133,15 +132,19 @@ function tokenLabel(tokenDocument: TokenDocument | null, actor: { name?: string 
 	return tokenDocument?.name || actor.name || localize('NIMBLE.ui.heroicActions.unknown');
 }
 
+/** An attack's packets on one creature, and the change that maximized them, if any. */
+type ResolveOn = (
+	actor: Actor.Implementation,
+	packets: DamagePacket[],
+	options: { availableBank?: number; defend?: DefendDamage },
+) => ResolvedDamageForActor & { usedMaximize: HeldChange | null };
+
 function buildDamageApplicationPlan(params: {
 	targets: string[];
 	packets: DamagePacket[];
 	noDamageTargets?: ReadonlyMap<string, unknown>;
 	defendEffects?: ReadonlyMap<string, DefendEffect>;
-	/** An area card: the change on a target that maximizes the roll against it. */
-	areaMaximizeFor?: AreaMaximizeFor;
-	/** The first attack against this creature this round. Read-only: applying the damage records it. */
-	firstAttackHalveFor?: (actor: HpMutableActor) => boolean;
+	resolveOn: ResolveOn;
 }): DamageApplicationPlan {
 	const applicableTargets: DamageApplicationTarget[] = [];
 	const considered: ConsideredDamageTarget[] = [];
@@ -169,13 +172,9 @@ function buildDamageApplicationPlan(params: {
 		// only consumed when the attack would otherwise deal damage — immunity or
 		// armor zeroing it leaves the bank in place.
 		const availableBank = bankedReductionActors.has(actor) ? 0 : getBankedDamageReduction(actor);
-		const usedMaximize = params.areaMaximizeFor?.(actor) ?? null;
-		const ownPackets = packetsFor(params.packets, uuid);
-		const packets = usedMaximize ? maximizedPackets(ownPackets) : ownPackets;
-		const resolved = resolveDamageForActor(actor, packets, {
+		const resolved = params.resolveOn(actor, packetsFor(params.packets, uuid), {
 			availableBank,
 			defend,
-			firstAttackHalve: params.firstAttackHalveFor?.(actor) === true,
 		});
 		if (resolved.consumedBank) bankedReductionActors.add(actor);
 
@@ -192,7 +191,7 @@ function buildDamageApplicationPlan(params: {
 			rolledDamage: resolved.components.reduce((sum, part) => sum + part.damageBeforeDefenses, 0),
 			adjustedDamage: resolved.total,
 			usedVulnerabilities: resolved.usedVulnerabilities,
-			usedMaximize,
+			usedMaximize: resolved.usedMaximize,
 			damageTypes: damageTypesOf(resolved.components),
 		};
 		applicableTargets.push(application);
@@ -235,8 +234,7 @@ export class CardDamage {
 			packets,
 			noDamageTargets: noDamageTargetsOf(system),
 			defendEffects: defendEffectsOf(system),
-			areaMaximizeFor: areaMaximizeOf(system, this.#card.attacker()),
-			firstAttackHalveFor: (actor) => this.#card.halvesFirstAttack(actor),
+			resolveOn: (actor, packets, options) => this.#resolveOn(actor, packets, options),
 		});
 	}
 
@@ -291,8 +289,7 @@ export class CardDamage {
 		const damageRolls = packetsFor(this.packets(), targetUuid);
 		if (damageRolls.length < 1) return null;
 
-		const tokenDocument = fromUuidSync(targetUuid) as TokenDocument | null;
-		const actor = tokenDocument?.actor as Actor.Implementation | null;
+		const actor = actorOfToken(targetUuid);
 		if (!actor) return null;
 
 		const system = this.#card.system();
@@ -320,10 +317,7 @@ export class CardDamage {
 		if (!this.#card.isActivationCard()) return null;
 		const packets = packetsFor(this.packets(), tokenUuid);
 		if (packets.length < 1) return null;
-		const actor = (fromUuidSync(tokenUuid) as TokenDocument | null)?.actor as
-			| Actor.Implementation
-			| null
-			| undefined;
+		const actor = actorOfToken(tokenUuid);
 		if (!actor) return null;
 		if (noDamageTargetsOf(this.#card.system()).has(tokenUuid)) return 0;
 		if (typeof defend !== 'number' && defend.zero) return 0;
@@ -331,17 +325,16 @@ export class CardDamage {
 	}
 
 	/** An attack's packets on one creature: the card's area maximize, then its defenses and Defend. */
-	#resolveOn(
-		actor: Actor.Implementation,
-		packets: DamagePacket[],
-		{ defend }: { defend?: DefendDamage },
-	): ResolvedDamageForActor {
-		const maximize = areaMaximizeOf(this.#card.system(), this.#card.attacker())?.(actor);
-		return resolveDamageForActor(actor, maximize ? maximizedPackets(packets) : packets, {
-			defend,
-			firstAttackHalve: this.#card.halvesFirstAttack(actor),
-		});
-	}
+	#resolveOn: ResolveOn = (actor, packets, { availableBank, defend }) => {
+		const usedMaximize =
+			areaMaximizeOf(this.#card.system(), this.#card.attacker())?.(actor) ?? null;
+		const resolved = resolveDamageForActor(
+			actor,
+			usedMaximize ? maximizedPackets(packets) : packets,
+			{ availableBank, defend, firstAttackHalve: this.#card.halvesFirstAttack(actor) },
+		);
+		return { ...resolved, usedMaximize };
+	};
 
 	/**
 	 * The damage of an outcome that the user takes, while the card shows that outcome: what it
