@@ -1,5 +1,7 @@
+import { UNARMED_STRIKE } from '#utils/damage/unarmedStrikeId.js';
 import { canTransformByHand } from '#utils/transformation/canTransformByHand.js';
 import { type CurrentForm, currentForm } from '#utils/transformation/currentForm.js';
+import { unusableReason } from '#utils/transformation/unusableReason.js';
 import { SPEED_TYPES } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import type { FormLike } from './formView.ts';
 
@@ -20,9 +22,11 @@ export function sheetForm(actor: SheetActor, speeds: Speeds = {}): FormLike | nu
 	const form = currentForm(actor);
 	return (
 		form && {
+			id: form.effectId,
 			name: form.name,
 			canEnd: canTransformByHand(actor),
 			givenSpeeds: givenSpeeds(form, speeds),
+			unarmedStrikeUnusable: !!unusableReason(actor, UNARMED_STRIKE),
 		}
 	);
 }

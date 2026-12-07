@@ -1,14 +1,15 @@
 import type { WeaponAttack } from '#types/weaponAttack.d.ts';
 import localize from '#utils/localize.js';
+import type { FormHolder } from '#utils/transformation/currentForm.js';
+import { equipmentCounts } from '#utils/transformation/equipmentCounts.js';
+import { type ItemOrUnarmedStrike, unusableReason } from '#utils/transformation/unusableReason.js';
 import { firstDamageNode } from '#utils/treeManipulation/firstDamageNode.js';
 import { deliveryOfAttack } from './attackDelivery.js';
 import { getUnarmedDamageFormula } from './attackUtils.js';
+import { UNARMED_STRIKE } from './unarmedStrikeId.js';
 
 /** Which weapons an ability attacks with. Empty: the ability has its own damage. */
 export const WEAPON_ATTACKS = ['', 'any', 'melee', 'ranged', 'unarmed'] as const;
-
-/** The weapon choice that is the hero's Unarmed Strike, in place of a weapon uuid. */
-export const UNARMED_STRIKE = 'unarmedStrike';
 
 /** An Unarmed Strike is a melee attack at Reach 1 with bludgeoning damage. */
 export const UNARMED_STRIKE_ATTACK = {
@@ -119,7 +120,7 @@ export function halfRangeTag(activation: RangedActivation | null | undefined): s
 	return localize('NIMBLE.npcSheet.range', { distance: String(distance) });
 }
 
-interface WeaponOwner {
+interface WeaponOwner extends FormHolder {
 	type?: string | null;
 	system?: unknown;
 	items?: Iterable<WeaponItem>;
@@ -144,7 +145,7 @@ export function meleeWeaponReachOf(actor: WeaponOwner | null | undefined): numbe
 	let reach: number = UNARMED_STRIKE_ATTACK.distance;
 	for (const item of actor?.items ?? []) {
 		if (item.type !== 'object' || item.system?.objectType !== 'weapon') continue;
-		if (item.system.equipped !== true) continue;
+		if (item.system.equipped !== true || !equipmentCounts(actor, item)) continue;
 		if (deliveryOfAttack(item.system.activation, actor, item) !== 'melee') continue;
 		const properties = item.system.properties;
 		if (!properties?.selected?.includes('reach')) continue;
@@ -155,19 +156,26 @@ export function meleeWeaponReachOf(actor: WeaponOwner | null | undefined): numbe
 
 /**
  * Every weapon this ability can attack with: the equipped ones, then a hero's Unarmed Strike for
- * a melee, any or unarmed ability, then the weapons that are not equipped.
+ * a melee, any or unarmed ability, then the weapons that are not equipped. Unusable ones are left
+ * out unless `includeUnusable` asks for them.
  */
 export function weaponOptionsFor(
 	actor: WeaponOwner | null | undefined,
 	attack: WeaponAttack,
+	{ includeUnusable = false } = {},
 ): WeaponOption[] {
 	if (!attack) return [];
+	const isUnusable = (itemOrStrike: ItemOrUnarmedStrike) =>
+		!includeUnusable && !!actor && !!unusableReason(actor, itemOrStrike);
 	const unarmed =
-		actor?.type === 'character' && attack !== 'ranged' ? [unarmedStrikeOption(actor)] : [];
+		actor?.type === 'character' && attack !== 'ranged' && !isUnusable(UNARMED_STRIKE)
+			? [unarmedStrikeOption(actor)]
+			: [];
 	if (attack === 'unarmed') return unarmed;
 	const options: WeaponOption[] = [];
 	for (const item of actor?.items ?? []) {
 		if (item.type !== 'object' || item.system?.objectType !== 'weapon') continue;
+		if (isUnusable(item)) continue;
 		const damage = firstDamage(item);
 		const targets = item.system.activation?.targets;
 		const distance = weaponDistanceOf(item);

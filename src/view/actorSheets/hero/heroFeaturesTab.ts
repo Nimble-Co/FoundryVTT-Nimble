@@ -3,9 +3,12 @@ import formatGroupName from '#utils/formatGroupName.ts';
 import { placeOf } from '../shared/placeOf.ts';
 import { byName } from '../shared/rowOrder.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
+import { type UnusableGroupView, unusableGroup } from '../shared/unusableGroup.ts';
 import type { HeroIntent } from './heroIntent.ts';
+import { monsterAbilitiesOf, type PlacedAbility } from './heroMonsterAbilities.ts';
 import { type HeroRowGroup, type HeroRowView, itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
+import { splitUnusable } from './heroUnusable.ts';
 
 const FEAT = 'NIMBLE.actorSheet.hero.features';
 
@@ -14,6 +17,8 @@ const CARD_TYPES = new Set(['class', 'subclass', 'ancestry', 'background']);
 
 export interface HeroFeaturesTabView {
 	groups: HeroRowGroup[];
+	/** while transformed: the features that the hero cannot use */
+	unusable: UnusableGroupView<HeroRowView> | null;
 	/** shown in edit mode */
 	createFeature: { label: string; intent: HeroIntent };
 	empty: string | null;
@@ -62,7 +67,8 @@ function featureRow(actor: HeroActorLike, item: ItemLike, context: HeroSheetCont
 /**
  * The Features groups: a class holds its class features, its subclass and
  * each selection group under a subheading; an ancestry holds its bonuses. With no card to nest
- * under, those stand as groups of their own. In each group: by level, then A to Z.
+ * under, those stand as groups of their own. In each group: by level, then A to Z. While transformed,
+ * the Unusable features are in their own group.
  */
 export function heroFeaturesTab(
 	actor: HeroActorLike,
@@ -105,7 +111,17 @@ export function heroFeaturesTab(
 		rows: rows(items),
 	});
 
+	const monster = monsterAbilitiesOf(actor, 'features');
+	const abilityRows = (placed: PlacedAbility[]) =>
+		placed.map(({ item, indent }) => ({
+			...featureRow(actor, item, context),
+			indent: indent || undefined,
+		}));
+
 	const groups: HeroRowGroup[] = [];
+	if (monster.form.length) {
+		groups.push({ id: 'form', label: actor.form?.name ?? '', rows: abilityRows(monster.form) });
+	}
 	if (classes.length) {
 		groups.push({
 			...group('class', localize('NIMBLE.featureTypes.class'), [...classes, ...classFeatures]),
@@ -138,9 +154,18 @@ export function heroFeaturesTab(
 		if (items.length)
 			groups.push(group(type, localize(`NIMBLE.featureTypeHeadings.${type}`), items));
 	}
+	if (monster.others.length) {
+		groups.push({
+			id: 'monsterFeature',
+			label: localize('NIMBLE.featureTypeHeadings.monsterFeature'),
+			rows: abilityRows(monster.others),
+		});
+	}
 
+	const split = splitUnusable(groups);
 	return {
-		groups,
+		groups: split.groups,
+		unusable: unusableGroup(split.rows, 'features', actor.form, context),
 		createFeature: {
 			label: localize(`${FEAT}.create`),
 			intent: { kind: 'createItem', itemType: 'feature' },

@@ -3,10 +3,14 @@ import type { ExtraTargets } from '../../models/rules/extraTargets.js';
 import type { GrantedWeaponKind } from '../../models/rules/grantActivation.js';
 import { rulesOfType } from '../actor/actorRules.js';
 import { attackOriginOf } from '../damage/attackOrigin.js';
-import { groupWeapons, UNARMED_STRIKE, weaponOptionsFor } from '../damage/weaponAttack.js';
+import { UNARMED_STRIKE } from '../damage/unarmedStrikeId.js';
+import { groupWeapons, weaponOptionsFor } from '../damage/weaponAttack.js';
 import { attackWithReaction } from '../heroicActions/reactions.js';
 import { rollUnarmedStrike, strikeUnarmed } from '../heroicActions/unarmedStrike.js';
 import localize from '../localize.js';
+import type { FormHolder } from '../transformation/currentForm.js';
+import { refuseUnusableSource } from '../transformation/refuseUnusableSource.js';
+import { unusableReason } from '../transformation/unusableReason.js';
 import { type GrantedAttackKind, grantedAttackKind } from './grantedAttackKind.js';
 
 /** What a granted attack line says about the attack it gives. */
@@ -37,10 +41,10 @@ interface RecipientItem {
 	uuid?: string;
 	name?: string;
 	type?: string;
-	system?: unknown;
+	system?: object | null;
 }
 
-interface Recipient {
+interface Recipient extends FormHolder {
 	type?: string | null;
 	system?: unknown;
 	rules?: unknown;
@@ -61,7 +65,7 @@ export function grantedAttackGroups(
 ): GrantedAttackGroup[] {
 	const cantrips = line.allowsCantrips
 		? [...(actor.items ?? [])]
-				.filter(isCantrip)
+				.filter((item) => isCantrip(item) && !unusableReason(actor, item))
 				.map((spell) => ({ value: spell.uuid ?? '', name: spell.name ?? '' }))
 		: [];
 	const equipped = weaponOptionsFor(actor as never, line.weaponKind).filter(
@@ -143,6 +147,8 @@ export async function makeGrantedAttack(
 	line: GrantedAttackLine,
 	choice: string,
 ): Promise<boolean> {
+	// A line from before a Form checks its feature again.
+	if (refuseUnusableSource(line.sourceItemUuid)) return false;
 	const kind = grantedAttackKind(line);
 	if (kind === 'reaction') {
 		return attackWithReaction(actor as NimbleCharacter, () => attack(actor, line, choice, kind));

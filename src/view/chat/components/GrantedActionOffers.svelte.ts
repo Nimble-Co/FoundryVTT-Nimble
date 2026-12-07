@@ -14,7 +14,7 @@ import {
 } from '#utils/combat/grantedAttack.js';
 import { type GrantedAttackKind, grantedAttackKind } from '#utils/combat/grantedAttackKind.js';
 import { attackOriginName } from '#utils/damage/attackOrigin.js';
-import { UNARMED_STRIKE } from '#utils/damage/weaponAttack.js';
+import { UNARMED_STRIKE } from '#utils/damage/unarmedStrikeId.js';
 import { type DocLink, docLink, type LinkedPart, linkedParts } from '#utils/documents/docLink.ts';
 import localize from '#utils/localize.js';
 import { speakerTokenUuid } from '#utils/movement/movementOffers.js';

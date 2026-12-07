@@ -1,5 +1,5 @@
 import { SYSTEM_ID } from '#system';
-import { UNARMED_STRIKE } from '#utils/damage/weaponAttack.js';
+import { UNARMED_STRIKE } from '#utils/damage/unarmedStrikeId.js';
 import { type DocLink, docLink, type LinkedPart, linkedParts } from '#utils/documents/docLink.ts';
 import { shownItemName } from '#utils/documents/shownItemName.js';
 import localize from '#utils/localize.js';

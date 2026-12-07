@@ -53,12 +53,13 @@ function heroicRow(
 	};
 }
 
-export function unarmedStrikeRow(context: HeroSheetContext): HeroRowView {
+export function unarmedStrikeRow(actor: HeroActorLike, context: HeroSheetContext): HeroRowView {
 	const { localize, format } = context;
 	const definition = builtIn('unarmedStrike');
 	const name = localize(definition.labelKey);
 	const reach = format(`${SHARED}.reach`, { distance: '1' });
 	return heroicRow('unarmedStrike', 'action', context, {
+		unusable: actor.form?.unarmedStrikeUnusable || undefined,
 		name,
 		icon: definition.icon,
 		summary: [context.unarmedDamage, reach].join(', '),
@@ -148,9 +149,14 @@ function reactionOptions(
 	if (definition.reactionKey === 'opportunityAttack') {
 		const weapons = byName(
 			actor.items.filter(
-				(item: ItemLike) => isWeapon(item) && isEquipped(item) && isMeleeWeapon(item),
+				(item: ItemLike) =>
+					!item.unusable && isWeapon(item) && isEquipped(item) && isMeleeWeapon(item),
 			),
 		);
+		const unarmed: HeroChoiceOption = {
+			label: localize(`${HEROIC}.unarmedStrike`),
+			intent: { kind: 'opportunityAttack', weaponId: null },
+		};
 		return [
 			...weapons.map(
 				(weapon): HeroChoiceOption => ({
@@ -158,10 +164,7 @@ function reactionOptions(
 					intent: { kind: 'opportunityAttack', weaponId: weapon.id },
 				}),
 			),
-			{
-				label: localize(`${HEROIC}.unarmedStrike`),
-				intent: { kind: 'opportunityAttack', weaponId: null },
-			},
+			...(actor.form?.unarmedStrikeUnusable ? [] : [unarmed]),
 		];
 	}
 	const reaction = definition.reactionKey as SheetReactionId;

@@ -1,6 +1,7 @@
 import type { Mock } from 'vitest';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { systemHookName } from '#system';
+import { wolfForm } from '../../../../tests/fixtures/transformation.js';
 import type { MovementTriggerRule as MovementTriggerRuleType } from '../movementTrigger.js';
 
 // tests/setup.ts loads the rules config, so this rule and its imports are
@@ -330,6 +331,40 @@ describe('MovementTriggerRule', () => {
 			await rule.onMovementFinished(makeContext() as never);
 
 			expect(lastCard().item).toEqual({ uuid: null, name: 'Warding Aura', img: 'icons/aura.webp' });
+		});
+
+		it('posts no card from an effect whose item on this creature is Unusable, and posts it after the Form', async () => {
+			const { rule, actor } = makeRule();
+			Object.setPrototypeOf(actor, Actor.prototype);
+			const ownItem = Object.setPrototypeOf(
+				{
+					uuid: 'Actor.observer.Item.stance',
+					name: 'Stance',
+					type: 'feature',
+					system: { featureType: 'class' },
+					actor,
+				},
+				Item.prototype,
+			);
+			vi.stubGlobal('fromUuidSync', () => ownItem);
+			const effect = {
+				documentName: 'ActiveEffect',
+				uuid: 'Actor.observer.ActiveEffect.e',
+				name: 'Stance',
+				parent: actor,
+				target: actor,
+				origin: ownItem.uuid,
+			};
+			Object.defineProperty(rule, 'parent', { get: () => effect, configurable: true });
+			const holder = actor as unknown as { effects: unknown[] };
+
+			holder.effects = [wolfForm({ classFeatures: false })];
+			await rule.onMovementFinished(makeContext() as never);
+			expect(postMovementTriggerCard).not.toHaveBeenCalled();
+
+			holder.effects = [];
+			await rule.onMovementFinished(makeContext() as never);
+			expect(lastCard().item).toBe(ownItem);
 		});
 
 		describe('combat', () => {

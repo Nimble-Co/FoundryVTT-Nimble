@@ -1,5 +1,8 @@
 import { Predicate } from '../../etc/Predicate.js';
 import { isPlainObject } from '../isPlainObject.js';
+import type { FormHolder } from '../transformation/currentForm.js';
+import { rulesThatRun } from '../transformation/rulesThatRun.js';
+import type { UsableItem } from '../transformation/unusableReason.js';
 
 /**
  * Item types whose spell grants can unlock cast tiers. Spells granted by
@@ -17,12 +20,11 @@ interface GrantRuleLike {
 	appliesTo?: () => boolean;
 }
 
-interface RuleBackedItemLike {
-	type?: string;
+interface RuleBackedItemLike extends UsableItem {
 	rules?: Map<string, GrantRuleLike>;
 }
 
-interface SpellTierActorLike {
+interface SpellTierActorLike extends FormHolder {
 	items?: { contents?: RuleBackedItemLike[] };
 }
 
@@ -86,7 +88,7 @@ export function getHighestSpellTier(actor: SpellTierActorLike): number {
 		if (!item.type || !TIER_GRANTING_ITEM_TYPES.has(item.type)) continue;
 		if (!item.rules) continue;
 
-		for (const rule of item.rules.values()) {
+		for (const rule of rulesThatRun(actor, item, item.rules.values())) {
 			if (rule.type !== 'grantSpells' || rule.disabled) continue;
 
 			if (!hasLevelThreshold(rule)) continue;

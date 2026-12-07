@@ -24,6 +24,8 @@ export interface UseOption {
 	key: string;
 	/** The name of the item that owns the option. */
 	name: string;
+	/** The item that owns the option. Absent for an effect, which a Form does not stop. */
+	itemUuid?: string;
 	/** What the option costs, with its formulas read. */
 	cost: ResourceCost;
 	/** The Charge Pool whose uses the option spends, or '' for none. */

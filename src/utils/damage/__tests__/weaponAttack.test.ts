@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNARMED_STRIKE } from '../unarmedStrikeId.js';
 import {
 	halfRangeTag,
 	halfRangeText,
-	UNARMED_STRIKE,
+	meleeWeaponReachOf,
 	useWeaponDamage,
 	weaponOptionsFor,
 } from '../weaponAttack.js';
@@ -67,6 +69,21 @@ describe('weaponOptionsFor', () => {
 	});
 });
 
+describe('meleeWeaponReachOf', () => {
+	const pike = () =>
+		weapon('Pike', 'reach', { properties: { selected: ['reach'], reach: { min: 2, max: 2 } } });
+	it('is the Reach of an equipped melee weapon', () => {
+		expect(meleeWeaponReachOf({ items: [pike()], effects: [] })).toBe(2);
+	});
+
+	it('does not count an Unusable weapon, and counts it again when it is kept', () => {
+		expect(meleeWeaponReachOf({ items: [pike()], effects: [wolfForm({ weapons: false })] })).toBe(
+			1,
+		);
+		expect(meleeWeaponReachOf({ items: [pike()], effects: [wolfForm({ weapons: true })] })).toBe(2);
+	});
+});
+
 describe('weaponOptionsFor Unarmed Strike', () => {
 	const hero = {
 		type: 'character',
@@ -107,6 +124,21 @@ describe('weaponOptionsFor Unarmed Strike', () => {
 
 	it('is a choice only for a hero', () => {
 		expect(weaponOptionsFor({ ...hero, type: 'npc' }, 'unarmed')).toEqual([]);
+	});
+
+	it('leaves out Unusable weapons, and Unarmed Strike by its own box', () => {
+		const inForm = (groups: Parameters<typeof wolfForm>[0]) =>
+			weaponOptionsFor({ ...hero, effects: [wolfForm(groups)] }, 'any').map((each) => each.name);
+
+		expect(inForm({ weapons: false })).toEqual(['Unarmed Strike']);
+		expect(inForm({ unarmedStrike: false })).toEqual(['Dagger', 'Longbow', 'Club']);
+		expect(inForm({})).toEqual(['Dagger', 'Longbow', 'Unarmed Strike', 'Club']);
+		expect(weaponOptionsFor({ ...hero, effects: [] }, 'any').map((each) => each.name)).toEqual([
+			'Dagger',
+			'Longbow',
+			'Unarmed Strike',
+			'Club',
+		]);
 	});
 });
 

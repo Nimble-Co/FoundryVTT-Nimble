@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { wolfForm } from '../../../../../tests/fixtures/transformation.js';
 import { effectLike, itemLike } from '../documentLikes.ts';
 
 function itemWith(rules: Record<string, unknown>[]) {
@@ -30,6 +31,22 @@ describe('itemLike', () => {
 
 		expect(applied).toMatchObject({ id: 'applied', active: true, amount: 3 });
 		expect(none).toMatchObject({ id: 'none', active: false, amount: undefined });
+	});
+
+	it('marks an item that its actor cannot use now', () => {
+		const dagger = { ...itemWith([]), system: { objectType: 'weapon' } } as unknown as Item;
+		const inForm = { ...dagger, actor: { effects: [wolfForm({ weapons: false })] } };
+		const inNoForm = { ...dagger, actor: { effects: [] } };
+
+		expect(itemLike(inForm as unknown as Item).unusable).toBe(true);
+		expect(itemLike(inNoForm as unknown as Item).unusable).toBe(false);
+	});
+
+	it('names the Form that an item is a part of', () => {
+		const talons = { ...itemWith([]), flags: { nimble: { form: 'wolf' } } } as unknown as Item;
+
+		expect(itemLike(talons).formId).toBe('wolf');
+		expect(itemLike(itemWith([])).formId).toBeUndefined();
 	});
 });
 

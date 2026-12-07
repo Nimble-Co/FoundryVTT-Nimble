@@ -1,6 +1,8 @@
 import type { RuleOf, RuleType } from '#types/ruleTypes.d.ts';
 import { type DocLink, docLink } from '#utils/documents/docLink.ts';
 import { isEffectParent } from '../../models/rules/_ruleParent.js';
+import type { FormHolder } from '../transformation/currentForm.js';
+import { type UsableItem, unusableReason } from '../transformation/unusableReason.js';
 
 /** The rules of an actor as an array. Empty when it has no rules to read. */
 export function actorRules<T>(actor: { rules?: unknown } | null | undefined): T[] {
@@ -41,21 +43,25 @@ export function ruleKey(rule: {
 	return `${rule.parentDocument?.uuid ?? ''}:${rule.id ?? ''}`;
 }
 
-interface RuleParentLike<T> {
+interface RuleParentLike<T> extends UsableItem {
 	documentName?: string;
 	modifiesActor?: boolean;
 	rules?: Map<string, T>;
+	actor?: FormHolder | null;
 }
 
-/** The document that holds rules, found from its uuid. Null for an effect that does not change its actor now. */
+/**
+ * The document that holds rules, found from its uuid. Null for an effect that does not change its actor
+ * now, and for an item that its actor cannot use now.
+ */
 export function runningRuleParent<T>(uuid: string | null | undefined): RuleParentLike<T> | null {
 	if (!uuid) return null;
 	const parent = fromUuidSync(uuid as Parameters<typeof fromUuidSync>[0], {
 		strict: false,
 	}) as RuleParentLike<T> | null;
 	if (!parent?.rules) return null;
-	if (isEffectParent(parent) && !parent.modifiesActor) return null;
-	return parent;
+	if (isEffectParent(parent)) return parent.modifiesActor ? parent : null;
+	return unusableReason(parent.actor ?? {}, parent) ? null : parent;
 }
 
 /** A rule found from the uuid of its parent and its id, while it runs. */

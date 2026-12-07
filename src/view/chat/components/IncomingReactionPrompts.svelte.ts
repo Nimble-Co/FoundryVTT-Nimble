@@ -26,6 +26,7 @@ import {
 } from '#utils/incomingReactions/incomingReactionEntry.ts';
 import { pendingKeepOf, resultRemovalRefusal } from '#utils/rolls/cardRollState.ts';
 import { resultChangesOf } from '#utils/rolls/resultChanges.ts';
+import { refuseUnusableSource } from '#utils/transformation/refuseUnusableSource.js';
 import type { PickableDie } from '../../../dice/oneDieReroll.ts';
 import localize from '../../../utils/localize.js';
 import { attackOutcomeTags, cardPrimaryRoll, conditionRollModeTags } from './attackOutcomeTags.ts';
@@ -470,7 +471,7 @@ export function createIncomingReactionPromptsState(
 	}
 
 	async function useEntry(entry: IncomingReactionEntry) {
-		if (busy) return;
+		if (busy || refuseUnusableSource(entry.itemUuid)) return;
 		busy = true;
 
 		try {

@@ -6,6 +6,7 @@
 	import { CONDITIONS_CHANGED_HOOK } from '../../settings/customConditionSettings.js';
 	import { SYSTEM_ID } from '#system';
 	import { type FormEffect, isOffForm } from '#utils/transformation/currentForm.js';
+	import { isEffectOfUnusableItem } from '#utils/transformation/isEffectOfUnusableItem.ts';
 
 	interface Props {
 		actor: (Actor.Implementation & { reactive: Actor.Implementation }) | null;
@@ -49,7 +50,11 @@
 			typeof actor?.allApplicableEffects === 'function'
 				? Array.from(actor.allApplicableEffects())
 				: Array.from(actor?.effects ?? []);
-		return effects.filter((effect) => !isOffForm(effect as unknown as FormEffect));
+		return effects.filter(
+			(effect) =>
+				!isOffForm(effect as unknown as FormEffect) &&
+				!isEffectOfUnusableItem(effect as unknown as Parameters<typeof isEffectOfUnusableItem>[0]),
+		);
 	});
 
 	// Enabled effects with no statuses at all. Status-bearing effects surface

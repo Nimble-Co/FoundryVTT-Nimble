@@ -3,7 +3,8 @@
 The Inventory tab. My Inventory and Party Inventory sit above the coins.
 Create Object and the slot count stay on My Inventory. The party inventory has no slot limit.
 The hand button beside the coins opens Give to.
-A stored object shows indented under its container. An Item dropped on the list, not on a row, goes in loose:
+A stored object shows indented under its container. While transformed, the Unusable objects of My Inventory are in a
+closed group at the bottom, where they still move, equip and delete. An Item dropped on the list, not on a row, goes in loose:
 a stored object comes out of its container.
 -->
 <script lang="ts">
@@ -12,6 +13,7 @@ a stored object comes out of its container.
 	import InlineNumber from '../../parts/InlineNumber.svelte';
 	import { heroInventoryTabControls } from './heroInventoryTabControls.svelte.ts';
 	import HeroRowGroupList from './HeroRowGroupList.svelte';
+	import HeroUnusableGroup from './HeroUnusableGroup.svelte';
 
 	let { view, ui, perform }: HeroInventoryTabProps = $props();
 
@@ -155,6 +157,7 @@ a stored object comes out of its container.
 		<p class="empty">{view.empty}</p>
 	{:else}
 		<HeroRowGroupList groups={view.groups} {ui} {perform} flow />
+		<HeroUnusableGroup group={view.unusable} {ui} {perform} flow />
 	{/if}
 </div>
 

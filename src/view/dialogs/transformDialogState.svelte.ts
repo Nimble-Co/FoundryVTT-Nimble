@@ -1,45 +1,107 @@
 import { tick } from 'svelte';
 import type {
+	TransformAbilities,
 	TransformAtEnd,
 	TransformDialogProps,
 	TransformHpPart,
+	TransformKeep,
+	TransformKeepGroup,
 	TransformLookLine,
 	TransformNumberLine,
+	TransformPreset,
+	TransformSummary,
 } from '#types/components/TransformDialog.d.ts';
 import type { TransformableActor } from '#types/transformation.d.ts';
 import { droppedData } from '#utils/documents/droppedData.js';
 import localize from '#utils/localize.js';
 import { actorNumbers } from '#utils/transformation/actorNumbers.js';
 import { creatureStats } from '#utils/transformation/creatureStats.js';
+import { formAbilityKindOf } from '#utils/transformation/formAbilityKind.js';
 import { formMaxHp } from '#utils/transformation/formMaxHp.js';
+import { formIdOf } from '#utils/transformation/formPart.js';
+import { formPresetStore, type SavedFormPreset } from '#utils/transformation/formPresetStore.js';
+import { keepGroupOf } from '#utils/transformation/keepGroupOf.js';
 import { resolveFormNumbers } from '#utils/transformation/resolveFormNumbers.js';
 import { transformationRefusal } from '#utils/transformation/transformationRefusal.js';
+import type { UsableItem } from '#utils/transformation/unusableReason.js';
 import { warnRefusal } from '#utils/transformation/warnRefusal.js';
 import {
-	DEFAULT_FORM_HP,
 	DEFAULT_FORM_LOOK,
+	FIRST_FORM_PRESET,
+	FORM_ABILITY_KINDS,
 	FORM_MAX_HP_SOURCES,
 	FORM_NAMES,
 	FORM_NUMBER_ROWS,
 	FORM_PARTS,
+	type FormAbilities,
+	type FormAbilityKind,
 	type FormHpChoices,
+	type FormKeep,
 	type FormKeepAtEnd,
 	type FormLook,
 	type FormNumberChoices,
 	type FormNumberRow,
+	type FormSettings,
 	HIGHER_NUMBER_ROWS,
-	KEEP_ALL_AT_END,
+	KEEP_GROUPS,
 	KEPT_AT_END,
-	LOOK_ONLY_NUMBERS,
+	type KeepGroup,
+	SHIPPED_FORM_PRESETS,
+	type ShippedFormPreset,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
+import { askPresetName } from './askPresetName.js';
 import { formNumberTexts } from './formNumberTexts.js';
 
 const LOOK = 'NIMBLE.transformation.look';
 const NUMBERS = 'NIMBLE.transformation.numbers';
 const HP = 'NIMBLE.transformation.hp';
 const AT_END = 'NIMBLE.transformation.atEnd';
+const KEEP = 'NIMBLE.transformation.keep';
+const ABILITIES = 'NIMBLE.transformation.abilities';
+const PRESETS = 'NIMBLE.transformation.presets';
+const SUMMARY = 'NIMBLE.transformation.summary';
+const SHIPPED = Object.keys(SHIPPED_FORM_PRESETS) as ShippedFormPreset[];
+/** The preset id of settings that agree with no preset. */
+const CUSTOM = 'custom';
+
+const isGM = () => game.user?.isGM === true;
+
+/** "None", "1 item" or "3 items" */
+function itemCount(count: number): string {
+	if (count === 0) return localize(`${NUMBERS}.none`);
+	if (count === 1) return localize(`${SUMMARY}.oneItem`);
+	return localize(`${SUMMARY}.items`, { count: String(count) });
+}
 /** The extra damage in the example of "Deal the extra damage". */
 const EXAMPLE_EXTRA = 6;
+
+type OwnItem = UsableItem & { id: string; name: string };
+
+/** The actor's items by group. Class and subclass items always stay, and the parts of a Form end with it. */
+function itemsByGroup(items: Iterable<unknown>): Map<KeepGroup, OwnItem[]> {
+	const byGroup = new Map<KeepGroup, OwnItem[]>();
+	for (const item of items as Iterable<OwnItem>) {
+		const group = keepGroupOf(item);
+		if (!group || formIdOf(item)) continue;
+		byGroup.set(group, [...(byGroup.get(group) ?? []), item]);
+	}
+	return byGroup;
+}
+
+/** A hero has every hero group, and monster abilities only with some. A monster has its abilities first. */
+function shownGroups(hero: boolean, byGroup: Map<KeepGroup, OwnItem[]>): KeepGroup[] {
+	const others = KEEP_GROUPS.filter((group) => group !== 'monsterAbilities');
+	if (hero) return byGroup.has('monsterAbilities') ? [...others, 'monsterAbilities'] : others;
+	return ['monsterAbilities', ...others.filter((group) => byGroup.has(group))];
+}
+
+/** The settings agree with a preset in every value. */
+function matches(settings: FormSettings, preset: FormSettings): boolean {
+	return (Object.keys(preset) as (keyof FormSettings)[]).every((part) => {
+		const own = settings[part] as Record<string, unknown>;
+		return Object.entries(preset[part]).every(([key, value]) => own[key] === value);
+	});
+}
 
 /** "Level 5, Medium" */
 function infoOf({ levels, system }: TransformableActor, size: string): string {
@@ -50,11 +112,18 @@ function infoOf({ levels, system }: TransformableActor, size: string): string {
 }
 
 export function createTransformDialogState(getProps: () => TransformDialogProps) {
+	const first = SHIPPED_FORM_PRESETS[FIRST_FORM_PRESET];
 	let creature = $state.raw<TransformableActor | null>(getProps().creature ?? null);
-	let look = $state<FormLook>({ ...DEFAULT_FORM_LOOK });
-	let numbers = $state<FormNumberChoices>({ ...LOOK_ONLY_NUMBERS });
-	let hp = $state<FormHpChoices>({ ...DEFAULT_FORM_HP });
-	let keptAtEnd = $state<FormKeepAtEnd>({ ...KEEP_ALL_AT_END });
+	let look = $state<FormLook>({ ...first.look });
+	let numbers = $state<FormNumberChoices>({ ...first.numbers });
+	let hp = $state<FormHpChoices>({ ...first.hp });
+	let keptAtEnd = $state<FormKeepAtEnd>({ ...first.keepAtEnd });
+	let keepChoices = $state<FormKeep>({ groups: { ...first.keep }, items: {} });
+	let abilities = $state<FormAbilities>({ ...first.abilities });
+	let saved = $state.raw<SavedFormPreset[]>(formPresetStore.list());
+	/** The preset that the player chose last. It stays chosen while the settings agree with it. */
+	let chosen = $state<string>(FIRST_FORM_PRESET);
+	let openGroups = $state<Partial<Record<KeepGroup, boolean>>>({});
 	let advanced = $state(false);
 
 	const actor = $derived(getProps().actor);
@@ -187,6 +256,184 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		};
 	});
 
+	const byGroup = $derived(itemsByGroup(actor.items));
+
+	const keepPart = $derived.by(
+		(): TransformKeep => ({
+			help: localize(`${KEEP}.help`),
+			groups: shownGroups(actor.type === 'character', byGroup).map((group): TransformKeepGroup => {
+				const items = (byGroup.get(group) ?? []).map(({ id, name }) => ({
+					id,
+					name,
+					kept: keepChoices.items[id] ?? keepChoices.groups[group],
+				}));
+				const kept = items.filter((item) => item.kept).length;
+				return {
+					group,
+					label: localize(`${KEEP}.groups.${group}`),
+					count: group === 'unarmedStrike' ? null : items.length,
+					kept: items.length ? kept === items.length : keepChoices.groups[group],
+					mixed: kept > 0 && kept < items.length,
+					open: !!openGroups[group],
+					items,
+				};
+			}),
+		}),
+	);
+
+	/** A hero has no monster armor, and as the creature it gives no abilities. */
+	const creatureIsHero = $derived(!!stats && !stats.armor);
+
+	const abilitiesPart = $derived.by((): TransformAbilities | null => {
+		if (creatureIsHero) return null;
+		return {
+			heading: localize(`${ABILITIES}.heading`, { creature: form }),
+			boxes: FORM_ABILITY_KINDS.map((kind) => ({
+				kind,
+				label: localize(`${ABILITIES}.kinds.${kind}`),
+				on: abilities[kind],
+			})),
+			actionCost:
+				actor.type === 'character'
+					? {
+							label: localize(`${ABILITIES}.actionCost`),
+							hint: localize(`${ABILITIES}.actionCostHint`),
+							value: abilities.actionCost,
+							disabled: !abilities.actions,
+						}
+					: null,
+		};
+	});
+
+	const settings = $derived<FormSettings>({
+		look,
+		numbers,
+		hp,
+		keepAtEnd: keptAtEnd,
+		keep: keepChoices.groups,
+		abilities,
+	});
+
+	const allPresets = $derived([
+		...SHIPPED.map((id) => ({ id, settings: SHIPPED_FORM_PRESETS[id] as FormSettings })),
+		...saved,
+	]);
+
+	/** The chosen preset while the settings agree with it, else the first that agrees, else Custom. */
+	const preset = $derived.by((): string => {
+		if (Object.keys(keepChoices.items).length) return CUSTOM;
+		const agrees = allPresets.filter((each) => matches(settings, each.settings));
+		return (agrees.find(({ id }) => id === chosen) ?? agrees[0])?.id ?? CUSTOM;
+	});
+
+	const presetList = $derived.by((): TransformPreset[] => {
+		const shipped = SHIPPED.map((id) => ({
+			id,
+			name: localize(`${PRESETS}.${id}.name`),
+			description: localize(`${PRESETS}.${id}.description`),
+			checked: preset === id,
+			deletable: false,
+		}));
+		const own = saved.map(({ id, name }) => ({
+			id,
+			name,
+			description: localize(`${PRESETS}.saved`),
+			checked: preset === id,
+			deletable: isGM(),
+		}));
+		const custom = {
+			id: CUSTOM,
+			name: localize(`${PRESETS}.custom.name`),
+			description: localize(`${PRESETS}.custom.description`),
+			checked: true,
+			deletable: false,
+		};
+		return [...shipped, ...own, ...(preset === CUSTOM ? [custom] : [])];
+	});
+
+	/** The items that are Unusable with the ticks: a single tick wins over its group. */
+	const unusableCount = $derived(
+		[...byGroup].reduce(
+			(count, [group, items]) =>
+				count +
+				items.filter(({ id }) => !(keepChoices.items[id] ?? keepChoices.groups[group])).length,
+			0,
+		),
+	);
+
+	const summary = $derived.by((): TransformSummary | null => {
+		if (!stored || !stats) return null;
+		const result = Object.fromEntries(numberLines.map(({ row, result }) => [row, result]));
+		// An attack sequence is a heading over its actions, so the summary names only the actions.
+		const given = creatureIsHero
+			? []
+			: (stored.items as { type: string; name: string; system?: { subtype?: string } }[]).filter(
+					(item) => {
+						const kind = formAbilityKindOf(item);
+						return !!kind && abilities[kind] && item.system?.subtype !== 'attackSequence';
+					},
+				);
+		const none = localize(`${NUMBERS}.none`);
+		return {
+			heading: localize(`${SUMMARY}.heading`, { name: own.name, creature: form }),
+			lines: [
+				{ label: localize(`${SUMMARY}.hp`), value: result.hp ?? '' },
+				{ label: localize(`${SUMMARY}.armor`), value: result.armor ?? '' },
+				{ label: localize(`${SUMMARY}.speeds`), value: result.speeds ?? '' },
+				{ label: localize(`${SUMMARY}.size`), value: result.size ?? '' },
+				{
+					label: localize(`${SUMMARY}.abilities`),
+					value: given.map(({ name }) => name.replace(/\.$/, '')).join(', ') || none,
+				},
+				{ label: localize(`${SUMMARY}.unusable`), value: itemCount(unusableCount) },
+			],
+		};
+	});
+
+	function applySettings(next: FormSettings) {
+		look = { ...next.look };
+		numbers = { ...next.numbers };
+		hp = { ...next.hp };
+		keptAtEnd = { ...next.keepAtEnd };
+		keepChoices = { groups: { ...next.keep }, items: {} };
+		abilities = { ...next.abilities };
+	}
+
+	async function savePreset(): Promise<void> {
+		if (!isGM()) return;
+		const name = await askPresetName();
+		if (!name) return;
+		if (formPresetStore.isShippedName(name)) {
+			ui.notifications?.warn(localize(`${PRESETS}.shippedName`, { name }));
+			return;
+		}
+		const used = formPresetStore.named(name);
+		if (used) {
+			const replace = await foundry.applications.api.DialogV2.confirm({
+				window: { title: localize(`${PRESETS}.replaceTitle`) },
+				content: `<p>${foundry.utils.escapeHTML(localize(`${PRESETS}.replace`, { name: used.name }))}</p>`,
+				rejectClose: false,
+			} as never);
+			if (replace !== true) return;
+		}
+		await formPresetStore.save(name, $state.snapshot(settings) as FormSettings);
+		saved = formPresetStore.list();
+		chosen = formPresetStore.named(name)?.id ?? chosen;
+	}
+
+	async function deletePreset(id: string): Promise<void> {
+		const preset = saved.find((each) => each.id === id);
+		if (!preset || !isGM()) return;
+		const confirmed = await foundry.applications.api.DialogV2.confirm({
+			window: { title: localize(`${PRESETS}.deleteTitle`) },
+			content: `<p>${foundry.utils.escapeHTML(localize(`${PRESETS}.deleteQuestion`, { name: preset.name }))}</p>`,
+			rejectClose: false,
+		} as never);
+		if (confirmed !== true) return;
+		await formPresetStore.remove(id);
+		saved = formPresetStore.list();
+	}
+
 	const lookLines = $derived.by((): TransformLookLine[] => {
 		const names = {
 			own: own.name,
@@ -209,6 +456,13 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 	/** Core keeps a window on the screen only when it is placed, not when its content grows. */
 	function keepOnScreen(): void {
 		void tick().then(() => getProps().dialog.setPosition?.({}));
+	}
+
+	/** The box of a group sets all its items, so their single ticks go. */
+	function keepGroup(group: KeepGroup, kept: boolean) {
+		const items = { ...keepChoices.items };
+		for (const { id } of byGroup.get(group) ?? []) delete items[id];
+		keepChoices = { groups: { ...keepChoices.groups, [group]: kept }, items };
 	}
 
 	async function drop(event: DragEvent): Promise<void> {
@@ -261,17 +515,42 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		get atEnd() {
 			return atEnd;
 		},
+		get keep() {
+			return keepPart;
+		},
+		get abilities() {
+			return abilitiesPart;
+		},
 		get heroCreatureNote() {
 			return FORM_NUMBER_ROWS.some(locked)
 				? localize(`${NUMBERS}.heroCreature`, { creature: form })
 				: '';
 		},
-		/** Look only, or Custom when a box differs from it. */
-		get preset(): 'lookOnly' | 'custom' {
-			return FORM_NUMBER_ROWS.every((row) => choices[row] === LOOK_ONLY_NUMBERS[row])
-				? 'lookOnly'
-				: 'custom';
+		/** The id of the preset that the settings agree with, or `custom`. */
+		get preset() {
+			return preset;
 		},
+		get presets() {
+			return presetList;
+		},
+		get presetName() {
+			return presetList.find(({ checked }) => checked)?.name ?? '';
+		},
+		get summary() {
+			return summary;
+		},
+		get canSavePreset() {
+			return isGM();
+		},
+		choosePreset(id: string) {
+			const next = allPresets.find((each) => each.id === id);
+			if (!next) return;
+			chosen = id;
+			applySettings(next.settings);
+			keepOnScreen();
+		},
+		savePreset,
+		deletePreset,
 		chooseMaxHp(value: FormHpChoices['max']) {
 			hp = { ...hp, max: value };
 		},
@@ -286,6 +565,29 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 		},
 		keepAtEnd(value: keyof FormKeepAtEnd, kept: boolean) {
 			keptAtEnd = { ...keptAtEnd, [value]: kept };
+		},
+		keepGroup,
+		tickAbility(kind: FormAbilityKind, on: boolean) {
+			abilities = { ...abilities, [kind]: on };
+		},
+		/** A whole number of actions, 0 or more. */
+		setActionCost(cost: number) {
+			if (Number.isFinite(cost))
+				abilities = { ...abilities, actionCost: Math.max(0, Math.floor(cost)) };
+		},
+		/** A single tick, stored only where it differs from its group. Ticks that agree set the group. */
+		keepItem(group: KeepGroup, id: string, kept: boolean) {
+			const items = { ...keepChoices.items, [id]: kept };
+			const ids = (byGroup.get(group) ?? []).map((item) => item.id);
+			if (ids.every((each) => (items[each] ?? keepChoices.groups[group]) === kept)) {
+				keepGroup(group, kept);
+				return;
+			}
+			if (kept === keepChoices.groups[group]) delete items[id];
+			keepChoices = { ...keepChoices, items };
+		},
+		toggleGroup(group: KeepGroup) {
+			openGroups = { ...openGroups, [group]: !openGroups[group] };
 		},
 		toggleAdvanced() {
 			advanced = !advanced;
@@ -314,6 +616,8 @@ export function createTransformDialogState(getProps: () => TransformDialogProps)
 				numbers: { ...choices },
 				hp: { ...hpChoices },
 				keepAtEnd: { ...keptAtEnd },
+				keep: $state.snapshot(keepChoices),
+				abilities: { ...abilities },
 			});
 		},
 	};

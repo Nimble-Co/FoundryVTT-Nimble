@@ -1,5 +1,8 @@
 import type { RollChange } from '../incomingReactions/incomingReactionEntry.js';
 import { checkFormulaReferences, ruleOwner } from '../rolls/formulaReferences.js';
+import type { FormHolder } from '../transformation/currentForm.js';
+import { rulesThatRun } from '../transformation/rulesThatRun.js';
+import type { UsableItem } from '../transformation/unusableReason.js';
 import type { GrantModifier } from './rerollGrants.js';
 import type { RollUseKind } from './rollToReroll.js';
 
@@ -19,9 +22,9 @@ interface ModifyRerollRuleLike {
 	parentDocument?: { name?: string; uuid?: string | null } | null;
 }
 
-interface ModifierOwner {
+interface ModifierOwner extends FormHolder {
 	getRollData?: () => Record<string, unknown>;
-	items?: { contents: Array<{ rules?: Map<string, unknown> }> };
+	items?: { contents: Array<UsableItem & { rules?: Map<string, unknown> }> };
 }
 
 /** A roll change one Modify Reroll rule adds to a reroll. `key` makes it count once per card. */
@@ -38,8 +41,8 @@ function modifyRerollRules(reroll: {
 	if (!identifier) return [];
 	const found: ModifyRerollRuleLike[] = [];
 	for (const item of reroll.actor?.items?.contents ?? []) {
-		for (const rule of item.rules?.values() ?? []) {
-			const modifier = rule as ModifyRerollRuleLike;
+		const rules = (item.rules?.values() ?? []) as Iterable<ModifyRerollRuleLike>;
+		for (const modifier of rulesThatRun(reroll.actor, item, rules)) {
 			if (modifier.type !== 'modifyReroll' || modifier.disabled) continue;
 			if (modifier.rerollIdentifier?.trim() !== identifier) continue;
 			if (modifier.appliesTo && !modifier.appliesTo()) continue;

@@ -482,3 +482,61 @@ describe('the party inventory', () => {
 		});
 	});
 });
+
+describe('My Inventory while transformed', () => {
+	const transformed = (...unusable: string[]) => {
+		const hero = containerHero({ form: { name: 'Owl', canEnd: true } });
+		hero.items = hero.items.map((item) =>
+			unusable.includes(item.id) ? { ...item, unusable: true } : item,
+		);
+		return hero;
+	};
+
+	it('moves the Unusable objects to a group at the bottom; what an Unusable container holds stays in the list', () => {
+		const view = heroInventoryTab(transformed('longsword', 'backpack', 'rope'), partyContext());
+
+		expect(layout(view)).toEqual([
+			['NIMBLE.objectTypeHeadings.armor', ['Leather Armor', 'Wooden Shield']],
+			['NIMBLE.objectTypeHeadings.consumable', ['Healing Potion', 'Rations']],
+			['NIMBLE.objectTypeHeadings.misc', ['Pouch', 'Torch']],
+		]);
+		expect(view.unusable?.note).toBe(
+			`NIMBLE.actorSheet.shared.unusable.many.objects {"count":"3"}`,
+		);
+		expect(view.unusable?.rows.map((row) => row.name)).toEqual(['Longsword', 'Backpack', 'Rope']);
+		expect(rowOf(view, 'rations').facts).toContainEqual([`${INV}.facts.storedIn`, 'Backpack']);
+	});
+
+	it('has no use on an Unusable object, and equip, edit, delete, Move to and Give to work as before', () => {
+		const view = heroInventoryTab(transformed('longsword', 'backpack'), partyContext());
+		const [sword, backpack] = view.unusable?.rows ?? [];
+
+		expect(sword).toMatchObject({
+			use: null,
+			equip: { on: true, intent: { kind: 'toggleEquip', itemId: 'longsword' } },
+			edit: { kind: 'openItem', itemId: 'longsword' },
+			remove: { intent: { kind: 'deleteItem', itemId: 'longsword' } },
+		});
+		expect(sword.share?.give?.entries.map((entry) => entry.label)).toEqual(['Bob', 'Cara']);
+		expect(sword.share?.move?.entries.map((entry) => entry.id)).toContain('party');
+		expect(backpack.cost.text).toBe(`${INV}.capacity {"used":"6","capacity":"10"}`);
+	});
+
+	it('still counts the slots of the Unusable objects, which the hero still carries', () => {
+		const view = heroInventoryTab(transformed('longsword', 'backpack'), heroContext());
+
+		expect(view.slots?.text).toBe(`${INV}.slots {"used":"9","total":"13"}`);
+	});
+
+	it('has no group on the Party Inventory tab, nor after the Form', () => {
+		expect(
+			heroInventoryTab(transformed('longsword'), partyContext(), { party: true }).unusable,
+		).toBe(null);
+		const after = heroInventoryTab(containerHero(), heroContext());
+		expect(after.unusable).toBe(null);
+		expect(layout(after)[3]).toEqual([
+			'NIMBLE.objectTypeHeadings.misc',
+			['Backpack', '  Rations', '  Rope', 'Pouch', 'Torch'],
+		]);
+	});
+});

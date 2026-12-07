@@ -1,6 +1,7 @@
 import type { HeroInventoryTabProps } from '#types/components/actorSheets/HeroInventoryTab.d.ts';
 import { droppedData } from '#utils/documents/droppedData.js';
 import { setOpenRows, setPartyInventory } from '../../shared/sheetUiState.ts';
+import { tabRowIds } from '../../shared/tabRowIds.ts';
 import type { HeroIntent } from '../heroIntent.ts';
 
 /** The coin menu, the list tabs, and a drop onto the inventory list. Call it while the component starts. */
@@ -8,7 +9,7 @@ export function heroInventoryTabControls(props: () => HeroInventoryTabProps, men
 	let giveOpen = $state(false);
 	const view = $derived(props().view);
 	const ui = $derived(props().ui);
-	const rowIds = $derived(view.groups.flatMap((group) => group.rows.map((row) => row.id)));
+	const rowIds = $derived(tabRowIds(view.groups, view.unusable));
 	const allOpen = $derived(rowIds.length > 0 && rowIds.every((id) => ui.openRows.includes(id)));
 
 	$effect(() => {

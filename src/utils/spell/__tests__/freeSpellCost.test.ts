@@ -43,6 +43,7 @@ function freeRule(poolIdentifier = POOL, disabled = false): FreeSpellCostRule {
 function preparedRules(effects: { rules: FreeSpellCostRule[]; modifiesActor?: boolean }[]) {
 	const stub = {
 		items: { contents: [] },
+		effects: [],
 		*allApplicableEffects() {
 			for (const effect of effects) {
 				yield {

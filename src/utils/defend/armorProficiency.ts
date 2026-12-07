@@ -1,9 +1,12 @@
+import type { FormHolder } from '../transformation/currentForm.js';
+import { equipmentCounts } from '../transformation/equipmentCounts.js';
+
 interface ArmorObject {
 	type?: string;
 	system?: { objectType?: string; armorType?: string; equipped?: boolean };
 }
 
-interface ArmorWearer {
+interface ArmorWearer extends FormHolder {
 	type?: string;
 	items?: Iterable<ArmorObject> | { contents?: ArmorObject[] };
 	system?: { proficiencies?: { armor?: Set<string> | string[] } };
@@ -31,6 +34,7 @@ export function wearsArmorWithoutProficiency(actor: ArmorWearer | null | undefin
 		[];
 	for (const item of items) {
 		if (item.type !== 'object' || item.system?.equipped !== true) continue;
+		if (!equipmentCounts(actor, item)) continue;
 		const armorType = armorTypeOf(item);
 		if (armorType && !known.has(armorType)) return true;
 	}

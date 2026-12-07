@@ -6,6 +6,9 @@ import { stacksOf } from '#utils/actor/effectStacks.js';
 import { poolsLostOnEnd } from '#utils/dicePool/poolsEmptiedAtEnd.js';
 import { deriveDurationDetails, expandDurationLabel, NO_END_LABEL } from '#utils/formatDuration.js';
 import localize from '#utils/localize.js';
+import type { FormHolder } from '#utils/transformation/currentForm.js';
+import { formIdOf } from '#utils/transformation/formPart.js';
+import { unusableReason } from '#utils/transformation/unusableReason.js';
 import {
 	effectLastsUntil,
 	escapeOf,
@@ -67,6 +70,8 @@ export function itemLike(item: Item): ItemLike {
 		type: item.type,
 		system: item.system as unknown as AnyRecord,
 		rules: rules ? [...rules.values()].map(ruleLike) : [],
+		unusable: !!unusableReason((item.actor ?? {}) as FormHolder, item),
+		formId: formIdOf(item) ?? undefined,
 	};
 }
 

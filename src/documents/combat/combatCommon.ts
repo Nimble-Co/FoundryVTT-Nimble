@@ -2,6 +2,8 @@ import { getCombatantImage } from '../../utils/combat/combatantImage.js';
 import resolveMinionAttackActionCost from '../../utils/combat/resolveMinionAttackActionCost.js';
 import { collectRedirectCandidates } from '../../utils/incomingReactions/incomingAttackModifiers.js';
 import { getTargetTokenUuid } from '../../utils/tokens/tokenTargetLookup.js';
+import type { FormHolder } from '../../utils/transformation/currentForm.js';
+import { type UnusableReason, unusableReason } from '../../utils/transformation/unusableReason.js';
 import {
 	getCombatantBaseActionCurrent,
 	getCombatantManualSortValue as readCombatantManualSortValue,
@@ -195,14 +197,22 @@ export function resolveActorItems(actor: ActorWithActivateItem | null): ItemLike
 	return Array.isArray(actor.items) ? actor.items : (actor.items?.contents ?? []);
 }
 
+/** Why a member is left out of a group attack: a code, or the language key of an Unusable reason. */
+export type MinionAttackSkipReason =
+	| 'noActionSelected'
+	| 'noActionsRemaining'
+	| 'actorCannotActivate'
+	| 'actionNotFound'
+	| UnusableReason;
+
 export function resolveMinionAttackSkipReason(params: {
 	selectedActionId: string;
 	currentActions: number;
 	actor: ActorWithActivateItem | null;
 	selectedAction: ItemLike | null;
-}): string | null {
+}): MinionAttackSkipReason | null {
 	const requiredActions = resolveMinionAttackActionCost(params.selectedAction);
-	const checks: Array<{ valid: boolean; reason: string }> = [
+	const checks: Array<{ valid: boolean; reason: MinionAttackSkipReason }> = [
 		{ valid: params.selectedActionId.length > 0, reason: 'noActionSelected' },
 		{
 			valid: Number.isFinite(params.currentActions) && params.currentActions >= requiredActions,
@@ -211,7 +221,9 @@ export function resolveMinionAttackSkipReason(params: {
 		{ valid: params.actor !== null, reason: 'actorCannotActivate' },
 		{ valid: params.selectedAction !== null, reason: 'actionNotFound' },
 	];
-	return checks.find((check) => !check.valid)?.reason ?? null;
+	const skipped = checks.find((check) => !check.valid)?.reason ?? null;
+	if (skipped || !params.actor || !params.selectedAction) return skipped;
+	return unusableReason(params.actor as FormHolder, params.selectedAction);
 }
 
 export function createMinionGroupAttackResult(targetTokenIds: string[]): MinionGroupAttackResult {

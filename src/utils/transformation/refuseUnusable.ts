@@ -1,0 +1,34 @@
+import { UNARMED_STRIKE } from '../damage/unarmedStrikeId.js';
+import localize from '../localize.js';
+import type { FormHolder } from './currentForm.js';
+import { type UsableItem, unusableReason } from './unusableReason.js';
+
+/** An item that a use uses, Unarmed Strike, or nothing (an empty choice). The warning names it. */
+export type UsedItemOrStrike =
+	| (UsableItem & { name?: string | null })
+	| typeof UNARMED_STRIKE
+	| null;
+
+const nameOf = (used: Exclude<UsedItemOrStrike, null>) =>
+	used === UNARMED_STRIKE ? localize('NIMBLE.ui.heroicActions.unarmedStrike') : (used.name ?? '');
+
+/** True, with a warning that gives the reason, when the actor cannot use one of these now. */
+export function refuseUnusable(
+	actor: FormHolder | null | undefined,
+	...used: UsedItemOrStrike[]
+): boolean {
+	if (!actor) return false;
+	for (const each of used) {
+		if (!each) continue;
+		const reason = unusableReason(actor, each);
+		if (!reason) continue;
+		ui.notifications?.warn(
+			localize('NIMBLE.transformation.unusable.refused', {
+				name: nameOf(each),
+				reason: localize(reason),
+			}),
+		);
+		return true;
+	}
+	return false;
+}

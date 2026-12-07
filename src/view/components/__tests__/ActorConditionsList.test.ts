@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import ActorConditionsList from '../ActorConditionsList.svelte';
 
 function confirmMock(): Mock {
@@ -392,5 +393,28 @@ describe('ActorConditionsList', () => {
 			expect(confirmMock()).toHaveBeenCalledTimes(1);
 			expect(itemEffect.delete).toHaveBeenCalledTimes(1);
 		});
+	});
+
+	it('leaves out the always-on effect of an item that is Unusable in a Form, and shows it again after', () => {
+		const aura = {
+			id: 'aura',
+			name: 'Battle Aura',
+			statuses: new Set(),
+			transfer: true,
+			parent: { documentName: 'Item', type: 'feature', system: { featureType: 'class' } },
+		};
+		const actor = createActor({
+			statuses: [],
+			effects: [aura, wolfForm({ classFeatures: false })] as unknown as ActiveEffect[],
+		});
+		(aura.parent as Record<string, unknown>).actor = actor;
+
+		render(ActorConditionsList, { actor, mode: 'sheet', allowRemove: true });
+		expect(screen.queryByText('Battle Aura')).toBeNull();
+
+		document.body.innerHTML = '';
+		setEffects(actor, aura);
+		render(ActorConditionsList, { actor, mode: 'sheet', allowRemove: true });
+		expect(screen.getByText('Battle Aura')).toBeInTheDocument();
 	});
 });

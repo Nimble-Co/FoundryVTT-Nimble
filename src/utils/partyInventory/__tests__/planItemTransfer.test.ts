@@ -85,6 +85,41 @@ describe('planItemTransfer', () => {
 		expect(plan?.removeIds).toEqual(['torch']);
 	});
 
+	it('does not join a stack of a Form, so the moved count stays after the Form ends', () => {
+		const source = [object('torch', { quantity: 2, objectSizeType: 'smallSized' }, 'Torch')];
+		const destination = [
+			{
+				...object('formTorch', { quantity: 1, objectSizeType: 'smallSized' }, 'Torch'),
+				flags: { nimble: { form: 'owlForm' } },
+			},
+		];
+
+		const plan = planItemTransfer(
+			source,
+			destination,
+			{ itemId: 'torch', quantity: 2 },
+			refuseNewId,
+		);
+
+		expect(plan?.merge).toBeNull();
+		expect(plan?.add.map((item) => item._id)).toEqual(['torch']);
+	});
+
+	it('moves a part of a Form, and its contents, as normal items', () => {
+		const formPart = { flags: { nimble: { form: 'owlForm', other: 1 } } };
+		const source = [
+			{ ...object('pouch', { container: { enabled: true } }, 'Pouch'), ...formPart },
+			{ ...object('gem', { containerId: 'pouch' }, 'Gem'), ...formPart },
+		];
+
+		const plan = planItemTransfer(source, [], { itemId: 'pouch', quantity: 1 }, refuseNewId);
+
+		expect(plan?.add.map((item) => item.flags)).toEqual([
+			{ nimble: { other: 1 } },
+			{ nimble: { other: 1 } },
+		]);
+	});
+
 	it('does not merge a stack into a container of the same name', () => {
 		const source = [object('torch', { quantity: 2, objectSizeType: 'smallSized' }, 'Torch')];
 		const destination = [

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON } from '../../../utils/transformation/unusableReason.js';
 import { resolveMinionAttackSkipReason } from '../combatCommon.js';
 import type { ActorWithActivateItem, ItemLike } from '../combatTypes.js';
 
@@ -112,5 +114,21 @@ describe('resolveMinionAttackSkipReason', () => {
 				selectedAction: null,
 			}),
 		).toBe('actionNotFound');
+	});
+
+	it('gives the reason when the selected action is Unusable, and none after the Form', () => {
+		const holder = { ...createActor(), effects: [wolfForm({ monsterAbilities: false })] };
+		const skipReason = () =>
+			resolveMinionAttackSkipReason({
+				selectedActionId: 'action-1',
+				currentActions: 2,
+				actor: holder as unknown as ActorWithActivateItem,
+				selectedAction: { ...createAction(), type: 'monsterFeature' },
+			});
+
+		expect(skipReason()).toBe(UNUSABLE_REASON);
+
+		holder.effects = [];
+		expect(skipReason()).toBeNull();
 	});
 });

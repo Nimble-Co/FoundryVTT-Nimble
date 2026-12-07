@@ -7,6 +7,7 @@ import {
 } from '../shared/effectsTab.ts';
 import { firstSentence } from '../shared/plainText.ts';
 import { byName } from '../shared/rowOrder.ts';
+import type { UnusableGroupView } from '../shared/unusableGroup.ts';
 import type { HeroRowGroup, HeroRowView } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
 
@@ -17,6 +18,8 @@ export interface HeroEffectsTabView {
 	groups: HeroRowGroup[];
 	/** the one line when no group has a row */
 	empty: string | null;
+	/** while transformed: the passive effects of Unusable items */
+	unusable: UnusableGroupView<HeroRowView> | null;
 	conditions: EffectsTabView['conditions'];
 }
 
@@ -67,6 +70,7 @@ export function heroEffectsTab(
 		keepEmpty: true,
 		effects: actor.effects,
 		items: actor.items,
+		form: actor.form,
 		conditions: context.conditions,
 		conditionLabels: context.labels.conditions,
 		localize: context.localize,
@@ -79,5 +83,6 @@ export function heroEffectsTab(
 		const withInspiration = byName([...rows, inspirationRow(context)]);
 		return { ...group, note: String(withInspiration.length), rows: withInspiration };
 	});
-	return { ...view, ...shownGroups(groups, context.localize) };
+	const unusable = view.unusable && { ...view.unusable, rows: view.unusable.rows.map(heroRow) };
+	return { ...view, ...shownGroups(groups, context.localize), unusable };
 }

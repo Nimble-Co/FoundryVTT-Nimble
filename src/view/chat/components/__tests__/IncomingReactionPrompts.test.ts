@@ -56,6 +56,7 @@ vi.mock('../confirmRerollHeroicReaction.js', () => ({
 
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { cardToken } from '../../../../../tests/fixtures/cardToken.js';
+import { wolfForm } from '../../../../../tests/fixtures/transformation.js';
 import IncomingReactionPromptsTestHarness from './IncomingReactionPrompts.testHarness.svelte';
 
 const { getPools, getDicePoolConsumers, requestIncomingAttackReaction, requestKeepChoice } = mocks;
@@ -259,6 +260,46 @@ describe('IncomingReactionPrompts', () => {
 			expect(useHeroicReactions.mock.invocationCallOrder[0]).toBeLessThan(
 				requestIncomingAttackReaction.mock.invocationCallOrder[0],
 			);
+		} finally {
+			delete g.game.combat;
+		}
+	});
+
+	it('refuses a row of a feature that is Unusable now, before it spends anything', async () => {
+		const g = globalThis as Record<string, any>;
+		const useHeroicReactions = vi.fn(async () => true);
+		g.game.combat = {
+			started: true,
+			useHeroicReactions,
+			combatants: { find: () => ({ id: 'combatant-protector' }) },
+		};
+		const aura = {
+			name: 'Aura of Refuge',
+			type: 'feature',
+			system: { featureType: 'class' },
+			actor: { effects: [wolfForm({ classFeatures: false })] as unknown[] },
+		};
+		g.fromUuidSync = vi.fn((uuid: string) =>
+			uuid === 'Item.aura' ? aura : { name: 'Sir Brannon', isOwner: true },
+		);
+		try {
+			render(IncomingReactionPromptsTestHarness, {
+				props: { messageDocument: createMessage([createEntry({ itemUuid: 'Item.aura' })]) },
+			});
+
+			await useFeature(rollPlace(), /Interpose with Aura of Refuge/);
+
+			await vi.waitFor(() =>
+				expect(g.ui.notifications.warn).toHaveBeenCalledWith(
+					'Aura of Refuge: Unusable while transformed',
+				),
+			);
+			expect(useHeroicReactions).not.toHaveBeenCalled();
+			expect(requestIncomingAttackReaction).not.toHaveBeenCalled();
+
+			aura.actor.effects = [];
+			await useFeature(rollPlace(), /Interpose with Aura of Refuge/);
+			await vi.waitFor(() => expect(requestIncomingAttackReaction).toHaveBeenCalled());
 		} finally {
 			delete g.game.combat;
 		}

@@ -34,7 +34,7 @@ On items that are not monster features, **Attack with a weapon** makes the abili
 
 Tick **Half range** for an ability that attacks at half the weapon's range. The roll window shows the range halved, rounded down: "Range 8 (half range)" with a Longbow. The card shows "Range 8", as its description already says half range. Nothing checks how far the target is.
 
-On monster features only, an **Attack Type** dropdown (None / Reach / Range) and a **Distance** field set the attack's reach for the stat block. A monster attack with None is melee, because monster attacks have Reach 1 unless the stat block says otherwise (GM Guide). Every rule that is limited to melee or ranged attacks reads it that way. A monster area attack (AoE targeting on) with None is neither melee nor ranged. Set Range on a ranged monster attack. On a hero item, an activation with no attack type is neither melee nor ranged.
+On monster features only, an **Attack Type** dropdown (None / Reach / Range) and a **Distance** field set the attack's reach for the stat block. A monster attack with None is melee, because monster attacks have Reach 1 unless the stat block says otherwise (GM Guide). Every rule that is limited to melee or ranged attacks reads it that way. A monster area attack (AoE targeting on) with None is neither melee nor ranged. Set Range on a ranged monster attack. A monster feature is a monster attack also when a hero uses it. On any other hero item, an activation with no attack type is neither melee nor ranged.
 
 ## The On use sub-tab: the step tree
 

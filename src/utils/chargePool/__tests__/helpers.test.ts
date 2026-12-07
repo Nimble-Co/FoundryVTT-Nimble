@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ChargePoolRuleConfig } from '#utils/chargePool/chargePoolRuleConfig.js';
+import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import {
 	applyRecoveryTriggersToPools,
@@ -1089,5 +1090,115 @@ describe('resolveFormulaToInteger', () => {
 			'Lay on Hands: the Pool rule formula uses @levl, which Hero does not have. Nimble counts it as 0.',
 		]);
 		vi.restoreAllMocks();
+	});
+});
+
+describe('the charge pool of an Unusable item', () => {
+	const { flagScope, flagKey } = ChargePoolRuleConfig;
+	const refresh = { trigger: 'safeRest', mode: 'refresh', value: '1' };
+
+	/** A staff whose pool rule now gives `max`, with 1 of its 3 stored charges left. */
+	function heroWithStaff(max: string, label?: string) {
+		const staff = {
+			...createMockItem(
+				'staff',
+				'Staff',
+				[
+					{
+						type: 'chargePool',
+						id: 'charges-rule',
+						identifier: 'charges',
+						label,
+						scope: 'item',
+						max,
+						initial: 'max',
+						recoveries: [refresh],
+					} as MockRule,
+				],
+				{
+					[flagScope]: {
+						[flagKey]: { charges: { current: 1, max: 3, seeded: true, recoveries: [refresh] } },
+					},
+				},
+			),
+			type: 'object',
+			system: { objectType: 'weapon' },
+		};
+		return createMockActor([staff]);
+	}
+
+	it('keeps its stored charges and maximum while the item is Unusable', () => {
+		const actor = heroWithStaff('5');
+		setEffects(actor, wolfForm({ weapons: false }));
+
+		expect(buildEffectiveChargePoolMap(actor).charges).toMatchObject({ current: 1, max: 3 });
+	});
+
+	it('keeps the label that its rule gives while the item is Unusable', () => {
+		const actor = heroWithStaff('3', 'Staff charges');
+		setEffects(actor, wolfForm({ weapons: false }));
+
+		expect(buildEffectiveChargePoolMap(actor).charges.label).toBe('Staff charges');
+	});
+
+	it('follows its rule again when the item is usable', () => {
+		const actor = heroWithStaff('5');
+
+		expect(buildEffectiveChargePoolMap(actor).charges).toMatchObject({ current: 1, max: 5 });
+	});
+
+	it('is kept while its rule does not apply in the Form', () => {
+		const actor = heroWithStaff('3');
+		const [staff] = actor.items.contents as unknown as MockItem[];
+		const [rule] = staff.rules.values();
+		rule.appliesTo = () => false;
+
+		expect(buildEffectiveChargePoolMap(actor).charges).toBeUndefined();
+
+		setEffects(actor, wolfForm({ weapons: false }));
+		expect(buildEffectiveChargePoolMap(actor).charges).toMatchObject({ current: 1, max: 3 });
+	});
+
+	it('gets its charges back on a rest in the Form', () => {
+		const actor = heroWithStaff('3');
+		setEffects(actor, wolfForm({ weapons: false }));
+
+		const rested = applyRecoveryTriggersToPools(actor, buildEffectiveChargePoolMap(actor), [
+			'safeRest',
+		]);
+
+		expect(rested.charges).toMatchObject({ current: 3, max: 3 });
+	});
+
+	it('keeps the maximum that an Unusable item gives a usable pool, but adds none of its recoveries', () => {
+		const actor = createMockActor([
+			createMockItem('mana', 'Mana', [
+				{
+					type: 'chargePool',
+					id: 'mana-rule',
+					identifier: 'mana',
+					scope: 'item',
+					max: '3',
+				} as MockRule,
+			]),
+			{
+				...createMockItem('boon', 'Deep Well', [
+					{
+						type: 'modifyPool',
+						id: 'mod',
+						poolType: 'charge',
+						poolIdentifier: 'mana',
+						maxDelta: '+2',
+						addRefills: [{ trigger: 'encounterStart', mode: 'add', value: '1' }],
+					} as MockRule,
+				]),
+				type: 'boon',
+			} as MockItem,
+		]);
+
+		expect(buildEffectiveChargePoolMap(actor).mana.recoveries).toHaveLength(1);
+
+		setEffects(actor, wolfForm({ boons: false }));
+		expect(buildEffectiveChargePoolMap(actor).mana).toMatchObject({ max: 5, recoveries: [] });
 	});
 });

@@ -1,7 +1,7 @@
 <!--
 @component
 The Transform window: the actor, the creature that it turns into, what changes, and under Advanced the Numbers, the
-HP of the Form, the Look, and what stays at the end.
+HP of the Form, the features, spells and items that stay, the Look, and what stays at the end.
 -->
 <script lang="ts">
 	import type { TransformDialogProps } from '#types/components/TransformDialog.d.ts';
@@ -11,6 +11,7 @@ HP of the Form, the Look, and what stays at the end.
 	import SettingLine from '#view/actorSheets/parts/SettingLine.svelte';
 	import ViewSwitch from '#view/actorSheets/parts/ViewSwitch.svelte';
 	import RollWindow from './components/RollWindow.svelte';
+	import TransformPresets from './components/TransformPresets.svelte';
 	import { createTransformDialogState } from './transformDialogState.svelte.js';
 
 	let { actor, creature, dialog }: TransformDialogProps = $props();
@@ -73,21 +74,30 @@ HP of the Form, the Look, and what stays at the end.
 		</div>
 	</div>
 
-	{#if view.advanced || view.preset === 'custom'}
-		<p class="preset">
-			{localize(`${TEXT}.preset`)} <b>{localize(`${TEXT}.presets.${view.preset}.name`)}</b>
-		</p>
-	{:else}
-		<div>
-			<GroupHeading label={localize(`${TEXT}.whatChanges`)} flush />
-			<label class="choice">
-				<input type="radio" name="{actor.uuid}-preset" checked />
-				<span class="who">
-					<b>{localize(`${TEXT}.presets.lookOnly.name`)}</b>
-					<small>{localize(`${TEXT}.presets.lookOnly.description`)}</small>
-				</span>
-			</label>
+	{#if view.advanced}
+		<div class="preset-line">
+			<p class="preset">
+				{localize(`${TEXT}.preset`)}
+				<b>{view.presetName}</b>
+			</p>
+			{#if view.canSavePreset}
+				<button
+					type="button"
+					class="nimble-u-reset-button save"
+					onclick={() => void view.savePreset()}
+				>
+					<i class="fa-solid fa-floppy-disk"></i>{localize(`${TEXT}.presets.saveAsPreset`)}
+				</button>
+			{/if}
 		</div>
+	{:else}
+		<TransformPresets
+			presets={view.presets}
+			summary={view.summary}
+			note={view.heroCreatureNote}
+			onchoose={view.choosePreset}
+			ondelete={(id) => void view.deletePreset(id)}
+		/>
 	{/if}
 
 	<button
@@ -198,6 +208,84 @@ HP of the Form, the Look, and what stays at the end.
 			</div>
 		{/if}
 		<div>
+			<GroupHeading label={localize(`${TEXT}.keep.heading`)} flush />
+			<p class="help">{view.keep.help}</p>
+			<div class="groups">
+				{#each view.keep.groups as { group, label, count, kept, mixed, open, items } (group)}
+					<div class="group">
+						<label class="check">
+							<input
+								type="checkbox"
+								checked={kept}
+								indeterminate={mixed}
+								onchange={(event) => view.keepGroup(group, event.currentTarget.checked)}
+							/>
+							{label}
+						</label>
+						{#if count !== null}
+							<button
+								type="button"
+								class="nimble-u-reset-button show-items"
+								aria-expanded={open}
+								aria-label={localize(`${TEXT}.keep.itemsOf`, { group: label })}
+								data-tooltip={localize(`${TEXT}.keep.itemsOf`, { group: label })}
+								onclick={() => view.toggleGroup(group)}
+							>
+								{count}<i class="fa-solid fa-chevron-{open ? 'up' : 'down'}"></i>
+							</button>
+						{/if}
+					</div>
+					{#if open && items.length}
+						<div class="items" role="group" aria-label={label}>
+							{#each items as item (item.id)}
+								<label class="check">
+									<input
+										type="checkbox"
+										checked={item.kept}
+										onchange={(event) => view.keepItem(group, item.id, event.currentTarget.checked)}
+									/>
+									{item.name}
+								</label>
+							{/each}
+						</div>
+					{/if}
+				{/each}
+			</div>
+		</div>
+		{#if view.abilities}
+			{@const { heading, boxes, actionCost } = view.abilities}
+			<div class="settings">
+				<GroupHeading label={heading} flush />
+				<div class="kept abilities">
+					{#each boxes as { kind, label, on } (kind)}
+						<label class="check">
+							<input
+								type="checkbox"
+								checked={on}
+								onchange={(event) => view.tickAbility(kind, event.currentTarget.checked)}
+							/>
+							{label}
+						</label>
+					{/each}
+				</div>
+				{#if actionCost}
+					<SettingLine id="{uid}-cost" label={actionCost.label} hint={actionCost.hint}>
+						<input
+							id="{uid}-cost"
+							type="number"
+							class="value"
+							min="0"
+							step="1"
+							value={actionCost.value}
+							disabled={actionCost.disabled}
+							aria-describedby="{uid}-cost-hint"
+							onchange={(event) => view.setActionCost(event.currentTarget.valueAsNumber)}
+						/>
+					</SettingLine>
+				{/if}
+			</div>
+		{/if}
+		<div>
 			<GroupHeading label={localize(`${TEXT}.look.heading`)} flush />
 			{#each view.look as { part, label, value, options } (part)}
 				<div class="line">
@@ -303,39 +391,27 @@ HP of the Form, the Look, and what stays at the end.
 		color: var(--nimble-ui-ink);
 		background: var(--nimble-ui-hover);
 	}
-	.choice {
+	.save:hover {
+		background: var(--nimble-ui-hover);
+	}
+	.preset-line {
 		display: flex;
-		align-items: flex-start;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
 		gap: 8px;
-		padding: 6px;
+	}
+	.save {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 28px;
+		padding: 0 8px;
+		border: 1px solid var(--nimble-ui-ring);
 		border-radius: 4px;
-		background: color-mix(in srgb, var(--nimble-crimson) 15%, transparent);
-		font-size: 0.844rem;
+		font-size: 0.781rem;
+		font-weight: 600;
 		color: var(--nimble-ui-ink);
-	}
-	.choice input {
-		appearance: none;
-		flex: none;
-		display: grid;
-		place-items: center;
-		width: 13px;
-		height: 13px;
-		margin: 1px 0 0;
-		border: 0;
-		border-radius: 50%;
-		background: var(--nimble-crimson);
-		box-shadow: none;
-	}
-	.choice input::before {
-		content: none;
-	}
-	.choice input::after {
-		content: '';
-		position: static;
-		width: 5px;
-		height: 5px;
-		border-radius: 50%;
-		background: var(--nimble-ui-fill-ink);
 	}
 	.preset {
 		margin: 0;
@@ -429,12 +505,61 @@ HP of the Form, the Look, and what stays at the end.
 	.settings :global(.line) {
 		padding-inline: 0;
 	}
+	.groups {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-auto-flow: row dense;
+		gap: 4px 12px;
+		font-size: 0.812rem;
+		font-weight: 500;
+	}
+	.group {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 4px;
+		min-width: 0;
+		min-height: 24px;
+	}
+	.group .check {
+		min-width: 0;
+	}
+	.show-items {
+		flex: none;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 24px;
+		padding: 0 4px;
+		border-radius: 4px;
+		font-variant-numeric: tabular-nums;
+		color: var(--nimble-ui-ink);
+	}
+	.show-items:hover {
+		background: var(--nimble-ui-hover);
+	}
+	.show-items i {
+		font-size: 0.688rem;
+		color: var(--nimble-ui-ink-dim);
+	}
+	.items {
+		grid-column: 1 / -1;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 4px 12px;
+		padding: 4px 0 4px 20px;
+		border-left: 2px solid var(--nimble-ui-ring);
+	}
 	.kept {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 4px 12px;
 		font-size: 0.812rem;
 		font-weight: 500;
+	}
+	.abilities {
+		grid-template-rows: repeat(2, auto);
+		grid-auto-flow: column;
 	}
 	.line {
 		display: flex;

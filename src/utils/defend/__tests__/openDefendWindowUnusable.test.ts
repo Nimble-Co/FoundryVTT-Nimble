@@ -1,0 +1,140 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+
+const TOKEN = 'Scene.s.Token.pip';
+const INFUSION = 'Item.infusion:infusion';
+
+const requestDefend = vi.fn(async () => undefined);
+const payDefendOption = vi.fn(async (_actor: unknown, pick: { rule: { id: string } }) => ({
+	actorUuid: 'Actor.pip',
+	ruleId: pick.rule.id,
+}));
+/** What the player does while the window is open; it gives the choice. */
+let playerChooses: () => unknown = () => null;
+let reactor: { actor: Record<string, unknown> } & Record<string, unknown>;
+
+// Setup loads this module through game.ts, so a hoisted vi.mock would miss it.
+let openDefendWindow: typeof import('../openDefendWindow.js').openDefendWindow;
+
+beforeAll(async () => {
+	vi.resetModules();
+	vi.doMock('#documents/dialogs/ChoiceDialog.svelte.js', () => ({
+		default: class {
+			render = vi.fn();
+			promise = Promise.resolve(playerChooses());
+		},
+	}));
+	vi.doMock('../defendReactors.js', async (importOriginal) => ({
+		...(await importOriginal<object>()),
+		defendReactors: () => [reactor],
+	}));
+	vi.doMock('../defendRequests.js', () => ({ requestDefend, applyAttackerEffects: vi.fn() }));
+	vi.doMock('../defendOptionAttack.js', () => ({ offerDefendOptionAttacks: vi.fn() }));
+	vi.doMock('../defendOptions.js', async (importOriginal) => ({
+		...(await importOriginal<object>()),
+		payDefendOption,
+	}));
+	({ openDefendWindow } = await import('../openDefendWindow.js'));
+});
+
+/** A "When you Defend" tick of a class feature. */
+const infusion = {
+	id: 'infusion',
+	type: 'defendOption',
+	label: 'Infusion',
+	parentDocument: {
+		documentName: 'Item',
+		uuid: 'Item.infusion',
+		name: 'Infusion',
+		type: 'feature',
+		system: { featureType: 'class' },
+		getDomain: () => new Set(),
+	},
+	way: 'withDefend',
+	attackDelivery: 'any',
+	outcome: 'none',
+	reminder: '',
+	attackerEffectId: '',
+	wholeRound: false,
+	withInterpose: false,
+	useItem: false,
+	optionCost: {
+		chargePoolIdentifier: '',
+		chargeCost: 0,
+		manaCost: 0,
+		woundCost: 0,
+		heroicReaction: '',
+	},
+	appliesTo: () => true,
+	resolveArmorBonus: () => 2,
+};
+
+const card = {
+	id: 'm1',
+	flavor: 'Club',
+	system: { activation: { targets: { attackType: 'reach' } } },
+	isMinionGroupAttackCard: () => false,
+	previewDamageFor: () => 10,
+};
+
+let savedUser: unknown;
+
+beforeEach(() => {
+	const g = globalThis as Record<string, any>;
+	savedUser = g.game.user;
+	g.game.user = { isGM: true, id: 'gm' };
+	vi.stubGlobal('fromUuidSync', () => null);
+	requestDefend.mockClear();
+	payDefendOption.mockClear();
+	reactor = {
+		actor: {
+			uuid: 'Actor.pip',
+			id: 'pip',
+			name: 'Pip',
+			type: 'character',
+			system: { attributes: { armor: { value: 3 } } },
+			rules: [infusion],
+			effects: [],
+		},
+		targetTokenUuid: TOKEN,
+		interposes: [],
+		defend: null,
+	};
+});
+
+afterEach(() => {
+	(globalThis as Record<string, any>).game.user = savedUser;
+	vi.unstubAllGlobals();
+});
+
+describe('the Defend window and a Form', () => {
+	it('defends with the tick of a feature that the hero can use', async () => {
+		playerChooses = () => ({ optionId: 'defend', ticks: [INFUSION] });
+
+		await openDefendWindow(card as never, reactor.actor as never);
+
+		expect(payDefendOption).toHaveBeenCalledTimes(1);
+		expect(requestDefend).toHaveBeenCalledTimes(1);
+	});
+
+	it('refuses a tick of a feature that became Unusable while the window was open', async () => {
+		playerChooses = () => {
+			reactor.actor.effects = [wolfForm({ classFeatures: false })];
+			return { optionId: 'defend', ticks: [INFUSION] };
+		};
+
+		const reacted = await openDefendWindow(card as never, reactor.actor as never);
+
+		expect(reacted).toBe(false);
+		expect(payDefendOption).not.toHaveBeenCalled();
+		expect(requestDefend).not.toHaveBeenCalled();
+		expect(ui.notifications.warn).toHaveBeenCalledWith('Infusion: Unusable while transformed');
+
+		playerChooses = () => {
+			reactor.actor.effects = [];
+			return { optionId: 'defend', ticks: [INFUSION] };
+		};
+		await openDefendWindow(card as never, reactor.actor as never);
+		expect(requestDefend).toHaveBeenCalledTimes(1);
+	});
+});

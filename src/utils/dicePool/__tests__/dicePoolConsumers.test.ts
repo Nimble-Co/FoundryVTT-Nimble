@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { dicePoolConsumerSelectionCap, getDicePoolConsumers } from '../dicePoolConsumers.js';
 import type { CharacterActorLike, DicePoolRuleAny, DicePoolState } from '../types.js';
 
@@ -334,6 +335,42 @@ describe('modifyConsumer integration', () => {
 
 		const result = getDicePoolConsumers(actor, createFuryPool());
 		expect(result[0].effectFormula).toBe('@dexterity * @n');
+	});
+
+	it('does not apply the modifier of an Unusable item, and applies it again with no Form', () => {
+		const booster = { ...createMockItem('booster', 'Booster Boon', [modifier()]), type: 'boon' };
+		const actor = createMockActor([
+			createMockItem('tayg', 'That all you got?!', [taygConsumer()]),
+			booster,
+		]);
+		setEffects(actor, wolfForm({ boons: false }));
+		expect(getDicePoolConsumers(actor, createFuryPool())[0].effectFormula).toBe(
+			'(@str + @dex) * @n',
+		);
+
+		setEffects(actor);
+		expect(getDicePoolConsumers(actor, createFuryPool())[0].effectFormula).toBe(
+			'(@str + @dex) * @n + (@sum)',
+		);
+	});
+
+	it('lists no consumer of an Unusable item, except to give back dice that it spent before', () => {
+		const tayg = {
+			...createMockItem('tayg', 'That all you got?!', [taygConsumer()]),
+			type: 'boon',
+		};
+		const actor = createMockActor([tayg]);
+		setEffects(actor, wolfForm({ boons: false }));
+
+		expect(getDicePoolConsumers(actor, createFuryPool())).toEqual([]);
+		expect(
+			getDicePoolConsumers(actor, createFuryPool(), { includeUnusable: true }).map(
+				(each) => each.ruleId,
+			),
+		).toEqual(['tayg-consumer']);
+
+		setEffects(actor);
+		expect(getDicePoolConsumers(actor, createFuryPool())).toHaveLength(1);
 	});
 
 	it('modifies every consumer on the pool when the filter is blank', () => {

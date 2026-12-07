@@ -1,11 +1,15 @@
 import { SYSTEM_ID } from '#system';
 import {
+	DEFAULT_FORM_ABILITIES,
 	DEFAULT_FORM_HP,
 	DEFAULT_FORM_LOOK,
+	type FormAbilities,
 	type FormHpChoices,
+	type FormKeep,
 	type FormKeepAtEnd,
 	type FormLook,
 	type FormNumberChoices,
+	KEEP_ALL,
 	KEEP_ALL_AT_END,
 	LOOK_ONLY_NUMBERS,
 	NIMBLE_EFFECT_TYPE,
@@ -18,9 +22,11 @@ import { BEFORE_FORM_FLAG } from './beforeForm.js';
 import { type CreatureSystem, creatureStats } from './creatureStats.js';
 import type { FormData } from './currentForm.js';
 import { finishEnds, type TransformedActor } from './finishEnds.js';
+import { type AbilitySource, formAbilities } from './formAbilities.js';
 import { type CreatureCopy, formChanges } from './formChanges.js';
 import { formMaxHp, type RollDataHolder } from './formMaxHp.js';
 import type { FormPart } from './formPart.js';
+import { FORM_PART_CREATE } from './formPartCreate.js';
 import { syncTokenSizes } from './syncTokenSizes.js';
 import { syncUnlinkedValues } from './syncUnlinkedValues.js';
 import { type TokenSize, tokenSizeOf } from './tokenSize.js';
@@ -35,13 +41,18 @@ export interface FormCreature {
 		name: string;
 		img?: string | null;
 		system: CreatureSystem & { attributes: { sizeCategory: string } };
+		items?: AbilitySource[];
 	};
 	getTokenDocument(): Promise<{ toObject(): TokenSize & Record<string, unknown> }>;
 }
 
 export interface TransformingActor extends TransformedActor, RollDataHolder {
 	type: string;
-	createEmbeddedDocuments(type: 'ActiveEffect', data: object[]): Promise<FormPart[] | undefined>;
+	createEmbeddedDocuments(
+		type: 'ActiveEffect' | 'Item',
+		data: object[],
+		options?: object,
+	): Promise<FormPart[] | undefined>;
 }
 
 interface FormChoices {
@@ -53,18 +64,27 @@ interface FormChoices {
 	hp?: Partial<FormHpChoices>;
 	/** Without them, each value keeps its current value at the end. */
 	keepAtEnd?: Partial<FormKeepAtEnd>;
+	/** Without them, every group is kept. */
+	keep?: { groups?: Partial<FormKeep['groups']>; items?: FormKeep['items'] };
+	/** Without them, the Form gives the creature's Features and Actions. */
+	abilities?: Partial<FormAbilities>;
 }
 
 /** The stored data, because a creature that is itself transformed has the look of its Form. */
-async function copyOf(creature: FormCreature): Promise<CreatureCopy> {
-	const { name, img, system } = creature.toObject();
+async function copyOf(
+	creature: FormCreature,
+): Promise<CreatureCopy & { abilities: AbilitySource[] }> {
+	const { name, img, system, items } = creature.toObject();
 	const token = (await creature.getTokenDocument()).toObject();
+	const stats = creatureStats(system);
 	return {
 		name,
 		img: img ?? null,
 		size: system.attributes.sizeCategory,
 		token,
-		stats: creatureStats(system),
+		stats,
+		// A hero gives no armor and no abilities.
+		abilities: stats.armor ? (items ?? []) : [],
 	};
 }
 
@@ -81,6 +101,7 @@ export function startTransformation(
 		const numbers = { ...LOOK_ONLY_NUMBERS, ...numberChoices };
 		const hp = { ...DEFAULT_FORM_HP, ...choices.hp };
 		const keepAtEnd = { ...KEEP_ALL_AT_END, ...choices.keepAtEnd };
+		const abilities = { ...DEFAULT_FORM_ABILITIES, ...choices.abilities };
 		const copy = await copyOf(creature);
 		const hasMonsterArmor = !!monsterArmorOf(actor.toObject().system.attributes.armor);
 		await finishEnds(actor);
@@ -96,6 +117,11 @@ export function startTransformation(
 			hp,
 			maxHp,
 			keepAtEnd,
+			keep: {
+				groups: { ...KEEP_ALL.groups, ...choices.keep?.groups },
+				items: { ...choices.keep?.items },
+			},
+			abilities,
 		};
 		let made: string | null = null;
 		try {
@@ -118,6 +144,12 @@ export function startTransformation(
 				// No diff: the actor of a token shows the record of its base actor.
 				await actor.update(updates, { ...preparedMaxHpOption(), diff: false });
 				if (!actor.isToken) await syncUnlinkedValues(actor, record);
+				const copies = formAbilities(copy.abilities, abilities, {
+					formId: made,
+					actorUuid: actor.uuid,
+					hero: actor.type === 'character',
+				});
+				if (copies.length) await actor.createEmbeddedDocuments('Item', copies, FORM_PART_CREATE);
 			}
 			await syncTokenSizes(actor);
 		} catch (error) {

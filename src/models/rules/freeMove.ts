@@ -12,7 +12,7 @@ import { askOwner } from '#utils/wounds/askOwner.js';
 import { isMovementOffersAutomationEnabled } from '../../settings/automationSettings.js';
 import { hasRuleCharge, withRuleCharge } from '../../utils/chargePool/ruleChargeGate.js';
 import { type DeliveryCard, deliveryOfCard } from '../../utils/damage/attackDelivery.js';
-import { UNARMED_STRIKE } from '../../utils/damage/weaponAttack.js';
+import { UNARMED_STRIKE } from '../../utils/damage/unarmedStrikeId.js';
 import { findInitiativeCard } from '../../utils/movement/findInitiativeCard.js';
 import { offerMovement } from '../../utils/movement/postMovementOfferCard.js';
 import { withWidget } from './_widgetOption.js';

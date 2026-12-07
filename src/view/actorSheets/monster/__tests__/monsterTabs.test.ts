@@ -85,6 +85,22 @@ describe('monsterEffectsTab', () => {
 			['prone', false, { kind: 'setCondition', conditionId: 'prone', active: true }],
 		]);
 	});
+
+	it('moves the passive effect of an Unusable ability to a group at the bottom while transformed', () => {
+		const monster = effectsMonster({ form: { name: 'Wolf', canEnd: true } });
+		monster.items = monster.items.map((item) =>
+			item.id === 'hahaMissedMe0001' ? { ...item, unusable: true } : item,
+		);
+		monster.effects = monster.effects.map((effect) =>
+			effect.id === 'thickHide' ? { ...effect, itemId: 'hahaMissedMe0001' } : effect,
+		);
+
+		const view = monsterEffectsTab(monster, effectsMonsterContext());
+
+		expect(view.groups.map((group) => group.id)).toEqual(['active', 'conditionsOn']);
+		expect(view.unusable?.rows.map((row) => [row.name, row.use])).toEqual([['Thick Hide', null]]);
+		expect(monsterEffectsTab(effectsMonster(), effectsMonsterContext()).unusable).toBe(null);
+	});
 });
 
 describe('monsterNotesTab', () => {

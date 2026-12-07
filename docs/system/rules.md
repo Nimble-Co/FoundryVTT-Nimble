@@ -630,7 +630,7 @@ The bank is stored as an Active Effect on the actor named for the pending amount
 
 ### Card-side pool spends
 
-A `diceConsumer` can set `cardOffer` (`hit` or `criticalHit`) to be offered on the attacker's own attack card instead of through the sheet's spend panel — for a spend that the rules tie to how the attack landed, such as Berserker's Death Blow ("after you deal damage from a crit"). The panel cannot see the attack's outcome, so a consumer that opts in has no sheet flow at all: `#providesSpendFlow()` returns false, and `getDicePoolConsumers` hides it unless asked with `{ includeCardOffers: true }`.
+A `diceConsumer` can set `cardOffer` (`hit` or `criticalHit`) to be offered on the attacker's own attack card instead of through the sheet's spend panel — for a spend that the rules tie to how the attack landed, such as Berserker's Death Blow ("after you deal damage from a crit"). The panel cannot see the attack's outcome, so a consumer that opts in has no sheet flow at all: `#providesSpendFlow()` returns false, and `getDicePoolConsumers` hides it unless asked with `{ includeCardOffers: true }`. It also hides the consumers of an item that is Unusable in a Form, unless asked with `{ includeUnusable: true }`, as a give-back of dice that were spent before the Form does.
 
 Opting in additionally requires a manual spend that consumes dice for a `generic` effect on a character actor (`providesCardOffer()`), because the result lands on that card as damage.
 

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { ruleKey, ruleLabel, rulesOfType, runningRule } from '../actorRules.js';
 
 describe('ruleLabel', () => {
@@ -75,6 +76,21 @@ describe('runningRule', () => {
 
 		expect(runningRule('Item.a', 'r1')).toEqual({ id: 'r1' });
 		expect(runningRule('Item.a', 'r2')).toBeNull();
+	});
+
+	it('finds no rule on an Unusable item, so a card from before the Form cannot use it', () => {
+		const actor = { effects: [wolfForm({ boons: false })] };
+		documents['Item.a'] = {
+			documentName: 'Item',
+			type: 'boon',
+			actor,
+			rules: rulesWith({ id: 'r1' }),
+		};
+
+		expect(runningRule('Item.a', 'r1')).toBeNull();
+
+		actor.effects = [];
+		expect(runningRule('Item.a', 'r1')).toEqual({ id: 'r1' });
 	});
 
 	it('finds a rule on an effect only while the effect changes its actor', () => {

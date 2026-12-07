@@ -3,7 +3,9 @@
  * Nothing here reads Foundry: the same rules cover a character and the party inventory.
  */
 
+import { SYSTEM_ID } from '#system';
 import { mergesByName, quantityOf } from '../../models/item/objectQuantity.ts';
+import { FORM_PART_FLAG, formIdOf } from '../transformation/formPart.ts';
 
 /** A plain item, as `toObject()` stores it or as the party inventory holds it. */
 export interface TransferItem {
@@ -12,6 +14,7 @@ export interface TransferItem {
 	type?: string;
 	img?: string;
 	system?: Record<string, unknown>;
+	flags?: Record<string, Record<string, unknown> | undefined>;
 	[key: string]: unknown;
 }
 
@@ -60,6 +63,9 @@ function prepared(
 	system.containerId = change.containerId;
 	if (change.quantity !== undefined) system.quantity = change.quantity;
 	copy.system = system;
+	// A moved part of a Form is a normal item that stays with its new owner.
+	const own = copy.flags?.[SYSTEM_ID];
+	if (own) delete own[FORM_PART_FLAG];
 	return copy;
 }
 
@@ -109,6 +115,7 @@ export function planItemTransfer(
 		destinationItems.find(
 			(item) =>
 				item.type === 'object' &&
+				!formIdOf(item) &&
 				!isContainer(item) &&
 				item.name === root.name &&
 				mergesByName(systemOf(item).objectSizeType) &&

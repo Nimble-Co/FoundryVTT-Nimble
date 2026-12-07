@@ -1,9 +1,12 @@
 import {
 	DEFAULT_FORM_HP,
+	type FormAbilities,
 	type FormHpChoices,
+	type FormKeep,
 	type FormKeepAtEnd,
 	type FormLook,
 	type FormNumberChoices,
+	KEEP_ALL,
 	LOOK_ONLY_NUMBERS,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
 import type { CreatureStats } from './creatureStats.js';
@@ -22,6 +25,10 @@ export interface FormData {
 	hp?: FormHpChoices;
 	maxHp?: number | null;
 	keepAtEnd?: FormKeepAtEnd;
+	/** A Form from before the groups keeps all. */
+	keep?: FormKeep;
+	/** The creature's abilities that the Form gave. A Form from before them gave none. */
+	abilities?: FormAbilities;
 }
 
 export interface FormEffect extends FormPart {
@@ -31,8 +38,9 @@ export interface FormEffect extends FormPart {
 	system: object;
 }
 
+/** An actor, or a stand-in for one. A stand-in with no effects is in no Form. */
 export interface FormHolder {
-	effects: Iterable<FormEffect>;
+	effects?: Iterable<FormEffect>;
 }
 
 export interface CurrentForm {
@@ -49,6 +57,7 @@ export interface CurrentForm {
 	endsAtZero: boolean;
 	/** The damage above the Form's HP goes on to the actor when the Form ends at 0 HP. */
 	extraDamage: boolean;
+	keep: FormKeep;
 }
 
 const formOf = ({ system }: { system?: object | null }) =>
@@ -68,7 +77,10 @@ export function isOffForm(effect: FormEffect): boolean {
  * A part of a Form whose Form is not on, so it does nothing. It reads only the effect of its own Form,
  * so the effect of a part never asks about itself.
  */
-export function isWithoutItsForm(part: FormPart, actor: FormHolder | null | undefined): boolean {
+export function isWithoutItsForm(
+	part: Pick<FormPart, 'flags'>,
+	actor: FormHolder | null | undefined,
+): boolean {
 	const id = formIdOf(part);
 	if (!id) return false;
 	for (const effect of actor?.effects ?? []) {
@@ -93,7 +105,7 @@ export function isEffectWithoutItsForm(
 
 /** The Form an actor is in now, or null in its normal form. */
 export function currentForm(actor: FormHolder): CurrentForm | null {
-	for (const effect of actor.effects) {
+	for (const effect of actor.effects ?? []) {
 		const { id, active } = effect;
 		const form = formOf(effect);
 		if (id && active && form) {
@@ -109,6 +121,10 @@ export function currentForm(actor: FormHolder): CurrentForm | null {
 				maxHp,
 				endsAtZero: maxHp !== null && hp.endAtZero,
 				extraDamage: maxHp !== null && hp.endAtZero && hp.extraDamage,
+				keep: {
+					groups: { ...KEEP_ALL.groups, ...form.keep?.groups },
+					items: { ...form.keep?.items },
+				},
 			};
 		}
 	}

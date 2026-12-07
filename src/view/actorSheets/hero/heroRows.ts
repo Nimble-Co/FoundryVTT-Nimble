@@ -1,4 +1,5 @@
 import type { RowCostProps } from '#types/components/actorSheets/RowCost.d.ts';
+import { deliveryOfAttack } from '#utils/damage/attackDelivery.js';
 import type { RowUses, ViewOption } from '../parts/types.ts';
 import type { DragDescriptor } from '../shared/drag.ts';
 import {
@@ -128,6 +129,8 @@ export interface HeroRowView {
 	equip?: { on: boolean; intent: HeroIntent };
 	/** a stored object, under its container */
 	indent?: boolean;
+	/** the actor cannot use it while transformed: the row goes in the tab's Unusable group */
+	unusable?: boolean;
 	/** edit mode: where the object is */
 	storeIn?: HeroStoreIn;
 	/** a drop of an item on the row stores it in this container; empty = loose */
@@ -276,7 +279,16 @@ export function rangeWords(item: ItemLike, context: HeroSheetContext): string {
 	if (targets.attackType === 'reach') {
 		return words('reach', targets.distance || spanEnd(properties.reach));
 	}
-	return '';
+	return isMonsterMelee(item) ? words('reach', 1) : '';
+}
+
+/** A monster attack with no attack type and no area has Reach 1, whoever uses it. */
+function isMonsterMelee(item: ItemLike): boolean {
+	return (
+		item.type === 'monsterFeature' &&
+		deliveryOfAttack(activationOf(item), null, item) === 'melee' &&
+		damageNodes(item).length > 0
+	);
 }
 
 /** The trigger of a reaction ("When an ally is hit"), from the cost details. */
@@ -401,6 +413,7 @@ export function itemRow(
 	const state = itemStateOf(context, item);
 	const spell = item.type === 'spell';
 	const weapon = isWeapon(item);
+	const attack = weapon || item.type === 'monsterFeature';
 	const name = item.name;
 	const tier = spellTier(item);
 	const manaCost = spell && hasMana(actor, context) ? tier : 0;
@@ -423,7 +436,7 @@ export function itemRow(
 					...damageWords(item, context),
 					concentration ? localize(`${SHARED}.concentration`) : '',
 				]
-			: [when, weapon ? formula : '', range, ...(weapon ? weaponPropertyWords(item, context) : [])]
+			: [when, attack ? formula : '', range, ...(weapon ? weaponPropertyWords(item, context) : [])]
 	).filter(Boolean);
 
 	const gate = state.gate;
@@ -440,7 +453,7 @@ export function itemRow(
 		};
 	}
 
-	const factsOnly = weapon || (spell && lead.length > 0);
+	const factsOnly = weapon || ((spell || attack) && lead.length > 0);
 	const summary = reason || rowLine(lead, factsOnly ? '' : firstSentence(description, name));
 
 	const facts: [string, string][] = [];
@@ -483,6 +496,7 @@ export function itemRow(
 		choice: diceStep(item, state, context),
 		edit: { kind: 'openItem', itemId: item.id },
 		drag: { kind: 'item', uuid: item.uuid },
+		unusable: item.unusable || undefined,
 		remove: {
 			label: format(`${SHARED}.deleteName`, { name }),
 			question: format(`${SHARED}.deleteQuestion`, { name }),

@@ -1,18 +1,23 @@
 import { isEffectWithoutItsForm } from '../../utils/transformation/currentForm.js';
+import { isEffectOfUnusableItem } from '../../utils/transformation/isEffectOfUnusableItem.js';
 import { isReplacedForm } from '../../utils/transformation/isReplacedForm.js';
 import { rules } from '../item/common.js';
 import {
 	CLOCKS,
+	DEFAULT_FORM_ABILITIES,
 	DEFAULT_FORM_HP,
 	DEFAULT_FORM_LOOK,
 	ESCAPE_SAVES,
 	ESCAPE_SKILLS,
 	EVENT_SUBJECTS,
+	FORM_ABILITY_KINDS,
 	FORM_MAX_HP_SOURCES,
 	FORM_NAMES,
 	FORM_NUMBER_CHOICES,
 	FORM_PARTS,
+	KEEP_ALL,
 	KEEP_ALL_AT_END,
+	KEEP_GROUPS,
 	KEPT_AT_END,
 	LASTS_UNTIL_EVENTS,
 	LASTS_UNTIL_KINDS,
@@ -210,6 +215,32 @@ const formSchema = () =>
 					]),
 				),
 			),
+			keep: new fields.SchemaField({
+				groups: new fields.SchemaField(
+					Object.fromEntries(
+						KEEP_GROUPS.map((group) => [
+							group,
+							new fields.BooleanField({ initial: KEEP_ALL.groups[group] }),
+						]),
+					),
+				),
+				items: new fields.TypedObjectField(new fields.BooleanField()),
+			}),
+			abilities: new fields.SchemaField({
+				...Object.fromEntries(
+					FORM_ABILITY_KINDS.map((kind) => [
+						kind,
+						new fields.BooleanField({ initial: DEFAULT_FORM_ABILITIES[kind] }),
+					]),
+				),
+				actionCost: new fields.NumberField({
+					required: true,
+					nullable: false,
+					integer: true,
+					min: 0,
+					initial: DEFAULT_FORM_ABILITIES.actionCost,
+				}),
+			}),
 		},
 		{ required: true, nullable: true, initial: null },
 	);
@@ -294,9 +325,10 @@ class NimbleEffectData extends foundry.abstract.TypeDataModel<
 	/** Undefined leaves it to core, which suppresses an expired effect. */
 	get isSuppressed(): true | undefined {
 		const effect = this.parent as unknown as Parameters<typeof isReplacedForm>[0] &
-			Parameters<typeof isEffectWithoutItsForm>[0];
+			Parameters<typeof isEffectWithoutItsForm>[0] &
+			Parameters<typeof isEffectOfUnusableItem>[0];
 		if (this.form) return isReplacedForm(effect) || undefined;
-		return isEffectWithoutItsForm(effect) || undefined;
+		return isEffectWithoutItsForm(effect) || isEffectOfUnusableItem(effect) || undefined;
 	}
 }
 

@@ -4,13 +4,15 @@ The Abilities tab: the ability groups in columns, as a stat block. A click on a 
 shows or hides its text, which starts open; the pen opens its window. An attack sequence is a note above its actions.
 Drag a card to reorder it in its group, or to put an action in or out of an attack sequence. On a touch screen
 you drag only in edit mode. Each entry, with its edit mode, is a MonsterAbilityEntry. While transformed,
-End transformation is the last card of the Actions.
+End transformation is the last card of the Actions, and the Unusable abilities are in a closed group at the bottom,
+with no roll and no drag.
 -->
 <script lang="ts">
 	import type { MonsterAbilitiesTabProps } from '#types/components/actorSheets/MonsterAbilitiesTab.d.ts';
 	import AbilityCard from '../../parts/AbilityCard.svelte';
 	import GroupHeading from '../../parts/GroupHeading.svelte';
-	import { isCardOpen, toggleCard } from '../../shared/sheetUiState.ts';
+	import UnusableGroup from '../../parts/UnusableGroup.svelte';
+	import { isCardOpen, toggleCard, toggleGroup } from '../../shared/sheetUiState.ts';
 	import { abilityDrag } from './abilityDrag.svelte.ts';
 	import MonsterAbilityEntry from './MonsterAbilityEntry.svelte';
 
@@ -61,11 +63,31 @@ End transformation is the last card of the Actions.
 			</section>
 		{/each}
 	</div>
-{:else}
+{:else if !view.unusable}
 	<p class="empty">{view.empty}</p>
+{/if}
+{#if view.unusable}
+	<div class="bottom">
+		<UnusableGroup
+			group={view.unusable}
+			open={ui.openGroups.includes(view.unusable.id)}
+			ontoggle={() => view.unusable && toggleGroup(ui, view.unusable.id)}
+		>
+			<div class="columns">
+				{#each view.unusable.rows as entry (entry.id)}
+					<div class="entry" data-row-id={entry.id}>
+						<MonsterAbilityEntry {entry} {ui} {perform} {uid} />
+					</div>
+				{/each}
+			</div>
+		</UnusableGroup>
+	</div>
 {/if}
 
 <style>
+	.bottom {
+		width: var(--nimble-columns-width, auto);
+	}
 	.columns {
 		width: var(--nimble-columns-width, auto);
 		column-width: var(--nimble-column, 280px);

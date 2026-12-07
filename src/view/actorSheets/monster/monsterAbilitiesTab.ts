@@ -3,6 +3,7 @@ import type { DragDescriptor } from '../shared/drag.ts';
 import { type EndFormView, endFormView } from '../shared/formView.ts';
 import { activationOf, isMonsterFeature, rawDescriptionOf } from '../shared/itemFields.ts';
 import { plainText } from '../shared/plainText.ts';
+import { type UnusableGroupView, unusableGroup } from '../shared/unusableGroup.ts';
 import type { MonsterIntent } from './monsterIntent.ts';
 import type { ReorderEntry } from './monsterReorder.ts';
 import type { MonsterActorLike, MonsterItemLike, MonsterSheetContext } from './monsterSource.ts';
@@ -61,7 +62,8 @@ export interface MonsterCardView extends EntryBase {
 	descriptionHtml?: string;
 	/** under an attack sequence */
 	nested: boolean;
-	use: { label: string; intent: MonsterIntent };
+	/** null: the monster cannot use it while transformed */
+	use: { label: string; intent: MonsterIntent } | null;
 }
 
 /** The note of an attack sequence, above the actions that it holds. */
@@ -92,7 +94,9 @@ export interface MonsterAbilitiesTabView {
 	groups: MonsterAbilityGroup[];
 	/** the line when the monster has no abilities */
 	empty: string;
-	/** the ids of the cards with text, for Expand all */
+	/** while transformed: the abilities that the monster cannot use, which you can still read, edit and delete */
+	unusable: UnusableGroupView<MonsterAbilityEntry> | null;
+	/** the ids of the cards with text, for Expand all, the Unusable ones too */
 	cardIds: string[];
 	/** edit mode; null: the user cannot change the monster */
 	createFeature: { label: string; intent: MonsterIntent } | null;
@@ -231,7 +235,17 @@ function entryOf(
 	};
 }
 
-/** The abilities of the monster in their groups, in the hand-sorted order of the `sort` field. */
+const hasText = (entry: MonsterAbilityEntry) => entry.kind === 'card' && !!entry.description;
+
+/** Not in an attack sequence, not sorted by a drag, and not used. */
+function unusableEntry(entry: MonsterAbilityEntry): MonsterAbilityEntry {
+	return entry.kind === 'card' ? { ...entry, drag: null, use: null } : { ...entry, drag: null };
+}
+
+/**
+ * The abilities of the monster in their groups, in the hand-sorted order of the `sort` field. While
+ * transformed, the Unusable abilities are in their own group.
+ */
 export function monsterAbilitiesTab(
 	actor: MonsterActorLike,
 	context: MonsterSheetContext,
@@ -239,17 +253,23 @@ export function monsterAbilitiesTab(
 	const abilities = actor.items.filter((item) => GROUPS.includes(groupOf(item)));
 	const { localize } = context;
 	const end = endFormView(actor.form, localize);
+	const unusable: MonsterAbilityEntry[] = [];
 	const groups = GROUPS.map((id): MonsterAbilityGroup => {
 		const items = abilities.filter((item) => groupOf(item) === id);
 		const ordered =
 			id === 'action'
 				? actionOrder(items)
 				: bySort(items).map((item) => ({ item, parentId: null }));
+		for (const { item } of ordered) {
+			if (item.unusable) unusable.push(unusableEntry(entryOf(item, id, null, context)));
+		}
 		return {
 			id,
 			label: context.localize(`${ABILITIES}.groups.${id}`),
 			...(id === 'bloodied' || id === 'lastStand' ? { tone: id } : {}),
-			entries: ordered.map(({ item, parentId }) => entryOf(item, id, parentId, context)),
+			entries: ordered
+				.filter(({ item }) => !item.unusable)
+				.map(({ item, parentId }) => entryOf(item, id, parentId, context)),
 			...(id === 'action' && end
 				? {
 						end: {
@@ -262,13 +282,15 @@ export function monsterAbilitiesTab(
 	}).filter((group) => group.entries.length > 0 || group.end);
 	return {
 		groups,
+		unusable: unusableGroup(unusable, 'abilities', actor.form, context),
 		empty: context.localize(`${ABILITIES}.empty`),
-		cardIds: groups.flatMap((group) => [
-			...group.entries
-				.filter((entry) => entry.kind === 'card' && entry.description)
-				.map((entry) => entry.id),
-			...(group.end ? [group.end.id] : []),
-		]),
+		cardIds: [
+			...groups.flatMap((group) => [
+				...group.entries.filter(hasText).map((entry) => entry.id),
+				...(group.end ? [group.end.id] : []),
+			]),
+			...unusable.filter(hasText).map((entry) => entry.id),
+		],
 		createFeature: context.editable
 			? {
 					label: context.localize('NIMBLE.npcSheet.createFeature'),

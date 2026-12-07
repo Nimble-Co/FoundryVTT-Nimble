@@ -28,6 +28,10 @@ export interface ItemLike {
 	type: string;
 	system: Record<string, unknown>;
 	rules: RuleLike[];
+	/** the actor cannot use it now; absent = usable */
+	unusable?: boolean;
+	/** the id of the effect of the Form that the item is a part of; absent = not a part of a Form */
+	formId?: string;
 }
 
 export interface EffectLike {

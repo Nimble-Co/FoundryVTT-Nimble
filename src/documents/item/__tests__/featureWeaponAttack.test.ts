@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { AttackOutcomeRule } from '../../../models/rules/attackOutcome.js';
@@ -184,10 +185,13 @@ function everyNode(nodes: Node[]): Node[] {
 const dialog = {
 	result: { rollMode: 0 } as Record<string, unknown> | null,
 	opened: null as Record<string, unknown> | null,
+	/** Runs while the window is open, before the player closes it. */
+	whileOpen: null as (() => void) | null,
 };
 
 function FakeActivationDialog(_actor: unknown, _item: unknown, _title: string, options: object) {
 	dialog.opened = options as Record<string, unknown>;
+	dialog.whileOpen?.();
 	return { render: async () => undefined, promise: Promise.resolve(dialog.result) };
 }
 
@@ -219,6 +223,7 @@ beforeEach(() => {
 	};
 	dialog.result = { rollMode: 0 };
 	dialog.opened = null;
+	dialog.whileOpen = null;
 	testDependencies.ItemActivationConfigDialog = FakeActivationDialog as never;
 	testDependencies.DamageRoll = FakeDamageRoll as never;
 	globals.game.settings = {
@@ -242,6 +247,41 @@ function findItems(actor: Hero) {
 		(actor.items as unknown as Array<{ uuid: string }>).find((item) => item.uuid === uuid),
 	);
 }
+
+describe('a feature attack in a Form that leaves it no weapon', () => {
+	it('is refused with the Unusable reason, and works again after the Form', async () => {
+		const actor = hero();
+		longbow(actor);
+		findItems(actor);
+		const item = incendiaryShot(actor);
+		setEffects(actor, wolfForm({ weapons: false }));
+		vi.mocked(ui.notifications!.warn).mockClear();
+
+		expect(await item.activate()).toBeNull();
+		expect(ui.notifications!.warn).toHaveBeenCalledWith('Longbow: Unusable while transformed');
+		expect(dialog.opened).toBeNull();
+
+		setEffects(actor);
+		await item.activate();
+		expect(dialog.opened).not.toBeNull();
+	});
+});
+
+describe('a feature attack whose weapon becomes Unusable while its window is open', () => {
+	it('is refused with the reason, and posts nothing', async () => {
+		const actor = hero();
+		longbow(actor);
+		findItems(actor);
+		const item = incendiaryShot(actor);
+		dialog.whileOpen = () => setEffects(actor, wolfForm({ weapons: false }));
+		vi.mocked(ui.notifications!.warn).mockClear();
+
+		expect(await item.activate()).toBeNull();
+
+		expect(ui.notifications!.warn).toHaveBeenCalledWith('Longbow: Unusable while transformed');
+		expect(item._createActivationCard).not.toHaveBeenCalled();
+	});
+});
 
 describe('a feature attack with a weapon that has its own on-hit damage', () => {
 	function flamingBow(actor: Hero) {

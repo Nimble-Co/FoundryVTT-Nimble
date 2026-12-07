@@ -37,14 +37,19 @@ function effectTypes(item: ItemLike): Set<string> {
 	return new Set(flattenEffectsTree(activation?.effects ?? []).map((node) => node.type));
 }
 
-/** The glossary: an attack is any offensive action, so a weapon, or a spell that does damage. */
+/**
+ * The glossary: an attack is any offensive action, so a weapon, a spell that does damage, or a monster
+ * ability that does damage.
+ */
 export function countsAsAttack(item: ItemLike | null | undefined): boolean {
 	if (!item) return false;
 	if (item.type === 'spell') return effectTypes(item).has('damage');
 	const { activation } = (item.system ?? {}) as {
 		activation?: { targets?: { attackType?: string } };
 	};
-	return !!activation?.targets?.attackType;
+	if (activation?.targets?.attackType) return true;
+	// A monster attack with no attack type is still an attack (GM 979: Reach 1).
+	return item.type === 'monsterFeature' && effectTypes(item).has('damage');
 }
 
 /** Whether this use of the item counts as an attack of the turn. A use inside another use does not. */

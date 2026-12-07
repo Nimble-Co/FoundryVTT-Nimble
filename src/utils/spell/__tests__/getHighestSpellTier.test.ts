@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NimbleCharacter } from '#documents/actor/character.js';
+import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { Predicate, type RawPredicate } from '../../../etc/Predicate.js';
 import { getHighestSpellTier } from '../getHighestSpellTier.js';
 
@@ -226,5 +227,22 @@ describe('getHighestSpellTier', () => {
 		const bareItem = { type: 'feature' } as unknown as ReturnType<typeof createItem>;
 
 		expect(getHighestSpellTier(createActor(10, [bareItem]))).toBe(0);
+	});
+
+	it('does not count the grants of an Unusable feature, and counts them again with no Form', () => {
+		const actor = createActor(10, [createItem(MAGE_LADDER)]);
+
+		setEffects(actor, wolfForm({ classFeatures: false }));
+		expect(getHighestSpellTier(actor)).toBe(0);
+
+		setEffects(actor);
+		expect(getHighestSpellTier(actor)).toBe(5);
+	});
+
+	it('counts the grants of a class, which is never Unusable', () => {
+		const actor = createActor(10, [createItem(MAGE_LADDER, 'class')]);
+		setEffects(actor, wolfForm({ classFeatures: false }));
+
+		expect(getHighestSpellTier(actor)).toBe(5);
 	});
 });

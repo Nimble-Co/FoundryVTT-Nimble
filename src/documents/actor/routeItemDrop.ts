@@ -2,6 +2,7 @@ import type { ContainableObject } from '#types/inventoryContainers.js';
 import localize from '#utils/localize.js';
 import createScrollFromSpell from '#utils/spell/createScrollFromSpell.js';
 import getSpellScrollTemplateTier from '#utils/spell/getSpellScrollTemplateTier.js';
+import { formIdOf } from '#utils/transformation/formPart.js';
 import openSpellScrollDialog, {
 	type ScrollDialogActor,
 } from '#view/dialogs/openSpellScrollDialog.js';
@@ -202,7 +203,9 @@ function findStackedItemId(actor: Actor.Implementation, item: ItemSource): strin
 	if (container?.enabled || !OBJECT_SIZE_TYPES_WITH_QUANTITY.has(objectSizeType ?? '')) return null;
 
 	const existing = actor.items.find((candidate) => {
-		if (candidate.type !== 'object' || candidate.name !== item.name) return false;
+		if (candidate.type !== 'object' || candidate.name !== item.name || formIdOf(candidate)) {
+			return false;
+		}
 
 		const candidateSystem = (candidate as { system?: ObjectStackingFields }).system;
 

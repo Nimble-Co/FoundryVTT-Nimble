@@ -86,10 +86,10 @@ import type { DiceShare } from '../utils/damage/evenDiceShares.js';
 import { withDiceCountsWorkedOut } from '../utils/damage/firstDiceOf.js';
 import { DEFAULT_MISS_THRESHOLD } from '../utils/damage/missThreshold.js';
 import { normalizeDamageRollFormula } from '../utils/damage/normalizeDamageRollFormula.js';
+import { UNARMED_STRIKE } from '../utils/damage/unarmedStrikeId.js';
 import {
 	attackDistanceWith,
 	halfRangeOf,
-	UNARMED_STRIKE,
 	useWeaponDamage,
 	type WeaponOption,
 	weaponAttackOf,
@@ -153,6 +153,7 @@ import {
 	noChosenUseOptions,
 } from '../utils/spell/spellUseOptions.js';
 import { soleTarget } from '../utils/tokens/soleTarget.js';
+import { refuseUnusable, type UsedItemOrStrike } from '../utils/transformation/refuseUnusable.js';
 import { flattenEffectsTree } from '../utils/treeManipulation/flattenEffectsTree.js';
 import { reconstructEffectsTree } from '../utils/treeManipulation/reconstructEffectsTree.js';
 import { withWeaponEffects } from '../utils/treeManipulation/withWeaponEffects.js';
@@ -360,6 +361,8 @@ class ItemActivationManager {
 		if (!attack) return true;
 		this.#weaponOptions = weaponOptionsFor(this.actor, attack);
 		if (this.#weaponOptions.length > 0) return true;
+		const [unusable] = weaponOptionsFor(this.actor, attack, { includeUnusable: true });
+		if (unusable && refuseUnusable(this.actor, this.#itemOrStrikeAt(unusable.uuid))) return false;
 		ui.notifications?.warn(
 			localize('NIMBLE.rollWindow.noWeaponFor', { item: this.#item.name ?? '' }),
 		);
@@ -413,6 +416,29 @@ class ItemActivationManager {
 	/** The uuid of the weapon an ability attacks with, or the Unarmed Strike choice. */
 	get weaponUuid(): string | null {
 		return this.#chosenWeapon?.uuid ?? null;
+	}
+
+	/**
+	 * What this use uses besides its item: the chosen weapon or Unarmed Strike, a dual wield's other
+	 * weapon, and the items of the chosen Spell or Attack Options.
+	 */
+	get alsoUsed(): UsedItemOrStrike[] {
+		const chosen = new Set(this.#choices?.dialogData.useOptions?.map((option) => option.key));
+		const optionItems = this.useOptionGroups
+			.flatMap((group) => group.options)
+			.filter((option) => chosen.has(option.key))
+			.map((option) => option.itemUuid);
+		return [
+			this.weaponUuid,
+			this.#choices?.dialogData.dualWield?.otherItemUuid,
+			...optionItems,
+		].map((uuid) => this.#itemOrStrikeAt(uuid));
+	}
+
+	#itemOrStrikeAt(uuid: string | null | undefined): UsedItemOrStrike {
+		if (!uuid) return null;
+		if (uuid === UNARMED_STRIKE) return UNARMED_STRIKE;
+		return (fromUuidSync(uuid as never) as UsedItemOrStrike) ?? null;
 	}
 
 	/** The feature that caused this attack: the item it was made through, or the item itself. */

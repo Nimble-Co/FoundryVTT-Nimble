@@ -3,11 +3,17 @@ import { findRequestedPool } from '#utils/dicePool/findRequestedPool.js';
 import { pendingSpendRequests } from '#utils/dicePool/pendingSpendRequests.js';
 import type { DicePoolSpendRequestPayload } from '#utils/dicePool/types.js';
 import localize from '#utils/localize.js';
+import type { FormHolder } from '#utils/transformation/currentForm.js';
+import { refuseUnusableItem } from '#utils/transformation/refuseUnusableItem.js';
 import { asRevealable, type RevealableSheet } from '#view/actorSheets/shared/revealable.js';
 
-type SpendItem = { type?: string; system?: { objectType?: string; equipped?: boolean } };
+type SpendItem = {
+	name?: string | null;
+	type?: string;
+	system?: { objectType?: string; equipped?: boolean };
+};
 
-interface ActorWithSheet {
+interface ActorWithSheet extends FormHolder {
 	items?: { get(id: string): SpendItem | undefined };
 	sheet?: { rendered?: boolean; render?: (force: boolean) => unknown } | null;
 }
@@ -58,6 +64,7 @@ export default function registerDicePoolSpendRequestRouter(): void {
 		const actor = fromUuidSync(
 			payload.actorUuid as Parameters<typeof fromUuidSync>[0],
 		) as ActorWithSheet | null;
+		if (refuseUnusableItem(actor, payload.itemId)) return;
 		const sheet = actor?.sheet;
 		const revealable = asRevealable(sheet);
 		if (actor && revealable) {

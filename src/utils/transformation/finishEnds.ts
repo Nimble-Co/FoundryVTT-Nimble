@@ -1,11 +1,12 @@
 import { beforeFormOf } from './beforeForm.js';
-import { type FormHolder, isOffForm } from './currentForm.js';
+import { type FormEffect, type FormHolder, isOffForm } from './currentForm.js';
 import { type FormPart, formIdOf } from './formPart.js';
 import { type GivingBackActor, giveBackBeforeForm } from './giveBackBeforeForm.js';
 import { type ActorWithTokens, type SceneToken, syncTokenSizes } from './syncTokenSizes.js';
 import { syncUnlinkedValues, type ValueToken } from './syncUnlinkedValues.js';
 
 export interface TransformedActor extends FormHolder, ActorWithTokens, GivingBackActor {
+	effects: Iterable<FormEffect>;
 	uuid: string;
 	flags?: object | null;
 	/** The actor of an unlinked token, whose own data is in the delta of its token. */

@@ -285,6 +285,39 @@ export function featureItem(
 	});
 }
 
+/** A monster ability on a hero, such as one that a Form gives. */
+export function monsterAbility(
+	id: string,
+	name: string,
+	subtype: string,
+	options: {
+		formId?: string;
+		cost?: CostOptions;
+		parentItemId?: string;
+		damage?: [string, string];
+		attackType?: string;
+		unusable?: boolean;
+	} = {},
+): ItemLike {
+	return heroItem({
+		id,
+		type: 'monsterFeature',
+		name,
+		formId: options.formId,
+		unusable: options.unusable,
+		system: {
+			subtype,
+			parentItemId: options.parentItemId ?? '',
+			description: '',
+			activation: activation(
+				{ type: 'none', ...options.cost },
+				options.damage ? [damage(...options.damage)] : [],
+				options.attackType ? { attackType: options.attackType } : {},
+			),
+		},
+	});
+}
+
 /** A level 1 Mage with 3 mana, a staff and the spells of two schools. */
 export function manaCaster(overrides?: DeepPartial<HeroActorLike>): HeroActorLike {
 	const hero = blankHero({

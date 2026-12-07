@@ -7,6 +7,8 @@ import getDeterministicBonus from '../../dice/getDeterministicBonus.js';
 import { Predicate, type RawPredicate } from '../../etc/Predicate.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
 import { checkFormulaReferences, poolOwner, ruleOwner } from '../rolls/formulaReferences.js';
+import { unusableItemIds } from '../transformation/unusableItemIds.js';
+import { withoutRefills } from '../transformation/withoutRefills.js';
 import type {
 	CharacterActorLike,
 	ChargeConsumerRuleLike,
@@ -327,6 +329,7 @@ function resolveSignedFormulaToInteger(
 
 function getChargePoolModifiers(actor: CharacterActorLike): Map<string, ModifyPoolRuleLike[]> {
 	const modifiersByIdentifier = new Map<string, ModifyPoolRuleLike[]>();
+	const unusable = unusableItemIds(actor);
 
 	for (const item of actor.items.contents) {
 		const ruleBackedItem = item as RuleBackedItem;
@@ -344,7 +347,7 @@ function getChargePoolModifiers(actor: CharacterActorLike): Map<string, ModifyPo
 			if (poolIdentifier.length < 1) continue;
 
 			const existing = modifiersByIdentifier.get(poolIdentifier) ?? [];
-			existing.push(modifier);
+			existing.push(unusable.has(item.id ?? '') ? withoutRefills(modifier) : modifier);
 			modifiersByIdentifier.set(poolIdentifier, existing);
 		}
 	}
@@ -516,10 +519,16 @@ function getChargePoolDefinitions(actor: CharacterActorLike): ChargePoolDefiniti
 function buildEffectiveChargePoolMap(actor: CharacterActorLike): ChargePoolMap {
 	const existingPools = getChargePoolMapFromActor(actor);
 	const definitions = getChargePoolDefinitions(actor);
+	const unusable = unusableItemIds(actor);
 	const nextPools: ChargePoolMap = {};
 
 	for (const definition of definitions) {
 		const existingPool = existingPools[definition.id];
+		if (unusable.has(definition.sourceItemId)) {
+			// An item pool stores no label, so the rule gives it.
+			if (existingPool) nextPools[definition.id] = { ...existingPool, label: definition.label };
+			continue;
+		}
 		const defaultCurrent = definition.initial === 'zero' ? 0 : definition.max;
 		// A pool takes its initial value until it has been seeded. The marker is
 		// stored rather than derived from the maximum, so a maximum that falls to
@@ -553,6 +562,11 @@ function buildEffectiveChargePoolMap(actor: CharacterActorLike): ChargePoolMap {
 			spentByFeaturesOnly: definition.spentByFeaturesOnly,
 			recoveries: definition.recoveries,
 		};
+	}
+
+	// The pool of an Unusable item stays as it is, and its stored recoveries still apply on a rest.
+	for (const [id, pool] of Object.entries(existingPools)) {
+		if (!(id in nextPools) && unusable.has(pool.sourceItemId)) nextPools[id] = pool;
 	}
 
 	return nextPools;

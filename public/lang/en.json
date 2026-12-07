@@ -406,6 +406,24 @@
 						"from": "From",
 						"lasts": "Lasts"
 					}
+				},
+				"unusable": {
+					"one": {
+						"features": "1 feature",
+						"spells": "1 spell",
+						"objects": "1 object",
+						"actions": "1 action",
+						"effects": "1 effect",
+						"abilities": "1 ability"
+					},
+					"many": {
+						"features": "{count} features",
+						"spells": "{count} spells",
+						"objects": "{count} objects",
+						"actions": "{count} actions",
+						"effects": "{count} effects",
+						"abilities": "{count} abilities"
+					}
 				}
 			},
 			"monster": {
@@ -1714,7 +1732,8 @@
 			"ancestryBonus": "Ancestry Bonus",
 			"background": "Background",
 			"boon": "Boons",
-			"feature": "Class Features"
+			"feature": "Class Features",
+			"monsterFeature": "Monster Abilities"
 		},
 		"healingTypes": {
 			"healing": "Healing",
@@ -2495,7 +2514,7 @@
 				},
 				"bonusOnAttackDelivery": {
 					"label": "Attack delivery",
-					"hint": "Restrict this consumer to melee or ranged attacks. Applies to both an auto-bonus pool and a card offer. Leave empty (or pick \"any\") for no restriction. Beware: an activation with no attack type set counts as neither melee nor ranged, so most spells and utility features are excluded by any restriction here, with nothing shown to explain why."
+					"hint": "Restrict this consumer to melee or ranged attacks. Applies to both an auto-bonus pool and a card offer. Leave empty (or pick \"any\") for no restriction. Beware: an activation with no attack type set counts as neither melee nor ranged, unless it is a monster ability, so most spells and utility features are excluded by any restriction here, with nothing shown to explain why."
 				}
 			},
 			"chargePool": {
@@ -7605,9 +7624,44 @@
 					"name": "Look only",
 					"description": "The art, portrait and size change."
 				},
+				"extraAbilities": {
+					"name": "Extra abilities",
+					"description": "Keep everything from your actor. Adds the creature's abilities, and uses its saves and speeds if they are higher."
+				},
+				"keepHpAndArmor": {
+					"name": "Keep HP and armor",
+					"description": "Use the creature's abilities, and the higher saves and speeds. Your features, spells and items are unusable."
+				},
+				"fullCreature": {
+					"name": "Full creature",
+					"description": "Use the creature's HP, armor, saves, speeds and abilities. Your features, spells and items are unusable."
+				},
 				"custom": {
-					"name": "Custom"
-				}
+					"name": "Custom",
+					"description": "The settings under Advanced."
+				},
+				"saved": "Saved for this world.",
+				"saveAsPreset": "Save as preset",
+				"saveTitle": "Save as preset",
+				"nameLabel": "Name of the preset",
+				"save": "Save",
+				"shippedName": "\"{name}\" is the name of a preset that comes with Nimble. Choose another name.",
+				"replaceTitle": "Replace the preset",
+				"replace": "A preset with the name \"{name}\" is saved for this world. Replace it with these settings?",
+				"delete": "Delete the preset {name}",
+				"deleteTitle": "Delete the preset",
+				"deleteQuestion": "Delete the preset \"{name}\" for this world? A Form that uses it does not change."
+			},
+			"summary": {
+				"heading": "{name} as the {creature}",
+				"hp": "HP",
+				"armor": "Armor",
+				"speeds": "Speeds",
+				"size": "Size",
+				"abilities": "Abilities",
+				"unusable": "Unusable",
+				"oneItem": "1 item",
+				"items": "{count} items"
 			},
 			"advanced": "Advanced",
 			"numbers": {
@@ -7665,6 +7719,17 @@
 				"extraDamage": "Deal the extra damage to {name}",
 				"extraExample": "For example, if the {creature} has {hp} HP left, {damage} damage deals {extra} to {name}."
 			},
+			"abilities": {
+				"heading": "From the {creature}",
+				"kinds": {
+					"features": "Features",
+					"actions": "Actions",
+					"bloodied": "Bloodied",
+					"lastStand": "Last Stand"
+				},
+				"actionCost": "Action cost for a hero",
+				"actionCostHint": "Only if the ability has no cost of its own."
+			},
 			"atEnd": {
 				"heading": "When the transformation ends",
 				"help": "Select which current values to keep. The rest go back to what they were before.",
@@ -7675,6 +7740,27 @@
 					"wounds": "Wounds",
 					"pools": "Dice pools, such as Fury Dice"
 				}
+			},
+			"keep": {
+				"heading": "Features, spells and items",
+				"help": "Select what to keep from your actor. The rest is unusable while transformed. The numbers you keep do not change.",
+				"itemsOf": "Items of {group}",
+				"groups": {
+					"classFeatures": "Class features",
+					"spells": "Spells",
+					"ancestry": "Ancestry and background",
+					"boons": "Boons",
+					"weapons": "Weapons",
+					"unarmedStrike": "Unarmed Strike",
+					"armor": "Armor and shields",
+					"otherItems": "Other items",
+					"monsterAbilities": "Monster abilities"
+				}
+			},
+			"unusable": {
+				"reason": "Unusable while transformed",
+				"formEnded": "Part of a form that has ended",
+				"refused": "{name}: {reason}"
 			},
 			"look": {
 				"heading": "Look",

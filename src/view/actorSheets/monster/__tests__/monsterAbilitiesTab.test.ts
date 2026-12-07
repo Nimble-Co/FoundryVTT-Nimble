@@ -288,4 +288,51 @@ describe('monsterAbilitiesTab', () => {
 		expect(none.groups).toEqual([]);
 		expect(none.empty).toBe(`${ABILITIES}.empty`);
 	});
+
+	describe('while transformed', () => {
+		const transformed = () => {
+			const monster = goblin({ form: { name: 'Wolf', canEnd: true } });
+			monster.items = monster.items.map((item) =>
+				['hahaMissedMe0001', 'stab000000000001'].includes(item.id)
+					? { ...item, unusable: true }
+					: item,
+			);
+			return monster;
+		};
+		const pools = {
+			stab000000000001: [
+				{ id: 'stabPool', label: 'Stab', current: 1, max: 2, hideMax: false, per: null },
+			],
+		};
+
+		it('moves the Unusable abilities to a group at the bottom, with no roll, and keeps their uses', () => {
+			const view = monsterAbilitiesTab(transformed(), monsterContext({ itemPools: pools }));
+
+			expect(layout(view)).toEqual([['action', ['card:Shoot']]]);
+			expect(view.unusable?.note).toBe(
+				'NIMBLE.actorSheet.shared.unusable.many.abilities {"count":"2"}',
+			);
+			expect(view.unusable?.rows).toMatchObject([
+				{ kind: 'card', name: 'Haha, Missed Me!', use: null, drag: null },
+				{
+					kind: 'card',
+					name: 'Stab',
+					use: null,
+					uses: { left: 1, max: 2 },
+					edit: { intent: { kind: 'openItem', itemId: 'stab000000000001' } },
+					remove: { intent: { kind: 'deleteItem', itemId: 'stab000000000001' } },
+				},
+			]);
+		});
+
+		it('has no group after the Form', () => {
+			const view = monsterAbilitiesTab(goblin(), monsterContext());
+
+			expect(view.unusable).toBe(null);
+			expect(layout(view)).toEqual([
+				['feature', ['card:Haha, Missed Me!']],
+				['action', ['card:Stab', 'card:Shoot']],
+			]);
+		});
+	});
 });

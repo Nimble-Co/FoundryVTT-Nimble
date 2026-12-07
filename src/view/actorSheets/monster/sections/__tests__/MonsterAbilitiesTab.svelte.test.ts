@@ -239,4 +239,46 @@ describe('MonsterAbilitiesTab', () => {
 
 		expect(screen.getByText('NIMBLE.actorSheet.monster.abilities.empty')).toBeInTheDocument();
 	});
+
+	describe('while transformed', () => {
+		const UNUSABLE = 'NIMBLE.transformation.unusable.reason';
+		const transformed = () => {
+			const monster = goblin({ form: { name: 'Wolf', canEnd: true } });
+			monster.items = monster.items.map((item) =>
+				item.id === 'stab000000000001' ? { ...item, unusable: true } : item,
+			);
+			return monster;
+		};
+
+		it('shows the Unusable abilities in a closed group at the bottom; open, a card does not roll', async () => {
+			const { perform } = renderTab(monsterAbilitiesTab(transformed(), monsterContext()));
+			const toggle = screen.getByRole('button', { name: new RegExp(UNUSABLE) });
+
+			expect(toggle).toHaveAttribute('aria-expanded', 'false');
+			expect(screen.queryByText('Stab')).toBeNull();
+			await fireEvent.click(toggle);
+
+			expect(screen.getByText('Stab')).toBeInTheDocument();
+			expect(screen.queryByRole('button', { name: 'Stab' })).toBeNull();
+			expect(screen.getByRole('button', { name: 'Shoot' })).toBeInTheDocument();
+			await fireEvent.click(screen.getByRole('button', { name: 'Configure Stab' }));
+			expect(perform).toHaveBeenCalledWith({ kind: 'openItem', itemId: 'stab000000000001' });
+		});
+
+		it('closes the Unusable cards too with Collapse all', () => {
+			const view = monsterAbilitiesTab(transformed(), monsterContext());
+
+			expect(view.cardIds).toContain('stab000000000001');
+		});
+
+		it('does not say "no abilities" when every ability is Unusable', () => {
+			const monster = goblin({ form: { name: 'Wolf', canEnd: false } });
+			monster.items = monster.items.map((item) => ({ ...item, unusable: true }));
+
+			renderTab(monsterAbilitiesTab(monster, monsterContext()));
+
+			expect(screen.queryByText('NIMBLE.actorSheet.monster.abilities.empty')).toBeNull();
+			expect(screen.getByRole('button', { name: new RegExp(UNUSABLE) })).toBeInTheDocument();
+		});
+	});
 });

@@ -2,6 +2,7 @@ import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardResourceCost } from '#types/resourceCost.d.ts';
 import { cardCostLine } from '#utils/cost/resourceCostWords.js';
+import { wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { useOptionGroupsOfItem } from '../../../managers/itemActivation/useOptionActivation.js';
 import { UseOptionRule } from '../../../models/rules/useOption.js';
@@ -170,10 +171,13 @@ function cardOf(item: { _createActivationCard: ReturnType<typeof vi.fn> }) {
 const dialog = {
 	result: { rollMode: 0 } as Record<string, unknown> | null,
 	opened: [] as Array<Record<string, unknown>>,
+	/** What happens while the window is open. */
+	whileOpen: null as (() => void) | null,
 };
 
 function FakeUpcastDialog(_actor: unknown, _item: unknown, _title: string, data: object) {
 	dialog.opened.push(data as Record<string, unknown>);
+	dialog.whileOpen?.();
 	return { render: async () => undefined, promise: Promise.resolve(dialog.result) };
 }
 
@@ -192,6 +196,7 @@ beforeEach(() => {
 	};
 	dialog.result = { rollMode: 0 };
 	dialog.opened = [];
+	dialog.whileOpen = null;
 	testDependencies.SpellUpcastDialog = FakeUpcastDialog as never;
 	setResourceSpending(true);
 	(Hooks.call as ReturnType<typeof vi.fn>).mockReturnValue(true);
@@ -201,6 +206,7 @@ beforeEach(() => {
 	globals.CONFIG.sounds = { dice: 'dice' };
 	vi.mocked(ui.notifications!.error).mockClear();
 	vi.mocked(ui.notifications!.warn).mockClear();
+	vi.stubGlobal('fromUuidSync', () => null);
 });
 
 afterEach(() => {
@@ -345,6 +351,32 @@ describe('casting a spell with a Spell or Attack Option', () => {
 
 		expect(actor.update).not.toHaveBeenCalled();
 		expect(notices()).toEqual(['Spellshaper (1/turn) has no use left.']);
+	});
+
+	it('refuses an option whose feature became Unusable while the window was open, and spends nothing', async () => {
+		const actor = hero({ mana: 5 });
+		const stretch = giveOption(actor, 'Stretch Time');
+		const feature = Object.assign(stretch.parent as unknown as { uuid: string }, {
+			type: 'feature',
+			system: { featureType: 'class' },
+		});
+		vi.stubGlobal('fromUuidSync', (uuid: string) => (uuid === feature.uuid ? feature : null));
+		const item = spell(actor);
+		choose(stretch.key);
+		dialog.whileOpen = () => {
+			(actor as { effects: unknown[] }).effects = [wolfForm({ classFeatures: false })];
+		};
+
+		await item.activate();
+
+		expect(actor.update).not.toHaveBeenCalled();
+		expect(item._createActivationCard).not.toHaveBeenCalled();
+		expect(notices()).toEqual(['Stretch Time: Unusable while transformed']);
+
+		dialog.whileOpen = null;
+		(actor as { effects: unknown[] }).effects = [];
+		await item.activate();
+		expect(usesLeft(actor)).toBe(0);
 	});
 
 	it('does not count the option mana as mana spent on the spell', async () => {

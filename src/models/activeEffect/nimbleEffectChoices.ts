@@ -136,6 +136,134 @@ export const KEEP_ALL_AT_END: Readonly<FormKeepAtEnd> = {
 	pools: true,
 };
 
+/** The groups of things that a Form keeps or makes Unusable. Class and subclass items are in none. */
+export const KEEP_GROUPS = [
+	'classFeatures',
+	'spells',
+	'ancestry',
+	'boons',
+	'weapons',
+	'unarmedStrike',
+	'armor',
+	'otherItems',
+	'monsterAbilities',
+] as const;
+
+export type KeepGroup = (typeof KEEP_GROUPS)[number];
+
+export interface FormKeep {
+	groups: Record<KeepGroup, boolean>;
+	/** The single ticks of a manual Form, by item id. A tick wins over its group. */
+	items: Record<string, boolean>;
+}
+
+export const KEEP_ALL: Readonly<FormKeep> = {
+	groups: Object.fromEntries(KEEP_GROUPS.map((group) => [group, true])) as Record<
+		KeepGroup,
+		boolean
+	>,
+	items: {},
+};
+
+/** The kinds of the creature's abilities that a Form can give. Actions include the attack sequence. */
+export const FORM_ABILITY_KINDS = ['features', 'actions', 'bloodied', 'lastStand'] as const;
+
+export type FormAbilityKind = (typeof FORM_ABILITY_KINDS)[number];
+
+/** The kind of each subtype of a monster ability. A missing subtype is a feature. */
+export const FORM_ABILITY_KIND_OF_SUBTYPE: Readonly<Partial<Record<string, FormAbilityKind>>> = {
+	feature: 'features',
+	action: 'actions',
+	attackSequence: 'actions',
+	bloodied: 'bloodied',
+	lastStand: 'lastStand',
+};
+
+export interface FormAbilities extends Record<FormAbilityKind, boolean> {
+	/** The actions that a hero spends on an Action with no cost of its own. */
+	actionCost: number;
+}
+
+export const DEFAULT_FORM_ABILITIES: Readonly<FormAbilities> = {
+	features: true,
+	actions: true,
+	bloodied: false,
+	lastStand: false,
+	actionCost: 1,
+};
+
+/** Look only gives none of the creature's abilities. */
+export const LOOK_ONLY_ABILITIES: Readonly<FormAbilities> = {
+	...DEFAULT_FORM_ABILITIES,
+	features: false,
+	actions: false,
+};
+
+/** Every choice of a Form that a preset holds. Single item ticks are for one actor, so a preset has none. */
+export interface FormSettings {
+	look: FormLook;
+	numbers: FormNumberChoices;
+	hp: FormHpChoices;
+	keepAtEnd: FormKeepAtEnd;
+	keep: Record<KeepGroup, boolean>;
+	abilities: FormAbilities;
+}
+
+const KEEP_NONE = Object.fromEntries(KEEP_GROUPS.map((group) => [group, false])) as Record<
+	KeepGroup,
+	boolean
+>;
+
+const HIGHER_SAVES_AND_SPEEDS: Readonly<FormNumberChoices> = {
+	...LOOK_ONLY_NUMBERS,
+	saves: 'higher',
+	speeds: 'higher',
+};
+
+const SHARED_SETTINGS = {
+	look: DEFAULT_FORM_LOOK,
+	hp: DEFAULT_FORM_HP,
+	keepAtEnd: KEEP_ALL_AT_END,
+	abilities: DEFAULT_FORM_ABILITIES,
+};
+
+/** The presets that come with the system, in the order of the window. All of them change art, portrait and size. */
+export const SHIPPED_FORM_PRESETS = {
+	lookOnly: {
+		...SHARED_SETTINGS,
+		numbers: LOOK_ONLY_NUMBERS,
+		keep: KEEP_ALL.groups,
+		abilities: LOOK_ONLY_ABILITIES,
+	},
+	extraAbilities: {
+		...SHARED_SETTINGS,
+		numbers: HIGHER_SAVES_AND_SPEEDS,
+		keep: KEEP_ALL.groups,
+	},
+	keepHpAndArmor: {
+		...SHARED_SETTINGS,
+		numbers: HIGHER_SAVES_AND_SPEEDS,
+		keep: KEEP_NONE,
+	},
+	fullCreature: {
+		...SHARED_SETTINGS,
+		numbers: {
+			hp: 'form',
+			armor: 'form',
+			saves: 'form',
+			speeds: 'form',
+			size: 'form',
+			defenses: 'form',
+		},
+		keep: KEEP_NONE,
+	},
+} as const satisfies Record<string, FormSettings>;
+
+export type ShippedFormPreset = keyof typeof SHIPPED_FORM_PRESETS;
+
+/** The preset that the Transform window starts with. */
+export const FIRST_FORM_PRESET: ShippedFormPreset = 'keepHpAndArmor';
+
 /** From no armor to the most armor, so a step lower is the type before. */
 export const MONSTER_ARMOR_TYPES = ['none', 'medium', 'heavy'] as const;
 

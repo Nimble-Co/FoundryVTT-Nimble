@@ -1,6 +1,7 @@
 <!--
 @component
-The Spells tab: the spells by tier or by school. The groups flow in columns.
+The Spells tab: the spells by tier or by school. The groups flow in columns. While transformed, the Unusable spells
+are in a closed group at the bottom.
 In edit mode the bar has Create Spell. The switch saves its choice on the character.
 -->
 <script lang="ts">
@@ -8,12 +9,14 @@ In edit mode the bar has Create Spell. The switch saves its choice on the charac
 	import ExpandAllButton from '../../parts/ExpandAllButton.svelte';
 	import ViewSwitch from '../../parts/ViewSwitch.svelte';
 	import { setOpenRows } from '../../shared/sheetUiState.ts';
+	import { tabRowIds } from '../../shared/tabRowIds.ts';
 	import type { SpellsBy } from '../heroSource.ts';
 	import HeroRowGroupList from './HeroRowGroupList.svelte';
+	import HeroUnusableGroup from './HeroUnusableGroup.svelte';
 
 	let { view, ui, perform }: HeroSpellsTabProps = $props();
 
-	const rowIds = $derived(view.groups.flatMap((group) => group.rows.map((row) => row.id)));
+	const rowIds = $derived(tabRowIds(view.groups, view.unusable));
 	const allOpen = $derived(rowIds.length > 0 && rowIds.every((id) => ui.openRows.includes(id)));
 </script>
 
@@ -39,6 +42,7 @@ In edit mode the bar has Create Spell. The switch saves its choice on the charac
 	<p class="empty">{view.empty}</p>
 {:else}
 	<HeroRowGroupList groups={view.groups} {ui} {perform} flow />
+	<HeroUnusableGroup group={view.unusable} {ui} {perform} flow />
 {/if}
 
 <style>

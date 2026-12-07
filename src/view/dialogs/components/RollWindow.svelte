@@ -187,4 +187,13 @@ Inside it you can use the classes `lb` (small heading), `fld` (a label with a fi
 		border-radius: 0;
 		transform: rotate(45deg);
 	}
+	.roll-window :global(.check input[type='checkbox']:indeterminate::after) {
+		content: '';
+		position: absolute;
+		top: 7px;
+		left: 3px;
+		width: 10px;
+		height: 2px;
+		background: var(--nimble-ui-highlight);
+	}
 </style>

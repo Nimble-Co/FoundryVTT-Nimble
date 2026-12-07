@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { wolfForm } from '../../../../tests/fixtures/transformation.js';
 import {
 	dualWieldOfferFor,
 	dualWieldRollOptions,
@@ -40,6 +41,19 @@ describe('the Dual wield tick', () => {
 			other: { uuid: 'Item.axe', name: 'axe' },
 			used: false,
 		});
+	});
+
+	it('does not show when the other weapon is Unusable', () => {
+		const sword = weapon('sword', '1d8');
+		const form = wolfForm({ weapons: false });
+		form.system.form.keep.items.sword = true;
+
+		const tessa = { ...hero([sword, weapon('axe', '1d6')]), effects: [form] };
+
+		expect(dualWieldOfferFor(tessa, sword)).toBeNull();
+
+		tessa.effects = [];
+		expect(dualWieldOfferFor(tessa, sword)?.other?.name).toBe('axe');
 	});
 
 	it('is advantage with the same formula, whatever the names are', () => {

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { flushAsync, getTestGlobals } from '../../../../tests/helpers.js';
 import {
 	type CombatDefeatSyncTestGlobals,
@@ -112,6 +113,43 @@ describe('registerCombatantHealthStateSync', () => {
 		expect(activateLastStandFeature).toHaveBeenCalledWith({
 			visibilityMode: 'gmroll',
 			hostCardId: null,
+		});
+	});
+
+	describe('Last Stand in a Form', () => {
+		async function atZeroHp(actor: ReturnType<typeof createMockCombatActor>) {
+			const callbacks = createHookCapture(globals().Hooks.on);
+			(await import('../combatantHealthStateSync.js')).default();
+			callbacks.get('updateActor')?.(actor, { system: { attributes: { hp: { value: 0 } } } });
+			await flushAsync();
+		}
+
+		it("puts a hero in Last Stand with the Last Stand of its Form's creature", async () => {
+			const hero = createMockCombatActor({ type: 'character', hp: 0, hpMax: 20, lastStandHp: 8 });
+			const form = wolfForm();
+			for (const item of hero.items as unknown as { flags?: object }[]) {
+				item.flags = { nimble: { form: form.id } };
+			}
+			Object.assign(hero, { effects: [form] });
+
+			await atZeroHp(hero);
+
+			expect(hero.update).toHaveBeenCalledWith({ 'system.attributes.hp.value': 8 });
+		});
+
+		it('does not use the Last Stand of a monster whose own abilities are Unusable', async () => {
+			const monster = createMockCombatActor({
+				type: 'soloMonster',
+				hp: 0,
+				hpMax: 320,
+				lastStandHp: 180,
+			});
+			Object.assign(monster, { effects: [wolfForm({ monsterAbilities: false })] });
+
+			await atZeroHp(monster);
+
+			expect(monster.update).not.toHaveBeenCalled();
+			expect(monster.toggleStatusEffect).not.toHaveBeenCalledWith('lastStand', expect.anything());
 		});
 	});
 

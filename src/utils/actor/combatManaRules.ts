@@ -6,6 +6,7 @@ import {
 	sourceRuleCache,
 } from '../documents/itemSourceRules.js';
 import { checkFormulaReferences, ruleOwner } from '../rolls/formulaReferences.js';
+import { rulesThatRun } from '../transformation/rulesThatRun.js';
 
 interface CombatManaRuleLike {
 	id?: string;
@@ -164,6 +165,7 @@ export function getActorCombatManaRules(actor: Actor | null | undefined): Combat
 		};
 		const itemKey = itemWithRules.uuid ?? itemWithRules.id ?? String(index);
 		let hasCombatManaDefinition = false;
+		const found: CombatManaRuleLike[] = [];
 
 		const itemRules = itemWithRules.rules;
 		if (itemRules && typeof itemRules.values === 'function') {
@@ -173,7 +175,7 @@ export function getActorCombatManaRules(actor: Actor | null | undefined): Combat
 				const ruleKey = `${itemKey}:${rule.id ?? `managed-${ruleIndex}`}`;
 				if (seen.has(ruleKey)) continue;
 				seen.add(ruleKey);
-				rules.push(rule);
+				found.push(rule);
 			}
 		}
 
@@ -185,7 +187,7 @@ export function getActorCombatManaRules(actor: Actor | null | undefined): Combat
 			const ruleKey = `${itemKey}:${sourceRule.id ?? `source-${ruleIndex}`}`;
 			if (seen.has(ruleKey)) continue;
 			seen.add(ruleKey);
-			rules.push(sourceRule);
+			found.push(sourceRule);
 		}
 
 		// Fallback for legacy embedded items that predate rule additions:
@@ -198,9 +200,11 @@ export function getActorCombatManaRules(actor: Actor | null | undefined): Combat
 				const ruleKey = `${itemKey}:${sourceRule.id ?? `compendium-${ruleIndex}`}`;
 				if (seen.has(ruleKey)) continue;
 				seen.add(ruleKey);
-				rules.push(sourceRule);
+				found.push(sourceRule);
 			}
 		}
+
+		rules.push(...rulesThatRun(typedActor, itemWithRules, found));
 	}
 
 	return rules;

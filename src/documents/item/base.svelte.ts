@@ -45,6 +45,9 @@ import { emptyPoolNotice, spendPoolUses } from '../../utils/cost/poolUses.js';
 import { applyBeyondConsequence, costsGoingBeyond } from '../../utils/cost/resourceCost.js';
 import { cardCostsOf } from '../../utils/cost/resourceCostWords.js';
 import { NO_DICE_SO_NICE_FLAGS } from '../../utils/rolls/showDiceAnimation.js';
+import { FORM_PART_PATH, formIdOf } from '../../utils/transformation/formPart.js';
+import { isFormPartCreate } from '../../utils/transformation/formPartCreate.js';
+import { refuseUnusable } from '../../utils/transformation/refuseUnusable.js';
 
 /** What the activation card needs to know of the use beyond its data. */
 interface UseCardOptions {
@@ -440,6 +443,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 	async prepareUse(
 		options: ItemActivationManager.ActivationOptions = {},
 	): Promise<PreparedUse | null> {
+		if (refuseUnusable(this.actor, this)) return null;
 		if (options?.executeMacro) return this.#prepareMacro();
 
 		const manager = new ItemActivationManager(
@@ -447,6 +451,8 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			options,
 		);
 		if (!(await manager.choose())) return null;
+		// A Form can start while the window is open.
+		if (refuseUnusable(this.actor, this, ...manager.alsoUsed)) return null;
 		if (
 			options.confirmActions &&
 			!(await options.confirmActions(manager.chosenOptions.actionCostChanges))
@@ -761,6 +767,20 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 	/** ------------------------------------------------------ */
 	/**                    Document CRUD                       */
 	/** ------------------------------------------------------ */
+	/** Only the module makes a part of a Form. Any other copy of one, such as a gift or a drop, is a normal item. */
+	protected override async _preCreate(
+		data: Item.CreateData,
+		options: Item.Database.PreCreateOptions,
+		user: User.Stored,
+	) {
+		if (formIdOf(this) && !isFormPartCreate(options)) {
+			this.updateSource({
+				[FORM_PART_PATH]: new foundry.data.operators.ForcedDeletion(),
+			} as never);
+		}
+		return super._preCreate(data, options, user);
+	}
+
 	static override async createDocuments(
 		data: Array<Item | Item.CreateData> | undefined,
 		operation?: Item.Database.CreateDocumentsOperation,
@@ -786,8 +806,8 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 
 		const outputSources = items.map((i) => i._source);
 
-		// Process rules
-		for await (const item of [...items]) {
+		// A part of a Form grants nothing: it would stay after the Form.
+		for await (const item of isFormPartCreate(operation) ? [] : [...items]) {
 			(item as { prepareActorData?(): void })?.prepareActorData?.();
 			const itemSource = item._source;
 			const rules = [...item.rules.values()];

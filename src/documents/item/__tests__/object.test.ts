@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SYSTEM_ID } from '#system';
+import { NOTHING_KEPT, wolfForm } from '../../../../tests/fixtures/transformation.js';
 
 import { NimbleBaseItem } from '../base.svelte.js';
 import { NimbleObjectItem } from '../object.js';
@@ -393,6 +394,53 @@ describe('NimbleObjectItem.activate', () => {
 		});
 	});
 
+	describe('a scroll that is Unusable', () => {
+		const inWolfForm = (scroll: ReturnType<typeof createScroll>) =>
+			Object.assign(scroll.actor, { effects: [wolfForm(NOTHING_KEPT)] });
+		const REFUSAL = 'Scroll of Fireball: Unusable while transformed';
+
+		it('is refused before its prompt, and the scroll stays', async () => {
+			const scroll = createScroll({ actorSpellSchools: [SCHOOL] });
+			inWolfForm(scroll);
+			const warn = vi.spyOn(ui.notifications as never as { warn: () => void }, 'warn');
+
+			expect(await scroll.activate()).toBeNull();
+
+			expect(warn).toHaveBeenCalledWith(REFUSAL);
+			expect(confirmDialog()).not.toHaveBeenCalled();
+			expect(scroll.delete).not.toHaveBeenCalled();
+
+			Object.assign(scroll.actor, { effects: [] });
+			await scroll.activate();
+			expect(confirmDialog()).toHaveBeenCalled();
+		});
+
+		it('stays when a Form starts while its prompt is open', async () => {
+			const scroll = createScroll({ actorSpellSchools: [SCHOOL] });
+			confirmDialog().mockImplementation(async () => {
+				inWolfForm(scroll);
+				return true;
+			});
+
+			expect(await scroll.activate()).toBeNull();
+
+			expect(baseActivate).not.toHaveBeenCalled();
+			expect(scroll.delete).not.toHaveBeenCalled();
+		});
+
+		it("stays when a Form starts while the spell's window is open", async () => {
+			const scroll = createScroll({ actorSpellSchools: [SCHOOL] });
+			vi.spyOn(NimbleBaseItem.prototype, 'prepareUse').mockImplementation(async () => {
+				inWolfForm(scroll);
+				return null;
+			});
+
+			expect(await scroll.activate()).toBeNull();
+
+			expect(scroll.delete).not.toHaveBeenCalled();
+		});
+	});
+
 	describe('a macro-driven activation', () => {
 		it('runs the macro path untouched, spending nothing', async () => {
 			const scroll = createScroll({ actorSpellSchools: [SCHOOL] });
@@ -736,20 +784,29 @@ describe('NimbleObjectItem.toggleEquipment', () => {
 	});
 });
 
+type PreCreateHost = { _preCreate?: ReturnType<typeof vi.fn> };
+
+/** Foundry's own Item, which NimbleBaseItem extends. */
+const foundryItem = Object.getPrototypeOf(NimbleBaseItem.prototype) as object;
+
+function standInCorePreCreate() {
+	const preCreate = vi.fn(async () => true);
+	(foundryItem as PreCreateHost)._preCreate = preCreate;
+	return preCreate;
+}
+
 describe('NimbleObjectItem._preCreate stacking', () => {
-	type PreCreateHost = { _preCreate?: ReturnType<typeof vi.fn> };
 	let basePreCreate: ReturnType<typeof vi.fn>;
 
-	// `_preCreate` lives on Foundry's own Item, above NimbleBaseItem, so there is
-	// nothing to spy on under the test mock. Stand one in for the block instead.
+	// `_preCreate` lives on Foundry's own Item, above NimbleBaseItem, and the test mock has none.
+	// Stand one in for the block instead.
 	beforeEach(() => {
 		vi.restoreAllMocks();
-		basePreCreate = vi.fn(async () => true);
-		(NimbleBaseItem.prototype as unknown as PreCreateHost)._preCreate = basePreCreate;
+		basePreCreate = standInCorePreCreate();
 	});
 
 	afterEach(() => {
-		delete (NimbleBaseItem.prototype as unknown as PreCreateHost)._preCreate;
+		delete (foundryItem as PreCreateHost)._preCreate;
 	});
 
 	/**
@@ -892,5 +949,56 @@ describe('NimbleObjectItem._preCreate stacking', () => {
 
 		expect(await dropOnto([loose], dropped)).toBe(false);
 		expect(loose.update).toHaveBeenCalledWith({ 'system.quantity': 4 });
+	});
+});
+
+describe('NimbleObjectItem._preCreate and the parts of a Form', () => {
+	beforeEach(() => {
+		standInCorePreCreate();
+	});
+
+	afterEach(() => {
+		delete (foundryItem as PreCreateHost)._preCreate;
+	});
+
+	const partOf = (item: NimbleObjectItem, formId: string) =>
+		Object.assign(item, { flags: { [SYSTEM_ID]: { form: formId } } });
+	const arrows = (id: string) =>
+		createObject(id, { name: 'Arrows', objectSizeType: 'stackable', quantity: 3 });
+
+	function create(carried: NimbleObjectItem[], incoming: NimbleObjectItem, options: object = {}) {
+		const { actor } = attachActor(carried);
+		Object.assign(incoming, { actor, isEmbedded: true });
+		return incoming._preCreate({} as never, options as never, {} as never);
+	}
+
+	it('does not put a received object in a stack of the Form, so it stays after the end', async () => {
+		const formArrows = partOf(arrows('form-arrows'), 'owlForm');
+
+		expect(await create([formArrows], arrows('given-arrows'))).not.toBe(false);
+		expect(formArrows.update).not.toHaveBeenCalled();
+	});
+
+	it('does not put a part of the Form that the module makes in a stack of the actor', async () => {
+		const own = arrows('own-arrows');
+		const formArrows = partOf(arrows('form-arrows'), 'owlForm');
+
+		const made = await create([own], formArrows, { keepId: true, nimble: { formPart: true } });
+
+		expect(made).not.toBe(false);
+		expect(own.update).not.toHaveBeenCalled();
+		expect((formArrows.flags as Record<string, Record<string, unknown>>)[SYSTEM_ID]?.form).toBe(
+			'owlForm',
+		);
+	});
+
+	it('makes a copy of a part of a Form that another create makes into a normal item', async () => {
+		const given = partOf(createObject('given-staff', { name: 'Staff' }), 'owlForm');
+
+		await create([], given, { keepId: true });
+
+		expect(
+			typeof (given.flags as Record<string, Record<string, unknown>>)[SYSTEM_ID]?.form,
+		).not.toBe('string');
 	});
 });

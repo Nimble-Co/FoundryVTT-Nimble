@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import { FORM_PART_FLAG } from '#utils/transformation/formPart.js';
+import { wolfForm } from '../../../../tests/fixtures/transformation.js';
 import activeEffectDataModels from '../activeEffectDataModels.js';
 import {
 	CLOCKS,
@@ -222,6 +223,21 @@ describe('Nimble effect data model', () => {
 			['light', 'own', ['own', 'form']],
 		]);
 	});
+
+	it("stores the creature's abilities that a Form gives, with Features and Actions by default", () => {
+		const abilities = schema().form.fields?.abilities.fields ?? {};
+
+		expect(Object.entries(abilities).map(([kind, { options }]) => [kind, options.initial])).toEqual(
+			[
+				['features', true],
+				['actions', true],
+				['bloodied', false],
+				['lastStand', false],
+				['actionCost', 1],
+			],
+		);
+		expect(abilities.actionCost?.options).toMatchObject({ integer: true, min: 0 });
+	});
 });
 
 describe('Nimble effect registration', () => {
@@ -332,5 +348,41 @@ describe('a part of a Form that is not on', () => {
 	it('is not a part when it has no link to a Form', () => {
 		expect(isSuppressed(actor())).toBeUndefined();
 		expect(isSuppressed({ documentName: 'Item', actor: actor() })).toBeUndefined();
+	});
+});
+
+describe('an effect of an Unusable item', () => {
+	const chainmail = (...effects: object[]) => ({
+		id: 'chainmail',
+		documentName: 'Item',
+		type: 'object',
+		system: { objectType: 'armor' },
+		actor: { documentName: 'Actor', effects },
+	});
+
+	/** An effect on `holder`. Undefined leaves it to core. */
+	function isSuppressed(holder: object, transfer: boolean) {
+		const effect = Object.create(NimbleEffectData.prototype);
+		Object.assign(effect, { form: null, parent: { transfer, parent: holder } });
+		return (effect as { isSuppressed?: boolean }).isSuppressed;
+	}
+
+	it('is off while the item is Unusable, when it is always on', () => {
+		expect(isSuppressed(chainmail(wolfForm({ armor: false })), true)).toBe(true);
+	});
+
+	it('applies again when the item is kept, or when there is no Form', () => {
+		expect(isSuppressed(chainmail(wolfForm({ armor: true })), true)).toBeUndefined();
+		expect(isSuppressed(chainmail(), true)).toBeUndefined();
+	});
+
+	it('is not changed when it is not always on, as an effect that a use applies', () => {
+		expect(isSuppressed(chainmail(wolfForm({ armor: false })), false)).toBeUndefined();
+	});
+
+	it('is not changed on the actor, where effects that were already applied stay on', () => {
+		expect(
+			isSuppressed({ documentName: 'Actor', effects: [wolfForm({ armor: false })] }, true),
+		).toBeUndefined();
 	});
 });
