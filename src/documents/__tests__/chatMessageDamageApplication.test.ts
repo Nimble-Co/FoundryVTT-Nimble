@@ -611,8 +611,8 @@ describe('a damage node with a multiplier', () => {
 });
 
 describe('an area attack on a target with a maximize change', () => {
-	function doomed() {
-		const actor = createTarget();
+	function doomed(config: Parameters<typeof createTarget>[0] = {}) {
+		const actor = createTarget(config);
 		const effect = {
 			id: 'doomed',
 			name: 'Doomed',
@@ -674,6 +674,32 @@ describe('an area attack on a target with a maximize change', () => {
 
 		expect(actor.applyDamage).toHaveBeenCalledWith(20);
 		expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledWith('ActiveEffect', ['doomed']);
+	});
+
+	it('gives the same damage to every way in: Defend preview, breakdown and apply', async () => {
+		const actor = doomed();
+		globals().fromUuidSync = vi.fn((uuid: string) => {
+			if (uuid.includes('ActiveEffect')) return null;
+			return uuid === 'Actor.doomed' ? actor : { actor };
+		});
+		const card = areaCard(9);
+
+		expect(card.cardDamage.preview('Scene.scene.Token.token', 0)).toBe(20);
+		expect(card.cardDamage.breakdown('Scene.scene.Token.token')?.total).toBe(20);
+		await card.applyAllDamage();
+		expect(actor.applyDamage).toHaveBeenCalledWith(20);
+	});
+
+	it('can apply when only the maximized roll gets past the target reduction', () => {
+		const actor = doomed({ damageReductions: [{ mode: 'flat', value: 10, damageTypes: [] }] });
+		globals().fromUuidSync = vi.fn((uuid: string) => {
+			if (uuid.includes('ActiveEffect')) return null;
+			return uuid === 'Actor.doomed' ? actor : { actor };
+		});
+		const card = areaCard(9);
+
+		expect(card.cardDamage.breakdown('Scene.scene.Token.token')?.total).toBe(10);
+		expect(card.cardDamage.canApplyAll()).toBe(true);
 	});
 
 	it('leaves a single-target card to the roll, which already maximized it', async () => {

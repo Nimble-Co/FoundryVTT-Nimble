@@ -270,14 +270,7 @@ export class CardDamage {
 	}
 
 	#canApplyPackets(packets: DamagePacket[]): boolean {
-		const system = this.#card.system();
-		const plan = buildDamageApplicationPlan({
-			targets: system.targets || [],
-			packets,
-			noDamageTargets: noDamageTargetsOf(system),
-			defendEffects: defendEffectsOf(system),
-			firstAttackHalveFor: (actor) => this.#card.halvesFirstAttack(actor),
-		});
+		const plan = this.plan(packets);
 		if (!plan.hasTargets) return true;
 		// A pending banked reduction is spent by clicking Apply even when it
 		// absorbs the attack entirely, so the button must stay live for it.
@@ -304,12 +297,7 @@ export class CardDamage {
 
 		const system = this.#card.system();
 		const defend = defendEffectsOf(system).get(targetUuid);
-		const maximize = areaMaximizeOf(system, this.#card.attacker())?.(actor);
-		const packets = maximize ? maximizedPackets(damageRolls) : damageRolls;
-		const { components, total } = resolveDamageForActor(actor, packets, {
-			defend,
-			firstAttackHalve: this.#card.halvesFirstAttack(actor),
-		});
+		const { components, total } = this.#resolveOn(actor, damageRolls, { defend });
 		if (noDamageTargetsOf(system).has(targetUuid) || defend?.zero) {
 			return {
 				total: 0,
@@ -339,10 +327,20 @@ export class CardDamage {
 		if (!actor) return null;
 		if (noDamageTargetsOf(this.#card.system()).has(tokenUuid)) return 0;
 		if (typeof defend !== 'number' && defend.zero) return 0;
-		return resolveDamageForActor(actor, packets, {
+		return this.#resolveOn(actor, packets, { defend }).total;
+	}
+
+	/** An attack's packets on one creature: the card's area maximize, then its defenses and Defend. */
+	#resolveOn(
+		actor: Actor.Implementation,
+		packets: DamagePacket[],
+		{ defend }: { defend?: DefendDamage },
+	): ResolvedDamageForActor {
+		const maximize = areaMaximizeOf(this.#card.system(), this.#card.attacker())?.(actor);
+		return resolveDamageForActor(actor, maximize ? maximizedPackets(packets) : packets, {
 			defend,
 			firstAttackHalve: this.#card.halvesFirstAttack(actor),
-		}).total;
+		});
 	}
 
 	/**
