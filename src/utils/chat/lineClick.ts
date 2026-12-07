@@ -1,6 +1,7 @@
 import type { CardEvent } from '#types/cardEvent.d.ts';
 import { askActiveGm } from '#utils/askActiveGm.js';
 import { replaceCardEvent } from '#utils/chat/cardEvents.js';
+import { cardOf } from './inlineUses.js';
 
 /** The card of a line with a button. */
 export interface LineCard {
@@ -56,7 +57,7 @@ export function activeGmLine(
 					(data: never) => Promise<boolean>
 				>;
 				queries[queryName] = async (data: { messageId?: string; eventId?: string }) => {
-					const card = game.messages?.get(data.messageId ?? '') as unknown as LineCard | undefined;
+					const card = cardOf(data.messageId ?? '') as unknown as LineCard | undefined;
 					if (!card?.id || !data.eventId) return false;
 					return actHere(card, data.eventId);
 				};

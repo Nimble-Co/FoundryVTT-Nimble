@@ -976,3 +976,28 @@ describe('the upcast dialog with a change to the mana cost', () => {
 		expect(state.castWarning).toBe('Not enough mana. You have 1, but need 2.');
 	});
 });
+
+describe('the upcast dialog of a free use with a highest tier', () => {
+	it('offers each tier up to the highest tier for no mana, and none above it', () => {
+		const state = open(caster({ mana: 3, unlocked: 6 }), fireBolt({ tier: 2 }), {
+			manaCostChange: -4,
+			highestTier: 4,
+		});
+
+		expect(state.tiers.map((tier) => tier.tier)).toEqual([2, 3, 4]);
+
+		state.manaToSpend = 4;
+
+		expect(state.spendLine).toBe('');
+		expect(state.castWarning).toBe('');
+	});
+
+	it('still stops at the tier the caster has unlocked when it is lower', () => {
+		const state = open(caster({ mana: 0, unlocked: 3 }), fireBolt({ tier: 2 }), {
+			manaCostChange: -4,
+			highestTier: 4,
+		});
+
+		expect(state.tiers.map((tier) => tier.tier)).toEqual([2, 3]);
+	});
+});

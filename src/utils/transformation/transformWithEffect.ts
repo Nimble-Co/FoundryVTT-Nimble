@@ -1,4 +1,5 @@
 import {
+	type FormFeatureChoice,
 	type ItemTransformation,
 	type KeptItem,
 	LOOK_ONLY_NUMBERS,
@@ -18,6 +19,40 @@ export type EffectTransformation =
 	| { refused: TransformationRefusal };
 
 const identifiers = (items: readonly KeptItem[]) => items.map(({ identifier }) => identifier);
+
+/** Fields of an item's data that its copy in the Form does not keep. */
+const NOT_COPIED = ['_id', '_stats', 'folder', 'sort', 'ownership'] as const;
+
+interface ListItem {
+	toObject(): { type: string } & Record<string, unknown>;
+}
+
+/** The data of the chosen items of the list that can be found. */
+async function chosenListItems(features: FormFeatureChoice, chosen: Set<string>) {
+	const found = await Promise.all(
+		features.items
+			.filter(({ uuid }) => chosen.has(uuid))
+			.map(({ uuid }) => (fromUuid(uuid as never) as Promise<ListItem | null>).catch(() => null)),
+	);
+	return found.flatMap((item) => {
+		if (!item) return [];
+		const data = item.toObject();
+		for (const field of NOT_COPIED) delete data[field];
+		return [data];
+	});
+}
+
+/**
+ * The chosen features of the Form: the items of its list, for each creature, and the uuids of the
+ * features of its group, only when the Form goes on the user.
+ */
+async function chosenFeaturesOf(features: FormFeatureChoice | undefined, onUser: boolean) {
+	const chosen = new Set(features?.chosen ?? []);
+	if (features?.from === 'list') {
+		return { listItems: await chosenListItems(features, chosen), own: [] };
+	}
+	return { listItems: [], own: features?.from === 'group' && onUser ? [...chosen] : [] };
+}
 
 /**
  * The one creature of the Form. A list with more than one creature that can be found needs the
@@ -56,6 +91,8 @@ export async function transformWithEffect(
 		keep,
 		always,
 		never,
+		features,
+		moreAbilities = [],
 		...shared
 	} = settings;
 	const noCreature = creatureChoice === 'none';
@@ -65,8 +102,11 @@ export async function transformWithEffect(
 	if (typeof creature === 'string') {
 		return { refused: transformationRefusal(actor, undefined, { change }) ?? creature };
 	}
+	const { listItems, own } = await chosenFeaturesOf(features, change);
 	const refused = await startTransformation(actor, {
 		...shared,
+		moreAbilities: [...moreAbilities, ...listItems],
+		chosenFeatures: own,
 		...(noCreature ? { numbers: LOOK_ONLY_NUMBERS, none } : {}),
 		creature,
 		keep: { groups: keep, always: identifiers(always ?? []), never: identifiers(never ?? []) },

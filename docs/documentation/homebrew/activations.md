@@ -46,6 +46,7 @@ The steps that run when the item is used form a tree. Click the **+** button nex
 - [Healing](activation-steps.md#healing) gives healing or temp HP.
 - [Save](activation-steps.md#save) asks for a saving throw, with **On Failed Save** and **On Passed Save** buckets.
 - [Apply Effect](activation-steps.md#apply-effect), [Wound](activation-steps.md#wound) and [End Conditions](activation-steps.md#end-conditions) put an effect or Wounds on a creature, or end its conditions.
+- [Use an Item](activation-steps.md#use-an-item) uses another item of the same creature, before the card or from a button on it.
 - [Move](activation-steps.md#move) gives a move for free or Forced Movement.
 - [Pool](activation-steps.md#pool) changes a dice pool or a charge pool.
 

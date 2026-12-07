@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type ReactionModule = typeof import('../incomingAttackReactions.js') &
 	typeof import('#utils/chat/cardOperations.js') &
@@ -742,5 +742,55 @@ describe('requestDamageBack', () => {
 			'player-1',
 			true,
 		);
+	});
+});
+
+describe('on an Inline Use', () => {
+	let restore = () => {};
+
+	afterEach(() => restore());
+
+	/** The module and an Inline Use with a reroll entry, both on the same fresh modules. */
+	async function loadWithInlineUse() {
+		const module = await loadModule();
+		const { inlineUseFixture } = await import('../../../../tests/fixtures/inlineUse.js');
+		const fixture = inlineUseFixture({
+			type: 'spell',
+			system: { incomingReactions: [{ id: 'entry-1', kind: 'reroll' }] },
+		});
+		restore = fixture.restore;
+		const { cardRerolls } = createMessage([]);
+		Object.assign(fixture.use, { cardRerolls });
+		setUser({ id: 'gm-user', isGM: true });
+		return { module, use: fixture.use, cardRerolls };
+	}
+
+	it('a die picked under Change this roll goes to the reroll of the use', async () => {
+		const { module, use, cardRerolls } = await loadWithInlineUse();
+
+		await module.requestIncomingAttackReaction({
+			messageId: use.id,
+			entryId: 'entry-1',
+			pick: { die: { term: 0, result: 1 }, value: 6 },
+		});
+
+		expect(cardRerolls.resolveRerollReaction).toHaveBeenCalledWith(
+			'entry-1',
+			'gm-user',
+			false,
+			false,
+			{
+				die: { term: 0, result: 1 },
+				value: 6,
+			},
+		);
+	});
+
+	it('a keep choice goes to the use', async () => {
+		const { module, use, cardRerolls } = await loadWithInlineUse();
+
+		await module.requestKeepChoice({ messageId: use.id, choice: 'new' });
+
+		expect(cardRerolls.resolveKeepChoice).toHaveBeenCalledWith('new', 'gm-user', false);
 	});
 });

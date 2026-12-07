@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { itemsAfterDrop } from '#utils/documents/itemsAfterDrop.js';
 import {
 	getEndableConditions,
 	getNodeOptions,
 	getSelfAppliesOptions,
-	toggleListedCondition,
+	getUseItemFreeOf,
+	getUseItemWhen,
+	toggleInList,
 } from '../itemActivationEffectsConfigTabHelpers.js';
 
 const values = (node: { type?: string } | null) => getNodeOptions(node).map(({ value }) => value);
@@ -40,13 +43,85 @@ describe('the End Conditions step editor', () => {
 	});
 
 	it('adds a condition to the list, and takes it out again', () => {
-		expect(toggleListedCondition(['dazed'], 'poisoned')).toEqual(['dazed', 'poisoned']);
-		expect(toggleListedCondition(['dazed', 'poisoned'], 'dazed')).toEqual(['poisoned']);
+		expect(toggleInList(['dazed'], 'poisoned')).toEqual(['dazed', 'poisoned']);
+		expect(toggleInList(['dazed', 'poisoned'], 'dazed')).toEqual(['poisoned']);
 	});
 });
 
 describe('the Applies choice of a step for the user', () => {
 	it('applies when used, or waits for a click', () => {
 		expect(getSelfAppliesOptions().map(({ value }) => value)).toEqual(['used', 'click']);
+	});
+});
+
+describe('the Use an Item step editor', () => {
+	it('is offered at the root only, as Use an Item', () => {
+		expect(getNodeOptions(null).find(({ value }) => value === 'useItem')?.label).toBe(
+			'Use an Item',
+		);
+		expect(values({ type: 'damage' })).not.toContain('useItem');
+		expect(values({ type: 'savingThrow' })).not.toContain('useItem');
+	});
+
+	it('offers when the item is used, and what the use is free of', () => {
+		expect(getUseItemWhen().map(({ label }) => label)).toEqual([
+			'Before the card',
+			'Button on the card',
+		]);
+		expect(getUseItemFreeOf()).toEqual([
+			{ value: 'action', label: 'Action' },
+			{ value: 'uses', label: 'Use limits' },
+			{ value: 'mana', label: 'Mana' },
+		]);
+	});
+
+	describe('takes a dropped item', () => {
+		const beast = {
+			uuid: 'Item.beast',
+			name: 'Beast of the Pack',
+			img: 'beast.webp',
+			system: { identifier: 'beast' },
+		};
+		const drop = (uuid: string) =>
+			({
+				dataTransfer: { getData: () => JSON.stringify({ type: 'Item', uuid }) },
+				preventDefault: vi.fn(),
+				stopPropagation: vi.fn(),
+			}) as unknown as DragEvent;
+
+		beforeEach(() => {
+			vi.stubGlobal(
+				'fromUuid',
+				vi.fn(async (uuid: string) =>
+					uuid === beast.uuid
+						? beast
+						: uuid === 'Item.plain'
+							? { ...beast, uuid, system: {} }
+							: null,
+				),
+			);
+			vi.mocked(ui.notifications!.warn).mockClear();
+		});
+
+		afterEach(() => {
+			vi.unstubAllGlobals();
+		});
+
+		it('by its identifier, once', async () => {
+			const items = await itemsAfterDrop([], drop(beast.uuid));
+
+			expect(items).toEqual([
+				{ identifier: 'beast', name: 'Beast of the Pack', img: 'beast.webp', uuid: 'Item.beast' },
+			]);
+			expect(await itemsAfterDrop(items ?? [], drop(beast.uuid))).toBeNull();
+		});
+
+		it('and refuses one with no identifier, with the reason', async () => {
+			expect(await itemsAfterDrop([], drop('Item.plain'))).toBeNull();
+
+			expect(vi.mocked(ui.notifications!.warn).mock.calls[0]?.[0]).toBe(
+				'Beast of the Pack has no identifier, so a step cannot find it on the creature.',
+			);
+		});
 	});
 });

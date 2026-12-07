@@ -234,6 +234,7 @@ describe('FreeMoveRule', () => {
 			expect(schema.ignoresDifficultTerrain?.initial).toBe(false);
 			expect(schema.chargePoolIdentifier?.initial).toBe('');
 			expect(schema.whisper?.initial).toBe(false);
+			expect(schema.chooseOne?.initial).toBe('');
 			expect(schema.type?.initial).toBe('freeMove');
 		});
 
@@ -319,6 +320,22 @@ describe('FreeMoveRule', () => {
 				ignoreDifficultTerrain: true,
 			});
 			expect(offer.reason).toContain('Swift Step');
+		});
+
+		it('gives its move the Choose one name of its creature', async () => {
+			const harness = makeRule({ chooseOne: ' swiftshift ' });
+			harness.actor.uuid = 'Actor.hero-actor';
+			await activate(harness);
+
+			expect(lastOffer()).toMatchObject({
+				choice: { name: 'swiftshift', holderUuid: 'Actor.hero-actor' },
+			});
+		});
+
+		it('gives its move no choice when Choose one is empty', async () => {
+			await activate(makeRule());
+
+			expect(lastOffer()).not.toHaveProperty('choice');
 		});
 
 		it('makes no offer from an effect that has no item', async () => {

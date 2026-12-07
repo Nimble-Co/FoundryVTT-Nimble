@@ -1,5 +1,6 @@
 import type { NimbleChatMessage } from '#documents/chatMessage.ts';
 import type { RerollPick } from '#types/rerollPick.d.ts';
+import { cardOf } from '#utils/chat/inlineUses.js';
 import type { DieRef } from '../../dice/oneDieReroll.js';
 import { defineCardOperation } from '../chat/cardOperations.js';
 import {
@@ -24,7 +25,7 @@ export interface PoolSpendSelection {
 }
 
 function messageOf(messageId: string): NimbleChatMessage | null {
-	return (game.messages?.get(messageId) as unknown as NimbleChatMessage | undefined) ?? null;
+	return (cardOf(messageId) as unknown as NimbleChatMessage | undefined) ?? null;
 }
 
 function textFrom(value: unknown): string | null {

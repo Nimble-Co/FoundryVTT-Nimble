@@ -9,6 +9,7 @@ import {
 	type EffectCard,
 	forgetAppliedEffect,
 } from '#utils/chat/applyEffectFromCard.js';
+import { cardOf } from '#utils/chat/inlineUses.js';
 import { isActiveGM } from '#utils/isActiveGM.js';
 import { keyedQueue } from '#utils/keyedQueue.js';
 import { askedByOf } from '#utils/rolls/saveFromCard.js';
@@ -110,11 +111,9 @@ const queue = keyedQueue();
 export function followSaverSteps(payload: NimbleSavePayload): Promise<void> {
 	return queue.run(payload.messageId, async () => {
 		if (!isRuleAutomationEnabled()) return;
-		const saveCard = game.messages?.get(payload.messageId) as unknown as SaveCard | undefined;
+		const saveCard = cardOf(payload.messageId) as unknown as SaveCard | undefined;
 		const asked = askedByOf(saveCard);
-		const host = asked
-			? (game.messages?.get(asked.cardId) as unknown as EffectCard | undefined)
-			: undefined;
+		const host = asked ? (cardOf(asked.cardId) as unknown as EffectCard | undefined) : undefined;
 		if (!saveCard || !asked || !host) return;
 
 		const branch = payload.outcome === 'unknown' ? null : BRANCH_OF_OUTCOME[payload.outcome];

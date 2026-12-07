@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { queueReactionWrite } from '#utils/chat/reactionWriteQueue.js';
+import { type InlineUseFixture, inlineUseFixture } from '../../../tests/fixtures/inlineUse.js';
+import { inlineUseOfClass } from '../../../tests/fixtures/nimbleInlineUse.js';
 import { flushAsync } from '../../../tests/helpers.js';
 import { DamageRoll } from '../../dice/DamageRoll.js';
 import localize from '../../utils/localize.js';
@@ -112,36 +114,44 @@ type MockedMessage = NimbleChatMessage & {
 	system: Record<string, unknown>;
 };
 
-function createMessage(
-	params: {
-		entries?: Array<Record<string, unknown>>;
-		isCritical?: boolean;
-		discardedCritTriggers?: boolean;
-		targets?: string[];
-		attackType?: string;
-		forceMiss?: boolean;
-		flags?: Record<string, unknown>;
-	} = {},
-): MockedMessage {
+interface MessageParams {
+	entries?: Array<Record<string, unknown>>;
+	isCritical?: boolean;
+	discardedCritTriggers?: boolean;
+	targets?: string[];
+	attackType?: string;
+	forceMiss?: boolean;
+	flags?: Record<string, unknown>;
+}
+
+function messageData(params: MessageParams = {}) {
 	const roll = serializedRoll(params.isCritical ?? false, params.forceMiss ?? false);
-	const message = new NimbleChatMessage({
-		type: 'spell',
-		flags: { nimble: params.flags ?? {} },
-		speaker: { scene: 'scene', token: 'attacker-token', actor: 'attacker' },
-		system: {
-			targets: params.targets ?? [TARGET_TOKEN],
-			isCritical: params.isCritical ?? false,
-			isMiss: false,
-			discardedCritTriggers: params.discardedCritTriggers ?? false,
-			activation: {
-				effects: [
-					{ id: 'damage-node', type: 'damage', parentNode: null, parentContext: null, roll },
-				],
-				targets: { count: 1, attackType: params.attackType ?? 'reach', distance: 1 },
+	return {
+		roll,
+		data: {
+			type: 'spell',
+			flags: { nimble: params.flags ?? {} },
+			speaker: { scene: 'scene', token: 'attacker-token', actor: 'attacker' },
+			system: {
+				targets: params.targets ?? [TARGET_TOKEN],
+				isCritical: params.isCritical ?? false,
+				isMiss: false,
+				discardedCritTriggers: params.discardedCritTriggers ?? false,
+				activation: {
+					effects: [
+						{ id: 'damage-node', type: 'damage', parentNode: null, parentContext: null, roll },
+					],
+					targets: { count: 1, attackType: params.attackType ?? 'reach', distance: 1 },
+				},
+				incomingReactions: params.entries ?? [rerollEntry()],
 			},
-			incomingReactions: params.entries ?? [rerollEntry()],
 		},
-	} as unknown as ChatMessage.CreateData) as MockedMessage;
+	};
+}
+
+function createMessage(params: MessageParams = {}): MockedMessage {
+	const { roll, data } = messageData(params);
+	const message = new NimbleChatMessage(data as unknown as ChatMessage.CreateData) as MockedMessage;
 	message.update = vi.fn().mockResolvedValue(undefined);
 	(message as unknown as { _source: { rolls: string[] } })._source = {
 		rolls: [JSON.stringify(roll)],
@@ -1336,6 +1346,54 @@ describe('resolveRerollReaction', () => {
 			expect(globals().ui.notifications.warn).toHaveBeenCalledWith(
 				localize('NIMBLE.chat.incomingReactions.keepFirst'),
 			);
+		});
+
+		describe('on an Inline Use', () => {
+			let fixture: InlineUseFixture;
+
+			afterEach(() => fixture?.restore());
+
+			function inlineRerollUse(params: MessageParams, system: Record<string, unknown> = {}) {
+				const { roll, data } = messageData(params);
+				fixture = inlineUseFixture({ ...data, system: { ...data.system, ...system } });
+				const use = inlineUseOfClass<NimbleChatMessage>(fixture, NimbleChatMessage);
+				(use as unknown as { _source: { rolls: string[] } })._source = {
+					rolls: [JSON.stringify(roll)],
+				};
+				return use;
+			}
+
+			it('a reroll writes its wait for a choice into the use on its host card', async () => {
+				setupWorld({ keep: 'ownerChooses' });
+				const use = inlineRerollUse({});
+
+				await use.cardRerolls.resolveRerollReaction('entry-1', 'gm-user');
+
+				expect(fixture.stored().system.incomingReactions[0]).toMatchObject({
+					id: 'entry-1',
+					used: true,
+				});
+				expect(fixture.stored().system.pendingKeep).toMatchObject({ entryId: 'entry-1' });
+				expect(use.cardRerolls.pendingKeep()).not.toBeNull();
+			});
+
+			it('keeping the new roll writes it into the use on its host card', async () => {
+				setupWorld();
+				const use = inlineRerollUse(
+					{ entries: [rerollEntry({ used: true })] },
+					{ pendingKeep: pending() },
+				);
+
+				await use.cardRerolls.resolveKeepChoice('new', 'gm-user');
+
+				const stored = fixture.stored();
+				expect(JSON.parse(stored.rolls[0])).toMatchObject({ total: 11 });
+				expect(stored.system.rerolls).toEqual([
+					expect.objectContaining({ entryId: 'entry-1', kept: 'new', keptTotal: 11 }),
+				]);
+				expect(stored.system.pendingKeep).toBeNull();
+				expect(fixture.host).not.toHaveProperty('rolls');
+			});
 		});
 	});
 

@@ -330,10 +330,24 @@ describe('a line that asks a player to act', () => {
 		},
 	});
 
+	const freeUseFor = (id: string): CardEvent => ({
+		...line(id, 1),
+		kind: 'freeUse',
+		action: {
+			kind: 'freeUse',
+			holderUuid: 'Actor.tessa',
+			holderName: 'Tessa',
+			items: [{ identifier: 'rage', name: 'Rage', img: null, uuid: null }],
+			free: { of: [], reason: { key: 'reason' } },
+			state: 'waiting',
+		},
+	});
+
 	it.each([
 		['waiting end', waitingEndFor],
 		['pool', emptyPoolFor],
 		['crit dice save', critDiceFor],
+		['free use', freeUseFor],
 	])('a %s line goes on a card its player reads', async (_name, make) => {
 		const card = makeCard('attack', { whisper: ['gm'], author: { isGM: true } });
 

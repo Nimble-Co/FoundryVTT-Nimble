@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MovementOffer } from '#types/movement.js';
+import { type InlineUseFixture, inlineUseFixture } from '../../../../tests/fixtures/inlineUse.js';
 import {
 	combatTokenUuids,
 	lapseOpenMovementOffers,
@@ -117,5 +118,24 @@ describe('combatTokenUuids', () => {
 	it('is empty for a combat with no combatants', () => {
 		expect(combatTokenUuids({ combatants: [] }).size).toBe(0);
 		expect(combatTokenUuids({}).size).toBe(0);
+	});
+});
+
+describe('on an Inline Use', () => {
+	let fixture: InlineUseFixture | undefined;
+
+	afterEach(() => fixture?.restore());
+
+	it('lapses an open offer stored on an Inline Use, on its host card', async () => {
+		fixture = inlineUseFixture({
+			type: 'feature',
+			system: { movementOffers: [offer('here', 'Scene.s1.Token.a')] },
+		});
+
+		await lapseOpenMovementOffers(new Set(['Scene.s1.Token.a']));
+
+		expect(fixture.stored().system.movementOffers).toEqual([
+			expect.objectContaining({ id: 'here', state: 'lapsed' }),
+		]);
 	});
 });

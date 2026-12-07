@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { InlineUseFixture } from '../../../../tests/fixtures/inlineUse.js';
 import { wolfForm } from '../../../../tests/fixtures/transformation.js';
 
 const TOKEN = 'Scene.s.Token.pip';
@@ -15,6 +16,8 @@ let reactor: { actor: Record<string, unknown> } & Record<string, unknown>;
 
 // Setup loads this module through game.ts, so a hoisted vi.mock would miss it.
 let openDefendWindow: typeof import('../openDefendWindow.js').openDefendWindow;
+let openDefendWindowOnNewestCard: typeof import('../openDefendWindow.js').openDefendWindowOnNewestCard;
+let inlineUseFixture: typeof import('../../../../tests/fixtures/inlineUse.js').inlineUseFixture;
 
 beforeAll(async () => {
 	vi.resetModules();
@@ -34,7 +37,8 @@ beforeAll(async () => {
 		...(await importOriginal<object>()),
 		payDefendOption,
 	}));
-	({ openDefendWindow } = await import('../openDefendWindow.js'));
+	({ openDefendWindow, openDefendWindowOnNewestCard } = await import('../openDefendWindow.js'));
+	({ inlineUseFixture } = await import('../../../../tests/fixtures/inlineUse.js'));
 });
 
 /** A "When you Defend" tick of a class feature. */
@@ -136,5 +140,34 @@ describe('the Defend window and a Form', () => {
 		};
 		await openDefendWindow(card as never, reactor.actor as never);
 		expect(requestDefend).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('on an Inline Use', () => {
+	let fixture: InlineUseFixture | undefined;
+	let savedCombat: unknown;
+
+	beforeEach(() => {
+		const g = globalThis as Record<string, any>;
+		savedCombat = g.game.combat;
+		g.game.combat = { started: true, _stats: { createdTime: 0 }, combatants: [] };
+	});
+
+	afterEach(() => {
+		fixture?.restore();
+		(globalThis as Record<string, any>).game.combat = savedCombat;
+	});
+
+	it('opens the Defend window on an attack stored on an Inline Use', async () => {
+		fixture = inlineUseFixture({ type: 'feature', flavor: 'Club', system: card.system });
+		Object.assign(fixture.use, {
+			isMinionGroupAttackCard: card.isMinionGroupAttackCard,
+			previewDamageFor: card.previewDamageFor,
+		});
+		playerChooses = () => ({ optionId: 'defend', ticks: [] });
+
+		expect(await openDefendWindowOnNewestCard(reactor.actor as never, 'defend')).toBe(true);
+
+		expect(requestDefend).toHaveBeenCalledWith(expect.objectContaining({ messageId: 'inlineUse' }));
 	});
 });

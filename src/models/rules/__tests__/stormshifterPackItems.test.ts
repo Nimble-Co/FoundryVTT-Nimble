@@ -125,3 +125,67 @@ describe('Attuned to Nature', () => {
 		expect(await packRuleFailures(item)).toEqual([]);
 	});
 });
+
+describe('Raging Tempest', () => {
+	const RAGING_TEMPEST =
+		'packs/classFeatures/core/stormshifter/stormshifter-subclasses/circle-of-sky-and-storm/raging-tempest.json';
+	const item = readItem(RAGING_TEMPEST);
+	const offerFreeUse = vi.fn(async (..._args: unknown[]) => true);
+
+	async function ragingTempest() {
+		vi.resetModules();
+		vi.doMock('#utils/useItemFree/offerFreeUse.js', () => ({ offerFreeUse }));
+		const { UseItemFreeRule } = await import('../useItemFree.js');
+		const actor = Object.assign(Object.create(Actor.prototype), {
+			uuid: 'Actor.hero',
+			name: 'Tessa',
+			type: 'character',
+			items: [],
+			getDomain: () => new Set<string>(),
+		});
+		const [data] = item.system.rules as RuleData[];
+		return { actor, rule: liveRule(UseItemFreeRule, data, item.name as string, actor) };
+	}
+
+	const critWith = (actor: object, tier: number, cardId: string) =>
+		({
+			sourceActor: actor,
+			sourceItem: {
+				type: 'spell',
+				identifier: `s${tier}`,
+				system: { identifier: `s${tier}`, tier },
+			},
+			card: {
+				id: cardId,
+				system: { isCritical: true, activation: { effects: [{ id: 'd', type: 'damage' }] } },
+			},
+		}) as never;
+
+	afterEach(() => {
+		offerFreeUse.mockClear();
+		vi.doUnmock('#utils/useItemFree/offerFreeUse.js');
+	});
+
+	it('a crit with a tiered spell gives one free cantrip with the same advantage, and the school text', async () => {
+		const { actor, rule } = await ragingTempest();
+
+		await rule.onItemActivated(critWith(actor, 0, 'cantrip-card'));
+		await rule.onItemActivated(critWith(actor, 2, 'spell-card'));
+		await rule.onItemActivated(critWith(actor, 2, 'spell-card'));
+
+		expect(offerFreeUse).toHaveBeenCalledTimes(1);
+		expect(offerFreeUse.mock.calls[0]).toEqual([
+			expect.objectContaining({
+				items: [],
+				spellTiers: { lowest: 0, highest: 0 },
+				sameRollMode: true,
+				text: 'From a school you know and have not cast from this turn',
+			}),
+			{ cardId: 'spell-card' },
+		]);
+	});
+
+	it('every rule of the item passes its schema', async () => {
+		expect(await packRuleFailures(item)).toEqual([]);
+	});
+});

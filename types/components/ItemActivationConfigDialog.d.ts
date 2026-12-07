@@ -1,7 +1,11 @@
 import type { ResourceCost } from '#types/resourceCost.d.ts';
 import type { UseOptionGroup } from '#types/useOption.d.ts';
 import type { ConditionRollMode } from '#types/conditionRollMode.d.ts';
-import type { FormCreatureAnswers, FormQuestion } from '#types/transformation.d.ts';
+import type {
+	FormCreatureAnswers,
+	FormFeatureAnswers,
+	FormQuestion,
+} from '#types/transformation.d.ts';
 import type { DiceDivision } from '../../src/managers/itemActivation/diceDivision.js';
 import type { DiceShare } from '../../src/utils/damage/evenDiceShares.js';
 export type { AttackDelivery } from '#utils/damage/attackDelivery.js';
@@ -91,6 +95,8 @@ export interface ItemActivationConfigDialogSubmitData {
 	diceShares?: DiceShare[];
 	/** The creature that the player picked for each transformation effect, by node id. */
 	formCreatures?: FormCreatureAnswers;
+	/** The features that the player chose for each transformation effect, by node id. */
+	formFeatures?: FormFeatureAnswers;
 }
 
 export interface ItemActivationConfigDialogInstance {

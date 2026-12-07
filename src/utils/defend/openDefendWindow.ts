@@ -14,6 +14,7 @@ import type {
 	DefendWay,
 	WholeRoundDefend,
 } from '#types/defend.d.ts';
+import { cardOf, everyCard } from '#utils/chat/inlineUses.js';
 import { isEffectParent } from '../../models/rules/_ruleParent.js';
 import { useCostParts } from '../../view/chat/components/incomingReactionCost.js';
 import { spendInterpose } from '../../view/chat/components/spendInterpose.ts';
@@ -434,9 +435,7 @@ function waitForTarget(
 	timeout = 5000,
 ): Promise<boolean> {
 	const has = () =>
-		((game.messages?.get(card.id ?? '')?.system as { targets?: string[] })?.targets ?? []).includes(
-			tokenUuid,
-		);
+		((cardOf(card.id ?? '')?.system as { targets?: string[] })?.targets ?? []).includes(tokenUuid);
 	if (has()) return Promise.resolve(true);
 	return new Promise((resolve) => {
 		const hookId = Hooks.on('updateChatMessage', (message: ChatMessage) => {
@@ -496,7 +495,7 @@ async function markDefendUsed(
 
 /** The card as the GM last wrote it. */
 function currentCard(card: NimbleChatMessage): NimbleChatMessage {
-	return (game.messages?.get(card.id ?? '') as NimbleChatMessage | undefined) ?? card;
+	return (cardOf(card.id ?? '') as NimbleChatMessage | undefined) ?? card;
 }
 
 /** Use the card's reroll of the option's item, for the Defended token. Returns whether it was sent. */
@@ -725,7 +724,7 @@ export async function openDefendWindowOnNewestCard(
 	const combat = game.combat;
 	if (!combat?.started) return null;
 	const since = Number(foundry.utils.getProperty(combat, '_stats.createdTime') ?? 0);
-	const cards = (game.messages?.contents ?? []) as unknown as NimbleChatMessage[];
+	const cards = everyCard<NimbleChatMessage>();
 	const card = newestDefendCard(cards, actor, way, since);
 	return card ? openDefendWindow(card, actor, way) : null;
 }

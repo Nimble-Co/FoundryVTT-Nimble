@@ -1,0 +1,38 @@
+<script lang="ts">
+	import type { UseItemNodeProps } from '#types/components/UseItemNode.d.ts';
+	import localize from '#utils/localize.ts';
+	import { itemStepUsed, useItemFromCard } from '#utils/useItemStep/useItemFromCard.ts';
+	import { createCardStep } from './cardStep.svelte.ts';
+	import EffectStepRow from './EffectStepRow.svelte';
+
+	let { node }: UseItemNodeProps = $props();
+
+	const WORDS = 'NIMBLE.useItemStep.card';
+	const step = createCardStep(node.id, (card) => useItemFromCard(card, node));
+
+	const name = $derived(
+		node.items.length === 1
+			? node.items[0].name
+			: localize(`${WORDS}.oneOf`, { names: node.items.map((item) => item.name).join(', ') }),
+	);
+	const context = $derived(step.rowContext('self'));
+	const used = $derived(!!context && itemStepUsed(context.card, node.id));
+	const button = $derived(
+		node.when === 'button' && !used && context?.canApply
+			? { label: localize(`${WORDS}.use`), disabled: false, tooltip: null }
+			: null,
+	);
+</script>
+
+{#if context}
+	<EffectStepRow
+		img={node.items[0]?.img || 'icons/svg/item-bag.svg'}
+		{name}
+		uuid={node.items.length === 1 ? node.items[0].uuid : null}
+		appliedLines={used ? [localize(`${WORDS}.used`)] : []}
+		notes={node.text.trim() ? [node.text] : []}
+		{button}
+		busy={step.busy}
+		onApply={step.apply}
+	/>
+{/if}

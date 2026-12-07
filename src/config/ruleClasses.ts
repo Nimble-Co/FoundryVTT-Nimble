@@ -70,6 +70,7 @@ import { ModifyConsumerRule } from '../models/rules/modifyConsumer.js';
 import { ModifyIncomingAttackRule } from '../models/rules/modifyIncomingAttack.js';
 import { ModifyPoolRule } from '../models/rules/modifyPool.js';
 import { ModifyRerollRule } from '../models/rules/modifyReroll.js';
+import { MoreFeaturesToChooseRule } from '../models/rules/moreFeaturesToChoose.js';
 import { MovementTriggerRule } from '../models/rules/movementTrigger.js';
 import { NoteRule } from '../models/rules/note.js';
 import { OfferAttackBonusRule } from '../models/rules/offerAttackBonus.js';
@@ -160,6 +161,7 @@ export const RULE_CLASSES = {
 	dieResultEffect: DieResultEffectRule,
 	holdOnTarget: HoldOnTargetRule,
 	keepAmount: KeepAmountRule,
+	moreFeaturesToChoose: MoreFeaturesToChooseRule,
 	makeCrit: MakeCritRule,
 	maxDamage: MaxDamageRule,
 	maxActionBonus: MaxActionBonusRule,

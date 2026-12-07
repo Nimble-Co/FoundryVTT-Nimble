@@ -948,6 +948,9 @@
 			},
 			"events": {
 				"label": "Events",
+				"left": "{count} left",
+				"done": "Done ({count}):",
+				"ended": "{name} ended",
 				"undo": "Undo",
 				"undoLabel": "Undo: put {effect} back on {name}",
 				"backOn": "On {name}",
@@ -968,7 +971,42 @@
 					"causeWithResults": "{cause} - {results}",
 					"poolNow": "{pool} now {value}",
 					"poolEmpty": "{pool} now empty",
-					"results": "{first}; {second}"
+					"results": "{first}; {second}",
+					"textPaid": "{name} uses {item}"
+				},
+				"inlineUse": {
+					"showLabel": "Show the steps of {item}",
+					"hideLabel": "Hide the steps of {item}",
+					"steps": "The steps of {item}",
+					"summary": "Applied: {list}",
+					"list": "{first}; {second}",
+					"damage": "{amount} damage to {name}",
+					"tempHp": "{amount} temp HP to {name}",
+					"healing": "{amount} healing to {name}",
+					"effect": "{effect} on {name}",
+					"effectUnnamed": "an effect on {name}",
+					"wounds": "Wounds to {name}",
+					"ended": "the end of {effects} on {name}",
+					"upcast": "Upcast to level {level}",
+					"upcastWith": "Upcast to level {level}, {choice}",
+					"free": "Free",
+					"you": "You",
+					"tempHpChip": "Temp HP",
+					"gm": "GM",
+					"forYou": "For you",
+					"forYouCount": "{count} for you",
+					"others": "{names} ({count}):",
+					"othersShow": "Show the steps for {names}",
+					"othersHide": "Hide the steps for {names}",
+					"move": "Move {spaces}",
+					"moveBare": "Move",
+					"moveForced": "Forced move {spaces}",
+					"moveForcedBare": "Forced move",
+					"chip": "{action}: {name}",
+					"dice": "The dice of {name}",
+					"save": "{save} DC {dc}",
+					"saved": "Saved",
+					"failed": "Failed"
 				},
 				"poolRoll": {
 					"text": "Rolled {faces} for {pool}"
@@ -1269,6 +1307,19 @@
 				"pickStat": {
 					"title": "Pick a stat to reroll with {feature}"
 				}
+			},
+			"freeUse": {
+				"text": "{text}",
+				"one": "Use {item} for free",
+				"several": "Use one of {items} for free",
+				"use": "Use",
+				"useLabel": "{name}: {text}",
+				"used": "Used",
+				"noCharge": "No {pool} charges left",
+				"cantrip": "Cast a Cantrip for free",
+				"spell": "Cast a spell for free: {tiers}",
+				"tierRange": "{lowest} to {highest}",
+				"noSpell": "No spell to cast: {tiers}"
 			}
 		},
 		"characterCreationStages": {
@@ -2227,7 +2278,8 @@
 			"zeroHpAtEnd": "0 HP at end",
 			"useItemFree": "Use an item for free",
 			"unarmedDamage": "Unarmed Damage",
-			"reroll": "Reroll"
+			"reroll": "Reroll",
+			"moreFeaturesToChoose": "More Features to Choose"
 		},
 		"rules": {
 			"abilityBonus": {
@@ -2928,6 +2980,10 @@
 					"onChangeForm": "changed form",
 					"onReturnToNormal": "returned to normal form",
 					"onEndTransformation": "used End transformation"
+				},
+				"chooseOne": {
+					"label": "Choose one",
+					"hint": "Rules with the same name share one choice, such as this one and a Use an Item for Free. When the creature moves with this offer, the others go away, and when another is used, this move goes away."
 				}
 			},
 			"movementTrigger": {
@@ -3441,7 +3497,7 @@
 				},
 				"freeOf": {
 					"label": "Free of",
-					"hint": "The use never spends an action. Use limits: the use does not count toward the uses of the item, such as 1/turn, and needs none left. Mana: a spell costs no mana at its own tier.",
+					"hint": "The use never spends an action. Use limits: the use does not count toward the uses of the item, such as 1/turn, and needs none left. Mana: a spell costs no mana at its own tier. For a spell that the player chooses, an upcast up to the highest tier costs no mana too.",
 					"choices": {
 						"uses": "Use limits",
 						"mana": "Mana"
@@ -3475,7 +3531,61 @@
 					"onChangeForm": "you changed form",
 					"onReturnToNormal": "you returned to your normal form",
 					"onEndTransformation": "you used End transformation"
-				}
+				},
+				"uses": {
+					"label": "What it uses",
+					"hint": "One item, one of several items, or a spell that the player chooses.",
+					"choices": {
+						"item": "One item",
+						"items": "One of these items",
+						"spell": "A spell the player chooses"
+					}
+				},
+				"items": {
+					"label": "Items",
+					"hint": "Only the items the creature has and can use are offered."
+				},
+				"how": {
+					"label": "How",
+					"hint": "At once: the item is used with no window. This is only for one item. With a button: the card of the event gets a button that opens the item's normal window. As normal: there is no button, and the normal use is free while the \"Only while\" condition is true.",
+					"choices": {
+						"atOnce": "At once",
+						"button": "With a button on the card",
+						"asNormal": "When the player uses it as normal"
+					}
+				},
+				"chargePoolIdentifier": {
+					"label": "Charge pool",
+					"hint": "Optional. A free use spends 1 charge when the item is used, not when the button goes on the card. With no charge left, the use is not free. Empty is no limit."
+				},
+				"noTempHp": {
+					"label": "Gives no temp HP",
+					"hint": "The item gives no temp HP when it is used this way."
+				},
+				"chooseOne": {
+					"label": "Choose one",
+					"hint": "Rules with the same name share one choice, such as this one and a Move for Free. Using one removes the others."
+				},
+				"cardText": {
+					"label": "Text on the card",
+					"hint": "Shows on the line with the button. Empty: the line names the items or the spell tiers."
+				},
+				"normalLine": "For free ({feature})",
+				"spellTiers": {
+					"label": "Spell tiers",
+					"hint": "From the lowest to the highest. 0 is a cantrip. Only the spells that the creature knows, can use and has unlocked are offered. An upcast can go up to the highest tier, and no higher.",
+					"lowest": "Lowest tier",
+					"highest": "Highest tier"
+				},
+				"tieredSpellsOnly": {
+					"label": "Tiered spells only",
+					"hint": "For the attack triggers: only when the attack is a tiered spell. A cantrip or a weapon does not count."
+				},
+				"sameRollMode": {
+					"label": "Same advantage or disadvantage",
+					"hint": "The free use starts with the advantage or disadvantage of the attack, as it is when the use is made, also after a reroll. The player can still change it in the window."
+				},
+				"aboveHighestTier": "This free use can upcast the spell up to Tier {maxTier}, and no higher."
 			},
 			"additionalMark": {
 				"description": "When a Mark Target rule for the same flag, with End earlier marks on, marks a creature, you may also mark another creature within a number of spaces of it, for free. This costs no action and no charges.",
@@ -4723,6 +4833,21 @@
 					"label": "Use another stat",
 					"hint": "A click on the row shows the other three stats, and the player picks one for the new roll. On a save it uses that stat's save modifier. On a skill check it swaps the stat part and keeps the other bonuses. On an attack it swaps the stat in the formula; an attack with no stat in its formula gets no row."
 				}
+			},
+			"moreFeaturesToChoose": {
+				"description": "Adds to How many under Features to choose, in the forms that let the player choose from its feature group, and in the forms that it names. Several of these rules add up. The number is read when the use window opens.",
+				"featureGroup": {
+					"label": "Feature group",
+					"hint": "The group that the form lets the player choose from."
+				},
+				"forms": {
+					"label": "Forms",
+					"hint": "The identifiers of the items that give the forms, such as fearsome-beast."
+				},
+				"amount": {
+					"label": "Add to how many",
+					"hint": "Added to How many on the form. A number or a formula."
+				}
 			}
 		},
 		"useOptions": {
@@ -5050,8 +5175,7 @@
 				"noDc": "No DC: the GM decides",
 				"escapes": "Escapes",
 				"escapesLabel": "{name} escapes {effect}",
-				"failed": "{name} fails to escape {effect}",
-				"waiting": "Waiting for the GM"
+				"failed": "{name} fails to escape {effect}"
 			}
 		},
 		"lastsUntilText": {
@@ -6292,6 +6416,27 @@
 					"actionClear": "Clear",
 					"actionMaximizeDie": "Maximize lowest die"
 				}
+			},
+			"useItem": "Use an Item",
+			"useItemNode": {
+				"delete": "Delete Use an Item",
+				"items": "Item",
+				"dragItems": "Drag items here. With more than one, the player chooses.",
+				"noIdentifier": "{name} has no identifier, so a step cannot find it on the creature.",
+				"when": {
+					"label": "When",
+					"beforeCard": "Before the card",
+					"button": "Button on the card"
+				},
+				"freeOf": {
+					"label": "Free of",
+					"action": "Action",
+					"uses": "Use limits",
+					"mana": "Mana"
+				},
+				"noTempHp": "Gives no temp HP",
+				"text": "Text on the card",
+				"textHint": "For what the table checks."
 			}
 		},
 		"demandControl": {
@@ -7887,6 +8032,25 @@
 				"noIdentifier": "{name} has no identifier, so the transformation cannot find it on the actor.",
 				"moreAbilities": "More abilities",
 				"moreAbilitiesHelp": "Add items that the actor has only while transformed."
+			},
+			"featuresToChoose": {
+				"heading": "Features to choose",
+				"help": "Optional. Extra features that work only in this form. The player chooses them each time they transform. To keep what the actor already has, use Features, spells and items under Advanced.",
+				"from": "Choose from",
+				"sources": {
+					"none": "None",
+					"group": "A feature group",
+					"list": "A list"
+				},
+				"sourceHints": {
+					"none": "Nothing extra to choose.",
+					"group": "All features of this group that the actor has. A form that goes on other creatures gives none of them.",
+					"list": "The items below. The actor has the chosen ones only while transformed."
+				},
+				"group": "Feature group",
+				"count": "How many",
+				"countHint": "Other features can add to this number.",
+				"chooseUpTo": "Choose up to {count}"
 			}
 		},
 		"weapons": {
@@ -7900,6 +8064,23 @@
 			"notices": {
 				"notEnoughStrength": "Not enough Strength",
 				"strengthShortfall": "Requires Strength {required}. You have {current}."
+			}
+		},
+		"useItemStep": {
+			"reason": "Part of {feature}",
+			"noItems": "{item}: You have none of the items that this uses.",
+			"chain": "{item}: {other} is already part of this use.",
+			"window": {
+				"items": "Item",
+				"spells": "Spell",
+				"tiers": "Spell tiers",
+				"use": "Use"
+			},
+			"card": {
+				"use": "Use",
+				"used": "Used",
+				"oneOf": "One of {names}",
+				"usedAlready": "This was used already."
 			}
 		}
 	}

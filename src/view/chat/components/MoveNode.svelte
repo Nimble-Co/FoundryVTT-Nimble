@@ -11,6 +11,8 @@
 	import { isMovementOffersAutomationEnabled } from '../../../settings/automationSettings.js';
 	import { isTargetsSectionShown } from '../targetsSection.ts';
 	import MovementStatusChip from './MovementStatusChip.svelte';
+	import StepChip from './StepChip.svelte';
+	import { chipWords, inStepChips } from './stepChips.ts';
 	import { moveGiver, moveNodeText } from './moveNodeText.ts';
 
 	let { node, card, allRows = false }: MoveNodeProps = $props();
@@ -48,6 +50,30 @@
 		}),
 	);
 
+	const chips = inStepChips();
+	const SETTLED = new Set(['taken', 'partial', 'short', 'unused', 'lapsed']);
+	const chipSpaces = $derived.by(() => {
+		const spaces = new Set(text.offers.map((offer) => offer.spaces));
+		if (spaces.size === 1) return [...spaces][0];
+		const flat = Number(node.distance);
+		return spaces.size === 0 && node.distance?.trim() && Number.isFinite(flat) ? flat : null;
+	});
+	const chipText = $derived(
+		localize(
+			`NIMBLE.chat.events.inlineUse.${node.kind === 'forced' ? 'moveForced' : 'move'}${chipSpaces === null ? 'Bare' : ''}`,
+			{ spaces: String(chipSpaces ?? '') },
+		),
+	);
+	const chipDone = $derived(
+		text.offers.length > 0 && text.offers.every((offer) => SETTLED.has(text.chip(offer).status)),
+	);
+	const chipLabel = $derived(
+		chipWords([
+			`${text.kindLabel}: ${text.summary}`,
+			...text.offers.map((offer) => `${offer.name}: ${text.chip(offer).tooltip}`),
+		]),
+	);
+
 	function tokenImage(uuid: string): string {
 		const token = fromUuidSync(uuid, { strict: false }) as
 			| (LookToken & { actor: { img?: string | null } | null })
@@ -57,50 +83,63 @@
 	}
 </script>
 
-<div class="nimble-move-node">
-	<p class="nimble-move-node__line">
-		<i
-			class="fa-solid fa-person-running"
-			role="img"
-			aria-label={text.kindLabel}
-			data-tooltip={text.kindLabel}
-		></i>
-		<span>{text.summary}</span>
-	</p>
-
-	{#if text.offers.length === 0 && giver}
-		<p class="nimble-move-node__hint">
-			{#if giverSource?.name}
-				<LinkedText
-					key="NIMBLE.chat.movementOffers.withEffect"
-					data={{ name: docLink(giverSource.name, giverSource.uuid) }}
-				/>
-			{:else}
-				{localize('NIMBLE.chat.movementOffers.withItsEffect')}
-			{/if}
-		</p>
-	{:else if text.offers.length === 0}
-		<p class="nimble-move-node__hint">{localize('NIMBLE.chat.movementOffers.noRecipient')}</p>
-	{/if}
-
-	{#if rowOffers.length > 0}
-		<ul class="nimble-move-node__rows">
-			{#each rowOffers as offer (offer.id)}
-				<li class="nimble-move-node__row">
-					<img class="nimble-move-node__img" src={tokenImage(offer.tokenUuid)} alt="" />
-					<span class="nimble-move-node__name" data-tooltip={offer.name}>{offer.name}</span>
-					<MovementStatusChip chip={text.chip(offer)} />
-				</li>
-			{/each}
-		</ul>
-	{/if}
-
+{#if chips}
+	<StepChip icon="fa-solid fa-person-running" text={chipText} label={chipLabel} done={chipDone} />
 	{#each damageLines as { id, line } (id)}
-		<p class="nimble-move-node__damage">{line}</p>
+		<p class="nimble-move-node__damage nimble-move-node__damage--chips">{line}</p>
 	{/each}
-</div>
+{:else}
+	<div class="nimble-move-node">
+		<p class="nimble-move-node__line">
+			<i
+				class="fa-solid fa-person-running"
+				role="img"
+				aria-label={text.kindLabel}
+				data-tooltip={text.kindLabel}
+			></i>
+			<span>{text.summary}</span>
+		</p>
+
+		{#if text.offers.length === 0 && giver}
+			<p class="nimble-move-node__hint">
+				{#if giverSource?.name}
+					<LinkedText
+						key="NIMBLE.chat.movementOffers.withEffect"
+						data={{ name: docLink(giverSource.name, giverSource.uuid) }}
+					/>
+				{:else}
+					{localize('NIMBLE.chat.movementOffers.withItsEffect')}
+				{/if}
+			</p>
+		{:else if text.offers.length === 0}
+			<p class="nimble-move-node__hint">{localize('NIMBLE.chat.movementOffers.noRecipient')}</p>
+		{/if}
+
+		{#if rowOffers.length > 0}
+			<ul class="nimble-move-node__rows">
+				{#each rowOffers as offer (offer.id)}
+					<li class="nimble-move-node__row">
+						<img class="nimble-move-node__img" src={tokenImage(offer.tokenUuid)} alt="" />
+						<span class="nimble-move-node__name" data-tooltip={offer.name}>{offer.name}</span>
+						<MovementStatusChip chip={text.chip(offer)} />
+					</li>
+				{/each}
+			</ul>
+		{/if}
+
+		{#each damageLines as { id, line } (id)}
+			<p class="nimble-move-node__damage">{line}</p>
+		{/each}
+	</div>
+{/if}
 
 <style lang="scss">
+	.nimble-move-node__damage--chips {
+		flex: 1 0 100%;
+		margin: 0;
+		font-size: var(--nimble-xs-text);
+	}
+
 	.nimble-move-node {
 		display: flex;
 		flex-direction: column;

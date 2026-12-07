@@ -1,3 +1,5 @@
+import { rootCardOf } from '#utils/chat/inlineUses.js';
+
 /** Whether Dice So Nice is on for this client, so a roll will be thrown. */
 export function canShowDiceAnimation(): boolean {
 	const { dice3d } = game as { dice3d?: { showForRoll?: unknown; isEnabled?: () => boolean } };
@@ -49,7 +51,8 @@ export async function showDiceAnimation(
 
 	if (!dice3d?.showForRoll) return;
 
-	const message = messageId ? (game.messages?.get(messageId) ?? null) : null;
+	// An Inline Use throws its dice on its host card, for the readers of that card.
+	const message = messageId ? (rootCardOf(messageId) ?? null) : null;
 	const whisper = (message?.whisper as unknown as string[] | undefined) ?? null;
 
 	const shown = dice3d.showForRoll(
@@ -58,7 +61,7 @@ export async function showDiceAnimation(
 		true,
 		whisper?.length ? whisper : null,
 		message?.blind ?? false,
-		messageId ?? null,
+		message?.id ?? null,
 		message?.speaker ?? null,
 	);
 	if (document.hidden) return;

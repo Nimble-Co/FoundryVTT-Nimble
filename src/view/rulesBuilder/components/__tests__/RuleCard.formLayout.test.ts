@@ -1,5 +1,6 @@
 import { fireEvent, render } from '@testing-library/svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { isFieldShown } from '../isFieldShown.js';
 import RuleCard from '../RuleCard.svelte';
 import { FIXED_FIELDS } from '../RuleCardState.svelte.js';
 
@@ -567,11 +568,13 @@ describe('RuleCard without a form layout', () => {
 	it.each(others)('%s keeps the flat field list and the condition in Advanced', (type) => {
 		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const RuleClass = CONFIG.NIMBLE.ruleDataModels[type] as unknown as RuleClassLike;
-		const editable = Object.keys(RuleClass.defineSchema()).filter(
-			(name) => !FIXED_FIELDS.has(name),
+		const rule = initialRule(type);
+		const schema = RuleClass.defineSchema();
+		const editable = Object.keys(schema).filter(
+			(name) => !FIXED_FIELDS.has(name) && isFieldShown(schema[name], rule),
 		);
 
-		const { container } = render(RuleCard, { rule: initialRule(type), manager });
+		const { container } = render(RuleCard, { rule, manager });
 		const body = bodyOf(container);
 
 		expect(body.querySelector('.nimble-rule-form')).toBeFalsy();
@@ -579,5 +582,33 @@ describe('RuleCard without a form layout', () => {
 		const advanced = container.querySelector('.nimble-rule-card__advanced') as HTMLElement;
 		expect(advanced.querySelector('.nimble-predicate-builder')).toBeTruthy();
 		warnSpy.mockRestore();
+	});
+});
+
+describe('RuleCard with no form layout (Use an item for free)', () => {
+	const labels = (container: HTMLElement) =>
+		[...bodyOf(container).querySelectorAll('.nimble-field-row__label')].map((el) =>
+			el.textContent?.trim(),
+		);
+
+	it('shows no label or hint for a field that is hidden for the data', () => {
+		const { container } = render(RuleCard, {
+			rule: initialRule('useItemFree', { uses: 'items', how: 'asNormal', freeOf: ['mana'] }),
+			manager,
+		});
+
+		expect(labels(container)).toEqual(
+			expect.arrayContaining(['What it uses', 'Items', 'How', 'Free of', 'Gives no temp HP']),
+		);
+		for (const hidden of [
+			'Item identifier',
+			'Triggers',
+			'Can upcast',
+			'Choose one',
+			'Mana at least',
+		]) {
+			expect(labels(container)).not.toContain(hidden);
+		}
+		expect(bodyOf(container).textContent).not.toContain('The identifier of the item to use.');
 	});
 });

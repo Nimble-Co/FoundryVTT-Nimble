@@ -4,6 +4,9 @@ import type { UseItemFreeRule as UseItemFreeRuleClass } from '../useItemFree.js'
 
 const useItemForFree = vi.fn(async (..._args: unknown[]) => true);
 const isActiveGM = vi.fn(() => true);
+const offerFreeUse = vi.fn(async (..._args: unknown[]) => true);
+const hasRuleCharge = vi.fn((..._args: unknown[]) => true);
+const findInitiativeCard = vi.fn(async (..._args: unknown[]): Promise<object | null> => null);
 
 let UseItemFreeRule: typeof UseItemFreeRuleClass;
 
@@ -11,6 +14,9 @@ async function loadRule(): Promise<void> {
 	vi.resetModules();
 	vi.doMock('#utils/actor/useItemForFree.js', () => ({ useItemForFree }));
 	vi.doMock('#utils/isActiveGM.js', () => ({ isActiveGM }));
+	vi.doMock('#utils/useItemFree/offerFreeUse.js', () => ({ offerFreeUse }));
+	vi.doMock('#utils/chargePool/ruleChargeGate.js', () => ({ hasRuleCharge }));
+	vi.doMock('#utils/movement/findInitiativeCard.js', () => ({ findInitiativeCard }));
 	({ UseItemFreeRule } = await import('../useItemFree.js'));
 }
 
@@ -456,16 +462,31 @@ describe('UseItemFreeRule', () => {
 			expect(JSON.parse(JSON.stringify(hostOf()))).toEqual(hostOf());
 		});
 
-		it('a turn outside a combat, or another trigger: no host', async () => {
+		it('a turn outside a combat, or an event with no card: a card of that event', async () => {
 			const actor = makeActor();
 
 			await freeRule(actor, { triggers: ['onTurnStart'] }).onActiveGmTurnStart(turn(actor));
 			await freeRule(actor, { triggers: ['onRest'] }).onRest({ actor, restType: 'safe' } as never);
 
-			expect(useItemForFree.mock.calls.map((call) => 'host' in (call[2] as object))).toEqual([
-				false,
-				false,
+			const hosts = [hostOf(0), hostOf(1)] as Array<{ moment: { key: string } }>;
+			expect(hosts.map((host) => host.moment.key)).toEqual([
+				expect.stringMatching(/^once:/),
+				expect.stringMatching(/^once:/),
 			]);
+			expect(hosts[1].moment.key).not.toBe(hosts[0].moment.key);
+		});
+
+		it('an Initiative roll: the Initiative card', async () => {
+			const actor = makeActor();
+			findInitiativeCard.mockResolvedValue({ id: 'init-card' });
+
+			await freeRule(actor, { triggers: ['onInitiative'] }).onInitiativeRolled({
+				actor,
+				combatant: { id: 'c1' },
+				rollId: 'r1',
+			} as never);
+
+			expect(hostOf()).toEqual({ cardId: 'init-card' });
 		});
 	});
 
@@ -533,7 +554,9 @@ describe('UseItemFreeRule', () => {
 			await any.onItemActivated(cast(actor, 0, null));
 
 			expect(useItemForFree).toHaveBeenCalledTimes(2);
-			expect((useItemForFree.mock.calls[1]?.[2] as { host?: unknown }).host).toBeUndefined();
+			expect((useItemForFree.mock.calls[1]?.[2] as { host?: unknown }).host).toEqual({
+				moment: expect.objectContaining({ key: expect.stringMatching(/^once:/) }),
+			});
 		});
 	});
 
@@ -601,6 +624,450 @@ describe('UseItemFreeRule', () => {
 			} as ActivatedContext);
 
 			expect(useItemForFree).toHaveBeenCalledTimes(1);
+		});
+	});
+
+	describe('a choice of items, a button, and a normal use', () => {
+		const RAGE = {
+			id: 'i-rage',
+			uuid: 'Actor.a.Item.i-rage',
+			name: 'Rage',
+			img: 'rage.webp',
+			type: 'feature',
+			flags: {},
+			system: { identifier: 'rage' },
+		};
+		const HOWL = {
+			id: 'i-howl',
+			uuid: 'Actor.a.Item.i-howl',
+			name: 'Howl',
+			img: 'howl.webp',
+			type: 'feature',
+			flags: {},
+			system: { identifier: 'howl' },
+		};
+		const ref = (item: typeof RAGE) => ({
+			identifier: item.system.identifier,
+			name: item.name,
+			img: item.img,
+			uuid: item.uuid,
+		});
+
+		function holder(items: object[] = [RAGE, HOWL]) {
+			return Object.assign(makeActor(), {
+				uuid: 'Actor.a',
+				name: 'Grom',
+				items,
+			});
+		}
+
+		function withFields(rule: UseItemFreeRuleClass, fields: Record<string, unknown>) {
+			return Object.assign(rule, fields);
+		}
+
+		const offerOf = (index = 0) =>
+			offerFreeUse.mock.calls[index] as [Record<string, unknown>, unknown] | undefined;
+
+		beforeEach(() => {
+			offerFreeUse.mockClear();
+			hasRuleCharge.mockReset();
+			hasRuleCharge.mockReturnValue(true);
+			findInitiativeCard.mockReset();
+			findInitiativeCard.mockResolvedValue(null);
+		});
+
+		it('reads a rule from before as one item, used at once, with no charge, choice or text', () => {
+			const schema = UseItemFreeRule.defineSchema() as unknown as Record<
+				string,
+				{ initial?: unknown }
+			>;
+
+			expect(schema.uses.initial).toBe('item');
+			expect(schema.how.initial).toBe('atOnce');
+			expect(schema.items.initial).toEqual([]);
+			expect(schema.chargePoolIdentifier.initial).toBe('');
+			expect(schema.noTempHp.initial).toBe(false);
+			expect(schema.chooseOne.initial).toBe('');
+			expect(schema.cardText.initial).toBe('');
+		});
+
+		it('shows each field only for the choices it is for', () => {
+			const schema = UseItemFreeRule.defineSchema() as unknown as Record<
+				string,
+				{ options?: { showWhen?: (data: object) => boolean; choicesFor?: (d: object) => unknown } }
+			>;
+			const shows = (field: string, data: object) => schema[field].options?.showWhen?.(data);
+			const button = { how: 'button', freeOf: ['mana'], triggers: [] };
+
+			expect(shows('itemIdentifier', { uses: 'items' })).toBe(false);
+			expect(shows('items', { uses: 'items' })).toBe(true);
+			expect(shows('triggers', { how: 'asNormal' })).toBe(false);
+			expect(shows('chooseOne', button)).toBe(true);
+			expect(shows('cardText', { uses: 'items', how: 'atOnce' })).toBe(true);
+			expect(shows('chooseOne', { how: 'asNormal' })).toBe(false);
+			expect(shows('upcast', button)).toBe(false);
+			expect(shows('upcast', { how: 'atOnce', freeOf: ['mana'] })).toBe(true);
+			expect(schema.how.options?.choicesFor?.({ uses: 'items' })).toEqual(['button', 'asNormal']);
+		});
+
+		it('with a button, puts a line on the card of the event and uses nothing yet', async () => {
+			const actor = holder();
+			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), {
+				how: 'button',
+				cardText: 'Rage now?',
+			});
+
+			await rule.onItemActivated(activated(actor, {}, 'hit-card'));
+
+			expect(useItemForFree).not.toHaveBeenCalled();
+			const [offer, host] = offerOf() ?? [];
+			expect(host).toEqual({ cardId: 'hit-card' });
+			expect(offer).toMatchObject({
+				holder: { uuid: 'Actor.a', name: 'Grom' },
+				items: [ref(RAGE)],
+				free: {
+					of: ['uses', 'mana'],
+					reason: {
+						key: 'NIMBLE.rules.useItemFree.cardLine',
+						data: {
+							trigger: { key: 'NIMBLE.rules.useItemFree.reasons.onHit' },
+							feature: 'Furious Feature',
+						},
+					},
+				},
+				text: 'Rage now?',
+			});
+		});
+
+		it('offers only the listed items that the actor has and can use, and no line for none', async () => {
+			const actor = holder([HOWL]);
+			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), {
+				uses: 'items',
+				how: 'button',
+				items: [ref(RAGE), ref(HOWL)],
+			});
+
+			await rule.onItemActivated(activated(actor, {}, 'card-a'));
+			const none = withFields(freeRule(holder([]), { triggers: ['onHit'] }), {
+				uses: 'items',
+				how: 'button',
+				items: [ref(RAGE)],
+			});
+			await none.onItemActivated(activated(none.actor as object, {}, 'card-b'));
+
+			expect(offerFreeUse).toHaveBeenCalledTimes(1);
+			expect(offerOf()?.[0].items).toEqual([ref(HOWL)]);
+		});
+
+		it('a choice of items is never used at once: it gets a button', async () => {
+			const actor = holder();
+			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), {
+				uses: 'items',
+				how: 'atOnce',
+				items: [ref(RAGE), ref(HOWL)],
+			});
+
+			await rule.onItemActivated(activated(actor, {}, 'hit-card'));
+
+			expect(useItemForFree).not.toHaveBeenCalled();
+			expect(offerOf()?.[0].items).toEqual([ref(RAGE), ref(HOWL)]);
+		});
+
+		it('gives the line its Choose one name, pool and Gives no temp HP', async () => {
+			const actor = holder();
+			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), {
+				how: 'button',
+				chooseOne: 'Savage Arsenal',
+				chargePoolIdentifier: 'fury',
+				noTempHp: true,
+			});
+
+			await rule.onItemActivated(activated(actor, {}, 'hit-card'));
+
+			expect(offerOf()?.[0]).toMatchObject({
+				choice: { name: 'Savage Arsenal', holderUuid: 'Actor.a' },
+				free: { chargePool: 'fury', noTempHp: true },
+			});
+		});
+
+		it('an event with no card: the rules of that event share one new card, a new event gets another', async () => {
+			const actor = holder();
+			const first = withFields(freeRule(actor, { triggers: ['onRest'] }), { how: 'button' });
+			const second = withFields(freeRule(actor, { triggers: ['onRest'] }), { how: 'button' });
+			const rest = { actor } as unknown as Parameters<UseItemFreeRuleClass['onRest']>[0];
+
+			await first.onRest(rest);
+			await second.onRest(rest);
+			await first.onRest({ actor } as unknown as Parameters<UseItemFreeRuleClass['onRest']>[0]);
+
+			const hosts = offerFreeUse.mock.calls.map((call) => call[1] as { moment: { key: string } });
+			expect(hosts[0].moment.key).toMatch(/^once:/);
+			expect(hosts[1]).toEqual(hosts[0]);
+			expect(hosts[2].moment.key).not.toBe(hosts[0].moment.key);
+		});
+
+		it('a failed save: the line goes on the save card', async () => {
+			const actor = holder();
+			const rule = withFields(freeRule(actor, { triggers: ['onSaveFail'] }), { how: 'button' });
+
+			await rule.onSaveResolved({
+				actor,
+				saveType: 'dexterity',
+				outcome: 'fail',
+				messageId: 'save-card',
+			} as unknown as Parameters<UseItemFreeRuleClass['onSaveResolved']>[0]);
+
+			expect(offerOf()?.[1]).toEqual({ cardId: 'save-card' });
+		});
+
+		it('an Initiative roll: the line goes on the Initiative card', async () => {
+			const actor = holder();
+			findInitiativeCard.mockResolvedValue({ id: 'init-card' });
+			const rule = withFields(freeRule(actor, { triggers: ['onInitiative'] }), { how: 'button' });
+
+			await rule.onInitiativeRolled({
+				actor,
+				combatant: { id: 'c1' },
+				rollId: 'r1',
+			} as unknown as Parameters<UseItemFreeRuleClass['onInitiativeRolled']>[0]);
+
+			expect(findInitiativeCard).toHaveBeenCalledWith({ id: 'c1' }, 'r1');
+			expect(offerOf()?.[1]).toEqual({ cardId: 'init-card' });
+		});
+
+		it('at once with a charge pool: uses the item only with a charge left, and the use pays it', async () => {
+			const actor = holder();
+			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), {
+				chargePoolIdentifier: 'fury',
+				noTempHp: true,
+			});
+
+			hasRuleCharge.mockReturnValue(false);
+			await rule.onItemActivated(activated(actor, {}, 'card-a'));
+			hasRuleCharge.mockReturnValue(true);
+			await rule.onItemActivated(activated(actor, {}, 'card-b'));
+
+			expect(hasRuleCharge).toHaveBeenCalledWith(actor, 'fury');
+			expect(useItemForFree).toHaveBeenCalledTimes(1);
+			const [, , free] = useItemForFree.mock.calls[0] as [unknown, string, object];
+			expect(free).toMatchObject({ chargePool: 'fury', noTempHp: true });
+		});
+
+		it('as normal: no line and no use when a trigger happens', async () => {
+			const actor = holder();
+			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), { how: 'asNormal' });
+
+			await rule.onItemActivated(activated(actor, {}, 'hit-card'));
+
+			expect(useItemForFree).not.toHaveBeenCalled();
+			expect(offerFreeUse).not.toHaveBeenCalled();
+		});
+
+		describe('the normal use of the item', () => {
+			it('is free, keeps the targets and names the rule, while the condition is true', () => {
+				const actor = holder();
+				const rule = withFields(freeRule(actor, { triggers: [], freeOf: ['mana'] }), {
+					uses: 'items',
+					how: 'asNormal',
+					items: [ref(RAGE), ref(HOWL)],
+					chargePoolIdentifier: 'fury',
+					noTempHp: true,
+				});
+
+				expect(rule.freeNormalUse(HOWL)).toEqual({
+					of: ['mana'],
+					reason: {
+						key: 'NIMBLE.rules.useItemFree.normalLine',
+						data: { feature: 'Furious Feature' },
+					},
+					chargePool: 'fury',
+					noTempHp: true,
+					upcast: true,
+					aimed: true,
+				});
+			});
+
+			it('is not free for another item, a false condition, no charge, or another How', () => {
+				const actor = holder();
+				const make = (fields: Record<string, unknown> = {}, predicate?: Record<string, unknown>) =>
+					withFields(freeRule(actor, { triggers: [], ...(predicate ? { predicate } : {}) }), {
+						how: 'asNormal',
+						...fields,
+					});
+
+				expect(make().freeNormalUse(HOWL)).toBeNull();
+				expect(make({}, { self: 'dying' }).freeNormalUse(RAGE)).toBeNull();
+				expect(make({ how: 'button' }).freeNormalUse(RAGE)).toBeNull();
+				expect(make({ disabled: true }).freeNormalUse(RAGE)).toBeNull();
+				hasRuleCharge.mockReturnValue(false);
+				expect(make({ chargePoolIdentifier: 'fury' }).freeNormalUse(RAGE)).toBeNull();
+				hasRuleCharge.mockReturnValue(true);
+				expect(make().freeNormalUse(RAGE)).not.toBeNull();
+			});
+		});
+	});
+
+	describe('a spell the player chooses', () => {
+		const offerOf = (index = 0) =>
+			offerFreeUse.mock.calls[index] as [Record<string, unknown>, unknown] | undefined;
+		const spell = (tier: number, identifier = `spell-${tier}`) => ({
+			type: 'spell',
+			identifier,
+			system: { identifier, tier },
+		});
+		const WEAPON = { type: 'weapon', identifier: 'longsword', system: { identifier: 'longsword' } };
+
+		function caster() {
+			return Object.assign(makeActor(), { uuid: 'Actor.a', name: 'Tessa', items: [] });
+		}
+
+		function spellRule(actor: object, fields: Record<string, unknown> = {}) {
+			return Object.assign(freeRule(actor, { triggers: ['onCrit'], freeOf: ['uses', 'mana'] }), {
+				uses: 'spell',
+				how: 'button',
+				spellTiers: { lowest: 0, highest: 0 },
+				...fields,
+			});
+		}
+
+		const crit = (actor: object, sourceItem: object, cardId = 'crit-card', extra = {}) =>
+			({
+				...activated(actor, { isCritical: true }, cardId, sourceItem),
+				...extra,
+			}) as ActivatedContext;
+
+		beforeEach(() => {
+			offerFreeUse.mockClear();
+			useItemForFree.mockClear();
+			hasRuleCharge.mockReturnValue(true);
+		});
+
+		it('reads a rule from before with a cantrip range, all attacks and its own roll mode', () => {
+			const schema = UseItemFreeRule.defineSchema() as unknown as Record<
+				string,
+				{ initial?: unknown; fields?: Record<string, { initial?: unknown }> }
+			>;
+			const tiers = schema.spellTiers.fields ?? {};
+
+			expect([tiers.lowest?.initial, tiers.highest?.initial]).toEqual([0, 0]);
+			expect(schema.tieredSpellsOnly.initial).toBe(false);
+			expect(schema.sameRollMode.initial).toBe(false);
+		});
+
+		it('shows the tiers for a spell, and the attack fields only for an attack trigger', () => {
+			const schema = UseItemFreeRule.defineSchema() as unknown as Record<
+				string,
+				{ options?: { showWhen?: (data: object) => boolean; choicesFor?: (d: object) => unknown } }
+			>;
+			const shows = (field: string, data: object) => schema[field].options?.showWhen?.(data);
+
+			expect(shows('spellTiers', { uses: 'spell' })).toBe(true);
+			expect(shows('spellTiers', { uses: 'items' })).toBe(false);
+			expect(shows('itemIdentifier', { uses: 'spell' })).toBe(false);
+			expect(shows('items', { uses: 'spell' })).toBe(false);
+			expect(shows('tieredSpellsOnly', { triggers: ['onCrit'] })).toBe(true);
+			expect(shows('tieredSpellsOnly', { triggers: ['onTurnStart'] })).toBe(false);
+			expect(shows('sameRollMode', { triggers: ['onHit'], how: 'button' })).toBe(true);
+			expect(shows('sameRollMode', { triggers: ['onSpellCast'], how: 'button' })).toBe(false);
+			expect(schema.how.options?.choicesFor?.({ uses: 'spell' })).toEqual(['button', 'asNormal']);
+		});
+
+		it('puts a line for a spell in the tier range, free of mana up to the highest tier', async () => {
+			const actor = caster();
+			const rule = spellRule(actor, { spellTiers: { lowest: 0, highest: 4 } });
+
+			await rule.onItemActivated(crit(actor, spell(2)));
+
+			const [offer, host] = offerOf() ?? [];
+			expect(host).toEqual({ cardId: 'crit-card' });
+			expect(offer).toMatchObject({
+				items: [],
+				spellTiers: { lowest: 0, highest: 4 },
+				free: { of: ['uses', 'mana'], upcast: true, highestTier: 4 },
+			});
+		});
+
+		it('a spell choice is never used at once: it gets a button', async () => {
+			const actor = caster();
+			const rule = spellRule(actor, { how: 'atOnce' });
+
+			await rule.onItemActivated(crit(actor, spell(1)));
+
+			expect(useItemForFree).not.toHaveBeenCalled();
+			expect(offerFreeUse).toHaveBeenCalledTimes(1);
+		});
+
+		it('Tiered spells only: a crit with a tiered spell counts, a cantrip and a weapon do not', async () => {
+			const actor = caster();
+			const rule = spellRule(actor, { tieredSpellsOnly: true });
+
+			await rule.onItemActivated(crit(actor, spell(0), 'cantrip-card'));
+			await rule.onItemActivated(crit(actor, WEAPON, 'weapon-card'));
+			await rule.onItemActivated(crit(actor, spell(1), 'spell-card'));
+
+			expect(offerFreeUse).toHaveBeenCalledTimes(1);
+			expect(offerOf()?.[1]).toEqual({ cardId: 'spell-card' });
+		});
+
+		it('several targets and several crits on one card give one line', async () => {
+			const actor = caster();
+			const rule = spellRule(actor);
+			const targets = { targetActors: [makeActor(), makeActor()] };
+
+			await rule.onItemActivated(crit(actor, spell(3), 'one-card', targets));
+			await rule.onItemActivated(crit(actor, spell(3), 'one-card', targets));
+
+			expect(offerFreeUse).toHaveBeenCalledTimes(1);
+		});
+
+		it('Same advantage or disadvantage: the line asks for the roll mode of its attack', async () => {
+			const actor = caster();
+
+			await spellRule(actor, { sameRollMode: true }).onItemActivated(crit(actor, spell(1), 'a'));
+			await spellRule(actor).onItemActivated(crit(actor, spell(1), 'b'));
+
+			expect(offerOf(0)?.[0]).toMatchObject({ sameRollMode: true });
+			expect(offerOf(1)?.[0]).not.toHaveProperty('sameRollMode');
+		});
+
+		it('at once with Same advantage or disadvantage: the use starts with the roll mode of its card', async () => {
+			const actor = caster();
+			const rule = Object.assign(freeRule(actor, { triggers: ['onCrit'] }), { sameRollMode: true });
+			const rolled = {
+				...DAMAGE_STEP,
+				roll: { class: 'DamageRoll', options: { rollMode: -1 } },
+			};
+			const context = crit(actor, WEAPON);
+			(context.card as unknown as { system: { activation: object } }).system.activation = {
+				effects: [rolled],
+			};
+
+			await rule.onItemActivated(context);
+
+			const [, , free] = useItemForFree.mock.calls[0] as [unknown, string, object];
+			expect(free).toMatchObject({ rollMode: -1 });
+		});
+
+		it('a use that this rule caused does not set it off again; one from another rule does', async () => {
+			const actor = caster();
+			const rule = spellRule(actor);
+			const own = `${(rule.parent as unknown as { uuid: string }).uuid}:${rule.id}`;
+
+			await rule.onItemActivated(crit(actor, spell(1), 'own', { free: { causedBy: [own] } }));
+			await rule.onItemActivated(crit(actor, spell(1), 'other', { free: { causedBy: ['x:y'] } }));
+
+			expect(offerFreeUse).toHaveBeenCalledTimes(1);
+			expect(offerOf()?.[0]).toMatchObject({ free: { causedBy: ['x:y', own] } });
+		});
+
+		it('as normal: a spell in the tier range is free up to the highest tier, another is not', () => {
+			const actor = caster();
+			const rule = spellRule(actor, { how: 'asNormal', spellTiers: { lowest: 1, highest: 3 } });
+
+			expect(rule.freeNormalUse(spell(2))).toMatchObject({ upcast: true, highestTier: 3 });
+			expect(rule.freeNormalUse(spell(0))).toBeNull();
+			expect(rule.freeNormalUse(spell(4))).toBeNull();
+			expect(rule.freeNormalUse(WEAPON)).toBeNull();
 		});
 	});
 });

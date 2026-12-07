@@ -10,6 +10,8 @@ import type { MarkedActor } from '#types/marks.d.ts';
 import type { PreparedUse } from '#types/preparedUse.d.ts';
 import type { SaveKeyType } from '#types/saveKey.d.ts';
 import { type ArmoredActor, actorArmorType } from '#utils/actor/actorArmorType.js';
+import { prepareChargedUse } from '#utils/useItemFree/chargedUse.js';
+import { withFreeNormalUse } from '#utils/useItemFree/freeNormalUse.js';
 import { STATUS_EFFECT_IDS } from '../../config/registerConditionsConfig.js';
 import { NimbleRoll } from '../../dice/NimbleRoll.js';
 import { actorAccumulatorPaths } from '../../models/rules/accumulatorRegistry.js';
@@ -1055,7 +1057,11 @@ class NimbleBaseActor<
 		}
 
 		if (!item.prepareUse) return null;
-		return item.prepareUse(options);
+		return prepareChargedUse(
+			this as Actor,
+			withFreeNormalUse(this, item, options),
+			async (next) => (await item.prepareUse?.(next)) ?? null,
+		);
 	}
 
 	async rollAbilityCheckToChat(

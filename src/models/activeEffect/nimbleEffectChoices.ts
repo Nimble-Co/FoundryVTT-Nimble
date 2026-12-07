@@ -233,6 +233,39 @@ export interface FormCreatureRef {
 	img: string | null;
 }
 
+/** An item as the effect names it. */
+export interface FormItemRef {
+	uuid: string;
+	name: string;
+	img: string | null;
+}
+
+/** Where the extra features of a Form come from: nothing, a feature group of the actor, or a list of items. */
+export const FORM_FEATURE_SOURCES = ['none', 'group', 'list'] as const;
+
+export type FormFeatureSource = (typeof FORM_FEATURE_SOURCES)[number];
+
+/** Features to choose: extra features that the player chooses at each start, and that work only in the Form. */
+export interface FormFeatureChoice {
+	from: FormFeatureSource;
+	/** The feature group of `group`. */
+	group: string;
+	/** The items of `list`. */
+	items: FormItemRef[];
+	/** How many the player can choose, before More Features to Choose. */
+	count: number;
+	/** The uuids that the user chose, on the copy of the settings that a card applies. */
+	chosen?: string[];
+}
+
+/** Features to choose of a new transformation, and of one from before this part: nothing to choose. */
+export const noFeaturesToChoose = (): FormFeatureChoice => ({
+	from: 'none',
+	group: '',
+	items: [],
+	count: 1,
+});
+
 /** The look of a Form with no creature. */
 export interface NoCreatureLook {
 	img: string | null;
@@ -258,6 +291,7 @@ export interface ItemTransformation extends FormSettings {
 	endable: boolean;
 	/** The temp HP linked to the Form stay, linked to the next Form, when the creature changes form. */
 	keepTempHpOnChange: boolean;
+	features: FormFeatureChoice;
 }
 
 const KEEP_NONE = Object.fromEntries(KEEP_GROUPS.map((group) => [group, false])) as Record<

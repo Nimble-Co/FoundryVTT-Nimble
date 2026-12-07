@@ -19,6 +19,7 @@ import { heldActorFlags } from '#utils/actor/heldActor.js';
 import { isEnemyAttacker } from '#utils/actor/isEnemyAttacker.js';
 import { itemEffectOf } from '#utils/actor/itemEffectOf.js';
 import { recordAppliedEffects } from '#utils/chat/applyEffectFromCard.js';
+import { cardOf } from '#utils/chat/inlineUses.js';
 import { giveWoundsOnCard } from '#utils/chat/woundFromCard.js';
 import {
 	ATTACK_SOURCES,
@@ -429,7 +430,7 @@ class ApplyConditionRule extends NimbleBaseRule<ApplyConditionRule.Schema> {
 	}
 
 	#saveCard(messageId: string): SaveCard | null {
-		return (game.messages?.get(messageId) as unknown as SaveCard | undefined) ?? null;
+		return (cardOf(messageId) as unknown as SaveCard | undefined) ?? null;
 	}
 
 	async #recordSaveFailWounds(messageId: string, given: number): Promise<void> {

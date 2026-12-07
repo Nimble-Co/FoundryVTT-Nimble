@@ -1,4 +1,5 @@
 import { type CardRequester, defineCardOperation } from './cardOperations.js';
+import { cardOf } from './inlineUses.js';
 
 interface DamageCard {
 	applyAllDamageRequested(requester: CardRequester): Promise<boolean>;
@@ -14,7 +15,7 @@ export const requestApplyCardDamage = defineCardOperation<{ messageId: string }>
 		return { messageId };
 	},
 	async run(payload, requester) {
-		const card = game.messages?.get(payload.messageId) as Partial<DamageCard> | undefined;
+		const card = cardOf(payload.messageId) as Partial<DamageCard> | undefined;
 		return (await card?.applyAllDamageRequested?.(requester)) ?? false;
 	},
 });

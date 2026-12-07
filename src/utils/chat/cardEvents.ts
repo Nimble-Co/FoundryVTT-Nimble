@@ -19,6 +19,7 @@ import { describeLastsUntil, holderReader } from '#utils/lastsUntil/describeLast
 import { endedEffectEvent } from '#utils/lastsUntil/endedEffectEvent.js';
 import localize from '#utils/localize.js';
 import { queueMovementOfferWrite } from '#utils/movement/queueMovementOfferWrite.js';
+import { cardOf, hostOfInlineUse, isInlineUse } from './inlineUses.js';
 
 const QUERY_NAME = `${SYSTEM_ID}.cardEvents`;
 const MOMENT_CARD_TYPE = 'effectsEnded';
@@ -154,8 +155,8 @@ function creatureAt(uuid: string | null | undefined): OwnedCreature | null {
 
 /**
  * The creatures whose owners act on a line: the tokens a move is offered to, the creature that
- * rolls the save, chooses its temp HP or escapes, the holder of a waiting end or pool, or the
- * creature whose crit dice save waits.
+ * rolls the save, chooses its temp HP or escapes, the holder of a waiting end, pool or free use,
+ * or the creature whose crit dice save waits.
  */
 export function lineCreatures(event: CardEvent): OwnedCreature[] {
 	const action = event.action;
@@ -169,6 +170,7 @@ export function lineCreatures(event: CardEvent): OwnedCreature[] {
 		case 'escapeRuling':
 		case 'waitingEnd':
 		case 'emptyPool':
+		case 'freeUse':
 		case 'zeroHp': {
 			const holder = creatureAt(action.holderUuid);
 			return holder ? [holder] : [];
@@ -317,9 +319,14 @@ export function cardHoldingEvent<Card extends EventCard>(
 	return recent.reverse().find(holds);
 }
 
-/** The public card of a moment, among the recent cards. */
-export function momentCard(key: string): EventCard | undefined {
-	return findMomentCard(key, []);
+/** The card of a moment for these readers (empty: everyone), among the recent cards. */
+export function momentCard(key: string, whisper: readonly string[] = []): EventCard | undefined {
+	return findMomentCard(key, whisper);
+}
+
+/** An Inline Use shows its lines on its host card. */
+function lineCard(card: EventCard): EventCard | null {
+	return isInlineUse(card) ? (hostOfInlineUse(card) as EventCard | null) : card;
 }
 
 /** The ids of the lines on the public card of a moment, so a second pass does not add a line twice. */
@@ -385,12 +392,13 @@ async function askGm(data: QueryData): Promise<boolean> {
 }
 
 /**
- * Add lines to the Events strip of a card. The active GM writes every line, so two writes never
- * race; another client asks it. Lines of one batch go in one update. Resolves false when no GM
- * is online or the write failed.
+ * Add lines to the Events strip of a card; the lines of an Inline Use go on its host card. The
+ * active GM writes every line, so two writes never race; another client asks it. Lines of one
+ * batch go in one update. Resolves false when no GM is online or the write failed.
  */
-export async function addCardEvents(card: EventCard, events: CardEvent[]): Promise<boolean> {
-	if (events.length < 1 || !card.id) return false;
+export async function addCardEvents(given: EventCard, events: CardEvent[]): Promise<boolean> {
+	const card = lineCard(given);
+	if (events.length < 1 || !card?.id) return false;
 	try {
 		const { here, elsewhere } = splitByReaders(card, events);
 		const moved = elsewhere.length > 0 ? await postUnreadLines(elsewhere) : true;
@@ -410,12 +418,13 @@ export async function addCardEvents(card: EventCard, events: CardEvent[]): Promi
  * only while the action of the stored line is in that state, so of two writes at once one wins.
  */
 export async function replaceCardEvent(
-	card: EventCard,
+	given: EventCard,
 	eventId: string,
 	next: CardEvent | null,
 	{ ifState }: { ifState?: string } = {},
 ): Promise<boolean> {
-	if (!card.id) return false;
+	const card = lineCard(given);
+	if (!card?.id) return false;
 	try {
 		if (game.user?.isActiveGM) return await replaceHere(card, eventId, next, ifState);
 		return await askGm({
@@ -460,7 +469,7 @@ export function registerCardEventsQuery(): void {
 		const queries = CONFIG.queries as unknown as Record<string, (data: never) => Promise<boolean>>;
 		queries[QUERY_NAME] = async (data: QueryData) => {
 			if (data.op === 'moment') return momentHere(data.moment, data.events, data.options ?? {});
-			const card = game.messages?.get(data.messageId) as unknown as EventCard | undefined;
+			const card = cardOf(data.messageId) as unknown as EventCard | undefined;
 			if (!card) return false;
 			if (data.op === 'replace') return replaceHere(card, data.eventId, data.next, data.ifState);
 			return appendHere(card, data.events);

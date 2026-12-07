@@ -13,6 +13,7 @@ import {
 	EVENT_SUBJECTS,
 	FORM_ABILITY_KINDS,
 	FORM_CREATURE_CHOICES,
+	FORM_FEATURE_SOURCES,
 	FORM_MAX_HP_SOURCES,
 	FORM_NAMES,
 	FORM_NUMBER_CHOICES,
@@ -25,6 +26,7 @@ import {
 	LASTS_UNTIL_KINDS,
 	LOOK_ONLY_NUMBERS,
 	MONSTER_ARMOR_TYPES,
+	noFeaturesToChoose,
 	SAVE_KEYS,
 	SPEED_TYPES,
 	TIME_UNITS,
@@ -254,7 +256,7 @@ const keptItemSchema = () =>
  * The settings of a transformation effect on an item. The effect that goes on the creature is a
  * Form made from them. Null: the effect is not a transformation.
  */
-const creatureRefFields = () => ({
+const refFields = () => ({
 	uuid: requiredText(),
 	name: requiredText(),
 	img: new fields.StringField({ required: true, nullable: true, initial: null }),
@@ -264,12 +266,12 @@ const transformationSchema = () =>
 	new fields.SchemaField(
 		{
 			creatureChoice: choice(FORM_CREATURE_CHOICES, 'one'),
-			creature: new fields.SchemaField(creatureRefFields(), {
+			creature: new fields.SchemaField(refFields(), {
 				required: true,
 				nullable: true,
 				initial: null,
 			}),
-			creatures: new fields.ArrayField(new fields.SchemaField(creatureRefFields()), {
+			creatures: new fields.ArrayField(new fields.SchemaField(refFields()), {
 				required: true,
 				initial: () => [],
 			}),
@@ -296,6 +298,21 @@ const transformationSchema = () =>
 			}),
 			endable: endableSchema(),
 			keepTempHpOnChange: keepTempHpOnChangeSchema(),
+			features: new fields.SchemaField({
+				from: choice(FORM_FEATURE_SOURCES, noFeaturesToChoose().from),
+				group: requiredText(),
+				items: new fields.ArrayField(new fields.SchemaField(refFields()), {
+					required: true,
+					initial: () => [],
+				}),
+				count: new fields.NumberField({
+					required: true,
+					nullable: false,
+					integer: true,
+					min: 0,
+					initial: noFeaturesToChoose().count,
+				}),
+			}),
 		},
 		{ required: true, nullable: true, initial: null },
 	);

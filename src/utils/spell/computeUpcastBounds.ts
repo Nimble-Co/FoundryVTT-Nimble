@@ -16,6 +16,8 @@ export interface UpcastBoundsInput {
 	pinnedCastTier?: number | null;
 	/** A change to the mana every tier costs, such as -5. A tier never costs less than 0. */
 	manaCostChange?: number;
+	/** A free use that allows no upcast above this tier. */
+	highestTier?: number | null;
 }
 
 export interface UpcastBounds {
@@ -24,6 +26,8 @@ export interface UpcastBounds {
 	maxTier: number;
 	/** Most mana the cast dialog offers, after the mana clamp if it applies. */
 	maxMana: number;
+	/** The highest tier of a free use, not the tier the caster unlocked, sets `maxTier`. */
+	freeTierLimits: boolean;
 }
 
 /**
@@ -37,11 +41,19 @@ export function computeUpcastBounds({
 	flatCost = false,
 	pinnedCastTier = null,
 	manaCostChange = 0,
+	highestTier = null,
 }: UpcastBoundsInput): UpcastBounds {
 	const currentMana = resources?.mana?.current ?? 0;
-	const ladderTier = resources?.highestUnlockedSpellTier ?? spellTier;
+	const unlocked = resources?.highestUnlockedSpellTier ?? spellTier;
+	const freeTierLimits = highestTier !== null && highestTier < unlocked;
+	const ladderTier = freeTierLimits ? highestTier : unlocked;
 	const maxTier = flatCost && pinnedCastTier === null ? spellTier : ladderTier;
 	const maxMana = enforceManaCost ? Math.min(currentMana - manaCostChange, maxTier) : maxTier;
 
-	return { currentMana, maxTier, maxMana };
+	return {
+		currentMana,
+		maxTier,
+		maxMana,
+		freeTierLimits: freeTierLimits && maxTier === highestTier,
+	};
 }

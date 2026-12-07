@@ -1,7 +1,7 @@
 <!--
 @component
-A list of the Form tab that items are dropped on, as Always keep, Never keep and More abilities: the items, each with
-a remove button, and a dashed drop zone under them.
+A list that items are dropped on, as Always keep on the Form tab or the items of a rule: the items, each with a
+remove button, and a dashed drop zone under them.
 -->
 <script lang="ts" generics="Key extends string | number">
 	import type { DroppedItemListProps } from '#types/components/EffectSheet.d.ts';

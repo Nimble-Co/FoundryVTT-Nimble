@@ -1,8 +1,12 @@
 <script lang="ts">
 	import type { EffectStepRowProps } from '#types/components/EffectStepRow.d.ts';
 
+	import { partsText } from '#utils/documents/docLink.ts';
+	import localize from '#utils/localize.ts';
 	import DocumentLink from '../../components/DocumentLink.svelte';
 	import LinkedText from '../../components/LinkedText.svelte';
+	import StepChip from './StepChip.svelte';
+	import { chipWords, inStepChips } from './stepChips.ts';
 
 	let {
 		img,
@@ -15,48 +19,72 @@
 		busy,
 		onApply,
 	}: EffectStepRowProps = $props();
+
+	const chips = inStepChips();
+	const lineText = (line: (typeof appliedLines)[number]) =>
+		typeof line === 'string' ? line : partsText(line);
+	const chipLabel = $derived.by(() => {
+		const words = appliedLines.length
+			? [name, ...appliedLines.map(lineText)].join(': ')
+			: button
+				? localize('NIMBLE.chat.events.inlineUse.chip', { action: button.label, name })
+				: name;
+		return chipWords([words, button?.tooltip, lasts, ...notes]);
+	});
 </script>
 
-<div class="nimble-apply-effect">
-	<img class="nimble-apply-effect__img" src={img} alt="" />
+{#if chips}
+	<StepChip
+		{img}
+		text={name}
+		label={chipLabel}
+		done={appliedLines.length > 0}
+		disabled={!button || button.disabled}
+		{busy}
+		onclick={onApply}
+	/>
+{:else}
+	<div class="nimble-apply-effect">
+		<img class="nimble-apply-effect__img" src={img} alt="" />
 
-	<div class="nimble-apply-effect__text">
-		<span class="nimble-apply-effect__name"><DocumentLink link={{ name, uuid }} /></span>
+		<div class="nimble-apply-effect__text">
+			<span class="nimble-apply-effect__name"><DocumentLink link={{ name, uuid }} /></span>
 
-		{#if lasts}
-			<span class="nimble-apply-effect__lasts">
-				<i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
-				<span>{lasts}</span>
-			</span>
-		{/if}
-	</div>
-
-	{#if appliedLines.length}
-		<span class="nimble-apply-effect__applied">
-			{#each appliedLines as line}
-				<span class="nimble-apply-effect__applied-line">
-					<i class="fa-solid fa-check" aria-hidden="true"></i>
-					<span><LinkedText parts={typeof line === 'string' ? [line] : line} /></span>
+			{#if lasts}
+				<span class="nimble-apply-effect__lasts">
+					<i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
+					<span>{lasts}</span>
 				</span>
-			{/each}
-		</span>
-	{:else if button}
-		<button
-			class="nimble-button nimble-apply-effect__button"
-			type="button"
-			disabled={button.disabled || busy}
-			data-tooltip={button.tooltip}
-			onclick={onApply}
-		>
-			<i class="nimble-button__icon fa-solid fa-crosshairs" aria-hidden="true"></i>
-			{button.label}
-		</button>
-	{/if}
+			{/if}
+		</div>
 
-	{#each notes as note}
-		<span class="nimble-apply-effect__note">{note}</span>
-	{/each}
-</div>
+		{#if appliedLines.length}
+			<span class="nimble-apply-effect__applied">
+				{#each appliedLines as line}
+					<span class="nimble-apply-effect__applied-line">
+						<i class="fa-solid fa-check" aria-hidden="true"></i>
+						<span><LinkedText parts={typeof line === 'string' ? [line] : line} /></span>
+					</span>
+				{/each}
+			</span>
+		{:else if button}
+			<button
+				class="nimble-button nimble-apply-effect__button"
+				type="button"
+				disabled={button.disabled || busy}
+				data-tooltip={button.tooltip}
+				onclick={onApply}
+			>
+				<i class="nimble-button__icon fa-solid fa-crosshairs" aria-hidden="true"></i>
+				{button.label}
+			</button>
+		{/if}
+
+		{#each notes as note}
+			<span class="nimble-apply-effect__note">{note}</span>
+		{/each}
+	</div>
+{/if}
 
 <style lang="scss">
 	// The applied lines and the note take a full line under the name, so no word breaks in a narrow column.
@@ -79,12 +107,13 @@
 			object-fit: cover;
 		}
 
+		// Never narrower than its longest word: the button goes to the next line first.
 		&__text {
 			display: flex;
 			flex: 1 1 0;
 			flex-direction: column;
 			gap: 0.125rem;
-			min-width: 0;
+			min-width: min-content;
 		}
 
 		&__name {

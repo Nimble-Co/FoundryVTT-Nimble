@@ -9,6 +9,7 @@ import {
 	replaceCardEvent,
 } from '#utils/chat/cardEvents.js';
 import { mayActHere } from '#utils/chat/cardOperations.js';
+import { cardOf } from '#utils/chat/inlineUses.js';
 import { rulesOfEffect } from '#utils/documents/rulesOfEffect.js';
 import { keyedQueue } from '#utils/keyedQueue.js';
 import { undoEndedEffect } from '#utils/lastsUntil/endEffects.js';
@@ -217,14 +218,14 @@ export async function followSaveRequest(payload: {
 	messageId?: string | null;
 	outcome: string;
 }): Promise<boolean> {
-	const saveCard = game.messages?.get(payload.messageId ?? '') as unknown as SaveCard | undefined;
+	const saveCard = cardOf(payload.messageId ?? '') as unknown as SaveCard | undefined;
 	const link = flagsOf(saveCard)[LINK_FLAG] as SaveRequestLink | undefined;
 	if (!saveCard?.id || !link?.event?.id) return false;
 	return queue.run(link.event.id, () => follow(saveCard, link, payload.outcome));
 }
 
 async function follow(saveCard: SaveCard, link: SaveRequestLink, outcome: string) {
-	const card = game.messages?.get(link.messageId) as unknown as
+	const card = cardOf(link.messageId) as unknown as
 		| (RequestCard & { update(changes: object): Promise<unknown> })
 		| undefined;
 	const asked = link.event.action as SaveRequestAction | undefined;
@@ -300,7 +301,7 @@ export async function releaseSaveRequest(saveCard: SaveCard): Promise<boolean> {
 	const link = flagsOf(saveCard)[LINK_FLAG] as SaveRequestLink | undefined;
 	if (!saveCard.id || !link?.event?.id) return false;
 	return queue.run(link.event.id, async () => {
-		const card = game.messages?.get(link.messageId) as unknown as
+		const card = cardOf(link.messageId) as unknown as
 			| (RequestCard & { update(changes: object): Promise<unknown> })
 			| undefined;
 		if (!card?.id) return false;

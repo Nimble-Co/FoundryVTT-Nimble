@@ -7,6 +7,7 @@ import type {
 	OfferActor,
 	OfferCard,
 } from '#types/movement.js';
+import { everyCard } from '#utils/chat/inlineUses.js';
 import { isMovementOffersAutomationEnabled } from '../../settings/automationSettings.js';
 import { appliedRecord, withAppliedRecord } from '../chat/appliedEffectsFlag.js';
 import { flattenEffectsTree } from '../treeManipulation/flattenEffectsTree.js';
@@ -267,9 +268,7 @@ export function findArmedMovementOffer(
 
 	const armed = deps.messages
 		? armedOffersByToken(deps.messages)
-		: (armedOffers ??= armedOffersByToken(
-				(game.messages?.contents ?? []) as unknown as OfferCard[],
-			));
+		: (armedOffers ??= armedOffersByToken(everyCard<OfferCard>()));
 	const offer = armed.get(tokenUuid);
 	return offer ? { ...offer } : null;
 }

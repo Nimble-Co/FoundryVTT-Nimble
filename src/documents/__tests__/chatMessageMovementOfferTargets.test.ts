@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import type { MovementOffer } from '#types/movement.js';
+import { type InlineUseFixture, inlineUseFixture } from '../../../tests/fixtures/inlineUse.js';
+import { inlineUseOfClass } from '../../../tests/fixtures/nimbleInlineUse.js';
 import { NimbleChatMessage } from '../chatMessage.js';
 
 type MockedMessage = NimbleChatMessage & { update: ReturnType<typeof vi.fn> };
@@ -289,5 +291,54 @@ describe('offers of the Events lines of a card', () => {
 		const changes: Record<string, any> = { system: { targets: [GOBLIN] } };
 		await preUpdate(message, changes);
 		expect(changes.system.movementOffers).toBeUndefined();
+	});
+});
+
+describe('on an Inline Use', () => {
+	let fixture: InlineUseFixture | undefined;
+
+	afterEach(() => fixture?.restore());
+
+	function inlineCard(targets: string[], movementOffers: MovementOffer[]): NimbleChatMessage {
+		fixture = inlineUseFixture({
+			type: 'feature',
+			speaker: { scene: 's', token: 'hero', actor: 'hero-actor' },
+			system: { targets, movementOffers, activation: { effects: [pushNode()] } },
+		});
+		return inlineUseOfClass<NimbleChatMessage>(fixture, NimbleChatMessage);
+	}
+
+	const stored = () => fixture?.stored().system as WrittenSystem;
+
+	it('adds a selected token to the targets of the use, on its host card', async () => {
+		vi.stubGlobal('canvas', { tokens: { controlled: [canvasToken(OGRE)] } });
+		const use = inlineCard([GOBLIN], [offerTo(GOBLIN)]);
+
+		await use.addSelectedTokensAsTargets();
+
+		expect(stored().targets).toEqual([GOBLIN, OGRE]);
+		expect(stored().movementOffers).toEqual([offerTo(GOBLIN), offerTo(OGRE)]);
+	});
+
+	it('removes a target from the use, on its host card', async () => {
+		const use = inlineCard([GOBLIN, OGRE], [offerTo(GOBLIN), offerTo(OGRE)]);
+
+		await use.removeTarget(OGRE);
+
+		expect(stored().targets).toEqual([GOBLIN]);
+		expect(stored().movementOffers).toEqual([offerTo(GOBLIN)]);
+	});
+
+	it('adds the tokens inside a placed region to the targets of the use', async () => {
+		const inRegion = {
+			document: { uuid: OGRE, hidden: false, elevation: 0 },
+			center: { x: 0, y: 0 },
+		};
+		vi.stubGlobal('canvas', { tokens: { placeables: [inRegion] } });
+		const use = inlineCard([GOBLIN], [offerTo(GOBLIN)]);
+
+		await use.addTokensInRegionAsTargets({ testPoint: () => true } as never);
+
+		expect(stored().targets).toEqual([GOBLIN, OGRE]);
 	});
 });

@@ -1,5 +1,6 @@
 import type { Mock } from 'vitest';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type InlineUseFixture, inlineUseFixture } from '../../../tests/fixtures/inlineUse.js';
 import { flushAsync } from '../../../tests/helpers.js';
 
 const handlers = new Map<string, Array<(...args: unknown[]) => unknown>>();
@@ -456,5 +457,35 @@ describe('an attack that misses', () => {
 
 		expect(targetRule.onAttackReceived).not.toHaveBeenCalled();
 		expect(card.setFlag).not.toHaveBeenCalled();
+	});
+});
+
+describe('on an Inline Use', () => {
+	let fixture: InlineUseFixture | undefined;
+
+	beforeAll(() => registerAttackMissHooks());
+
+	beforeEach(() => {
+		activeGm.id = 'gm';
+		tokens.clear();
+	});
+
+	afterEach(() => fixture?.restore());
+
+	it('stores the reported miss in the use, and takes it back when a reroll hits', async () => {
+		placeActors();
+		const { type, system, speaker, flags } = createCard();
+		fixture = inlineUseFixture({ type, system, speaker, flags });
+		const use = fixture.use;
+		use.cardDamageBack = { afterMiss: vi.fn(), dropMissed: vi.fn() };
+
+		for (const handler of handlers.get('createChatMessage') ?? []) handler(use);
+		await flushAsync();
+		expect(fixture.stored().flags[SYSTEM_ID].attackMissed).toBe('Actor.target');
+
+		await use.update({ system: { isMiss: false } });
+		await flushAsync();
+		expect(use.cardDamageBack.dropMissed).toHaveBeenCalledTimes(1);
+		expect(fixture.stored().flags[SYSTEM_ID]).not.toHaveProperty('attackMissed');
 	});
 });

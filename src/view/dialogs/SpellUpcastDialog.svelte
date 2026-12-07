@@ -10,6 +10,7 @@
 	import KeptAmountField from './components/KeptAmountField.svelte';
 	import DamageMultiplierField from './components/DamageMultiplierField.svelte';
 	import FormCreaturePicks from './components/FormCreaturePicks.svelte';
+	import FormFeaturePicks from './components/FormFeaturePicks.svelte';
 	import HeldChangeLines from './components/HeldChangeLines.svelte';
 	import LessManaField from './components/LessManaField.svelte';
 	import MaxDamageField from './components/MaxDamageField.svelte';
@@ -39,6 +40,7 @@
 		resourceCosts: untrack(() => data.resourceCosts ?? []),
 		useOptionGroups: untrack(() => data.useOptionGroups ?? []),
 		manaCostChange: untrack(() => data.manaCostChange ?? 0),
+		highestTier: untrack(() => data.highestTier),
 		formQuestions: untrack(() => data.formQuestions),
 	});
 	const showsDiceFields = $derived(upcast.rollsNow && !upcast.keptInUse);
@@ -115,6 +117,7 @@
 	{/if}
 
 	<FormCreaturePicks picks={upcast.creaturePicks} />
+	<FormFeaturePicks picks={upcast.featurePicks} />
 
 	{#if upcast.effectiveCastTier !== null}
 		<p class="note nimble-spell-pinned-tier">

@@ -1,6 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { requestApplyCardDamage } from '#utils/chat/applyCardDamageRequest.js';
 import localize from '#utils/localize.ts';
+import { type InlineUseFixture, inlineUseFixture } from '../../../tests/fixtures/inlineUse.js';
+import { inlineUseOfClass } from '../../../tests/fixtures/nimbleInlineUse.js';
 import { NimbleChatMessage } from '../chatMessage.js';
 
 const TOKEN = 'Scene.scene.Token.goblin';
@@ -621,5 +624,74 @@ describe('applied damage on an activation card', () => {
 		expect(card.isDamageApplied()).toBe(false);
 		expect(card.canApplyAllDamage()).toBe(true);
 		expect(card.update).not.toHaveBeenCalled();
+	});
+});
+
+describe('on an Inline Use', () => {
+	let fixture: InlineUseFixture;
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		globals().fromUuidSync = vi.fn();
+		globals().game.user = { isGM: true, id: 'gm-user' };
+		globals().Hooks = { call: vi.fn(), callAll: vi.fn() };
+	});
+
+	afterEach(() => fixture?.restore());
+
+	function inlineDamageUse(targets: string[] = [TOKEN], total = 8) {
+		fixture = inlineUseFixture({
+			type: 'spell',
+			system: {
+				targets,
+				isCritical: false,
+				isMiss: false,
+				activation: { effects: [damageNode('slash', 'slashing', total)] },
+			},
+		});
+		return inlineUseOfClass<NimbleChatMessage>(fixture, NimbleChatMessage);
+	}
+
+	it('records the applied damage in the use on its host card, and undo takes it away', async () => {
+		const actor = createTarget({ hp: 30 });
+		globals().fromUuidSync.mockReturnValue({ name: 'Goblin', actor });
+		const use = inlineDamageUse();
+
+		await use.applyAllDamage();
+
+		expect(actor.system.attributes.hp.value).toBe(22);
+		expect(fixture.stored().system.appliedDamage.targets).toEqual([
+			expect.objectContaining({ uuid: TOKEN, amount: 8, previousHp: 30, newHp: 22 }),
+		]);
+		expect(use.isDamageApplied()).toBe(true);
+
+		await use.undoAppliedDamage();
+
+		expect(actor.setCurrentHP).toHaveBeenCalledWith(30);
+		expect(fixture.stored().system).not.toHaveProperty('appliedDamage');
+		expect(use.isDamageApplied()).toBe(false);
+	});
+
+	it("applies a player's request on the GM to the use", async () => {
+		const actor = createTarget({ hp: 30 });
+		actor.isOwner = true;
+		globals().fromUuidSync.mockReturnValue({ name: 'Goblin', actor });
+		const emit = vi.fn();
+		globals().game.user = { isGM: false, id: 'player-1' };
+		globals().game.socket = { emit };
+		globals().game.users = {
+			activeGM: { id: 'gm-user' },
+			get: (id: string) => (id === 'gm-user' ? { isGM: true, id } : null),
+		};
+		const use = inlineDamageUse();
+
+		await use.applyAllDamage();
+		const { messageId } = emit.mock.calls[0][1] as { messageId: string };
+		globals().game.user = { isGM: true, id: 'gm-user' };
+		await requestApplyCardDamage({ messageId });
+
+		expect(messageId).toBe(use.id);
+		expect(actor.applyDamage).toHaveBeenCalledWith(8);
+		expect(fixture.stored().system.appliedDamage.targets[0]).toMatchObject({ amount: 8 });
 	});
 });

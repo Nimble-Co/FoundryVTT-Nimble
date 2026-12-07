@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { PredicateField } from '../../../models/fields/PredicateField.js';
 	import type { RawPredicate } from '../../../etc/Predicate.js';
+	import type { UseItemRef } from '#types/effectTree.d.ts';
 	import localize from '#utils/localize.js';
 	import {
 		childFieldHint,
@@ -10,6 +11,8 @@
 	import type { SchemaFieldRendererProps } from '#view/rulesBuilder/types.js';
 	import DocumentPicker from '#view/components/DocumentPicker.svelte';
 	import TagGroup from '#view/components/TagGroup.svelte';
+	import DroppedItemList from '#view/components/DroppedItemList.svelte';
+	import { itemsAfterDrop } from '#utils/documents/itemsAfterDrop.js';
 	import ChargePoolPicker from './ChargePoolPicker.svelte';
 	import DicePoolPicker from './DicePoolPicker.svelte';
 	import FormulaInput from './FormulaInput.svelte';
@@ -30,6 +33,7 @@
 		name,
 		disabled = false,
 		document,
+		ariaLabel,
 	}: SchemaFieldRendererProps = $props();
 
 	const { fields } = foundry.data;
@@ -58,6 +62,37 @@
 			{disabled}
 			documentTypes={state.documentTypes}
 		/>
+	{:else if state.widget === 'itemRefs'}
+		{@const refs = (Array.isArray(value) ? value : []) as UseItemRef[]}
+		<DroppedItemList
+			label={localize(field.label ?? '')}
+			items={refs.map(({ identifier, name, img }) => ({ key: identifier, name, img }))}
+			zoneIcon="fa-solid fa-arrow-down-to-bracket"
+			zoneText={localize('NIMBLE.activationEffects.useItemNode.dragItems')}
+			onremove={(identifier) => onChange(refs.filter((ref) => ref.identifier !== identifier))}
+			ondrop={async (event) => {
+				if (disabled) return;
+				const items = await itemsAfterDrop(refs, event);
+				if (items) onChange(items);
+			}}
+		/>
+	{:else if state.widget === 'inlineFields' && field instanceof fields.SchemaField}
+		{@const row = (value ?? {}) as Record<string, unknown>}
+		<div class="nimble-inline-fields">
+			{#each Object.entries((field as unknown as { fields: Record<string, foundry.data.fields.DataField.Any> }).fields) as [childName, childField] (childName)}
+				<Self
+					ruleData={state.ruleData}
+					field={childField}
+					value={row[childName]}
+					parentData={row}
+					name={childName}
+					ariaLabel={childFieldLabel(childName, childField)}
+					{disabled}
+					{document}
+					onChange={(v) => onChange({ ...row, [childName]: v })}
+				/>
+			{/each}
+		</div>
 	{:else if state.widget === 'richText' || field instanceof fields.HTMLField}
 		<RichTextEditor
 			value={String(value ?? '')}
@@ -130,6 +165,7 @@
 			max={(numField as unknown as { max?: number }).max}
 			step={(numField as unknown as { step?: number }).step ?? (isInt ? 1 : undefined)}
 			inputmode={isInt ? 'numeric' : 'decimal'}
+			aria-label={ariaLabel}
 			{disabled}
 			onbeforeinput={(e) => {
 				// `data` is the candidate insertion (null for deletions / IME).
@@ -458,6 +494,13 @@
 			border: 1px solid var(--nimble-ui-line);
 			border-radius: 4px;
 		}
+	}
+
+	.nimble-inline-fields {
+		display: grid;
+		grid-auto-columns: minmax(0, 1fr);
+		grid-auto-flow: column;
+		gap: 0.5rem;
 	}
 
 	.nimble-schema-field {

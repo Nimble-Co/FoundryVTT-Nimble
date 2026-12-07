@@ -14,7 +14,37 @@ export type EffectNode =
 	| PoolNode
 	| SavingThrowNode
 	| TextNode
+	| UseItemNode
 	| WoundNode;
+
+/** What a Use an Item step does not spend or check. */
+export type UseItemFreeOf = 'action' | 'uses' | 'mana';
+
+/** An item that a Use an Item step uses. The actor's own item with this identifier is used. */
+export interface UseItemRef {
+	identifier: string;
+	name: string;
+	img: string | null;
+	uuid: string | null;
+}
+
+/**
+ * Uses another item of the same actor: before the card, or from a button on the card. With more
+ * than one item, the player chooses.
+ */
+export type UseItemNode = {
+	id: string;
+	type: 'useItem';
+	items: UseItemRef[];
+	when: 'beforeCard' | 'button';
+	/** Text on the card. */
+	text: string;
+	freeOf: UseItemFreeOf[];
+	/** The use gives no temp HP. */
+	noTempHp: boolean;
+	parentContext: string | null;
+	parentNode: string | null;
+};
 
 /** Ends the effects that give a negative condition, or a listed one, on the targets or the user. */
 export type EndConditionsNode = {
@@ -134,6 +164,8 @@ export type ApplyEffectNode = {
 	momentRaises?: MomentRaise[];
 	/** The creature that the user chose for a transformation effect, for every recipient. */
 	formCreature?: FormCreatureRef | null;
+	/** The uuids of the features that the user chose for a transformation effect. */
+	formFeatures?: string[];
 	parentContext: string | null;
 	parentNode: string | null;
 };

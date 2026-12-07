@@ -1,4 +1,5 @@
 import type { EffectNode } from '#types/effectTree.js';
+import { findPrimaryDamageNode } from '#utils/damage/foldBonusIntoPrimaryDamage.js';
 import { critTriggerOutcome } from '#utils/reroll/firesCritTriggers.js';
 import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.js';
 import { pendingKeepOf } from './cardRollState.js';
@@ -30,4 +31,15 @@ export function cardAttackOutcome(
 		isMiss: system.isMiss === true,
 		discardedCritTriggers: system.discardedCritTriggers === true,
 	});
+}
+
+/**
+ * The advantage or disadvantage of the attack on an item card as it is now, after any reroll or
+ * change: positive for advantage, negative for disadvantage. 0 when the card has no attack roll.
+ */
+export function cardAttackRollMode(card: { system?: unknown } | null | undefined): number {
+	const system = (card?.system ?? null) as AttackCardSystem | null;
+	const roll = findPrimaryDamageNode(flattenEffectsTree(system?.activation?.effects ?? []))?.roll;
+	const mode = Number((roll?.options as { rollMode?: unknown } | undefined)?.rollMode);
+	return Number.isFinite(mode) ? mode : 0;
 }

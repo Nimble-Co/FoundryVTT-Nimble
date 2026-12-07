@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { InlineUseFixture } from '../../../../tests/fixtures/inlineUse.js';
 import { wolfForm } from '../../../../tests/fixtures/transformation.js';
 import type { GrantedActionOffer } from '../grantedActionOffers.js';
 
@@ -867,5 +868,28 @@ describe('registerGrantedActionOfferSocketListener', () => {
 		registerGrantedActionOfferSocketListener();
 
 		expect(globals().game.socket.on).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('on an Inline Use', () => {
+	let fixture: InlineUseFixture | undefined;
+
+	afterEach(() => fixture?.restore());
+
+	it('stamps the offer used in the use, on its host card', async () => {
+		const { requestGrantedActionOfferUse } = await loadModule();
+		// After the module reset, so the fixture and the module share one store of uses.
+		const { inlineUseFixture } = await import('../../../../tests/fixtures/inlineUse.js');
+		fixture = inlineUseFixture({
+			type: 'feature',
+			system: { grantedActionOffers: [createOffer()] },
+		});
+		setUser({ id: 'gm-user', isGM: true });
+
+		await requestGrantedActionOfferUse({ messageId: 'inlineUse', offerId: 'offer-1' });
+
+		expect(fixture.stored().system.grantedActionOffers).toEqual([
+			expect.objectContaining({ id: 'offer-1', used: true, usedBy: 'gm-user' }),
+		]);
 	});
 });

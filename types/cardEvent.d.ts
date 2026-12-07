@@ -1,4 +1,4 @@
-import type { MoveNode } from '#types/effectTree.js';
+import type { MoveNode, UseItemFreeOf, UseItemRef } from '#types/effectTree.js';
 import type { EffectPayload } from '#types/effectPayload.d.ts';
 import type { MovementOffer } from '#types/movement.js';
 import type { ActivationEvents } from '#utils/chat/activationEvents.js';
@@ -185,6 +185,48 @@ export interface CritDiceSaveAction {
 	state: 'waiting' | 'done';
 }
 
+/** Lines of one creature on one card that share a Choose one name: using one removes the others. */
+export interface LineChoice {
+	name: string;
+	holderUuid: string;
+}
+
+/** What led to a free use. */
+export interface FreeUseCause {
+	/** The rules whose free uses led to this one, as `ruleKey()` gives them. A rule does not set itself off again. */
+	causedBy?: string[];
+}
+
+/** The spell tiers of a free spell. 0 is a cantrip. */
+export interface SpellTierRange {
+	lowest: number;
+	highest: number;
+}
+
+/** A free use that waits for a click: the button uses one of the items, in its normal window. */
+export interface FreeUseAction extends HolderLine {
+	kind: 'freeUse';
+	items: UseItemRef[];
+	/** In place of `items`: a spell the holder knows, can use and can cast now, in these tiers. */
+	spellTiers?: SpellTierRange;
+	free: FreeUseCause & {
+		of: UseItemFreeOf[];
+		reason: CardEventText;
+		upcast?: boolean;
+		/** The pool that pays 1 charge when the item is used. */
+		chargePool?: string;
+		/** The use gives no temp HP. */
+		noTempHp?: boolean;
+		/** No upcast above this tier, and free of mana, no tier up to it costs mana. */
+		highestTier?: number;
+	};
+	/** The use starts with the roll mode that the attack on this card has when it is used. */
+	sameRollMode?: boolean;
+	choice?: LineChoice;
+	/** waiting: the button shows. using: a click is using it. used: done. */
+	state: 'waiting' | 'using' | 'used';
+}
+
 /**
  * What a line lets the reader do: Undo an end, roll a save, keep or take temp HP, or move as an
  * offer lets. A Movement Offer line holds its move and the offers it made; the card stores the same
@@ -200,8 +242,9 @@ export type CardEventAction =
 	| EmptyPoolAction
 	| CritDiceSaveAction
 	| ZeroHpAction
+	| FreeUseAction
 	| { kind: 'undoEnd'; row: EndedEffectRow }
-	| { kind: 'movementOffer'; node: MoveNode; offers: MovementOffer[] };
+	| { kind: 'movementOffer'; node: MoveNode; offers: MovementOffer[]; choice?: LineChoice };
 
 /** The icon plate of a line: an image, or a Font Awesome class when there is no image. */
 export type CardEventPlate = { img: string; icon?: never } | { icon: string; img?: never };
@@ -213,6 +256,8 @@ export type CardEvent = CardEventPlate & {
 	text: CardEventText;
 	cause?: CardEventText;
 	action?: CardEventAction;
+	/** The Inline Use that the line heads. */
+	useId?: string;
 	/** When it happened, in ms. The lines show in this order. */
 	at: number;
 };
@@ -224,10 +269,10 @@ export interface CardEventMoment {
 }
 
 /**
- * Where a free use can show as one line: the card of the action that set it off, or the card of a
- * moment. Ids and plain data only, so a GM query can carry it.
+ * Where a free use can show as one line: the card of the action that set it off, the card of a
+ * moment, or the lines of the use it is a step of. Ids and plain data only, so a GM query can carry it.
  */
-export type FreeUseHost = { cardId: string } | { moment: CardEventMoment };
+export type FreeUseHost = { cardId: string } | { moment: CardEventMoment } | { parentUse: true };
 
 /** Where the lines of a use go once its card exists. False: the caller posts its own card. */
 export type EventSink = (events: CardEvent[]) => Promise<boolean>;

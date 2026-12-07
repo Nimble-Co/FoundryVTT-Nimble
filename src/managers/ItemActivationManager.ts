@@ -1,7 +1,7 @@
 import { isMonsterActorType } from '#documents/actor/monsterActorTypes.js';
 import type { AttackHeldPlan } from '#types/attackHeldPlan.d.ts';
 import type { OfferBonus } from '#types/attackOutcome.d.ts';
-import type { FreeUseHost } from '#types/cardEvent.d.ts';
+import type { FreeUseCause, FreeUseHost } from '#types/cardEvent.d.ts';
 import type { ConditionalDamage } from '#types/conditionalDamage.d.ts';
 import type { ConditionRollMode } from '#types/conditionRollMode.d.ts';
 import type { DamagePart } from '#types/damagePart.d.ts';
@@ -13,7 +13,11 @@ import type { OtherCreature } from '#types/otherCreature.d.ts';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
 import type { ResolvedSpellCost, SpellLike } from '#types/spellCost.d.ts';
 import type { UpcastResult } from '#types/spellScaling.js';
-import type { FormCreatureAnswers, FormQuestion } from '#types/transformation.d.ts';
+import type {
+	FormCreatureAnswers,
+	FormFeatureAnswers,
+	FormQuestion,
+} from '#types/transformation.d.ts';
 import type { ActionCostChange, ChosenUseOption, UseOptionGroup } from '#types/useOption.d.ts';
 import { adjustPool } from '#utils/chargePool/chargePoolRecover.js';
 import { getPools as getChargePools } from '#utils/chargePool/chargePoolSync.js';
@@ -32,7 +36,7 @@ import type {
 	RuleBackedItem,
 } from '#utils/chargePool/types.js';
 import type { ActivationEvents } from '#utils/chat/activationEvents.js';
-import type { FreeUseReason } from '#utils/chat/freeUseReason.js';
+import { type FreeUseReason, freeUseReasonText } from '#utils/chat/freeUseReason.js';
 import type { RaisedFace } from '#utils/dicePool/types.js';
 import { DamageRoll } from '../dice/DamageRoll.js';
 import { NimbleRoll } from '../dice/NimbleRoll.js';
@@ -158,8 +162,9 @@ import { openFormCreatureWindow } from '../utils/transformation/openFormCreature
 import { refuseUnusable, type UsedItemOrStrike } from '../utils/transformation/refuseUnusable.js';
 import { flattenEffectsTree } from '../utils/treeManipulation/flattenEffectsTree.js';
 import { reconstructEffectsTree } from '../utils/treeManipulation/reconstructEffectsTree.js';
+import { withoutTempHp } from '../utils/treeManipulation/withoutTempHp.js';
 import { withWeaponEffects } from '../utils/treeManipulation/withWeaponEffects.js';
-import { chooseFormCreatures } from './itemActivation/chooseFormCreatures.js';
+import { answerFormQuestions } from './itemActivation/answerFormQuestions.js';
 import { rollConditionalDamage } from './itemActivation/conditionalDamage.js';
 import { type DiceDivision, diceDivisionOf, diceSharesOf } from './itemActivation/diceDivision.js';
 import { activatedWeaponRollMode, rollOtherWeapon } from './itemActivation/dualWieldAttack.js';
@@ -296,24 +301,34 @@ class ItemActivationManager {
 		return this.#item.type === 'spell' && tier > 0 && cost?.type === 'mana' ? cost.amount : 0;
 	}
 
-	/** A use that a rule gives for free, and what it is free of. It is always free of actions. */
+	/** A use that a rule gives for free, and what it is free of. It is free of actions unless `spendsAction`. */
 	get free(): ItemActivationManager.FreeUse | null {
 		const free = this.#options.free;
 		if (!free) return null;
 		return {
-			of: [...new Set<ItemActivationManager.FreeOf>(['action', ...free.of])],
+			of: free.spendsAction
+				? free.of.filter((each) => each !== 'action')
+				: [...new Set<ItemActivationManager.FreeOf>(['action', ...free.of])],
 			reason: free.reason,
 			...(free.host ? { host: free.host } : {}),
+			...(free.lineId ? { lineId: free.lineId } : {}),
 			...(free.upcast ? { upcast: true } : {}),
+			...(free.spendsAction ? { spendsAction: true } : {}),
+			...(free.aimed ? { aimed: true } : {}),
+			...(free.chargePool ? { chargePool: free.chargePool } : {}),
+			...(free.noTempHp ? { noTempHp: true } : {}),
+			...(free.highestTier !== undefined ? { highestTier: free.highestTier } : {}),
+			...(free.rollMode !== undefined ? { rollMode: free.rollMode } : {}),
+			...(free.causedBy?.length ? { causedBy: [...free.causedBy] } : {}),
 		};
 	}
 
 	/**
 	 * The tokens this use targets. A free use starts from a trigger, not from the user's aim, so it
-	 * has none; its card can still get targets.
+	 * has none, unless the user aimed it; its card can still get targets.
 	 */
 	get targets(): Token.Implementation[] {
-		if (this.free) return [];
+		if (this.free && !this.free.aimed) return [];
 		const targets = Array.from(game.user?.targets ?? []) as Token.Implementation[];
 		const divided = this.#diceShares;
 		if (!divided) return targets;
@@ -605,7 +620,7 @@ class ItemActivationManager {
 		const rollOptions = {
 			domain: this.#getItemDomain(),
 			executeMacro: options.executeMacro ?? false,
-			rollMode: rollModeWith(options.rollMode ?? 0, this.#rollModeChange),
+			rollMode: rollModeWith(options.rollMode ?? this.free?.rollMode ?? 0, this.#rollModeChange),
 			rushedAttack: this.#ignoresDisadvantage ? undefined : options.rushedAttack,
 			spendsActions: options.spendsActions,
 			ignoreDisadvantage: this.#ignoresDisadvantage || undefined,
@@ -613,7 +628,9 @@ class ItemActivationManager {
 			sharesOneAttack: this.#isSingleTargetAttack(),
 			attackNote: options.grantedFree
 				? freeAttackNote(attackOriginName(this.origin.uuid), options.ignoresRushed === true)
-				: undefined,
+				: this.free?.aimed
+					? freeUseReasonText(this.free.reason) || undefined
+					: undefined,
 		};
 
 		if (!this.#hasFittingWeapon()) return null;
@@ -697,6 +714,7 @@ class ItemActivationManager {
 				flatCost,
 				pinnedCastTier: this.pinnedCastTier,
 				manaCostChange: this.manaCostChange,
+				highestTier: this.free?.highestTier,
 			});
 			const context = {
 				spell: {
@@ -736,7 +754,9 @@ class ItemActivationManager {
 						spellCannotUpcast: warnings.spellCannotUpcast,
 						insufficientMana: warnings.insufficientMana,
 						belowBaseTier: warnings.minMana,
-						aboveUnlockedTier: warnings.aboveMaxTier,
+						aboveUnlockedTier: bounds.freeTierLimits
+							? 'NIMBLE.rules.useItemFree.aboveHighestTier'
+							: warnings.aboveMaxTier,
 					};
 					ui.notifications?.error(localize(messageKeys[error.refusal.code], error.refusal.data));
 					console.warn('Nimble | Upcast refused:', error.message);
@@ -784,10 +804,10 @@ class ItemActivationManager {
 		if (!chosenOptions) return null;
 		this.chosenOptions = chosenOptions;
 
-		const chose = await chooseFormCreatures({
+		const chose = await answerFormQuestions({
 			effects: this.activationData.effects ?? [],
 			questions: formQuestions,
-			answered: dialogData.formCreatures,
+			answered: { formCreatures: dialogData.formCreatures, formFeatures: dialogData.formFeatures },
 			ask: async (questions) =>
 				this.actor &&
 				dependencies.openFormCreatureWindow(this.actor, {
@@ -805,7 +825,7 @@ class ItemActivationManager {
 			dialogData,
 			targetDomain,
 			targets: this.targets,
-			firstTarget: this.free ? null : firstTargetActor(),
+			firstTarget: this.free && !this.free.aimed ? null : firstTargetActor(),
 		};
 	}
 
@@ -865,6 +885,9 @@ class ItemActivationManager {
 			dialogData.maxDamage,
 		);
 
+		if (this.free?.noTempHp && this.activationData.effects) {
+			this.activationData.effects = withoutTempHp(this.activationData.effects as EffectNode[]);
+		}
 		let rolls: (Roll | DamageRoll)[] = [];
 		rolls = await this.#getRolls(choices, incomingAttackPlan);
 		fixSaveDCs(this.activationData?.effects, this.actor as never);
@@ -1938,6 +1961,7 @@ class ItemActivationManager {
 			resourceCosts: this.resourceCosts,
 			useOptionGroups: this.useOptionGroups,
 			manaCostChange: this.manaCostChange,
+			highestTier: this.free?.highestTier,
 			formQuestions,
 		});
 		await dialog.render(true);
@@ -2029,7 +2053,10 @@ class ItemActivationManager {
 		if (!this.#freeUpcastPaysAbove()) return ruled;
 		const spell = this.#item as unknown as SpellLike;
 		const freeTier =
-			resolveEffectiveCastTier(spell, this.pinnedCastTier) ?? spell.system?.tier ?? 0;
+			this.free?.highestTier ??
+			resolveEffectiveCastTier(spell, this.pinnedCastTier) ??
+			spell.system?.tier ??
+			0;
 		return ruled - freeTier;
 	}
 
@@ -2190,6 +2217,10 @@ namespace ItemActivationManager {
 		conditionalDamages?: ConditionalDamage[];
 		/** A use that a rule gives for free. */
 		free?: FreeUse;
+		/** The items whose Use an Item steps led to this use, by uuid. A step that comes back to one stops. */
+		useChain?: string[];
+		/** Runs when the use happened: its card, or its line on another card, is posted. */
+		onUsed?: () => void;
 		/** The tier to cast a spell at, for a caller that skips the dialog. */
 		upcast?: DialogData['upcast'];
 		/**
@@ -2201,17 +2232,31 @@ namespace ItemActivationManager {
 		answersCardId?: string;
 	}
 
-	/** What a free use does not spend or check. `action` is always part of it. */
+	/** What a free use does not spend or check. `action` is part of it unless `spendsAction`. */
 	export type FreeOf = 'action' | 'uses' | 'mana';
 
-	export interface FreeUse {
+	export interface FreeUse extends FreeUseCause {
 		of: FreeOf[];
 		/** The line the card shows for it. */
 		reason: FreeUseReason;
-		/** The card that shows the use as one line, when its own card would have nothing to click. */
+		/** The card that holds the use as an Inline Use, or the use it is one line of. */
 		host?: FreeUseHost;
+		/** The line on the host card whose button made the use: it heads the Inline Use. */
+		lineId?: string;
 		/** The use opens its window, so a spell can be upcast. */
 		upcast?: boolean;
+		/** The use still spends its actions. */
+		spendsAction?: boolean;
+		/** The use keeps the targets of the user, as a use from a button does. */
+		aimed?: boolean;
+		/** The charge pool that pays 1 charge when the item is used. */
+		chargePool?: string;
+		/** The use gives no temp HP. */
+		noTempHp?: boolean;
+		/** No upcast above this tier, and free of mana, no tier up to it costs mana. */
+		highestTier?: number;
+		/** The roll mode the use starts with. */
+		rollMode?: number;
 	}
 
 	/**
@@ -2294,8 +2339,9 @@ namespace ItemActivationManager {
 		resourceAmounts?: Record<string, number>;
 		/** The Spell or Attack Options the player turned on. */
 		useOptions?: ChosenUseOption[];
-		/** The creatures that the player picked for the transformation effects. */
+		/** The creatures and the features that the player picked for the transformation effects. */
 		formCreatures?: FormCreatureAnswers;
+		formFeatures?: FormFeatureAnswers;
 		/**
 		 * Typed damage from conditional-bonus choices (e.g. a marked-target rule that
 		 * grants a specific damage type). Each becomes its own damage effect so the

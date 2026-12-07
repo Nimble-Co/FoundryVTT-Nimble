@@ -21,10 +21,14 @@ import {
 	freeUseEvent,
 	freeUseEventHost,
 	freeUseSink,
+	inlineUsePlace,
 	useCardHasSomethingToClick,
 } from '#utils/chat/freeUseFold.js';
+import { inlineUseSource, throwInlineUseDice } from '#utils/chat/inlineUseSource.js';
+import { cardOf, hostOfInlineUse } from '#utils/chat/inlineUses.js';
 import { cardSchemaHas } from '#utils/documents/cardSchemaHas.js';
 import { reconcileMovementOffers } from '#utils/movement/movementOffers.js';
+import { causingCardTargets } from '#utils/useItemFree/causingCardTargets.js';
 import { placeAoEForMessage } from '../../canvas/placeAoEForMessage.js';
 import { DamageRoll } from '../../dice/DamageRoll.js';
 import { ANSWERS_CARD_FLAG } from '../../hooks/damageBackOnAttack.js';
@@ -50,6 +54,7 @@ import { formCreatureQuestions } from '../../utils/transformation/formCreatureQu
 import { FORM_PART_PATH, formIdOf } from '../../utils/transformation/formPart.js';
 import { isFormPartCreate } from '../../utils/transformation/formPartCreate.js';
 import { refuseUnusable } from '../../utils/transformation/refuseUnusable.js';
+import { prepareStepUses, type StepUses } from '../../utils/useItemStep/prepareStepUses.js';
 
 /** What the activation card needs to know of the use beyond its data. */
 interface UseCardOptions {
@@ -67,44 +72,71 @@ interface ChosenUse {
 	costs: UseCosts;
 	/** What the `preUseItem` and `useItem` hooks both get. */
 	useContext: Record<string, unknown>;
+	/** The uses of its Use an Item steps before the card. */
+	steps: StepUses;
 }
 
 /** The card types whose schema carries `system.concentration`. */
 const CONCENTRATION_CARD_TYPES: ReadonlySet<string> = new Set(['spell', 'object']);
 
 interface UsedItem {
-	actor?: { name?: string | null } | null;
+	actor?: { name?: string | null; uuid?: string | null; id?: string | null } | null;
 	name: string;
 	uuid?: string | null;
 	img?: string | null;
 }
 
+/** A free use that went on another card: where its lines went, and its Inline Use. */
+interface FoldedUse {
+	eventHost: EventHost;
+	card: ChatMessage | null;
+}
+
 /**
- * A free use whose card would have nothing to click is one line on its host instead, with the
- * other lines of the use. It still does all the use does: the self Apply Effect steps apply here,
- * as no card is made for the hook that applies them. Null: the card is posted. Else where the
- * line went, so what the use ends goes there too.
+ * A free use with a host card is an Inline Use on that card, headed by its line, with the other
+ * lines of the use. A step of another use whose card would have nothing to click is one line of
+ * that use. Null: the use keeps a card of its own.
  */
 async function foldFreeUse(
 	item: UsedItem,
 	chatData: OfferCard,
 	events: CardEvent[],
 	use: UseCardOptions,
-): Promise<EventHost> {
+): Promise<FoldedUse | null> {
 	const host = use.free?.host;
-	if (!host || !use.free || useCardHasSomethingToClick(chatData.system as never)) return null;
-	const sink = freeUseSink(host, { gmOnly: use.hidden });
-	if (!sink) return null;
-	const line = freeUseEvent({
-		actorName: item.actor?.name ?? '',
-		item: { name: item.name, uuid: item.uuid, img: item.img },
-		reason: use.free.reason,
-		effects: (chatData.system?.activation?.effects ?? []) as EffectNode[],
+	if (!host || !use.free) return null;
+	const line = (useId?: string) =>
+		freeUseEvent({
+			actorName: item.actor?.name ?? '',
+			item: { name: item.name, uuid: item.uuid, img: item.img },
+			reason: (use.free as ItemActivationManager.FreeUse).reason,
+			paid: ((chatData.system as { costs?: unknown[] } | undefined)?.costs?.length ?? 0) > 0,
+			effects: (chatData.system?.activation?.effects ?? []) as EffectNode[],
+			...(useId ? { useId } : {}),
+		});
+
+	const place = inlineUsePlace(host, {
+		gmOnly: use.hidden,
+		readers: chatData as unknown as CardReaders,
 	});
-	if (!(await sink([line, ...events]))) return null;
+	if (place) {
+		const useId = foundry.utils.randomID();
+		const lines = use.free.lineId ? events : [line(useId), ...events];
+		const source = inlineUseSource(chatData as never, useId);
+		if (!(await place.store(source, lines))) return null;
+		use.events?.posted(place.sink);
+		const card = cardOf<ChatMessage>(useId) ?? null;
+		throwInlineUseDice(chatData as never, (hostOfInlineUse(card) as { id?: string } | null)?.id);
+		return { eventHost: place.eventHost, card };
+	}
+
+	if (useCardHasSomethingToClick(chatData.system as never)) return null;
+	const sink = freeUseSink(host, { gmOnly: use.hidden, actor: item.actor });
+	if (!sink) return null;
+	if (!(await sink([line(), ...events]))) return null;
 	use.events?.posted(sink);
 	await applySelfStepsWithoutCard(chatData);
-	return freeUseEventHost(host, { gmOnly: use.hidden });
+	return { eventHost: freeUseEventHost(host, { gmOnly: use.hidden }), card: null };
 }
 
 /**
@@ -342,6 +374,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		use: UseCardOptions = { events: null, free: null, hidden: false },
 	): Promise<ChatMessage | null> {
 		const suppressCard = this._shouldSuppressActivationCard(rolls, activation);
+		const context = use.free ? { ...hookContext, free: use.free } : hookContext;
 
 		let concentrating = false;
 		try {
@@ -372,14 +405,16 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		const events = use.events?.take() ?? [];
 		const folded = suppressCard ? null : await foldFreeUse(this, card, events, use);
 		if (folded) {
+			const { eventHost, card: inlineUse } = folded;
 			// @ts-expect-error - nimble.useItem is custom
-			Hooks.callAll(systemHookName('useItem'), this, null, { ...hookContext, eventHost: folded });
-			return null;
+			Hooks.callAll(systemHookName('useItem'), this, inlineUse, { ...context, eventHost });
+			if (inlineUse) await this._afterUseCard(inlineUse);
+			return inlineUse;
 		}
 		if (suppressCard) {
 			const eventHost = await postWithoutCard(this, events, use);
 			// @ts-expect-error - nimble.useItem is custom
-			Hooks.callAll(systemHookName('useItem'), this, null, { ...hookContext, eventHost });
+			Hooks.callAll(systemHookName('useItem'), this, null, { ...context, eventHost });
 			return null;
 		}
 		const { here, elsewhere } = splitByReaders(chatData as CardReaders, events);
@@ -396,9 +431,10 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			 * @function nimble.useItem
 			 * @memberof hookEvents
 			 * @param {Item} item                The item that was used
-			 * @param {ChatMessage|null} chatMessage The chat message created by the item use,
-			 *                                       or null when a rule suppressed the card or the
-			 *                                       use went on another card as one line
+			 * @param {ChatMessage|null} chatMessage The chat message created by the item use, or its
+			 *                                       Inline Use on another card; null when a rule
+			 *                                       suppressed the card or the use is one line of
+			 *                                       another use
 			 * @param {Object} context            Additional context about the item use
 			 * @param {Roll[]} context.rolls      The rolls associated with the item use
 			 * @param {boolean} [context.isCritical] Whether the item use resulted in a critical hit
@@ -406,26 +442,30 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			 * @param {Token[]} context.targets   The targets of the item use
 			 * @param {Object} context.activation The activation the use was made with, after the weapon pick
 			 * @param {Object} [context.eventHost] With no card: where the lines of the use went
+			 * @param {Object} [context.free]   A use that a rule gave for free: what it is free of and why
 			 */
 			// @ts-expect-error - nimble.useItem is custom
-			Hooks.callAll(systemHookName('useItem'), this, chatCard, hookContext);
+			Hooks.callAll(systemHookName('useItem'), this, chatCard, context);
 		}
 
-		if (chatCard) {
-			await (chatCard as unknown as { applySelfHealing?(): Promise<void> })
-				.applySelfHealing?.()
-				.catch((error) => console.error(error));
-			// Begin AoE placement immediately; the card's place button remains as
-			// the retry path. Reported rather than swallowed: Foundry installs no
-			// unhandled-rejection handler, so without this a failure here leaves
-			// nothing behind but a console entry nobody is looking at.
-			void placeAoEForMessage(chatCard).catch((error) => {
-				console.error(error);
-				ui.notifications?.error('NIMBLE.aoe.placementFailed', { localize: true });
-			});
-		}
+		if (chatCard) await this._afterUseCard(chatCard);
 
 		return chatCard;
+	}
+
+	/** Self healing and the area of a use, once its card or Inline Use exists. */
+	private async _afterUseCard(chatCard: ChatMessage): Promise<void> {
+		await (chatCard as unknown as { applySelfHealing?(): Promise<void> })
+			.applySelfHealing?.()
+			.catch((error) => console.error(error));
+		// Begin AoE placement immediately; the card's place button remains as
+		// the retry path. Reported rather than swallowed: Foundry installs no
+		// unhandled-rejection handler, so without this a failure here leaves
+		// nothing behind but a console entry nobody is looking at.
+		void placeAoEForMessage(chatCard).catch((error) => {
+			console.error(error);
+			ui.notifications?.error('NIMBLE.aoe.placementFailed', { localize: true });
+		});
 	}
 
 	/** Use the item: prepare the use, and finish it when it can go ahead. */
@@ -449,6 +489,8 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		if (options?.executeMacro) return this.#prepareMacro();
 		const formQuestions = await formCreatureQuestions(this);
 		if (!formQuestions) return null;
+		const steps = await prepareStepUses(this as never, options);
+		if (!steps) return null;
 
 		const manager = new ItemActivationManager(
 			this as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
@@ -457,6 +499,9 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		if (!(await manager.choose(formQuestions))) return null;
 		// A Form can start while the window is open.
 		if (refuseUnusable(this.actor, this, ...manager.alsoUsed)) return null;
+		if (steps.actions > 0) {
+			manager.chosenOptions.actionCostChanges.push({ delta: steps.actions, minimum: 0 });
+		}
 		if (
 			options.confirmActions &&
 			!(await options.confirmActions(manager.chosenOptions.actionCostChanges))
@@ -490,31 +535,27 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 
 		const costs = this._costsOfUse(manager);
 		if (!(await costs.approve())) return null;
-		return { finish: () => this._finishUse({ manager, options, costs, useContext }) };
+		return {
+			actionCostChanges: manager.chosenOptions.actionCostChanges,
+			finish: () => this._finishUse({ manager, options, costs, useContext, steps }),
+		};
 	}
 
 	/**
 	 * The second part of a use: roll, spend the costs, post the card and fire `useItem`. The
-	 * rolls come first, as they read the creature before its costs are spent.
+	 * rolls come first, as they read the creature before its costs are spent. With a Use an Item
+	 * step before the card, the costs come first, then that use, then the rolls, so they read the
+	 * creature in the Form that the step starts.
 	 */
 	protected async _finishUse({
 		manager,
 		options,
 		costs,
 		useContext,
+		steps,
 	}: ChosenUse): Promise<ChatMessage | null> {
-		const {
-			activation,
-			rolls,
-			rollHidden,
-			incomingReactions,
-			rerollHistory,
-			primaryDieBonuses,
-			noDiceThrown,
-			dualWieldKeep,
-		} = await manager.getData();
-		if (activation === null || rolls === null) return null;
-		const { isCritical, isMiss } = rolls.find((roll) => roll instanceof DamageRoll) ?? {};
+		const rolledFirst = steps.none ? await manager.getData() : null;
+		if (rolledFirst && (rolledFirst.activation === null || rolledFirst.rolls === null)) return null;
 
 		if (refuseChargeCosts(this as unknown as Item, useContext)) return null;
 		const spent = await costs.spend();
@@ -528,14 +569,34 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		const { actionCostChanges } = manager.chosenOptions;
 
 		const useEvents = openActivationEvents(this.actor);
+		const stop = async () => {
+			useEvents?.close();
+			await giveBackUse(this.actor, spent.receipts);
+			return null;
+		};
 		let card: ChatMessage | null;
 		try {
+			if (!steps.none && !(await steps.finish())) return stop();
+			const {
+				activation,
+				rolls,
+				rollHidden,
+				incomingReactions,
+				rerollHistory,
+				primaryDieBonuses,
+				noDiceThrown,
+				dualWieldKeep,
+			} = rolledFirst ?? (await manager.getData());
+			if (activation === null || rolls === null) return stop();
+			const { isCritical, isMiss } = rolls.find((roll) => roll instanceof DamageRoll) ?? {};
+
 			// Pool-node side effects run only after the gate allowed the use and it is paid for.
 			await manager.applyDeferredPoolNodes(useEvents);
 
 			const shouldHide = rollHidden && canHideRoll(this.actor);
 
 			let targets = manager.targets.map((token) => token.document.uuid);
+			if (targets.length === 0) targets = causingCardTargets(manager.free, this.actor);
 			const hasHealingEffect = activation.effects?.some(
 				(effect: { type: string }) => effect.type === 'healing',
 			);
@@ -569,6 +630,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 								? { chargeConsumption: manager.chargeConsumption }
 								: {}),
 							...(manager.free ? { freeUseReason: manager.free.reason } : {}),
+							...(options.useChain?.length ? { useChain: options.useChain } : {}),
 							...(actionCostChanges.length > 0 ? { actionCostChanges } : {}),
 							...(options.answersCardId ? { [ANSWERS_CARD_FLAG]: options.answersCardId } : {}),
 							...(options.opportunityAttack ? { opportunityAttack: true } : {}),
@@ -621,9 +683,9 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 				},
 				{ events: useEvents, free: manager.free, hidden: !!shouldHide },
 			);
+			options.onUsed?.();
 		} catch (error) {
-			useEvents?.close();
-			await giveBackUse(this.actor, spent.receipts);
+			await stop();
 			throw error;
 		}
 		await this._afterUse(card, manager);

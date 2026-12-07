@@ -1,4 +1,5 @@
 import { addCardEvents, canHost } from '#utils/chat/cardEvents.js';
+import { cardOf } from '#utils/chat/inlineUses.js';
 import type { NimbleSoloMonsterData } from '../../models/actor/SoloMonsterDataModel.js';
 import toMessageMode from '../../utils/rolls/toMessageMode.js';
 import CharacterMovementConfigDialog from '../../view/dialogs/CharacterMovementConfigDialog.svelte';
@@ -72,7 +73,7 @@ export class NimbleSoloMonster extends NimbleBaseActor<'soloMonster'> {
 	 * only a card that only GMs read can show it. False: the phase gets its own card.
 	 */
 	async #lastStandLineOnCard(cardId: string | null | undefined): Promise<boolean> {
-		const card = cardId ? game.messages?.get(cardId) : null;
+		const card = cardId ? cardOf(cardId) : null;
 		if (!card || !canHost(card as never, { gmOnly: true })) return false;
 		const at = Date.now();
 		return addCardEvents(card as never, [

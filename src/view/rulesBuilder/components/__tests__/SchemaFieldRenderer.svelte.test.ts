@@ -250,6 +250,37 @@ describe('SchemaFieldRenderer dispatch table', () => {
 		]);
 	});
 
+	it('widget=inlineFields → the fields of a SchemaField in one row, each named for a screen reader', async () => {
+		const tier = (label: string) =>
+			new fields.NumberField({ required: true, nullable: false, initial: 0, label } as never);
+		const field = new fields.SchemaField(
+			{ lowest: tier('Lowest tier'), highest: tier('Highest tier') },
+			{
+				required: true,
+				nullable: false,
+				widget: 'inlineFields',
+			} as never,
+		);
+		const onChange = vi.fn();
+		const { container } = render(SchemaFieldRenderer, {
+			field,
+			value: { lowest: 0, highest: 0 },
+			parentData: {},
+			name: 'spellTiers',
+			onChange,
+		});
+		const inputs = [...container.querySelectorAll('.nimble-inline-fields input[type="number"]')];
+
+		expect(inputs.map((input) => input.getAttribute('aria-label'))).toEqual([
+			'Lowest tier',
+			'Highest tier',
+		]);
+		expect(container.querySelector('.nimble-field-row__label')).toBeNull();
+
+		await fireEvent.change(inputs[1], { target: { value: '4' } });
+		expect(onChange).toHaveBeenCalledWith({ lowest: 0, highest: 4 });
+	});
+
 	it('NumberField → mounts a number input', () => {
 		const field = new fields.NumberField({ required: true, nullable: false, initial: 1 });
 		const { container } = render(SchemaFieldRenderer, {

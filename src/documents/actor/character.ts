@@ -76,6 +76,8 @@ import {
 	refuseWhileTransformed,
 } from '../../utils/transformation/refuseWhileTransformed.js';
 import { type UsableItem, unusableReason } from '../../utils/transformation/unusableReason.js';
+import { withFreeNormalUse } from '../../utils/useItemFree/freeNormalUse.js';
+import { beforeCardSteps } from '../../utils/useItemStep/beforeCardSteps.js';
 import CharacterArmorProficienciesConfigDialog from '../../view/dialogs/CharacterArmorProficienciesConfigDialog.svelte';
 import CharacterLanguageProficienciesConfigDialog from '../../view/dialogs/CharacterLanguageProficienciesConfigDialog.svelte';
 import CharacterLevelCorrectionDialog from '../../view/dialogs/CharacterLevelCorrectionDialog.svelte';
@@ -2556,11 +2558,13 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 
 	override async prepareItemUse(
 		id: string,
-		options: Record<string, unknown> = {},
+		requested: Record<string, unknown> = {},
 	): Promise<PreparedUse | null> {
 		const item = this.items.get(id);
 		if (item && refuseUnusable(this, item)) return null;
-		const paysActions = !options.skipActionDeduction && !options.free;
+		const options = withFreeNormalUse(this, item, requested);
+		const free = options.free as { spendsAction?: boolean; rollMode?: number } | undefined;
+		const paysActions = !options.skipActionDeduction && (!free || free.spendsAction === true);
 		const force = options.force === true;
 		// Read before the use: the use can end an effect that changes the cost.
 		const itemActionCost = item ? resolveCharacterItemActionCost(this, item as ActivatableItem) : 0;
@@ -2572,7 +2576,11 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		// themselves pass `skipActionDeduction` and are never prompted. When an
 		// option in the dialog can change the actions, the gate waits for the
 		// dialog and checks the final cost.
-		const checksAfterDialog = !!item && paysActions && offersActionCostChange(this, item);
+		const checksAfterDialog =
+			!!item &&
+			paysActions &&
+			(offersActionCostChange(this, item) ||
+				beforeCardSteps(item as never).some((step) => !step.freeOf.includes('action')));
 		if (item && paysActions && !checksAfterDialog) {
 			if (!(await this.#confirmActions(item, itemActionCost, force))) return null;
 		}
@@ -2584,7 +2592,8 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			: 0;
 		const use = await super.prepareItemUse(id, {
 			...options,
-			...(rushed > 0 && options.rollMode === undefined
+			// A free use with the roll mode of its attack keeps that mode.
+			...(rushed > 0 && options.rollMode === undefined && free?.rollMode === undefined
 				? { rollMode: -rushed, rushedAttack: rushed + 1 }
 				: {}),
 			spendsActions: paysActions ? this.#actionsSpentBy(item, itemActionCost) : 0,
@@ -2598,6 +2607,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		if (!use) return null;
 
 		return {
+			actionCostChanges: use.actionCostChanges,
 			finish: async () => {
 				const card = await use.finish();
 				if (card && usesCountAsAttack(item, options)) await recordAttack(this);

@@ -1,0 +1,34 @@
+import type { FreeUseHost } from '#types/cardEvent.d.ts';
+import type { UseItemNode } from '#types/effectTree.d.ts';
+import type { StepSource } from '#types/useItemStep.d.ts';
+
+interface StepUseExtras {
+	/** Where the line of the use goes, when its card would have nothing to click. */
+	host?: FreeUseHost;
+	/** The use spends its own actions, as a button that is not free of the action does. */
+	spendsAction?: boolean;
+}
+
+/** The options of a use that a Use an Item step starts, and whether that use happened. */
+export function stepUseOptions(
+	source: StepSource,
+	node: UseItemNode,
+	chain: readonly string[],
+	{ host, spendsAction }: StepUseExtras = {},
+) {
+	let happened = false;
+	const options = {
+		free: {
+			of: [...node.freeOf],
+			reason: { key: 'NIMBLE.useItemStep.reason', data: { feature: source.name } },
+			...(host ? { host } : {}),
+			...(spendsAction ? { spendsAction: true } : {}),
+			...(node.noTempHp ? { noTempHp: true } : {}),
+		},
+		useChain: [...chain],
+		onUsed: () => {
+			happened = true;
+		},
+	};
+	return { options, used: () => happened };
+}
