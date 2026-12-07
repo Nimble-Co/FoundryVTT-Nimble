@@ -10,8 +10,8 @@ type RuleSource = {
 export type SchoolChoices = ReadonlyMap<string, readonly string[]>;
 
 interface ChoiceItem {
+	id: string;
 	system?: { rules?: unknown };
-	update(data: Record<string, unknown>): Promise<unknown>;
 }
 
 function isSchoolChoice(rule: RuleSource): boolean {
@@ -49,15 +49,23 @@ export function storeChosenSchoolsOnSource(
 	if (rules) (source.system as { rules: unknown }).rules = rules;
 }
 
-/** Stores each choice on the school choice rule of every item of the actor that holds it. */
-export async function storeChosenSchools(
-	actor: { items: Iterable<ChoiceItem> },
+/** One item's rules with the school choices stored on them. */
+export interface ChosenSchoolUpdate {
+	_id: string;
+	'system.rules': unknown[];
+}
+
+/** The rule updates that store each choice on every item that holds its school choice rule. */
+export function chosenSchoolUpdates(
+	items: Iterable<ChoiceItem>,
 	choices: SchoolChoices,
-): Promise<void> {
-	for (const item of actor.items) {
+): ChosenSchoolUpdate[] {
+	const updates: ChosenSchoolUpdate[] = [];
+	for (const item of items) {
 		const rules = withChosenSchools(item.system, choices);
-		if (rules) await item.update({ 'system.rules': rules });
+		if (rules) updates.push({ _id: item.id, 'system.rules': rules });
 	}
+	return updates;
 }
 
 /** The level a school choice rule asks at: the minimum of its level condition. */
@@ -66,13 +74,10 @@ function choiceLevel(rule: RuleSource): number | undefined {
 	return typeof level?.min === 'number' ? level.min : undefined;
 }
 
-/** Takes back the school choices made at a level, when that level is taken back. */
-export async function forgetSchoolChoicesAt(
-	actor: { items: Iterable<ChoiceItem> },
-	level: number,
-): Promise<void> {
+/** Empty choices for each school choice rule that asks at the level and holds a choice. */
+export function schoolChoicesMadeAt(items: Iterable<ChoiceItem>, level: number): SchoolChoices {
 	const choices = new Map<string, string[]>();
-	for (const item of actor.items) {
+	for (const item of items) {
 		const rules = item.system?.rules;
 		if (!Array.isArray(rules)) continue;
 		for (const rule of rules as RuleSource[]) {
@@ -81,5 +86,5 @@ export async function forgetSchoolChoicesAt(
 			if (choiceLevel(rule) === level) choices.set(String(rule.id), []);
 		}
 	}
-	await storeChosenSchools(actor, choices);
+	return choices;
 }

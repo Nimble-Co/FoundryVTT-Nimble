@@ -16,6 +16,9 @@ function makeCharacter() {
 		get: (id: string) => held.get(id),
 		filter: (predicate: (item: { id: string; type: string }) => boolean) =>
 			[...held.values()].filter(predicate),
+		get contents() {
+			return [...held.values()];
+		},
 		[Symbol.iterator]: () => held.values(),
 	};
 
@@ -64,14 +67,15 @@ function makeCharacter() {
 			calls.push(`delete:${ids.join(',')}`);
 			for (const id of ids) held.delete(id);
 		}),
-		createEmbeddedDocuments: vi.fn(async (_type: string, sources: Array<{ name: string }>) => {
-			calls.push(`create:${sources.map((source) => source.name).join(',')}`);
-			return sources.map((_source, index) => {
-				const id = `restored-${index}`;
-				held.set(id, { id, type: 'feature' });
-				return { id };
-			});
-		}),
+		createEmbeddedDocuments: vi.fn(
+			async (_type: string, sources: Array<{ name: string; _id: string }>) => {
+				calls.push(`create:${sources.map((source) => source.name).join(',')}`);
+				return sources.map((source) => {
+					held.set(source._id, { id: source._id, type: 'feature' });
+					return { id: source._id };
+				});
+			},
+		),
 		updateItem: vi.fn(async () => undefined),
 		update: vi.fn(async () => undefined),
 	};
@@ -107,19 +111,26 @@ describe('revertLastLevelUp released features', () => {
 		expect(character.calls.indexOf(`create:${FIRST},${SECOND}`)).toBeLessThan(
 			character.calls.indexOf('delete:keen,throat'),
 		);
+		const [, created, options] = character.createEmbeddedDocuments.mock.calls[0] as unknown as [
+			string,
+			Array<{ _id: string }>,
+			{ keepId?: boolean },
+		];
+		expect(options).toEqual({ keepId: true });
+		expect(created).toEqual([
+			{ name: FIRST, _id: expect.any(String), _stats: { compendiumSource: FIRST } },
+			{ name: SECOND, _id: expect.any(String), _stats: { compendiumSource: SECOND } },
+		]);
 		expect(character.update).toHaveBeenCalledWith(
 			expect.objectContaining({
 				'system.levelUpHistory': [
 					expect.objectContaining({
 						level: 2,
-						grantedFeatureIds: ['restored-0', 'restored-1'],
+						grantedFeatureIds: created.map((source) => source._id),
 					}),
 				],
 			}),
+			expect.anything(),
 		);
-		expect(character.createEmbeddedDocuments).toHaveBeenCalledWith('Item', [
-			{ name: FIRST, _stats: { compendiumSource: FIRST } },
-			{ name: SECOND, _stats: { compendiumSource: SECOND } },
-		]);
 	});
 });

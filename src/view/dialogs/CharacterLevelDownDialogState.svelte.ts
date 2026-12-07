@@ -1,4 +1,4 @@
-import { SUBCLASS_LEVEL } from './const/levelUpConstants.ts';
+import { type LevelUpHistoryEntry, subclassIdsUndone } from '#utils/actor/levelStep.ts';
 
 /** Structural type for what the factory accesses on a class item */
 interface ClassItemShape {
@@ -8,21 +8,12 @@ interface ClassItemShape {
 /** Structural type for what the factory accesses on the actor document */
 interface LevelDownActor {
 	system: {
-		levelUpHistory: Array<{
-			classIdentifier: string;
-			level: number;
-			hpIncrease: number;
-			hitDieAdded: boolean;
-			skillIncreases: Record<string, number>;
-			abilityIncreases: Record<string, number>;
-			grantedFeatureIds: string[];
-			grantedSpellIds?: string[];
-		}>;
+		levelUpHistory: LevelUpHistoryEntry[];
 	};
 	classes: Record<string, ClassItemShape | undefined>;
 	items: {
-		filter(fn: (i: { type: string }) => boolean): Array<{ name: string; img?: string }>;
-		get(id: string): { name: string; img?: string } | undefined;
+		contents: ReadonlyArray<{ id: string | null; type: string; name: string; img?: string | null }>;
+		get(id: string): { name: string; img?: string | null } | undefined;
 	};
 }
 
@@ -68,9 +59,15 @@ export function createLevelDownState(
 			})),
 	);
 
-	// Check if subclass will be removed
-	const willRemoveSubclass = $derived(lastHistory?.level <= SUBCLASS_LEVEL);
-	const subclasses = $derived(getActor().items.filter((i) => i.type === 'subclass'));
+	// The subclasses the revert removes
+	const subclasses = $derived.by(() => {
+		const owned = getActor().items.contents.flatMap((item) =>
+			item.type === 'subclass' && item.id ? [{ ...item, id: item.id }] : [],
+		);
+		const undone = subclassIdsUndone(lastHistory, owned);
+		return owned.filter((subclass) => undone.includes(subclass.id));
+	});
+	const willRemoveSubclass = $derived(subclasses.length > 0);
 	const hasSubclass = $derived(subclasses.length > 0);
 
 	// Get granted features that will be removed

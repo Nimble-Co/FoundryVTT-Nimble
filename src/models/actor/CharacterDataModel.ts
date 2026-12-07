@@ -3,7 +3,7 @@ import type { SaveKeyType } from '#types/saveKey.js';
 import type { SkillKeyType } from '#types/skillKey.js';
 
 import { DYING_MAX_ACTIONS } from '#utils/actor/actorHealthState.js';
-import type { ReleasedFeature } from '#utils/classProgression/planSubclassOptions.ts';
+import type { LevelUpHistoryEntry } from '#utils/actor/levelStep.ts';
 import { RecordField } from '../fields/RecordField.js';
 import { abilities, currency, savingThrows } from './common.js';
 import { flattenLegacyCurrency } from './flattenLegacyCurrency.js';
@@ -393,6 +393,19 @@ const characterSchema = () => ({
 				}),
 				{ required: false, nullable: false, initial: () => [] },
 			),
+			// The three records below are absent on an entry written before them.
+			subclassId: new fields.StringField({ required: false, nullable: true, blank: false }),
+			schoolChoices: new fields.ArrayField(
+				new fields.SchemaField({
+					ruleId: new fields.StringField({ required: true, nullable: false, initial: '' }),
+					schools: new fields.ArrayField(
+						new fields.StringField({ required: true, nullable: false, initial: '' }),
+						{ required: true, nullable: false, initial: () => [] },
+					),
+				}),
+				{ required: false, nullable: true },
+			),
+			hpFollowingMax: new fields.NumberField({ required: false, nullable: false, integer: true }),
 		}),
 		{ required: true, nullable: false, initial: () => [] },
 	),
@@ -473,21 +486,6 @@ interface ArmorComponent {
 	priority: number;
 	source: string;
 	value: number;
-}
-
-/** Level up history entry */
-interface LevelUpHistoryEntry {
-	level: number;
-	hpIncrease: number;
-	abilityIncreases: Record<string, number>;
-	skillIncreases: Record<string, number>;
-	hitDieAdded: boolean;
-	classIdentifier: string;
-	/** Item ids of class features granted during this level-up (auto + selected). */
-	grantedFeatureIds: string[];
-	grantedSpellIds: string[];
-	/** Features this level removed, restored onto `level` when the level is reverted. */
-	releasedFeatures: ReleasedFeature[];
 }
 
 declare namespace NimbleCharacterData {
