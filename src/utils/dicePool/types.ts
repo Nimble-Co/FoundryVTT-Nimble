@@ -1,4 +1,4 @@
-import type { UnusableReason } from '../transformation/unusableReason.js';
+import type { UnusableReason } from '../actorTransformation/unusableReason.js';
 import type { DicePoolRuleConfig } from './dicePoolRuleConfig.js';
 
 type DicePoolScope = (typeof DicePoolRuleConfig.scopes)[number];

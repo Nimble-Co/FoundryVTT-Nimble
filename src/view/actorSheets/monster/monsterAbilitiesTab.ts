@@ -1,6 +1,6 @@
 import type { RowUses } from '../parts/types.ts';
+import { type EndActorTransformView, endActorTransformView } from '../shared/actorTransformView.ts';
 import type { DragDescriptor } from '../shared/drag.ts';
-import { type EndFormView, endFormView } from '../shared/formView.ts';
 import { activationOf, isMonsterFeature, rawDescriptionOf } from '../shared/itemFields.ts';
 import { plainText } from '../shared/plainText.ts';
 import { type UnusableGroupView, unusableGroup } from '../shared/unusableGroup.ts';
@@ -87,7 +87,7 @@ export interface MonsterAbilityGroup {
 	tone?: 'bloodied' | 'lastStand';
 	entries: MonsterAbilityEntry[];
 	/** the last card of the Actions while transformed */
-	end?: EndFormView & { description: string };
+	end?: EndActorTransformView & { description: string };
 }
 
 export interface MonsterAbilitiesTabView {
@@ -252,7 +252,7 @@ export function monsterAbilitiesTab(
 ): MonsterAbilitiesTabView {
 	const abilities = actor.items.filter((item) => GROUPS.includes(groupOf(item)));
 	const { localize } = context;
-	const end = endFormView(actor.form, localize);
+	const end = endActorTransformView(actor.form, localize);
 	const unusable: MonsterAbilityEntry[] = [];
 	const groups = GROUPS.map((id): MonsterAbilityGroup => {
 		const items = abilities.filter((item) => groupOf(item) === id);

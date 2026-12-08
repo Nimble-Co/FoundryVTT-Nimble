@@ -1,4 +1,4 @@
-import { FORM_ABILITY_KIND_OF_SUBTYPE } from '../../../models/activeEffect/nimbleEffectChoices.js';
+import { ACTOR_TRANSFORM_ABILITY_KIND_OF_SUBTYPE } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import { placeOf } from '../shared/placeOf.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
 import type { HeroActorLike } from './heroSource.ts';
@@ -10,7 +10,7 @@ export interface PlacedAbility {
 }
 
 const isAction = (item: ItemLike) =>
-	FORM_ABILITY_KIND_OF_SUBTYPE[String(item.system.subtype || 'feature')] === 'actions';
+	ACTOR_TRANSFORM_ABILITY_KIND_OF_SUBTYPE[String(item.system.subtype || 'feature')] === 'actions';
 
 /** Each action comes after its attack sequence, in the order of the creature. */
 function placed(items: ItemLike[]): PlacedAbility[] {
@@ -44,9 +44,9 @@ export function monsterAbilitiesOf(
 			placeOf(item) !== 'reaction' &&
 			isAction(item) === (tab === 'actions'),
 	);
-	const ofForm = (item: ItemLike) => !!item.formId && item.formId === actor.form?.id;
+	const ofActorTransform = (item: ItemLike) => !!item.formId && item.formId === actor.form?.id;
 	return {
-		form: placed(shown.filter(ofForm)),
-		others: placed(shown.filter((item) => !ofForm(item))),
+		form: placed(shown.filter(ofActorTransform)),
+		others: placed(shown.filter((item) => !ofActorTransform(item))),
 	};
 }

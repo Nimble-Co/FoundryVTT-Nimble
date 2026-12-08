@@ -7,6 +7,7 @@ import type { EffectNode, HealingNode } from '#types/effectTree.js';
 import type { MovementOffer, OfferCard } from '#types/movement.js';
 import { sideTokenOf } from '#utils/actor/isEnemyAttacker.js';
 import { tempHpChoiceEvent } from '#utils/actor/tempHpChoice.js';
+import { hpForUndo } from '#utils/actorTransformation/hpForUndo.js';
 import { giveEnemyKillRecovery } from '#utils/chargePool/killRecovery.js';
 import { givenByAnEffect } from '#utils/chat/applyEffectFromCard.js';
 import { addCardEvents } from '#utils/chat/cardEvents.js';
@@ -61,7 +62,6 @@ import { reconcileMovementOffers, withEventOffers } from '#utils/movement/moveme
 import { SKIP_DICE_SO_NICE, showDiceAnimation } from '#utils/rolls/showDiceAnimation.js';
 import { requestSaves } from '#utils/saveRequest/saveRequests.js';
 import isTokenDefeated from '#utils/tokens/isTokenDefeated.js';
-import { hpForUndo } from '#utils/transformation/hpForUndo.js';
 import { getRelevantNodes } from '#view/dataPreparationHelpers/effectTree/getRelevantNodes.ts';
 import { DamageRoll } from '../dice/DamageRoll.js';
 import { isRuleAutomationEnabled } from '../settings/automationSettings.js';
@@ -70,7 +70,11 @@ import { rerollRecoveryChange } from '../utils/chargePool/chargePoolReroll.js';
 import { giveMarkedDeathRecovery } from '../utils/chargePool/itemUseRecovery.js';
 import { requestApplyCardDamage } from '../utils/chat/applyCardDamageRequest.js';
 import { requestApplyUserDamage } from '../utils/chat/applyUserDamageRequest.js';
-import { addedFormLooks, FORM_LOOKS_FLAG, formLooksOf } from '../utils/chat/cardLook.js';
+import {
+	ACTOR_TRANSFORM_LOOKS_FLAG,
+	actorTransformLooksOf,
+	addedActorTransformLooks,
+} from '../utils/chat/cardLook.js';
 import { type CardRequester, mayActFor, rejectCardRequest } from '../utils/chat/cardOperations.js';
 import { clearBankedDamageReduction } from '../utils/damage/bankedDamageReduction.js';
 import { sendCritBack } from '../utils/damage/critBack.js';
@@ -559,9 +563,11 @@ class NimbleChatMessage extends ChatMessage {
 				>);
 			}
 		}
-		const formLooks = addedFormLooks(this.system);
+		const formLooks = addedActorTransformLooks(this.system);
 		if (formLooks.length > 0) {
-			this.updateSource({ flags: { [SYSTEM_ID]: { [FORM_LOOKS_FLAG]: formLooks } } } as never);
+			this.updateSource({
+				flags: { [SYSTEM_ID]: { [ACTOR_TRANSFORM_LOOKS_FLAG]: formLooks } },
+			} as never);
 		}
 		return allowed;
 	}
@@ -579,9 +585,9 @@ class NimbleChatMessage extends ChatMessage {
 		const flags = changed.flags?.[SYSTEM_ID]?.events ? changed.flags : this.flags;
 		const eventOffers = this.#eventOfferChanges(flags, changed.system?.movementOffers);
 		if (eventOffers) changed.system = { ...changed.system, movementOffers: eventOffers };
-		const formLooks = addedFormLooks(changed.system, this.system);
+		const formLooks = addedActorTransformLooks(changed.system, this.system);
 		if (formLooks.length > 0) {
-			const flag = { [FORM_LOOKS_FLAG]: [...formLooksOf(this), ...formLooks] };
+			const flag = { [ACTOR_TRANSFORM_LOOKS_FLAG]: [...actorTransformLooksOf(this), ...formLooks] };
 			changed.flags = { ...changed.flags, [SYSTEM_ID]: { ...changed.flags?.[SYSTEM_ID], ...flag } };
 		}
 		return allowed;

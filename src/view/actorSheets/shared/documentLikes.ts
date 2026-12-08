@@ -3,11 +3,11 @@
  * Only the adapters import this file: it reads Foundry.
  */
 import { stacksOf } from '#utils/actor/effectStacks.js';
+import { actorTransformIdOf } from '#utils/actorTransformation/actorTransformPart.js';
+import type { UsableItem } from '#utils/actorTransformation/unusableReason.js';
 import { poolsLostOnEnd } from '#utils/dicePool/poolsEmptiedAtEnd.js';
 import { deriveDurationDetails, expandDurationLabel, NO_END_LABEL } from '#utils/formatDuration.js';
 import localize from '#utils/localize.js';
-import { formIdOf } from '#utils/transformation/formPart.js';
-import type { UsableItem } from '#utils/transformation/unusableReason.js';
 import {
 	effectLastsUntil,
 	escapeOf,
@@ -74,7 +74,7 @@ export function itemLike(item: Item): ItemLike {
 		system: item.system as unknown as AnyRecord,
 		rules: rulesOf(item),
 		unusable: !!(item as UsableItem).unusable,
-		formId: formIdOf(item) ?? undefined,
+		formId: actorTransformIdOf(item) ?? undefined,
 	};
 }
 

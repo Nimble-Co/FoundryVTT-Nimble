@@ -343,7 +343,7 @@ describe('applied damage on an activation card', () => {
 	});
 
 	describe('when the damage ends a Form at 0 HP', () => {
-		function formTarget(extraDamage: boolean) {
+		function actorTransformTarget(extraDamage: boolean) {
 			const actor = Object.assign(createTarget({ hp: 6, temp: 0 }), {
 				flags: { [SYSTEM_ID]: { beforeForm: { formId: 'form', hp: 25, tempHp: 4 } } },
 			});
@@ -376,7 +376,7 @@ describe('applied damage on an activation card', () => {
 		])(
 			'undo gives back the HP the end of the Form gave (extra damage: %s)',
 			async (extra, after) => {
-				const actor = formTarget(extra);
+				const actor = actorTransformTarget(extra);
 				globals().fromUuidSync.mockReturnValue({ name: 'Wolf', actor });
 				const card = rememberUpdates(createCard([TOKEN], 8));
 

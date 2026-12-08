@@ -9,6 +9,7 @@ import type {
 import type { ResultChangeLine } from '#types/components/ResultChangeLines.d.ts';
 import type { PrimaryDieBonusLine } from '#types/primaryDieBonus.d.ts';
 import type { ResultChange } from '#types/resultChange.d.ts';
+import { refuseUnusable, usedItemAt } from '#utils/actorTransformation/refuseUnusable.js';
 import { nameOnCard } from '#utils/chat/cardLook.js';
 import { mayActHere } from '#utils/chat/cardOperations.js';
 import { incomingReactionsOf } from '#utils/chat/reactionRun.js';
@@ -30,7 +31,6 @@ import {
 } from '#utils/incomingReactions/incomingReactionEntry.ts';
 import { pendingKeepOf, resultRemovalRefusal } from '#utils/rolls/cardRollState.ts';
 import { resultChangesOf } from '#utils/rolls/resultChanges.ts';
-import { refuseUnusable, usedItemAt } from '#utils/transformation/refuseUnusable.js';
 import type { PickableDie } from '../../../dice/oneDieReroll.ts';
 import localize from '../../../utils/localize.js';
 import { attackOutcomeTags, cardPrimaryRoll, conditionRollModeTags } from './attackOutcomeTags.ts';

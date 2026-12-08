@@ -5,8 +5,8 @@
 import type { DeepPartial } from 'fvtt-types/utils';
 import { SvelteApplicationMixin } from '#lib/SvelteApplicationMixin.svelte.js';
 import NimbleNexusImportDialogComponent from '#view/dialogs/NimbleNexusImportDialog.svelte';
-import { nimbleNexusApi, type NimbleNexusApiClient } from './NimbleNexusApiClient.js';
-import { nimbleNexusParser, type NimbleNexusParser } from './NimbleNexusParser.js';
+import { type NimbleNexusApiClient, nimbleNexusApi } from './NimbleNexusApiClient.js';
+import { type NimbleNexusParser, nimbleNexusParser } from './NimbleNexusParser.js';
 import type {
 	BatchImportResult,
 	ImportOptions,

@@ -26,8 +26,8 @@ The first moment that happens ends the effect. Escape lets the holder roll a sav
 		withSubject,
 		withUnits,
 		withValue,
-	} from '#utils/lastsUntil/momentForm.js';
-	import type { SpanChoice } from '#types/lastsUntilForm.js';
+	} from '#utils/lastsUntil/momentActorTransform.js';
+	import type { SpanChoice } from '#types/lastsUntilActorTransform.js';
 	import getDamageTypeLabel from '#utils/damage/getDamageTypeLabel.js';
 	import localize from '#utils/localize.js';
 	import PredicateBuilder from '#view/rulesBuilder/components/PredicateBuilder.svelte';

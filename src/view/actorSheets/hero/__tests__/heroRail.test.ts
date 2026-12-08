@@ -390,7 +390,7 @@ describe('heroRail', () => {
 			expect(heroRail(transformed, heroContext()).levelUpOrEnd).toEqual({
 				label: 'NIMBLE.transformation.end',
 				icon: 'fa-solid fa-arrow-rotate-left',
-				intent: { kind: 'endTransformation' },
+				intent: { kind: 'endActorTransformation' },
 				tooltip: 'NIMBLE.transformation.endHint',
 			});
 		});

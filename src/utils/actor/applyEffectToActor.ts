@@ -1,6 +1,8 @@
 import { SYSTEM_ID } from '#system';
 import type { EffectPayload, StackReached } from '#types/effectPayload.d.ts';
 import type { MomentRaise, RuleRaise } from '#types/spellScaling.js';
+import type { ActorTransformationRefusal } from '#utils/actorTransformation/actorTransformationRefusal.js';
+import { actorTransformWithEffect } from '#utils/actorTransformation/actorTransformWithEffect.js';
 import { askActiveGm } from '#utils/askActiveGm.js';
 import { effectCardOption } from '#utils/damage/damageCard.js';
 import { identifierOf } from '#utils/documents/itemIdentifier.js';
@@ -11,10 +13,8 @@ import { raiseMoments } from '#utils/lastsUntil/raiseMoments.js';
 import { roundSeconds, secondsOf } from '#utils/lastsUntil/secondsOf.js';
 import { checkFormulaReferences } from '#utils/rolls/formulaReferences.js';
 import { resolveSaveNodeDC } from '#utils/rolls/saveNodeDC.js';
-import type { TransformationRefusal } from '#utils/transformation/transformationRefusal.js';
-import { transformWithEffect } from '#utils/transformation/transformWithEffect.js';
 import {
-	type ItemTransformation,
+	type ItemActorTransformation,
 	NIMBLE_EFFECT_TYPE,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
@@ -49,7 +49,7 @@ export interface AppliedEffect {
 	/** The effect is a transformation: the name of the creature the holder is now. */
 	form?: string;
 	/** The effect is a transformation, and the holder could not transform. */
-	refused?: TransformationRefusal;
+	refused?: ActorTransformationRefusal;
 }
 
 interface SourceUser {
@@ -379,14 +379,15 @@ async function applyHere(
 	const stacking = stacksOf(data.system);
 	const copy = stackingCopyOf(target, data);
 	const before = copy ? (stacksOf(copy.system)?.count ?? 1) : 0;
-	const transformation = (data.system as { transformation?: ItemTransformation | null } | undefined)
-		?.transformation;
+	const transformation = (
+		data.system as { transformation?: ItemActorTransformation | null } | undefined
+	)?.transformation;
 	let effect: CreatedEffect | null;
 	let replacedCopies: Record<string, unknown>[] = [];
 	let form: string | undefined;
 	if (transformation) {
 		const origin = sourceItem?.uuid ?? sourceActor?.uuid ?? null;
-		const result = await transformWithEffect(
+		const result = await actorTransformWithEffect(
 			target as never,
 			transformation,
 			{ ...data, origin },
@@ -401,7 +402,7 @@ async function applyHere(
 		if (result && 'refused' in result) {
 			return { effectUuid: '', actorName, refused: result.refused };
 		}
-		effect = result ? formEffect(target, result.formId) : null;
+		effect = result ? actorTransformEffect(target, result.formId) : null;
 		form = result?.form;
 	} else if (copy && !statuses.length) {
 		await stackUp(
@@ -468,7 +469,7 @@ async function applyHere(
 }
 
 /** The effect of a new Form on the target. */
-function formEffect(target: EffectHolder, formId: string): CreatedEffect | null {
+function actorTransformEffect(target: EffectHolder, formId: string): CreatedEffect | null {
 	const found = [...(target.effects ?? [])].find((entry) => entry.id === formId) as
 		| CreatedEffect
 		| undefined;

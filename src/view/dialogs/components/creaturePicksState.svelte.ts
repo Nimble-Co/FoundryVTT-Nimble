@@ -1,12 +1,15 @@
-import type { FormCreatureAnswers, FormQuestion } from '#types/transformation.d.ts';
+import type {
+	ActorTransformCreatureAnswers,
+	ActorTransformQuestion,
+} from '#types/actorTransformation.d.ts';
 
 /**
  * The creature picks of a use window: the Forms from a list of two or more creatures, each with the
  * first creature picked at the start. A Form with one creature or none needs no pick.
  */
-export function createCreaturePicksState(all: readonly FormQuestion[] = []) {
+export function createCreaturePicksState(all: readonly ActorTransformQuestion[] = []) {
 	const questions = all.filter(({ options }) => options.length > 1);
-	const answers = $state<FormCreatureAnswers>(
+	const answers = $state<ActorTransformCreatureAnswers>(
 		Object.fromEntries(questions.map(({ nodeId, options }) => [nodeId, options[0]?.uuid ?? ''])),
 	);
 	return {
@@ -17,7 +20,7 @@ export function createCreaturePicksState(all: readonly FormQuestion[] = []) {
 			answers[nodeId] = uuid;
 		},
 		/** The picks as the window submits them: none when it asked nothing. */
-		get submitted(): { formCreatures?: FormCreatureAnswers } {
+		get submitted(): { formCreatures?: ActorTransformCreatureAnswers } {
 			return questions.length ? { formCreatures: { ...answers } } : {};
 		},
 	};

@@ -5,7 +5,7 @@ import { cardCostLine } from '#utils/cost/resourceCostWords.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { useOptionGroupsOfItem } from '../../../managers/itemActivation/useOptionActivation.js';
 import { UseOptionRule } from '../../../models/rules/useOption.js';
-import { UNUSABLE_REASON } from '../../../utils/transformation/unusableReason.js';
+import { UNUSABLE_REASON } from '../../../utils/actorTransformation/unusableReason.js';
 import { NimbleCharacter } from '../../actor/character.js';
 import { NimbleSpellItem } from '../spell.js';
 

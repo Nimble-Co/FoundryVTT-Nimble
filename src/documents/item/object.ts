@@ -1,5 +1,8 @@
 import type { ItemActivationManager } from '#managers/ItemActivationManager.js';
 import type { PreparedUse } from '#types/preparedUse.d.ts';
+import { actorTransformIdOf } from '#utils/actorTransformation/actorTransformPart.js';
+import { isActorTransformPartCreate } from '#utils/actorTransformation/actorTransformPartCreate.js';
+import { refuseUnusable } from '#utils/actorTransformation/refuseUnusable.js';
 import enrichDocumentHTML from '#utils/documents/enrichDocumentHTML.js';
 import localize from '#utils/localize.js';
 import { keptD20 } from '#utils/reroll/checkRollOfCard.js';
@@ -8,9 +11,6 @@ import toMessageMode from '#utils/rolls/toMessageMode.js';
 import { getSpellScrollData } from '#utils/spell/createScrollFromSpell.js';
 import knowsSpellSchool from '#utils/spell/knowsSpellSchool.js';
 import { getSpellSchoolLabel } from '#utils/spell/spellLabels.js';
-import { formIdOf } from '#utils/transformation/formPart.js';
-import { isFormPartCreate } from '#utils/transformation/formPartCreate.js';
-import { refuseUnusable } from '#utils/transformation/refuseUnusable.js';
 import { canAttackWith, type WeaponItem } from '#utils/weaponAttackLegality.js';
 import type { NimbleObjectData } from '../../models/item/ObjectDataModel.js';
 import { OBJECT_SIZE_TYPES_WITH_QUANTITY } from '../../models/item/objectQuantity.js';
@@ -144,7 +144,7 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 		// A part of a Form never shares a stack, so nothing goes away with the Form that should stay.
 		if (
 			this.isEmbedded &&
-			!isFormPartCreate(options) &&
+			!isActorTransformPartCreate(options) &&
 			!this.system.container.enabled &&
 			OBJECT_SIZE_TYPES_WITH_QUANTITY.has(this.system.objectSizeType)
 		) {
@@ -152,7 +152,7 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 			const existing = this.actor?.items.find(
 				(i) =>
 					i instanceof NimbleObjectItem &&
-					!formIdOf(i) &&
+					!actorTransformIdOf(i) &&
 					!i.system.container.enabled &&
 					i.name === this.name &&
 					i.type === 'object' &&

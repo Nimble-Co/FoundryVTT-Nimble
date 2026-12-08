@@ -55,6 +55,17 @@ import type { NimbleCharacterData } from '../../models/actor/CharacterDataModel.
 import { OBJECT_SIZE_TYPES_WITH_QUANTITY } from '../../models/item/objectQuantity.js';
 import type { MaxHpBonusRule } from '../../models/rules/maxHpBonus.js';
 import { isActionTrackingAutomationEnabled } from '../../settings/automationSettings.js';
+import {
+	type ActorTransformHolder,
+	currentActorTransform,
+} from '../../utils/actorTransformation/currentActorTransform.js';
+import { equipmentCounts } from '../../utils/actorTransformation/equipmentCounts.js';
+import { refuseUnusable } from '../../utils/actorTransformation/refuseUnusable.js';
+import {
+	END_FIRST,
+	refuseWhileActorTransformed,
+} from '../../utils/actorTransformation/refuseWhileActorTransformed.js';
+import type { UsableItem } from '../../utils/actorTransformation/unusableReason.js';
 import { addCardEvents } from '../../utils/chat/cardEvents.js';
 import {
 	consumeCombatantAction,
@@ -79,14 +90,6 @@ import calculateRollMode from '../../utils/rolls/calculateRollMode.js';
 import { checkFormulaReferences } from '../../utils/rolls/formulaReferences.js';
 import getRollFormula from '../../utils/rolls/getRollFormula.js';
 import toMessageMode from '../../utils/rolls/toMessageMode.js';
-import { currentForm, type FormHolder } from '../../utils/transformation/currentForm.js';
-import { equipmentCounts } from '../../utils/transformation/equipmentCounts.js';
-import { refuseUnusable } from '../../utils/transformation/refuseUnusable.js';
-import {
-	END_FIRST,
-	refuseWhileTransformed,
-} from '../../utils/transformation/refuseWhileTransformed.js';
-import type { UsableItem } from '../../utils/transformation/unusableReason.js';
 import { withFreeNormalUse } from '../../utils/useItemFree/freeNormalUse.js';
 import { beforeCardSteps } from '../../utils/useItemStep/beforeCardSteps.js';
 import CharacterArmorProficienciesConfigDialog from '../../view/dialogs/CharacterArmorProficienciesConfigDialog.svelte';
@@ -495,7 +498,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		}
 
 		// A rule can then ask whether the character has a feature.
-		const holder = this as unknown as FormHolder;
+		const holder = this as unknown as ActorTransformHolder;
 		for (const item of this.items) {
 			if (item.isType('feature') && item.identifier && !item.unusable) {
 				this.tags.add(`feature:${item.identifier}`);
@@ -1615,7 +1618,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 	 * then grants what they chose.
 	 */
 	async triggerLevelCorrection() {
-		if (refuseWhileTransformed(this)) return;
+		if (refuseWhileActorTransformed(this)) return;
 		const gaps = await this.getMissingLevelSelections();
 
 		if (gaps.length === 0) {
@@ -1710,7 +1713,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 	async getOptionSwapOffer(trigger: string): Promise<ResolvedOptionSwapOffer | null> {
 		const offer = resolveOptionSwapOffer(this, trigger);
 		if (!offer) return null;
-		if (currentForm(this)) {
+		if (currentActorTransform(this)) {
 			return { ...offer, pools: [], blockedReason: localize(END_FIRST) };
 		}
 
@@ -1763,7 +1766,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		selections: ReadonlyMap<string, readonly string[]>,
 		skillPoints: ReadonlyMap<string, number> = new Map(),
 	): Promise<AppliedOptionSwap | null> {
-		if (refuseWhileTransformed(this)) return null;
+		if (refuseWhileActorTransformed(this)) return null;
 		const history = this.system.levelUpHistory;
 
 		// The sheet may have changed since the window opened, so the swap is planned against
@@ -1937,7 +1940,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 	}
 
 	async triggerLevelUp() {
-		if (refuseWhileTransformed(this)) return;
+		if (refuseWhileActorTransformed(this)) return;
 		// Validate level history before allowing level up
 		const wasReset = await this.validateLevelHistory();
 		if (wasReset) {
@@ -2083,7 +2086,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 	 * This dialog cannot be opened while a level up dialog is in progress.
 	 */
 	async triggerLevelDown() {
-		if (refuseWhileTransformed(this)) return;
+		if (refuseWhileActorTransformed(this)) return;
 		// Validate level history before allowing level down
 		const wasReset = await this.validateLevelHistory();
 		if (wasReset) {

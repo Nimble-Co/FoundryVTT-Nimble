@@ -68,7 +68,7 @@ describe('createMonsterPerform', () => {
 		const form = { id: 'owlForm', active: true, system: { form: { creature: { name: 'Owl' } } } };
 		Object.assign(actor, { effects: [form], items: [], getDependentTokens: () => [] });
 
-		await perform({ kind: 'endTransformation' });
+		await perform({ kind: 'endActorTransformation' });
 
 		expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledExactlyOnceWith('ActiveEffect', [
 			'owlForm',

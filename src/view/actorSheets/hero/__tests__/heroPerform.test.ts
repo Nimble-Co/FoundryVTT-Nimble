@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NimbleCharacter } from '#documents/actor/character.js';
-import { UNUSABLE_REASON, type UnusableReason } from '#utils/transformation/unusableReason.js';
+import { UNUSABLE_REASON, type UnusableReason } from '#utils/actorTransformation/unusableReason.js';
 import type { HeroIntent } from '../heroIntent.ts';
 
 const adjustPool = vi.fn();
@@ -207,7 +207,7 @@ describe('createHeroPerform', () => {
 		const form = { id: 'owlForm', active: true, system: { form: { creature: { name: 'Owl' } } } };
 		Object.assign(actor, { effects: [form], items: [], getDependentTokens: () => [] });
 
-		await perform({ kind: 'endTransformation' });
+		await perform({ kind: 'endActorTransformation' });
 
 		expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledExactlyOnceWith('ActiveEffect', [
 			'owlForm',

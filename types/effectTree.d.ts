@@ -2,7 +2,7 @@ import type { DamageNodeSource } from './damagePart.d.ts';
 import type { HeldUsedUp } from './heldChange.d.ts';
 import type { MomentRaise, RuleRaise } from './spellScaling.d.ts';
 import type { Moment } from '#utils/lastsUntil/momentReached.js';
-import type { FormCreatureRef } from '../src/models/activeEffect/nimbleEffectChoices.ts';
+import type { ActorTransformCreatureRef } from '../src/models/activeEffect/nimbleEffectChoices.ts';
 
 export type EffectNode =
 	| ApplyEffectNode
@@ -174,7 +174,7 @@ export type ApplyEffectNode = {
 	/** What the upcast adds to the numbers of the effect's Lasts Until, by moment index. */
 	momentRaises?: MomentRaise[];
 	/** The creature that the user chose for a transformation effect, for every recipient. */
-	formCreature?: FormCreatureRef | null;
+	formCreature?: ActorTransformCreatureRef | null;
 	/** The uuids of the features that the user chose for a transformation effect. */
 	formFeatures?: string[];
 	parentContext: string | null;

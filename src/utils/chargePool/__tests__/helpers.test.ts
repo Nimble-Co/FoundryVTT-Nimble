@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ChargePoolRuleConfig } from '#utils/chargePool/chargePoolRuleConfig.js';
 import { Predicate } from '../../../etc/Predicate.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../actorTransformation/unusableReason.js';
 import { withDiceCountsWorkedOut } from '../../damage/firstDiceOf.js';
 import { formulaValue } from '../../rolls/displayFormula.js';
-import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
 import {
 	applyRecoveryTriggersToPools,
 	areChargePoolMapsEqual,

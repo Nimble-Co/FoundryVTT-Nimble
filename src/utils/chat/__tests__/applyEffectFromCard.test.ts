@@ -1,16 +1,16 @@
 import { SYSTEM_ID } from '#system';
 import type { ApplyEffectNode } from '#types/effectTree.js';
 import { TEMP_HP_KEPT_OPTION } from '#utils/actor/effectTempHp.js';
+import { currentActorTransform } from '#utils/actorTransformation/currentActorTransform.js';
+import { finishEnds } from '#utils/actorTransformation/finishEnds.js';
+import { startActorTransformation } from '#utils/actorTransformation/startActorTransformation.js';
 import {
 	applyEffectFromCard,
 	applyEffectSource,
 	recordAppliedEffects,
 } from '#utils/chat/applyEffectFromCard.js';
 import * as cardEvents from '#utils/chat/cardEvents.js';
-import { currentForm } from '#utils/transformation/currentForm.js';
-import { finishEnds } from '#utils/transformation/finishEnds.js';
-import { startTransformation } from '#utils/transformation/startTransformation.js';
-import { standInCreature, standInOwl } from '../../../../tests/fixtures/transformation.js';
+import { standInCreature, standInOwl } from '../../../../tests/fixtures/actorTransformation.js';
 
 const heldRoll = {
 	id: 'held1',
@@ -748,7 +748,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 
 		const applied = await applyEffectFromCard(card, applyNode());
 
-		expect(currentForm(tessa)).toMatchObject({
+		expect(currentActorTransform(tessa)).toMatchObject({
 			name: 'Owl',
 			numbers: { saves: 'higher', speeds: 'higher' },
 			keep: { groups: { spells: false, weapons: true } },
@@ -776,7 +776,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 	it('goes on the other targets, and says on the card that one is already transformed', async () => {
 		const tessa = owned(standInCreature({ name: 'Tessa' }));
 		const worg = owned(standInCreature({ name: 'Worg', type: 'npc' }));
-		await startTransformation(worg, { creature: standInOwl() });
+		await startActorTransformation(worg, { creature: standInOwl() });
 		const card = cardFor(beastshift(), [worg, tessa]);
 
 		const applied = await applyEffectFromCard(card, applyNode());
@@ -798,7 +798,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 		const applied = await applyEffectFromCard(card, applyNode());
 
 		expect(applied).toEqual([]);
-		expect(currentForm(tessa)).toBeNull();
+		expect(currentActorTransform(tessa)).toBeNull();
 		expect(addEvents).toHaveBeenCalledWith(card, [
 			expect.objectContaining({
 				text: { key: 'NIMBLE.chat.applyEffect.notOn.creatureNotFound', data: { names: 'Tessa' } },
@@ -828,7 +828,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 
 		await applyEffectFromCard(cardFor(beastshift(), [tessa]), applyNode());
 
-		expect(currentForm(tessa)?.identifier).toBe('owl-shape');
+		expect(currentActorTransform(tessa)?.identifier).toBe('owl-shape');
 	});
 
 	it('links the temp HP of the linked temp healing roll to the Form', async () => {
@@ -874,7 +874,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 			data.system.transformation.creature.name = 'Rat';
 			return { ...effect, toObject: () => structuredClone(data) };
 		};
-		const formWith = (settings: object) => {
+		const actorTransformWith = (settings: object) => {
 			const effect = beastshift();
 			const data = effect.toObject();
 			Object.assign(data.system.transformation, settings);
@@ -897,7 +897,11 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 				}),
 			);
 			await applyEffectFromCard(
-				cardFor(formWith({ moreAbilities: [gore], keepAtEnd: { hp: false } }), [tessa], tessa),
+				cardFor(
+					actorTransformWith({ moreAbilities: [gore], keepAtEnd: { hp: false } }),
+					[tessa],
+					tessa,
+				),
 				applyNode(),
 			);
 			(tessa.source.system.attributes.hp as { value: number }).value = 5;
@@ -905,7 +909,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 			const applied = await applyEffectFromCard(cardFor(ratShift(), [tessa], tessa), applyNode());
 
 			expect(applied).toEqual([expect.objectContaining({ actorName: 'Tessa', form: 'Rat' })]);
-			expect(currentForm(tessa)?.name).toBe('Rat');
+			expect(currentActorTransform(tessa)?.name).toBe('Rat');
 			expect(tessa.effects.map(({ name }) => name)).toEqual(['Ratshift']);
 			expect(tessa.items.map(({ name }) => name)).toEqual([]);
 			expect(tessa.source.system.attributes.hp).toMatchObject({ value: 12 });
@@ -913,11 +917,14 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 
 		it('refuses the change, and keeps the current Form, when it has no End transformation', async () => {
 			const tessa = owned(standInCreature({ name: 'Tessa' }));
-			await applyEffectFromCard(cardFor(formWith({ endable: false }), [tessa], tessa), applyNode());
+			await applyEffectFromCard(
+				cardFor(actorTransformWith({ endable: false }), [tessa], tessa),
+				applyNode(),
+			);
 			const card = cardFor(ratShift(), [tessa], tessa);
 
 			expect(await applyEffectFromCard(card, applyNode())).toEqual([]);
-			expect(currentForm(tessa)?.name).toBe('Owl');
+			expect(currentActorTransform(tessa)?.name).toBe('Owl');
 			expect(addEvents).toHaveBeenLastCalledWith(card, [
 				expect.objectContaining({
 					text: {
@@ -936,7 +943,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 			expect(await applyEffectFromCard(cardFor(ratShift(), [tessa], kira), applyNode())).toEqual(
 				[],
 			);
-			expect(currentForm(tessa)?.name).toBe('Owl');
+			expect(currentActorTransform(tessa)?.name).toBe('Owl');
 		});
 
 		it('leaves the actor in its normal form, and says why, when the new Form fails to start', async () => {
@@ -947,7 +954,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 				}),
 			);
 			await applyEffectFromCard(
-				cardFor(formWith({ keepAtEnd: { hp: false } }), [tessa], tessa),
+				cardFor(actorTransformWith({ keepAtEnd: { hp: false } }), [tessa], tessa),
 				applyNode(),
 			);
 			(tessa.source.system.attributes.hp as { value: number }).value = 5;
@@ -960,7 +967,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 			vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
 			expect(await applyEffectFromCard(card, applyNode())).toEqual([]);
-			expect(currentForm(tessa)).toBeNull();
+			expect(currentActorTransform(tessa)).toBeNull();
 			expect(tessa.effects).toEqual([]);
 			expect(tessa.source.system.attributes.hp).toMatchObject({ value: 12 });
 			expect(addEvents).toHaveBeenLastCalledWith(card, [
@@ -1031,7 +1038,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 
 			it('takes the temp HP of the old Form back before the new Form gives its own', async () => {
 				const tessa = withTempHp();
-				await applyEffectFromCard(shiftCard(formWith({}), tessa, 5), applyNode(temp));
+				await applyEffectFromCard(shiftCard(actorTransformWith({}), tessa, 5), applyNode(temp));
 
 				await applyEffectFromCard(shiftCard(ratShift(), tessa, 4), applyNode(temp));
 
@@ -1042,7 +1049,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 			it('keeps them, linked to the new Form, when the old Form keeps them on a change', async () => {
 				const tessa = withTempHp();
 				await applyEffectFromCard(
-					shiftCard(formWith({ keepTempHpOnChange: true }), tessa, 5),
+					shiftCard(actorTransformWith({ keepTempHpOnChange: true }), tessa, 5),
 					applyNode(temp),
 				);
 				hp(tessa).temp = 3;
@@ -1056,7 +1063,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 			it('never adds the kept temp HP to the temp HP of the new Form', async () => {
 				const tessa = withTempHp();
 				await applyEffectFromCard(
-					shiftCard(formWith({ keepTempHpOnChange: true }), tessa, 5),
+					shiftCard(actorTransformWith({ keepTempHpOnChange: true }), tessa, 5),
 					applyNode(temp),
 				);
 
@@ -1075,7 +1082,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 					hp(tessa).temp = 2;
 					await applyEffectFromCard(
 						shiftCard(
-							formWith({ keepTempHpOnChange: true, keepAtEnd: { tempHp: keep } }),
+							actorTransformWith({ keepTempHpOnChange: true, keepAtEnd: { tempHp: keep } }),
 							tessa,
 							5,
 						),
@@ -1090,7 +1097,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 
 					await applyEffectFromCard(shiftCard(ratShift(), tessa, 0), applyNode(temp));
 
-					expect(currentForm(tessa)).toBeNull();
+					expect(currentActorTransform(tessa)).toBeNull();
 					expect(hp(tessa).temp).toBe(after);
 				},
 			);
@@ -1099,7 +1106,11 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 				const tessa = withTempHp();
 				hp(tessa).temp = 2;
 				await applyEffectFromCard(
-					shiftCard(formWith({ keepTempHpOnChange: true, keepAtEnd: { tempHp: false } }), tessa, 5),
+					shiftCard(
+						actorTransformWith({ keepTempHpOnChange: true, keepAtEnd: { tempHp: false } }),
+						tessa,
+						5,
+					),
 					applyNode(temp),
 				);
 				const rat = ratShift();
@@ -1109,9 +1120,9 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 				await applyEffectFromCard(shiftCard(goingBack, tessa, 0), applyNode(temp));
 				expect(hp(tessa).temp).toBe(5);
 
-				await finishEnds(tessa as never, currentForm(tessa)?.effectId);
+				await finishEnds(tessa as never, currentActorTransform(tessa)?.effectId);
 
-				expect(currentForm(tessa)).toBeNull();
+				expect(currentActorTransform(tessa)).toBeNull();
 				expect(hp(tessa).temp).toBe(2);
 			});
 		});
@@ -1146,8 +1157,8 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 
 			await applyEffectFromCard(card, applyNode({ formCreature: ref(rat) }));
 
-			expect(currentForm(tessa)?.name).toBe('Rat');
-			expect(currentForm(kira)?.name).toBe('Rat');
+			expect(currentActorTransform(tessa)?.name).toBe('Rat');
+			expect(currentActorTransform(kira)?.name).toBe('Rat');
 		});
 
 		it('uses the one creature of the list that can be found when the card has no choice', async () => {
@@ -1157,7 +1168,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 
 			await applyEffectFromCard(cardFor(effect, [tessa]), applyNode());
 
-			expect(currentForm(tessa)?.name).toBe('Rat');
+			expect(currentActorTransform(tessa)?.name).toBe('Rat');
 		});
 
 		it('changes nothing and says why when the card has no choice from two creatures', async () => {
@@ -1167,7 +1178,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 			]);
 
 			expect(await applyEffectFromCard(card, applyNode())).toEqual([]);
-			expect(currentForm(tessa)).toBeNull();
+			expect(currentActorTransform(tessa)).toBeNull();
 			expect(addEvents).toHaveBeenCalledWith(card, [
 				expect.objectContaining({
 					text: {
@@ -1184,7 +1195,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 			const card = cardFor(shiftWith({ creatureChoice: 'list', creatures: [gone] }), [tessa]);
 
 			expect(await applyEffectFromCard(card, applyNode())).toEqual([]);
-			expect(currentForm(tessa)).toBeNull();
+			expect(currentActorTransform(tessa)).toBeNull();
 			expect(addEvents).toHaveBeenCalledWith(card, [
 				expect.objectContaining({
 					text: {
@@ -1215,7 +1226,10 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 			expect(applied).toEqual([
 				expect.objectContaining({ actorName: 'Tessa', form: 'Beastshift' }),
 			]);
-			expect(currentForm(tessa)).toMatchObject({ name: 'Beastshift', numbers: { hp: 'keep' } });
+			expect(currentActorTransform(tessa)).toMatchObject({
+				name: 'Beastshift',
+				numbers: { hp: 'keep' },
+			});
 			expect(tessa.img).toBe('icons/fearsome.webp');
 			expect(tessa.size()).toBe('large');
 			expect(
@@ -1295,7 +1309,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 
 			await use(tessa, choosing({}, [winged.uuid, winged.uuid]));
 
-			const formId = currentForm(tessa)?.effectId;
+			const formId = currentActorTransform(tessa)?.effectId;
 			expect(effectNames(tessa)).toEqual(['Beastshift', 'winged-chosen']);
 			expect(tessa.effects[1]).toMatchObject({
 				origin: winged.uuid,
@@ -1308,7 +1322,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 			const tessa = tessaWith(winged);
 			await use(tessa, choosing({}, [winged.uuid]));
 
-			await finishEnds(tessa as never, currentForm(tessa)?.effectId);
+			await finishEnds(tessa as never, currentActorTransform(tessa)?.effectId);
 
 			expect(effectNames(tessa)).toEqual([]);
 			expect(tessa.items.map(({ name }) => name)).toEqual(['Winged']);
@@ -1344,7 +1358,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 				),
 			);
 
-			const formId = currentForm(tessa)?.effectId;
+			const formId = currentActorTransform(tessa)?.effectId;
 			expect(tessa.items).toEqual([
 				expect.objectContaining({
 					name: 'Thick Hide',

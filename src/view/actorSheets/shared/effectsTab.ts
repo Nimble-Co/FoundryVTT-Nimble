@@ -1,5 +1,5 @@
+import type { ActorTransformLike } from './actorTransformView.ts';
 import { effectLists, sourceItem } from './effectLists.ts';
-import type { FormLike } from './formView.ts';
 import { firstSentence, plainText } from './plainText.ts';
 import type { ConditionLike, EffectLike, Format, ItemLike, Localize } from './sheetSource.ts';
 import { type UnusableGroupView, unusableGroup } from './unusableGroup.ts';
@@ -93,7 +93,7 @@ export interface EffectsTabInput {
 	effects: EffectLike[];
 	items: ItemLike[];
 	/** the Form that the actor is in; null in the normal form */
-	form: FormLike | null;
+	form: ActorTransformLike | null;
 	/** every condition of the system, with the ones on the actor marked */
 	conditions: ConditionLike[];
 	conditionLabels: Record<string, string>;

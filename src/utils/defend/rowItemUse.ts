@@ -2,10 +2,10 @@ import type { DefendOptionPick } from '#types/defend.d.ts';
 import type { UseItemNode } from '#types/effectTree.d.ts';
 import type { PreparedUse } from '#types/preparedUse.d.ts';
 import type { StepActor } from '#types/useItemStep.d.ts';
-import { currentForm } from '../transformation/currentForm.js';
+import { currentActorTransform } from '../actorTransformation/currentActorTransform.js';
 import { pickStepItem } from '../useItemStep/pickStepItem.js';
 import { stepUseOptions } from '../useItemStep/stepUseOptions.js';
-import { type FirstItem, givesForm } from './firstItem.js';
+import { type FirstItem, givesActorTransform } from './firstItem.js';
 
 /** The item a Defend Option row uses, with the player's choices made and nothing spent. */
 export interface RowItemUse {
@@ -16,7 +16,7 @@ export interface RowItemUse {
 }
 
 /** How long a Form may take to start after its use, in ms. */
-const FORM_WAIT = 5000;
+const ACTOR_TRANSFORM_WAIT = 5000;
 
 /** The row's own cost pays for the item it uses first. */
 const FIRST_ITEM: Pick<UseItemNode, 'freeOf' | 'noTempHp'> = {
@@ -27,10 +27,13 @@ const FIRST_ITEM: Pick<UseItemNode, 'freeOf' | 'noTempHp'> = {
 const NO_ITEM: RowItemUse = { item: null, finish: async () => null };
 
 /** A Form starts after the card of its use, so wait until the hero is in it. */
-async function formStarted(actor: Actor.Implementation, item: FirstItem): Promise<boolean> {
+async function actorTransformStarted(
+	actor: Actor.Implementation,
+	item: FirstItem,
+): Promise<boolean> {
 	const identifier = item.system?.identifier ?? '';
-	const started = () => currentForm(actor as never)?.identifier === identifier;
-	for (let waited = 0; !started() && waited < FORM_WAIT; waited += 100) {
+	const started = () => currentActorTransform(actor as never)?.identifier === identifier;
+	for (let waited = 0; !started() && waited < ACTOR_TRANSFORM_WAIT; waited += 100) {
 		await new Promise((resolve) => setTimeout(resolve, 100));
 	}
 	return started();
@@ -64,7 +67,8 @@ export async function prepareRowItem(
 			item,
 			finish: async () => {
 				const made = await use.finish();
-				if (!used() || (givesForm(item) && !(await formStarted(actor, item)))) return null;
+				if (!used() || (givesActorTransform(item) && !(await actorTransformStarted(actor, item))))
+					return null;
 				return { card: made };
 			},
 		};

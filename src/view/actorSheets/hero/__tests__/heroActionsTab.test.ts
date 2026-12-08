@@ -34,7 +34,7 @@ describe('heroActionsTab', () => {
 					name: 'NIMBLE.transformation.end',
 					summary: 'NIMBLE.transformation.endHint',
 					cost: { free: true },
-					use: { kind: 'act', intent: { kind: 'endTransformation' } },
+					use: { kind: 'act', intent: { kind: 'endActorTransformation' } },
 					edit: null,
 					drag: null,
 				},

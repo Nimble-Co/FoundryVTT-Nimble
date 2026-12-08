@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { UNUSABLE_REASON, type UnusableReason } from '#utils/transformation/unusableReason.js';
+import { UNUSABLE_REASON, type UnusableReason } from '#utils/actorTransformation/unusableReason.js';
 import ActorConditionsList from '../ActorConditionsList.svelte';
 
 function confirmMock(): Mock {

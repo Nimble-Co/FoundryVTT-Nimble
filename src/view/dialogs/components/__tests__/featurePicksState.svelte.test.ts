@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FormQuestion } from '#types/transformation.d.ts';
+import type { ActorTransformQuestion } from '#types/actorTransformation.d.ts';
 import { createFeaturePicksState } from '../featurePicksState.svelte.ts';
 
 const option = (name: string) => ({
@@ -9,7 +9,7 @@ const option = (name: string) => ({
 	text: `${name} text.`,
 });
 
-const question = (nodeId: string, max: number, ...names: string[]): FormQuestion => ({
+const question = (nodeId: string, max: number, ...names: string[]): ActorTransformQuestion => ({
 	nodeId,
 	options: [],
 	features: { heading: 'Chimeric Boon', max, options: names.map(option) },

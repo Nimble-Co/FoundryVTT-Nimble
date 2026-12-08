@@ -5,7 +5,7 @@ const TESSA = 'Scene.s.Token.tessa';
 const BRAM = 'Scene.s.Token.bram';
 const WINDBORNE = 'Actor.tessa.Item.windborne';
 const FEARSOME_ITEM = 'Actor.tessa.Item.fearsome';
-const FORM = 'Actor.tessa.ActiveEffect.form';
+const ACTOR_TRANSFORM_EFFECT = 'Actor.tessa.ActiveEffect.form';
 const ROW = `freeboth:${WINDBORNE}:windborne:w1`;
 const FEARSOME_TICK = `${FEARSOME_ITEM}.ActiveEffect.fx:fearsome`;
 
@@ -42,7 +42,7 @@ const spendInterpose = vi.fn(async () => {
 const giveBack = vi.fn(async () => {
 	log.push('giveBack');
 });
-const takeBackTransformation = vi.fn(async (_actor: unknown, effectId: string) => {
+const takeBackActorTransformation = vi.fn(async (_actor: unknown, effectId: string) => {
 	log.push(`takeBack:${effectId}`);
 });
 const claimInterpose = vi.fn(async (_messageId: string, entryId: string) => {
@@ -94,9 +94,9 @@ beforeAll(async () => {
 		...(await importOriginal<object>()),
 		canPayUseCost: () => canPay,
 	}));
-	vi.doMock('../../transformation/endTransformation.js', async (importOriginal) => ({
+	vi.doMock('../../actorTransformation/endActorTransformation.js', async (importOriginal) => ({
 		...(await importOriginal<object>()),
-		takeBackTransformation,
+		takeBackActorTransformation,
 	}));
 	vi.doMock('../../chat/takeBackUseCard.js', () => ({ takeBackUseCard }));
 	vi.doMock('../claimInterpose.js', () => ({ claimInterpose, releaseInterpose }));
@@ -211,7 +211,7 @@ function fearsomeItem() {
 	};
 }
 
-const formEffect = (id: string, name: string, identifier: string) => ({
+const actorTransformEffect = (id: string, name: string, identifier: string) => ({
 	id,
 	uuid: `Actor.tessa.ActiveEffect.${id}`,
 	documentName: 'ActiveEffect',
@@ -238,7 +238,7 @@ function tessa() {
 			finish: async () => {
 				log.push('form');
 				options.onUsed?.();
-				const form = formEffect('form', 'Fearsome Beast', 'fearsome-beast');
+				const form = actorTransformEffect('form', 'Fearsome Beast', 'fearsome-beast');
 				actor.effects = [form];
 				actor.rules = [windborne, fearsomeOn(form)];
 				actor.system.cannotUse = [];
@@ -325,7 +325,7 @@ beforeEach(() => {
 					id: 'r1',
 					kind: 'reroll',
 					used: false,
-					itemUuid: FORM,
+					itemUuid: ACTOR_TRANSFORM_EFFECT,
 					ruleId: 'reroll',
 					targetTokenUuid: TESSA,
 				},
@@ -406,7 +406,7 @@ describe('a row with its own Interpose that uses a Form first', () => {
 				reactionKeys: ['defend'],
 				options: [
 					expect.objectContaining({ ruleId: 'windborne' }),
-					expect.objectContaining({ ruleId: 'fearsome', itemUuid: FORM }),
+					expect.objectContaining({ ruleId: 'fearsome', itemUuid: ACTOR_TRANSFORM_EFFECT }),
 				],
 			}),
 		);
@@ -471,7 +471,9 @@ describe('a row with its own Interpose that uses a Form first', () => {
 	});
 
 	it('works in Beast of Nightmares, whose Cannot use ends with that Form', async () => {
-		reactor.actor.effects = [formEffect('nightmare', 'Beast of Nightmares', 'beast-of-nightmares')];
+		reactor.actor.effects = [
+			actorTransformEffect('nightmare', 'Beast of Nightmares', 'beast-of-nightmares'),
+		];
 		reactor.actor.system.cannotUse = [
 			{ actions: ['defend', 'interpose'], source: 'Beast of Nightmares', formId: 'nightmare' },
 		];
@@ -510,7 +512,7 @@ describe('a row with its own Interpose that uses a Form first', () => {
 	});
 
 	it('claims the Interpose first: a refused claim leaves the hero in the Form they were in, with nothing spent', async () => {
-		const beforeForm = formEffect('pack', 'Beast of the Pack', 'beast-of-the-pack');
+		const beforeForm = actorTransformEffect('pack', 'Beast of the Pack', 'beast-of-the-pack');
 		reactor.actor.effects = [beforeForm];
 		claimAnswer = 'refused';
 		playerChooses = () => ({ optionId: ROW, ticks: [] });

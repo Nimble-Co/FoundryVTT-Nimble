@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { NimbleCharacter } from '#documents/actor/character.js';
 import { SYSTEM_ID } from '#system';
-import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../actorTransformation/unusableReason.js';
 import type { DicePoolConsumer } from '../dicePoolConsumers.js';
 import { spendDicePool } from '../spendDicePool.js';
 

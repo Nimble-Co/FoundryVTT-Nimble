@@ -27,6 +27,31 @@ import {
 } from '../../utils/actor/dormantConditions.js';
 import { giveWounds } from '../../utils/actor/giveWounds.js';
 import { markerEffectIds } from '../../utils/actor/markLifecycle.js';
+import {
+	applyActorTransformMaxHp,
+	type HpActor,
+} from '../../utils/actorTransformation/applyActorTransformMaxHp.js';
+import {
+	applyActorTransformNumbers,
+	type NumberedActor,
+} from '../../utils/actorTransformation/applyActorTransformNumbers.js';
+import {
+	type AssignedToken,
+	assignOwnTokenSize,
+} from '../../utils/actorTransformation/assignOwnTokenSize.js';
+import {
+	type ActorTransformHolder,
+	type CurrentActorTransform,
+	currentActorTransform,
+} from '../../utils/actorTransformation/currentActorTransform.js';
+import { endActorTransformation } from '../../utils/actorTransformation/endActorTransformation.js';
+import type { TransformedActor } from '../../utils/actorTransformation/finishEnds.js';
+import { rulesThatRun } from '../../utils/actorTransformation/rulesThatRun.js';
+import type { TokenSize } from '../../utils/actorTransformation/tokenSize.js';
+import {
+	prepareUnusable,
+	type UnusableReason,
+} from '../../utils/actorTransformation/unusableReason.js';
 import { populateChargePoolTags } from '../../utils/chargePool/chargePoolTags.js';
 import { currentDamageCard, damageCardOption } from '../../utils/damage/damageCard.js';
 import { damageCardIsAttack } from '../../utils/damage/damageCardIsAttack.js';
@@ -48,25 +73,6 @@ import getRollFormula from '../../utils/rolls/getRollFormula.js';
 import { initiativeCardData } from '../../utils/rolls/initiativeCard.js';
 import toMessageMode from '../../utils/rolls/toMessageMode.js';
 import { ADJACENCY_QUALIFIER } from '../../utils/tokens/tokenAdjacency.js';
-import { applyFormMaxHp, type HpActor } from '../../utils/transformation/applyFormMaxHp.js';
-import {
-	applyFormNumbers,
-	type NumberedActor,
-} from '../../utils/transformation/applyFormNumbers.js';
-import {
-	type AssignedToken,
-	assignOwnTokenSize,
-} from '../../utils/transformation/assignOwnTokenSize.js';
-import {
-	type CurrentForm,
-	currentForm,
-	type FormHolder,
-} from '../../utils/transformation/currentForm.js';
-import { endTransformation } from '../../utils/transformation/endTransformation.js';
-import type { TransformedActor } from '../../utils/transformation/finishEnds.js';
-import { rulesThatRun } from '../../utils/transformation/rulesThatRun.js';
-import type { TokenSize } from '../../utils/transformation/tokenSize.js';
-import { prepareUnusable, type UnusableReason } from '../../utils/transformation/unusableReason.js';
 import { resolveWouldDropToZero } from '../../utils/wounds/wouldDropToZero.js';
 import { woundSourceOfCard } from '../../utils/wounds/woundSource.js';
 import GenericDialog from '../dialogs/GenericDialog.svelte.js';
@@ -450,7 +456,7 @@ class NimbleBaseActor<
 		this.applyActiveEffects(AFTER_RULES_PHASE as never);
 
 		this._onAfterPrepareData();
-		applyFormNumbers(this as unknown as NumberedActor);
+		applyActorTransformNumbers(this as unknown as NumberedActor);
 	}
 
 	/** Subclass hook, before core data preparation. Reset memoized state here. */
@@ -475,11 +481,11 @@ class NimbleBaseActor<
 	}
 
 	/** The Form that this preparation found. */
-	declare _preparedForm?: CurrentForm | null;
+	declare _preparedActorTransform?: CurrentActorTransform | null;
 
 	override applyActiveEffects(phase: Parameters<Actor['applyActiveEffects']>[0]): void {
 		// Core reads in this phase which effects of the items are on, and that reads the items' field.
-		if (phase === 'initial') this._preparedForm = prepareUnusable(this as never);
+		if (phase === 'initial') this._preparedActorTransform = prepareUnusable(this as never);
 		super.applyActiveEffects(phase);
 	}
 
@@ -503,9 +509,9 @@ class NimbleBaseActor<
 
 	/** The rules of the actor's items, and of the Active Effects that change the actor now. */
 	protected prepareRules() {
-		const holder = this as unknown as FormHolder;
+		const holder = this as unknown as ActorTransformHolder;
 		const itemRules = this.items.contents.flatMap((i) =>
-			rulesThatRun(holder, i, i.rules.values(), this._preparedForm),
+			rulesThatRun(holder, i, i.rules.values(), this._preparedActorTransform),
 		);
 		const effectRules = [...this.allApplicableEffects()].flatMap((effect) => {
 			const { rules, modifiesActor } = effect as NimbleActiveEffect;
@@ -522,7 +528,7 @@ class NimbleBaseActor<
 		// Derived values that domain tags depend on (e.g. character hp.max) must be
 		// final before _populateDerivedTags() runs.
 		this._prepareEarlyDerivedData();
-		applyFormMaxHp(this as unknown as HpActor);
+		applyActorTransformMaxHp(this as unknown as HpActor);
 
 		// Populate derived tags before rules run so predicates can evaluate against them
 		this._populateDerivedTags();
@@ -611,7 +617,7 @@ class NimbleBaseActor<
 			}
 		}
 
-		const form = currentForm(this as unknown as FormHolder);
+		const form = currentActorTransform(this as unknown as ActorTransformHolder);
 		if (form) {
 			this.tags.add('self:transformed');
 			if (form.identifier) this.tags.add(`self:form:${form.identifier}`);
@@ -897,9 +903,9 @@ class NimbleBaseActor<
 	 * ends at 0 HP ends first, so the actor does not drop.
 	 */
 	async #crossToZeroHp(input: ZeroHpDrop): Promise<void> {
-		const form = currentForm(this as unknown as FormHolder);
+		const form = currentActorTransform(this as unknown as ActorTransformHolder);
 		if (form?.endsAtZero) {
-			await this.#endFormAtZeroHp(input, form.extraDamage);
+			await this.#endActorTransformAtZeroHp(input, form.extraDamage);
 			return;
 		}
 
@@ -931,12 +937,12 @@ class NimbleBaseActor<
 	 * The damage ends the Form and gives the actor its own HP back. With `extraDamage`, only the damage
 	 * above the Form's HP then goes on to the actor, once, after the temp HP that it already used.
 	 */
-	async #endFormAtZeroHp(input: ZeroHpDrop, extraDamage: boolean): Promise<void> {
+	async #endActorTransformAtZeroHp(input: ZeroHpDrop, extraDamage: boolean): Promise<void> {
 		const updates: Record<string, unknown> = {};
 		if (input.nextTemp !== input.temp) updates['system.attributes.hp.temp'] = input.nextTemp;
 		if (input.taken !== null) updates[`flags.${SYSTEM_ID}.damageTaken`] = input.taken;
 		await this.#writeHp(updates, input.cardId);
-		await endTransformation(this as unknown as TransformedActor, {
+		await endActorTransformation(this as unknown as TransformedActor, {
 			host: input.cardId ? { cardId: input.cardId } : undefined,
 		});
 

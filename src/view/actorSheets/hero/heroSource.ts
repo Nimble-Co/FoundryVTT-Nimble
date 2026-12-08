@@ -4,7 +4,7 @@ import type { SkillKeyType } from '#types/skillKey.js';
 import type { CannotUseEntry } from '#utils/heroicActions/cannotUse.js';
 import type { HeroicReactionKey } from '#utils/incomingReactions/heroicActions.js';
 import type { MonsterArmorType } from '../../../models/activeEffect/nimbleEffectChoices.js';
-import type { FormLike } from '../shared/formView.ts';
+import type { ActorTransformLike } from '../shared/actorTransformView.ts';
 import type { PoolRecovery } from '../shared/poolRecovery.ts';
 import type { PortraitFlags } from '../shared/portrait.ts';
 import type {
@@ -30,7 +30,7 @@ export interface HeroActorLike {
 	ownName: string;
 	img: string;
 	/** null in the normal form */
-	form: FormLike | null;
+	form: ActorTransformLike | null;
 	system: {
 		abilities: Record<AbilityKeyType, RolledValue>;
 		savingThrows: Partial<Record<SaveKeyType, RolledValue>>;

@@ -214,8 +214,8 @@ function registerEventDispatch(): void {
 	onRuleEvent('itemActivated', (context) =>
 		dispatch(context.sourceActor as unknown as ActorWithRules, 'onItemActivated', context),
 	);
-	onRuleEvent('formEvent', ({ rules, ...context }) =>
-		dispatchToRules(rules, 'onFormEvent', context),
+	onRuleEvent('actorTransformEvent', ({ rules, ...context }) =>
+		dispatchToRules(rules, 'onActorTransformEvent', context),
 	);
 	onRuleEvent('roundChanged', ({ combat, round }) => {
 		for (const actor of actorsOf(combat)) {

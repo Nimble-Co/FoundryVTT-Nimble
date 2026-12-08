@@ -7,13 +7,13 @@ import type {
 	GrantedWeaponKind,
 } from '../../models/rules/grantActivation.js';
 import { ruleLabel, rulesOfType } from '../actor/actorRules.js';
+import type { ActorTransformHolder } from '../actorTransformation/currentActorTransform.js';
+import { rulesThatRun } from '../actorTransformation/rulesThatRun.js';
 import { hasRuleCharge, spendRuleCharge } from '../chargePool/ruleChargeGate.js';
 import { identifierOf } from '../documents/itemIdentifier.js';
 import { getPrimaryActiveGmId } from '../getPrimaryActiveGmId.js';
 import localize from '../localize.js';
 import { areAllies } from '../movement/alliesWithin.js';
-import type { FormHolder } from '../transformation/currentForm.js';
-import { rulesThatRun } from '../transformation/rulesThatRun.js';
 
 /**
  * Foundry system socket channel. Must be `system.<id>` so the request reaches the GM's
@@ -137,7 +137,7 @@ function grantRulesOf(
 ): GrantActivationRuleLike[] {
 	const rules =
 		item.rules && typeof item.rules.values === 'function' ? [...item.rules.values()] : [];
-	return rulesThatRun(item.actor as FormHolder | null, item, rules).filter(
+	return rulesThatRun(item.actor as ActorTransformHolder | null, item, rules).filter(
 		(rule) =>
 			rule?.type === GRANT_ACTIVATION_RULE_TYPE &&
 			triggers.includes(rule.trigger ?? 'onActivation') &&

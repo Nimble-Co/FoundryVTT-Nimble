@@ -10,6 +10,7 @@ import {
 	flattenActivationEffects,
 	getUnsupportedActivationEffectTypes,
 } from '../utils/activationEffects.js';
+import type { UnusableReason } from '../utils/actorTransformation/unusableReason.js';
 import { getCombatantImage } from '../utils/combat/combatantImage.js';
 import {
 	consumeCombatantAction,
@@ -28,7 +29,6 @@ import {
 } from '../utils/minions/minionGroupAttackSession.js';
 import { isMinionCombatant } from '../utils/minions/minionGrouping.js';
 import { tokenHoverIn, tokenHoverOut } from '../utils/tokens/tokenHoverHighlight.js';
-import type { UnusableReason } from '../utils/transformation/unusableReason.js';
 
 const NCSW_PANEL_ID = 'nimble-minion-group-attack-panel';
 const MINION_GROUP_TOKEN_UI_DEBUG_ENABLED_KEY = 'NIMBLE_ENABLE_GROUP_TOKEN_UI_LOGS';

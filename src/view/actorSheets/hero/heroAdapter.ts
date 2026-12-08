@@ -9,6 +9,10 @@ import {
 import { SYSTEM_ID, systemHookName } from '#system';
 import { type ArmoredActor, actorArmorType } from '#utils/actor/actorArmorType.js';
 import { getActorDyingActionLimit, getActorMaxActionBonus } from '#utils/actor/actorHealthState.js';
+import {
+	type ActorTransformEffect,
+	isOffActorTransform,
+} from '#utils/actorTransformation/currentActorTransform.js';
 import { getPools as getChargePools } from '#utils/chargePool/chargePoolSync.js';
 import { registerCombatStateHooks } from '#utils/combat/combatState.js';
 import { getActiveCombatant } from '#utils/combat/combatTurnSync.js';
@@ -24,7 +28,6 @@ import {
 import localize from '#utils/localize.js';
 import type { TransferItem } from '#utils/partyInventory/planItemTransfer.ts';
 import { getTargetedTokens, getTargetName } from '#utils/tokens/targeting.js';
-import { type FormEffect, isOffForm } from '#utils/transformation/currentForm.js';
 import prepareActorConditions from '#view/dataPreparationHelpers/prepareActorConditions.js';
 import { readPartyInventory } from '../../../documents/actor/partyInventoryHolder.js';
 import { PARTY_INVENTORY_HOOK } from '../../../settings/partyInventorySetting.js';
@@ -38,7 +41,7 @@ import {
 	registerRedrawHooks,
 } from '../shared/documentLikes.ts';
 import { portraitFlags } from '../shared/portrait.ts';
-import { sheetForm } from '../shared/sheetForm.ts';
+import { sheetActorTransform } from '../shared/sheetActorTransform.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
 import { baseMaxActions, combatantOf, mayAddAction } from './heroActions.ts';
 import { heroItemStates } from './heroItemState.ts';
@@ -84,7 +87,7 @@ function actorLike(actor: NimbleCharacter): HeroActorLike {
 		name: source.name ?? '',
 		ownName: source._source.name,
 		img: source.img ?? '',
-		form: sheetForm(source, source.system.attributes.movement),
+		form: sheetActorTransform(source, source.system.attributes.movement),
 		system: {
 			abilities: rolled(system.abilities),
 			savingThrows: rolled(system.savingThrows),
@@ -153,7 +156,7 @@ function actorLike(actor: NimbleCharacter): HeroActorLike {
 		items: source.items.map((item) => itemLike(item)),
 		// item effects live on their item, so `actor.effects` alone would leave them out
 		effects: [...actor.allApplicableEffects()]
-			.filter((effect) => !isOffForm(effect as unknown as FormEffect))
+			.filter((effect) => !isOffActorTransform(effect as unknown as ActorTransformEffect))
 			.map((effect) => effectLike(effect as EffectDocument)),
 	};
 }

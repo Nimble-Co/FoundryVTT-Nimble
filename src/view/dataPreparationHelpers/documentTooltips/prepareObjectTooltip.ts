@@ -1,9 +1,8 @@
+import type { NimbleObjectItem } from '../../../documents/item/object.js';
 import prepareObjectMetadata from '../metaData/prepareObjectMetadata.js';
 import prepareEmbeddedDocumentTooltipDescription from './prepareEmbeddedDocumentTooltipDescription.js';
 import prepareEmbeddedDocumentTooltipHeader from './prepareEmbeddedDocumentTooltipHeader.js';
 import prepareWeaponTooltipTags from './prepareWeaponTooltipTags.js';
-
-import type { NimbleObjectItem } from '../../../documents/item/object.js';
 
 export default async function prepareObjectTooltip(item: NimbleObjectItem): Promise<string> {
 	const metadata = prepareObjectMetadata(item);

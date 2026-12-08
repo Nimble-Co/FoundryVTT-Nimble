@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import * as giveWoundsModule from '../../../utils/actor/giveWounds.js';
+import * as endActorTransformationModule from '../../../utils/actorTransformation/endActorTransformation.js';
 import { withDamageCard } from '../../../utils/damage/damageCard.js';
-import * as endTransformationModule from '../../../utils/transformation/endTransformation.js';
 import { NimbleBaseActor } from '../base.svelte.js';
 
 const give = vi.spyOn(giveWoundsModule, 'giveWounds').mockResolvedValue(null);
@@ -221,7 +221,7 @@ describe('a Form that ends at 0 HP', () => {
 		};
 		actor.effects = [form] as never;
 		const end = vi
-			.spyOn(endTransformationModule, 'endTransformation')
+			.spyOn(endActorTransformationModule, 'endActorTransformation')
 			.mockImplementation(async () => {
 				actor.effects = [] as never;
 				Object.assign(actor.system.attributes.hp, { value: 25, max: 40 });

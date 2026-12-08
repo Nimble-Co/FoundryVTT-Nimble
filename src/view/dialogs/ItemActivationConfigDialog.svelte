@@ -4,15 +4,15 @@
 	import { getDieFaceIcon } from '#utils/dicePool/dieFaceIcons.js';
 	import localize from '#utils/localize.js';
 	import { displayFormula } from '#utils/rolls/displayFormula.ts';
-	import { TRANSFORM } from '#utils/transformation/transformControls.js';
+	import { ACTOR_TRANSFORM } from '#utils/actorTransformation/actorTransformControls.js';
 	import { SYSTEM_ID } from '#system';
 	import { createDiceDivisionState } from './diceDivisionState.svelte.ts';
 	import { createItemActivationConfigDialogState } from './itemActivationConfigDialogState.svelte.ts';
 	import { damagePreviewsWithDice, previewRollData } from './itemActivationConfigDialogHelpers.ts';
 	import AmountStepper from './components/AmountStepper.svelte';
 	import DualWieldField from './components/DualWieldField.svelte';
-	import FormCreaturePicks from './components/FormCreaturePicks.svelte';
-	import FormFeaturePicks from './components/FormFeaturePicks.svelte';
+	import ActorTransformCreaturePicks from './components/ActorTransformCreaturePicks.svelte';
+	import ActorTransformFeaturePicks from './components/ActorTransformFeaturePicks.svelte';
 	import DamageMultiplierField from './components/DamageMultiplierField.svelte';
 	import HeldChangeLines from './components/HeldChangeLines.svelte';
 	import KeptAmountField from './components/KeptAmountField.svelte';
@@ -39,7 +39,7 @@
 		attackOrigin,
 		sharesOneAttack,
 		diceDivision,
-		formQuestions,
+		actorTransformQuestions,
 		freeOfUses,
 	}: ItemActivationConfigDialogProps = $props();
 
@@ -54,12 +54,12 @@
 		useOptionGroups: untrack(() => useOptionGroups ?? []),
 		attackOrigin: untrack(() => attackOrigin),
 		sharesOneAttack: untrack(() => sharesOneAttack),
-		formQuestions: untrack(() => formQuestions),
+		actorTransformQuestions: untrack(() => actorTransformQuestions),
 		freeOfUses: untrack(() => freeOfUses),
 	});
 	const BUTTONS = {
 		roll: { label: 'NIMBLE.rollWindow.roll', icon: undefined },
-		transform: TRANSFORM,
+		transform: ACTOR_TRANSFORM,
 		use: { label: 'NIMBLE.rollWindow.use', icon: 'fa-solid fa-check' },
 	};
 	const button = $derived(BUTTONS[state.useButton]);
@@ -148,8 +148,8 @@
 	{#if attackNote}<p class="spends">{attackNote}</p>{/if}
 	{#if state.spendLine}<p class="spends">{state.spendLine}</p>{/if}
 
-	<FormCreaturePicks picks={state.creaturePicks} />
-	<FormFeaturePicks picks={state.featurePicks} />
+	<ActorTransformCreaturePicks picks={state.creaturePicks} />
+	<ActorTransformFeaturePicks picks={state.featurePicks} />
 
 	{#if state.needsWeapon}
 		<div class="fld">

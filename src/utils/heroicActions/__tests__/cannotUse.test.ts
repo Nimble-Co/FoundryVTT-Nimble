@@ -40,11 +40,11 @@ describe('cannotUseReason', () => {
 				],
 			},
 		};
-		expect(cannotUseReason(held, ['defend'], { exceptForm: 'nightmare' })).toBeNull();
-		expect(cannotUseReason(held, ['interpose'], { exceptForm: 'nightmare' })).toBe(
+		expect(cannotUseReason(held, ['defend'], { exceptActorTransform: 'nightmare' })).toBeNull();
+		expect(cannotUseReason(held, ['interpose'], { exceptActorTransform: 'nightmare' })).toBe(
 			'Heavy Chains: you cannot use Interpose.',
 		);
-		expect(cannotUseReason(held, ['defend'], { exceptForm: 'other' })).toBe(
+		expect(cannotUseReason(held, ['defend'], { exceptActorTransform: 'other' })).toBe(
 			'Beast of Nightmares: you cannot use Defend.',
 		);
 	});

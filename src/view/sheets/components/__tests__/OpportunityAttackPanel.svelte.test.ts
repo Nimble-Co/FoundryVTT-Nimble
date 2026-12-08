@@ -1,9 +1,8 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
-import { UNUSABLE_REASON, type UnusableReason } from '#utils/transformation/unusableReason.js';
-
+import { UNUSABLE_REASON, type UnusableReason } from '#utils/actorTransformation/unusableReason.js';
+import { wolfForm } from '../../../../../tests/fixtures/actorTransformation.js';
 import { resetHeroicGlobals } from '../../../../../tests/fixtures/heroicActions.js';
-import { wolfForm } from '../../../../../tests/fixtures/transformation.js';
 import type { NimbleCharacter } from '../../../../documents/actor/character.js';
 
 const fireAttackEventsMock = vi.fn();

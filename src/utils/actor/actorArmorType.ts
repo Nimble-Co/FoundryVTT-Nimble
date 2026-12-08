@@ -1,8 +1,11 @@
 import type { MonsterArmorType } from '../../models/activeEffect/nimbleEffectChoices.js';
-import { currentForm, type FormHolder } from '../transformation/currentForm.js';
+import {
+	type ActorTransformHolder,
+	currentActorTransform,
+} from '../actorTransformation/currentActorTransform.js';
 import { monsterArmorOf } from './monsterArmorOf.js';
 
-export interface ArmoredActor extends FormHolder {
+export interface ArmoredActor extends ActorTransformHolder {
 	system: { attributes: { armor?: unknown } };
 }
 
@@ -14,6 +17,6 @@ export interface ArmoredActor extends FormHolder {
 export function actorArmorType(actor: ArmoredActor): MonsterArmorType | null {
 	const own = monsterArmorOf(actor.system.attributes.armor);
 	if (own) return own;
-	const form = currentForm(actor);
+	const form = currentActorTransform(actor);
 	return form?.numbers.armor === 'form' ? (form.stats?.armor ?? null) : null;
 }

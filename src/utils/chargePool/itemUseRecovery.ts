@@ -25,7 +25,7 @@ interface TargetToken {
 }
 
 /** The attacker's form tags at the use. A kill refill comes after the cast of a spell ends the form. */
-function formTagsOf(attacker: unknown): string[] {
+function actorTransformTagsOf(attacker: unknown): string[] {
 	const domain = (attacker as { getDomain?: () => Iterable<string> } | null)?.getDomain?.() ?? [];
 	return [...domain].filter((tag) => tag === 'self:transformed' || tag.startsWith('self:form:'));
 }
@@ -38,7 +38,10 @@ export function recoveryDomainOf(
 	item: UsedItem | null,
 ): string[] {
 	const target = targets?.[0]?.actor;
-	const tags = [...formTagsOf(attacker), ...getToggledTargetTags(attacker as never, target)];
+	const tags = [
+		...actorTransformTagsOf(attacker),
+		...getToggledTargetTags(attacker as never, target),
+	];
 	const delivery = deliveryOfAttack(activation, attacker as { type?: string } | null, item);
 	if (target) tags.push(...countedMarkTags(attacker as never, delivery));
 	const unique = [...new Set(tags)];

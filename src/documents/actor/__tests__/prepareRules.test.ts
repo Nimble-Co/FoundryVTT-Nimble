@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SYSTEM_ID } from '#system';
-import { FORM_PART_FLAG } from '#utils/transformation/formPart.js';
-import { UNUSABLE_REASON } from '#utils/transformation/unusableReason.js';
-import { NOTHING_KEPT, wolfForm } from '../../../../tests/fixtures/transformation.js';
-import type { FormNumberChoices } from '../../../models/activeEffect/nimbleEffectChoices.js';
+import { ACTOR_TRANSFORM_PART_FLAG } from '#utils/actorTransformation/actorTransformPart.js';
+import { UNUSABLE_REASON } from '#utils/actorTransformation/unusableReason.js';
+import { NOTHING_KEPT, wolfForm } from '../../../../tests/fixtures/actorTransformation.js';
+import type { ActorTransformNumberChoices } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import { NimbleBaseActor } from '../base.svelte.js';
 
 interface RuleStub {
@@ -95,7 +95,7 @@ describe('prepareRules', () => {
 	it('skips the rules of an item of a Form that is not on', () => {
 		const bite = {
 			rules: rulesOf(rule('bite')),
-			flags: { [SYSTEM_ID]: { [FORM_PART_FLAG]: 'owl' } },
+			flags: { [SYSTEM_ID]: { [ACTOR_TRANSFORM_PART_FLAG]: 'owl' } },
 		};
 		const owl = { id: 'owl', active: true, system: { form: { creature: { name: 'Owl' } } } };
 
@@ -119,7 +119,7 @@ describe('prepareRules', () => {
 	});
 
 	describe('in a Form', () => {
-		const ALL_FROM_FORM = {
+		const ALL_FROM_ACTOR_TRANSFORM = {
 			hp: 'form',
 			armor: 'form',
 			saves: 'form',
@@ -128,8 +128,8 @@ describe('prepareRules', () => {
 		} as const;
 
 		/** A Form that keeps no group of items, and the actor's numbers in `numbers` only. */
-		const formKeeping = (numbers: Partial<FormNumberChoices>) =>
-			wolfForm(NOTHING_KEPT, { ...ALL_FROM_FORM, ...numbers });
+		const actorTransformKeeping = (numbers: Partial<ActorTransformNumberChoices>) =>
+			wolfForm(NOTHING_KEPT, { ...ALL_FROM_ACTOR_TRANSFORM, ...numbers });
 
 		const plusThreeArmor = {
 			id: 'chainmail',
@@ -146,19 +146,21 @@ describe('prepareRules', () => {
 		};
 
 		it('keeps the armor rule of an Unusable armor only while the Form keeps the armor', () => {
-			expect(prepareRules([plusThreeArmor], [], [formKeeping({ armor: 'keep' })])).toEqual([
-				'armorClass',
-			]);
-			expect(prepareRules([plusThreeArmor], [], [formKeeping({})])).toEqual([]);
+			expect(
+				prepareRules([plusThreeArmor], [], [actorTransformKeeping({ armor: 'keep' })]),
+			).toEqual(['armorClass']);
+			expect(prepareRules([plusThreeArmor], [], [actorTransformKeeping({})])).toEqual([]);
 			expect(prepareRules([plusThreeArmor], [])).toEqual(['armorClass', 'damageBonus']);
 		});
 
 		it('turns off the Initiative advantage of an Unusable Lithe and keeps its Speed with Keep or Use higher', () => {
-			expect(prepareRules([lithe], [], [formKeeping({ speeds: 'keep' })])).toEqual(['speedBonus']);
-			expect(prepareRules([lithe], [], [formKeeping({ speeds: 'higher' })])).toEqual([
+			expect(prepareRules([lithe], [], [actorTransformKeeping({ speeds: 'keep' })])).toEqual([
 				'speedBonus',
 			]);
-			expect(prepareRules([lithe], [], [formKeeping({})])).toEqual([]);
+			expect(prepareRules([lithe], [], [actorTransformKeeping({ speeds: 'higher' })])).toEqual([
+				'speedBonus',
+			]);
+			expect(prepareRules([lithe], [], [actorTransformKeeping({})])).toEqual([]);
 		});
 
 		it('keeps the rules of each kept number', () => {
@@ -183,7 +185,7 @@ describe('prepareRules', () => {
 				defenses: 'keep',
 			} as const;
 
-			expect(prepareRules([item], [], [formKeeping(all)])).toEqual([
+			expect(prepareRules([item], [], [actorTransformKeeping(all)])).toEqual([
 				'maxHpBonus',
 				'savingThrowBonus',
 				'savingThrowRollMode',
@@ -207,7 +209,7 @@ describe('prepareRules', () => {
 				),
 			};
 
-			expect(prepareRules([boon], [], [formKeeping({})])).toEqual([
+			expect(prepareRules([boon], [], [actorTransformKeeping({})])).toEqual([
 				'abilityBonus',
 				'skillBonus',
 				'maxWounds',
@@ -230,7 +232,7 @@ describe('prepareRules', () => {
 				),
 			};
 
-			expect(prepareRules([staff], [], [formKeeping({})])).toEqual([
+			expect(prepareRules([staff], [], [actorTransformKeeping({})])).toEqual([
 				'chargePool',
 				'dicePool',
 				'poolMaxBonus',
@@ -251,7 +253,7 @@ describe('prepareRules', () => {
 				system: {},
 				rules: rulesOf(ruleOfType('actionCost')),
 			};
-			const form = wolfForm({ ...NOTHING_KEPT, boons: true }, ALL_FROM_FORM);
+			const form = wolfForm({ ...NOTHING_KEPT, boons: true }, ALL_FROM_ACTOR_TRANSFORM);
 
 			expect(prepareRules([tough, mage], [], [form])).toEqual(['damageBonus', 'actionCost']);
 		});

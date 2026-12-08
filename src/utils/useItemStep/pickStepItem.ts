@@ -1,7 +1,7 @@
 import type { UseItemNode, UseItemRef } from '#types/effectTree.d.ts';
 import type { StepActor, StepItem, StepSource } from '#types/useItemStep.d.ts';
+import { givesCurrentActorTransform } from '#utils/actorTransformation/currentActorTransform.js';
 import localize from '#utils/localize.js';
-import { givesCurrentForm } from '#utils/transformation/currentForm.js';
 import { openStepItemWindow } from './openStepItemWindow.js';
 
 export const useItemStepDependencies = {
@@ -28,7 +28,7 @@ export function usableItemsOf(
 	if (!actor) return [];
 	const own = [...(actor.items ?? [])];
 	return refs.flatMap(({ identifier }) => {
-		if (notCurrentForm && givesCurrentForm(actor as never, identifier)) return [];
+		if (notCurrentForm && givesCurrentActorTransform(actor as never, identifier)) return [];
 		const item = own.find((each) => each.system?.identifier === identifier);
 		return item && !item.unusable ? [item] : [];
 	});

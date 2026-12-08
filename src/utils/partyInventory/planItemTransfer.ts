@@ -5,7 +5,10 @@
 
 import { SYSTEM_ID } from '#system';
 import { mergesByName, quantityOf } from '../../models/item/objectQuantity.ts';
-import { FORM_PART_FLAG, formIdOf } from '../transformation/formPart.ts';
+import {
+	ACTOR_TRANSFORM_PART_FLAG,
+	actorTransformIdOf,
+} from '../actorTransformation/actorTransformPart.ts';
 
 /** A plain item, as `toObject()` stores it or as the party inventory holds it. */
 export interface TransferItem {
@@ -65,7 +68,7 @@ function prepared(
 	copy.system = system;
 	// A moved part of a Form is a normal item that stays with its new owner.
 	const own = copy.flags?.[SYSTEM_ID];
-	if (own) delete own[FORM_PART_FLAG];
+	if (own) delete own[ACTOR_TRANSFORM_PART_FLAG];
 	return copy;
 }
 
@@ -115,7 +118,7 @@ export function planItemTransfer(
 		destinationItems.find(
 			(item) =>
 				item.type === 'object' &&
-				!formIdOf(item) &&
+				!actorTransformIdOf(item) &&
 				!isContainer(item) &&
 				item.name === root.name &&
 				mergesByName(systemOf(item).objectSizeType) &&

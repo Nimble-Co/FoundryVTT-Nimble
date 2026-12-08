@@ -6,10 +6,10 @@ import LanguageCustomizationDialog from '#view/dialogs/LanguageCustomizationDial
 import { watchPartyInventoryHolder } from '../documents/actor/partyInventoryHolder.js';
 import { MigrationRunnerBase } from '../migration/MigrationRunnerBase.js';
 import { registerActorSheetSettings } from './actorSheetSettings.js';
+import { registerActorTransformPresetSetting } from './actorTransformPresetSettings.js';
 import { registerAdjacencySettings } from './adjacencySettings.js';
 import { registerChaosTableSettings } from './chaosTableSettings.js';
 import { registerCombatTrackerSettings } from './combatTrackerSettings.js';
-import { registerFormPresetSetting } from './formPresetSettings.js';
 import { AUTO_ADD_CHARACTER_TO_COMBAT_ON_INITIATIVE_ROLL_SETTING_KEY } from './initiativeSettings.js';
 import { registerLanguageSettings } from './languageSettings.js';
 import { registerNcswSettings } from './ncswSettings.js';
@@ -102,7 +102,7 @@ export default function registerSystemSettings() {
 	registerCombatTrackerSettings();
 	registerDiceSoNiceSettings();
 	registerChaosTableSettings();
-	registerFormPresetSetting();
+	registerActorTransformPresetSetting();
 	watchPartyInventoryHolder();
 	registerNcswSettings();
 	registerLanguageSettings();

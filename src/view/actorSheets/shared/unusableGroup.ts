@@ -1,4 +1,4 @@
-import type { FormLike } from './formView.ts';
+import type { ActorTransformLike } from './actorTransformView.ts';
 import type { Format, Localize } from './sheetSource.ts';
 
 /** What a tab counts in its Unusable group: "9 features". */
@@ -20,7 +20,7 @@ const COUNT = 'NIMBLE.actorSheet.shared.unusable';
 export function unusableGroup<Row>(
 	rows: Row[],
 	noun: UnusableNoun,
-	form: FormLike | null,
+	form: ActorTransformLike | null,
 	text: { localize: Localize; format: Format },
 ): UnusableGroupView<Row> | null {
 	if (!rows.length) return null;

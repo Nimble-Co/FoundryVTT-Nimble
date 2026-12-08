@@ -75,7 +75,7 @@ export function createRuleCardState(
 	const formGroups = $derived(
 		formLayout && schema ? resolveFormGroups(formLayout, schema, getRule(), FIXED_FIELDS) : null,
 	);
-	const predicateInForm = $derived(
+	const predicateInActorTransform = $derived(
 		Boolean(formLayout?.some((group) => group.fields.includes('predicate'))),
 	);
 
@@ -188,8 +188,8 @@ export function createRuleCardState(
 		get formGroups() {
 			return formGroups;
 		},
-		get predicateInForm() {
-			return predicateInForm;
+		get predicateInActorTransform() {
+			return predicateInActorTransform;
 		},
 		get showJson() {
 			return showJson;

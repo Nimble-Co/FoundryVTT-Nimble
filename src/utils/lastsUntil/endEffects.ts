@@ -2,6 +2,8 @@ import { SYSTEM_ID } from '#system';
 import type { EndedEffectRow } from '#types/cardEvent.d.ts';
 import { EFFECT_RECREATED_OPTION } from '#utils/actor/applyConditionToActor.js';
 import { everyActor } from '#utils/actor/everyActor.js';
+import { ACTOR_TRANSFORM_END_HOST_OPTION } from '#utils/actorTransformation/actorTransformEndings.js';
+import { holdsActorTransform } from '#utils/actorTransformation/currentActorTransform.js';
 import { cardOf } from '#utils/chat/inlineUses.js';
 import { END_LINES_OPTION, emptyPoolEvents } from '#utils/dicePool/emptyPoolLine.js';
 import { keyedQueue } from '#utils/keyedQueue.js';
@@ -19,8 +21,6 @@ import type { LastsUntilCheck } from '#utils/lastsUntil/momentReached.js';
 import { withoutEndWaits } from '#utils/lastsUntil/waitEndEffects.js';
 import { zeroHpAtEndEvents } from '#utils/lastsUntil/zeroHpAtEnd.js';
 import localize from '#utils/localize.js';
-import { holdsForm } from '#utils/transformation/currentForm.js';
-import { FORM_END_HOST_OPTION } from '#utils/transformation/formEndings.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
 
 const QUERY_NAME = `${SYSTEM_ID}.endTimedEffects`;
@@ -58,7 +58,7 @@ async function endHere(effects: ActiveEffect[], endMoment: EndMoment): Promise<v
 	// One card for the ended lines and for the lines of the rules that a Form's end reaches.
 	const key = endMoment.key ?? `once:${foundry.utils.randomID()}`;
 	const moment = { ...endMoment, key };
-	const formEndHost =
+	const actorTransformEndHost =
 		moment.hostId && cardOf(moment.hostId)
 			? { cardId: moment.hostId }
 			: { moment: { key, heading: moment.heading } };
@@ -83,10 +83,12 @@ async function endHere(effects: ActiveEffect[], endMoment: EndMoment): Promise<v
 			byHolder.set(holder, [...(byHolder.get(holder) ?? []), effect.id as string]);
 		}
 		for (const [holder, ids] of byHolder) {
-			const endsForm = live.some((effect) => ids.includes(effect.id ?? '') && holdsForm(effect));
+			const endsActorTransform = live.some(
+				(effect) => ids.includes(effect.id ?? '') && holdsActorTransform(effect),
+			);
 			await holder.deleteEmbeddedDocuments('ActiveEffect', ids, {
 				[END_LINES_OPTION]: true,
-				...(endsForm ? { [FORM_END_HOST_OPTION]: formEndHost } : {}),
+				...(endsActorTransform ? { [ACTOR_TRANSFORM_END_HOST_OPTION]: actorTransformEndHost } : {}),
 			} as never);
 		}
 		await postEnded(moment, [...lines, ...poolLines, ...(await zeroHpAtEndEvents(live, at))]);

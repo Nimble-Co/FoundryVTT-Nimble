@@ -13,7 +13,7 @@ the monster window. It stays dark in both themes.
 	import EditSwitch from '../../shared/EditSwitch.svelte';
 	import SheetPortrait from '../../shared/SheetPortrait.svelte';
 	import { setEditing } from '../../shared/sheetUiState.ts';
-	import MonsterEndForm from './MonsterEndForm.svelte';
+	import MonsterEndActorTransform from './MonsterEndActorTransform.svelte';
 	import MonsterHitPoints from './MonsterHitPoints.svelte';
 
 	let { view, ui, perform, expandAll, createFeature }: MonsterHeaderProps = $props();
@@ -74,7 +74,11 @@ the monster window. It stays dark in both themes.
 				{#if expandAll}
 					<ExpandAllButton compact allOpen={expandAll.allOpen} onclick={expandAll.onclick} />
 				{/if}
-				{#if view.endForm}<MonsterEndForm compact view={view.endForm} {perform} />{/if}
+				{#if view.endActorTransform}<MonsterEndActorTransform
+						compact
+						view={view.endActorTransform}
+						{perform}
+					/>{/if}
 				<EditSwitch compact {editing} {...view.edit} onclick={() => setEditing(ui, !ui.editing)} />
 			</span>
 		</div>

@@ -1,7 +1,7 @@
 import type { Mock } from 'vitest';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { systemHookName } from '#system';
-import { UNUSABLE_REASON } from '#utils/transformation/unusableReason.js';
+import { UNUSABLE_REASON } from '#utils/actorTransformation/unusableReason.js';
 import type { MovementTriggerRule as MovementTriggerRuleType } from '../movementTrigger.js';
 
 // tests/setup.ts loads the rules config, so this rule and its imports are

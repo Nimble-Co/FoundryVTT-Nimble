@@ -1,23 +1,23 @@
-import { isEffectWithoutItsForm } from '../../utils/transformation/currentForm.js';
-import { isReplacedForm } from '../../utils/transformation/isReplacedForm.js';
-import type { UnusableReason } from '../../utils/transformation/unusableReason.js';
+import { isEffectWithoutItsActorTransform } from '../../utils/actorTransformation/currentActorTransform.js';
+import { isReplacedActorTransform } from '../../utils/actorTransformation/isReplacedActorTransform.js';
+import type { UnusableReason } from '../../utils/actorTransformation/unusableReason.js';
 import { rules } from '../item/common.js';
 import {
+	ACTOR_TRANSFORM_ABILITY_KINDS,
+	ACTOR_TRANSFORM_CREATURE_CHOICES,
+	ACTOR_TRANSFORM_FEATURE_SOURCES,
+	ACTOR_TRANSFORM_MAX_HP_SOURCES,
+	ACTOR_TRANSFORM_NAMES,
+	ACTOR_TRANSFORM_NUMBER_CHOICES,
+	ACTOR_TRANSFORM_PARTS,
 	CLOCKS,
-	DEFAULT_FORM_ABILITIES,
-	DEFAULT_FORM_HP,
-	DEFAULT_FORM_LOOK,
+	DEFAULT_ACTOR_TRANSFORM_ABILITIES,
+	DEFAULT_ACTOR_TRANSFORM_HP,
+	DEFAULT_ACTOR_TRANSFORM_LOOK,
 	DEFAULT_NO_CREATURE_LOOK,
 	ESCAPE_SAVES,
 	ESCAPE_SKILLS,
 	EVENT_SUBJECTS,
-	FORM_ABILITY_KINDS,
-	FORM_CREATURE_CHOICES,
-	FORM_FEATURE_SOURCES,
-	FORM_MAX_HP_SOURCES,
-	FORM_NAMES,
-	FORM_NUMBER_CHOICES,
-	FORM_PARTS,
 	KEEP_ALL,
 	KEEP_ALL_AT_END,
 	KEEP_GROUPS,
@@ -119,7 +119,7 @@ const momentSchema = () =>
 		predicate: new fields.ObjectField({ required: true, nullable: false, initial: () => ({}) }),
 	});
 
-const KEEP_OR_FORM = ['keep', 'form'] as const;
+const KEEP_OR_ACTOR_TRANSFORM = ['keep', 'form'] as const;
 
 const numberSchema = (initial: number) =>
 	new fields.NumberField({ required: true, nullable: false, integer: true, initial });
@@ -132,14 +132,14 @@ const damageTypesSchema = () =>
 	});
 
 /** Keep, Use higher or neither for each number. Without them, a Form keeps the numbers of Look only. */
-const formNumbersSchema = () =>
+const actorTransformNumbersSchema = () =>
 	new fields.SchemaField({
-		hp: choice(KEEP_OR_FORM, LOOK_ONLY_NUMBERS.hp as 'keep'),
-		armor: choice(KEEP_OR_FORM, LOOK_ONLY_NUMBERS.armor as 'keep'),
-		saves: choice(FORM_NUMBER_CHOICES, LOOK_ONLY_NUMBERS.saves),
-		speeds: choice(FORM_NUMBER_CHOICES, LOOK_ONLY_NUMBERS.speeds),
-		size: choice(KEEP_OR_FORM, LOOK_ONLY_NUMBERS.size as 'form'),
-		defenses: choice(KEEP_OR_FORM, LOOK_ONLY_NUMBERS.defenses as 'keep'),
+		hp: choice(KEEP_OR_ACTOR_TRANSFORM, LOOK_ONLY_NUMBERS.hp as 'keep'),
+		armor: choice(KEEP_OR_ACTOR_TRANSFORM, LOOK_ONLY_NUMBERS.armor as 'keep'),
+		saves: choice(ACTOR_TRANSFORM_NUMBER_CHOICES, LOOK_ONLY_NUMBERS.saves),
+		speeds: choice(ACTOR_TRANSFORM_NUMBER_CHOICES, LOOK_ONLY_NUMBERS.speeds),
+		size: choice(KEEP_OR_ACTOR_TRANSFORM, LOOK_ONLY_NUMBERS.size as 'form'),
+		defenses: choice(KEEP_OR_ACTOR_TRANSFORM, LOOK_ONLY_NUMBERS.defenses as 'keep'),
 	});
 
 const identifiersSchema = () =>
@@ -183,20 +183,20 @@ const creatureStatsSchema = () =>
 		}),
 	});
 
-const formLookSchema = () =>
+const actorTransformLookSchema = () =>
 	new fields.SchemaField({
-		name: choice(FORM_NAMES, DEFAULT_FORM_LOOK.name),
-		art: choice(FORM_PARTS, DEFAULT_FORM_LOOK.art),
-		vision: choice(FORM_PARTS, DEFAULT_FORM_LOOK.vision),
-		light: choice(FORM_PARTS, DEFAULT_FORM_LOOK.light),
+		name: choice(ACTOR_TRANSFORM_NAMES, DEFAULT_ACTOR_TRANSFORM_LOOK.name),
+		art: choice(ACTOR_TRANSFORM_PARTS, DEFAULT_ACTOR_TRANSFORM_LOOK.art),
+		vision: choice(ACTOR_TRANSFORM_PARTS, DEFAULT_ACTOR_TRANSFORM_LOOK.vision),
+		light: choice(ACTOR_TRANSFORM_PARTS, DEFAULT_ACTOR_TRANSFORM_LOOK.light),
 	});
 
-const formHpSchema = () =>
+const actorTransformHpSchema = () =>
 	new fields.SchemaField({
-		max: choice(FORM_MAX_HP_SOURCES, DEFAULT_FORM_HP.max),
+		max: choice(ACTOR_TRANSFORM_MAX_HP_SOURCES, DEFAULT_ACTOR_TRANSFORM_HP.max),
 		formula: new fields.StringField({ required: true, nullable: false, initial: '' }),
-		endAtZero: new fields.BooleanField({ initial: DEFAULT_FORM_HP.endAtZero }),
-		extraDamage: new fields.BooleanField({ initial: DEFAULT_FORM_HP.extraDamage }),
+		endAtZero: new fields.BooleanField({ initial: DEFAULT_ACTOR_TRANSFORM_HP.endAtZero }),
+		extraDamage: new fields.BooleanField({ initial: DEFAULT_ACTOR_TRANSFORM_HP.extraDamage }),
 	});
 
 const keepAtEndSchema = () =>
@@ -219,12 +219,12 @@ const keepGroupsSchema = () =>
 		),
 	);
 
-const formAbilitiesSchema = () =>
+const actorTransformAbilitiesSchema = () =>
 	new fields.SchemaField({
 		...Object.fromEntries(
-			FORM_ABILITY_KINDS.map((kind) => [
+			ACTOR_TRANSFORM_ABILITY_KINDS.map((kind) => [
 				kind,
-				new fields.BooleanField({ initial: DEFAULT_FORM_ABILITIES[kind] }),
+				new fields.BooleanField({ initial: DEFAULT_ACTOR_TRANSFORM_ABILITIES[kind] }),
 			]),
 		),
 		actionCost: new fields.NumberField({
@@ -232,7 +232,7 @@ const formAbilitiesSchema = () =>
 			nullable: false,
 			integer: true,
 			min: 0,
-			initial: DEFAULT_FORM_ABILITIES.actionCost,
+			initial: DEFAULT_ACTOR_TRANSFORM_ABILITIES.actionCost,
 		}),
 	});
 
@@ -264,10 +264,10 @@ const refFields = () => ({
 	img: new fields.StringField({ required: true, nullable: true, initial: null }),
 });
 
-const transformationSchema = () =>
+const actorTransformationSchema = () =>
 	new fields.SchemaField(
 		{
-			creatureChoice: choice(FORM_CREATURE_CHOICES, 'one'),
+			creatureChoice: choice(ACTOR_TRANSFORM_CREATURE_CHOICES, 'one'),
 			creature: new fields.SchemaField(refFields(), {
 				required: true,
 				nullable: true,
@@ -285,14 +285,14 @@ const transformationSchema = () =>
 				}),
 				size: requiredText(DEFAULT_NO_CREATURE_LOOK.size),
 			}),
-			look: formLookSchema(),
-			numbers: formNumbersSchema(),
-			hp: formHpSchema(),
+			look: actorTransformLookSchema(),
+			numbers: actorTransformNumbersSchema(),
+			hp: actorTransformHpSchema(),
 			keepAtEnd: keepAtEndSchema(),
 			keep: keepGroupsSchema(),
 			always: new fields.ArrayField(keptItemSchema(), { required: true, initial: () => [] }),
 			never: new fields.ArrayField(keptItemSchema(), { required: true, initial: () => [] }),
-			abilities: formAbilitiesSchema(),
+			abilities: actorTransformAbilitiesSchema(),
 			/** Item data that the Form adds. */
 			moreAbilities: new fields.ArrayField(new fields.ObjectField(), {
 				required: true,
@@ -301,7 +301,7 @@ const transformationSchema = () =>
 			endable: endableSchema(),
 			keepTempHpOnChange: keepTempHpOnChangeSchema(),
 			features: new fields.SchemaField({
-				from: choice(FORM_FEATURE_SOURCES, noFeaturesToChoose().from),
+				from: choice(ACTOR_TRANSFORM_FEATURE_SOURCES, noFeaturesToChoose().from),
 				group: requiredText(),
 				items: new fields.ArrayField(new fields.SchemaField(refFields()), {
 					required: true,
@@ -323,22 +323,22 @@ const transformationSchema = () =>
  * The Form that this effect is. The look and the size category copied from the creature are in the
  * changes. Core does not apply a token size from a change, so that size is here.
  */
-const formSchema = () =>
+const actorTransformSchema = () =>
 	new fields.SchemaField(
 		{
 			creature: new fields.SchemaField({
 				uuid: new fields.StringField({ required: true, nullable: false, initial: '' }),
 				name: new fields.StringField({ required: true, nullable: false, initial: '' }),
 			}),
-			look: formLookSchema(),
+			look: actorTransformLookSchema(),
 			tokenSize: new fields.SchemaField({
 				width: new fields.NumberField({ required: true, nullable: false, initial: 1 }),
 				height: new fields.NumberField({ required: true, nullable: false, initial: 1 }),
 				depth: new fields.NumberField({ required: true, nullable: false, initial: 1 }),
 			}),
-			numbers: formNumbersSchema(),
+			numbers: actorTransformNumbersSchema(),
 			stats: creatureStatsSchema(),
-			hp: formHpSchema(),
+			hp: actorTransformHpSchema(),
 			/** The maximum HP of the Form when it began, or null when the actor keeps its HP. */
 			maxHp: new fields.NumberField({
 				required: true,
@@ -353,7 +353,7 @@ const formSchema = () =>
 				always: identifiersSchema(),
 				never: identifiersSchema(),
 			}),
-			abilities: formAbilitiesSchema(),
+			abilities: actorTransformAbilitiesSchema(),
 			/** False when the author left out End transformation. */
 			endable: endableSchema(),
 			keepTempHpOnChange: keepTempHpOnChangeSchema(),
@@ -414,8 +414,8 @@ const effectSchema = () => ({
 	untilRemoved: new fields.BooleanField({ required: true, nullable: false, initial: false }),
 	/** The rule formulas of a copy read the holder each time, not the applier at apply time. */
 	readsHolder: new fields.BooleanField({ required: true, nullable: false, initial: false }),
-	form: formSchema(),
-	transformation: transformationSchema(),
+	form: actorTransformSchema(),
+	transformation: actorTransformationSchema(),
 });
 
 declare namespace NimbleEffectData {
@@ -443,15 +443,15 @@ class NimbleEffectData extends foundry.abstract.TypeDataModel<
 
 	/** Undefined leaves it to core, which suppresses an expired effect. */
 	get isSuppressed(): true | undefined {
-		const effect = this.parent as unknown as Parameters<typeof isReplacedForm>[0] &
-			Parameters<typeof isEffectWithoutItsForm>[0] & {
+		const effect = this.parent as unknown as Parameters<typeof isReplacedActorTransform>[0] &
+			Parameters<typeof isEffectWithoutItsActorTransform>[0] & {
 				transfer?: boolean;
 				parent: { unusable?: UnusableReason | null } | null;
 			};
-		if (this.form) return isReplacedForm(effect) || undefined;
+		if (this.form) return isReplacedActorTransform(effect) || undefined;
 		// An always-on effect follows its item. Effects that were applied to the actor stay on.
 		const ofUnusableItem = !!effect.transfer && !!effect.parent?.unusable;
-		return isEffectWithoutItsForm(effect) || ofUnusableItem || undefined;
+		return isEffectWithoutItsActorTransform(effect) || ofUnusableItem || undefined;
 	}
 }
 

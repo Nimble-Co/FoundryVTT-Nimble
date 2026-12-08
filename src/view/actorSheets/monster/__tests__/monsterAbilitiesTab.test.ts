@@ -60,7 +60,7 @@ describe('monsterAbilitiesTab', () => {
 			const view = monsterAbilitiesTab(transformed, monsterContext());
 
 			expect(view.groups).toMatchObject([
-				{ id: 'action', entries: [], end: { intent: { kind: 'endTransformation' } } },
+				{ id: 'action', entries: [], end: { intent: { kind: 'endActorTransformation' } } },
 			]);
 			expect(view.cardIds).toEqual([view.groups[0].end?.id]);
 		});

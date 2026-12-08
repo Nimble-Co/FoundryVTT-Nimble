@@ -8,11 +8,11 @@ import { AttackRollModeRule } from '../../../models/rules/attackRollMode.js';
 import { OfferAttackBonusRule } from '../../../models/rules/offerAttackBonus.js';
 import { PrimaryDieBonusRule } from '../../../models/rules/primaryDieBonus.js';
 import { RerollRule } from '../../../models/rules/reroll.js';
-import { SYSTEM_ID } from '../../../utils/systemId.js';
 import {
 	UNUSABLE_REASON,
 	type UnusableReason,
-} from '../../../utils/transformation/unusableReason.js';
+} from '../../../utils/actorTransformation/unusableReason.js';
+import { SYSTEM_ID } from '../../../utils/systemId.js';
 import { NimbleFeatureItem } from '../feature.js';
 
 type Globals = Record<string, any>;

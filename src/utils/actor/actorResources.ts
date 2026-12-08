@@ -1,5 +1,5 @@
 import type { ActorResourceData } from '#types/combat.js';
-import type { UsableItem } from '../transformation/unusableReason.js';
+import type { UsableItem } from '../actorTransformation/unusableReason.js';
 
 function toFiniteNumber(value: unknown): number | null {
 	if (typeof value !== 'number' || Number.isNaN(value)) return null;

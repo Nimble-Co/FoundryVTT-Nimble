@@ -19,7 +19,7 @@ export function firstItemsOf(
 }
 
 /** The item starts a Form, which ends the Form the hero is in. */
-export function givesForm(item: FirstItem): boolean {
+export function givesActorTransform(item: FirstItem): boolean {
 	return [...(item.effects ?? [])].some(
 		(effect) => !!(effect.system as { transformation?: unknown } | null)?.transformation,
 	);
@@ -32,7 +32,7 @@ export function firstItemNote(items: readonly FirstItem[]): string {
 	}
 	const [item] = items;
 	if (!item) return '';
-	return localize(givesForm(item) ? `${TEXT}.firstForm` : `${TEXT}.firstItem`, {
+	return localize(givesActorTransform(item) ? `${TEXT}.firstForm` : `${TEXT}.firstItem`, {
 		item: item.name,
 	});
 }

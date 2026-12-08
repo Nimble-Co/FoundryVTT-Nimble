@@ -627,7 +627,7 @@ describe('FreeMoveRule', () => {
 				{ predicate: (domain) => domain.has('self:transformed') },
 			);
 
-			await harness.rule.onFormEvent({
+			await harness.rule.onActorTransformEvent({
 				actor: harness.actor,
 				events: ['onReturnToNormal', 'onEndTransformation'],
 				host: { moment },
@@ -641,12 +641,12 @@ describe('FreeMoveRule', () => {
 		it("does nothing for another event, or another creature's", async () => {
 			const harness = makeRule({ trigger: 'onTransform' });
 
-			await harness.rule.onFormEvent({
+			await harness.rule.onActorTransformEvent({
 				actor: harness.actor,
 				events: ['onChangeForm'],
 				host: { moment },
 			} as never);
-			await harness.rule.onFormEvent({
+			await harness.rule.onActorTransformEvent({
 				actor: {},
 				events: ['onTransform'],
 				host: { moment },
@@ -1208,7 +1208,7 @@ describe('FreeMoveRule', () => {
 						'onItemActivated',
 						'onPoolGain',
 						'onChargePoolGain',
-						'onFormEvent',
+						'onActorTransformEvent',
 					].sort(),
 				);
 			});

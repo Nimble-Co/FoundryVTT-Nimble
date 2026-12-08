@@ -4,7 +4,7 @@ import {
 	resetHeroicGlobals,
 	setHeroicCombat,
 } from '../../../../tests/fixtures/heroicActions.js';
-import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../actorTransformation/unusableReason.js';
 
 const rollUnarmedStrikeMock = vi.fn(async () => true);
 const strikeUnarmedMock = vi.fn(async () => true);

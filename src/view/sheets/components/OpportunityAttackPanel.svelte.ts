@@ -1,4 +1,6 @@
 import { SYSTEM_ID, systemHookName } from '#system';
+import { refuseUnusable } from '#utils/actorTransformation/refuseUnusable.js';
+import { unusableReason } from '#utils/actorTransformation/unusableReason.js';
 import { spendLineCharges } from '#utils/combat/grantedActionOffers.js';
 import { opportunityAttackLines } from '#utils/combat/opportunityAttackLines.js';
 import { UNARMED_STRIKE } from '#utils/damage/unarmedStrikeId.js';
@@ -6,8 +8,6 @@ import { refuseIfCannotUse } from '#utils/heroicActions/cannotUse.js';
 import { fireAttackEvents } from '#utils/lastsUntil/lastsUntilEvents.js';
 import { withConditionSources } from '#utils/rolls/appliedConditionRollModes.js';
 import { attackRollModeOf, rollModeWith } from '#utils/rolls/attackRollMode.js';
-import { refuseUnusable } from '#utils/transformation/refuseUnusable.js';
-import { unusableReason } from '#utils/transformation/unusableReason.js';
 import { DamageRoll } from '../../../dice/DamageRoll.js';
 import type { NimbleCharacter } from '../../../documents/actor/character.js';
 import ItemActivationConfigDialog from '../../../documents/dialogs/ItemActivationConfigDialog.svelte.js';

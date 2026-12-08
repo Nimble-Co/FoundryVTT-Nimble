@@ -1,7 +1,7 @@
 import { InitiativeMessageRule } from '../../../models/rules/initiativeMessage.js';
 import { isChatNotificationsAutomationEnabled } from '../../../settings/automationSettings.js';
+import { rulesThatRun } from '../../../utils/actorTransformation/rulesThatRun.js';
 import { getRulesFromCompendiumSource } from '../../../utils/documents/itemSourceRules.js';
-import { rulesThatRun } from '../../../utils/transformation/rulesThatRun.js';
 
 type ItemLike = {
 	uuid?: string;

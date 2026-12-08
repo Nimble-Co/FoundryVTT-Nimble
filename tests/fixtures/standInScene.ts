@@ -1,5 +1,5 @@
-import type { TokenPlace } from '../../src/utils/transformation/tokenSize.js';
-import type { StandInCreature } from './transformation.js';
+import type { TokenPlace } from '../../src/utils/actorTransformation/tokenSize.js';
+import type { StandInCreature } from './actorTransformation.js';
 
 const GRID = 100;
 

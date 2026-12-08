@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardEvent, FreeUseAction, LineChoice } from '#types/cardEvent.d.ts';
 import type { MovementOffer } from '#types/movement.js';
+import { UNUSABLE_REASON, type UnusableReason } from '#utils/actorTransformation/unusableReason.js';
 import { cardEventsOf, cardEventText } from '#utils/chat/cardEvents.js';
-import { UNUSABLE_REASON, type UnusableReason } from '#utils/transformation/unusableReason.js';
-import { formFromItem, setEffects } from '../../../../tests/fixtures/transformation.js';
+import {
+	actorTransformFromItem,
+	setEffects,
+} from '../../../../tests/fixtures/actorTransformation.js';
 import { type FreeUseOffer, freeUseLine } from '../offerFreeUse.js';
 
 const hasRuleCharge = vi.fn((..._args: unknown[]) => true);
@@ -221,7 +224,7 @@ describe('freeUseFromLine', () => {
 		const { actor } = grom();
 		live(actor);
 		const line = freeUseLine(offer({ items: [ref(RAGE), ref(HOWL)], notCurrentForm: true }));
-		setEffects(actor, formFromItem(RAGE.system.identifier));
+		setEffects(actor, actorTransformFromItem(RAGE.system.identifier));
 		dependencies.chooseStepItem = vi.fn(async (_source, items) => items[0]);
 
 		await freeUseFromLine(cardWith([line]), line);

@@ -1,8 +1,11 @@
 import type { WeaponAttack } from '#types/weaponAttack.d.ts';
+import type { ActorTransformHolder } from '#utils/actorTransformation/currentActorTransform.js';
+import { equipmentCounts } from '#utils/actorTransformation/equipmentCounts.js';
+import {
+	type ItemOrUnarmedStrike,
+	unusableReason,
+} from '#utils/actorTransformation/unusableReason.js';
 import localize from '#utils/localize.js';
-import type { FormHolder } from '#utils/transformation/currentForm.js';
-import { equipmentCounts } from '#utils/transformation/equipmentCounts.js';
-import { type ItemOrUnarmedStrike, unusableReason } from '#utils/transformation/unusableReason.js';
 import { firstDamageNode } from '#utils/treeManipulation/firstDamageNode.js';
 import { deliveryOfAttack } from './attackDelivery.js';
 import { getUnarmedDamageFormula } from './attackUtils.js';
@@ -120,7 +123,7 @@ export function halfRangeTag(activation: RangedActivation | null | undefined): s
 	return localize('NIMBLE.npcSheet.range', { distance: String(distance) });
 }
 
-interface WeaponOwner extends FormHolder {
+interface WeaponOwner extends ActorTransformHolder {
 	type?: string | null;
 	system?: unknown;
 	items?: Iterable<WeaponItem>;

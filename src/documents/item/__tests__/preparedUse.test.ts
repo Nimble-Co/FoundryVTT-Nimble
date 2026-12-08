@@ -1,12 +1,16 @@
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
+import {
+	NOTHING_KEPT,
+	setEffects,
+	wolfForm,
+} from '../../../../tests/fixtures/actorTransformation.js';
 import { heldRollEffect } from '../../../../tests/fixtures/heldRollEffect.js';
-import { NOTHING_KEPT, setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { MoreFeaturesToChooseRule } from '../../../models/rules/moreFeaturesToChoose.js';
 import { ResourceCostRule } from '../../../models/rules/resourceCost.js';
-import { UNUSABLE_REASON } from '../../../utils/transformation/unusableReason.js';
+import { UNUSABLE_REASON } from '../../../utils/actorTransformation/unusableReason.js';
 import { useItemStepDependencies } from '../../../utils/useItemStep/pickStepItem.js';
 import { NimbleCharacter } from '../../actor/character.js';
 import { NimbleFeatureItem } from '../feature.js';
@@ -663,7 +667,7 @@ describe('a use of an item whose Form comes from a list of creatures', () => {
 			vi.fn(async (uuid: string) => creatures[uuid] ?? null),
 		);
 		Object.assign(testDependencies, {
-			openFormCreatureWindow: async (_actor: unknown, data: Record<string, unknown>) => {
+			openActorTransformCreatureWindow: async (_actor: unknown, data: Record<string, unknown>) => {
 				smallWindow.opened.push(data);
 				return smallWindow.result;
 			},
@@ -681,7 +685,7 @@ describe('a use of an item whose Form comes from a list of creatures', () => {
 
 		await (await item.prepareUse())?.finish();
 
-		expect(dialog.opened[0]?.formQuestions).toEqual([
+		expect(dialog.opened[0]?.actorTransformQuestions).toEqual([
 			{
 				nodeId: 'apply',
 				options: [
@@ -714,7 +718,9 @@ describe('a use of an item whose Form comes from a list of creatures', () => {
 
 		await (await item.prepareUse())?.finish();
 
-		expect(dialog.opened[0]?.formQuestions).toEqual([expect.objectContaining({ nodeId: 'apply' })]);
+		expect(dialog.opened[0]?.actorTransformQuestions).toEqual([
+			expect.objectContaining({ nodeId: 'apply' }),
+		]);
 		expect(smallWindow.opened).toEqual([]);
 		expect(chosenOn(item)).toEqual(rat);
 	});
@@ -957,7 +963,7 @@ describe('a use of an item whose Form has features to choose', () => {
 			vi.fn(async (uuid: string) => (uuid === thickHide.uuid ? thickHide : null)),
 		);
 		Object.assign(testDependencies, {
-			openFormCreatureWindow: async (_actor: unknown, data: Record<string, unknown>) => {
+			openActorTransformCreatureWindow: async (_actor: unknown, data: Record<string, unknown>) => {
 				smallWindow.opened.push(data);
 				return smallWindow.result;
 			},
@@ -983,7 +989,7 @@ describe('a use of an item whose Form has features to choose', () => {
 
 		await (await item.prepareUse())?.finish();
 
-		expect(dialog.opened[0]?.formQuestions).toEqual([
+		expect(dialog.opened[0]?.actorTransformQuestions).toEqual([
 			{
 				nodeId: 'apply',
 				options: [],
@@ -1007,7 +1013,7 @@ describe('a use of an item whose Form has features to choose', () => {
 
 		await (await item.prepareUse())?.finish();
 
-		expect(dialog.opened[0]?.formQuestions).toEqual([
+		expect(dialog.opened[0]?.actorTransformQuestions).toEqual([
 			expect.objectContaining({
 				features: {
 					heading: 'Features to choose',
@@ -1058,7 +1064,7 @@ describe('a use of an item whose Form has features to choose', () => {
 
 		await (await item.prepareUse())?.finish();
 
-		expect(dialog.opened[0]?.formQuestions).toEqual([
+		expect(dialog.opened[0]?.actorTransformQuestions).toEqual([
 			expect.objectContaining({ features: expect.objectContaining({ max: 4 }) }),
 		]);
 	});

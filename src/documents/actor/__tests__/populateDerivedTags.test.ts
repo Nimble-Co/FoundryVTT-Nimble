@@ -1,11 +1,14 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
-import { monsterArmorForm, wolfForm } from '../../../../tests/fixtures/transformation.js';
+import {
+	monsterArmorActorTransform,
+	wolfForm,
+} from '../../../../tests/fixtures/actorTransformation.js';
 import { AUTOMATION_SETTING_KEYS } from '../../../settings/automationSettings.js';
 import {
 	UNUSABLE_REASON,
 	type UnusableReason,
-} from '../../../utils/transformation/unusableReason.js';
+} from '../../../utils/actorTransformation/unusableReason.js';
 import { NimbleBaseActor } from '../base.svelte.js';
 import { NimbleCharacter } from '../character.js';
 
@@ -51,7 +54,7 @@ function runPopulate(stub: ActorStub): Set<string> {
 }
 
 describe('_populateDerivedTags — a Form', () => {
-	const formFrom = (identifier?: string) => {
+	const actorTransformFrom = (identifier?: string) => {
 		const effect = wolfForm();
 		Object.assign(effect.system.form, identifier === undefined ? {} : { identifier });
 		return effect;
@@ -59,7 +62,7 @@ describe('_populateDerivedTags — a Form', () => {
 
 	it('says that the creature is transformed, and names its form by the identifier of its item', () => {
 		const stub = makeStub();
-		stub.effects = [formFrom('fearsome-beast')];
+		stub.effects = [actorTransformFrom('fearsome-beast')];
 
 		const tags = runPopulate(stub);
 
@@ -71,7 +74,7 @@ describe('_populateDerivedTags — a Form', () => {
 
 	it('a manual Form has no form tag, and the normal form has neither', () => {
 		const manual = makeStub();
-		manual.effects = [formFrom()];
+		manual.effects = [actorTransformFrom()];
 		const normal = makeStub();
 
 		expect([...runPopulate(manual)].filter((tag) => /transformed|form:/.test(tag))).toEqual([
@@ -471,10 +474,10 @@ describe('_populateDerivedTags — self / target state tags', () => {
 
 		it('adds the monster armor that a Form gives a hero, and none when the Form keeps its armor', () => {
 			const hero = withAttributes({ armor: { value: 2, components: [] } });
-			hero.effects = [monsterArmorForm('medium')];
+			hero.effects = [monsterArmorActorTransform('medium')];
 			expect(runPopulate(hero).has('self:armor:medium')).toBe(true);
 			const kept = withAttributes({ armor: { value: 5, components: [] } });
-			kept.effects = [monsterArmorForm('medium', { kept: true })];
+			kept.effects = [monsterArmorActorTransform('medium', { kept: true })];
 			expect([...runPopulate(kept)].some((tag) => tag.includes('armor:medium'))).toBe(false);
 		});
 
@@ -532,7 +535,7 @@ describe('_populateDerivedTags — self / target state tags', () => {
 		});
 
 		it('gives a hero in the monster armor of a Form that armor, not armor:none', () => {
-			const tags = runCharacterPopulate([], [monsterArmorForm('heavy')]);
+			const tags = runCharacterPopulate([], [monsterArmorActorTransform('heavy')]);
 			expect(tags.has('target:armor:heavy')).toBe(true);
 			expect(tags.has('target:armor:none')).toBe(false);
 		});
@@ -569,7 +572,10 @@ describe('_populateDerivedTags — self / target state tags', () => {
 				({ ...shieldItem(true), type: 'object', unusable }) as unknown as ItemStub;
 
 			it('does not count Unusable armor or an Unusable shield', () => {
-				const tags = runCharacterPopulate([chainmail(), shield()], [monsterArmorForm('medium')]);
+				const tags = runCharacterPopulate(
+					[chainmail(), shield()],
+					[monsterArmorActorTransform('medium')],
+				);
 
 				expect(tags.has('armor:unarmored')).toBe(true);
 				expect(tags.has('self:noShield')).toBe(true);
@@ -578,11 +584,11 @@ describe('_populateDerivedTags — self / target state tags', () => {
 			it('counts them while the Form keeps the armor number, and when they are kept', () => {
 				const keptNumber = runCharacterPopulate(
 					[chainmail(), shield()],
-					[monsterArmorForm('medium', { kept: true })],
+					[monsterArmorActorTransform('medium', { kept: true })],
 				);
 				const keptGroup = runCharacterPopulate(
 					[chainmail(null), shield(null)],
-					[monsterArmorForm('medium')],
+					[monsterArmorActorTransform('medium')],
 				);
 
 				for (const tags of [keptNumber, keptGroup]) {

@@ -691,7 +691,11 @@ describe('events', () => {
 	});
 
 	it('a size change of a Form is not a move', () => {
-		hook('updateToken')({ actor: { name: 'Tessa' } }, { x: 25, y: 25 }, { nimbleFormSize: true });
+		hook('updateToken')(
+			{ actor: { name: 'Tessa' } },
+			{ x: 25, y: 25 },
+			{ nimbleActorTransformSize: true },
+		);
 
 		expect(fireEventMock).not.toHaveBeenCalled();
 	});

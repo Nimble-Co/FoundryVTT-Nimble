@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InlineUseFixture } from '../../../../tests/fixtures/inlineUse.js';
-import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../actorTransformation/unusableReason.js';
 import type { GrantedActionOffer } from '../grantedActionOffers.js';
 
 type OffersModule = typeof import('../grantedActionOffers.js');

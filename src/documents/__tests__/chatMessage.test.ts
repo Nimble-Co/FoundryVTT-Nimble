@@ -4,9 +4,9 @@ import {
 	FIRST_ATTACK_HALVE_FLAG,
 	HALVE_FIRST_ATTACK_PATH,
 } from '#utils/damage/firstAttackHalve.js';
+import { monsterArmorActorTransform } from '../../../tests/fixtures/actorTransformation.js';
 import { type InlineUseFixture, inlineUseFixture } from '../../../tests/fixtures/inlineUse.js';
 import { inlineUseOfClass } from '../../../tests/fixtures/nimbleInlineUse.js';
-import { monsterArmorForm } from '../../../tests/fixtures/transformation.js';
 import { ApplyConditionRule } from '../../models/rules/applyCondition.js';
 import {
 	claimInterposeOnCard,
@@ -558,7 +558,7 @@ describe('NimbleChatMessage.applyDamage', () => {
 		async (armor, taken) => {
 			const actor = {
 				applyDamage: vi.fn().mockResolvedValue(undefined),
-				effects: [monsterArmorForm(armor)],
+				effects: [monsterArmorActorTransform(armor)],
 				system: {
 					attributes: {
 						armor: { value: 0, components: [] },
@@ -583,7 +583,7 @@ describe('NimbleChatMessage.applyDamage', () => {
 	it("never lowers damage with a hero's own armor, also when its Form keeps it", async () => {
 		const actor = {
 			applyDamage: vi.fn().mockResolvedValue(undefined),
-			effects: [monsterArmorForm('heavy', { kept: true })],
+			effects: [monsterArmorActorTransform('heavy', { kept: true })],
 			system: {
 				attributes: {
 					armor: { value: 5, components: [] },

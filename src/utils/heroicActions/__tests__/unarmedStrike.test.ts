@@ -1,5 +1,10 @@
 import { SYSTEM_ID } from '#system';
 import {
+	NOTHING_KEPT,
+	setEffects,
+	wolfForm,
+} from '../../../../tests/fixtures/actorTransformation.js';
+import {
 	createHeroicCharacter,
 	createHeroicCombatant,
 	heroicGlobals,
@@ -7,7 +12,6 @@ import {
 	setHeroicCombat,
 	targetToken,
 } from '../../../../tests/fixtures/heroicActions.js';
-import { NOTHING_KEPT, setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 
 const damageRollMock = vi.fn();
 const dialogMock = vi.fn();

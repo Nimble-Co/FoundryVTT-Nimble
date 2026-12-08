@@ -210,7 +210,7 @@ describe('turn, round, encounter end and acting-user events', () => {
 		'initiativeRolled',
 		'poolGained',
 		'chargePoolGained',
-		'formEvent',
+		'actorTransformEvent',
 	];
 
 	beforeEach(() => {
@@ -257,7 +257,7 @@ describe('turn, round, encounter end and acting-user events', () => {
 			previousValue: 0,
 			newValue: 1,
 		});
-		hooks.get(systemHookName('formEvent'))?.({
+		hooks.get(systemHookName('actorTransformEvent'))?.({
 			actor,
 			events: ['onTransform'],
 			rules: [],

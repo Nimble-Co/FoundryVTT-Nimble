@@ -1610,7 +1610,7 @@ describe('the activation dialog of an item with nothing to roll', () => {
 
 	it('asks which creature of a list the Form makes, with the first one picked', () => {
 		const state = open([], {
-			formQuestions: [
+			actorTransformQuestions: [
 				{ nodeId: 'apply', options: [owl, rat] },
 				{ nodeId: 'one', options: [rat] },
 				{ nodeId: 'none', options: [] },
@@ -1624,13 +1624,13 @@ describe('the activation dialog of an item with nothing to roll', () => {
 	});
 
 	it('is a Transform button when the use gives a Form and rolls nothing', () => {
-		expect(open([], { formQuestions: [{ nodeId: 'none', options: [] }] }).useButton).toBe(
+		expect(open([], { actorTransformQuestions: [{ nodeId: 'none', options: [] }] }).useButton).toBe(
 			'transform',
 		);
 		expect(open([]).useButton).toBe('use');
 		expect(
 			open([{ id: 'd', type: 'damage', formula: '1d6' }], {
-				formQuestions: [{ nodeId: 'apply', options: [owl] }],
+				actorTransformQuestions: [{ nodeId: 'apply', options: [owl] }],
 			}).useButton,
 		).toBe('roll');
 	});

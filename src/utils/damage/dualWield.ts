@@ -7,14 +7,14 @@ import type {
 	DualWieldWeaponSelf,
 } from '#types/dualWield.d.ts';
 import { currentRoundId } from '#utils/combat/perTurnUse.js';
+import type { ActorTransformPart } from '../actorTransformation/actorTransformPart.js';
+import type { ActorTransformHolder } from '../actorTransformation/currentActorTransform.js';
+import type { UnusableReason } from '../actorTransformation/unusableReason.js';
 import type { RerollRecord } from '../incomingReactions/incomingReactionEntry.js';
-import type { FormHolder } from '../transformation/currentForm.js';
-import type { FormPart } from '../transformation/formPart.js';
-import type { UnusableReason } from '../transformation/unusableReason.js';
 
 const FLAG = 'dualWieldRound';
 
-interface WeaponItem extends Pick<FormPart, 'flags'> {
+interface WeaponItem extends Pick<ActorTransformPart, 'flags'> {
 	id?: string | null;
 	unusable?: UnusableReason | null;
 	uuid?: string;
@@ -28,7 +28,7 @@ interface WeaponItem extends Pick<FormPart, 'flags'> {
 	};
 }
 
-interface DualWieldActor extends FormHolder {
+interface DualWieldActor extends ActorTransformHolder {
 	items?: Iterable<WeaponItem>;
 	getFlag?(scope: string, key: string): unknown;
 	update?(data: Record<string, unknown>): Promise<unknown>;
