@@ -9,6 +9,8 @@
 	import { formatDate, reportWord, whereLabel } from './worldMigrationWords.js';
 
 	let { migration, report }: MigrationReportViewProps = $props();
+
+	const gmEdited = $derived(report?.gmEdited ?? []);
 </script>
 
 {#snippet reportPick(entry: MigrationReport)}
@@ -54,6 +56,8 @@
 			</dd>
 			<dt>{reportWord('keptOut')}</dt>
 			<dd>{report.keptOut.length}</dd>
+			<dt>{reportWord('gmEdited')}</dt>
+			<dd>{gmEdited.length}</dd>
 			<dt>{reportWord('errors')}</dt>
 			<dd class:nimble-world-migration__error={report.errors.length > 0}>
 				{report.errors.length}
@@ -79,6 +83,25 @@
 				{/each}
 				<p class="nimble-world-migration__meta nimble-world-migration__note">
 					{reportWord('structureStillRan')}
+				</p>
+			</fieldset>
+		{/if}
+
+		{#if gmEdited.length > 0}
+			<fieldset class="nimble-world-migration__section">
+				<legend class="nimble-world-migration__legend">{reportWord('gmEditedHeading')}</legend>
+				{#each gmEdited as copy, index (index)}
+					<div class="nimble-world-migration__report-row">
+						<span class="nimble-world-migration__name">{copy.name}</span>
+						<span class="nimble-world-migration__meta">{whereLabel(copy.holder)}</span>
+						<div class="nimble-world-migration__titles">
+							{#if copy.title}{copy.title}:
+							{/if}{copy.paths.join(', ')}
+						</div>
+					</div>
+				{/each}
+				<p class="nimble-world-migration__meta nimble-world-migration__note">
+					{reportWord('gmEditedHint')}
 				</p>
 			</fieldset>
 		{/if}

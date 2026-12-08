@@ -255,4 +255,61 @@ describe('planMigration', () => {
 		]);
 		expect(plan.roots[0].after.items[1].system.description).toBe('new');
 	});
+
+	describe('a copy the GM edited', () => {
+		const leavesParry = migration(113, 'content', {
+			async updateActor(source: any, context) {
+				context?.gmEdited?.(source, ['system.attributes']);
+			},
+			async updateItem(source: any, _parent, context) {
+				if (source.name === 'Parry') context?.gmEdited?.(source, ['system.rules']);
+			},
+		});
+
+		it('is named with the migration that left it alone and the paths the GM changed', async () => {
+			const plan = await planMigration(
+				[actorRoot([packItem('parry', 'Parry'), packItem('claw', 'Claw')])],
+				[leavesParry],
+			);
+
+			expect(plan.gmEdited).toEqual([
+				{
+					uuid: 'Actor.gorm',
+					name: 'Gorm',
+					version: 113,
+					paths: ['system.attributes'],
+					holder: { kind: 'actor', actorName: 'Gorm', actorUuid: 'Actor.gorm' },
+				},
+				{
+					uuid: 'Actor.gorm.Item.parry',
+					name: 'Parry',
+					version: 113,
+					paths: ['system.rules'],
+					holder: { kind: 'actor', actorName: 'Gorm', actorUuid: 'Actor.gorm' },
+				},
+			]);
+		});
+
+		it('is not named when the GM keeps it out', async () => {
+			const plan = await planMigration([actorRoot([packItem('parry', 'Parry')])], [leavesParry], {
+				excluded: new Set(['Actor.gorm', 'Actor.gorm.Item.parry']),
+			});
+
+			expect(plan.gmEdited).toEqual([]);
+		});
+
+		it('is named on an unlinked token only for what its delta holds', async () => {
+			const token: PlanRoot = {
+				...actorRoot([packItem('parry', 'Parry'), packItem('own', 'Parry')]),
+				uuid: 'Scene.temple.Token.t1.Actor.cobra',
+				holder: { kind: 'token', actorName: 'Cobra Captain', sceneName: 'Sunken Temple' },
+				delta: { itemIds: ['own'], effectIds: [] },
+			};
+			const plan = await planMigration([token], [leavesParry]);
+
+			expect(plan.gmEdited.map((copy) => copy.uuid)).toEqual([
+				'Scene.temple.Token.t1.Actor.cobra.Item.own',
+			]);
+		});
+	});
 });

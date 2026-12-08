@@ -69,6 +69,15 @@ const report = buildReport({
 	]),
 	shown: [{ level: 'error', message: 'Invalid roll formula: @key', count: 2 }],
 	errors: [{ uuid: 'Actor.treant.Item.crush', name: 'Crush', version: 89, message: 'Bad rules' }],
+	gmEdited: [
+		{
+			uuid: 'Actor.gorm.Item.claw',
+			name: 'Claw',
+			version: 89,
+			paths: ['system.rules', 'effects'],
+			holder: parry.holder,
+		},
+	],
 	written: 1184,
 	titles: new Map([
 		...TITLES,
@@ -123,6 +132,17 @@ describe('buildReport', () => {
 		]);
 	});
 
+	it('names each copy left as the GM changed it, apart from the errors', () => {
+		expect(report.gmEdited).toEqual([
+			{
+				name: 'Claw',
+				holder: parry.holder,
+				title: 'Timed effects content',
+				paths: ['system.rules', 'effects'],
+			},
+		]);
+	});
+
 	it('keeps the popups shown during the run apart from the errors', () => {
 		expect(report.shown).toEqual([
 			{ level: 'error', message: 'Invalid roll formula: @key', count: 2 },
@@ -137,6 +157,7 @@ describe('buildReport', () => {
 			documents: new Map(),
 			shown: [],
 			errors: [],
+			gmEdited: [],
 			written: 3,
 			titles: TITLES,
 			systemVersion: '0.11.0',
@@ -162,6 +183,7 @@ describe('reportText', () => {
 				'date: 2026-11-15T20:41:00.000Z',
 				'changed: documents(1184), copiesOne(1)',
 				'keptOut: 2',
+				'gmEdited: 1',
 				'errors: 1',
 				'',
 				'Held changes become Held Roll rules: copies(3), documents(3)',
@@ -174,6 +196,10 @@ describe('reportText', () => {
 				'- Constrict on Cobra Captain: Timed effects content',
 				'- Crackling Whip on Gorm: Lasts Until choices',
 				'structureStillRan',
+				'',
+				'gmEditedHeading',
+				'- Claw on Gorm (Timed effects content): system.rules, effects',
+				'gmEditedHint',
 				'',
 				'errorsHeading',
 				'- Crush (Timed effects content): Bad rules',

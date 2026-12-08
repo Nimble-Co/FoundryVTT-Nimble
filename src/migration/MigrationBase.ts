@@ -7,6 +7,11 @@ type MigrationKind = 'structure' | 'content';
 /** The document a hook runs inside: the actor, item or message the runner migrates as a whole. */
 interface MigrationContext {
 	uuid: string | null;
+	/**
+	 * Names a Compendium Copy that a migration left alone: it holds neither the old nor the new pack
+	 * value at these paths, as after a GM edit.
+	 */
+	gmEdited?(source: any, paths: string[]): void;
 }
 
 abstract class MigrationBase {
