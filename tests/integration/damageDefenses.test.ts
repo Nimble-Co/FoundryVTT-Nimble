@@ -195,9 +195,9 @@ describe('damage defenses', () => {
 
 	function breakdownFor(messageId: string, target: DefenseActor): DamageBreakdownLike {
 		const message = game.messages.get(messageId) as unknown as {
-			getDamageBreakdownForTarget(uuid: string): DamageBreakdownLike | null;
+			cardDamage: { breakdown(uuid: string): DamageBreakdownLike | null };
 		};
-		const breakdown = message.getDamageBreakdownForTarget(targetTokens.get(target.id)!.uuid!);
+		const breakdown = message.cardDamage.breakdown(targetTokens.get(target.id)!.uuid!);
 		expect(breakdown, 'the card should expose a damage breakdown for the target').toBeTruthy();
 		return breakdown!;
 	}

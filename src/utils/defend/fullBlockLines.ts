@@ -8,16 +8,18 @@ import {
 interface AttackCard {
 	whisper?: string[] | null;
 	system: { grantedActionOffers?: unknown };
-	previewDamageFor?: (tokenUuid: string, defend?: 0) => number | null;
-	getDamageBreakdownForTarget?: (tokenUuid: string) => { total: number } | null;
+	cardDamage?: {
+		preview(tokenUuid: string, defend?: 0): number | null;
+		breakdown(tokenUuid: string): { total: number } | null;
+	};
 	update: (data: Record<string, unknown>) => Promise<unknown>;
 }
 
 /** Whether the Defend on this token takes all the damage the attack would deal it. */
 export function blocksAllDamage(card: AttackCard, tokenUuid: string): boolean {
-	const before = card.previewDamageFor?.(tokenUuid, 0) ?? 0;
+	const before = card.cardDamage?.preview(tokenUuid, 0) ?? 0;
 	if (before <= 0) return false;
-	return card.getDamageBreakdownForTarget?.(tokenUuid)?.total === 0;
+	return card.cardDamage?.breakdown(tokenUuid)?.total === 0;
 }
 
 type FullBlockRecord = Pick<DefendRecord, 'tokenUuid' | 'actorUuid' | 'armor'>;

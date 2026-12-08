@@ -78,7 +78,7 @@ const card = {
 	flavor: 'Club',
 	system: { activation: { targets: { attackType: 'reach' } } },
 	isMinionGroupAttackCard: () => false,
-	previewDamageFor: () => 10,
+	cardDamage: { preview: () => 10 },
 };
 
 let savedUser: unknown;
@@ -162,7 +162,7 @@ describe('on an Inline Use', () => {
 		fixture = inlineUseFixture({ type: 'feature', flavor: 'Club', system: card.system });
 		Object.assign(fixture.use, {
 			isMinionGroupAttackCard: card.isMinionGroupAttackCard,
-			previewDamageFor: card.previewDamageFor,
+			cardDamage: card.cardDamage,
 		});
 		playerChooses = () => ({ optionId: 'defend', ticks: [] });
 

@@ -1,9 +1,6 @@
 <script lang="ts">
-	import type {
-		DamageModifierKind,
-		NimbleChatMessage,
-		TargetDamageBreakdown,
-	} from '#documents/chatMessage.ts';
+	import type { NimbleChatMessage } from '#documents/chatMessage.ts';
+	import type { DamageModifierKind, TargetDamageBreakdown } from '#utils/damage/resolveDamage.ts';
 
 	import { getContext } from 'svelte';
 	import { type ArmoredActor, actorArmorType } from '#utils/actor/actorArmorType.js';
@@ -169,7 +166,7 @@
 					: null}
 				{@const breakdown =
 					token && !applied && game.user?.isGM
-						? messageDocument?.reactive?.getDamageBreakdownForTarget(token.uuid)
+						? messageDocument?.reactive?.cardDamage?.breakdown(token.uuid)
 						: null}
 				{@const damageBadges = getDamageBadges(breakdown)}
 				{@const noDamageSource = token

@@ -178,9 +178,9 @@ describe('Defend armor on an attack card', () => {
 		globals().fromUuidSync = vi.fn().mockReturnValue({ actor: hero });
 		const message = card([packet('a', 'slashing', 17)], { armor: 3 });
 
-		expect(message.previewDamageFor(TOKEN, 0)).toBe(17);
-		expect(message.previewDamageFor(TOKEN, 3)).toBe(14);
-		expect(message.getDamageBreakdownForTarget(TOKEN)?.total).toBe(14);
+		expect(message.cardDamage.preview(TOKEN, 0)).toBe(17);
+		expect(message.cardDamage.preview(TOKEN, 3)).toBe(14);
+		expect(message.cardDamage.breakdown(TOKEN)?.total).toBe(14);
 		await message.applyAllDamage();
 		expect(hero.applyDamage).toHaveBeenCalledWith(14);
 	});
@@ -202,8 +202,8 @@ describe('Defend armor on an attack card', () => {
 		} as unknown as ChatMessage.CreateData);
 		Object.assign(message, { update: vi.fn().mockResolvedValue(undefined) });
 
-		expect(message.previewDamageFor(TOKEN, 0)).toBe(9);
-		expect(message.previewDamageFor(TOKEN, 4)).toBe(5);
+		expect(message.cardDamage.preview(TOKEN, 0)).toBe(9);
+		expect(message.cardDamage.preview(TOKEN, 4)).toBe(5);
 		await message.applyDamage(9, { outcome: 'fullDamage' });
 		expect(hero.applyDamage).toHaveBeenCalledWith(5);
 	});
@@ -280,8 +280,8 @@ describe('Defend armor on an attack card', () => {
 			globals().fromUuidSync = vi.fn().mockReturnValue({ actor: hero });
 			const message = card([packet('a', 'slashing', 17)], { armor: 3, outcome: 'miss' });
 
-			expect(message.getDamageBreakdownForTarget(TOKEN)?.total).toBe(0);
-			expect(message.previewDamageFor(TOKEN, { armor: 3, zero: true })).toBe(0);
+			expect(message.cardDamage.breakdown(TOKEN)?.total).toBe(0);
+			expect(message.cardDamage.preview(TOKEN, { armor: 3, zero: true })).toBe(0);
 			await message.applyAllDamage();
 			expect(hero.applyDamage).not.toHaveBeenCalled();
 		});
@@ -291,8 +291,8 @@ describe('Defend armor on an attack card', () => {
 			globals().fromUuidSync = vi.fn().mockReturnValue({ actor: hero });
 			const message = card([packet('a', 'slashing', 17)], { armor: 3, outcome: 'halve' });
 
-			expect(message.getDamageBreakdownForTarget(TOKEN)?.total).toBe(9);
-			expect(message.previewDamageFor(TOKEN, { armor: 3, halve: true })).toBe(9);
+			expect(message.cardDamage.breakdown(TOKEN)?.total).toBe(9);
+			expect(message.cardDamage.preview(TOKEN, { armor: 3, halve: true })).toBe(9);
 			await message.applyAllDamage();
 			expect(hero.applyDamage).toHaveBeenCalledWith(9);
 		});
@@ -306,7 +306,7 @@ describe('Defend armor on an attack card', () => {
 				armorBonus: 2,
 			});
 
-			expect(message.getDamageBreakdownForTarget(TOKEN)?.total).toBe(9);
+			expect(message.cardDamage.breakdown(TOKEN)?.total).toBe(9);
 			await message.applyAllDamage();
 			expect(hero.applyDamage).toHaveBeenCalledWith(9);
 		});
@@ -329,7 +329,7 @@ describe('Defend armor on an attack card', () => {
 			globals().fromUuidSync = vi.fn().mockReturnValue({ actor: hero });
 			const message = card([packet('a', 'slashing', 17)], { armor: 3, armorBonus: 2 });
 
-			expect(message.getDamageBreakdownForTarget(TOKEN)?.total).toBe(12);
+			expect(message.cardDamage.breakdown(TOKEN)?.total).toBe(12);
 			await message.applyAllDamage();
 			expect(hero.applyDamage).toHaveBeenCalledWith(12);
 		});

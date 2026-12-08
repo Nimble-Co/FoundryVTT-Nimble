@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID, systemHookName } from '#system';
 import { NimbleChatMessage } from '../chatMessage.js';
 
@@ -363,7 +363,7 @@ describe('NimbleChatMessage.applyAllDamage', () => {
 		globals().fromUuidSync.mockReturnValue({ actor });
 
 		const card = slashingPlusRadiant();
-		const previewed = card.getDamageBreakdownForTarget('Scene.scene.Token.token');
+		const previewed = card.cardDamage.breakdown('Scene.scene.Token.token');
 		await card.applyAllDamage();
 
 		expect(actor.applyDamage).toHaveBeenCalledWith(previewed?.total);
@@ -386,7 +386,7 @@ describe('NimbleChatMessage.applyAllDamage', () => {
 		globals().fromUuidSync.mockReturnValue({ actor });
 
 		const card = deferredDamageCard();
-		expect(card.canApplyAllDamage()).toBe(false);
+		expect(card.cardDamage.canApplyAll()).toBe(false);
 
 		await card.applyAllDamage();
 		expect(actor.applyDamage).not.toHaveBeenCalled();
@@ -401,7 +401,7 @@ describe('NimbleChatMessage.applyAllDamage', () => {
 			terms: [{ class: 'Die', number: 3, faces: 12, evaluated: true, results: [] }],
 		};
 
-		expect(card.canApplyAllDamage()).toBe(true);
+		expect(card.cardDamage.canApplyAll()).toBe(true);
 		await card.applyAllDamage();
 		expect(actor.applyDamage).toHaveBeenCalledWith(21);
 	});
@@ -492,8 +492,8 @@ describe('a target with No Damage', () => {
 		world();
 		const card = noDamageCard();
 
-		expect(card.getDamageBreakdownForTarget(COVERED)?.total).toBe(0);
-		expect(card.getDamageBreakdownForTarget(OTHER)?.total).toBe(12);
+		expect(card.cardDamage.breakdown(COVERED)?.total).toBe(0);
+		expect(card.cardDamage.breakdown(OTHER)?.total).toBe(12);
 		expect(card.noDamageSourceFor(COVERED)).toBe('Epic Resistance');
 		expect(card.noDamageSourceFor(OTHER)).toBeNull();
 	});
@@ -531,7 +531,7 @@ describe('NimbleChatMessage latched miss damage', () => {
 		globals().fromUuidSync.mockReturnValue(actor);
 		const card = missedCard();
 
-		expect(card.latchedMissDamage(CREATURE)).toBe(10);
+		expect(card.cardDamage.latchedMiss(CREATURE)).toBe(10);
 		await card.applyLatchedMissDamage(CREATURE);
 
 		expect(actor.applyDamage).toHaveBeenCalledTimes(1);
@@ -552,7 +552,7 @@ describe('NimbleChatMessage latched miss damage', () => {
 		globals().fromUuidSync.mockReturnValue(createTarget({ damageResistances: ['radiant'] }));
 
 		// 7 + ceil(5 / 2) = 10.
-		expect(missedCard().latchedMissDamage(CREATURE)).toBe(10);
+		expect(missedCard().cardDamage.latchedMiss(CREATURE)).toBe(10);
 	});
 
 	it('uses up banked reduction', async () => {
@@ -560,7 +560,7 @@ describe('NimbleChatMessage latched miss damage', () => {
 		globals().fromUuidSync.mockReturnValue(actor);
 		const card = missedCard();
 
-		expect(card.latchedMissDamage(CREATURE)).toBe(8);
+		expect(card.cardDamage.latchedMiss(CREATURE)).toBe(8);
 		await card.applyLatchedMissDamage(CREATURE);
 
 		expect(actor.applyDamage).toHaveBeenCalledWith(8);
@@ -604,15 +604,15 @@ describe('a damage node with a multiplier', () => {
 		globals().Hooks = { call: vi.fn(), callAll: vi.fn() };
 		const card = createCard([{ damageType: 'piercing', total: 6, damageMultiplier: 2 }]);
 
-		expect(card.getDamageBreakdownForTarget('Scene.scene.Token.token')?.total).toBe(12);
+		expect(card.cardDamage.breakdown('Scene.scene.Token.token')?.total).toBe(12);
 		await card.applyAllDamage();
 		expect(actor.applyDamage).toHaveBeenCalledWith(12);
 	});
 });
 
 describe('an area attack on a target with a maximize change', () => {
-	function doomed() {
-		const actor = createTarget();
+	function doomed(config: Parameters<typeof createTarget>[0] = {}) {
+		const actor = createTarget(config);
 		const effect = {
 			id: 'doomed',
 			name: 'Doomed',
@@ -668,12 +668,42 @@ describe('an area attack on a target with a maximize change', () => {
 		});
 		const card = areaCard(9);
 
-		const previewed = card.getDamageBreakdownForTarget('Scene.scene.Token.token')?.total;
+		const previewed = card.cardDamage.breakdown('Scene.scene.Token.token')?.total;
 		expect(previewed).toBe(20);
 		await card.applyAllDamage();
 
 		expect(actor.applyDamage).toHaveBeenCalledWith(20);
 		expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledWith('ActiveEffect', ['doomed']);
+	});
+
+	it('gives the same damage to every way in: Defend preview, breakdown, can-apply and apply', async () => {
+		const actor = doomed();
+		globals().fromUuidSync = vi.fn((uuid: string) => {
+			if (uuid.includes('ActiveEffect')) return null;
+			return uuid === 'Actor.doomed' ? actor : { actor };
+		});
+		const card = areaCard(9);
+
+		expect(card.cardDamage.preview('Scene.scene.Token.token', 0)).toBe(20);
+		expect(card.cardDamage.breakdown('Scene.scene.Token.token')?.total).toBe(20);
+		expect(card.cardDamage.plan(card.cardDamage.packets()).applicableTargets).toMatchObject([
+			{ adjustedDamage: 20 },
+		]);
+		expect(card.cardDamage.canApplyAll()).toBe(true);
+		await card.applyAllDamage();
+		expect(actor.applyDamage).toHaveBeenCalledWith(20);
+	});
+
+	it('can apply when only the maximized roll gets past the target reduction', () => {
+		const actor = doomed({ damageReductions: [{ mode: 'flat', value: 10, damageTypes: [] }] });
+		globals().fromUuidSync = vi.fn((uuid: string) => {
+			if (uuid.includes('ActiveEffect')) return null;
+			return uuid === 'Actor.doomed' ? actor : { actor };
+		});
+		const card = areaCard(9);
+
+		expect(card.cardDamage.breakdown('Scene.scene.Token.token')?.total).toBe(10);
+		expect(card.cardDamage.canApplyAll()).toBe(true);
 	});
 
 	it('leaves a single-target card to the roll, which already maximized it', async () => {
@@ -729,7 +759,7 @@ describe('a vulnerability to the next fire damage', () => {
 		});
 
 		const card = createCard([{ damageType: 'fire', total: 5 }]);
-		const previewed = card.getDamageBreakdownForTarget('Scene.scene.Token.token');
+		const previewed = card.cardDamage.breakdown('Scene.scene.Token.token');
 		expect(previewed?.total).toBeGreaterThan(5);
 		await card.applyAllDamage();
 
@@ -803,5 +833,59 @@ describe('a damage node with a multiplier on an armored target', () => {
 
 	it('doubles what medium armor lets through', async () => {
 		expect(await dealt('medium', { total: 6, damageMultiplier: 2 })).toBe(12);
+	});
+});
+
+describe('an attack from an unlinked token', () => {
+	type SpeakerGlobals = { game: { scenes?: unknown; actors?: unknown } };
+	const world = { name: 'Goblin', uuid: 'Actor.goblin', rules: [], items: new Map() };
+	const onToken = {
+		name: 'Goblin (hurt)',
+		uuid: 'Scene.scene.Token.gob.Actor.goblin',
+		rules: [] as unknown[],
+		items: new Map(),
+	};
+	let saved: { scenes?: unknown; actors?: unknown };
+
+	function fromToken(card: NimbleChatMessage) {
+		Object.assign(card, { speaker: { scene: 'scene', token: 'gob', actor: 'goblin' } });
+		return card;
+	}
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		const game = (globalThis as unknown as SpeakerGlobals).game;
+		saved = { scenes: game.scenes, actors: game.actors };
+		game.scenes = new Map([['scene', { tokens: new Map([['gob', { actor: onToken }]]) }]]);
+		game.actors = new Map([['goblin', world]]);
+		globals().game.user.isGM = true;
+		globals().Hooks = { call: vi.fn(), callAll: vi.fn() };
+		globals().fromUuidSync = vi.fn();
+		onToken.rules = [];
+	});
+
+	afterEach(() => {
+		Object.assign((globalThis as unknown as SpeakerGlobals).game, saved);
+	});
+
+	it("names the token's actor as the attacker when the damage lands", async () => {
+		const actor = createTarget();
+		globals().fromUuidSync.mockReturnValue({ actor });
+		const card = fromToken(createCard([{ damageType: 'slashing', total: 5 }]));
+
+		await card.applyAllDamage();
+
+		const landed = globals().Hooks.callAll.mock.calls.find(
+			([hook]) => hook === systemHookName('damageApplied'),
+		);
+		expect(landed?.[1]).toEqual(expect.objectContaining({ sourceActor: onToken }));
+	});
+
+	it("reads the card lines that the token's actor rules add", () => {
+		const line = { id: 'note', type: 'note', text: 'Hurt', parentNode: null, parentContext: null };
+		onToken.rules = [{ getActivationCardNodes: () => [line] }];
+		const card = fromToken(createCard([{ damageType: 'slashing', total: 5 }]));
+
+		expect(card.effectNodes.flat()).toContainEqual(line);
 	});
 });

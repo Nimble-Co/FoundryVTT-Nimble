@@ -170,7 +170,7 @@ function damageAfter(
 	effect: ReturnType<typeof defendOptionEffect>,
 ): number | null {
 	if (!token) return null;
-	return card.previewDamageFor(token, {
+	return card.cardDamage.preview(token, {
 		armor: armor + effect.armorBonus,
 		zero: effect.outcome === 'miss' || effect.outcome === 'noDamage',
 		halve: effect.outcome === 'halve',
@@ -273,7 +273,7 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 		const takes = option.defend
 			? damageAfter(card, plan.token, armor, effectOf(plan, []))
 			: plan.token
-				? card.previewDamageFor(plan.token, 0)
+				? card.cardDamage.preview(plan.token, 0)
 				: null;
 		const needs: HeroicReactionKey[] = [
 			...(option.interposeEntryId ? (['interpose'] as const) : []),
@@ -301,7 +301,7 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 				}),
 				cost: localize(`${TEXT}.roundCost`, { armor: String(armor) }),
 				confirm: localize(`${TEXT}.confirmDefend`),
-				before: card.previewDamageFor(reactor.targetTokenUuid, 0),
+				before: card.cardDamage.preview(reactor.targetTokenUuid, 0),
 				defend: true,
 				interposeEntryId: null,
 			},
@@ -310,7 +310,7 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 	}
 
 	if (reactor.targetTokenUuid) {
-		const before = card.previewDamageFor(reactor.targetTokenUuid, 0);
+		const before = card.cardDamage.preview(reactor.targetTokenUuid, 0);
 		addRow(
 			{
 				id: 'defend',
@@ -377,7 +377,7 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 					.filter(Boolean)
 					.join(' '),
 				confirm: localize(`${TEXT}.confirmBoth`),
-				before: token ? card.previewDamageFor(token, 0) : null,
+				before: token ? card.cardDamage.preview(token, 0) : null,
 				defend: true,
 				tickIds: [...keysOf(ownTicks), ...keysOf(itemTicks)],
 				interposeEntryId: entry.id,
@@ -399,7 +399,7 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 		const name = nameOfToken(entry.targetTokenUuid);
 		const interposeCost = costOf(actor, ['interpose']);
 		const token = entry.tokenUuid || reactor.targetTokenUuid;
-		const before = token ? card.previewDamageFor(token, 0) : null;
+		const before = token ? card.cardDamage.preview(token, 0) : null;
 		addRow(
 			{
 				id: `interpose:${entry.id}`,
@@ -460,7 +460,7 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 			.map((pick) => [pick.key, pick]),
 	);
 	const hitToken = reactor.targetTokenUuid ?? reactor.interposes[0]?.targetTokenUuid ?? null;
-	const hitDamage = hitToken ? card.previewDamageFor(hitToken, 0) : null;
+	const hitDamage = hitToken ? card.cardDamage.preview(hitToken, 0) : null;
 	const attack = cardName(card);
 	const name = nameOfToken(hitToken);
 	const firstOpen = options.find((option) => !option.blocked);

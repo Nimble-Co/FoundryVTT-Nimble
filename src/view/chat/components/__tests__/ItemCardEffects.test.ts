@@ -59,8 +59,7 @@ function createMessage(groups: unknown[][], effects: unknown[] = []) {
 			permissions: 3,
 			activation: { effects },
 		},
-		canApplyAllDamage: () => true,
-		canApplyDamage: () => true,
+		cardDamage: { canApplyAll: () => true, canApply: () => true },
 		mayApplyCardDamage: () =>
 			(globalThis as unknown as { game: { user?: { isGM?: boolean } } }).game.user?.isGM === true,
 		isDamageApplied: () => false,

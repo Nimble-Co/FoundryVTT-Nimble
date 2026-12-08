@@ -113,10 +113,10 @@ describe('a crit that deals 0 damage', () => {
 	it('keeps Apply Damage live while a target it deals 0 damage has a crit save', () => {
 		globals().fromUuidSync.mockReturnValue({ actor: createTarget(['fire']) });
 
-		expect(createCard(true).canApplyAllDamage()).toBe(true);
-		expect(createCard(false).canApplyAllDamage()).toBe(false);
+		expect(createCard(true).cardDamage.canApplyAll()).toBe(true);
+		expect(createCard(false).cardDamage.canApplyAll()).toBe(false);
 		asksSave.mockReturnValue(false);
-		expect(createCard(true).canApplyAllDamage()).toBe(false);
+		expect(createCard(true).cardDamage.canApplyAll()).toBe(false);
 	});
 
 	it('says there is nothing to apply only when it asks no save', async () => {
@@ -162,7 +162,7 @@ describe('a crit that deals 0 damage', () => {
 		expect(requestSaves).toHaveBeenCalledTimes(1);
 		expect(card.isDamageApplied()).toBe(true);
 		expect(card.appliedDamageFor('Scene.scene.Token.token')).toMatchObject({ amount: 0 });
-		expect(card.canApplyAllDamage()).toBe(false);
+		expect(card.cardDamage.canApplyAll()).toBe(false);
 
 		await card.applyAllDamage();
 

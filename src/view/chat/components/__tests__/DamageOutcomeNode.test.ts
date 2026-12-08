@@ -22,7 +22,9 @@ function card(
 	return {
 		id: 'card',
 		system: { isMiss: true, actorType: 'character', permissions: {} },
-		userDamage: vi.fn(() => (state ? { ...state, userName: 'Hero', mayTake, waits } : null)),
+		cardDamage: {
+			userDamage: vi.fn(() => (state ? { ...state, userName: 'Hero', mayTake, waits } : null)),
+		},
 		applyUserDamage: vi.fn(),
 	};
 }

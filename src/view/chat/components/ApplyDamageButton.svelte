@@ -25,16 +25,10 @@
 	});
 
 	const canApplyDamage = $derived.by(() => {
-		if (packet) {
-			const canApplyOne = messageDocument?.canApplyDamage;
-			if (typeof canApplyOne !== 'function') return true;
-			return canApplyOne.call(messageDocument, packet.total, packet.options);
-		}
-
-		const canApplyAllDamage = messageDocument?.canApplyAllDamage;
-		if (typeof canApplyAllDamage !== 'function') return true;
-
-		return canApplyAllDamage.call(messageDocument);
+		const damage = messageDocument?.cardDamage;
+		if (!damage) return true;
+		if (packet) return damage.canApply(packet.total, packet.options);
+		return damage.canApplyAll();
 	});
 
 	const damageApplied = $derived(

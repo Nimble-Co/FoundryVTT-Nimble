@@ -139,6 +139,25 @@ describe('rollDeferredDamage', () => {
 		expect(patchedNode(message)?.roll).toMatchObject({ total: 7 });
 	});
 
+	it("resolves the formula against an unlinked token's own actor", async () => {
+		const game = globals.game as { scenes?: unknown };
+		const savedScenes = game.scenes;
+		const onToken = { getRollData: () => ({ level: 9 }) };
+		game.scenes = new Map([['scene', { tokens: new Map([['trap', { actor: onToken }]]) }]]);
+		const message = createMessage([deferredDamageNode({ formula: '2 + @level' })]);
+		Object.assign(message, {
+			speaker: { scene: 'scene', token: 'trap', actor: 'actor-shadowmancer' },
+		});
+
+		try {
+			await message.rollDeferredDamage('trap-damage');
+		} finally {
+			game.scenes = savedScenes;
+		}
+
+		expect(patchedNode(message)?.roll).toMatchObject({ total: 11 });
+	});
+
 	it('rolls zero rather than throwing when the node carries no formula', async () => {
 		const message = createMessage([deferredDamageNode({ formula: '' })]);
 

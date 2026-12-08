@@ -144,7 +144,7 @@ function stingCard({
 			activation: { effects: [fangWithRoll, withRoll(acid, acidTotal, flat(acidTotal))] },
 		},
 	} as unknown as ChatMessage.CreateData);
-	return card.getDamageBreakdownForTarget('Scene.s.Token.ogre')?.total;
+	return card.cardDamage.breakdown('Scene.s.Token.ogre')?.total;
 }
 
 describe('Beast of Nightmares', () => {

@@ -151,14 +151,18 @@ describe('damage that the user takes on a miss', () => {
 	it('deals the same roll to the user, after their own resistance', async () => {
 		const card = supercharged();
 
-		expect(card.userDamage('super-miss')).toMatchObject({ amount: 5, taken: null, mayTake: true });
+		expect(card.cardDamage.userDamage('super-miss')).toMatchObject({
+			amount: 5,
+			taken: null,
+			mayTake: true,
+		});
 		await card.applyUserDamage('super-miss');
 
 		// 9 lightning, halved by the hero's resistance and rounded up.
 		expect(hero.applyDamage).toHaveBeenCalledTimes(1);
 		expect(hero.applyDamage).toHaveBeenCalledWith(5);
 		expect(target.applyDamage).not.toHaveBeenCalled();
-		expect(card.userDamage('super-miss')).toMatchObject({ amount: 5, taken: 5 });
+		expect(card.cardDamage.userDamage('super-miss')).toMatchObject({ amount: 5, taken: 5 });
 	});
 
 	it('counts as taking damage, so other rules can react', async () => {
@@ -212,7 +216,7 @@ describe('damage that the user takes on a miss', () => {
 	it('deals nothing once a reroll makes the attack hit', async () => {
 		const card = supercharged({ isMiss: false });
 
-		expect(card.userDamage('super-miss')).toBeNull();
+		expect(card.cardDamage.userDamage('super-miss')).toBeNull();
 		await card.applyUserDamage('super-miss');
 
 		expect(hero.applyDamage).not.toHaveBeenCalled();
@@ -239,9 +243,9 @@ describe('damage that the user takes on a miss', () => {
 
 	it("lets only the GM and the user's owner click", () => {
 		globals().game.user = { id: 'other', isGM: false };
-		expect(supercharged().userDamage('super-miss')?.mayTake).toBe(false);
+		expect(supercharged().cardDamage.userDamage('super-miss')?.mayTake).toBe(false);
 
 		Object.assign(hero, { isOwner: true });
-		expect(supercharged().userDamage('super-miss')?.mayTake).toBe(true);
+		expect(supercharged().cardDamage.userDamage('super-miss')?.mayTake).toBe(true);
 	});
 });

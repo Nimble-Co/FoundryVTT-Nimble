@@ -25,7 +25,7 @@
 	);
 	const amount = $derived(
 		held && messageDocument?.reactive?.system?.isMiss === true && !applied
-			? (messageDocument.latchedMissDamage(held.uuid) ?? null)
+			? (messageDocument.cardDamage.latchedMiss(held.uuid) ?? null)
 			: null,
 	);
 </script>
