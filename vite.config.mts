@@ -181,6 +181,8 @@ const config = defineConfig({
 		environment: 'happy-dom',
 		pool: 'threads',
 		root: '.',
+		// Local runs keep transformed modules on disk. CI starts clean, so a stale cache can never pass a test.
+		experimental: { fsModuleCache: !process.env.CI },
 		projects: [
 			{
 				extends: true,
