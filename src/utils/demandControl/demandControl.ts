@@ -7,10 +7,10 @@ import { applyEffectToActor } from '#utils/actor/applyEffectToActor.js';
 import { askActiveGm } from '#utils/askActiveGm.js';
 import { HOLDER_NEXT_TURN_END } from '#utils/lastsUntil/holderNextTurnEnd.js';
 import localize from '#utils/localize.js';
+import type { ActorTransformHolder } from '../actorTransformation/currentActorTransform.js';
+import type { UnusableReason } from '../actorTransformation/unusableReason.js';
 import { currentRoundId } from '../combat/perTurnUse.js';
 import { countsAsAttack, recordAttack } from '../combat/rushedAttacks.js';
-import type { FormHolder } from '../transformation/currentForm.js';
-import type { UnusableReason } from '../transformation/unusableReason.js';
 import { OPTION_SET_OPTIONS } from './optionSets.js';
 
 export const AFFLICTIONS: readonly ControlAffliction[] = ['charged', 'smoldering', 'slowed'];
@@ -26,7 +26,7 @@ interface ControlState {
 	reactionRound?: string;
 }
 
-interface ControlActor extends FormHolder {
+interface ControlActor extends ActorTransformHolder {
 	uuid?: string;
 	name?: string | null;
 	isOwner?: boolean;

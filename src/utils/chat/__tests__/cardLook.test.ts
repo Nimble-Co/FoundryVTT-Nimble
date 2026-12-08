@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import { cardToken } from '../../../../tests/fixtures/cardToken.js';
-import { addedFormLooks, FORM_LOOKS_FLAG, lookOnCard, nameOnCard } from '../cardLook.js';
+import {
+	ACTOR_TRANSFORM_LOOKS_FLAG,
+	addedActorTransformLooks,
+	lookOnCard,
+	nameOnCard,
+} from '../cardLook.js';
 
 const TESSA = 'Actor.tessa';
 const SCOUT = 'Scene.s1.Token.t1';
@@ -21,11 +26,13 @@ function enter(token: ReturnType<typeof cardToken>) {
 	world = { [SCOUT]: token, [TESSA]: token.actor, 'Actor.tessa.Item.bow': item };
 }
 
-const cardWith = (looks: object[]) => ({ flags: { [SYSTEM_ID]: { [FORM_LOOKS_FLAG]: looks } } });
+const cardWith = (looks: object[]) => ({
+	flags: { [SYSTEM_ID]: { [ACTOR_TRANSFORM_LOOKS_FLAG]: looks } },
+});
 const cardFromBefore = () => cardWith([]);
-function cardFromForm() {
+function cardFromActorTransform() {
 	enter(transformed());
-	return cardWith(addedFormLooks({ targets: [SCOUT], offers: [{ to: TESSA }] }));
+	return cardWith(addedActorTransformLooks({ targets: [SCOUT], offers: [{ to: TESSA }] }));
 }
 
 beforeEach(() => {
@@ -58,7 +65,7 @@ describe('the look of a token on a card', () => {
 	});
 
 	it('stays the look of the Form that it came on the card in', () => {
-		const card = cardFromForm();
+		const card = cardFromActorTransform();
 
 		expect(lookOnCard(card, transformed())).toMatchObject({ actorName: 'Tessa (Owl)' });
 		expect(lookOnCard(card, normal())).toMatchObject({
@@ -98,7 +105,7 @@ describe('the name on a card', () => {
 	});
 
 	it('stays the name of the Form that it came on the card in', () => {
-		const card = cardFromForm();
+		const card = cardFromActorTransform();
 		enter(normal());
 
 		expect(nameOnCard(card, SCOUT)).toBe('Scout (Owl)');
@@ -106,7 +113,7 @@ describe('the name on a card', () => {
 	});
 
 	it('is the name of the item itself for an item, also during a Form', () => {
-		const card = cardFromForm();
+		const card = cardFromActorTransform();
 
 		expect(nameOnCard(card, 'Actor.tessa.Item.bow')).toBe('Bow');
 	});
@@ -128,7 +135,7 @@ describe('the looks that a card gets', () => {
 			itemUuid: 'Actor.tessa.Item.bow',
 		};
 
-		expect(addedFormLooks(data)).toEqual([
+		expect(addedActorTransformLooks(data)).toEqual([
 			{ uuid: SCOUT, ...owl },
 			{ uuid: GOBLIN, name: 'Rat' },
 			{ uuid: TESSA, name: 'Tessa (Owl)' },
@@ -138,13 +145,13 @@ describe('the looks that a card gets', () => {
 	it('are none for a creature that is not transformed, or that does not exist', () => {
 		const gone = 'Compendium.nimble.nimble-monsters.Actor.owl';
 
-		expect(addedFormLooks({ targets: [SCOUT, TESSA, gone] })).toEqual([]);
+		expect(addedActorTransformLooks({ targets: [SCOUT, TESSA, gone] })).toEqual([]);
 	});
 
 	it('are none for a creature that the card has already', () => {
 		enter(transformed());
 
-		expect(addedFormLooks({ targets: [SCOUT, 'x'] }, { targets: [SCOUT] })).toEqual([]);
-		expect(addedFormLooks(undefined, { targets: [] })).toEqual([]);
+		expect(addedActorTransformLooks({ targets: [SCOUT, 'x'] }, { targets: [SCOUT] })).toEqual([]);
+		expect(addedActorTransformLooks(undefined, { targets: [] })).toEqual([]);
 	});
 });

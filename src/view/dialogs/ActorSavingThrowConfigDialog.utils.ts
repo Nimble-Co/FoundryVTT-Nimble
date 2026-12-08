@@ -1,8 +1,11 @@
+import {
+	type ActorTransformHolder,
+	currentActorTransform,
+} from '#utils/actorTransformation/currentActorTransform.js';
 import calculateSavingThrowRollModes, {
 	type ClassSavingThrowDefaults,
 	type SavingThrowRollModeRuleData,
 } from '#utils/rolls/calculateSavingThrowRollModes.js';
-import { currentForm, type FormHolder } from '#utils/transformation/currentForm.js';
 
 interface RuleBearingItem {
 	name?: string;
@@ -29,7 +32,7 @@ export function calculateDefaultRollModes(
 
 type SavingThrows = Partial<Record<string, { defaultRollMode?: number }>>;
 
-interface SaveConfigActor extends FormHolder {
+interface SaveConfigActor extends ActorTransformHolder {
 	items: Iterable<RuleBearingItem>;
 	system?: { savingThrows?: SavingThrows };
 	_source?: { system?: { savingThrows?: SavingThrows } };
@@ -45,6 +48,6 @@ export function rollModesDifferFromDefaults(
 	savingThrowKeys: string[],
 ): boolean {
 	const expected = calculateDefaultRollModes(actor.items, classSavingThrows, savingThrowKeys);
-	const saves = (currentForm(actor) ? actor._source : actor)?.system?.savingThrows ?? {};
+	const saves = (currentActorTransform(actor) ? actor._source : actor)?.system?.savingThrows ?? {};
 	return savingThrowKeys.some((key) => (saves[key]?.defaultRollMode ?? 0) !== expected[key]);
 }

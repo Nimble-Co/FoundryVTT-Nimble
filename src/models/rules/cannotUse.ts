@@ -1,11 +1,11 @@
+import { actorTransformIdOf } from '../../utils/actorTransformation/actorTransformPart.js';
+import { holdsActorTransform } from '../../utils/actorTransformation/currentActorTransform.js';
 import { CANNOT_USE_PATH } from '../../utils/heroicActions/cannotUse.js';
 import {
 	getHeroicReactionLabelKey,
 	HEROIC_REACTIONS,
 	type HeroicReactionKey,
 } from '../../utils/incomingReactions/heroicActions.js';
-import { holdsForm } from '../../utils/transformation/currentForm.js';
-import { formIdOf } from '../../utils/transformation/formPart.js';
 import { NimbleBaseRule } from './base.js';
 
 function schema() {
@@ -65,7 +65,7 @@ class CannotUseRule extends NimbleBaseRule<CannotUseRule.Schema> {
 			system?: object | null;
 			flags?: Record<string, Record<string, unknown> | undefined>;
 		};
-		const formId = holdsForm(parent) ? (parent.id ?? null) : formIdOf(parent);
+		const formId = holdsActorTransform(parent) ? (parent.id ?? null) : actorTransformIdOf(parent);
 		this.pushToActorSystemArray(CANNOT_USE_PATH, {
 			actions: [...this.actions],
 			source: parent.name ?? '',

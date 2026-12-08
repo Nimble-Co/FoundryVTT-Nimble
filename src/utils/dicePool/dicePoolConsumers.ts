@@ -1,4 +1,4 @@
-import { rulesThatRun } from '../transformation/rulesThatRun.js';
+import { rulesThatRun } from '../actorTransformation/rulesThatRun.js';
 import { DicePoolRuleConfig } from './dicePoolRuleConfig.js';
 import { isCharacterActor, normalizeIdentifier, resolveFormulaToInteger } from './helpers.js';
 import type {

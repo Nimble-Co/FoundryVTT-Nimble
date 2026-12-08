@@ -1,6 +1,6 @@
-import { type PlacedToken, resizedPlace } from '#utils/transformation/resizedPlace.js';
-import { resizedWaypoints } from '#utils/transformation/resizedWaypoints.js';
-import { type TokenPlace, tokenSizeOf } from '#utils/transformation/tokenSize.js';
+import { type PlacedToken, resizedPlace } from '#utils/actorTransformation/resizedPlace.js';
+import { resizedWaypoints } from '#utils/actorTransformation/resizedWaypoints.js';
+import { type TokenPlace, tokenSizeOf } from '#utils/actorTransformation/tokenSize.js';
 import { NimbleToken } from './token.js';
 
 interface DraggingLayer {

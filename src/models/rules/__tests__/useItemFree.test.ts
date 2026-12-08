@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { formFromItem, setEffects } from '../../../../tests/fixtures/transformation.js';
+import {
+	actorTransformFromItem,
+	setEffects,
+} from '../../../../tests/fixtures/actorTransformation.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import type { UseItemFreeRule as UseItemFreeRuleClass } from '../useItemFree.js';
 
@@ -342,15 +345,15 @@ describe('UseItemFreeRule', () => {
 	});
 
 	describe('the events of a Form', () => {
-		const formEvent = (actor: object, events: string[]) =>
+		const actorTransformEvent = (actor: object, events: string[]) =>
 			({ actor, events, host: { cardId: 'form-card' } }) as never;
 
 		it('uses the item on each event it has, on the card of that event', async () => {
 			const actor = makeActor();
 			const rule = freeRule(actor, { triggers: ['onReturnToNormal', 'onEndTransformation'] });
 
-			await rule.onFormEvent(formEvent(actor, ['onTransform']));
-			await rule.onFormEvent(formEvent(actor, ['onReturnToNormal']));
+			await rule.onActorTransformEvent(actorTransformEvent(actor, ['onTransform']));
+			await rule.onActorTransformEvent(actorTransformEvent(actor, ['onReturnToNormal']));
 
 			expect(useItemForFree).toHaveBeenCalledTimes(1);
 			expect(useItemForFree.mock.calls[0][2]).toMatchObject({
@@ -366,7 +369,7 @@ describe('UseItemFreeRule', () => {
 				predicate: { self: 'transformed' },
 			});
 
-			await rule.onFormEvent(formEvent(actor, ['onReturnToNormal']));
+			await rule.onActorTransformEvent(actorTransformEvent(actor, ['onReturnToNormal']));
 
 			expect(useItemForFree).toHaveBeenCalledTimes(1);
 		});
@@ -376,12 +379,12 @@ describe('UseItemFreeRule', () => {
 			const rule = freeRule(actor, {
 				triggers: ['onTransform', 'onChangeForm', 'onReturnToNormal'],
 			});
-			const started = (events: string[], startedForm?: string) =>
-				({ actor, events, host: { cardId: 'form-card' }, startedForm }) as never;
+			const started = (events: string[], startedActorTransform?: string) =>
+				({ actor, events, host: { cardId: 'form-card' }, startedActorTransform }) as never;
 
-			await rule.onFormEvent(started(['onTransform'], 'owl-form'));
-			await rule.onFormEvent(started(['onChangeForm'], 'rat-form'));
-			await rule.onFormEvent(started(['onReturnToNormal']));
+			await rule.onActorTransformEvent(started(['onTransform'], 'owl-form'));
+			await rule.onActorTransformEvent(started(['onChangeForm'], 'rat-form'));
+			await rule.onActorTransformEvent(started(['onReturnToNormal']));
 
 			expect(
 				useItemForFree.mock.calls.map((call) => (call[2] as { sparesForm?: string }).sparesForm),
@@ -391,7 +394,7 @@ describe('UseItemFreeRule', () => {
 		it("does nothing for another creature's events", async () => {
 			const rule = freeRule(makeActor(), { triggers: ['onTransform'] });
 
-			await rule.onFormEvent(formEvent(makeActor(), ['onTransform']));
+			await rule.onActorTransformEvent(actorTransformEvent(makeActor(), ['onTransform']));
 
 			expect(useItemForFree).not.toHaveBeenCalled();
 		});
@@ -666,8 +669,8 @@ describe('UseItemFreeRule', () => {
 		}
 
 		/** The actor is in a Form that the item with this identifier gave. */
-		function inForm<T extends object>(actor: T, identifier: string): T {
-			setEffects(actor, formFromItem(identifier));
+		function inActorTransform<T extends object>(actor: T, identifier: string): T {
+			setEffects(actor, actorTransformFromItem(identifier));
 			return actor;
 		}
 
@@ -754,11 +757,11 @@ describe('UseItemFreeRule', () => {
 				spellTiers: { lowest: 0, highest: 4 },
 			});
 
-			await rule.onFormEvent({
+			await rule.onActorTransformEvent({
 				actor,
 				events: ['onTransform'],
 				host: { cardId: 'form-card' },
-				startedForm: 'owl-form',
+				startedActorTransform: 'owl-form',
 			} as never);
 
 			expect(offerOf()?.[0]).toMatchObject({
@@ -788,7 +791,7 @@ describe('UseItemFreeRule', () => {
 		});
 
 		it('with Not for the current form, offers the other items and keeps the setting for the click', async () => {
-			const actor = inForm(holder(), 'rage');
+			const actor = inActorTransform(holder(), 'rage');
 			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), {
 				uses: 'items',
 				how: 'button',
@@ -948,7 +951,7 @@ describe('UseItemFreeRule', () => {
 			});
 
 			it('with Not for the current form, is not free for the item that gave the current form', () => {
-				const actor = inForm(holder(), 'rage');
+				const actor = inActorTransform(holder(), 'rage');
 				const make = (notCurrentForm: boolean) =>
 					withFields(freeRule(actor, { triggers: [] }), {
 						uses: 'items',

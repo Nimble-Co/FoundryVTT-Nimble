@@ -7,6 +7,7 @@ import type { RestManager } from '#managers/RestManager.js';
 import { SYSTEM_ID } from '#system';
 import type { PromptedInitiativeOptions } from '#types/combat.js';
 import { getActorMaxActionBonus } from '#utils/actor/actorHealthState.js';
+import { refuseUnusable } from '#utils/actorTransformation/refuseUnusable.js';
 import { rollChargeDie } from '#utils/chargePool/chargePoolRoll.js';
 import { requestAdvanceCombatTurn } from '#utils/combat/combatTurnActions.js';
 import { initiativeRollLock } from '#utils/combat/initiativeRollLock.js';
@@ -22,7 +23,6 @@ import { useChatReaction, useOpportunityAttack } from '#utils/heroicActions/reac
 import { strikeUnarmed } from '#utils/heroicActions/unarmedStrike.js';
 import localize from '#utils/localize.js';
 import { requestPartyCurrency } from '#utils/partyInventory/requestItemTransfer.ts';
-import { refuseUnusable } from '#utils/transformation/refuseUnusable.js';
 import { openPdfExportDialog } from '#view/dialogs/openPdfExportDialog.ts';
 import { setPartyItemQuantity } from '../../../documents/actor/partyInventoryHolder.ts';
 import { AUTO_ADD_CHARACTER_TO_COMBAT_ON_INITIATIVE_ROLL_SETTING_KEY } from '../../../settings/initiativeSettings.js';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NimbleCharacter } from '#documents/actor/character.js';
 import { Predicate, type RawPredicate } from '../../../etc/Predicate.js';
-import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../actorTransformation/unusableReason.js';
 import { getHighestSpellTier } from '../getHighestSpellTier.js';
 
 type GrantRuleOptions = {

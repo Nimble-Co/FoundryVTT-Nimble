@@ -14,7 +14,7 @@ Each field saves when it changes, as in the item windows.
 	import ItemTabs from './components/ItemTabs.svelte';
 	import EffectChangesTab from './pages/EffectChangesTab.svelte';
 	import EffectDetailsTab from './pages/EffectDetailsTab.svelte';
-	import EffectFormTab from './pages/EffectFormTab.svelte';
+	import EffectActorTransformTab from './pages/EffectActorTransformTab.svelte';
 	import EffectLastsUntilTab from './pages/EffectLastsUntilTab.svelte';
 	import ItemRulesTab from './pages/ItemRulesTab.svelte';
 
@@ -22,7 +22,7 @@ Each field saves when it changes, as in the item windows.
 
 	const TABS = 'NIMBLE.effectSheet.tabs';
 
-	const hasFormTab = $derived(
+	const hasActorTransformTab = $derived(
 		effect.parent?.documentName === 'Item' &&
 			!(effect.reactive.system as { form?: unknown } | undefined)?.form,
 	);
@@ -35,12 +35,12 @@ Each field saves when it changes, as in the item windows.
 			name: 'details',
 		},
 		{
-			component: formTab,
+			component: actorTransformTab,
 			icon: 'fa-solid fa-paw',
 			tooltip: `${TABS}.form`,
 			name: 'form',
 			get display() {
-				return hasFormTab;
+				return hasActorTransformTab;
 			},
 		},
 		{
@@ -79,8 +79,8 @@ Each field saves when it changes, as in the item windows.
 	<EffectDetailsTab {effect} />
 {/snippet}
 
-{#snippet formTab()}
-	<EffectFormTab {effect} editable={sheet.isEditable} />
+{#snippet actorTransformTab()}
+	<EffectActorTransformTab {effect} editable={sheet.isEditable} />
 {/snippet}
 
 {#snippet lastsUntilTab()}

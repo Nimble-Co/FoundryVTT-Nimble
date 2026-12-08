@@ -2,8 +2,8 @@ import { SYSTEM_ID } from '#system';
 import type { FormulaOwner } from '#types/formulaReferences.d.ts';
 import type { NimbleRollData } from '#types/rollData.d.ts';
 import getDeterministicBonus from '../../dice/getDeterministicBonus.js';
+import { withoutRefills } from '../actorTransformation/withoutRefills.js';
 import { checkFormulaReferences, ruleOwner } from '../rolls/formulaReferences.js';
-import { withoutRefills } from '../transformation/withoutRefills.js';
 import { DicePoolRuleConfig } from './dicePoolRuleConfig.js';
 import type {
 	CharacterActorLike,

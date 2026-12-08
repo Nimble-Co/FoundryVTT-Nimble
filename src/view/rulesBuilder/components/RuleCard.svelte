@@ -262,7 +262,7 @@
 						</div>
 					{/if}
 
-					{#if !state.predicateInForm}
+					{#if !state.predicateInActorTransform}
 						<div class="nimble-field-row">
 							<span class="nimble-field-row__label"
 								>{localize('NIMBLE.rulesBuilder.appliesWhen')}</span

@@ -23,6 +23,14 @@ import { useCostParts } from '../../view/chat/components/incomingReactionCost.js
 import { spendInterpose } from '../../view/chat/components/spendInterpose.ts';
 import DefendDialog from '../../view/dialogs/DefendDialog.svelte';
 import { applyEffectToActor } from '../actor/applyEffectToActor.js';
+import { actorTransformIdOf } from '../actorTransformation/actorTransformPart.js';
+import { currentActorTransform } from '../actorTransformation/currentActorTransform.js';
+import { takeBackActorTransformation } from '../actorTransformation/endActorTransformation.js';
+import {
+	refuseUnusable,
+	type UsedItemOrStrike,
+	usedItemAt,
+} from '../actorTransformation/refuseUnusable.js';
 import { takeBackUseCard } from '../chat/takeBackUseCard.js';
 import { giveBack } from '../cost/costLedger.js';
 import { canPayUseCost } from '../cost/useCost.js';
@@ -43,14 +51,6 @@ import { requestIncomingAttackReaction } from '../incomingReactions/incomingAtta
 import resolveHeroicReactionActionCost from '../incomingReactions/resolveHeroicReactionActionCost.js';
 import showReactionConfirmation from '../incomingReactions/showReactionConfirmation.js';
 import localize from '../localize.js';
-import { currentForm } from '../transformation/currentForm.js';
-import { takeBackTransformation } from '../transformation/endTransformation.js';
-import { formIdOf } from '../transformation/formPart.js';
-import {
-	refuseUnusable,
-	type UsedItemOrStrike,
-	usedItemAt,
-} from '../transformation/refuseUnusable.js';
 import { claimInterpose, releaseInterpose } from './claimInterpose.js';
 import { offerDefendOptionAttacks } from './defendOptionAttack.js';
 import {
@@ -66,10 +66,10 @@ import { defendReactors } from './defendReactors.js';
 import { namedReminder } from './defendRecords.js';
 import { applyAttackerEffects, requestDefend } from './defendRequests.js';
 import { extraDefendUsed, wholeRoundDefendOf } from './defendRound.js';
-import { type FirstItem, firstItemNote, firstItemsOf, givesForm } from './firstItem.js';
+import { type FirstItem, firstItemNote, firstItemsOf, givesActorTransform } from './firstItem.js';
 import { newestDefendCard } from './newestDefendCard.js';
-import { formEndedBy, ownInterposeRule } from './ownInterpose.js';
-import { reachesWithForm } from './reachesWithForm.js';
+import { actorTransformEndedBy, ownInterposeRule } from './ownInterpose.js';
+import { reachesWithActorTransform } from './reachesWithActorTransform.js';
 import { prepareRowItem } from './rowItemUse.js';
 import { ticksOfRow } from './ticksOfRow.js';
 
@@ -212,11 +212,11 @@ function ownCostText(rule: DefendOptionPick['rule'], armor: number): string {
 }
 
 /** The option is on the effect of the Form, or on a part of it. */
-function isOfForm(pick: DefendOptionPick, formId: string | null): boolean {
-	const parent = pick.rule.parentDocument as unknown as Parameters<typeof formIdOf>[0] & {
+function isOfActorTransform(pick: DefendOptionPick, formId: string | null): boolean {
+	const parent = pick.rule.parentDocument as unknown as Parameters<typeof actorTransformIdOf>[0] & {
 		id?: string | null;
 	};
-	return !!formId && !!parent && (parent.id === formId || formIdOf(parent) === formId);
+	return !!formId && !!parent && (parent.id === formId || actorTransformIdOf(parent) === formId);
 }
 
 /** Why a row with its own Interpose cannot be used now: the Interpose or the Defend is used this round. */
@@ -270,7 +270,7 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 	);
 	const bothTicks = keysOf(tickPicks);
 	const interposeTicks = keysOf(tickPicks.filter((pick) => pick.rule.alsoInterpose));
-	const formTicks: DefendOptionPick[] = [];
+	const actorTransformTicks: DefendOptionPick[] = [];
 
 	const addRow = (
 		option: Omit<DefendOption, 'takes' | 'note' | 'tickIds' | 'blocked'> & {
@@ -278,7 +278,10 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 			tickIds?: string[];
 		},
 		plan: RowPlan,
-		{ exceptForm = null, refusal = '' }: { exceptForm?: string | null; refusal?: string } = {},
+		{
+			exceptActorTransform = null,
+			refusal = '',
+		}: { exceptActorTransform?: string | null; refusal?: string } = {},
 	) => {
 		const takes = option.defend
 			? damageAfter(card, plan.token, armor, effectOf(plan, []))
@@ -289,7 +292,7 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 			...(option.interposeEntryId ? (['interpose'] as const) : []),
 			...(option.defend ? (['defend'] as const) : []),
 		];
-		const blocked = cannotUseReason(actor, needs, { exceptForm }) ?? refusal;
+		const blocked = cannotUseReason(actor, needs, { exceptActorTransform }) ?? refusal;
 		options.push({ note: '', tickIds: [], ...option, takes, blocked });
 		rows.set(option.id, plan);
 	};
@@ -366,10 +369,10 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 		pick: DefendOptionPick,
 	) => {
 		const items = firstItemsOf(actor as never, pick.rule);
-		const exceptForm = formEndedBy(actor, pick.rule);
+		const exceptActorTransform = actorTransformEndedBy(actor, pick.rule);
 		const itemTicks = itemEffectTicks(actor, card, items);
-		formTicks.push(...itemTicks);
-		const ownTicks = tickPicks.filter((each) => !isOfForm(each, exceptForm));
+		actorTransformTicks.push(...itemTicks);
+		const ownTicks = tickPicks.filter((each) => !isOfActorTransform(each, exceptActorTransform));
 		const token = entry.tokenUuid || reactor.targetTokenUuid;
 		const noItems =
 			pick.rule.items.length > 0 && items.length < 1
@@ -393,7 +396,7 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 				interposeEntryId: entry.id,
 			},
 			{ way: 'free', token, pick, whole: null },
-			{ exceptForm, refusal: noItems || usedThisRound(actor, entry.tokenUuid) },
+			{ exceptActorTransform, refusal: noItems || usedThisRound(actor, entry.tokenUuid) },
 		);
 	};
 
@@ -465,7 +468,7 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 
 	const shown = new Set(options.flatMap((option) => option.tickIds));
 	const ticks = new Map(
-		[...tickPicks, ...formTicks]
+		[...tickPicks, ...actorTransformTicks]
 			.filter((pick) => shown.has(pick.key))
 			.map((pick) => [pick.key, pick]),
 	);
@@ -727,10 +730,12 @@ function ownInterposeRefusal(
 	if (!canPayUseCost(actor, pick.rule.optionCost)) {
 		return localize(`${TEXT}.cannotPay`, { label: pick.label });
 	}
-	const exceptForm =
-		item && givesForm(item) ? (currentForm(actor as never)?.effectId ?? null) : null;
+	const exceptActorTransform =
+		item && givesActorTransform(item)
+			? (currentActorTransform(actor as never)?.effectId ?? null)
+			: null;
 	const stopped =
-		cannotUseReason(actor, ['interpose', 'defend'], { exceptForm }) ||
+		cannotUseReason(actor, ['interpose', 'defend'], { exceptActorTransform }) ||
 		usedThisRound(actor, entry.tokenUuid);
 	if (stopped) return stopped;
 	const spaces = pick.rule.resolveInterposeRange();
@@ -739,7 +744,7 @@ function ownInterposeRefusal(
 	const hero = tokenOf(entry.tokenUuid);
 	const ally = tokenOf(entry.targetTokenUuid);
 	// A token that is not on the canvas is not measured.
-	if (hero && ally && !reachesWithForm(hero, ally, spaces, item ? [item] : [])) {
+	if (hero && ally && !reachesWithActorTransform(hero, ally, spaces, item ? [item] : [])) {
 		return localize(`${TEXT}.outOfRange`, { label: pick.label, spaces: String(spaces) });
 	}
 	return null;
@@ -857,12 +862,13 @@ export async function openDefendWindow(
 			await giveBack(actor as never, { cost: paid.cost, paid: paid.paid });
 		}
 	};
-	let startedForm: string | null = null;
+	let startedActorTransform: string | null = null;
 	let rowUseCard: ChatMessage | null = null;
 	// The Interpose did not happen: what the row spent before it comes back.
 	const takeBackRow = async () => {
 		await giveBackRowCost();
-		if (startedForm) await takeBackTransformation(actor as never, startedForm);
+		if (startedActorTransform)
+			await takeBackActorTransformation(actor as never, startedActorTransform);
 		if (rowUseCard) await takeBackUseCard(rowUseCard as never);
 		await releaseClaim();
 	};
@@ -875,7 +881,7 @@ export async function openDefendWindow(
 			return false;
 		}
 		uses.push(paid);
-		const formBefore = currentForm(actor as never)?.effectId ?? null;
+		const actorTransformBefore = currentActorTransform(actor as never)?.effectId ?? null;
 		const finished = await rowItem?.finish();
 		if (!finished) {
 			await giveBackRowCost();
@@ -883,8 +889,12 @@ export async function openDefendWindow(
 			return false;
 		}
 		rowUseCard = finished.card;
-		const formNow = rowItem?.item && givesForm(rowItem.item) ? currentForm(actor as never) : null;
-		if (formNow && formNow.effectId !== formBefore) startedForm = formNow.effectId;
+		const actorTransformNow =
+			rowItem?.item && givesActorTransform(rowItem.item)
+				? currentActorTransform(actor as never)
+				: null;
+		if (actorTransformNow && actorTransformNow.effectId !== actorTransformBefore)
+			startedActorTransform = actorTransformNow.effectId;
 		tickPicks = ticksNow(actor, card, pickedTicks);
 	}
 

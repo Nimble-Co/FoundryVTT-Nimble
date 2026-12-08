@@ -591,14 +591,14 @@ describe('ruleEventDispatch', () => {
 		});
 	});
 
-	describe('nimble.formEvent', () => {
+	describe('nimble.actorTransformEvent', () => {
 		it('hands the events to the rules that passed, not to the rules the actor has now', async () => {
-			const passed = { onFormEvent: vi.fn().mockResolvedValue(undefined) };
-			const now = { onFormEvent: vi.fn().mockResolvedValue(undefined) };
+			const passed = { onActorTransformEvent: vi.fn().mockResolvedValue(undefined) };
+			const now = { onActorTransformEvent: vi.fn().mockResolvedValue(undefined) };
 			const actor = { rules: [now] };
 			const host = { cardId: 'card1' };
 
-			handlers.get(systemHookName('formEvent'))?.({
+			handlers.get(systemHookName('actorTransformEvent'))?.({
 				actor,
 				events: ['onReturnToNormal'],
 				rules: [passed],
@@ -606,12 +606,12 @@ describe('ruleEventDispatch', () => {
 			});
 			await Promise.resolve();
 
-			expect(passed.onFormEvent).toHaveBeenCalledWith({
+			expect(passed.onActorTransformEvent).toHaveBeenCalledWith({
 				actor,
 				events: ['onReturnToNormal'],
 				host,
 			});
-			expect(now.onFormEvent).not.toHaveBeenCalled();
+			expect(now.onActorTransformEvent).not.toHaveBeenCalled();
 		});
 	});
 

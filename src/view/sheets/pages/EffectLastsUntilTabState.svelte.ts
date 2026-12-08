@@ -4,13 +4,13 @@ import { heldActorUuidOf } from '#utils/actor/heldActor.js';
 import { CARD_TARGETS_READER, describeLastsUntil } from '#utils/lastsUntil/describeLastsUntil.js';
 import { turnsSeenOf } from '#utils/lastsUntil/effectSubject.js';
 import {
-	formEventsOf,
+	actorTransformEventsOf,
 	type NewMomentKind,
 	newMoment,
 	removeAt,
 	replaceAt,
 	withEffectName,
-} from '#utils/lastsUntil/momentForm.js';
+} from '#utils/lastsUntil/momentActorTransform.js';
 import { hasPredicate, type Moment } from '#utils/lastsUntil/momentReached.js';
 import {
 	untilRemoved as isUntilRemoved,
@@ -78,7 +78,7 @@ export function subjectsFor(effect: HeldSubjectEffect): readonly LastsUntilSubje
 
 /** The form's events, and an event from the data that the form does not offer. */
 export function eventsFor(moment: Moment): LastsUntilEvent[] {
-	const events: LastsUntilEvent[] = [...formEventsOf(moment.who)];
+	const events: LastsUntilEvent[] = [...actorTransformEventsOf(moment.who)];
 	if (moment.event && !events.includes(moment.event)) events.push(moment.event);
 	return events;
 }

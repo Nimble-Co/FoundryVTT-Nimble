@@ -2,15 +2,15 @@ import type { NimbleCharacter } from '#documents/actor/character.js';
 import type { ExtraTargets } from '../../models/rules/extraTargets.js';
 import type { GrantedWeaponKind } from '../../models/rules/grantActivation.js';
 import { rulesOfType } from '../actor/actorRules.js';
+import type { ActorTransformHolder } from '../actorTransformation/currentActorTransform.js';
+import { refuseUnusable, usedItemAt } from '../actorTransformation/refuseUnusable.js';
+import type { UnusableReason } from '../actorTransformation/unusableReason.js';
 import { attackOriginOf } from '../damage/attackOrigin.js';
 import { UNARMED_STRIKE } from '../damage/unarmedStrikeId.js';
 import { groupWeapons, weaponOptionsFor } from '../damage/weaponAttack.js';
 import { attackWithReaction } from '../heroicActions/reactions.js';
 import { rollUnarmedStrike, strikeUnarmed } from '../heroicActions/unarmedStrike.js';
 import localize from '../localize.js';
-import type { FormHolder } from '../transformation/currentForm.js';
-import { refuseUnusable, usedItemAt } from '../transformation/refuseUnusable.js';
-import type { UnusableReason } from '../transformation/unusableReason.js';
 import { type GrantedAttackKind, grantedAttackKind } from './grantedAttackKind.js';
 
 /** What a granted attack line says about the attack it gives. */
@@ -45,7 +45,7 @@ interface RecipientItem {
 	unusable?: UnusableReason | null;
 }
 
-interface Recipient extends FormHolder {
+interface Recipient extends ActorTransformHolder {
 	type?: string | null;
 	system?: unknown;
 	rules?: unknown;

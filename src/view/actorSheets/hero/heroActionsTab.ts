@@ -1,4 +1,4 @@
-import { type EndFormView, endFormView } from '../shared/formView.ts';
+import { type EndActorTransformView, endActorTransformView } from '../shared/actorTransformView.ts';
 import { placeOf } from '../shared/placeOf.ts';
 import { byName } from '../shared/rowOrder.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
@@ -30,7 +30,13 @@ function reactionsNote(context: HeroSheetContext): string {
 	return localize(`${ACTIONS}.reactionsNote.${combat.isTurn ? 'yourTurn' : 'notYourTurn'}`);
 }
 
-function endFormRow({ id, label, hint, icon, intent }: EndFormView): HeroRowView {
+function endActorTransformRow({
+	id,
+	label,
+	hint,
+	icon,
+	intent,
+}: EndActorTransformView): HeroRowView {
 	return {
 		id,
 		name: label,
@@ -76,13 +82,16 @@ export function heroActionsTab(
 	};
 	const spells = combat ? actor.items.filter((item) => item.type === 'spell') : [];
 
-	const endForm = endFormView(actor.form, localize);
+	const endActorTransform = endActorTransformView(actor.form, localize);
 
 	const turnGroups: HeroRowGroup[] = [
 		{
 			id: 'form',
 			label: actor.form?.name ?? '',
-			rows: [...monsterActions.form.map(abilityRow), ...(endForm ? [endFormRow(endForm)] : [])],
+			rows: [
+				...monsterActions.form.map(abilityRow),
+				...(endActorTransform ? [endActorTransformRow(endActorTransform)] : []),
+			],
 		},
 		{
 			id: 'weapons',

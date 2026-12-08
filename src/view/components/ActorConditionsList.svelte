@@ -5,7 +5,10 @@
 	import { effectDeleteQuestion } from '#utils/actor/effectDeleteQuestion.js';
 	import { CONDITIONS_CHANGED_HOOK } from '../../settings/customConditionSettings.js';
 	import { SYSTEM_ID } from '#system';
-	import { type FormEffect, isOffForm } from '#utils/transformation/currentForm.js';
+	import {
+		type ActorTransformEffect,
+		isOffActorTransform,
+	} from '#utils/actorTransformation/currentActorTransform.js';
 
 	interface Props {
 		actor: (Actor.Implementation & { reactive: Actor.Implementation }) | null;
@@ -51,7 +54,7 @@
 				: Array.from(actor?.effects ?? []);
 		return effects.filter(
 			(effect) =>
-				!isOffForm(effect as unknown as FormEffect) &&
+				!isOffActorTransform(effect as unknown as ActorTransformEffect) &&
 				!(effect.transfer && (effect.parent as { unusable?: unknown } | null)?.unusable),
 		);
 	});

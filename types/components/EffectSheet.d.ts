@@ -1,5 +1,5 @@
 import type { NimbleActiveEffect } from '../../src/documents/activeEffect/activeEffect';
-import type { TransformPreset } from '#types/components/TransformDialog.d.ts';
+import type { ActorTransformPreset } from '#types/components/ActorTransformDialog.d.ts';
 
 export interface EffectSheetProps {
 	effect: NimbleActiveEffect;
@@ -11,7 +11,7 @@ export interface EffectTabProps {
 	effect: NimbleActiveEffect;
 }
 
-export interface EffectFormTabProps extends EffectTabProps {
+export interface EffectActorTransformTabProps extends EffectTabProps {
 	/** False for a user who cannot change the effect, or an effect in a locked compendium. */
 	editable: boolean;
 }
@@ -38,11 +38,11 @@ export interface DroppedItemListProps<Key extends string | number> {
 }
 
 /** The chosen preset of the Form tab under Advanced, with a menu to change it. */
-export interface FormPresetMenuProps {
+export interface ActorTransformPresetMenuProps {
 	/** The name of the chosen preset. */
 	name: string;
 	/** The presets in the menu. */
-	presets: TransformPreset[];
+	presets: ActorTransformPreset[];
 	onchoose(id: string): void;
 }
 

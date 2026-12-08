@@ -5,17 +5,17 @@ import {
 	registerMultiplyDownChange,
 } from '#documents/activeEffect/multiplyDownChange.js';
 import { systemHookName } from '#system';
-import { CoreHooks } from '../../../../tests/fixtures/coreHooks.js';
-import { changeSource, placeOf, standInScene } from '../../../../tests/fixtures/standInScene.js';
 import {
 	type StandInCreature,
 	standInCreature,
 	standInOwl,
-} from '../../../../tests/fixtures/transformation.js';
-import { registerTransformationHooks } from '../../../hooks/transformationHooks.js';
+} from '../../../../tests/fixtures/actorTransformation.js';
+import { CoreHooks } from '../../../../tests/fixtures/coreHooks.js';
+import { changeSource, placeOf, standInScene } from '../../../../tests/fixtures/standInScene.js';
+import { registerActorTransformationHooks } from '../../../hooks/actorTransformationHooks.js';
 import { AUTOMATION_SETTING_KEYS } from '../../../settings/automationSettings.js';
-import { endTransformation } from '../../../utils/transformation/endTransformation.js';
-import { startTransformation } from '../../../utils/transformation/startTransformation.js';
+import { endActorTransformation } from '../../../utils/actorTransformation/endActorTransformation.js';
+import { startActorTransformation } from '../../../utils/actorTransformation/startActorTransformation.js';
 import { NimbleTokenDocument } from '../tokenDocument.js';
 import { NimbleTokenLayer } from '../tokenLayer.js';
 
@@ -208,7 +208,7 @@ describe('NimbleTokenDocument movementFinished report', () => {
 	it('says nothing of a size change of a Form', () => {
 		vi.stubGlobal('canvas', { scene: null });
 		const resize = movement('m1', 'completed');
-		tokenMoving(resize).token._onUpdateMovement(resize, { nimbleFormSize: true }, {});
+		tokenMoving(resize).token._onUpdateMovement(resize, { nimbleActorTransformSize: true }, {});
 		expect(reports()).toEqual([]);
 	});
 
@@ -302,7 +302,7 @@ describe('Ctrl+Z after a size change of a Form', () => {
 			_onUpdate(changed: object, options: object, userId: string): void;
 		};
 		const move = destination && { _movement: { t1: { id: 'm1', origin, destination } } };
-		token._onUpdate({}, { nimbleFormSize: true, ...move }, 'user1');
+		token._onUpdate({}, { nimbleActorTransformSize: true, ...move }, 'user1');
 		return layer.history;
 	}
 
@@ -367,7 +367,7 @@ describe('a module that stops moves', () => {
 	};
 	const place = { x: 500, y: 500, width: 1, height: 1, depth: 1, shape: 4 };
 	const move = { movement: { t1: { waypoints: [place], method: 'undo' } } };
-	const sizeChange = { nimbleFormSize: true, ...move };
+	const sizeChange = { nimbleActorTransformSize: true, ...move };
 	let stopped: boolean;
 
 	const update = (options: object) => {
@@ -396,7 +396,7 @@ describe('a module that stops moves', () => {
 
 	it.each([
 		['a size change that nothing stops', sizeChange, false],
-		['a change of only the stored size', { nimbleFormSize: true }, true],
+		['a change of only the stored size', { nimbleActorTransformSize: true }, true],
 		['another move', move, true],
 	])('does not stop %s', async (_name, options, isStopped) => {
 		stopped = isStopped;
@@ -571,7 +571,7 @@ describe('NimbleTokenDocument._onDeltaMaterialized', () => {
 			base._onDeltaMaterialized = () => {};
 			const tessa = standInCreature();
 			const creature = standInOwl({ token: { width: 0.5, height: 0.5, depth: 0.5 } });
-			await startTransformation(tessa, { creature });
+			await startActorTransformation(tessa, { creature });
 			const scene = standInScene();
 			const token = scene.place(tessa, { x: 300, y: 500 });
 			const document = new NimbleTokenDocument(token as never) as unknown as {
@@ -582,7 +582,7 @@ describe('NimbleTokenDocument._onDeltaMaterialized', () => {
 			if (changedBy) {
 				const hooks = new CoreHooks();
 				vi.stubGlobal('Hooks', hooks);
-				registerTransformationHooks();
+				registerActorTransformationHooks();
 				hooks.call('createActiveEffect', { ...tessa.effects[0], parent: tessa }, {}, changedBy);
 			}
 			// Core loads the actor in the same step, after the hooks of the change.
@@ -764,7 +764,7 @@ describe('a token that is made during a Form', () => {
 
 	it('has the size of the Form, around the place where it was put', async () => {
 		const tessa = standInCreature();
-		await startTransformation(tessa, { creature: tinyOwl() });
+		await startActorTransformation(tessa, { creature: tinyOwl() });
 
 		const token = await make(tessa);
 
@@ -773,10 +773,10 @@ describe('a token that is made during a Form', () => {
 
 	it('gets the size of the prototype token at the end', async () => {
 		const tessa = standInCreature({ token: wide(2) });
-		await startTransformation(tessa, { creature: tinyOwl() });
+		await startActorTransformation(tessa, { creature: tinyOwl() });
 		const token = await make(tessa, wide(1));
 
-		await endTransformation(tessa);
+		await endActorTransformation(tessa);
 
 		expect(placeOf(token)).toMatchObject({ width: 2, height: 2 });
 		expect(token._source.flags).toEqual({});
@@ -785,21 +785,21 @@ describe('a token that is made during a Form', () => {
 	it('is a copy with the own size of the first token, when it is copied', async () => {
 		const tessa = standInCreature();
 		const first = standInScene().place(tessa, wide(3));
-		await startTransformation(tessa, { creature: tinyOwl() });
+		await startActorTransformation(tessa, { creature: tinyOwl() });
 
 		const copy = await make(tessa, structuredClone(first._source));
 		expect(placeOf(copy)).toEqual(placeOf(first));
 
-		await endTransformation(tessa);
+		await endActorTransformation(tessa);
 		expect(placeOf(copy)).toMatchObject({ width: 3, height: 3 });
 	});
 
 	it('has its own size, when it comes back after the Form ended', async () => {
 		const tessa = standInCreature();
 		const first = standInScene().place(tessa, wide(3));
-		await startTransformation(tessa, { creature: tinyOwl() });
+		await startActorTransformation(tessa, { creature: tinyOwl() });
 		const deleted = structuredClone(first._source);
-		await endTransformation(tessa);
+		await endActorTransformation(tessa);
 
 		const token = await make(tessa, deleted, { isUndo: true });
 
@@ -809,11 +809,11 @@ describe('a token that is made during a Form', () => {
 
 	it('gets its own size back at the end, when it is from before the Form', async () => {
 		const tessa = standInCreature();
-		await startTransformation(tessa, { creature: tinyOwl() });
+		await startActorTransformation(tessa, { creature: tinyOwl() });
 		const token = await make(tessa, wide(3), { isUndo: true });
 		expect(placeOf(token)).toMatchObject({ width: 0.5, height: 0.5 });
 
-		await endTransformation(tessa);
+		await endActorTransformation(tessa);
 
 		expect(placeOf(token)).toMatchObject({ width: 3, height: 3 });
 	});

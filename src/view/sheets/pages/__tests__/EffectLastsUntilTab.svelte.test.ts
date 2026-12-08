@@ -2,7 +2,7 @@ import { fireEvent, render } from '@testing-library/svelte';
 import { createSubscriber } from 'svelte/reactivity';
 import { describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
-import { newMoment } from '#utils/lastsUntil/momentForm.js';
+import { newMoment } from '#utils/lastsUntil/momentActorTransform.js';
 import type { Moment } from '#utils/lastsUntil/momentReached.js';
 import localize from '#utils/localize.js';
 import EffectLastsUntilTab from '../EffectLastsUntilTab.svelte';

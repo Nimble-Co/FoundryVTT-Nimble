@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { wolfForm } from '../../../../tests/fixtures/actorTransformation.js';
 import { flushAsync, getTestGlobals } from '../../../../tests/helpers.js';
 import {
 	type CombatDefeatSyncTestGlobals,
@@ -7,7 +7,7 @@ import {
 	createHookCapture,
 	createMockCombatActor,
 } from '../../../../tests/mocks/combat.js';
-import { UNUSABLE_REASON } from '../../../utils/transformation/unusableReason.js';
+import { UNUSABLE_REASON } from '../../../utils/actorTransformation/unusableReason.js';
 
 function globals() {
 	return getTestGlobals<CombatDefeatSyncTestGlobals>();

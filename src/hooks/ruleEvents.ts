@@ -19,7 +19,7 @@ import { STATUS_EFFECT_IDS } from '../config/registerConditionsConfig.js';
 import type {
 	ActorDyingContext,
 	ActorHealthContext,
-	FormEventContext,
+	ActorTransformEventContext,
 	InitiativeRolledContext,
 	ItemActivatedContext,
 	NimbleBaseRule,
@@ -49,7 +49,7 @@ interface RoundChangedEventContext extends CombatEventContext {
 	round: number;
 }
 
-interface FormEventPayload extends FormEventContext {
+interface ActorTransformEventPayload extends ActorTransformEventContext {
 	/** The rules whose conditions passed when the events happened. */
 	rules: NimbleBaseRule[];
 }
@@ -85,7 +85,7 @@ interface RuleEventContexts {
 	poolGained: PoolGainContext;
 	/** A charge pool gained charges. */
 	chargePoolGained: PoolGainContext;
-	formEvent: FormEventPayload;
+	actorTransformEvent: ActorTransformEventPayload;
 }
 
 type RuleEvent = keyof RuleEventContexts;
@@ -111,7 +111,7 @@ const RULE_EVENT_CLIENTS: { readonly [E in RuleEvent]: RuleEventClient } = {
 	initiativeRolled: 'actingUser',
 	poolGained: 'actingUser',
 	chargePoolGained: 'actingUser',
-	formEvent: 'actingUser',
+	actorTransformEvent: 'actingUser',
 };
 
 type Listener<E extends RuleEvent> = (context: RuleEventContexts[E]) => unknown;
@@ -307,8 +307,20 @@ function onPoolChanged<TPayload extends PoolGainPayload>(
 	};
 }
 
-function onFormEvent({ actor, events, rules, host, startedForm }: FormEventPayload): void {
-	send('formEvent', { actor, events, rules, host, ...(startedForm ? { startedForm } : {}) });
+function onActorTransformEvent({
+	actor,
+	events,
+	rules,
+	host,
+	startedActorTransform,
+}: ActorTransformEventPayload): void {
+	send('actorTransformEvent', {
+		actor,
+		events,
+		rules,
+		host,
+		...(startedActorTransform ? { startedActorTransform } : {}),
+	});
 }
 
 let registered = false;
@@ -342,7 +354,7 @@ function registerRuleEvents(): void {
 			gainedChargePoolIdentifier,
 		),
 	);
-	onHook(systemHookName('formEvent'), onFormEvent);
+	onHook(systemHookName('actorTransformEvent'), onActorTransformEvent);
 }
 
 export { onRuleEvent, type RuleEvent };

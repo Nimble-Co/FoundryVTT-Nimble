@@ -1,12 +1,12 @@
 import { SYSTEM_ID } from '#system';
 import getDeterministicBonus from '../../dice/getDeterministicBonus.js';
+import { rulesThatRun } from '../actorTransformation/rulesThatRun.js';
 import {
 	getItemSourceId,
 	getRulesFromCompendiumSource,
 	sourceRuleCache,
 } from '../documents/itemSourceRules.js';
 import { checkFormulaReferences, ruleOwner } from '../rolls/formulaReferences.js';
-import { rulesThatRun } from '../transformation/rulesThatRun.js';
 
 interface CombatManaRuleLike {
 	id?: string;

@@ -1,6 +1,7 @@
 import type { NimbleCharacter } from '#documents/actor/character.js';
 import { applyEffectToActor, payloadFromEffect } from '#utils/actor/applyEffectToActor.js';
 import { firstItemEffect } from '#utils/actor/firstItemEffect.js';
+import { refuseUnusable } from '#utils/actorTransformation/refuseUnusable.js';
 import {
 	consumeOnResolvedItemUse,
 	validateItemChargeConsumption,
@@ -12,7 +13,6 @@ import { maximizePoolDie, setPoolFaces } from '#utils/dicePool/dicePoolRefill.js
 import { spendsChargesWithDice } from '#utils/dicePool/spendsChargesWithDice.js';
 import { substituteSpendFormula } from '#utils/dicePool/substituteSpendFormula.js';
 import localize from '#utils/localize.ts';
-import { refuseUnusable } from '#utils/transformation/refuseUnusable.js';
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 
 export interface SpendablePool {

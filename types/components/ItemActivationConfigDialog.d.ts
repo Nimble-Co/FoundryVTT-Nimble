@@ -2,10 +2,10 @@ import type { ResourceCost } from '#types/resourceCost.d.ts';
 import type { UseOptionGroup } from '#types/useOption.d.ts';
 import type { ConditionRollMode } from '#types/conditionRollMode.d.ts';
 import type {
-	FormCreatureAnswers,
-	FormFeatureAnswers,
-	FormQuestion,
-} from '#types/transformation.d.ts';
+	ActorTransformCreatureAnswers,
+	ActorTransformFeatureAnswers,
+	ActorTransformQuestion,
+} from '#types/actorTransformation.d.ts';
 import type { DiceDivision } from '../../src/managers/itemActivation/diceDivision.js';
 import type { DiceShare } from '../../src/utils/damage/evenDiceShares.js';
 export type { AttackDelivery } from '#utils/damage/attackDelivery.js';
@@ -94,9 +94,9 @@ export interface ItemActivationConfigDialogSubmitData {
 	/** How the player divided the dice of the attack among its targets. */
 	diceShares?: DiceShare[];
 	/** The creature that the player picked for each transformation effect, by node id. */
-	formCreatures?: FormCreatureAnswers;
+	formCreatures?: ActorTransformCreatureAnswers;
 	/** The features that the player chose for each transformation effect, by node id. */
-	formFeatures?: FormFeatureAnswers;
+	formFeatures?: ActorTransformFeatureAnswers;
 }
 
 export interface ItemActivationConfigDialogInstance {
@@ -127,7 +127,7 @@ export interface ItemActivationConfigDialogProps {
 	/** The dice of the attack the player divides among its targets. */
 	diceDivision?: DiceDivision;
 	/** The creature choices of the transformation effects of the use. */
-	formQuestions?: FormQuestion[];
+	actorTransformQuestions?: ActorTransformQuestion[];
 	/** A rule makes the use free of its use limits, so it spends no charge. */
 	freeOfUses?: boolean;
 }

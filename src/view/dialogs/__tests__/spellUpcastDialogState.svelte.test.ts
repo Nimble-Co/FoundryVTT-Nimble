@@ -188,7 +188,7 @@ describe('the upcast dialog of a spell with nothing to roll', () => {
 		const owl = { uuid: 'Actor.Owl', name: 'Owl', img: null, info: 'Level 1/4, Tiny' };
 		const rat = { uuid: 'Actor.Rat', name: 'Rat', img: null, info: 'Level 1/4, Tiny' };
 		const state = open(caster(), featherFall(), {
-			formQuestions: [
+			actorTransformQuestions: [
 				{ nodeId: 'apply', options: [owl, rat] },
 				{ nodeId: 'one', options: [rat] },
 			],

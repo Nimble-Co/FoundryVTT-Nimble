@@ -3,6 +3,7 @@ import ItemActivationConfigDialog from '#documents/dialogs/ItemActivationConfigD
 import { SYSTEM_ID, systemHookName } from '#system';
 import type { DamagePart } from '#types/damagePart.d.ts';
 import type { OtherCreature } from '#types/otherCreature.d.ts';
+import { refuseUnusable } from '#utils/actorTransformation/refuseUnusable.js';
 import { giveUnarmedHitRecovery } from '#utils/chargePool/itemUseRecovery.js';
 import { spendRuleCharge } from '#utils/chargePool/ruleChargeGate.js';
 import { spendChosenCharges } from '#utils/chargePool/spendChosenCharges.js';
@@ -45,7 +46,6 @@ import { withConditionSources } from '#utils/rolls/appliedConditionRollModes.js'
 import { attackRollModeOf, rollModeWith } from '#utils/rolls/attackRollMode.js';
 import { freeAttackNote } from '#utils/rolls/freeAttackNote.js';
 import { soleTarget } from '#utils/tokens/soleTarget.js';
-import { refuseUnusable } from '#utils/transformation/refuseUnusable.js';
 import { DamageRoll } from '../../dice/DamageRoll.js';
 import { rollConditionalDamage } from '../../managers/itemActivation/conditionalDamage.js';
 import {

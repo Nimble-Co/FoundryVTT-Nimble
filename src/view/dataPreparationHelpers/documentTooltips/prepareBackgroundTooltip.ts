@@ -1,8 +1,7 @@
+import type { NimbleBackgroundItem } from '../../../documents/item/background.js';
 import prepareBackgroundMetadata from '../metaData/prepareBackgroundMetadata.js';
 import prepareEmbeddedDocumentTooltipDescription from './prepareEmbeddedDocumentTooltipDescription.js';
 import prepareEmbeddedDocumentTooltipHeader from './prepareEmbeddedDocumentTooltipHeader.js';
-
-import type { NimbleBackgroundItem } from '../../../documents/item/background.js';
 
 export default async function prepareBackgroundTooltip(
 	background: NimbleBackgroundItem,

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { UNUSABLE_REASON } from '#utils/transformation/unusableReason.js';
+import { UNUSABLE_REASON } from '#utils/actorTransformation/unusableReason.js';
 import { effectLike, itemLike } from '../documentLikes.ts';
 
 function itemWith(rules: Record<string, unknown>[]) {
@@ -35,11 +35,11 @@ describe('itemLike', () => {
 
 	it('marks an item that its actor cannot use now', () => {
 		const dagger = { ...itemWith([]), system: { objectType: 'weapon' } } as unknown as Item;
-		const inForm = { ...dagger, unusable: UNUSABLE_REASON };
-		const inNoForm = { ...dagger, unusable: null };
+		const inActorTransform = { ...dagger, unusable: UNUSABLE_REASON };
+		const inNoActorTransform = { ...dagger, unusable: null };
 
-		expect(itemLike(inForm as unknown as Item).unusable).toBe(true);
-		expect(itemLike(inNoForm as unknown as Item).unusable).toBe(false);
+		expect(itemLike(inActorTransform as unknown as Item).unusable).toBe(true);
+		expect(itemLike(inNoActorTransform as unknown as Item).unusable).toBe(false);
 	});
 
 	it('names the Form that an item is a part of', () => {

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SYSTEM_ID } from '#system';
-import { UNUSABLE_REASON } from '#utils/transformation/unusableReason.js';
+import { UNUSABLE_REASON } from '#utils/actorTransformation/unusableReason.js';
 
 import { NimbleBaseItem } from '../base.svelte.js';
 import { NimbleObjectItem } from '../object.js';
@@ -975,23 +975,26 @@ describe('NimbleObjectItem._preCreate and the parts of a Form', () => {
 	}
 
 	it('does not put a received object in a stack of the Form, so it stays after the end', async () => {
-		const formArrows = partOf(arrows('form-arrows'), 'owlForm');
+		const actorTransformArrows = partOf(arrows('form-arrows'), 'owlForm');
 
-		expect(await create([formArrows], arrows('given-arrows'))).not.toBe(false);
-		expect(formArrows.update).not.toHaveBeenCalled();
+		expect(await create([actorTransformArrows], arrows('given-arrows'))).not.toBe(false);
+		expect(actorTransformArrows.update).not.toHaveBeenCalled();
 	});
 
 	it('does not put a part of the Form that the module makes in a stack of the actor', async () => {
 		const own = arrows('own-arrows');
-		const formArrows = partOf(arrows('form-arrows'), 'owlForm');
+		const actorTransformArrows = partOf(arrows('form-arrows'), 'owlForm');
 
-		const made = await create([own], formArrows, { keepId: true, nimble: { formPart: true } });
+		const made = await create([own], actorTransformArrows, {
+			keepId: true,
+			nimble: { actorTransformPart: true },
+		});
 
 		expect(made).not.toBe(false);
 		expect(own.update).not.toHaveBeenCalled();
-		expect((formArrows.flags as Record<string, Record<string, unknown>>)[SYSTEM_ID]?.form).toBe(
-			'owlForm',
-		);
+		expect(
+			(actorTransformArrows.flags as Record<string, Record<string, unknown>>)[SYSTEM_ID]?.form,
+		).toBe('owlForm');
 	});
 
 	it('makes a copy of a part of a Form that another create makes into a normal item', async () => {

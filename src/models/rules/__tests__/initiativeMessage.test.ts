@@ -3,7 +3,7 @@ import initiativeMessageHandler, {
 	getInitiativeMessageRuleSources,
 } from '../../../documents/combat/handlers/initiativeMessageHandler.js';
 import { AUTOMATION_SETTING_KEYS } from '../../../settings/automationSettings.js';
-import { UNUSABLE_REASON } from '../../../utils/transformation/unusableReason.js';
+import { UNUSABLE_REASON } from '../../../utils/actorTransformation/unusableReason.js';
 import { InitiativeMessageRule } from '../initiativeMessage.js';
 
 function createMockItem() {

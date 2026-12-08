@@ -1,4 +1,9 @@
 import { isMonsterActorType } from '#documents/actor/monsterActorTypes.js';
+import type {
+	ActorTransformCreatureAnswers,
+	ActorTransformFeatureAnswers,
+	ActorTransformQuestion,
+} from '#types/actorTransformation.d.ts';
 import type { AttackHeldPlan } from '#types/attackHeldPlan.d.ts';
 import type { OfferBonus } from '#types/attackOutcome.d.ts';
 import type { FreeUseCause, FreeUseHost } from '#types/cardEvent.d.ts';
@@ -13,11 +18,6 @@ import type { OtherCreature } from '#types/otherCreature.d.ts';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
 import type { ResolvedSpellCost, SpellLike } from '#types/spellCost.d.ts';
 import type { UpcastResult } from '#types/spellScaling.js';
-import type {
-	FormCreatureAnswers,
-	FormFeatureAnswers,
-	FormQuestion,
-} from '#types/transformation.d.ts';
 import type {
 	ActionCostChange,
 	ChosenUseOption,
@@ -46,6 +46,11 @@ import { isResourceSpendingAutomationEnabled } from '../settings/automationSetti
 import { isDebugModeEnabled } from '../settings/index.js';
 import { keyPressStore } from '../stores/keyPressStore.js';
 import { buildTargetDomain } from '../utils/actor/conditionalBonuses.js';
+import { openActorTransformCreatureWindow } from '../utils/actorTransformation/openActorTransformCreatureWindow.js';
+import {
+	refuseUnusable,
+	type UsedItemOrStrike,
+} from '../utils/actorTransformation/refuseUnusable.js';
 import { spendRuleChargeWithReceipt } from '../utils/cost/costLedger.js';
 import {
 	hasResourceCostRules,
@@ -156,13 +161,11 @@ import {
 	noChosenUseOptions,
 } from '../utils/spell/spellUseOptions.js';
 import { soleTarget } from '../utils/tokens/soleTarget.js';
-import { openFormCreatureWindow } from '../utils/transformation/openFormCreatureWindow.js';
-import { refuseUnusable, type UsedItemOrStrike } from '../utils/transformation/refuseUnusable.js';
 import { flattenEffectsTree } from '../utils/treeManipulation/flattenEffectsTree.js';
 import { reconstructEffectsTree } from '../utils/treeManipulation/reconstructEffectsTree.js';
 import { withoutTempHp } from '../utils/treeManipulation/withoutTempHp.js';
 import { withWeaponEffects } from '../utils/treeManipulation/withWeaponEffects.js';
-import { answerFormQuestions } from './itemActivation/answerFormQuestions.js';
+import { answerActorTransformQuestions } from './itemActivation/answerActorTransformQuestions.js';
 import { rollConditionalDamage } from './itemActivation/conditionalDamage.js';
 import { type DiceDivision, diceDivisionOf, diceSharesOf } from './itemActivation/diceDivision.js';
 import { activatedWeaponRollMode, rollOtherWeapon } from './itemActivation/dualWieldAttack.js';
@@ -197,7 +200,7 @@ const dependencies = {
 	reconstructEffectsTree,
 	ItemActivationConfigDialog,
 	SpellUpcastDialog,
-	openFormCreatureWindow,
+	openActorTransformCreatureWindow,
 };
 
 export const testDependencies = dependencies;
@@ -563,9 +566,9 @@ class ItemActivationManager {
 	 * @returns What the use chose, or null when it is refused or cancelled.
 	 */
 	async choose(
-		formQuestions: FormQuestion[] = [],
+		actorTransformQuestions: ActorTransformQuestion[] = [],
 	): Promise<ItemActivationManager.UseChoices | null> {
-		const choices = await this.#makeChoices(formQuestions);
+		const choices = await this.#makeChoices(actorTransformQuestions);
 		this.#choices = choices;
 		return choices && this.#useChoices(choices);
 	}
@@ -594,8 +597,10 @@ class ItemActivationManager {
 		};
 	}
 
-	/** `formQuestions`: the creature choices of the transformation effects of the use. */
-	async #makeChoices(formQuestions: FormQuestion[] = []): Promise<Choices | null> {
+	/** `actorTransformQuestions`: the creature choices of the transformation effects of the use. */
+	async #makeChoices(
+		actorTransformQuestions: ActorTransformQuestion[] = [],
+	): Promise<Choices | null> {
 		const options = this.#options;
 
 		if (this.#item.type === 'spell' && this.#actor) {
@@ -662,7 +667,7 @@ class ItemActivationManager {
 				...rollOptions,
 				...(this.#diceDivision ? { diceDivision: this.#diceDivision, sharesOneAttack: true } : {}),
 			},
-			formQuestions,
+			actorTransformQuestions,
 		);
 
 		// If dialog is cancelled, don't roll
@@ -817,13 +822,13 @@ class ItemActivationManager {
 		if (!chosenOptions) return null;
 		this.#chosenOptions = chosenOptions;
 
-		const chose = await answerFormQuestions({
+		const chose = await answerActorTransformQuestions({
 			effects: this.#activation.effects ?? [],
-			questions: formQuestions,
+			questions: actorTransformQuestions,
 			answered: { formCreatures: dialogData.formCreatures, formFeatures: dialogData.formFeatures },
 			ask: async (questions) =>
 				this.#actor &&
-				dependencies.openFormCreatureWindow(this.#actor, {
+				dependencies.openActorTransformCreatureWindow(this.#actor, {
 					title: this.#item.name ?? '',
 					questions,
 				}),
@@ -1861,7 +1866,7 @@ class ItemActivationManager {
 	 */
 	async #resolveDialogData(
 		rollOptions: ItemActivationManager.RollOptions,
-		formQuestions: FormQuestion[],
+		actorTransformQuestions: ActorTransformQuestion[],
 	): Promise<ItemActivationManager.DialogData | null> {
 		const options = this.#options;
 		// The amount of a variable Spend or Sacrifice cost is the player's pick, even on a fast forward.
@@ -1966,7 +1971,7 @@ class ItemActivationManager {
 			useOptionGroups: this.#useOptionGroups,
 			manaCostChange: this.#manaCostChange,
 			highestTier: this.#free?.highestTier,
-			formQuestions,
+			actorTransformQuestions,
 			...(this.#free?.of.includes('uses') ? { freeOfUses: true } : {}),
 		});
 		await dialog.render(true);
@@ -2381,8 +2386,8 @@ namespace ItemActivationManager {
 		/** The Spell or Attack Options the player turned on. */
 		useOptions?: ChosenUseOption[];
 		/** The creatures and the features that the player picked for the transformation effects. */
-		formCreatures?: FormCreatureAnswers;
-		formFeatures?: FormFeatureAnswers;
+		formCreatures?: ActorTransformCreatureAnswers;
+		formFeatures?: ActorTransformFeatureAnswers;
 		/**
 		 * Typed damage from conditional-bonus choices (e.g. a marked-target rule that
 		 * grants a specific damage type). Each becomes its own damage effect so the

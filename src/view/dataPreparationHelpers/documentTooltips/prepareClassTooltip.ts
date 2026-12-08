@@ -1,8 +1,7 @@
+import type { NimbleClassItem } from '../../../documents/item/class.js';
 import prepareClassMetadata from '../metaData/prepareClassMetadata.js';
 import prepareEmbeddedDocumentTooltipDescription from './prepareEmbeddedDocumentTooltipDescription.js';
 import prepareEmbeddedDocumentTooltipHeader from './prepareEmbeddedDocumentTooltipHeader.js';
-
-import type { NimbleClassItem } from '../../../documents/item/class.js';
 
 export default async function prepareAncestryTooltip(
 	characterClass: NimbleClassItem,

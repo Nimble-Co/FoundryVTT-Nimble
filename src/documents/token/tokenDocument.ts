@@ -2,23 +2,26 @@ import { AFTER_RULES_PHASE } from '#documents/activeEffect/multiplyDownChange.js
 import { systemHookName } from '#system';
 import { isMovementTrackingAutomationEnabled } from '../../settings/automationSettings.js';
 import { isDormantCondition } from '../../utils/actor/dormantConditions.js';
-import { isActiveGM } from '../../utils/isActiveGM.js';
-import { buildMovementRecord } from '../../utils/movement/buildMovementRecord.js';
-import { isInStartedCombat } from '../../utils/movement/isInStartedCombat.js';
-import { type DeltaToken, hasNoOwnDelta } from '../../utils/tokens/ownDelta.js';
-import { currentForm, type FormHolder } from '../../utils/transformation/currentForm.js';
-import { nextTokenSize, type SizedToken } from '../../utils/transformation/nextTokenSize.js';
-import { type PlacedToken, resizedPlace } from '../../utils/transformation/resizedPlace.js';
+import {
+	type ActorTransformHolder,
+	currentActorTransform,
+} from '../../utils/actorTransformation/currentActorTransform.js';
+import { nextTokenSize, type SizedToken } from '../../utils/actorTransformation/nextTokenSize.js';
+import { type PlacedToken, resizedPlace } from '../../utils/actorTransformation/resizedPlace.js';
 import {
 	type ActorWithTokens,
 	changedByOthers,
 	syncTokenSizes,
-} from '../../utils/transformation/syncTokenSizes.js';
+} from '../../utils/actorTransformation/syncTokenSizes.js';
 import {
-	FORM_SIZE_OPTION,
+	ACTOR_TRANSFORM_SIZE_OPTION,
 	type TokenPlace,
 	tokenSizeFlags,
-} from '../../utils/transformation/tokenSize.js';
+} from '../../utils/actorTransformation/tokenSize.js';
+import { isActiveGM } from '../../utils/isActiveGM.js';
+import { buildMovementRecord } from '../../utils/movement/buildMovementRecord.js';
+import { isInStartedCombat } from '../../utils/movement/isInStartedCombat.js';
+import { type DeltaToken, hasNoOwnDelta } from '../../utils/tokens/ownDelta.js';
 import type { NimbleCombatant } from '../combatant/combatant.svelte.js';
 import type { NimbleTokenLayer } from './tokenLayer.js';
 
@@ -64,9 +67,9 @@ function storedActorTokenTexture(actor: StoredTokenActor | null | undefined): st
 export class NimbleTokenDocument extends TokenDocument {
 	override prepareBaseData(): void {
 		super.prepareBaseData();
-		const actor = this.actor as (FormHolder & { _source: { name: string } }) | null;
+		const actor = this.actor as (ActorTransformHolder & { _source: { name: string } }) | null;
 		// A Form adds its name to this one, so do not start with the name that it gives the actor.
-		if (!this._source.name && actor && currentForm(actor)) this.name = actor._source.name;
+		if (!this._source.name && actor && currentActorTransform(actor)) this.name = actor._source.name;
 	}
 
 	/**
@@ -115,16 +118,16 @@ export class NimbleTokenDocument extends TokenDocument {
 	): Promise<boolean | void> {
 		const allowed = await super._preCreate(data, options, user);
 		if (allowed === false) return false;
-		this.#takeFormSize({ isNew: !(options as { isUndo?: boolean }).isUndo });
+		this.#takeActorTransformSize({ isNew: !(options as { isUndo?: boolean }).isUndo });
 		this.#takeStoredTexture();
 		if (hasNoOwnDelta(this as unknown as DeltaToken)) this.updateSource({ delta: {} });
 		return allowed;
 	}
 
-	#takeFormSize({ isNew }: { isNew: boolean }): void {
+	#takeActorTransformSize({ isNew }: { isNew: boolean }): void {
 		const token = this as unknown as PlacedToken & SizedToken & { _source: TokenPlace };
-		const actor = this.actor as FormHolder | null;
-		const next = nextTokenSize(token, actor && currentForm(actor), { isNew });
+		const actor = this.actor as ActorTransformHolder | null;
+		const next = nextTokenSize(token, actor && currentActorTransform(actor), { isNew });
 		if (!next) return;
 		this.updateSource({
 			...resizedPlace(token, token._source, next.size),
@@ -234,7 +237,7 @@ export class NimbleTokenDocument extends TokenDocument {
 		const allowed = await super._preUpdate(changed, options, user);
 		if (allowed === false) return false;
 		const { movement } = options as { movement?: Record<string, object> };
-		const resizes = FORM_SIZE_OPTION in options && movement?.[this.id ?? ''];
+		const resizes = ACTOR_TRANSFORM_SIZE_OPTION in options && movement?.[this.id ?? ''];
 		return resizes && !('width' in changed) ? false : allowed;
 	}
 
@@ -244,7 +247,7 @@ export class NimbleTokenDocument extends TokenDocument {
 		userId: string,
 	): void {
 		super._onUpdate(changed, options, userId);
-		if (!(FORM_SIZE_OPTION in options) || canvas.scene !== this.parent) return;
+		if (!(ACTOR_TRANSFORM_SIZE_OPTION in options) || canvas.scene !== this.parent) return;
 		const { _movement: moves } = options as { _movement?: Record<string, TokenMove> };
 		const here = this._source as unknown as TokenPlace;
 		// With no move, a Form ended and the token keeps a size that the GM set.
@@ -271,7 +274,7 @@ export class NimbleTokenDocument extends TokenDocument {
 		user: User.Stored,
 	): void {
 		super._onUpdateMovement(movement, operation, user);
-		if (FORM_SIZE_OPTION in operation || this.movement.id !== movement.id) return;
+		if (ACTOR_TRANSFORM_SIZE_OPTION in operation || this.movement.id !== movement.id) return;
 		this.#emitMovementFinished();
 	}
 

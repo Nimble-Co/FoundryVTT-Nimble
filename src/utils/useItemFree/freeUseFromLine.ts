@@ -1,12 +1,12 @@
 import type { CardEvent, FreeUseAction } from '#types/cardEvent.d.ts';
 import type { StepActor } from '#types/useItemStep.d.ts';
+import { refuseUnusable, usedItemAt } from '#utils/actorTransformation/refuseUnusable.js';
 import { hasRuleCharge } from '#utils/chargePool/ruleChargeGate.js';
 import { cardEventText, replaceCardEvent } from '#utils/chat/cardEvents.js';
 import { mayActHere } from '#utils/chat/cardOperations.js';
 import { isInlineUse } from '#utils/chat/inlineUses.js';
 import type { LineCard } from '#utils/chat/lineClick.js';
 import { cardAttackRollMode } from '#utils/rolls/cardAttackOutcome.js';
-import { refuseUnusable, usedItemAt } from '#utils/transformation/refuseUnusable.js';
 import { pickStepItem } from '#utils/useItemStep/pickStepItem.js';
 import { closeChoice } from './closeChoice.js';
 import { noChargeText } from './noChargeText.js';

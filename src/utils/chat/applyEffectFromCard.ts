@@ -13,6 +13,7 @@ import {
 import { isLargerThan, type SizedCreature, sizeOf } from '#utils/actor/creatureSize.js';
 import { heldActorFlags } from '#utils/actor/heldActor.js';
 import { tempHpChoiceEvent } from '#utils/actor/tempHpChoice.js';
+import type { ActorTransformationRefusal } from '#utils/actorTransformation/actorTransformationRefusal.js';
 import { addCardEvents } from '#utils/chat/cardEvents.js';
 import { resourceCostRollData } from '#utils/cost/itemResourceCosts.js';
 import { cardSchemaHas } from '#utils/documents/cardSchemaHas.js';
@@ -24,10 +25,9 @@ import { raiseMoments } from '#utils/lastsUntil/raiseMoments.js';
 import localize from '#utils/localize.js';
 import { givesMove, offersWithAppliedRecord } from '#utils/movement/movementOffers.js';
 import { queueMovementOfferWrite } from '#utils/movement/queueMovementOfferWrite.js';
-import type { TransformationRefusal } from '#utils/transformation/transformationRefusal.js';
 import { statusOf } from '#utils/treeManipulation/conditionsToItemEffects.js';
 import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.js';
-import type { ItemTransformation } from '../../models/activeEffect/nimbleEffectChoices.js';
+import type { ItemActorTransformation } from '../../models/activeEffect/nimbleEffectChoices.js';
 import { APPLIED_EFFECTS_FLAG, appliedRecord } from './appliedEffectsFlag.js';
 
 interface CardItem {
@@ -157,7 +157,7 @@ function withUserChoices(
 	{ formCreature, formFeatures }: Pick<ApplyEffectNode, 'formCreature' | 'formFeatures'>,
 ): EffectPayload {
 	const settings = (
-		payload.data.system as { transformation?: ItemTransformation | null } | undefined
+		payload.data.system as { transformation?: ItemActorTransformation | null } | undefined
 	)?.transformation;
 	if (!settings) return payload;
 	if (formCreature) Object.assign(settings, { creatureChoice: 'one', creature: formCreature });
@@ -220,8 +220,8 @@ export function givenByAnEffect(card: EffectCard, healingNodeId: string): boolea
 }
 
 /** A line that says which targets did not transform, and why. */
-function formRefusedEvent(
-	reason: TransformationRefusal,
+function actorTransformRefusedEvent(
+	reason: ActorTransformationRefusal,
 	{ names, uuids }: RefusedCreatures,
 	at = Date.now(),
 ): CardEvent {
@@ -259,7 +259,7 @@ function recordEntry(applied: AppliedEffect): AppliedEffect {
 		tempHpRefused: _tempHpRefused,
 		stackReached: _reached,
 		replaced: _replaced,
-		refused: _formRefused,
+		refused: _actorTransformRefused,
 		...entry
 	} = applied;
 	return entry;
@@ -329,7 +329,7 @@ export async function applyEffectFromCard(
 	const applied: AppliedEffect[] = [];
 	const taken: AppliedEffect[] = [];
 	const lines: CardEvent[] = [];
-	const refused = new Map<TransformationRefusal, RefusedCreatures>();
+	const refused = new Map<ActorTransformationRefusal, RefusedCreatures>();
 	results.forEach((result, index) => {
 		if (result.status === 'rejected') console.error(result.reason);
 		else if (result.value?.refused) {
@@ -356,7 +356,7 @@ export async function applyEffectFromCard(
 			taken.push(result.value);
 		}
 	});
-	lines.push(...[...refused].map(([reason, names]) => formRefusedEvent(reason, names)));
+	lines.push(...[...refused].map(([reason, names]) => actorTransformRefusedEvent(reason, names)));
 	if (lines.length && !(await addCardEvents(card as never, lines))) {
 		for (const line of lines) {
 			if (line.kind === 'formRefused') {

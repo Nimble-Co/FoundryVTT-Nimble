@@ -2,6 +2,10 @@ import { SYSTEM_ID } from '#system';
 import type { CardEventText, LineChoice, MovementOfferHost } from '#types/cardEvent.d.ts';
 import type { OfferCard } from '#types/movement.js';
 import { ruleLabel } from '#utils/actor/actorRules.js';
+import {
+	ACTOR_TRANSFORM_EVENTS,
+	type ActorTransformEvent,
+} from '#utils/actorTransformation/actorTransformEvents.js';
 import { activationEventsOf } from '#utils/chat/activationEvents.js';
 import { cardOf } from '#utils/chat/inlineUses.js';
 import { lineChoice } from '#utils/chat/lineChoice.js';
@@ -10,7 +14,6 @@ import { alliesWithin } from '#utils/movement/alliesWithin.js';
 import { findActorToken } from '#utils/movement/findActorToken.js';
 import { speakerTokenUuid } from '#utils/movement/movementOffers.js';
 import { firesCritTriggers } from '#utils/reroll/firesCritTriggers.js';
-import { FORM_EVENTS, type FormEvent } from '#utils/transformation/formEvents.js';
 import { askOwner } from '#utils/wounds/askOwner.js';
 import { isMovementOffersAutomationEnabled } from '../../settings/automationSettings.js';
 import { hasRuleCharge, withRuleCharge } from '../../utils/chargePool/ruleChargeGate.js';
@@ -23,8 +26,8 @@ import {
 } from '../../utils/movement/postMovementOfferCard.js';
 import { withWidget } from './_widgetOption.js';
 import {
+	type ActorTransformEventContext,
 	type FiredTrigger,
-	type FormEventContext,
 	type ItemActivatedContext,
 	NimbleBaseRule,
 	type PoolGainContext,
@@ -41,7 +44,7 @@ const TRIGGERS = [
 	'onCritThrough',
 	'onRangedWeaponAttack',
 	'onWound',
-	...FORM_EVENTS,
+	...ACTOR_TRANSFORM_EVENTS,
 ] as const;
 
 type FreeMoveTrigger = (typeof TRIGGERS)[number];
@@ -208,7 +211,7 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 		'onAttackReceived',
 		'onPoolGain',
 		'onChargePoolGain',
-		'onFormEvent',
+		'onActorTransformEvent',
 	];
 
 	declare kind: 'free' | 'teleport';
@@ -323,8 +326,12 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 	}
 
 	/** The conditions passed when the events happened, so they are not read again after an end. */
-	override async onFormEvent({ actor, events, host }: FormEventContext): Promise<void> {
-		if (actor !== this.actor || !events.includes(this.trigger as FormEvent)) return;
+	override async onActorTransformEvent({
+		actor,
+		events,
+		host,
+	}: ActorTransformEventContext): Promise<void> {
+		if (actor !== this.actor || !events.includes(this.trigger as ActorTransformEvent)) return;
 		const card = 'cardId' in host ? cardOf(host.cardId) : null;
 		await this.#offer(
 			{ key: `${REASONS}.${this.trigger}` },

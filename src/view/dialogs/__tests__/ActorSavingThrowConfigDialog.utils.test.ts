@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { wolfForm } from '../../../../tests/fixtures/actorTransformation.js';
 import {
 	calculateDefaultRollModes,
 	rollModesDifferFromDefaults,
@@ -119,8 +119,10 @@ describe('rollModesDifferFromDefaults', () => {
 			intelligence: { defaultRollMode: -1 },
 			will: { defaultRollMode: 0 },
 		};
-		const inForm = hero(wolfSaves, [wolfForm({ ancestry: false }, { saves: 'form' })]);
+		const inActorTransform = hero(wolfSaves, [wolfForm({ ancestry: false }, { saves: 'form' })]);
 
-		expect(rollModesDifferFromDefaults(inForm, WARRIOR_SAVES, SAVING_THROW_KEYS)).toBe(false);
+		expect(rollModesDifferFromDefaults(inActorTransform, WARRIOR_SAVES, SAVING_THROW_KEYS)).toBe(
+			false,
+		);
 	});
 });

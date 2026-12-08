@@ -44,8 +44,13 @@ const PACK_IDS = {
 	ragingTempest: 'Oe92DhOh8723kzob',
 } as const;
 
-const FORMS = ['Beastshift', 'Fearsome Beast', 'Beast of the Pack', 'Beast of Nightmares'] as const;
-const FORM_IDS = [
+const ACTOR_TRANSFORMS = [
+	'Beastshift',
+	'Fearsome Beast',
+	'Beast of the Pack',
+	'Beast of Nightmares',
+] as const;
+const ACTOR_TRANSFORM_IDS = [
 	PACK_IDS.beastshift,
 	PACK_IDS.fearsomeBeast,
 	PACK_IDS.beastOfThePack,
@@ -162,8 +167,9 @@ const apps = () => [...foundry.applications.instances.values()] as unknown as Ap
 const appNamed = (name: string) =>
 	apps().filter((app) => app.constructor.name === name && app.element?.isConnected);
 const actorOf = (token: TokenDocument) => token.actor as unknown as TestActor;
-const formOf = (actor: TestActor) => [...actor.effects].find(({ system }) => system.form) ?? null;
-const formName = (actor: TestActor) => formOf(actor)?.name ?? null;
+const actorTransformOf = (actor: TestActor) =>
+	[...actor.effects].find(({ system }) => system.form) ?? null;
+const actorTransformName = (actor: TestActor) => actorTransformOf(actor)?.name ?? null;
 const clean = (value: string) => value.replace(/\s+/g, ' ').trim();
 
 async function packSources(ids: readonly string[]) {
@@ -425,23 +431,25 @@ async function clickUse(actor: TestActor, item: string, tab = 'Features') {
  * Uses a Form item with real clicks: Use on the sheet, the boon ticks, then the last button of
  * the use window. Waits for the Form.
  */
-async function useForm(actor: TestActor, item: string, { boons = [] as string[] } = {}) {
+async function useActorTransform(actor: TestActor, item: string, { boons = [] as string[] } = {}) {
 	const before = messageIds();
 	const windows = openWindows('ItemActivationConfigDialog');
 	await clickUse(actor, item);
 	const window = await nextWindow('ItemActivationConfigDialog', windows);
 	for (const boon of boons) await tick(window.element, boon, 'label.feature');
 	await press(footButtons(window).at(-1), `the last button of the ${item} window`);
-	await waitUntil(() => formName(actor) === item, `the Form ${item}`, { timeout: 20_000 });
+	await waitUntil(() => actorTransformName(actor) === item, `the Form ${item}`, {
+		timeout: 20_000,
+	});
 	await stillTokens();
 	await settle(800);
 	return newMessageIds(before);
 }
 
 /** Clicks End transformation on the sheet and waits until the values from before the Form are back. */
-async function endForm(actor: TestActor) {
+async function endActorTransform(actor: TestActor) {
 	const before = messageIds();
-	const form = formOf(actor)!.id;
+	const form = actorTransformOf(actor)!.id;
 	const sheet = await openSheet(actor, 'Features');
 	await waitUntil(() => !!buttonIn(sheet, 'End transformation'), 'End transformation');
 	await press(buttonIn(sheet, 'End transformation'), 'End transformation');
@@ -639,7 +647,7 @@ describe('each Beastshift form from the pack', () => {
 		await purgeTestDocuments(TEST_PREFIX);
 		await automationOn();
 		const scene = await createViewedTestScene(`${TEST_PREFIX} Forms`);
-		hero = await makeHero('Tessa', FORM_IDS);
+		hero = await makeHero('Tessa', ACTOR_TRANSFORM_IDS);
 		token = await placeHero(scene, hero, 8, 6);
 		await setPool(hero, 'Beastshift', 'beastshift', 2);
 		await hero.update({
@@ -666,10 +674,10 @@ describe('each Beastshift form from the pack', () => {
 	/** Setup: no Form, 22 of 30 HP, 4 temp HP, and a used Beastshift pool. */
 	async function fresh(charges = 2) {
 		await closeWindows();
-		const form = formOf(hero);
+		const form = actorTransformOf(hero);
 		if (form) {
 			await form.delete();
-			await waitUntil(() => !formOf(hero), 'no Form');
+			await waitUntil(() => !actorTransformOf(hero), 'no Form');
 		}
 		await waitUntil(
 			() =>
@@ -690,7 +698,7 @@ describe('each Beastshift form from the pack', () => {
 		'Beast of Nightmares': { size: 'tiny', width: 0.5, temp: 4 },
 	} as const;
 
-	test.each(FORMS)(
+	test.each(ACTOR_TRANSFORMS)(
 		'%s starts its Form from the Use button, and End transformation gives all data back',
 		async (form) => {
 			await fresh();
@@ -699,10 +707,10 @@ describe('each Beastshift form from the pack', () => {
 			const art = hero.items.getName(form)!.img;
 			const look = looks[form];
 
-			await useForm(hero, form);
+			await useActorTransform(hero, form);
 
 			expect({
-				form: formName(hero),
+				form: actorTransformName(hero),
 				size: hero.system.attributes.sizeCategory,
 				width: token._source.width,
 				art: [hero.img, token.texture.src],
@@ -721,7 +729,7 @@ describe('each Beastshift form from the pack', () => {
 				charges: charges - 1,
 			});
 
-			await endForm(hero);
+			await endActorTransform(hero);
 
 			const expected = spent(before, 'Beastshift', 'beastshift');
 			if (form === 'Fearsome Beast') {
@@ -739,10 +747,10 @@ describe('each Beastshift form from the pack', () => {
 		async () => {
 			await fresh(3);
 			const before = dataOf(token);
-			await useForm(hero, 'Beast of the Pack');
-			const first = formOf(hero)!.id;
+			await useActorTransform(hero, 'Beast of the Pack');
+			const first = actorTransformOf(hero)!.id;
 
-			await useForm(hero, 'Beast of Nightmares');
+			await useActorTransform(hero, 'Beast of Nightmares');
 
 			expect({
 				forms: [...hero.effects].filter(({ system }) => system.form).map(({ name }) => name),
@@ -758,7 +766,7 @@ describe('each Beastshift form from the pack', () => {
 				charges: 1,
 			});
 
-			await endForm(hero);
+			await endActorTransform(hero);
 
 			expect(dataOf(token)).toEqual(spent(before, 'Beastshift', 'beastshift', 2));
 		},
@@ -774,7 +782,7 @@ describe('the Chimeric Boon choice of a Direbeast', () => {
 		await automationOn();
 		const scene = await createViewedTestScene(`${TEST_PREFIX} Boons`);
 		hero = await makeHero('Tessa', [
-			...FORM_IDS,
+			...ACTOR_TRANSFORM_IDS,
 			PACK_IDS.climber,
 			PACK_IDS.fleetFooted,
 			PACK_IDS.keenSenses,
@@ -808,7 +816,7 @@ describe('the Chimeric Boon choice of a Direbeast', () => {
 
 			await tick(window.element, 'Climber', 'label.feature');
 			await press(footButtons(window).at(-1), 'the last button of the Fearsome Beast window');
-			await waitUntil(() => formName(hero) === 'Fearsome Beast', 'the Form');
+			await waitUntil(() => actorTransformName(hero) === 'Fearsome Beast', 'the Form');
 			await settle(1000);
 
 			const climber = () => [...hero.effects].find(({ name }) => name === 'Climber');
@@ -818,7 +826,7 @@ describe('the Chimeric Boon choice of a Direbeast', () => {
 			);
 			expect([...hero.effects].map(({ name }) => name)).not.toContain('Fleet Footed');
 
-			await endForm(hero);
+			await endActorTransform(hero);
 
 			expect(climber()).toBeUndefined();
 			expect(hero.system.attributes.movement.climb).toBe(0);
@@ -932,7 +940,7 @@ describe('a manual Form from the Token HUD', () => {
 				'the Owl in the window',
 			);
 			await press(buttonIn(dialog.element, 'Transform'), 'Transform in the window');
-			await waitUntil(() => !!formOf(hero), 'the Form', { timeout: 20_000 });
+			await waitUntil(() => !!actorTransformOf(hero), 'the Form', { timeout: 20_000 });
 			await stillTokens();
 
 			expect({
@@ -945,7 +953,7 @@ describe('a manual Form from the Token HUD', () => {
 				width: 0.5,
 			});
 
-			const form = formOf(hero)!.id;
+			const form = actorTransformOf(hero)!.id;
 			await openHud(token);
 			await press(hudButton('End transformation'), 'End transformation on the Token HUD');
 			await waitUntil(
@@ -1093,16 +1101,16 @@ describe('an item Form on another creature', () => {
 			const card = await cardOf(cardId!);
 			await waitUntil(() => !!buttonIn(card, 'Apply to Targets'), 'Apply to Targets');
 			await press(buttonIn(card, 'Apply to Targets'), 'Apply to Targets');
-			await waitUntil(() => !!formOf(worg), 'the Form on the Worg', { timeout: 20_000 });
+			await waitUntil(() => !!actorTransformOf(worg), 'the Form on the Worg', { timeout: 20_000 });
 			await stillTokens();
 
 			expect({
-				form: formOf(worg)?.system.form?.creature?.name,
+				form: actorTransformOf(worg)?.system.form?.creature?.name,
 				size: worg.system.attributes.sizeCategory,
 				width: worgToken._source.width,
 				art: worgToken.texture.src,
 				hp: worg.system.attributes.hp.value,
-				hero: formOf(hero),
+				hero: actorTransformOf(hero),
 			}).toEqual({
 				form: `${TEST_PREFIX} Owl`,
 				size: 'tiny',
@@ -1112,7 +1120,7 @@ describe('an item Form on another creature', () => {
 				hero: null,
 			});
 
-			await endForm(worg);
+			await endActorTransform(worg);
 
 			expect(dataOf(worgToken)).toEqual(before);
 		},
@@ -1128,7 +1136,7 @@ describe('a teleport from Phasebeast', () => {
 		await purgeTestDocuments(TEST_PREFIX);
 		await automationOn();
 		const scene = await createViewedTestScene(`${TEST_PREFIX} Teleport`);
-		hero = await makeHero('Tessa', [...FORM_IDS, PACK_IDS.phasebeast]);
+		hero = await makeHero('Tessa', [...ACTOR_TRANSFORM_IDS, PACK_IDS.phasebeast]);
 		token = await placeHero(scene, hero, 10, 10);
 		await scene.createEmbeddedDocuments('Wall', [{ c: [1150, 700, 1150, 1400] }] as never);
 		await closeWindows();
@@ -1142,7 +1150,7 @@ describe('a teleport from Phasebeast', () => {
 	test(
 		'arms the token when the Form starts, and a drag through a wall lands as a teleport',
 		async () => {
-			const cards = await useForm(hero, 'Beast of the Pack', { boons: ['Phasebeast'] });
+			const cards = await useActorTransform(hero, 'Beast of the Pack', { boons: ['Phasebeast'] });
 			const offer = () =>
 				movementOffers().find(({ card, kind }) => cards.includes(card) && kind === 'teleport');
 			await waitUntil(() => !!offer(), 'the teleport offer');
@@ -1246,10 +1254,10 @@ describe('the circle features from the pack', () => {
 	async function fresh() {
 		await closeWindows();
 		await clearTargets();
-		const form = formOf(hero);
+		const form = actorTransformOf(hero);
 		if (form) {
 			await form.delete();
-			await waitUntil(() => !formOf(hero), 'no Form');
+			await waitUntil(() => !actorTransformOf(hero), 'no Form');
 		}
 		await waitUntil(
 			() =>
@@ -1274,7 +1282,7 @@ describe('the circle features from the pack', () => {
 		hero = await makeHero(
 			'Tessa',
 			[
-				...FORM_IDS,
+				...ACTOR_TRANSFORM_IDS,
 				PACK_IDS.climber,
 				PACK_IDS.stormWake,
 				PACK_IDS.venomousGaze,
@@ -1314,13 +1322,13 @@ describe('the circle features from the pack', () => {
 
 			await clickUse(hero, 'Storm Wake');
 			await confirmUntil(
-				() => formName(hero) === 'Beast of the Pack' && newMessageIds(before).length > 0,
+				() => actorTransformName(hero) === 'Beast of the Pack' && newMessageIds(before).length > 0,
 				'the Form and the card of Storm Wake',
 			);
 			await settle(1500);
 
 			const cards = newMessageIds(before);
-			expect(formName(hero)).toBe('Beast of the Pack');
+			expect(actorTransformName(hero)).toBe('Beast of the Pack');
 			expect(costs()).toMatchObject({ mana: 9, beastshift: 3, stormWake: 0 });
 			expect(movementOffers().filter(({ card }) => cards.includes(card))).toEqual([
 				expect.objectContaining({ kind: 'teleport', spaces: 12, state: 'open' }),
@@ -1338,12 +1346,13 @@ describe('the circle features from the pack', () => {
 
 			await clickUse(hero, 'Venomous Gaze');
 			await confirmUntil(
-				() => formName(hero) === 'Beast of Nightmares' && newMessageIds(before).length > 0,
+				() =>
+					actorTransformName(hero) === 'Beast of Nightmares' && newMessageIds(before).length > 0,
 				'the Form and the card of Venomous Gaze',
 			);
 			await settle(1500);
 
-			expect(formName(hero)).toBe('Beast of Nightmares');
+			expect(actorTransformName(hero)).toBe('Beast of Nightmares');
 			expect(costs()).toMatchObject({ mana: 10, beastshift: 3, venomousGaze: 0 });
 		},
 		LONG,
@@ -1353,7 +1362,7 @@ describe('the circle features from the pack', () => {
 		'Swiftshift changes Beast of the Pack to a chosen Direbeast for 1 mana and no charge',
 		async () => {
 			await fresh();
-			await useForm(hero, 'Beast of the Pack');
+			await useActorTransform(hero, 'Beast of the Pack');
 			await closeWindows();
 			const charges = poolOf(hero, 'Beastshift', 'beastshift');
 			const choices = openWindows('ChoiceDialog');
@@ -1365,7 +1374,10 @@ describe('the circle features from the pack', () => {
 				10_000,
 			);
 			const options = await choose('Fearsome Beast', choices);
-			await confirmUntil(() => formName(hero) === 'Fearsome Beast', 'the Form Fearsome Beast');
+			await confirmUntil(
+				() => actorTransformName(hero) === 'Fearsome Beast',
+				'the Form Fearsome Beast',
+			);
 			await settle(1500);
 
 			expect(options).toEqual(['Fearsome Beast', 'Beast of Nightmares']);
@@ -1379,12 +1391,12 @@ describe('the circle features from the pack', () => {
 		'Creature of the Fey keeps a Form when the hero casts a spell',
 		async () => {
 			await fresh();
-			await useForm(hero, 'Beastshift');
+			await useActorTransform(hero, 'Beastshift');
 			await closeWindows();
 
 			await cast(hero, MEND);
 
-			expect(formName(hero)).toBe('Beastshift');
+			expect(actorTransformName(hero)).toBe('Beastshift');
 		},
 		LONG,
 	);
@@ -1393,8 +1405,8 @@ describe('the circle features from the pack', () => {
 		'Stormborn (2) puts a free cantrip on the End transformation card, and its button casts it with no mana',
 		async () => {
 			await fresh();
-			await useForm(hero, 'Beastshift');
-			const ended = await endForm(hero);
+			await useActorTransform(hero, 'Beastshift');
+			const ended = await endActorTransform(hero);
 			const endCard = ended.find((id) =>
 				(
 					game.messages.get(id)?.flags?.[game.system.id] as {
@@ -1410,7 +1422,7 @@ describe('the circle features from the pack', () => {
 			expect(used.options ?? [MEND]).toEqual([MEND]);
 			expect(used.state).toBe('used');
 			expect(hero.system.resources.mana.current).toBe(mana);
-			expect(formOf(hero)).toBeNull();
+			expect(actorTransformOf(hero)).toBeNull();
 		},
 		LONG,
 	);
@@ -1419,7 +1431,7 @@ describe('the circle features from the pack', () => {
 		'Archdruid puts a free spell on the card of a Form, and its button spends the 1/encounter use and no mana',
 		async () => {
 			await fresh();
-			const cards = await useForm(hero, 'Fearsome Beast');
+			const cards = await useActorTransform(hero, 'Fearsome Beast');
 			await closeWindows();
 			let startCard: string | undefined;
 			for (const id of cards) if ((await freeUseButtons(id)).length) startCard = id;
@@ -1429,7 +1441,7 @@ describe('the circle features from the pack', () => {
 
 			expect(used.state).toBe('used');
 			expect(costs()).toMatchObject({ mana: 12, archdruid: 0 });
-			expect(formName(hero)).toBe('Fearsome Beast');
+			expect(actorTransformName(hero)).toBe('Fearsome Beast');
 		},
 		LONG,
 	);
@@ -1451,7 +1463,7 @@ describe('the circle features from the pack', () => {
 			expect(used.options ?? [MEND]).toEqual([MEND]);
 			expect(used.state).toBe('used');
 			expect(hero.system.resources.mana.current).toBe(11);
-			expect(formOf(hero)).toBeNull();
+			expect(actorTransformOf(hero)).toBeNull();
 		},
 		LONG,
 	);
@@ -1467,7 +1479,7 @@ describe('Windborne Protector', () => {
 		await purgeTestDocuments(TEST_PREFIX);
 		await automationOn();
 		const scene = await createViewedTestScene(`${TEST_PREFIX} Windborne`);
-		hero = await makeHero('Tessa', [...FORM_IDS, PACK_IDS.windborneProtector]);
+		hero = await makeHero('Tessa', [...ACTOR_TRANSFORM_IDS, PACK_IDS.windborneProtector]);
 		const bram = await makeHero('Bram', []);
 		await bram.update({ ownership: { default: 0 } });
 		ogre = await makeMonster('Ogre', {
@@ -1581,7 +1593,10 @@ describe('Windborne Protector', () => {
 			const window = await nextWindow('ChoiceDialog', choices);
 			await tick(window.element, 'Windborne Protector');
 			await press(footButtons(window).at(-1), 'the last button of the Defend window');
-			await confirmUntil(() => formName(hero) === 'Fearsome Beast', 'the Form Fearsome Beast');
+			await confirmUntil(
+				() => actorTransformName(hero) === 'Fearsome Beast',
+				'the Form Fearsome Beast',
+			);
 			await settle(2000);
 
 			const actions = (
@@ -1590,7 +1605,7 @@ describe('Windborne Protector', () => {
 				}
 			).actions;
 			expect({
-				form: formName(hero),
+				form: actorTransformName(hero),
 				mana: hero.system.resources.mana.current,
 				windborne: poolOf(hero, 'Windborne Protector', 'windborne-protector'),
 				beastshift: poolOf(hero, 'Beastshift', 'beastshift'),

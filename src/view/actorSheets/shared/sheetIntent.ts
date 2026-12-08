@@ -17,7 +17,7 @@ export type SheetIntent<Flag extends string = string> =
 	| { kind: 'setCondition'; conditionId: string; active: boolean }
 	| { kind: 'setFlag'; flag: Flag; value: boolean | number }
 	| { kind: 'setCurrency'; coin: string; value: number }
-	| { kind: 'endTransformation' };
+	| { kind: 'endActorTransformation' };
 
 /** Typed by the union, so a kind added to `SheetIntent` does not compile until it is here. */
 const SHEET_INTENT_KINDS: Record<SheetIntent['kind'], true> = {
@@ -36,7 +36,7 @@ const SHEET_INTENT_KINDS: Record<SheetIntent['kind'], true> = {
 	setCondition: true,
 	setFlag: true,
 	setCurrency: true,
-	endTransformation: true,
+	endActorTransformation: true,
 };
 
 /** Whether the shared perform acts on this intent. */

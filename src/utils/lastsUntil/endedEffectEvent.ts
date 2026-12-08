@@ -5,8 +5,8 @@ import type {
 	EndedEffectRow,
 	WaitingEndAction,
 } from '#types/cardEvent.d.ts';
+import { holdsActorTransform } from '#utils/actorTransformation/currentActorTransform.js';
 import { cardEventLink, effectUuidOn } from '#utils/chat/cardEventLink.ts';
-import { holdsForm } from '#utils/transformation/currentForm.js';
 
 const SOURCE = 'NIMBLE.chat.events.cause.source';
 const REASON_AND_SOURCE = 'NIMBLE.chat.events.cause.reasonAndSource';
@@ -60,7 +60,7 @@ export function endedEffectEvent(
 		...(cause ? { cause } : {}),
 		about: [row.holderUuid],
 		// Nobody brings back half of a Form.
-		...(holdsForm(row.effect) ? {} : { action: { kind: 'undoEnd', row } as const }),
+		...(holdsActorTransform(row.effect) ? {} : { action: { kind: 'undoEnd', row } as const }),
 		at,
 	};
 }

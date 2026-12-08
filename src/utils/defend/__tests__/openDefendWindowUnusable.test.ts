@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InlineUseFixture } from '../../../../tests/fixtures/inlineUse.js';
-import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../actorTransformation/unusableReason.js';
 
 const TOKEN = 'Scene.s.Token.pip';
 const INFUSION = 'Item.infusion:infusion';

@@ -15,7 +15,7 @@ and quiet outlines on the saves, the speeds and the defenses open their configur
 	import EditSwitch from '../../shared/EditSwitch.svelte';
 	import SheetPortrait from '../../shared/SheetPortrait.svelte';
 	import { setEditing, showTab } from '../../shared/sheetUiState.ts';
-	import MonsterEndForm from './MonsterEndForm.svelte';
+	import MonsterEndActorTransform from './MonsterEndActorTransform.svelte';
 	import MonsterHitPoints from './MonsterHitPoints.svelte';
 
 	let { view, frame, ui, perform, narrow = false }: MonsterRailProps = $props();
@@ -135,7 +135,10 @@ and quiet outlines on the saves, the speeds and the defenses open their configur
 					onchange={(id) => showTab(ui, id)}
 				/>
 				<div class="switch">
-					{#if view.endForm}<MonsterEndForm view={view.endForm} {perform} />{/if}
+					{#if view.endActorTransform}<MonsterEndActorTransform
+							view={view.endActorTransform}
+							{perform}
+						/>{/if}
 					<EditSwitch menu {editing} {...view.edit} onclick={() => setEditing(ui, !ui.editing)} />
 				</div>
 			</div>

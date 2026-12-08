@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { UNUSABLE_REASON } from '../../../utils/transformation/unusableReason.js';
+import { UNUSABLE_REASON } from '../../../utils/actorTransformation/unusableReason.js';
 import { resolveMinionAttackSkipReason } from '../combatCommon.js';
 import type { ActorWithActivateItem, ItemLike } from '../combatTypes.js';
 

@@ -9,14 +9,17 @@ import type { StepActor } from '#types/useItemStep.d.ts';
 import { ruleKey, ruleLabel } from '#utils/actor/actorRules.js';
 import { getToggledTargetTags } from '#utils/actor/toggledEffects.js';
 import { useItemForFree } from '#utils/actor/useItemForFree.js';
+import {
+	ACTOR_TRANSFORM_EVENTS,
+	type ActorTransformEvent,
+} from '#utils/actorTransformation/actorTransformEvents.js';
+import { givesCurrentActorTransform } from '#utils/actorTransformation/currentActorTransform.js';
 import { hasRuleCharge } from '#utils/chargePool/ruleChargeGate.js';
 import { lineChoice } from '#utils/chat/lineChoice.js';
 import { turnMoment } from '#utils/lastsUntil/turnMoment.js';
 import { findInitiativeCard } from '#utils/movement/findInitiativeCard.js';
 import { cardAttackOutcome, cardAttackRollMode } from '#utils/rolls/cardAttackOutcome.js';
 import { isTieredSpell } from '#utils/spell/isTieredSpell.js';
-import { givesCurrentForm } from '#utils/transformation/currentForm.js';
-import { FORM_EVENTS, type FormEvent } from '#utils/transformation/formEvents.js';
 import { offerFreeUse } from '#utils/useItemFree/offerFreeUse.js';
 import { isSpellInTiers } from '#utils/useItemFree/spellsInTiers.js';
 import { usableItemsOf } from '#utils/useItemStep/pickStepItem.js';
@@ -33,8 +36,8 @@ import {
 } from './_triggers.js';
 import { withWidget } from './_widgetOption.js';
 import {
+	type ActorTransformEventContext,
 	type FiredTrigger,
-	type FormEventContext,
 	type ItemActivatedContext,
 	type ItemUsedContext,
 	NimbleBaseRule,
@@ -43,8 +46,8 @@ import {
 
 const WORDS = 'NIMBLE.rules.useItemFree';
 
-const TRIGGERS = [...RULE_TRIGGERS, ...FORM_EVENTS] as const;
-type Trigger = RuleTrigger | FormEvent;
+const TRIGGERS = [...RULE_TRIGGERS, ...ACTOR_TRANSFORM_EVENTS] as const;
+type Trigger = RuleTrigger | ActorTransformEvent;
 
 // A free use is always free of actions; the activation adds 'action'.
 const FREE_OF_CHOICES = ['uses', 'mana'] as const satisfies readonly ItemActivationManager.FreeOf[];
@@ -444,15 +447,15 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	}
 
 	/** The conditions passed when the events happened, so they are not read again after an end. */
-	override async onFormEvent({
+	override async onActorTransformEvent({
 		actor,
 		events,
 		host,
-		startedForm,
-	}: FormEventContext): Promise<void> {
+		startedActorTransform,
+	}: ActorTransformEventContext): Promise<void> {
 		if (actor !== this.actor) return;
 		for (const event of events) {
-			const spares = startedForm ? { sparesForm: startedForm } : {};
+			const spares = startedActorTransform ? { sparesForm: startedActorTransform } : {};
 			await this.#use(event, { host, tested: true, ...spares });
 		}
 	}
@@ -465,7 +468,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		if (this.#how() !== 'asNormal' || this.disabled || !this.isOnActor) return null;
 		const given =
 			this.uses === 'spell' ? isSpellInTiers(item as never, this.#tiers()) : this.#usesItem(item);
-		if (!given || this.#isCurrentForm(item) || !this.test()) return null;
+		if (!given || this.#isCurrentActorTransform(item) || !this.test()) return null;
 		if (!hasRuleCharge(this.actor, this.#pool())) return null;
 		return {
 			...this.#free({ key: `${WORDS}.normalLine`, data: { feature: ruleLabel(this) } }),
@@ -503,10 +506,10 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	}
 
 	/** With Not for the current form: the item gave the actor's current Form. */
-	#isCurrentForm(item: IdentifiedItem): boolean {
+	#isCurrentActorTransform(item: IdentifiedItem): boolean {
 		if (!this.notCurrentForm) return false;
 		const identifier = item.identifier || item.system?.identifier || '';
-		return givesCurrentForm(this.actor as never, identifier);
+		return givesCurrentActorTransform(this.actor as never, identifier);
 	}
 
 	/** The card of the attack is the host of the use. */

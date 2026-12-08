@@ -186,15 +186,15 @@ describe('monsterRail', () => {
 		const transformed = goblin({ form: { name: 'Owl', canEnd: true } });
 		const others = goblin({ form: { name: 'Owl', canEnd: false } });
 
-		expect(monsterRail(transformed, monsterContext()).endForm).toEqual({
+		expect(monsterRail(transformed, monsterContext()).endActorTransform).toEqual({
 			id: 'end-transformation',
 			label: 'NIMBLE.transformation.end',
 			hint: 'NIMBLE.transformation.endHint',
 			icon: 'fa-solid fa-arrow-rotate-left',
-			intent: { kind: 'endTransformation' },
+			intent: { kind: 'endActorTransformation' },
 		});
-		expect(monsterRail(goblin(), monsterContext()).endForm).toBeNull();
-		expect(monsterRail(others, monsterContext()).endForm).toBeNull();
+		expect(monsterRail(goblin(), monsterContext()).endActorTransform).toBeNull();
+		expect(monsterRail(others, monsterContext()).endActorTransform).toBeNull();
 	});
 
 	it('moves and scales the portrait by the image settings', () => {

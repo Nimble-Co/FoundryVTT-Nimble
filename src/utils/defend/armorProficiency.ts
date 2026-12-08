@@ -1,12 +1,12 @@
-import type { FormHolder } from '../transformation/currentForm.js';
-import { equipmentCounts } from '../transformation/equipmentCounts.js';
+import type { ActorTransformHolder } from '../actorTransformation/currentActorTransform.js';
+import { equipmentCounts } from '../actorTransformation/equipmentCounts.js';
 
 interface ArmorObject {
 	type?: string;
 	system?: { objectType?: string; armorType?: string; equipped?: boolean };
 }
 
-interface ArmorWearer extends FormHolder {
+interface ArmorWearer extends ActorTransformHolder {
 	type?: string;
 	items?: Iterable<ArmorObject> | { contents?: ArmorObject[] };
 	system?: { proficiencies?: { armor?: Set<string> | string[] } };

@@ -5,7 +5,7 @@ import {
 	NEXT_TURN_COUNTS,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
 import getDamageTypeLabel from '../damage/getDamageTypeLabel.js';
-import { isRoundSpan } from './momentForm.js';
+import { isRoundSpan } from './momentActorTransform.js';
 import { hasPredicate, type Moment, momentCount } from './momentReached.js';
 
 const WORDS = 'NIMBLE.lastsUntilText';

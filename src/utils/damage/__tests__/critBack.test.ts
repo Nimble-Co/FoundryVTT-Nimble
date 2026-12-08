@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../actorTransformation/unusableReason.js';
 import { attackRows, sendCritBack, useCritBack } from '../critBack.js';
 
 const globals = globalThis as unknown as Record<string, any>;

@@ -6,8 +6,8 @@ import { getDicePoolDieFaces } from '#utils/dicePool/helpers.js';
 import getDeterministicBonus from '../../dice/getDeterministicBonus.js';
 import { Predicate, type RawPredicate } from '../../etc/Predicate.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
+import { withoutRefills } from '../actorTransformation/withoutRefills.js';
 import { checkFormulaReferences, poolOwner, ruleOwner } from '../rolls/formulaReferences.js';
-import { withoutRefills } from '../transformation/withoutRefills.js';
 import type {
 	CharacterActorLike,
 	ChargeConsumerRuleLike,

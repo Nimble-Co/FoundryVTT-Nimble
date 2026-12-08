@@ -25,14 +25,16 @@ function entriesOf(actor: Holder): CannotUseEntry[] {
 
 /**
  * Why the creature cannot use one of these reactions, or null when it can use them all. With
- * `exceptForm`, the rules of that Form do not count.
+ * `exceptActorTransform`, the rules of that Form do not count.
  */
 export function cannotUseReason(
 	actor: Holder,
 	actions: readonly HeroicReactionKey[],
-	{ exceptForm = null }: { exceptForm?: string | null } = {},
+	{ exceptActorTransform = null }: { exceptActorTransform?: string | null } = {},
 ): string | null {
-	const entries = entriesOf(actor).filter((entry) => !exceptForm || entry.formId !== exceptForm);
+	const entries = entriesOf(actor).filter(
+		(entry) => !exceptActorTransform || entry.formId !== exceptActorTransform,
+	);
 	for (const action of actions) {
 		const entry = entries.find((each) => each.actions.includes(action));
 		if (entry) {

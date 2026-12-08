@@ -6,7 +6,7 @@ import type { IncomingAttackModifier } from '../../models/rules/modifyIncomingAt
 import { appendExtraDamageToRoll } from '../damage/foldBonusIntoPrimaryDamage.js';
 import { DEFAULT_MISS_THRESHOLD } from '../damage/missThreshold.js';
 import { firstItemsOf } from '../defend/firstItem.js';
-import { reachesWithForm } from '../defend/reachesWithForm.js';
+import { reachesWithActorTransform } from '../defend/reachesWithActorTransform.js';
 import { chainAutomaticRerolls } from '../reroll/automaticRerolls.js';
 import { rollerTokenOf, scanRerollAllies } from '../reroll/rerollAllies.js';
 import {
@@ -275,7 +275,7 @@ function ownInterposeRules(
 		if (rule.disabled || !rule.appliesTo?.()) return false;
 		const spaces = rule.resolveInterposeRange?.() ?? 0;
 		const items = firstItemsOf(actor as StepActor, { items: rule.items ?? [] });
-		return spaces > 0 && reachesWithForm(token, targetToken, spaces, items);
+		return spaces > 0 && reachesWithActorTransform(token, targetToken, spaces, items);
 	});
 }
 

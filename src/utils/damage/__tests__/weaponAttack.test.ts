@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { wolfForm } from '../../../../tests/fixtures/transformation.js';
-import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
+import { wolfForm } from '../../../../tests/fixtures/actorTransformation.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../actorTransformation/unusableReason.js';
 import { UNARMED_STRIKE } from '../unarmedStrikeId.js';
 import {
 	halfRangeTag,
@@ -130,7 +130,7 @@ describe('weaponOptionsFor Unarmed Strike', () => {
 
 	it('leaves out Unusable weapons, and Unarmed Strike by its own box', () => {
 		/** The weapons are marked as the actor's preparation marks them in this Form. */
-		const inForm = (groups: Parameters<typeof wolfForm>[0]) => {
+		const inActorTransform = (groups: Parameters<typeof wolfForm>[0]) => {
 			const unusable = groups?.weapons === false ? UNUSABLE_REASON : null;
 			const items = hero.items.map((each) => ({ ...each, unusable }));
 			return weaponOptionsFor({ ...hero, items, effects: [wolfForm(groups)] }, 'any').map(
@@ -138,9 +138,9 @@ describe('weaponOptionsFor Unarmed Strike', () => {
 			);
 		};
 
-		expect(inForm({ weapons: false })).toEqual(['Unarmed Strike']);
-		expect(inForm({ unarmedStrike: false })).toEqual(['Dagger', 'Longbow', 'Club']);
-		expect(inForm({})).toEqual(['Dagger', 'Longbow', 'Unarmed Strike', 'Club']);
+		expect(inActorTransform({ weapons: false })).toEqual(['Unarmed Strike']);
+		expect(inActorTransform({ unarmedStrike: false })).toEqual(['Dagger', 'Longbow', 'Club']);
+		expect(inActorTransform({})).toEqual(['Dagger', 'Longbow', 'Unarmed Strike', 'Club']);
 		expect(weaponOptionsFor({ ...hero, effects: [] }, 'any').map((each) => each.name)).toEqual([
 			'Dagger',
 			'Longbow',

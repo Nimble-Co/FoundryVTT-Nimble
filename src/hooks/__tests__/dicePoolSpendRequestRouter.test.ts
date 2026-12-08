@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { systemHookName } from '#system';
+import { UNUSABLE_REASON } from '#utils/actorTransformation/unusableReason.js';
 import { pendingSpendRequests } from '#utils/dicePool/pendingSpendRequests.js';
 import type { DicePoolSpendRequestPayload } from '#utils/dicePool/types.js';
-import { UNUSABLE_REASON } from '#utils/transformation/unusableReason.js';
 import registerDicePoolSpendRequestRouter from '../dicePoolSpendRequestRouter.js';
 
 const findRequestedPool = vi.hoisted(() => vi.fn());

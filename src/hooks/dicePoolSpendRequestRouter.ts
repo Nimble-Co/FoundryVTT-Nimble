@@ -1,10 +1,10 @@
 import { systemHookName } from '#system';
+import type { ActorTransformHolder } from '#utils/actorTransformation/currentActorTransform.js';
+import { refuseUnusable } from '#utils/actorTransformation/refuseUnusable.js';
 import { findRequestedPool } from '#utils/dicePool/findRequestedPool.js';
 import { pendingSpendRequests } from '#utils/dicePool/pendingSpendRequests.js';
 import type { DicePoolSpendRequestPayload } from '#utils/dicePool/types.js';
 import localize from '#utils/localize.js';
-import type { FormHolder } from '#utils/transformation/currentForm.js';
-import { refuseUnusable } from '#utils/transformation/refuseUnusable.js';
 import { asRevealable, type RevealableSheet } from '#view/actorSheets/shared/revealable.js';
 
 type SpendItem = {
@@ -13,7 +13,7 @@ type SpendItem = {
 	system?: { objectType?: string; equipped?: boolean };
 };
 
-interface ActorWithSheet extends FormHolder {
+interface ActorWithSheet extends ActorTransformHolder {
 	items?: { get(id: string): SpendItem | undefined };
 	sheet?: { rendered?: boolean; render?: (force: boolean) => unknown } | null;
 }

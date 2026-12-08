@@ -39,7 +39,7 @@ declare namespace MoreFeaturesToChooseRule {
 }
 
 /** The Form whose Features to choose a rule can add to. */
-export interface ChoosingForm {
+export interface ChoosingActorTransform {
 	/** The identifier of the item that gives the Form. */
 	identifier: string;
 	/** The feature group that the Form lets the player choose from, or empty. */
@@ -77,7 +77,7 @@ class MoreFeaturesToChooseRule extends NimbleBaseRule<MoreFeaturesToChooseRule.S
 	}
 
 	/** What it adds to the number of `form`: 0 when it does not name that form or its group. */
-	addedTo({ identifier, group }: ChoosingForm): number {
+	addedTo({ identifier, group }: ChoosingActorTransform): number {
 		const ownGroup = this.featureGroup.trim();
 		const named =
 			(!!ownGroup && ownGroup === group) ||

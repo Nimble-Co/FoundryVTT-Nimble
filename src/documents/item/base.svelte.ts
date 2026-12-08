@@ -40,6 +40,14 @@ import {
 	applyCasterConcentration,
 	type ConcentrationSource,
 } from '../../utils/actor/concentration.js';
+import { actorTransformCreatureQuestions } from '../../utils/actorTransformation/actorTransformCreatureQuestions.js';
+import {
+	ACTOR_TRANSFORM_PART_PATH,
+	actorTransformIdOf,
+} from '../../utils/actorTransformation/actorTransformPart.js';
+import { isActorTransformPartCreate } from '../../utils/actorTransformation/actorTransformPartCreate.js';
+import { refuseUnusable } from '../../utils/actorTransformation/refuseUnusable.js';
+import type { UnusableReason } from '../../utils/actorTransformation/unusableReason.js';
 import { giveItemUseRecovery } from '../../utils/chargePool/giveItemUseRecovery.js';
 import { askOnce } from '../../utils/cost/askOnce.js';
 import confirmUsingBeyond from '../../utils/cost/confirmUsingBeyond.js';
@@ -52,11 +60,6 @@ import { cardCostsOf } from '../../utils/cost/resourceCostWords.js';
 import { UseReceipt } from '../../utils/cost/useReceipt.js';
 import { canHideRoll } from '../../utils/rolls/canHideRoll.js';
 import { NO_DICE_SO_NICE_FLAGS } from '../../utils/rolls/showDiceAnimation.js';
-import { formCreatureQuestions } from '../../utils/transformation/formCreatureQuestions.js';
-import { FORM_PART_PATH, formIdOf } from '../../utils/transformation/formPart.js';
-import { isFormPartCreate } from '../../utils/transformation/formPartCreate.js';
-import { refuseUnusable } from '../../utils/transformation/refuseUnusable.js';
-import type { UnusableReason } from '../../utils/transformation/unusableReason.js';
 import { prepareStepUses, type StepUses } from '../../utils/useItemStep/prepareStepUses.js';
 
 /** What the activation card needs to know of the use beyond its data. */
@@ -486,8 +489,8 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 	): Promise<PreparedUse | null> {
 		if (refuseUnusable(this.actor, this)) return null;
 		if (options?.executeMacro) return this.#prepareMacro();
-		const formQuestions = await formCreatureQuestions(this);
-		if (!formQuestions) return null;
+		const actorTransformQuestions = await actorTransformCreatureQuestions(this);
+		if (!actorTransformQuestions) return null;
 		const steps = await prepareStepUses(this as never, options);
 		if (!steps) return null;
 
@@ -495,7 +498,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			this as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 			options,
 		);
-		const choices = await manager.choose(formQuestions);
+		const choices = await manager.choose(actorTransformQuestions);
 		if (!choices) return null;
 		// A Form can start while the window is open.
 		if (refuseUnusable(this.actor, this, ...choices.alsoUsed)) return null;
@@ -854,9 +857,9 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		options: Item.Database.PreCreateOptions,
 		user: User.Stored,
 	) {
-		if (formIdOf(this) && !isFormPartCreate(options)) {
+		if (actorTransformIdOf(this) && !isActorTransformPartCreate(options)) {
 			this.updateSource({
-				[FORM_PART_PATH]: new foundry.data.operators.ForcedDeletion(),
+				[ACTOR_TRANSFORM_PART_PATH]: new foundry.data.operators.ForcedDeletion(),
 			} as never);
 		}
 		return super._preCreate(data, options, user);
@@ -888,7 +891,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		const outputSources = items.map((i) => i._source);
 
 		// A part of a Form grants nothing: it would stay after the Form.
-		for await (const item of isFormPartCreate(operation) ? [] : [...items]) {
+		for await (const item of isActorTransformPartCreate(operation) ? [] : [...items]) {
 			(item as { prepareActorData?(): void })?.prepareActorData?.();
 			const itemSource = item._source;
 			const rules = [...item.rules.values()];

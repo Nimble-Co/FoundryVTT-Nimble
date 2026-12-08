@@ -55,7 +55,7 @@ A rule with a trigger field does not override the event methods. It returns its 
 | `roundChanged` | `updateCombat` changed the round, forwards or backwards. | `onRoundChanged` |
 | `encounterEnd` | `updateCombat` set `started` to false, or `deleteCombat`. One end for each combat, until it starts again. | `onEncounterEnd`, Lasts Until `combatEnd`, charge and dice pool `encounterEnd`, banked damage reduction expiry |
 
-Acting-user events: `itemActivated` (`useItem` and `unarmedStrike`), `rest`, `initiativeRolled`, `poolGained` (`dicePool.changed`), `chargePoolGained` (`chargePool.changed`) and `formEvent`. The rules read them through `onItemActivated`, `onRest`, `onInitiativeRolled`, `onPoolGain`, `onChargePoolGain` and `onFormEvent`. The `useItem` listeners that open a dialog on the user's client (for example `freeAssessOnUse.ts`) read the hook, not the event.
+Acting-user events: `itemActivated` (`useItem` and `unarmedStrike`), `rest`, `initiativeRolled`, `poolGained` (`dicePool.changed`), `chargePoolGained` (`chargePool.changed`) and `actorTransformEvent`. The rules read them through `onItemActivated`, `onRest`, `onInitiativeRolled`, `onPoolGain`, `onChargePoolGain` and `onActorTransformEvent`. The `useItem` listeners that open a dialog on the user's client (for example `freeAssessOnUse.ts`) read the hook, not the event.
 
 A rule does not check the client for these events: the dispatch does.
 

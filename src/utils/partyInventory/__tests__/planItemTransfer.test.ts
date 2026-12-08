@@ -106,10 +106,10 @@ describe('planItemTransfer', () => {
 	});
 
 	it('moves a part of a Form, and its contents, as normal items', () => {
-		const formPart = { flags: { nimble: { form: 'owlForm', other: 1 } } };
+		const actorTransformPart = { flags: { nimble: { form: 'owlForm', other: 1 } } };
 		const source = [
-			{ ...object('pouch', { container: { enabled: true } }, 'Pouch'), ...formPart },
-			{ ...object('gem', { containerId: 'pouch' }, 'Gem'), ...formPart },
+			{ ...object('pouch', { container: { enabled: true } }, 'Pouch'), ...actorTransformPart },
+			{ ...object('gem', { containerId: 'pouch' }, 'Gem'), ...actorTransformPart },
 		];
 
 		const plan = planItemTransfer(source, [], { itemId: 'pouch', quantity: 1 }, refuseNewId);

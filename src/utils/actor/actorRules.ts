@@ -1,8 +1,8 @@
 import type { RuleOf, RuleType } from '#types/ruleTypes.d.ts';
 import { type DocLink, docLink } from '#utils/documents/docLink.ts';
 import { isEffectParent } from '../../models/rules/_ruleParent.js';
-import type { FormHolder } from '../transformation/currentForm.js';
-import type { UsableItem } from '../transformation/unusableReason.js';
+import type { ActorTransformHolder } from '../actorTransformation/currentActorTransform.js';
+import type { UsableItem } from '../actorTransformation/unusableReason.js';
 
 /** The rules of an actor as an array. Empty when it has no rules to read. */
 export function actorRules<T>(actor: { rules?: unknown } | null | undefined): T[] {
@@ -47,7 +47,7 @@ interface RuleParentLike<T> extends UsableItem {
 	documentName?: string;
 	modifiesActor?: boolean;
 	rules?: Map<string, T>;
-	actor?: FormHolder | null;
+	actor?: ActorTransformHolder | null;
 }
 
 /**

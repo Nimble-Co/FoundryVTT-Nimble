@@ -283,7 +283,7 @@ describe('endEffectsAt with Feature Effects off', () => {
 
 		expect(goblin.holder.deleteEmbeddedDocuments).toHaveBeenCalledWith('ActiveEffect', ['manual'], {
 			nimbleEndLines: true,
-			nimbleFormEndHost: { moment: { key: 'k', heading: { key: 'Time passed' } } },
+			nimbleActorTransformEndHost: { moment: { key: 'k', heading: { key: 'Time passed' } } },
 		});
 		expect(fromItem.flags[SYSTEM_ID]?.endWaits).toEqual({ lastsUntil0: true });
 	});

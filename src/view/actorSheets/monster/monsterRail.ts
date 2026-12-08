@@ -1,6 +1,10 @@
 import type { SaveKeyType } from '#types/saveKey.js';
 import { signedNumber } from '#utils/signedNumber.ts';
-import { type EndFormView, endFormView, lineWithForm } from '../shared/formView.ts';
+import {
+	type EndActorTransformView,
+	endActorTransformView,
+	lineWithActorTransform,
+} from '../shared/actorTransformView.ts';
 import { MOVEMENT_ICONS, MOVEMENT_ORDER } from '../shared/movement.ts';
 import { portraitOf } from '../shared/portrait.ts';
 import type { MonsterArmor, MonsterConfigureTarget, MonsterIntent } from './monsterIntent.ts';
@@ -54,7 +58,7 @@ export interface MonsterRailView {
 	/** the Edit switch */
 	edit: { label: string; startHint: string; stopHint: string };
 	/** only while transformed; null also when the user cannot change the monster */
-	endForm: EndFormView | null;
+	endActorTransform: EndActorTransformView | null;
 	/** the outlines of edit mode; null: the user cannot change the monster */
 	configure: Record<'metadata' | 'saves' | 'movement' | 'defenses', MonsterOutline | null>;
 	name: string;
@@ -186,11 +190,11 @@ export function monsterRail(
 			startHint: localize(`${RAIL}.editHint`),
 			stopHint: localize(`${RAIL}.stopEditing`),
 		},
-		endForm: endFormView(actor.form, localize),
+		endActorTransform: endActorTransformView(actor.form, localize),
 		configure: outlines(context),
 		name: actor.name,
 		ownName: actor.ownName,
-		meta: lineWithForm(actor.form, meta(actor, context), format),
+		meta: lineWithActorTransform(actor.form, meta(actor, context), format),
 		img: actor.img,
 		portrait: portraitOf(actor.flags),
 		hp: minion

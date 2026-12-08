@@ -3,7 +3,7 @@ import { poolCountText } from '#utils/chargePool/poolHeading.js';
 import { getPendingActionsLocalizationKey } from '#utils/combat/pendingActionWording.js';
 import { signedNumber } from '#utils/signedNumber.ts';
 import type { PoolKind } from '../parts/types.ts';
-import { endFormView, lineWithForm } from '../shared/formView.ts';
+import { endActorTransformView, lineWithActorTransform } from '../shared/actorTransformView.ts';
 import { MOVEMENT_ICONS } from '../shared/movement.ts';
 import { portraitOf } from '../shared/portrait.ts';
 import { type RollModeView, rollModeView } from '../shared/rollModeView.ts';
@@ -495,7 +495,7 @@ function levelUpOrEnd(
 	actor: HeroActorLike,
 	context: HeroSheetContext,
 ): HeroRailView['levelUpOrEnd'] {
-	const end = endFormView(actor.form, context.localize);
+	const end = endActorTransformView(actor.form, context.localize);
 	if (end) {
 		return { label: end.label, icon: end.icon, intent: end.intent, tooltip: end.hint };
 	}
@@ -564,7 +564,7 @@ export function heroRail(actor: HeroActorLike, context: HeroSheetContext): HeroR
 		ownName: actor.ownName,
 		img: actor.img,
 		portrait: portraitOf(actor.flags),
-		meta: lineWithForm(actor.form, meta(actor, context), context.format),
+		meta: lineWithActorTransform(actor.form, meta(actor, context), context.format),
 		metaHint: context.format(`${RAIL}.metaSize`, {
 			size: context.localize(`NIMBLE.sizeCategories.${actor.system.attributes.sizeCategory}`),
 		}),

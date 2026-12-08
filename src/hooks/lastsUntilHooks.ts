@@ -11,6 +11,7 @@ import {
 	TEMP_HP_KEPT_OPTION,
 	takeBackTempHp,
 } from '#utils/actor/effectTempHp.js';
+import { ACTOR_TRANSFORM_SIZE_OPTION } from '#utils/actorTransformation/tokenSize.js';
 import { cardOf } from '#utils/chat/inlineUses.js';
 import { effectCardIdOf } from '#utils/damage/damageCard.js';
 import { tookDamage } from '#utils/damage/damageTaken.js';
@@ -22,7 +23,6 @@ import { eventHeading, fireEvent, fireItemUseEvents } from '#utils/lastsUntil/la
 import { turnMoment } from '#utils/lastsUntil/turnMoment.js';
 import { dropToZeroOnDelete } from '#utils/lastsUntil/zeroHpAtEnd.js';
 import { requestSaves } from '#utils/saveRequest/saveRequests.js';
-import { FORM_SIZE_OPTION } from '#utils/transformation/tokenSize.js';
 import { STATUS_EFFECT_IDS } from '../config/registerConditionsConfig.js';
 import type { DormantConditionData } from '../utils/actor/dormantConditions.js';
 import localize from '../utils/localize.js';
@@ -135,7 +135,7 @@ function onUpdateToken(
 	options?: Record<string, unknown>,
 ): void {
 	if (!isActiveGm() || !('x' in changes || 'y' in changes)) return;
-	if (options?.[FORM_SIZE_OPTION]) return;
+	if (options?.[ACTOR_TRANSFORM_SIZE_OPTION]) return;
 	fireEvent('move', token.actor as Actor | null);
 }
 

@@ -189,13 +189,13 @@ describe('inlineUseLeft', () => {
 			node({ type: 'healing', id: 'temp', healingType: 'tempHealing', recipient: 'self' }),
 			node({ type: 'applyEffect', id: 'form', recipient: 'self', tempHealingNodeId: 'temp' }),
 		];
-		const formApplied = useWith(effects, {
+		const actorTransformApplied = useWith(effects, {
 			flags: { appliedEffects: { form: [{ effectUuid: 'E', actorName: 'Tessa' }] } },
 		});
 
-		expect(inlineUseLeft(formApplied)).toBe(0);
-		expect(inlineUseClickSteps(formApplied)).toEqual([]);
-		expect(inlineUseWaits(formApplied)).toBe(false);
+		expect(inlineUseLeft(actorTransformApplied)).toBe(0);
+		expect(inlineUseClickSteps(actorTransformApplied)).toEqual([]);
+		expect(inlineUseWaits(actorTransformApplied)).toBe(false);
 	});
 
 	it('counts temp HP that an effect of the use gives through the effect, while that effect waits for a click', () => {

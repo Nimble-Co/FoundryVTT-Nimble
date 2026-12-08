@@ -58,23 +58,23 @@ export const ESCAPE_SAVES = SAVE_KEYS;
 export const ESCAPE_SKILLS: readonly SkillKeyType[] = SKILL_KEYS;
 
 /** The name in a Form: the actor's own, the form's, or both. */
-export const FORM_NAMES = ['own', 'form', 'both'] as const;
+export const ACTOR_TRANSFORM_NAMES = ['own', 'form', 'both'] as const;
 
 /** A part of the look in a Form: the actor's own or the form's. */
-export const FORM_PARTS = ['own', 'form'] as const;
+export const ACTOR_TRANSFORM_PARTS = ['own', 'form'] as const;
 
-export type FormName = (typeof FORM_NAMES)[number];
-export type FormPart = (typeof FORM_PARTS)[number];
+export type ActorTransformName = (typeof ACTOR_TRANSFORM_NAMES)[number];
+export type ActorTransformPart = (typeof ACTOR_TRANSFORM_PARTS)[number];
 
-export interface FormLook {
-	name: FormName;
+export interface ActorTransformLook {
+	name: ActorTransformName;
 	/** The art, the token ring and the portrait. */
-	art: FormPart;
-	vision: FormPart;
-	light: FormPart;
+	art: ActorTransformPart;
+	vision: ActorTransformPart;
+	light: ActorTransformPart;
 }
 
-export const DEFAULT_FORM_LOOK: Readonly<FormLook> = {
+export const DEFAULT_ACTOR_TRANSFORM_LOOK: Readonly<ActorTransformLook> = {
 	name: 'own',
 	art: 'form',
 	vision: 'own',
@@ -82,22 +82,32 @@ export const DEFAULT_FORM_LOOK: Readonly<FormLook> = {
 };
 
 /** A number in a Form: the actor's own, the higher of the two, or the creature's. */
-export const FORM_NUMBER_CHOICES = ['keep', 'higher', 'form'] as const;
+export const ACTOR_TRANSFORM_NUMBER_CHOICES = ['keep', 'higher', 'form'] as const;
 
-export type FormNumberChoice = (typeof FORM_NUMBER_CHOICES)[number];
+export type ActorTransformNumberChoice = (typeof ACTOR_TRANSFORM_NUMBER_CHOICES)[number];
 
 /** The rows of numbers, in the order of the window. `defenses` are resistances and immunities. */
-export const FORM_NUMBER_ROWS = ['hp', 'armor', 'saves', 'speeds', 'size', 'defenses'] as const;
+export const ACTOR_TRANSFORM_NUMBER_ROWS = [
+	'hp',
+	'armor',
+	'saves',
+	'speeds',
+	'size',
+	'defenses',
+] as const;
 
-export type FormNumberRow = (typeof FORM_NUMBER_ROWS)[number];
+export type ActorTransformNumberRow = (typeof ACTOR_TRANSFORM_NUMBER_ROWS)[number];
 
 /** The rows that can use the higher of the two numbers. */
-export const HIGHER_NUMBER_ROWS: readonly FormNumberRow[] = ['saves', 'speeds'];
+export const HIGHER_NUMBER_ROWS: readonly ActorTransformNumberRow[] = ['saves', 'speeds'];
 
-export type FormNumberChoices = Record<FormNumberRow, FormNumberChoice>;
+export type ActorTransformNumberChoices = Record<
+	ActorTransformNumberRow,
+	ActorTransformNumberChoice
+>;
 
 /** Look only: every number is the actor's own, except the size. */
-export const LOOK_ONLY_NUMBERS: Readonly<FormNumberChoices> = {
+export const LOOK_ONLY_NUMBERS: Readonly<ActorTransformNumberChoices> = {
 	hp: 'keep',
 	armor: 'keep',
 	saves: 'keep',
@@ -107,17 +117,17 @@ export const LOOK_ONLY_NUMBERS: Readonly<FormNumberChoices> = {
 };
 
 /** The maximum HP of a Form whose HP is not kept: the creature's, or a custom number or formula. */
-export const FORM_MAX_HP_SOURCES = ['creature', 'custom'] as const;
+export const ACTOR_TRANSFORM_MAX_HP_SOURCES = ['creature', 'custom'] as const;
 
-export interface FormHpChoices {
-	max: (typeof FORM_MAX_HP_SOURCES)[number];
+export interface ActorTransformHpChoices {
+	max: (typeof ACTOR_TRANSFORM_MAX_HP_SOURCES)[number];
 	formula: string;
 	endAtZero: boolean;
 	/** Only with `endAtZero`: the damage above the Form's HP goes on to the actor. */
 	extraDamage: boolean;
 }
 
-export const DEFAULT_FORM_HP: Readonly<FormHpChoices> = {
+export const DEFAULT_ACTOR_TRANSFORM_HP: Readonly<ActorTransformHpChoices> = {
 	max: 'creature',
 	formula: '',
 	endAtZero: true,
@@ -127,9 +137,9 @@ export const DEFAULT_FORM_HP: Readonly<FormHpChoices> = {
 /** The values that each keep their current value at the end of a Form, or go back. */
 export const KEPT_AT_END = ['hp', 'tempHp', 'wounds', 'pools'] as const;
 
-export type FormKeepAtEnd = Record<(typeof KEPT_AT_END)[number], boolean>;
+export type ActorTransformKeepAtEnd = Record<(typeof KEPT_AT_END)[number], boolean>;
 
-export const KEEP_ALL_AT_END: Readonly<FormKeepAtEnd> = {
+export const KEEP_ALL_AT_END: Readonly<ActorTransformKeepAtEnd> = {
 	hp: true,
 	tempHp: true,
 	wounds: true,
@@ -151,7 +161,7 @@ export const KEEP_GROUPS = [
 
 export type KeepGroup = (typeof KEEP_GROUPS)[number];
 
-export interface FormKeep {
+export interface ActorTransformKeep {
 	groups: Record<KeepGroup, boolean>;
 	/** The single ticks of a manual Form, by item id. A tick wins over its group. */
 	items: Record<string, boolean>;
@@ -161,7 +171,7 @@ export interface FormKeep {
 	never?: readonly string[];
 }
 
-export const KEEP_ALL: Readonly<FormKeep> = {
+export const KEEP_ALL: Readonly<ActorTransformKeep> = {
 	groups: Object.fromEntries(KEEP_GROUPS.map((group) => [group, true])) as Record<
 		KeepGroup,
 		boolean
@@ -170,12 +180,19 @@ export const KEEP_ALL: Readonly<FormKeep> = {
 };
 
 /** The kinds of the creature's abilities that a Form can give. Actions include the attack sequence. */
-export const FORM_ABILITY_KINDS = ['features', 'actions', 'bloodied', 'lastStand'] as const;
+export const ACTOR_TRANSFORM_ABILITY_KINDS = [
+	'features',
+	'actions',
+	'bloodied',
+	'lastStand',
+] as const;
 
-export type FormAbilityKind = (typeof FORM_ABILITY_KINDS)[number];
+export type ActorTransformAbilityKind = (typeof ACTOR_TRANSFORM_ABILITY_KINDS)[number];
 
 /** The kind of each subtype of a monster ability. A missing subtype is a feature. */
-export const FORM_ABILITY_KIND_OF_SUBTYPE: Readonly<Partial<Record<string, FormAbilityKind>>> = {
+export const ACTOR_TRANSFORM_ABILITY_KIND_OF_SUBTYPE: Readonly<
+	Partial<Record<string, ActorTransformAbilityKind>>
+> = {
 	feature: 'features',
 	action: 'actions',
 	attackSequence: 'actions',
@@ -183,12 +200,12 @@ export const FORM_ABILITY_KIND_OF_SUBTYPE: Readonly<Partial<Record<string, FormA
 	lastStand: 'lastStand',
 };
 
-export interface FormAbilities extends Record<FormAbilityKind, boolean> {
+export interface ActorTransformAbilities extends Record<ActorTransformAbilityKind, boolean> {
 	/** The actions that a hero spends on an Action with no cost of its own. */
 	actionCost: number;
 }
 
-export const DEFAULT_FORM_ABILITIES: Readonly<FormAbilities> = {
+export const DEFAULT_ACTOR_TRANSFORM_ABILITIES: Readonly<ActorTransformAbilities> = {
 	features: true,
 	actions: true,
 	bloodied: false,
@@ -197,20 +214,20 @@ export const DEFAULT_FORM_ABILITIES: Readonly<FormAbilities> = {
 };
 
 /** Look only gives none of the creature's abilities. */
-export const LOOK_ONLY_ABILITIES: Readonly<FormAbilities> = {
-	...DEFAULT_FORM_ABILITIES,
+export const LOOK_ONLY_ABILITIES: Readonly<ActorTransformAbilities> = {
+	...DEFAULT_ACTOR_TRANSFORM_ABILITIES,
 	features: false,
 	actions: false,
 };
 
 /** Every choice of a Form that a preset holds. Single item ticks are for one actor, so a preset has none. */
-export interface FormSettings {
-	look: FormLook;
-	numbers: FormNumberChoices;
-	hp: FormHpChoices;
-	keepAtEnd: FormKeepAtEnd;
+export interface ActorTransformSettings {
+	look: ActorTransformLook;
+	numbers: ActorTransformNumberChoices;
+	hp: ActorTransformHpChoices;
+	keepAtEnd: ActorTransformKeepAtEnd;
 	keep: Record<KeepGroup, boolean>;
-	abilities: FormAbilities;
+	abilities: ActorTransformAbilities;
 }
 
 /** An item that Always keep or Never keep names. It matches the actor's items by identifier. */
@@ -222,36 +239,36 @@ export interface KeptItem {
 }
 
 /** Which creature a Form from an item is: always the same one, one that the player chooses from a list, or none. */
-export const FORM_CREATURE_CHOICES = ['one', 'list', 'none'] as const;
+export const ACTOR_TRANSFORM_CREATURE_CHOICES = ['one', 'list', 'none'] as const;
 
-export type FormCreatureChoice = (typeof FORM_CREATURE_CHOICES)[number];
+export type ActorTransformCreatureChoice = (typeof ACTOR_TRANSFORM_CREATURE_CHOICES)[number];
 
 /** A creature as the effect names it. */
-export interface FormCreatureRef {
+export interface ActorTransformCreatureRef {
 	uuid: string;
 	name: string;
 	img: string | null;
 }
 
 /** An item as the effect names it. */
-export interface FormItemRef {
+export interface ActorTransformItemRef {
 	uuid: string;
 	name: string;
 	img: string | null;
 }
 
 /** Where the extra features of a Form come from: nothing, a feature group of the actor, or a list of items. */
-export const FORM_FEATURE_SOURCES = ['none', 'group', 'list'] as const;
+export const ACTOR_TRANSFORM_FEATURE_SOURCES = ['none', 'group', 'list'] as const;
 
-export type FormFeatureSource = (typeof FORM_FEATURE_SOURCES)[number];
+export type ActorTransformFeatureSource = (typeof ACTOR_TRANSFORM_FEATURE_SOURCES)[number];
 
 /** Features to choose: extra features that the player chooses at each start, and that work only in the Form. */
-export interface FormFeatureChoice {
-	from: FormFeatureSource;
+export interface ActorTransformFeatureChoice {
+	from: ActorTransformFeatureSource;
 	/** The feature group of `group`. */
 	group: string;
 	/** The items of `list`. */
-	items: FormItemRef[];
+	items: ActorTransformItemRef[];
 	/** How many the player can choose, before More Features to Choose. */
 	count: number;
 	/** The uuids that the user chose, on the copy of the settings that a card applies. */
@@ -259,7 +276,7 @@ export interface FormFeatureChoice {
 }
 
 /** Features to choose of a new transformation, and of one from before this part: nothing to choose. */
-export const noFeaturesToChoose = (): FormFeatureChoice => ({
+export const noFeaturesToChoose = (): ActorTransformFeatureChoice => ({
 	from: 'none',
 	group: '',
 	items: [],
@@ -276,12 +293,12 @@ export interface NoCreatureLook {
 export const DEFAULT_NO_CREATURE_LOOK: Readonly<NoCreatureLook> = { img: null, size: 'medium' };
 
 /** The settings of a transformation effect on an item: a Form with all its settings, and no preset link. */
-export interface ItemTransformation extends FormSettings {
-	creatureChoice: FormCreatureChoice;
+export interface ItemActorTransformation extends ActorTransformSettings {
+	creatureChoice: ActorTransformCreatureChoice;
 	/** The creature of `one`. */
-	creature: FormCreatureRef | null;
+	creature: ActorTransformCreatureRef | null;
 	/** The creatures of `list`. */
-	creatures: FormCreatureRef[];
+	creatures: ActorTransformCreatureRef[];
 	/** The look of `none`. Its abilities are More abilities. */
 	none: NoCreatureLook;
 	always: KeptItem[];
@@ -291,7 +308,7 @@ export interface ItemTransformation extends FormSettings {
 	endable: boolean;
 	/** The temp HP linked to the Form stay, linked to the next Form, when the creature changes form. */
 	keepTempHpOnChange: boolean;
-	features: FormFeatureChoice;
+	features: ActorTransformFeatureChoice;
 }
 
 const KEEP_NONE = Object.fromEntries(KEEP_GROUPS.map((group) => [group, false])) as Record<
@@ -299,21 +316,21 @@ const KEEP_NONE = Object.fromEntries(KEEP_GROUPS.map((group) => [group, false]))
 	boolean
 >;
 
-const HIGHER_SAVES_AND_SPEEDS: Readonly<FormNumberChoices> = {
+const HIGHER_SAVES_AND_SPEEDS: Readonly<ActorTransformNumberChoices> = {
 	...LOOK_ONLY_NUMBERS,
 	saves: 'higher',
 	speeds: 'higher',
 };
 
 const SHARED_SETTINGS = {
-	look: DEFAULT_FORM_LOOK,
-	hp: DEFAULT_FORM_HP,
+	look: DEFAULT_ACTOR_TRANSFORM_LOOK,
+	hp: DEFAULT_ACTOR_TRANSFORM_HP,
 	keepAtEnd: KEEP_ALL_AT_END,
-	abilities: DEFAULT_FORM_ABILITIES,
+	abilities: DEFAULT_ACTOR_TRANSFORM_ABILITIES,
 };
 
 /** The presets that come with the system, in the order of the window. All of them change art, portrait and size. */
-export const SHIPPED_FORM_PRESETS = {
+export const SHIPPED_ACTOR_TRANSFORM_PRESETS = {
 	lookOnly: {
 		...SHARED_SETTINGS,
 		numbers: LOOK_ONLY_NUMBERS,
@@ -342,12 +359,12 @@ export const SHIPPED_FORM_PRESETS = {
 		},
 		keep: KEEP_NONE,
 	},
-} as const satisfies Record<string, FormSettings>;
+} as const satisfies Record<string, ActorTransformSettings>;
 
-export type ShippedFormPreset = keyof typeof SHIPPED_FORM_PRESETS;
+export type ShippedActorTransformPreset = keyof typeof SHIPPED_ACTOR_TRANSFORM_PRESETS;
 
 /** The preset that the Transform window starts with. */
-export const FIRST_FORM_PRESET: ShippedFormPreset = 'keepHpAndArmor';
+export const FIRST_ACTOR_TRANSFORM_PRESET: ShippedActorTransformPreset = 'keepHpAndArmor';
 
 /** From no armor to the most armor, so a step lower is the type before. */
 export const MONSTER_ARMOR_TYPES = ['none', 'medium', 'heavy'] as const;

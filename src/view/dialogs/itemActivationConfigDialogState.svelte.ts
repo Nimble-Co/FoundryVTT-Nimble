@@ -1,3 +1,4 @@
+import type { ActorTransformQuestion } from '#types/actorTransformation.d.ts';
 import type {
 	AttackDelivery,
 	AutoBonusSummary,
@@ -11,7 +12,6 @@ import type { AppliedTicks } from '#types/conditionRollMode.d.ts';
 import type { DualWieldOffer } from '#types/dualWield.d.ts';
 import type { MaxDamageChoice, MaxDamageOffer } from '#types/maxDamage.d.ts';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
-import type { FormQuestion } from '#types/transformation.d.ts';
 import type { UseOptionGroup } from '#types/useOption.d.ts';
 import {
 	type ConditionalBonusOption,
@@ -100,7 +100,7 @@ export interface CreateItemActivationConfigDialogStateOptions {
 	/** The extra targets share one attack, so the first target decides. */
 	sharesOneAttack?: boolean;
 	/** The creature choices of the transformation effects of the use. */
-	formQuestions?: readonly FormQuestion[];
+	actorTransformQuestions?: readonly ActorTransformQuestion[];
 	/** A rule makes the use free of its use limits, so it spends no charge. */
 	freeOfUses?: boolean;
 }
@@ -446,9 +446,9 @@ export function createItemActivationConfigDialogState(
 			.map((charge) => ({ label: charge.label, amount: 1, current: charge.current })),
 	]);
 	const rollsNow = $derived(itemRolls || splits.rollsDamage);
-	const creaturePicks = createCreaturePicksState(options.formQuestions);
-	const featurePicks = createFeaturePicksState(options.formQuestions);
-	const givesForm = (options.formQuestions?.length ?? 0) > 0;
+	const creaturePicks = createCreaturePicksState(options.actorTransformQuestions);
+	const featurePicks = createFeaturePicksState(options.actorTransformQuestions);
+	const givesActorTransform = (options.actorTransformQuestions?.length ?? 0) > 0;
 	// One line for every cost of the roll, charges with what is left after the roll.
 
 	const spendLine = $derived.by(() => {
@@ -712,7 +712,7 @@ export function createItemActivationConfigDialogState(
 		/** What the button does: roll dice, or else turn into a Form, or else only use the item. */
 		get useButton(): 'roll' | 'transform' | 'use' {
 			if (rollsNow) return 'roll';
-			return givesForm ? 'transform' : 'use';
+			return givesActorTransform ? 'transform' : 'use';
 		},
 		canHideRoll: canHideRoll(actor),
 		get variableResourceCosts() {

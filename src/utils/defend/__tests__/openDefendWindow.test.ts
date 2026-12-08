@@ -376,43 +376,55 @@ describe('defendWindowPlan', () => {
 });
 
 describe('Fearsome on the effect of a form', () => {
-	const formEffect = effectNamed(
+	const actorTransformEffect = effectNamed(
 		readItem('packs/classFeatures/core/stormshifter/direbeast-form/fearsome-beast.json'),
 		'Fearsome Beast',
 	);
-	const formRule = (type: string) =>
-		(formEffect.system.rules as Record<string, unknown>[]).find((each) => each.type === type) ?? {};
+	const actorTransformRule = (type: string) =>
+		(actorTransformEffect.system.rules as Record<string, unknown>[]).find(
+			(each) => each.type === type,
+		) ?? {};
 	const rerollCost = {
 		chargePoolIdentifier: '',
 		chargeCost: 1,
-		manaCost: Number(formRule('reroll').manaCost),
+		manaCost: Number(actorTransformRule('reroll').manaCost),
 		woundCost: 0,
 		heroicReaction: '',
 	};
-	const FORM = 'Actor.pip.ActiveEffect.form';
+	const ACTOR_TRANSFORM_EFFECT = 'Actor.pip.ActiveEffect.form';
 
-	function fearsomeOnForm({ on = true } = {}) {
+	function fearsomeOnActorTransform({ on = true } = {}) {
 		const form = {
-			uuid: FORM,
+			uuid: ACTOR_TRANSFORM_EFFECT,
 			documentName: 'ActiveEffect',
 			name: 'Fearsome Beast',
 			modifiesActor: on,
 			getDomain: () => new Set(),
 			rules: new Map<string, unknown>(),
 		};
-		const defend = rule({ ...formRule('defendOption'), id: 'defend', parentDocument: form });
-		const reroll = { ...formRule('reroll'), id: 'reroll', rollUseCost: rerollCost };
+		const defend = rule({
+			...actorTransformRule('defendOption'),
+			id: 'defend',
+			parentDocument: form,
+		});
+		const reroll = { ...actorTransformRule('reroll'), id: 'reroll', rollUseCost: rerollCost };
 		form.rules.set('defend', defend);
 		form.rules.set('reroll', reroll);
 		return { form, defend };
 	}
-	const TICK = `${FORM}:defend`;
+	const TICK = `${ACTOR_TRANSFORM_EFFECT}:defend`;
 	const attackOnPip = {
 		...card,
 		system: {
 			...card.system,
 			incomingReactions: [
-				{ kind: 'reroll', used: false, itemUuid: FORM, ruleId: 'reroll', targetTokenUuid: TOKEN },
+				{
+					kind: 'reroll',
+					used: false,
+					itemUuid: ACTOR_TRANSFORM_EFFECT,
+					ruleId: 'reroll',
+					targetTokenUuid: TOKEN,
+				},
 			],
 		},
 	};
@@ -426,7 +438,7 @@ describe('Fearsome on the effect of a form', () => {
 		data.options.find((option) => option.id === id)?.tickIds;
 
 	it("is a tick of the Defend row when the form's reroll is on the card, at the reroll's cost", () => {
-		const { defend } = fearsomeOnForm();
+		const { defend } = fearsomeOnActorTransform();
 		const { data } = defendWindowPlan(attackOnPip as never, {
 			actor: hero([defend]) as never,
 			targetTokenUuid: TOKEN,
@@ -439,7 +451,7 @@ describe('Fearsome on the effect of a form', () => {
 	});
 
 	it('goes with an Interpose alone, and with an Interpose and a Defend', () => {
-		const { defend } = fearsomeOnForm();
+		const { defend } = fearsomeOnActorTransform();
 		const { data } = defendWindowPlan(card as never, {
 			actor: hero([defend]) as never,
 			targetTokenUuid: null,
@@ -454,10 +466,12 @@ describe('Fearsome on the effect of a form', () => {
 	it("hides the card's own reroll prompt while the form is on, and not when it is off", () => {
 		const globals = globalThis as unknown as Globals;
 		for (const on of [true, false]) {
-			const { form } = fearsomeOnForm({ on });
-			globals.fromUuidSync = vi.fn((uuid: string) => (uuid === FORM ? form : null));
+			const { form } = fearsomeOnActorTransform({ on });
+			globals.fromUuidSync = vi.fn((uuid: string) =>
+				uuid === ACTOR_TRANSFORM_EFFECT ? form : null,
+			);
 
-			expect(rerollIsUsedByDefend(FORM)).toBe(on);
+			expect(rerollIsUsedByDefend(ACTOR_TRANSFORM_EFFECT)).toBe(on);
 		}
 	});
 });

@@ -1,8 +1,8 @@
 import { Predicate } from '../../etc/Predicate.js';
+import type { ActorTransformHolder } from '../actorTransformation/currentActorTransform.js';
+import { rulesThatRun } from '../actorTransformation/rulesThatRun.js';
+import type { UsableItem } from '../actorTransformation/unusableReason.js';
 import { isPlainObject } from '../isPlainObject.js';
-import type { FormHolder } from '../transformation/currentForm.js';
-import { rulesThatRun } from '../transformation/rulesThatRun.js';
-import type { UsableItem } from '../transformation/unusableReason.js';
 
 /**
  * Item types whose spell grants can unlock cast tiers. Spells granted by
@@ -24,7 +24,7 @@ interface RuleBackedItemLike extends UsableItem {
 	rules?: Map<string, GrantRuleLike>;
 }
 
-interface SpellTierActorLike extends FormHolder {
+interface SpellTierActorLike extends ActorTransformHolder {
 	items?: { contents?: RuleBackedItemLike[] };
 }
 

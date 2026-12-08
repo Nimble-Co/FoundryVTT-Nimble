@@ -55,7 +55,7 @@ vi.mock('../confirmRerollHeroicReaction.js', () => ({
 }));
 
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
-import { UNUSABLE_REASON, type UnusableReason } from '#utils/transformation/unusableReason.js';
+import { UNUSABLE_REASON, type UnusableReason } from '#utils/actorTransformation/unusableReason.js';
 import { cardToken } from '../../../../../tests/fixtures/cardToken.js';
 import IncomingReactionPromptsTestHarness from './IncomingReactionPrompts.testHarness.svelte';
 

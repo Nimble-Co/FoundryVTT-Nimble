@@ -340,7 +340,7 @@ describe('endEffects on a host card', () => {
 				string[],
 				Record<string, unknown>,
 			];
-			expect(options.nimbleFormEndHost).toEqual(
+			expect(options.nimbleActorTransformEndHost).toEqual(
 				takes
 					? { cardId: card.id }
 					: {

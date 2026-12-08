@@ -1,12 +1,15 @@
 import { SYSTEM_ID } from '#system';
+import {
+	type ActorTransformHolder,
+	currentActorTransform,
+} from '../actorTransformation/currentActorTransform.js';
 import { settledTokenImage } from '../tokens/settledTokenImage.js';
-import { currentForm, type FormHolder } from '../transformation/currentForm.js';
 
 /** The flag of a card for the looks of the creatures that came on it in a Form. */
-export const FORM_LOOKS_FLAG = 'formLooks';
+export const ACTOR_TRANSFORM_LOOKS_FLAG = 'formLooks';
 
 /** A transformed creature, as it looked when it came on the card. */
-export interface FormLookOnCard {
+export interface ActorTransformLookOnCard {
 	uuid: string;
 	name: string;
 	/** Of a token only. */
@@ -15,7 +18,7 @@ export interface FormLookOnCard {
 	img?: string;
 }
 
-interface LookActor extends FormHolder {
+interface LookActor extends ActorTransformHolder {
 	documentName?: string;
 	name: string;
 	_source: { name: string };
@@ -46,29 +49,35 @@ function isToken(found: LookActor | LookToken | null): found is LookToken {
 	return found?.documentName === 'Token';
 }
 
-function isTransformed(found: LookActor | LookToken | null): boolean {
+function isActorTransformed(found: LookActor | LookToken | null): boolean {
 	const actor = isToken(found) ? found.actor : found;
-	return actor?.documentName === 'Actor' && !!currentForm(actor);
+	return actor?.documentName === 'Actor' && !!currentActorTransform(actor);
 }
 
-function storedLook(card: FlaggedCard, uuid: string): FormLookOnCard | undefined {
-	return formLooksOf(card).find((look) => look.uuid === uuid);
+function storedLook(card: FlaggedCard, uuid: string): ActorTransformLookOnCard | undefined {
+	return actorTransformLooksOf(card).find((look) => look.uuid === uuid);
 }
 
-export function formLooksOf(card: FlaggedCard): FormLookOnCard[] {
+export function actorTransformLooksOf(card: FlaggedCard): ActorTransformLookOnCard[] {
 	const flags = card?.flags as Record<string, Record<string, unknown>> | undefined;
-	return (flags?.[SYSTEM_ID]?.[FORM_LOOKS_FLAG] as FormLookOnCard[] | undefined) ?? [];
+	return (
+		(flags?.[SYSTEM_ID]?.[ACTOR_TRANSFORM_LOOKS_FLAG] as ActorTransformLookOnCard[] | undefined) ??
+		[]
+	);
 }
 
 /**
  * The looks to store on a card, for the transformed creatures that come on it. `added` is its new
  * data and `before` its data until now: a creature that is on the card already gets none.
  */
-export function addedFormLooks(added?: object, before?: object): FormLookOnCard[] {
+export function addedActorTransformLooks(
+	added?: object,
+	before?: object,
+): ActorTransformLookOnCard[] {
 	const known = creaturesIn(before);
 	return [...creaturesIn(added)].flatMap((uuid) => {
 		const found = known.has(uuid) ? null : find(uuid);
-		if (!found || !isTransformed(found)) return [];
+		if (!found || !isActorTransformed(found)) return [];
 		const look = { uuid, name: found.name };
 		if (!isToken(found)) return [look];
 		return [{ ...look, actorName: found.actor?.name, img: settledTokenImage(found) }];
@@ -86,7 +95,7 @@ export function lookOnCard(
 	const stored = storedLook(card, token.uuid);
 	if (stored) return { actorName: stored.actorName ?? '', img: stored.img ?? '' };
 	const { actor, _source } = token;
-	return actor && isTransformed(token)
+	return actor && isActorTransformed(token)
 		? { actorName: actor._source.name, img: _source.texture.src }
 		: { actorName: actor?.name || token.name, img: settledTokenImage(token) };
 }
@@ -97,6 +106,6 @@ export function nameOnCard(card: FlaggedCard, uuid: string | null | undefined): 
 	const stored = storedLook(card, uuid);
 	if (stored) return stored.name;
 	const found = find(uuid);
-	if (!found || !isTransformed(found)) return (found?.name ?? '').trim();
+	if (!found || !isActorTransformed(found)) return (found?.name ?? '').trim();
 	return found._source.name || ((found as LookToken).actor?._source.name ?? '');
 }

@@ -1,14 +1,14 @@
 import { isMonsterActorType } from '#documents/actor/monsterActorTypes.js';
+import type {
+	ActorTransformCreatureAnswers,
+	ActorTransformFeatureAnswers,
+	ActorTransformQuestion,
+} from '#types/actorTransformation.d.ts';
 import type { AppliedTicks } from '#types/conditionRollMode.d.ts';
 import type { MaxDamageChoice, MaxDamageOffer } from '#types/maxDamage.d.ts';
 import type { ResourceCost, ResourceCostKind } from '#types/resourceCost.d.ts';
 import type { ResolvedSpellCost } from '#types/spellCost.d.ts';
 import type { ScalingDelta, SpellScaling } from '#types/spellScaling.d.ts';
-import type {
-	FormCreatureAnswers,
-	FormFeatureAnswers,
-	FormQuestion,
-} from '#types/transformation.d.ts';
 import type { ChosenUseOption, UseOption, UseOptionGroup } from '#types/useOption.d.ts';
 import { offersLessManaFor } from '#utils/chaos/lessMana.js';
 import { withCostChange } from '#utils/combat/withCostChange.js';
@@ -88,7 +88,7 @@ export interface CreateSpellUpcastDialogStateOptions {
 	/** A free use that allows no upcast above this tier. */
 	highestTier?: number;
 	/** The creature choices of the transformation effects of the cast. */
-	formQuestions?: readonly FormQuestion[];
+	actorTransformQuestions?: readonly ActorTransformQuestion[];
 }
 
 /** The amount a player chooses for a variable option cost. */
@@ -154,9 +154,9 @@ export interface SpellCastData {
 	resourceAmounts?: Record<string, number>;
 	useOptions?: ChosenUseOption[];
 	/** The creature that the player picked for each transformation effect, by node id. */
-	formCreatures?: FormCreatureAnswers;
+	formCreatures?: ActorTransformCreatureAnswers;
 	/** The features that the player chose for each transformation effect, by node id. */
-	formFeatures?: FormFeatureAnswers;
+	formFeatures?: ActorTransformFeatureAnswers;
 }
 
 function sumOfMana(costs: readonly ResourceCost[]): number {
@@ -693,8 +693,8 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 		return '';
 	});
 
-	const creaturePicks = createCreaturePicksState(options.formQuestions);
-	const featurePicks = createFeaturePicksState(options.formQuestions);
+	const creaturePicks = createCreaturePicksState(options.actorTransformQuestions);
+	const featurePicks = createFeaturePicksState(options.actorTransformQuestions);
 
 	const castData = $derived<SpellCastData>({
 		rollMode: rollModeWithoutConditions(selectedRollMode, conditionRollModes) - held.rollMode,

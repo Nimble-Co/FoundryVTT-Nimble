@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SYSTEM_ID } from '#system';
-import { newMoment } from '#utils/lastsUntil/momentForm.js';
+import { newMoment } from '#utils/lastsUntil/momentActorTransform.js';
 import { subjectsFor } from '../EffectLastsUntilTabState.svelte.ts';
 
 const heldDies = { ...newMoment('event'), who: 'held' as const, event: 'die' as const };

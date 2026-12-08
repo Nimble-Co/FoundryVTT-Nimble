@@ -1,5 +1,5 @@
 import type { ChargePoolRuleConfig } from '#utils/chargePool/chargePoolRuleConfig.js';
-import type { UnusableReason } from '../transformation/unusableReason.js';
+import type { UnusableReason } from '../actorTransformation/unusableReason.js';
 
 type ChargePoolScope = (typeof ChargePoolRuleConfig.scopes)[number];
 type ChargePoolDieSize = (typeof ChargePoolRuleConfig.dieSizes)[number];

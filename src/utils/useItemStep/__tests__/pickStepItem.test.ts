@@ -1,23 +1,28 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UseItemNode } from '#types/effectTree.d.ts';
 import type { StepItem } from '#types/useItemStep.d.ts';
-import { formFromItem } from '../../../../tests/fixtures/transformation.js';
+import { actorTransformFromItem } from '../../../../tests/fixtures/actorTransformation.js';
 import { pickStepItem, useItemStepDependencies } from '../pickStepItem.js';
 
-const FORMS = ['fearsome-beast', 'beast-of-the-pack', 'beast-of-nightmares'];
+const ACTOR_TRANSFORMS = ['fearsome-beast', 'beast-of-the-pack', 'beast-of-nightmares'];
 
-const refs = FORMS.map((identifier) => ({ identifier, name: identifier, img: null, uuid: null }));
+const refs = ACTOR_TRANSFORMS.map((identifier) => ({
+	identifier,
+	name: identifier,
+	img: null,
+	uuid: null,
+}));
 
 /** The step's item, on a hero who knows the three forms and is in `form`. */
 function stepSource(form: string | null) {
-	const items = FORMS.map((identifier) => ({
+	const items = ACTOR_TRANSFORMS.map((identifier) => ({
 		id: identifier,
 		uuid: `Item.${identifier}`,
 		name: identifier,
 		type: 'feature',
 		system: { identifier },
 	}));
-	const effects = form ? [formFromItem(form)] : [];
+	const effects = form ? [actorTransformFromItem(form)] : [];
 	return { uuid: 'Actor.tessa', name: 'Swiftshift', actor: { items, effects, rules: [] } };
 }
 

@@ -1,8 +1,8 @@
+import type { ActorTransformHolder } from '../actorTransformation/currentActorTransform.js';
+import { rulesThatRun } from '../actorTransformation/rulesThatRun.js';
+import type { UsableItem } from '../actorTransformation/unusableReason.js';
 import type { RollChange } from '../incomingReactions/incomingReactionEntry.js';
 import { checkFormulaReferences, ruleOwner } from '../rolls/formulaReferences.js';
-import type { FormHolder } from '../transformation/currentForm.js';
-import { rulesThatRun } from '../transformation/rulesThatRun.js';
-import type { UsableItem } from '../transformation/unusableReason.js';
 import type { GrantModifier } from './rerollGrants.js';
 import type { RollUseKind } from './rollToReroll.js';
 
@@ -22,7 +22,7 @@ interface ModifyRerollRuleLike {
 	parentDocument?: { name?: string; uuid?: string | null } | null;
 }
 
-interface ModifierOwner extends FormHolder {
+interface ModifierOwner extends ActorTransformHolder {
 	getRollData?: () => Record<string, unknown>;
 	items?: { contents: Array<UsableItem & { rules?: Map<string, unknown> }> };
 }

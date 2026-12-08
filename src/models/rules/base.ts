@@ -3,15 +3,15 @@ import type { EffectNode } from '#types/effectTree.js';
 import type { FormulaActor, FormulaCheckOptions } from '#types/formulaReferences.d.ts';
 import type { MovementRecord } from '#types/movement.js';
 import type { NimbleRollData } from '#types/rollData.d.ts';
-import type { FormEvent } from '#utils/transformation/formEvents.js';
+import type { ActorTransformEvent } from '#utils/actorTransformation/actorTransformEvents.js';
 import getDeterministicBonus from '../../dice/getDeterministicBonus.js';
 import { Predicate, type PredicateLike } from '../../etc/Predicate.js';
 import { formulaWithStacks, stacksOf } from '../../utils/actor/effectStacks.js';
 import { isEnemyAttacker } from '../../utils/actor/isEnemyAttacker.js';
+import type { UnusableReason } from '../../utils/actorTransformation/unusableReason.js';
 import type { AttackDelivery } from '../../utils/damage/attackDelivery.js';
 import { firesCritTriggers } from '../../utils/reroll/firesCritTriggers.js';
 import { checkFormulaReferences, ruleOwner } from '../../utils/rolls/formulaReferences.js';
-import type { UnusableReason } from '../../utils/transformation/unusableReason.js';
 import { PredicateField } from '../fields/PredicateField.js';
 import type { RuleFormGroup } from './_formLayout.js';
 import { type EffectParent, isEffectParent } from './_ruleParent.js';
@@ -154,13 +154,13 @@ interface RestContext {
  * Events of a Form. The rules got them because their conditions passed when the events happened: at
  * an end, with the Form that ends. What a rule makes belongs to the actor after the event.
  */
-interface FormEventContext {
+interface ActorTransformEventContext {
 	actor: NimbleBaseActor;
-	events: readonly FormEvent[];
+	events: readonly ActorTransformEvent[];
 	/** The card of the action that caused the events, or the moment of their own card. */
 	host: FreeUseHost;
 	/** At a start or a change: the id of the effect of the Form that it started. */
-	startedForm?: string;
+	startedActorTransform?: string;
 }
 
 interface InitiativeRolledContext {
@@ -776,7 +776,7 @@ abstract class NimbleBaseRule<
 	}
 
 	/** Hook called when the actor transforms, changes form, or returns to its normal form. */
-	async onFormEvent(_context: FormEventContext): Promise<void> {
+	async onActorTransformEvent(_context: ActorTransformEventContext): Promise<void> {
 		// Default implementation does nothing
 	}
 
@@ -879,7 +879,7 @@ export {
 	type ActorHealthContext,
 	type SaveResolvedContext,
 	type RestContext,
-	type FormEventContext,
+	type ActorTransformEventContext,
 	type InitiativeRolledContext,
 	type ActivationCardContext,
 	type FiredTrigger,

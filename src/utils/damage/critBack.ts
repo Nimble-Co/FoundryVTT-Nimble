@@ -2,9 +2,9 @@ import { SYSTEM_ID } from '#system';
 import type { RuleOf } from '#types/ruleTypes.d.ts';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
 import { ruleLabel, rulesOfType } from '../actor/actorRules.js';
+import type { ActorTransformHolder } from '../actorTransformation/currentActorTransform.js';
+import type { UnusableReason } from '../actorTransformation/unusableReason.js';
 import localize from '../localize.js';
-import type { FormHolder } from '../transformation/currentForm.js';
-import type { UnusableReason } from '../transformation/unusableReason.js';
 import { flattenEffectsTree } from '../treeManipulation/flattenEffectsTree.js';
 
 const SENT_FLAG = 'critBackSent';
@@ -17,7 +17,7 @@ interface AttackingItem {
 	activate?(options: object): Promise<unknown>;
 }
 
-interface Creature extends FormHolder {
+interface Creature extends ActorTransformHolder {
 	uuid?: string | null;
 	name?: string | null;
 	items?: Iterable<AttackingItem>;

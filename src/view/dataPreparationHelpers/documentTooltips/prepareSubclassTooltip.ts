@@ -1,8 +1,7 @@
+import type { NimbleSubclassItem } from '../../../documents/item/subclass.js';
 import prepareSubclassMetadata from '../metaData/prepareSubclassMetadata.js';
 import prepareEmbeddedDocumentTooltipDescription from './prepareEmbeddedDocumentTooltipDescription.js';
 import prepareEmbeddedDocumentTooltipHeader from './prepareEmbeddedDocumentTooltipHeader.js';
-
-import type { NimbleSubclassItem } from '../../../documents/item/subclass.js';
 
 export default async function prepareAncestryTooltip(
 	subclass: NimbleSubclassItem,

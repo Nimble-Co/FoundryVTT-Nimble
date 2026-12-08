@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../actorTransformation/unusableReason.js';
 import {
 	applyModifiersToDefinition,
 	areDicePoolMapsEqual,
