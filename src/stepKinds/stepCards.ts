@@ -13,7 +13,6 @@ import UseItemNode from '#view/chat/components/UseItemNode.svelte';
 import WoundNode from '#view/chat/components/WoundNode.svelte';
 import { isStepType } from './stepShapes.js';
 
-// biome-ignore lint/suspicious/noExplicitAny: each kind's component takes its own node type
 type AnyComponent = Component<any>;
 
 /** The component that shows a step of each kind on the item card. A kind missing here is a type error. */
