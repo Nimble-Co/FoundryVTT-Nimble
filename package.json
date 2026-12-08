@@ -48,6 +48,7 @@
 		"#documents/*": "./src/documents/*",
 		"#lib/*": "./lib/*",
 		"#managers/*": "./src/managers/*",
+		"#stepKinds/*": "./src/stepKinds/*",
 		"#stores/*": "./src/stores/*",
 		"#system": "./src/utils/systemId.ts",
 		"#types/*": "./types/*",

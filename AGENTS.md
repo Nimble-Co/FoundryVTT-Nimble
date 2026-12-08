@@ -52,7 +52,7 @@ System internals (read before touching the area):
 - **Props types**: Define in separate `types/components/*.d.ts` files, not inline
 - **Naming**: PascalCase for components/classes, camelCase for functions/directories
 - **Localization**: Use `localize()` from `src/utils/localize.ts` for all user-facing strings
-- **Path aliases**: Use `#documents/*`, `#lib/*`, `#managers/*`, `#stores/*`, `#system`, `#types/*`, `#utils/*`, `#view/*`
+- **Path aliases**: Use `#documents/*`, `#lib/*`, `#managers/*`, `#stepKinds/*`, `#stores/*`, `#system`, `#types/*`, `#utils/*`, `#view/*`
 
 ### Engineering Principles
 These are mandatory implementation constraints, not slogans.

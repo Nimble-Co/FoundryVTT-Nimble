@@ -207,6 +207,7 @@ const config = defineConfig({
 		alias: {
 			'#lib': path.resolve(__dirname, 'lib'),
 			'#managers': path.resolve(__dirname, 'src/managers'),
+			'#stepKinds': path.resolve(__dirname, 'src/stepKinds'),
 			'#stores': path.resolve(__dirname, 'src/stores'),
 			'#system': path.resolve(__dirname, 'src/utils/systemId.ts'),
 			'#types': path.resolve(__dirname, 'types'),

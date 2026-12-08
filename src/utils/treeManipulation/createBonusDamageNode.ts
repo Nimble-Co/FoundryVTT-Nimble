@@ -1,6 +1,6 @@
+import { damageOutcomeShape } from '#stepKinds/damageOutcome/damageOutcomeShape.js';
 import type { DamageNodeSource } from '#types/damagePart.d.ts';
 import type { DamageNode } from '#types/effectTree.js';
-import { createDamageOutcomeNode } from './createDamageOutcomeNode.js';
 
 /**
  * Build a damage node for an amount derived from damage that has already been
@@ -9,7 +9,7 @@ import { createDamageOutcomeNode } from './createDamageOutcomeNode.js';
  *
  * `parentNode` / `parentContext` place it beside the node it derives from, so
  * it reaches the card and resolves the same way that node does. The outcome
- * children follow from that placement, mirroring `createDamageNode`:
+ * children follow from that placement, mirroring a new damage step (`damageShape.create`):
  *
  * - A root node gets a `hit` child. Without one it never surfaces at all:
  *   `findNodesByContexts` collects a bare root damage node only when it carries
@@ -55,11 +55,11 @@ export function createBonusDamageNode(params: {
 	if (params.source?.label) node.source = { label: params.source.label, uuid: params.source.uuid };
 
 	if (!parentNode) {
-		node.on = { hit: [createDamageOutcomeNode(id, 'hit')] };
+		node.on = { hit: [damageOutcomeShape.create(id, 'hit')] };
 	} else if (parentContext === 'sharedRolls') {
 		node.on = {
-			failedSave: [createDamageOutcomeNode(id, 'failedSave')],
-			passedSave: [createDamageOutcomeNode(id, 'passedSave')],
+			failedSave: [damageOutcomeShape.create(id, 'failedSave')],
+			passedSave: [damageOutcomeShape.create(id, 'passedSave')],
 		};
 	}
 

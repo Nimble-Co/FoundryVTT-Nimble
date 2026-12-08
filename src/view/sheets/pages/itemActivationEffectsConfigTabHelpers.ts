@@ -1,3 +1,4 @@
+import { STEP_SHAPES } from '#stepKinds/stepShapes.js';
 import type {
 	ActionConsequence,
 	LabeledOption,
@@ -20,71 +21,17 @@ export function damageTypeChoices(): LabeledOption[] {
 }
 
 /**
- * Available child-node options for the "Add Effect" picker. The set depends
- * on the parent node type: top-level adds (node === null) can create
- * applyEffect, damage, endConditions, healing, move, pool, savingThrow, useItem, wound;
- * damage children can additionally create damageOutcome and note; savingThrow
- * children only create applyEffect, damage, endConditions, healing, move, note,
- * wound.
+ * The kinds the add menu of the On use tab offers: at the root (node === null), or under a damage or
+ * save step. Each kind says where it goes (`addTo`).
  */
 export function getNodeOptions(node: { type?: string } | null): NodeOption[] {
-	const { saves } = CONFIG.NIMBLE;
-	const nodeOptions = new Map<string, string>([
-		['applyEffect', localize('NIMBLE.activationEffects.applyEffect')],
-		['damage', localize('NIMBLE.activationEffects.damage')],
-		['damageOutcome', localize('NIMBLE.activationEffects.damageOutcome')],
-		['endConditions', localize('NIMBLE.activationEffects.endConditions')],
-		['healing', localize('NIMBLE.activationEffects.healing')],
-		['move', localize('NIMBLE.activationEffects.move')],
-		['note', localize('NIMBLE.activationEffects.note')],
-		['pool', localize('NIMBLE.activationEffects.pool')],
-		['savingThrow', saves.save],
-		['useItem', localize('NIMBLE.activationEffects.useItem')],
-		['wound', localize('NIMBLE.activationEffects.wound')],
-	]);
-
-	const includedOptions: string[] = [];
-
-	if (node === null) {
-		includedOptions.push(
-			'applyEffect',
-			'damage',
-			'endConditions',
-			'healing',
-			'move',
-			'pool',
-			'savingThrow',
-			'useItem',
-			'wound',
+	const place = node === null ? 'root' : node.type;
+	return Object.values(STEP_SHAPES)
+		.filter((shape) => (shape.addTo as readonly string[]).includes(place ?? ''))
+		.map((shape) => ({ value: shape.type as string, label: shape.label() }))
+		.sort((first, second) =>
+			first.value < second.value ? -1 : first.value > second.value ? 1 : 0,
 		);
-	} else if (node.type === 'damage') {
-		includedOptions.push(
-			'applyEffect',
-			'damage',
-			'damageOutcome',
-			'healing',
-			'move',
-			'savingThrow',
-			'note',
-			'endConditions',
-			'wound',
-		);
-	} else if (node.type === 'savingThrow') {
-		includedOptions.push(
-			'applyEffect',
-			'damage',
-			'endConditions',
-			'healing',
-			'move',
-			'note',
-			'wound',
-		);
-	}
-
-	return includedOptions.sort().map((option) => ({
-		value: option,
-		label: nodeOptions.get(option) ?? option,
-	}));
 }
 
 /**
