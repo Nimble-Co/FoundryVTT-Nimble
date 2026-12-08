@@ -1,8 +1,13 @@
-import { stepShapeOf } from '#stepKinds/stepShapes.js';
+import { STEP_SHAPES, stepShapeOf } from '#stepKinds/stepShapes.js';
 import type { EffectNode } from '#types/effectTree.js';
 import type { StepChildSlots } from '#types/stepKind.d.ts';
 
 const FAILED_SAVE_BY = /^failedSaveBy(\d+)$/;
+
+/** The names of the lists beside `on` of every kind, such as `sharedRolls`. */
+const LIST_NAMES = new Set(
+	Object.values(STEP_SHAPES).flatMap((shape) => Object.keys(shape.children?.lists ?? {})),
+);
 
 type Holder = EffectNode & {
 	on?: Record<string, unknown>;
@@ -57,7 +62,8 @@ export function addEmptyChildLists(node: EffectNode): void {
 
 /**
  * Puts a child in the parent's list for the context. False when the parent has no children, the
- * context is empty, or the list does not take the child's kind.
+ * context is empty, or the context names a list that the parent has not or that does not take the
+ * child's kind.
  */
 export function addChild(parent: EffectNode, context: string | null, child: EffectNode): boolean {
 	const slots = childSlotsOf(parent);
@@ -65,6 +71,7 @@ export function addChild(parent: EffectNode, context: string | null, child: Effe
 	const holder = parent as Holder;
 
 	const kinds = slots.lists?.[context];
+	if (!kinds && LIST_NAMES.has(context)) return false;
 	if (kinds) {
 		if (!kinds.includes(child.type)) return false;
 		holder[context] ??= [];

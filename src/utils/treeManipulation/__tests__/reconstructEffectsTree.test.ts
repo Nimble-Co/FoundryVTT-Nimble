@@ -80,6 +80,24 @@ describe('reconstructEffectsTree', () => {
 		expect(reconstructEffectsTree(flat).map((node) => node.id)).toEqual(['parent']);
 	});
 
+	it('drops a shared roll under a step that has no shared rolls', () => {
+		const flat: EffectNode[] = [
+			{
+				id: 'dmg',
+				type: 'damage',
+				damageType: 'fire',
+				formula: '1',
+				parentContext: null,
+				parentNode: null,
+			},
+			{ ...note('stray'), parentNode: 'dmg', parentContext: 'sharedRolls' },
+		];
+
+		const [damage] = reconstructEffectsTree(flat) as unknown as [{ on: Record<string, unknown> }];
+
+		expect(damage.on).toEqual({});
+	});
+
 	it('drops a step that is not damage from the shared rolls of a save', () => {
 		const flat = flattenEffectsTree(saveTree());
 		flat.push({ ...note('notDamage'), parentNode: 'save', parentContext: 'sharedRolls' });
