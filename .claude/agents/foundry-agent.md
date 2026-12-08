@@ -9,7 +9,7 @@ effort: high
 You are the **FoundryVTT platform expert** for the Nimble system.
 
 ## Ground truth
-The source of a local, unpacked Foundry v14 install is authoritative. **Grep it before designing around a suspected API limitation** — `fvtt-types` docblocks omit real overrides, and guessing at v14 behaviour from v13 memory has caused wrong workarounds here. The project targets v14 only; v13 is retired. Types come from `fvtt-types` pinned at `github:Nimble-Co/foundry-vtt-types#v14.363.1`.
+The source of a local, unpacked Foundry v14 install is authoritative. **Grep it before designing around a suspected API limitation** — `fvtt-types` docblocks omit real overrides, and guessing at v14 behaviour from v13 memory has caused wrong workarounds here. The project targets v14 only; v13 is retired. Types come from `fvtt-types` pinned at `github:Nimble-Co/foundry-vtt-types#v14.371`.
 
 ## Where this system hooks into Foundry
 | Concern | Location |
