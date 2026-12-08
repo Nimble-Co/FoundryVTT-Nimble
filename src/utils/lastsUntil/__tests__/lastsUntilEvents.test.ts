@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const effectsEndingAtMock = vi.fn((..._args: unknown[]): object[] => []);
 const endEffectsMock = vi.fn(async (..._args: unknown[]) => undefined);
 const noteActivityMock = vi.fn(async (..._args: unknown[]): Promise<void> => {});
+const waitEndEffectsMock = vi.fn(async (..._args: unknown[]) => true);
 
 // Setup loads this module through game.ts, so a hoisted vi.mock would miss it.
 vi.resetModules();
@@ -11,6 +12,7 @@ vi.doMock('../endEffects.js', () => ({
 	endEffects: endEffectsMock,
 }));
 vi.doMock('../inactiveRound.js', () => ({ noteActivity: noteActivityMock }));
+vi.doMock('../waitEndEffects.js', () => ({ waitEndEffects: waitEndEffectsMock }));
 
 const { fireAttackEvents, fireEvent, fireItemUseEvents, isAttackUse } = await import(
 	'../lastsUntilEvents.js'
@@ -274,5 +276,48 @@ describe('activity for an inactive round', () => {
 		expect(fireAttackEvents(user)).toBe(noted);
 		expect(fireItemUseEvents(item(), [])).toBe(noted);
 		await expect(fireAttackEvents(null)).resolves.toBeUndefined();
+	});
+});
+
+describe('an event with Feature Effects off', () => {
+	const tessa = { name: 'Tessa' };
+	const stubGame = (globalThis as unknown as { game: Record<string, unknown> }).game;
+	let savedSettings: unknown;
+
+	beforeEach(() => {
+		savedSettings = stubGame.settings;
+		stubGame.settings = { get: () => false };
+	});
+
+	afterEach(() => {
+		stubGame.settings = savedSettings;
+	});
+
+	it('ends nothing: each effect it reaches gets a waiting line on the card of the event', () => {
+		const invisible = { id: 'inv' };
+		effectsEndingAtMock.mockReturnValue([invisible]);
+
+		fireEvent('attack', tessa, {}, { id: 'attack1' });
+
+		expect(endEffectsMock).not.toHaveBeenCalled();
+		expect(waitEndEffectsMock).toHaveBeenCalledWith(
+			[invisible],
+			{
+				heading: expect.objectContaining({ key: 'NIMBLE.lastsUntil.chat.heading.attack' }),
+				hostId: 'attack1',
+			},
+			{ check: { type: 'event', event: 'attack', actor: tessa } },
+			{},
+		);
+	});
+
+	it('with Feature Effects on, ends as before', () => {
+		stubGame.settings = { get: () => true };
+		effectsEndingAtMock.mockReturnValue([{ id: 'inv' }]);
+
+		fireEvent('attack', tessa, {}, { id: 'attack1' });
+
+		expect(waitEndEffectsMock).not.toHaveBeenCalled();
+		expect(endEffectsMock).toHaveBeenCalledOnce();
 	});
 });
