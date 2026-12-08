@@ -3,6 +3,7 @@ import { applyEncounterRecovery, applyRestRecovery } from '#utils/chargePool/cha
 import { ChargePoolRuleConfig } from '#utils/chargePool/chargePoolRuleConfig.js';
 import { isChargePoolFlagUpdate, syncActorPools } from '#utils/chargePool/chargePoolSync.js';
 import { isActiveGM } from '#utils/isActiveGM.js';
+import { onRuleEvent } from './ruleEvents.js';
 
 type HookFn = (...args: unknown[]) => unknown;
 type SupportedRestType = (typeof ChargePoolRuleConfig.restTypes)[number];
@@ -77,15 +78,6 @@ function registerRestHooks(): void {
 	});
 }
 
-const encounterEndRecoveredCombatIds = new Set<string>();
-
-function getCombatIdentifier(combat: Combat): string | null {
-	if (!combat.id || typeof combat.id !== 'string') return null;
-	const combatId = combat.id.trim();
-	return combatId.length > 0 ? combatId : null;
-}
-
-/** Every client sees the combat hooks; only the active GM writes the recovery. */
 function applyEncounterRecoveryToCombatants(
 	combat: Combat,
 	encounterTrigger: 'encounterStart' | 'encounterEnd',
@@ -98,40 +90,16 @@ function applyEncounterRecoveryToCombatants(
 	}
 }
 
-function didEncounterEndTransition(changes: Record<string, unknown>): boolean {
-	if (!foundry.utils.hasProperty(changes, 'started')) return false;
-	return foundry.utils.getProperty(changes, 'started') === false;
-}
-
 function registerEncounterHooks(): void {
 	Hooks.on('combatStart', () => {
 		const combat = game.combat;
 		if (!combat) return;
-		const combatId = getCombatIdentifier(combat);
-		if (combatId) encounterEndRecoveredCombatIds.delete(combatId);
 		applyEncounterRecoveryToCombatants(combat, 'encounterStart');
 	});
 
-	Hooks.on('deleteCombat', (combat: Combat) => {
-		const combatId = getCombatIdentifier(combat);
-		const alreadyRecovered = combatId ? encounterEndRecoveredCombatIds.has(combatId) : false;
-		if (!alreadyRecovered) {
-			applyEncounterRecoveryToCombatants(combat, 'encounterEnd');
-		}
-		if (combatId) encounterEndRecoveredCombatIds.delete(combatId);
-	});
-
-	Hooks.on('updateCombat', (combat: Combat, changes: Record<string, unknown>) => {
-		if (!didEncounterEndTransition(changes)) return;
-		const isEnded = combat.started === false;
-		if (!isEnded) return;
-		if (combat.combatants.size === 0) return;
-		const combatId = getCombatIdentifier(combat);
-		if (combatId && encounterEndRecoveredCombatIds.has(combatId)) return;
-		if (combatId) encounterEndRecoveredCombatIds.add(combatId);
-
-		applyEncounterRecoveryToCombatants(combat, 'encounterEnd');
-	});
+	onRuleEvent('encounterEnd', ({ combat }) =>
+		applyEncounterRecoveryToCombatants(combat, 'encounterEnd'),
+	);
 }
 
 export default function registerChargeSystemHooks(): void {

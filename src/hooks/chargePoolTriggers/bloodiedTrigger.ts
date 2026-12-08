@@ -1,6 +1,6 @@
-import { isActorBloodied } from '#utils/actor/actorHealthState.js';
 import { applyRecoveryToActorIfEligible } from '#utils/chargePool/chargePoolRecover.js';
 import type { CharacterActorLike } from '#utils/chargePool/types.js';
+import { onRuleEvent } from '../ruleEvents.js';
 
 const bloodiedThisEncounter = new Map<string, Set<string>>();
 
@@ -20,24 +20,17 @@ export function registerBloodiedTriggerHooks(): void {
 		bloodiedThisEncounter.delete(combat.id);
 	});
 
-	Hooks.on('updateActor', (actor: Actor.Implementation, changes: Record<string, unknown>) => {
-		if (actor.type !== 'character') return;
-
-		const hpChanged =
-			foundry.utils.hasProperty(changes, 'system.attributes.hp.value') ||
-			foundry.utils.hasProperty(changes, 'system.attributes.hp.max');
-		if (!hpChanged) return;
+	onRuleEvent('bloodied', ({ actor }) => {
+		const hero = actor as unknown as Actor.Implementation;
+		if (hero.type !== 'character') return;
 
 		const combat = game.combat;
 		if (!combat?.started || !combat.id) return;
 
 		const encounterBloodied = bloodiedThisEncounter.get(combat.id);
-		if (!encounterBloodied) return;
-		if (encounterBloodied.has(actor.id ?? '')) return;
+		if (!encounterBloodied || encounterBloodied.has(hero.id ?? '')) return;
 
-		if (!isActorBloodied(actor)) return;
-
-		encounterBloodied.add(actor.id ?? '');
-		void applyRecoveryToActorIfEligible(actor as CharacterActorLike, 'onBloodied');
+		encounterBloodied.add(hero.id ?? '');
+		void applyRecoveryToActorIfEligible(hero as CharacterActorLike, 'onBloodied');
 	});
 }

@@ -7,7 +7,9 @@ import type { FormEvent } from '#utils/transformation/formEvents.js';
 import getDeterministicBonus from '../../dice/getDeterministicBonus.js';
 import { Predicate, type PredicateLike } from '../../etc/Predicate.js';
 import { formulaWithStacks, stacksOf } from '../../utils/actor/effectStacks.js';
+import { isEnemyAttacker } from '../../utils/actor/isEnemyAttacker.js';
 import type { AttackDelivery } from '../../utils/damage/attackDelivery.js';
+import { firesCritTriggers } from '../../utils/reroll/firesCritTriggers.js';
 import { checkFormulaReferences, ruleOwner } from '../../utils/rolls/formulaReferences.js';
 import type { UnusableReason } from '../../utils/transformation/unusableReason.js';
 import { PredicateField } from '../fields/PredicateField.js';
@@ -169,8 +171,7 @@ interface InitiativeRolledContext {
 }
 
 // Context passed to onEncounterEnd. Fires once per combatant when a combat
-// ends (either via updateCombat transitioning started: true → false, or via
-// deleteCombat as a fallback; the dispatcher dedup's the pair).
+// ends (the encounterEnd rule event).
 interface EncounterEndContext {
 	combat: Combat;
 	actor: NimbleBaseActor;
@@ -214,6 +215,93 @@ interface PoolGainContext {
 	actor: NimbleBaseActor;
 	poolIdentifier: string;
 	poolLabel?: string;
+}
+
+/** The rule events that triggers fire on, and their contexts. */
+interface TriggerEventContexts {
+	onItemActivated: ItemActivatedContext;
+	onAttackReceived: ItemUsedContext;
+	onTurnStart: TurnContext;
+	onTurnEnd: TurnContext;
+	onActorKilled: ActorHealthContext;
+	onActorWounded: ActorHealthContext;
+	onActorDying: ActorDyingContext;
+	onSaveResolved: SaveResolvedContext;
+	onRest: RestContext;
+	onInitiativeRolled: InitiativeRolledContext;
+	onPoolGain: PoolGainContext;
+	onChargePoolGain: PoolGainContext;
+}
+
+type TriggerEvent = keyof TriggerEventContexts;
+
+interface TriggerRule {
+	readonly actor: unknown;
+	readonly item: { uuid?: string } | null;
+}
+
+interface TriggerEntry<E extends TriggerEvent> {
+	event: E;
+	fires(rule: TriggerRule, context: TriggerEventContexts[E]): boolean;
+}
+
+function on<E extends TriggerEvent>(
+	event: E,
+	fires: TriggerEntry<E>['fires'] = () => true,
+): TriggerEntry<E> {
+	return { event, fires };
+}
+
+const ofActor = (rule: TriggerRule, context: { actor: unknown }) => context.actor === rule.actor;
+
+/** Each trigger, the event it fires on, and when that event is the rule's. */
+const TRIGGER_EVENTS = {
+	onTurnStart: on('onTurnStart', ofActor),
+	onTurnEnd: on('onTurnEnd', ofActor),
+	onKill: on('onActorKilled', ofActor),
+	onWound: on('onActorWounded', ofActor),
+	onDying: on('onActorDying', ofActor),
+	// Also the later results of the save, which can take back a fail.
+	onSaveFail: on('onSaveResolved', ofActor),
+	onRest: on('onRest', ofActor),
+	onInitiative: on('onInitiativeRolled', ofActor),
+	onInitiativeRolled: on('onInitiativeRolled', ofActor),
+	onCritReceived: on(
+		'onAttackReceived',
+		(rule, context) =>
+			context.targetActor === rule.actor &&
+			firesCritTriggers(context) &&
+			isEnemyAttacker(context.sourceActor, rule.actor, context.card),
+	),
+	onSpellCast: on(
+		'onItemActivated',
+		(rule, context) => context.sourceActor === rule.actor && context.sourceItem?.type === 'spell',
+	),
+	onActivation: on(
+		'onItemActivated',
+		(rule, context) => !!rule.item && context.sourceItem?.uuid === rule.item.uuid,
+	),
+	onCritThrough: on('onItemActivated'),
+	onRangedWeaponAttack: on(
+		'onItemActivated',
+		(rule, context) => context.sourceActor === rule.actor,
+	),
+	onPoolGain: on('onPoolGain', ofActor),
+	onChargePoolGain: on('onChargePoolGain', ofActor),
+};
+
+type TableTrigger = keyof typeof TRIGGER_EVENTS;
+
+/** A trigger that fired, with the context of its event. */
+type FiredTrigger = {
+	[T in TableTrigger]: {
+		trigger: T;
+		context: TriggerEventContexts[(typeof TRIGGER_EVENTS)[T]['event']];
+	};
+}[TableTrigger];
+
+function isTableTrigger(trigger: string): trigger is TableTrigger {
+	return Object.hasOwn(TRIGGER_EVENTS, trigger);
 }
 
 function originItemOf(effect: ActiveEffect): NimbleBaseItem | null {
@@ -600,6 +688,28 @@ abstract class NimbleBaseRule<
 		// Default implementation does nothing
 	}
 
+	/** The triggers this rule acts on. The base rule calls `onTrigger` when one of them fires. */
+	protected usedTriggers(): readonly string[] {
+		return [];
+	}
+
+	/** One call for each trigger of this rule that fires. */
+	protected async onTrigger(_fired: FiredTrigger): Promise<void> {
+		// Default implementation does nothing
+	}
+
+	async #fireTriggers<E extends TriggerEvent>(
+		event: E,
+		context: TriggerEventContexts[E],
+	): Promise<void> {
+		for (const trigger of new Set(this.usedTriggers())) {
+			if (!isTableTrigger(trigger)) continue;
+			const entry = TRIGGER_EVENTS[trigger] as unknown as TriggerEntry<E>;
+			if (entry.event !== event || !entry.fires(this, context)) continue;
+			await this.onTrigger({ trigger, context } as FiredTrigger);
+		}
+	}
+
 	/**
 	 * Hook called after an item is used and a chat card is produced.
 	 * Dispatched by ruleEventDispatch for attack-outcome triggers (onHit/onCrit/onMiss).
@@ -613,8 +723,8 @@ abstract class NimbleBaseRule<
 	 * Fires regardless of whether the item deals damage. Use for activation-time effects
 	 * such as marking a target. Dispatched from the `useItem` hook.
 	 */
-	async onItemActivated(_context: ItemActivatedContext): Promise<void> {
-		// Default implementation does nothing
+	async onItemActivated(context: ItemActivatedContext): Promise<void> {
+		await this.#fireTriggers('onItemActivated', context);
 	}
 
 	/**
@@ -623,37 +733,28 @@ abstract class NimbleBaseRule<
 	 * the damage-application pipeline. A miss fires from `attackMissed`, so it
 	 * does not wait for Apply Damage. A voided hit never triggers it.
 	 */
-	async onAttackReceived(_context: ItemUsedContext): Promise<void> {
-		// Default implementation does nothing
+	async onAttackReceived(context: ItemUsedContext): Promise<void> {
+		await this.#fireTriggers('onAttackReceived', context);
 	}
 
-	/** Hook called at the start of a combatant's turn. */
-	async onTurnStart(_context: TurnContext): Promise<void> {
-		// Default implementation does nothing
+	/** Hook called once at the start of a combatant's turn, on the active GM. */
+	async onTurnStart(context: TurnContext): Promise<void> {
+		await this.#fireTriggers('onTurnStart', context);
 	}
 
-	/**
-	 * Hook called once per turn start, on the active GM. Unlike onTurnStart, which
-	 * runs on the client that advanced the turn, this runs where every actor's
-	 * data can be changed.
-	 */
-	async onActiveGmTurnStart(_context: TurnContext): Promise<void> {
-		// Default implementation does nothing
-	}
-
-	/** Hook called at the end of a combatant's turn. */
-	async onTurnEnd(_context: TurnContext): Promise<void> {
-		// Default implementation does nothing
+	/** Hook called once at the end of a combatant's turn, on the active GM. */
+	async onTurnEnd(context: TurnContext): Promise<void> {
+		await this.#fireTriggers('onTurnEnd', context);
 	}
 
 	/** Hook called when an actor's HP drops to 0 or below. */
-	async onActorKilled(_context: ActorHealthContext): Promise<void> {
-		// Default implementation does nothing
+	async onActorKilled(context: ActorHealthContext): Promise<void> {
+		await this.#fireTriggers('onActorKilled', context);
 	}
 
 	/** Hook called when an actor takes a wound (bloodied / lastStand transition). */
-	async onActorWounded(_context: ActorHealthContext): Promise<void> {
-		// Default implementation does nothing
+	async onActorWounded(context: ActorHealthContext): Promise<void> {
+		await this.#fireTriggers('onActorWounded', context);
 	}
 
 	/**
@@ -665,13 +766,13 @@ abstract class NimbleBaseRule<
 	}
 
 	/** Hook called when a saving throw resolves. */
-	async onSaveResolved(_context: SaveResolvedContext): Promise<void> {
-		// Default implementation does nothing
+	async onSaveResolved(context: SaveResolvedContext): Promise<void> {
+		await this.#fireTriggers('onSaveResolved', context);
 	}
 
 	/** Hook called when an actor completes a rest. */
-	async onRest(_context: RestContext): Promise<void> {
-		// Default implementation does nothing
+	async onRest(context: RestContext): Promise<void> {
+		await this.#fireTriggers('onRest', context);
 	}
 
 	/** Hook called when the actor transforms, changes form, or returns to its normal form. */
@@ -680,8 +781,8 @@ abstract class NimbleBaseRule<
 	}
 
 	/** Hook called when an actor rolls initiative. */
-	async onInitiativeRolled(_context: InitiativeRolledContext): Promise<void> {
-		// Default implementation does nothing
+	async onInitiativeRolled(context: InitiativeRolledContext): Promise<void> {
+		await this.#fireTriggers('onInitiativeRolled', context);
 	}
 
 	/** Hook called once per combatant when a combat ends. */
@@ -690,8 +791,8 @@ abstract class NimbleBaseRule<
 	}
 
 	/** Hook called when an actor enters the Dying state (0 HP, wounds below max). */
-	async onActorDying(_context: ActorDyingContext): Promise<void> {
-		// Default implementation does nothing
+	async onActorDying(context: ActorDyingContext): Promise<void> {
+		await this.#fireTriggers('onActorDying', context);
 	}
 
 	/** Hook called once per combatant when the combat's round counter changes. */
@@ -705,13 +806,13 @@ abstract class NimbleBaseRule<
 	}
 
 	/** Hook called when one of the actor's dice pools gains dice, on the client that changed it. */
-	async onPoolGain(_context: PoolGainContext): Promise<void> {
-		// Default implementation does nothing
+	async onPoolGain(context: PoolGainContext): Promise<void> {
+		await this.#fireTriggers('onPoolGain', context);
 	}
 
 	/** Hook called when one of the actor's charge pools gains charges, on the client that changed it. */
-	async onChargePoolGain(_context: PoolGainContext): Promise<void> {
-		// Default implementation does nothing
+	async onChargePoolGain(context: PoolGainContext): Promise<void> {
+		await this.#fireTriggers('onChargePoolGain', context);
 	}
 
 	/**
@@ -781,6 +882,7 @@ export {
 	type FormEventContext,
 	type InitiativeRolledContext,
 	type ActivationCardContext,
+	type FiredTrigger,
 	type EncounterEndContext,
 	type ActorDyingContext,
 	type RoundChangedContext,

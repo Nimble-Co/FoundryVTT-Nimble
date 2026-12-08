@@ -33,9 +33,7 @@ class HalveFirstAttackRule extends NimbleBaseRule<HalveFirstAttackRule.Schema> {
 
 	// afterPrepareData still marks the actor when rule automation is off, so
 	// the turn-start reset has to run then too. There is no button for this halve.
-	static override alwaysDispatchedEvents: readonly (keyof NimbleBaseRule)[] = [
-		'onActiveGmTurnStart',
-	];
+	static override alwaysDispatchedEvents: readonly (keyof NimbleBaseRule)[] = ['onTurnStart'];
 
 	static override defineSchema(): HalveFirstAttackRule.Schema {
 		return {
@@ -50,7 +48,7 @@ class HalveFirstAttackRule extends NimbleBaseRule<HalveFirstAttackRule.Schema> {
 		foundry.utils.setProperty(this.actor.system, HALVE_FIRST_ATTACK_PATH, true);
 	}
 
-	override async onActiveGmTurnStart(): Promise<void> {
+	override async onTurnStart(): Promise<void> {
 		if (!this.isOnActor) return;
 		await this.actor.unsetFlag(SYSTEM_ID, FIRST_ATTACK_HALVE_FLAG);
 	}

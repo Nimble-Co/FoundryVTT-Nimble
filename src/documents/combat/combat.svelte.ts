@@ -1368,6 +1368,9 @@ class NimbleCombat extends Combat {
 		const combatantId = combatant.id ?? null;
 		if (!combatantId || combatantId === nextActiveCombatantId) return;
 		if (getCombatantCurrentActions(combatant) !== 0) return;
+		// A forward hand-off also runs Foundry's turn end, which claims this turn end first.
+		if (this.#endingTurnRefilledCharacterId === combatantId) return;
+		this.#endingTurnRefilledCharacterId = combatantId;
 
 		// @ts-expect-error Custom hook
 		Hooks.call('nimbleCombatTurnEnd', combatant, { round: this.round });
