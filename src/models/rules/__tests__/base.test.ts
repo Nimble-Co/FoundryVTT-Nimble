@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createItemRule } from '../../../../tests/fixtures/rules.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import { AbilityBonusRule } from '../abilityBonus.js';
 import { ArmorClassRule } from '../armorClass.js';
@@ -57,6 +58,75 @@ describe('NimbleBaseRule', () => {
 			expect(
 				GrantMovementRule.appliesInPrePrepareDataFor({ speed: '@attributes.movement.walk' }),
 			).toBe(false);
+		});
+	});
+
+	describe('the gate every rule shares', () => {
+		const actor = { getDomain: () => new Set(['actor-tag']) };
+
+		function gatedRule(
+			options: {
+				disabled?: boolean;
+				predicate?: { size: number; test?: (d: Set<string>) => boolean };
+			} = {},
+		) {
+			const rule = createItemRule(DamageBonusRule, 'damageBonus', { value: '1' }, actor, {
+				predicate: options.predicate,
+			});
+			if (options.disabled) Object.assign(rule, { disabled: true });
+			return rule;
+		}
+
+		it('applies with an empty predicate', () => {
+			expect(gatedRule().appliesTo()).toBe(true);
+		});
+
+		it('does not apply when disabled, even with an empty predicate', () => {
+			expect(gatedRule({ disabled: true }).appliesTo()).toBe(false);
+		});
+
+		it("tests the predicate against the actor's domain", () => {
+			const seen: Set<string>[] = [];
+			const rule = gatedRule({
+				predicate: {
+					size: 1,
+					test: (domain) => {
+						seen.push(domain);
+						return domain.has('actor-tag');
+					},
+				},
+			});
+
+			expect(rule.appliesTo()).toBe(true);
+			expect([...seen[0]]).toEqual(['actor-tag']);
+		});
+
+		it('tests the predicate against a passed domain in place of the actor domain', () => {
+			const rule = gatedRule({ predicate: { size: 1, test: (domain) => domain.has('actor-tag') } });
+
+			expect(rule.appliesTo(['roll-tag'])).toBe(false);
+		});
+
+		it('is on an actor only when its item is embedded', () => {
+			const embedded = createItemRule(DamageBonusRule, 'damageBonus', {}, actor);
+			const loose = createItemRule(DamageBonusRule, 'damageBonus', {}, actor, {
+				isEmbedded: false,
+			});
+
+			expect(embedded.isOnActor).toBe(true);
+			expect(loose.isOnActor).toBe(false);
+		});
+
+		it('is on an actor only when its Active Effect changes an actor', () => {
+			function onEffect(target: unknown) {
+				const rule = createItemRule(DamageBonusRule, 'damageBonus', {}, actor);
+				const effect = { documentName: 'ActiveEffect', target };
+				Object.defineProperty(rule, 'parent', { get: () => effect, configurable: true });
+				return rule;
+			}
+
+			expect(onEffect(new Actor({ name: 'Goblin', type: 'npc' })).isOnActor).toBe(true);
+			expect(onEffect({ documentName: 'Item' }).isOnActor).toBe(false);
 		});
 	});
 

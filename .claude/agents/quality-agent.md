@@ -36,7 +36,7 @@ For DataModel subclasses, construct with `{ parent: mockItem, strict: false }` a
 Object.defineProperty(rule, 'item', { get: () => item, configurable: true });
 ```
 
-What a rule test must cover: happy path, edge values, the `isEmbedded: false` guard, the `disabled: true` guard, predicate gating, stacking of multiple instances, and each lifecycle phase separately when a rule is dual-phase.
+What a rule test must cover: happy path, edge values, stacking of multiple instances, and each lifecycle phase separately when a rule is dual-phase. The `disabled` check, the predicate check and `isOnActor` live in `NimbleBaseRule` (`test()`, `isOnActor`) and are tested once in `src/models/rules/__tests__/base.test.ts`. A rule test checks only that each entry method uses the gate: one case per method, for example a disabled rule changes nothing. Leave predicate shapes to the base and `Predicate` tests.
 
 Test quality: one behaviour per `it`, arrange-act-assert, descriptive names, named factory functions over inline literals, and assert the contract (what changed on `actor.system`) not the implementation.
 
