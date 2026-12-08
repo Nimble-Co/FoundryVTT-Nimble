@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { UseCost } from '#types/useCost.d.ts';
+import { useCost as cost } from '../../../../tests/fixtures/useCost.js';
 import type { IncomingReactionEntry } from '../../incomingReactions/incomingReactionEntry.js';
 import type { RerollRuleLike } from '../rerollEntries.js';
 import { type ReplacedRoll, type RerollStepInput, rerollWithRule } from '../rerollStep.js';
@@ -7,17 +7,6 @@ import { type ReplacedRoll, type RerollStepInput, rerollWithRule } from '../rero
 const testGlobals = globalThis as unknown as {
 	game: { settings?: { get: (scope: string, key: string) => unknown }; combat?: unknown };
 };
-
-function cost(overrides: Partial<UseCost> = {}): UseCost {
-	return {
-		chargePoolIdentifier: '',
-		chargeCost: 1,
-		manaCost: 0,
-		woundCost: 0,
-		heroicReaction: '',
-		...overrides,
-	};
-}
 
 function makeActor(options: { charges?: number; mana?: number; wounds?: number } = {}) {
 	const item = {

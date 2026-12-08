@@ -1,8 +1,28 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
+
+const TEST_FILE_PATTERN = /\.(test|spec)\.(js|mjs|ts)$/;
+const NEEDS_ISOLATION_PATTERN =
+	/\bvi\.(mock|doMock|unmock|doUnmock|resetModules)\(|\bregister[A-Z]\w*\(|stubGlobal\(\s*['"]Hooks['"]|\bHooks\s*=[^=]/;
+
+// Most test files share one module cache for each worker. A file keeps isolation when it leaves
+// state in cached modules: mocks bound to the modules it loaded, or a register-once flag that a
+// register function sets.
+function findTestFilesThatNeedIsolation(): string[] {
+	return ['src', 'build'].flatMap((dir) =>
+		readdirSync(path.resolve(__dirname, dir), { recursive: true, encoding: 'utf8' })
+			.map((file) => `${dir}/${file.replaceAll(path.sep, '/')}`)
+			.filter((file) => TEST_FILE_PATTERN.test(file))
+			.filter((file) =>
+				NEEDS_ISOLATION_PATTERN.test(readFileSync(path.resolve(__dirname, file), 'utf8')),
+			),
+	);
+}
+
+const isolatedTestFiles = findTestFilesThatNeedIsolation();
 
 const systemJson = JSON.parse(readFileSync(path.resolve(__dirname, 'public/system.json'), 'utf8'));
 const systemRoot = `/systems/${systemJson.id}`;
@@ -160,8 +180,21 @@ const config = defineConfig({
 		globals: true,
 		environment: 'happy-dom',
 		pool: 'threads',
-		include: ['src/**/*.{test,spec}.{js,ts}', 'build/**/*.{test,spec}.{js,mjs,ts}'],
 		root: '.',
+		// Local runs keep transformed modules on disk. CI starts clean, so a stale cache can never pass a test.
+		experimental: { fsModuleCache: !process.env.CI },
+		projects: [
+			{
+				extends: true,
+				test: {
+					name: 'shared',
+					isolate: false,
+					include: ['src/**/*.{test,spec}.{js,ts}', 'build/**/*.{test,spec}.{js,mjs,ts}'],
+					exclude: [...configDefaults.exclude, ...isolatedTestFiles],
+				},
+			},
+			{ extends: true, test: { name: 'isolated', include: isolatedTestFiles } },
+		],
 		setupFiles: ['./tests/setup.ts'],
 		server: {
 			deps: {

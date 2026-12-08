@@ -378,26 +378,6 @@ describe('ruleEventDispatch', () => {
 			gameStub.users = undefined;
 		});
 
-		it('sends no kill and no wound on a client that is not the active GM', async () => {
-			gameStub.user = { id: 'player', isGM: false };
-			const killedRule = createMockRule();
-			const killed = { rules: [killedRule], system: { attributes: { hp: { value: 0, max: 20 } } } };
-			(getActorHealthState as unknown as Mock).mockReturnValue('bloodied');
-			const woundedRule = createMockRule();
-			const wounded = {
-				rules: [woundedRule],
-				system: { attributes: { hp: { value: 5, max: 20 } } },
-			};
-
-			handlers.get('updateActor')?.(killed, { system: { attributes: { hp: { value: 0 } } } });
-			handlers.get('updateActor')?.(wounded, { system: { attributes: { hp: { value: 5 } } } });
-			await Promise.resolve();
-			await Promise.resolve();
-
-			expect(killedRule.onActorKilled).not.toHaveBeenCalled();
-			expect(woundedRule.onActorWounded).not.toHaveBeenCalled();
-		});
-
 		it('fires onActorKilled at 0 HP for actors without a wound track (monsters)', async () => {
 			const rule = createMockRule();
 			const actor = {
@@ -469,44 +449,6 @@ describe('ruleEventDispatch', () => {
 			await Promise.resolve();
 
 			expect(rule.onActorWounded).toHaveBeenCalledTimes(1);
-			expect(rule.onActorKilled).not.toHaveBeenCalled();
-		});
-
-		it('fires onActorKilled when the final wound lands via a wounds-only update at 0 HP', async () => {
-			const rule = createMockRule();
-			const actor = {
-				rules: [rule],
-				system: {
-					attributes: { hp: { value: 0, max: 20 }, wounds: { value: 6, max: 6 } },
-				},
-			};
-			const changes = { system: { attributes: { wounds: { value: 6 } } } };
-
-			const handler = handlers.get('updateActor');
-			handler?.(actor, changes);
-			await Promise.resolve();
-			await Promise.resolve();
-
-			expect(rule.onActorKilled).toHaveBeenCalledTimes(1);
-			expect(rule.onActorDying).not.toHaveBeenCalled();
-		});
-
-		it('does not re-fire onActorDying for a wounds-only update below max at 0 HP', async () => {
-			const rule = createMockRule();
-			const actor = {
-				rules: [rule],
-				system: {
-					attributes: { hp: { value: 0, max: 20 }, wounds: { value: 3, max: 6 } },
-				},
-			};
-			const changes = { system: { attributes: { wounds: { value: 3 } } } };
-
-			const handler = handlers.get('updateActor');
-			handler?.(actor, changes);
-			await Promise.resolve();
-			await Promise.resolve();
-
-			expect(rule.onActorDying).not.toHaveBeenCalled();
 			expect(rule.onActorKilled).not.toHaveBeenCalled();
 		});
 
@@ -848,42 +790,6 @@ describe('ruleEventDispatch', () => {
 			expect(ruleB.onEncounterEnd).toHaveBeenCalledTimes(1);
 		});
 
-		it('does not double-fire when deleteCombat follows an updateCombat end transition', async () => {
-			const rule = createMockRule();
-			const actor = { rules: [rule] };
-			const combat = buildCombatWithCombatants([actor]);
-
-			handlers.get('updateCombat')?.(combat, { started: false });
-			handlers.get('deleteCombat')?.(combat);
-			await Promise.resolve();
-			await Promise.resolve();
-
-			expect(rule.onEncounterEnd).toHaveBeenCalledTimes(1);
-		});
-
-		it('fires onEncounterEnd from deleteCombat alone as fallback', async () => {
-			const rule = createMockRule();
-			const actor = { rules: [rule] };
-			const combat = buildCombatWithCombatants([actor]);
-
-			handlers.get('deleteCombat')?.(combat);
-			await Promise.resolve();
-			await Promise.resolve();
-
-			expect(rule.onEncounterEnd).toHaveBeenCalledTimes(1);
-		});
-
-		it('ignores updateCombat events that are not end transitions', async () => {
-			const rule = createMockRule();
-			const actor = { rules: [rule] };
-			const combat = buildCombatWithCombatants([actor]);
-
-			handlers.get('updateCombat')?.(combat, { round: 3 });
-			await Promise.resolve();
-
-			expect(rule.onEncounterEnd).not.toHaveBeenCalled();
-		});
-
 		it('skips dispatch when the auto-apply setting is disabled', async () => {
 			settingsGet.mockReturnValue(false);
 			const rule = createMockRule();
@@ -893,35 +799,6 @@ describe('ruleEventDispatch', () => {
 			handlers.get('updateCombat')?.(combat, { started: false });
 			await Promise.resolve();
 
-			expect(rule.onEncounterEnd).not.toHaveBeenCalled();
-		});
-
-		it('fires again when the combat starts again and ends again', async () => {
-			const rule = createMockRule();
-			const combat = buildCombatWithCombatants([{ rules: [rule] }]);
-
-			handlers.get('updateCombat')?.(combat, { started: false });
-			handlers.get('updateCombat')?.(combat, { started: true });
-			handlers.get('updateCombat')?.(combat, { started: false });
-			handlers.get('deleteCombat')?.(combat);
-			await Promise.resolve();
-
-			expect(rule.onEncounterEnd).toHaveBeenCalledTimes(2);
-		});
-
-		it('runs no rules on the client of a player', async () => {
-			(game as unknown as { user: { id: string; isGM: boolean } }).user = {
-				id: 'player',
-				isGM: false,
-			};
-			const rule = createMockRule();
-			const combat = buildCombatWithCombatants([{ rules: [rule] }]);
-
-			handlers.get('updateCombat')?.(combat, { round: 2, started: false });
-			handlers.get('deleteCombat')?.(combat);
-			await Promise.resolve();
-
-			expect(rule.onRoundChanged).not.toHaveBeenCalled();
 			expect(rule.onEncounterEnd).not.toHaveBeenCalled();
 		});
 

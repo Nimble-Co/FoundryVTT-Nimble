@@ -1,23 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { moment } from '../../../../tests/fixtures/lastsUntil.js';
 import { estimateRounds, newApplicationLastsLonger } from '../lastsLonger.js';
 import type { Moment } from '../momentReached.js';
 
 const context = { roundSeconds: 6, secondsOf: (_units: string, value: number) => value * 60 };
-
-function moment(fields: Partial<Moment>): Moment {
-	return {
-		kind: 'turn',
-		boundary: null,
-		clock: null,
-		span: null,
-		value: null,
-		units: null,
-		who: null,
-		event: null,
-		effectName: '',
-		...fields,
-	};
-}
 
 const rounds = (lastsUntil: Moment[], extra = {}) =>
 	estimateRounds({ lastsUntil, ...extra }, context);

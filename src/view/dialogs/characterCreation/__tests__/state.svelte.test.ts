@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { NimbleFeatureItem } from '#documents/item/feature.js';
-import type { SpellIndex, SpellIndexEntry } from '#utils/spell/getSpells.js';
+import { createSpellEntry, createSpellIndex } from '../../../../../tests/fixtures/spellIndex.js';
 import CharacterCreationStateHarness from '../../../../../tests/harnesses/CharacterCreationStateHarness.svelte';
 import getClassFeaturesFromIndex from '../../../../utils/classProgression/getClassFeatures.js';
 import scrollIntoView from '../../../../utils/scrollIntoView.js';
@@ -16,51 +16,6 @@ vi.mock('../../../../utils/classProgression/getClassFeatures.js', () => ({
 vi.mock('../../../../utils/scrollIntoView.js', () => ({
 	default: vi.fn(),
 }));
-
-function createSpellEntry({
-	uuid,
-	name,
-	school = 'fire',
-	tier = 0,
-	isUtility = false,
-	classes = [],
-}: {
-	uuid: string;
-	name: string;
-	school?: string;
-	tier?: number;
-	isUtility?: boolean;
-	classes?: string[];
-}): SpellIndexEntry {
-	return {
-		uuid,
-		name,
-		img: 'icons/svg/item-bag.svg',
-		school,
-		tier,
-		isUtility,
-		classes,
-	};
-}
-
-function createSpellIndex(entries: SpellIndexEntry[]): SpellIndex {
-	const index: SpellIndex = new Map();
-
-	for (const entry of entries) {
-		if (!index.has(entry.school)) {
-			index.set(entry.school, new Map());
-		}
-
-		const tierMap = index.get(entry.school)!;
-		if (!tierMap.has(entry.tier)) {
-			tierMap.set(entry.tier, []);
-		}
-
-		tierMap.get(entry.tier)!.push(entry);
-	}
-
-	return index;
-}
 
 function createClass(identifier = 'mage') {
 	return {

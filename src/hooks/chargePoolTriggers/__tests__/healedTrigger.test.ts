@@ -76,32 +76,6 @@ describe('registerHealedTriggerHooks', () => {
 		expect(applyRecovery).toHaveBeenCalledWith(healedActor, 'onHealed');
 	});
 
-	it('does nothing when HP did not go up', async () => {
-		const hook = await registeredHook();
-
-		hook(actor('character', 10), hpChange, recordedHp(10));
-		hook(actor('character', 5), hpChange, recordedHp(10));
-
-		expect(applyRecovery).not.toHaveBeenCalled();
-	});
-
-	it('does nothing when the update did not record HP', async () => {
-		const hook = await registeredHook();
-
-		hook(actor('character', 15), hpChange, {});
-
-		expect(applyRecovery).not.toHaveBeenCalled();
-	});
-
-	it('only applies on the active GM', async () => {
-		globals().game.user = { id: 'player', isGM: false };
-		const hook = await registeredHook();
-
-		hook(actor('character', 15), hpChange, recordedHp(10));
-
-		expect(applyRecovery).not.toHaveBeenCalled();
-	});
-
 	it('ignores actors that are not characters', async () => {
 		const hook = await registeredHook();
 

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ChargePoolRuleConfig } from '#utils/chargePool/chargePoolRuleConfig.js';
+import { poolActor, ruleItem } from '../../../../tests/fixtures/pools.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import { UNUSABLE_REASON, type UnusableReason } from '../../actorTransformation/unusableReason.js';
 import { withDiceCountsWorkedOut } from '../../damage/firstDiceOf.js';
@@ -42,42 +43,22 @@ type MockActor = CharacterActorLike & {
 	flags: Record<string, Record<string, unknown>>;
 };
 
-function createMockItem(
-	id: string,
-	name: string,
-	rules: MockRule[],
-	flags: Record<string, Record<string, unknown>> = {},
-): MockItem {
-	return {
-		id,
-		name,
-		rules: new Map(rules.map((rule, idx) => [String(idx), rule])),
-		flags,
-	};
-}
-
 function createMockActor(
 	items: MockItem[],
 	rollData: Record<string, unknown> = {},
 	actorFlags: Record<string, Record<string, unknown>> = {},
 ): MockActor {
-	return {
-		type: 'character',
-		system: { levelUpHistory: [] },
-		items: {
-			contents: items,
-			get: (id: string) => items.find((i) => i.id === id),
-		},
-		// Mirrors NimbleBaseActor#prepareRules: every owned item's rules, flattened.
-		rules: items.flatMap((item) => [...item.rules.values()]),
+	return poolActor(items, {
+		rollData,
 		flags: actorFlags,
-		getRollData: vi.fn(() => rollData),
-	} as unknown as MockActor;
+		system: { levelUpHistory: [] },
+		withItemRules: true,
+	}) as unknown as MockActor;
 }
 
 /** A "+1 Max Combat Die"-style granted item: one item, one bonus. */
 function createPoolMaxBonusItem(id: string, poolIdentifier: string, amount: number): MockItem {
-	return createMockItem(id, `+${amount} Max Combat Die`, [
+	return ruleItem(id, `+${amount} Max Combat Die`, [
 		{
 			type: 'poolMaxBonus',
 			poolIdentifier,
@@ -92,7 +73,7 @@ describe('charge pool modifier predicate gating', () => {
 		// Base pool max=3; modifier wants +2 but its predicate returns false
 		// (e.g. level gate not yet met). Resulting max should stay at 3.
 		const actor = createMockActor([
-			createMockItem('item-1', 'Mana', [
+			ruleItem('item-1', 'Mana', [
 				{
 					type: 'chargePool',
 					id: 'mana-rule',
@@ -102,7 +83,7 @@ describe('charge pool modifier predicate gating', () => {
 					initial: 'max',
 				} as MockRule,
 			]),
-			createMockItem('feat-1', 'Mana Boost L5', [
+			ruleItem('feat-1', 'Mana Boost L5', [
 				{
 					type: 'modifyPool',
 					id: 'mod-l5',
@@ -121,7 +102,7 @@ describe('charge pool modifier predicate gating', () => {
 
 	it('applies modifyPool charge rules whose appliesTo() returns true', () => {
 		const actor = createMockActor([
-			createMockItem('item-1', 'Mana', [
+			ruleItem('item-1', 'Mana', [
 				{
 					type: 'chargePool',
 					id: 'mana-rule',
@@ -131,7 +112,7 @@ describe('charge pool modifier predicate gating', () => {
 					initial: 'max',
 				} as MockRule,
 			]),
-			createMockItem('feat-1', 'Mana Boost L5', [
+			ruleItem('feat-1', 'Mana Boost L5', [
 				{
 					type: 'modifyPool',
 					id: 'mod-l5',
@@ -150,7 +131,7 @@ describe('charge pool modifier predicate gating', () => {
 
 	it('ignores modifyPool rules targeting dice pools', () => {
 		const actor = createMockActor([
-			createMockItem('item-1', 'Mana', [
+			ruleItem('item-1', 'Mana', [
 				{
 					type: 'chargePool',
 					id: 'mana-rule',
@@ -160,7 +141,7 @@ describe('charge pool modifier predicate gating', () => {
 					initial: 'max',
 				} as MockRule,
 			]),
-			createMockItem('feat-1', 'Wrong Type', [
+			ruleItem('feat-1', 'Wrong Type', [
 				{
 					type: 'modifyPool',
 					id: 'mod-dice',
@@ -178,7 +159,7 @@ describe('charge pool modifier predicate gating', () => {
 
 	it('stacks multiple charge modifiers (later priority wins for last write semantics)', () => {
 		const actor = createMockActor([
-			createMockItem('item-1', 'Mana', [
+			ruleItem('item-1', 'Mana', [
 				{
 					type: 'chargePool',
 					id: 'mana-rule',
@@ -188,7 +169,7 @@ describe('charge pool modifier predicate gating', () => {
 					initial: 'max',
 				} as MockRule,
 			]),
-			createMockItem('feat-1', 'Boost +1', [
+			ruleItem('feat-1', 'Boost +1', [
 				{
 					type: 'modifyPool',
 					id: 'mod-a',
@@ -198,7 +179,7 @@ describe('charge pool modifier predicate gating', () => {
 					priority: 1,
 				} as MockRule,
 			]),
-			createMockItem('feat-2', 'Boost +2', [
+			ruleItem('feat-2', 'Boost +2', [
 				{
 					type: 'modifyPool',
 					id: 'mod-b',
@@ -219,7 +200,7 @@ describe('charge pool modifier predicate gating', () => {
 
 describe('charge pool max bonus (poolMaxBonus rules on owned items)', () => {
 	const combatDicePool = (max: string) =>
-		createMockItem('ffab', 'Fit for Any Battlefield', [
+		ruleItem('ffab', 'Fit for Any Battlefield', [
 			{
 				type: 'chargePool',
 				id: 'combat-dice-pool',
@@ -275,7 +256,7 @@ describe('charge pool max bonus (poolMaxBonus rules on owned items)', () => {
 
 describe('charge consumer predicate gating', () => {
 	function createConsumerItem(consumer: MockRule): MockItem {
-		return createMockItem('item-1', 'Charged Feature', [
+		return ruleItem('item-1', 'Charged Feature', [
 			{
 				type: 'chargePool',
 				id: 'pool-rule',
@@ -348,7 +329,7 @@ describe('charge consumer predicate gating', () => {
 
 describe('variable charge consumers', () => {
 	function createVariableConsumerItem(overrides: Partial<MockRule> = {}): MockItem {
-		return createMockItem('item-1', 'Flexible Feature', [
+		return ruleItem('item-1', 'Flexible Feature', [
 			{
 				type: 'chargePool',
 				id: 'pool-rule',
@@ -379,7 +360,7 @@ describe('variable charge consumers', () => {
 
 	describe('two of them on one pool', () => {
 		function createDoubleSpendItem(secondConsumer: Partial<MockRule> = {}): MockItem {
-			return createMockItem('item-1', 'Flexible Feature', [
+			return ruleItem('item-1', 'Flexible Feature', [
 				{
 					type: 'chargePool',
 					id: 'pool-rule',
@@ -475,7 +456,7 @@ describe('cross-item pool spending', () => {
 	// drawing on its base class's pool, say) without an actor-scoped pool.
 	function createPoolAndConsumerItems(): { poolItem: MockItem; consumerItem: MockItem } {
 		return {
-			poolItem: createMockItem('item-1', 'Pool Owner', [
+			poolItem: ruleItem('item-1', 'Pool Owner', [
 				{
 					type: 'chargePool',
 					id: 'pool-rule',
@@ -486,7 +467,7 @@ describe('cross-item pool spending', () => {
 					initial: 'max',
 				} as MockRule,
 			]),
-			consumerItem: createMockItem('item-2', 'Other Feature', [
+			consumerItem: ruleItem('item-2', 'Other Feature', [
 				{
 					type: 'chargeConsumer',
 					id: 'other-consumer',
@@ -514,7 +495,7 @@ describe('cross-item pool spending', () => {
 
 	it('resolves a variable consumer on one item to the other item pool', () => {
 		const { poolItem } = createPoolAndConsumerItems();
-		const variableConsumer = createMockItem('item-2', 'Other Feature', [
+		const variableConsumer = ruleItem('item-2', 'Other Feature', [
 			{
 				type: 'chargeConsumer',
 				id: 'other-consumer',
@@ -545,7 +526,7 @@ describe('cross-item pool spending', () => {
 
 describe('charge pool predicate gating', () => {
 	function createPoolItem(pool: MockRule): MockItem {
-		return createMockItem('item-1', 'Gated Feature', [pool]);
+		return ruleItem('item-1', 'Gated Feature', [pool]);
 	}
 
 	const basePool = {
@@ -584,7 +565,7 @@ describe('charge pool predicate gating', () => {
 describe('charge pool modifier contributed recoveries', () => {
 	function actorWithModifiers(modifiers: Partial<MockRule>[], poolMax = '3') {
 		return createMockActor([
-			createMockItem('item-1', 'Signature Ability', [
+			ruleItem('item-1', 'Signature Ability', [
 				{
 					type: 'chargePool',
 					id: 'uses-rule',
@@ -596,7 +577,7 @@ describe('charge pool modifier contributed recoveries', () => {
 				} as MockRule,
 			]),
 			...modifiers.map((modifier, index) =>
-				createMockItem(`feat-${index}`, `Granting Feature ${index}`, [
+				ruleItem(`feat-${index}`, `Granting Feature ${index}`, [
 					{
 						type: 'modifyPool',
 						id: `mod-${index}`,
@@ -718,7 +699,7 @@ describe('charge pool modifier contributed recoveries', () => {
 describe('charge pool own recoveries: healed trigger and condition', () => {
 	function actorWithRecoveries(recoveries: unknown[], tags: string[] = []) {
 		const actor = createMockActor([
-			createMockItem('item-1', 'Feature', [
+			ruleItem('item-1', 'Feature', [
 				{
 					type: 'chargePool',
 					id: 'uses-rule',
@@ -832,14 +813,7 @@ describe('a pool whose maximum only appears later', () => {
 
 	it('fills once the maximum becomes real', () => {
 		const actor = createMockActor(
-			[
-				createMockItem(
-					'item-1',
-					'Pilfered Power',
-					[poolRule],
-					foundry.utils.deepClone(storedAtZero),
-				),
-			],
+			[ruleItem('item-1', 'Pilfered Power', [poolRule], foundry.utils.deepClone(storedAtZero))],
 			{ dexterity: 3 },
 		);
 
@@ -853,7 +827,7 @@ describe('a pool whose maximum only appears later', () => {
 		const spent = foundry.utils.deepClone(storedAtZero);
 		spent.nimble.chargePools['pilfered-power'].max = 3;
 
-		const actor = createMockActor([createMockItem('item-1', 'Pilfered Power', [poolRule], spent)], {
+		const actor = createMockActor([ruleItem('item-1', 'Pilfered Power', [poolRule], spent)], {
 			dexterity: 3,
 		});
 
@@ -878,7 +852,7 @@ describe('a pool whose maximum only appears later', () => {
 		};
 
 		const actor = createMockActor(
-			[createMockItem('item-1', 'Pilfered Power', [poolRule], spentThenLapsed)],
+			[ruleItem('item-1', 'Pilfered Power', [poolRule], spentThenLapsed)],
 			{ dexterity: 3 },
 		);
 
@@ -892,7 +866,7 @@ describe('a pool whose maximum only appears later', () => {
 		const spent = foundry.utils.deepClone(storedAtZero);
 		spent.nimble.chargePools['pilfered-power'].max = 3;
 
-		const actor = createMockActor([createMockItem('item-1', 'Pilfered Power', [poolRule], spent)], {
+		const actor = createMockActor([ruleItem('item-1', 'Pilfered Power', [poolRule], spent)], {
 			dexterity: 3,
 		});
 
@@ -908,14 +882,7 @@ describe('a pool whose maximum only appears later', () => {
 
 	it('records the seeded marker once the maximum is real', () => {
 		const actor = createMockActor(
-			[
-				createMockItem(
-					'item-1',
-					'Pilfered Power',
-					[poolRule],
-					foundry.utils.deepClone(storedAtZero),
-				),
-			],
+			[ruleItem('item-1', 'Pilfered Power', [poolRule], foundry.utils.deepClone(storedAtZero))],
 			{ dexterity: 3 },
 		);
 
@@ -925,7 +892,7 @@ describe('a pool whose maximum only appears later', () => {
 	it('seeds an empty pool at zero when that is what the rule asks for', () => {
 		const actor = createMockActor(
 			[
-				createMockItem(
+				ruleItem(
 					'item-1',
 					'Pilfered Power',
 					[{ ...poolRule, initial: 'zero' } as MockRule],
@@ -963,7 +930,7 @@ describe('getChargePoolRollData', () => {
 
 	it('gives the die face count of an item-scope pool', () => {
 		const actor = createMockActor([
-			createMockItem(
+			ruleItem(
 				'item-1',
 				'Feature',
 				[],
@@ -976,7 +943,7 @@ describe('getChargePoolRollData', () => {
 
 	it('gives the charges, and no faces, of a pool with no die', () => {
 		const actor = createMockActor(
-			[createMockItem('item-1', 'Feature', [], storedFlags({ uses: { current: 1, max: 1 } }))],
+			[ruleItem('item-1', 'Feature', [], storedFlags({ uses: { current: 1, max: 1 } }))],
 			{},
 			storedFlags({
 				'actor:charges': { identifier: 'charges', current: 3, max: 5, dieSize: null },
@@ -1004,7 +971,7 @@ describe('getChargePoolRollData', () => {
 	it('reads the rule die size of a pool nothing stored yet, and never resolves pool formulas', () => {
 		const actor = createMockActor(
 			[
-				createMockItem('item-1', 'Feature', [
+				ruleItem('item-1', 'Feature', [
 					{ type: 'chargePool', identifier: 'combat-dice', max: '@level', dieSize: 'd6' },
 					{ type: 'modifyPool', poolType: 'charge', poolIdentifier: 'combat-dice', dieSize: 'd8' },
 				]),
@@ -1030,13 +997,13 @@ describe('getChargePoolRollData', () => {
 		const staleFlags = storedFlags({
 			'actor:combat-dice': { identifier: 'combat-dice', current: 3, max: 3, dieSize: 'd6' },
 		});
-		const stale = createMockActor([createMockItem('item-1', 'Feature', rules)], {}, staleFlags);
+		const stale = createMockActor([ruleItem('item-1', 'Feature', rules)], {}, staleFlags);
 
 		const synced = buildEffectiveChargePoolMap(stale);
 		expect(synced['actor:combat-dice'].dieSize).toBe('d8');
 
 		const stored = createMockActor(
-			[createMockItem('item-1', 'Feature', rules)],
+			[ruleItem('item-1', 'Feature', rules)],
 			{},
 			storedFlags(synced as unknown as Record<string, Record<string, unknown>>),
 		);
@@ -1058,7 +1025,7 @@ describe('getChargePoolRollData', () => {
 			}) as unknown as MockRule;
 		return createMockActor(
 			[
-				createMockItem('item-1', 'Radiant Judgment', [
+				ruleItem('item-1', 'Radiant Judgment', [
 					{ type: 'dicePool', identifier: 'judgment', max: '@level', dieSize: 'd6' } as MockRule,
 					judgment('d12', () => false, 3),
 					judgment('d10', () => true, 2),
@@ -1085,7 +1052,7 @@ describe('getChargePoolRollData', () => {
 
 	it('gives the charge pool when a dice pool has the same identifier', () => {
 		const actor = createMockActor([
-			createMockItem('item-1', 'Feature', [
+			ruleItem('item-1', 'Feature', [
 				{ type: 'dicePool', identifier: 'judgment', max: '2', dieSize: 'd6' } as MockRule,
 				{ type: 'chargePool', identifier: 'judgment', max: '2', dieSize: 'd12' },
 			]),
@@ -1118,7 +1085,7 @@ describe('the charge pool of an Unusable item', () => {
 	/** A staff whose pool rule now gives `max`, with 1 of its 3 stored charges left. */
 	function heroWithStaff(max: string, label?: string) {
 		const staff = {
-			...createMockItem(
+			...ruleItem(
 				'staff',
 				'Staff',
 				[
@@ -1195,7 +1162,7 @@ describe('the charge pool of an Unusable item', () => {
 
 	it('keeps the maximum that an Unusable item gives a usable pool, but adds none of its recoveries', () => {
 		const actor = createMockActor([
-			createMockItem('mana', 'Mana', [
+			ruleItem('mana', 'Mana', [
 				{
 					type: 'chargePool',
 					id: 'mana-rule',
@@ -1205,7 +1172,7 @@ describe('the charge pool of an Unusable item', () => {
 				} as MockRule,
 			]),
 			{
-				...createMockItem('boon', 'Deep Well', [
+				...ruleItem('boon', 'Deep Well', [
 					{
 						type: 'modifyPool',
 						id: 'mod',

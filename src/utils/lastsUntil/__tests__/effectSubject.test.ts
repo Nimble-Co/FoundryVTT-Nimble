@@ -1,33 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { combatActor, combatOf, seatedCombatant } from '../../../../tests/fixtures/lastsUntil.js';
 import { effectSubject, seatOf } from '../effectSubject.js';
 import type { LastsUntilCheck } from '../momentReached.js';
 
 const COMBAT = 'combat1';
 
-function makeActor(uuid: string, type = 'npc') {
-	return new Actor({ uuid, type, inCombat: true } as never);
-}
-
-function makeCombatant(id: string, actor: object, type = 'npc') {
-	return Object.assign(Object.create(Combatant.prototype), { id, actor, type, flags: {} });
-}
-
-const goblin = makeActor('Actor.goblin');
-const tessa = makeActor('Actor.tessa', 'character');
-const bystander = makeActor('Actor.bystander');
-const goblinCombatant = makeCombatant('cGoblin', goblin);
-const tessaCombatant = makeCombatant('cTessa', tessa, 'character');
-const bystanderCombatant = makeCombatant('cBystander', bystander);
+const goblin = combatActor('Actor.goblin');
+const tessa = combatActor('Actor.tessa', 'character');
+const bystander = combatActor('Actor.bystander');
+const goblinCombatant = seatedCombatant('cGoblin', goblin);
+const tessaCombatant = seatedCombatant('cTessa', tessa, 'character');
+const bystanderCombatant = seatedCombatant('cBystander', bystander);
 const combatants = [tessaCombatant, goblinCombatant, bystanderCombatant];
 
-const combat = {
-	id: COMBAT,
-	combatants: {
-		contents: combatants,
-		get: (id: string) => combatants.find((each) => each.id === id),
-	},
-} as unknown as Combat;
+const combat = combatOf(COMBAT, combatants);
 
 const spell = new Item({ uuid: 'Actor.tessa.Item.sand', actor: tessa } as never);
 

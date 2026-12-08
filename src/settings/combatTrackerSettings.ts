@@ -74,8 +74,6 @@ const MIN_CT_CARD_SIZE_LEVEL_SETTING = 1;
 const MAX_CT_CARD_SIZE_LEVEL_SETTING = 10;
 const LEGACY_CURRENT_TURN_COLOR_SETTING_KEY = 'combatTrackerCurrentTurnColor';
 const HEX_COLOR_PATTERN = /^#(?:[\da-fA-F]{3}|[\da-fA-F]{6})$/;
-const ANIMATION_SLIDER_MIN = 0;
-const ANIMATION_SLIDER_MAX = 100;
 const CT_ACTION_DICE_COLOR_CSS_VAR = '--nimble-ct-action-die-color';
 const CT_REACTION_COLOR_CSS_VAR = '--nimble-ct-reaction-color';
 type CurrentTurnAnimationSettingKey =
@@ -83,15 +81,6 @@ type CurrentTurnAnimationSettingKey =
 const CURRENT_TURN_ANIMATION_SETTING_KEY_SET = new Set<CurrentTurnAnimationSettingKey>(
 	Object.values(CURRENT_TURN_ANIMATION_SETTING_KEYS),
 );
-const CURRENT_TURN_ANIMATION_COLOR_SETTING_KEYS = new Set<CurrentTurnAnimationSettingKey>([
-	CURRENT_TURN_ANIMATION_SETTING_KEYS.borderGlowColor,
-	CURRENT_TURN_ANIMATION_SETTING_KEYS.edgeCrawlerColor,
-]);
-const CURRENT_TURN_ANIMATION_SLIDER_SETTING_KEYS = new Set<CurrentTurnAnimationSettingKey>([
-	CURRENT_TURN_ANIMATION_SETTING_KEYS.pulseSpeed,
-	CURRENT_TURN_ANIMATION_SETTING_KEYS.borderGlowSize,
-	CURRENT_TURN_ANIMATION_SETTING_KEYS.edgeCrawlerSize,
-]);
 
 function registerWorldSetting(
 	key: string,
@@ -142,12 +131,6 @@ export function normalizeHexColor(value: unknown): string {
 function expandShortHexColor(value: string): string {
 	if (value.length !== 4) return value;
 	return `#${value[1]}${value[1]}${value[2]}${value[2]}${value[3]}${value[3]}`;
-}
-
-export function normalizeCurrentTurnAnimationSliderValue(value: unknown, fallback = 50): number {
-	const parsed = Number(value);
-	if (!Number.isFinite(parsed)) return fallback;
-	return Math.min(ANIMATION_SLIDER_MAX, Math.max(ANIMATION_SLIDER_MIN, Math.round(parsed)));
 }
 
 export function normalizeCombatTrackerAnimationColor(value: unknown): string {
@@ -602,62 +585,6 @@ export function isCombatTrackerHoverColorSettingKey(settingKey: unknown): boolea
 	return settingKey === `${SYSTEM_ID}.${COMBAT_TRACKER_HOVER_COLOR_SETTING_KEY}`;
 }
 
-export function getCurrentTurnAnimationSettings(): CurrentTurnAnimationSettings {
-	return {
-		pulseAnimation: Boolean(
-			game.settings.get(
-				SYSTEM_ID as 'core',
-				CURRENT_TURN_ANIMATION_SETTING_KEYS.pulseAnimation as 'rollMode',
-			),
-		),
-		pulseSpeed: normalizeCurrentTurnAnimationSliderValue(
-			game.settings.get(
-				SYSTEM_ID as 'core',
-				CURRENT_TURN_ANIMATION_SETTING_KEYS.pulseSpeed as 'rollMode',
-			),
-			DEFAULT_CURRENT_TURN_ANIMATION_SETTINGS.pulseSpeed,
-		),
-		borderGlow: Boolean(
-			game.settings.get(
-				SYSTEM_ID as 'core',
-				CURRENT_TURN_ANIMATION_SETTING_KEYS.borderGlow as 'rollMode',
-			),
-		),
-		borderGlowColor: normalizeCombatTrackerAnimationColor(
-			game.settings.get(
-				SYSTEM_ID as 'core',
-				CURRENT_TURN_ANIMATION_SETTING_KEYS.borderGlowColor as 'rollMode',
-			),
-		),
-		borderGlowSize: normalizeCurrentTurnAnimationSliderValue(
-			game.settings.get(
-				SYSTEM_ID as 'core',
-				CURRENT_TURN_ANIMATION_SETTING_KEYS.borderGlowSize as 'rollMode',
-			),
-			DEFAULT_CURRENT_TURN_ANIMATION_SETTINGS.borderGlowSize,
-		),
-		edgeCrawler: Boolean(
-			game.settings.get(
-				SYSTEM_ID as 'core',
-				CURRENT_TURN_ANIMATION_SETTING_KEYS.edgeCrawler as 'rollMode',
-			),
-		),
-		edgeCrawlerColor: normalizeCombatTrackerAnimationColor(
-			game.settings.get(
-				SYSTEM_ID as 'core',
-				CURRENT_TURN_ANIMATION_SETTING_KEYS.edgeCrawlerColor as 'rollMode',
-			),
-		),
-		edgeCrawlerSize: normalizeCurrentTurnAnimationSliderValue(
-			game.settings.get(
-				SYSTEM_ID as 'core',
-				CURRENT_TURN_ANIMATION_SETTING_KEYS.edgeCrawlerSize as 'rollMode',
-			),
-			DEFAULT_CURRENT_TURN_ANIMATION_SETTINGS.edgeCrawlerSize,
-		),
-	};
-}
-
 export function isCurrentTurnAnimationSettingKey(settingKey: unknown): boolean {
 	if (typeof settingKey !== 'string') return false;
 	if (CURRENT_TURN_ANIMATION_SETTING_KEY_SET.has(settingKey as CurrentTurnAnimationSettingKey)) {
@@ -779,18 +706,4 @@ export async function setCombatTrackerHoverColor(value: string): Promise<void> {
 		COMBAT_TRACKER_HOVER_COLOR_SETTING_KEY as 'rollMode',
 		normalizeHexColor(value) as never,
 	);
-}
-
-export async function setCurrentTurnAnimationSetting(
-	settingKey: CurrentTurnAnimationSettingKey,
-	value: boolean | string | number,
-): Promise<void> {
-	let normalizedValue: boolean | string | number = value;
-	if (CURRENT_TURN_ANIMATION_COLOR_SETTING_KEYS.has(settingKey)) {
-		normalizedValue = normalizeCombatTrackerAnimationColor(value);
-	} else if (CURRENT_TURN_ANIMATION_SLIDER_SETTING_KEYS.has(settingKey)) {
-		normalizedValue = normalizeCurrentTurnAnimationSliderValue(value, 50);
-	}
-
-	await game.settings.set(SYSTEM_ID as 'core', settingKey as 'rollMode', normalizedValue as never);
 }

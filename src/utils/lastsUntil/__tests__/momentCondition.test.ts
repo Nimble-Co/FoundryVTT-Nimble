@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { moment as emptyMoment } from '../../../../tests/fixtures/lastsUntil.js';
 import {
 	anyMomentReached,
 	type LastsUntilCheck,
@@ -15,18 +16,7 @@ function creature(size: string) {
 }
 
 function moment(fields: Partial<Moment>): Moment {
-	return {
-		kind: 'event',
-		boundary: null,
-		clock: null,
-		span: null,
-		value: null,
-		units: null,
-		who: 'holder',
-		event: 'takeDamage',
-		effectName: '',
-		...fields,
-	};
+	return emptyMoment({ kind: 'event', who: 'holder', event: 'takeDamage', ...fields });
 }
 
 function subject(holder: object): MomentSubject {

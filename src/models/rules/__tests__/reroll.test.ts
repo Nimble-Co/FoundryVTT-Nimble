@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { chargePoolItem } from '../../../../tests/fixtures/pools.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import { RerollRule } from '../reroll.js';
 
@@ -13,27 +14,13 @@ function setToggles(toggles: Toggles): void {
 }
 
 function makePoolItem(current: number) {
-	return {
+	return chargePoolItem({
 		id: 'pool-item',
 		name: 'Pocket Sand',
-		flags: { nimble: { chargePools: { sand: { current, max: 2 } } } },
-		rules: new Map([
-			[
-				'pool-rule',
-				{
-					type: 'chargePool',
-					disabled: false,
-					id: 'sand',
-					identifier: 'sand',
-					scope: 'item',
-					max: '2',
-					initial: 'max',
-					recoveries: [],
-				},
-			],
-		]),
-		update: vi.fn(async () => undefined),
-	};
+		identifier: 'sand',
+		current,
+		max: 2,
+	});
 }
 
 function makeRule(

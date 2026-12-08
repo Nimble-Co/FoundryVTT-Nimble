@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { numericRollClass } from '../../../../tests/fixtures/rollStubs.js';
 
 // Setup loads these modules before a hoisted mock could apply.
 const fireEvent = vi.fn();
@@ -81,20 +82,7 @@ beforeEach(() => {
 	user = globals.game.user;
 	globals.game.settings = { get: () => automatic };
 	globals.game.user = { ...(user ?? {}), isGM: true };
-	globals.Roll = class {
-		formula: string;
-		total = 0;
-		constructor(formula: string) {
-			this.formula = formula;
-		}
-		async evaluate() {
-			this.total = Number(this.formula);
-			return this;
-		}
-		toJSON() {
-			return { formula: this.formula, total: this.total };
-		}
-	};
+	globals.Roll = numericRollClass();
 });
 
 afterEach(() => {

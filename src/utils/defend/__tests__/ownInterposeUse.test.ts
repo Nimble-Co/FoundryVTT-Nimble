@@ -1,4 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { defendOptionRule } from '../../../../tests/fixtures/defendOption.js';
+import type { InlineUseFixture } from '../../../../tests/fixtures/inlineUse.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../actorTransformation/unusableReason.js';
 import localize from '../../localize.js';
 
 const TESSA = 'Scene.s.Token.tessa';
@@ -62,6 +65,8 @@ const areWithinSpaces = vi.fn(
 );
 
 let openDefendWindow: typeof import('../openDefendWindow.js').openDefendWindow;
+let openDefendWindowOnNewestCard: typeof import('../openDefendWindow.js').openDefendWindowOnNewestCard;
+let inlineUseFixture: typeof import('../../../../tests/fixtures/inlineUse.js').inlineUseFixture;
 
 // Setup loads this module through game.ts, so a hoisted vi.mock would miss it.
 beforeAll(async () => {
@@ -104,47 +109,15 @@ beforeAll(async () => {
 		...(await importOriginal<object>()),
 		areWithinSpaces,
 	}));
-	({ openDefendWindow } = await import('../openDefendWindow.js'));
+	({ openDefendWindow, openDefendWindowOnNewestCard } = await import('../openDefendWindow.js'));
+	({ inlineUseFixture } = await import('../../../../tests/fixtures/inlineUse.js'));
 });
 
 function defendRule(fields: Record<string, unknown>) {
-	return {
-		id: String(fields.id),
-		type: 'defendOption',
-		label: String(fields.id),
-		parentDocument: {
-			documentName: 'Item',
-			uuid: `Item.${String(fields.id)}`,
-			name: String(fields.id),
-			type: 'feature',
-			system: { featureType: 'class' },
-			getDomain: () => new Set(),
-		},
-		way: 'withDefend',
-		attackDelivery: 'any',
-		outcome: 'none',
-		reminder: '',
-		attackerEffectId: '',
-		wholeRound: false,
-		withInterpose: false,
-		alsoInterpose: false,
-		useReroll: false,
-		useItem: false,
-		upcastArmor: 0,
-		items: [],
-		resolveInterposeRange: () => 0,
-		optionCost: {
-			chargePoolIdentifier: '',
-			chargeCost: 1,
-			manaCost: 0,
-			woundCost: 0,
-			actionCost: 0,
-			heroicReaction: '',
-		},
-		appliesTo: () => true,
-		resolveArmorBonus: () => 0,
-		...fields,
-	};
+	return defendOptionRule(
+		{ upcastArmor: 0, ...fields },
+		{ documentName: 'Item', type: 'feature', system: { featureType: 'class' } },
+	);
 }
 
 const windborne = defendRule({
@@ -744,6 +717,149 @@ describe('the other free rows keep their results', () => {
 
 			expect(await openDefendWindow(card as never, actor as never)).toBe(false);
 			expect(log).toEqual(['prepare']);
+		});
+	});
+});
+
+describe('a Defend with the tick of a class feature', () => {
+	const PIP_TOKEN = 'Scene.s.Token.pip';
+	const INFUSION = 'Item.infusion:infusion';
+
+	/** A "When you Defend" tick of a class feature. */
+	const infusion = {
+		id: 'infusion',
+		type: 'defendOption',
+		label: 'Infusion',
+		parentDocument: {
+			documentName: 'Item',
+			uuid: 'Item.infusion',
+			name: 'Infusion',
+			type: 'feature',
+			system: { featureType: 'class' },
+			unusable: null as UnusableReason | null,
+			getDomain: () => new Set(),
+		},
+		way: 'withDefend',
+		attackDelivery: 'any',
+		outcome: 'none',
+		reminder: '',
+		attackerEffectId: '',
+		wholeRound: false,
+		withInterpose: false,
+		useItem: false,
+		optionCost: {
+			chargePoolIdentifier: '',
+			chargeCost: 0,
+			manaCost: 0,
+			woundCost: 0,
+			heroicReaction: '',
+		},
+		appliesTo: () => true,
+		resolveArmorBonus: () => 2,
+	};
+
+	const clubCard = {
+		id: 'm1',
+		flavor: 'Club',
+		system: { activation: { targets: { attackType: 'reach' } } },
+		isMinionGroupAttackCard: () => false,
+		cardDamage: { preview: () => 10 },
+	};
+
+	let savedPipUser: unknown;
+
+	beforeEach(() => {
+		// These cases use the setup game, not the combat and card of the Interpose cases above.
+		vi.unstubAllGlobals();
+		const g = globalThis as Record<string, any>;
+		savedPipUser = g.game.user;
+		g.game.user = { isGM: true, id: 'gm' };
+		vi.stubGlobal('fromUuidSync', () => null);
+		requestDefend.mockClear();
+		payDefendOption.mockClear();
+		infusion.parentDocument.unusable = null;
+		reactor = {
+			actor: {
+				uuid: 'Actor.pip',
+				id: 'pip',
+				name: 'Pip',
+				type: 'character',
+				system: { attributes: { armor: { value: 3 } } },
+				rules: [infusion],
+				effects: [],
+			},
+			targetTokenUuid: PIP_TOKEN,
+			interposes: [],
+			defend: null,
+		};
+	});
+
+	afterEach(() => {
+		(globalThis as Record<string, any>).game.user = savedPipUser;
+		vi.unstubAllGlobals();
+	});
+
+	describe('the Defend window and a Form', () => {
+		it('defends with the tick of a feature that the hero can use', async () => {
+			playerChooses = () => ({ optionId: 'defend', ticks: [INFUSION] });
+
+			await openDefendWindow(clubCard as never, reactor.actor as never);
+
+			expect(payDefendOption).toHaveBeenCalledTimes(1);
+			expect(requestDefend).toHaveBeenCalledTimes(1);
+		});
+
+		it('refuses a tick of a feature that became Unusable while the window was open', async () => {
+			// A Form starts: the actor's preparation marks the feature.
+			playerChooses = () => {
+				infusion.parentDocument.unusable = UNUSABLE_REASON;
+				return { optionId: 'defend', ticks: [INFUSION] };
+			};
+
+			const reacted = await openDefendWindow(clubCard as never, reactor.actor as never);
+
+			expect(reacted).toBe(false);
+			expect(payDefendOption).not.toHaveBeenCalled();
+			expect(requestDefend).not.toHaveBeenCalled();
+			expect(ui.notifications.warn).toHaveBeenCalledWith('Infusion: Unusable while transformed');
+
+			playerChooses = () => {
+				infusion.parentDocument.unusable = null;
+				return { optionId: 'defend', ticks: [INFUSION] };
+			};
+			await openDefendWindow(clubCard as never, reactor.actor as never);
+			expect(requestDefend).toHaveBeenCalledTimes(1);
+		});
+	});
+
+	describe('on an Inline Use', () => {
+		let fixture: InlineUseFixture | undefined;
+		let savedCombat: unknown;
+
+		beforeEach(() => {
+			const g = globalThis as Record<string, any>;
+			savedCombat = g.game.combat;
+			g.game.combat = { started: true, _stats: { createdTime: 0 }, combatants: [] };
+		});
+
+		afterEach(() => {
+			fixture?.restore();
+			(globalThis as Record<string, any>).game.combat = savedCombat;
+		});
+
+		it('opens the Defend window on an attack stored on an Inline Use', async () => {
+			fixture = inlineUseFixture({ type: 'feature', flavor: 'Club', system: clubCard.system });
+			Object.assign(fixture.use, {
+				isMinionGroupAttackCard: clubCard.isMinionGroupAttackCard,
+				cardDamage: clubCard.cardDamage,
+			});
+			playerChooses = () => ({ optionId: 'defend', ticks: [] });
+
+			expect(await openDefendWindowOnNewestCard(reactor.actor as never, 'defend')).toBe(true);
+
+			expect(requestDefend).toHaveBeenCalledWith(
+				expect.objectContaining({ messageId: 'inlineUse' }),
+			);
 		});
 	});
 });

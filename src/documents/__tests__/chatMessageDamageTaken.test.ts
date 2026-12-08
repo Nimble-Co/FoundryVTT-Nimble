@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { damagePacketNode } from '../../../tests/fixtures/effectNodes.js';
 
 /** Damage that a card deals in other ways than Apply Damage is damage that the creature takes. */
 
@@ -48,38 +49,6 @@ function creature(name: string, hp = 30) {
 	return actor;
 }
 
-function damageNode(id: string, damageType: string, total: number) {
-	return {
-		id,
-		type: 'damage',
-		damageType,
-		formula: String(total),
-		canCrit: false,
-		canMiss: false,
-		parentNode: null,
-		parentContext: null,
-		roll: {
-			class: 'Roll',
-			formula: String(total),
-			total,
-			evaluated: true,
-			options: {},
-			terms: [{ class: 'NumericTerm', number: total, evaluated: true, options: {} }],
-		},
-		on: {
-			hit: [
-				{
-					id: `${id}-hit`,
-					type: 'damageOutcome',
-					outcome: 'fullDamage',
-					parentNode: id,
-					parentContext: 'hit',
-				},
-			],
-		},
-	};
-}
-
 const takeDamageCalls = () => fireEventMock.mock.calls.filter(([event]) => event === 'takeDamage');
 
 beforeEach(() => {
@@ -98,7 +67,10 @@ describe('latched miss damage', () => {
 				isCritical: false,
 				isMiss: true,
 				activation: {
-					effects: [damageNode('slash', 'slashing', 7), damageNode('glow', 'radiant', 5)],
+					effects: [
+						damagePacketNode('slash', 'slashing', 7),
+						damagePacketNode('glow', 'radiant', 5),
+					],
 				},
 			},
 		} as unknown as ChatMessage.CreateData);
@@ -175,7 +147,7 @@ describe('half damage on a kill', () => {
 				targets: ['Scene.s.Token.dead'],
 				isCritical: false,
 				isMiss: false,
-				activation: { effects: [damageNode('bite', 'piercing', 9)] },
+				activation: { effects: [damagePacketNode('bite', 'piercing', 9)] },
 			},
 		} as unknown as ChatMessage.CreateData);
 		Object.assign(card, { update: vi.fn().mockResolvedValue(card) });

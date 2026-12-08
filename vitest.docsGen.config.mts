@@ -7,6 +7,7 @@ import baseConfig from './vite.config.mts';
 const config = mergeConfig(baseConfig, {});
 config.test = {
 	...config.test,
+	projects: undefined,
 	include: ['scripts/docs/**/*.gen.ts'],
 };
 

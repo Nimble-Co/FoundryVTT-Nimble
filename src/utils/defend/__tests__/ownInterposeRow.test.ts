@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DefendWindowData } from '#types/components/DefendDialog.d.ts';
+import { defendOptionRule as defendRule } from '../../../../tests/fixtures/defendOption.js';
 import { defendWindowPlan } from '../openDefendWindow.js';
 
 const EN = JSON.parse(readFileSync('public/lang/en.json', 'utf8')) as Record<string, unknown>;
@@ -20,42 +21,6 @@ const FEARSOME_TICK = `${FEARSOME_EFFECT}:fearsome`;
 const SAVED = ['game', 'fromUuidSync'].map(
 	(key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
 );
-
-function defendRule(fields: Record<string, unknown>) {
-	return {
-		id: String(fields.id),
-		type: 'defendOption',
-		label: String(fields.id),
-		parentDocument: {
-			uuid: `Item.${String(fields.id)}`,
-			name: String(fields.id),
-			getDomain: () => new Set(),
-		},
-		way: 'withDefend',
-		attackDelivery: 'any',
-		outcome: 'none',
-		reminder: '',
-		attackerEffectId: '',
-		wholeRound: false,
-		withInterpose: false,
-		alsoInterpose: false,
-		useReroll: false,
-		useItem: false,
-		items: [],
-		resolveInterposeRange: () => 0,
-		optionCost: {
-			chargePoolIdentifier: '',
-			chargeCost: 1,
-			manaCost: 0,
-			woundCost: 0,
-			actionCost: 0,
-			heroicReaction: '',
-		},
-		appliesTo: () => true,
-		resolveArmorBonus: () => 0,
-		...fields,
-	};
-}
 
 /** Windborne Protector: a free Defend row with its own Interpose of 12, that uses Fearsome Beast first. */
 function windborne(fields: Record<string, unknown> = {}) {

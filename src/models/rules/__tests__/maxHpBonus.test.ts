@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createItemRule, type PredicateStub } from '../../../../tests/fixtures/rules.js';
 import { MaxHpBonusRule } from '../maxHpBonus.js';
 
 describe('MaxHpBonusRule', () => {
@@ -9,7 +10,7 @@ describe('MaxHpBonusRule', () => {
 			level?: number | { value: number };
 			isEmbedded?: boolean;
 			uuid?: string;
-			predicate?: { size: number; test: (domain: Set<string>) => boolean };
+			predicate?: PredicateStub;
 		} = {},
 	) {
 		const {
@@ -27,41 +28,11 @@ describe('MaxHpBonusRule', () => {
 			getRollData: () => ({ level: levelBox.value }),
 			getDomain: () => [],
 		};
-		const item = {
+		return createItemRule(MaxHpBonusRule, 'maxHpBonus', { value, perLevel }, actor, {
 			isEmbedded,
-			actor,
-			name: 'Test Item',
 			uuid,
-			getDomain: () => [],
-		};
-
-		const rule = new MaxHpBonusRule(
-			{
-				value,
-				perLevel,
-				disabled: false,
-				label: 'Test Rule',
-				id: 'test-rule-id',
-				identifier: '',
-				priority: 1,
-				predicate: {},
-				type: 'maxHpBonus',
-			} as foundry.data.fields.SchemaField.CreateData<MaxHpBonusRule['schema']['fields']>,
-			{ parent: item as unknown as foundry.abstract.DataModel.Any, strict: false },
-		);
-
-		// The Foundry DataModel mock does not run schema initialization, so the
-		// source values have to be assigned onto the instance directly.
-		Object.assign(rule, { value, perLevel, disabled: false });
-
-		Object.defineProperty(rule, 'parent', { get: () => item, configurable: true });
-		Object.defineProperty(rule, 'actor', { get: () => actor, configurable: true });
-		Object.defineProperty(rule, 'predicate', {
-			get: () => predicate ?? { size: 0 },
-			configurable: true,
+			predicate,
 		});
-
-		return rule;
 	}
 
 	describe('schema', () => {

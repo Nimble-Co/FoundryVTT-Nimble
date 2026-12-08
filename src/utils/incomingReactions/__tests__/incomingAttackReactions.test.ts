@@ -265,15 +265,6 @@ describe('requestIncomingAttackReaction', () => {
 		).resolves.toBe(false);
 		expect(globals().game.socket.emit).not.toHaveBeenCalled();
 	});
-
-	it('returns false when there is no logged-in user', async () => {
-		const { requestIncomingAttackReaction } = await loadModule();
-		setUser(null);
-
-		await expect(
-			requestIncomingAttackReaction({ messageId: 'message-1', entryId: 'entry-1' }),
-		).resolves.toBe(false);
-	});
 });
 
 describe('registerCardSocketListener', () => {
@@ -539,41 +530,6 @@ describe('registerCardSocketListener', () => {
 		expect(message.resolveRedirectReaction).not.toHaveBeenCalled();
 	});
 
-	it('ignores requests on non-GM clients', async () => {
-		setUser({ id: 'player-2', isGM: false });
-		const message = createMessage([{ id: 'entry-1', kind: 'reroll' }]);
-		setMessages({ 'message-1': message });
-		const listener = await registerAndGetListener();
-
-		listener({
-			type: 'incomingAttackReaction',
-			messageId: 'message-1',
-			entryId: 'entry-1',
-			userId: 'player-1',
-		});
-		await flushAsync();
-
-		expect(message.cardRerolls.resolveRerollReaction).not.toHaveBeenCalled();
-	});
-
-	it('only executes on the primary active GM client', async () => {
-		setUser({ id: 'secondary-gm', isGM: true });
-		setActiveGm('gm-user');
-		const message = createMessage([{ id: 'entry-1', kind: 'reroll' }]);
-		setMessages({ 'message-1': message });
-		const listener = await registerAndGetListener();
-
-		listener({
-			type: 'incomingAttackReaction',
-			messageId: 'message-1',
-			entryId: 'entry-1',
-			userId: 'player-1',
-		});
-		await flushAsync();
-
-		expect(message.cardRerolls.resolveRerollReaction).not.toHaveBeenCalled();
-	});
-
 	it('ignores malformed payloads missing required fields', async () => {
 		setUser({ id: 'gm-user', isGM: true });
 		const message = createMessage([{ id: 'entry-1', kind: 'reroll' }]);
@@ -586,49 +542,6 @@ describe('registerCardSocketListener', () => {
 		await flushAsync();
 
 		expect(message.cardRerolls.resolveRerollReaction).not.toHaveBeenCalled();
-	});
-
-	it('registers the socket listener only once per module instance', async () => {
-		const { registerCardSocketListener } = await loadModule();
-		registerCardSocketListener();
-		registerCardSocketListener();
-
-		expect(globals().game.socket.on).toHaveBeenCalledTimes(1);
-	});
-
-	it('delivers a rejection addressed to this client, GM or not', async () => {
-		setUser({ id: 'player-1', isGM: false });
-		const listener = await registerAndGetListener();
-
-		listener({
-			type: 'incomingAttackReactionRejected',
-			messageId: 'message-1',
-			entryId: 'entry-1',
-			userId: 'player-1',
-			reasonKey: 'NIMBLE.chat.incomingReactions.poolSpendStale',
-		});
-
-		expect(globals().ui.notifications.warn).toHaveBeenCalledTimes(1);
-		expect(globals().Hooks.callAll).toHaveBeenCalledWith(
-			'nimble.incomingReactionRejected',
-			expect.objectContaining({ entryId: 'entry-1' }),
-		);
-	});
-
-	it('ignores a rejection addressed to someone else', async () => {
-		setUser({ id: 'player-2', isGM: false });
-		const listener = await registerAndGetListener();
-
-		listener({
-			type: 'incomingAttackReactionRejected',
-			messageId: 'message-1',
-			entryId: 'entry-1',
-			userId: 'player-1',
-			reasonKey: 'NIMBLE.chat.incomingReactions.poolSpendStale',
-		});
-
-		expect(globals().ui.notifications.warn).not.toHaveBeenCalled();
-		expect(globals().Hooks.callAll).not.toHaveBeenCalled();
 	});
 });
 

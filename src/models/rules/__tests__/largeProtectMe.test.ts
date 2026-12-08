@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import { alterPendingWound } from '#utils/wounds/pendingWound.js';
+import { chargePoolItem } from '../../../../tests/fixtures/pools.js';
 import { PendingWoundRule } from '../pendingWound.js';
 
 const feature = JSON.parse(
@@ -55,32 +56,18 @@ describe('Large Protect Me', () => {
 	});
 
 	it('stops the pending Wound and offers the move only while a charge remains', async () => {
-		const pools = { 'large-protect-me': { current: 1, max: 1 } };
-		const item = {
+		const item = chargePoolItem({
 			id: 'protect-me',
 			name: 'Large - Protect Me!',
-			flags: { [SYSTEM_ID]: { chargePools: pools } },
-			rules: new Map([
-				[
-					'pool',
-					{
-						type: 'chargePool',
-						disabled: false,
-						id: 'pool',
-						identifier: 'large-protect-me',
-						scope: 'item',
-						max: '1',
-						initial: 'max',
-						label: 'Large Protect Me!',
-						recoveries: [],
-					},
-				],
-			]),
-			update: vi.fn(async (changes: Record<string, { current: number }>) => {
-				const next = changes[`flags.${SYSTEM_ID}.chargePools`]?.['large-protect-me'];
-				if (next) pools['large-protect-me'].current = next.current;
-			}),
-		};
+			identifier: 'large-protect-me',
+			current: 1,
+			max: 1,
+			ruleKey: 'pool',
+			ruleId: 'pool',
+			label: 'Large Protect Me!',
+			writesBack: true,
+		});
+		const pools = item.flags[SYSTEM_ID].chargePools;
 		const actor: {
 			uuid: string;
 			name: string;

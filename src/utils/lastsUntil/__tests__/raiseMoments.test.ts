@@ -1,18 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { moment } from '../../../../tests/fixtures/lastsUntil.js';
 import type { Moment } from '../momentReached.js';
 import { raisableNumber, raiseMoments } from '../raiseMoments.js';
 
-const blank: Moment = {
-	kind: 'turn',
-	boundary: 'end',
-	clock: 'holder',
-	span: 'nextTurn',
-	value: null,
-	units: null,
-	who: null,
-	event: null,
-	effectName: '',
-};
+const blank = moment({ boundary: 'end', clock: 'holder', span: 'nextTurn' });
 
 const turn = (fields: Partial<Moment> = {}): Moment => ({ ...blank, ...fields });
 const time = (value: number | null): Moment => ({

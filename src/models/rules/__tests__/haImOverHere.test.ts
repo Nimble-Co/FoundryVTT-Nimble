@@ -8,6 +8,7 @@ import {
 } from '#utils/chargePool/helpers.js';
 import type { CharacterActorLike, ChargePoolMap } from '#utils/chargePool/types.js';
 import { resolveWouldDropToZero } from '#utils/wounds/wouldDropToZero.js';
+import { chargePoolItem } from '../../../../tests/fixtures/pools.js';
 import { WouldDropToZeroRule } from '../wouldDropToZero.js';
 
 const feature = JSON.parse(
@@ -76,32 +77,19 @@ describe("Ha! I'm Over Here!", () => {
 	});
 
 	it('prevents one attack drop per safe rest, and still prevents it when the move is not taken', async () => {
-		const pools = { 'ha-im-over-here': { current: 1, max: 1 } };
-		const item = {
+		const item = chargePoolItem({
 			id: 'ha-im-over-here',
 			name: feature.name,
-			flags: { [SYSTEM_ID]: { chargePools: pools } },
-			rules: new Map([
-				[
-					'pool',
-					{
-						type: 'chargePool',
-						disabled: false,
-						id: 'pool',
-						identifier: 'ha-im-over-here',
-						scope: 'item',
-						max: '1',
-						initial: 'max',
-						label: "Ha! I'm Over Here!",
-						recoveries: [{ trigger: 'safeRest', mode: 'refresh', value: '1' }],
-					},
-				],
-			]),
-			update: vi.fn(async (changes: Record<string, { current: number }>) => {
-				const next = changes[`flags.${SYSTEM_ID}.chargePools`]?.['ha-im-over-here'];
-				if (next) pools['ha-im-over-here'].current = next.current;
-			}),
-		};
+			identifier: 'ha-im-over-here',
+			current: 1,
+			max: 1,
+			ruleKey: 'pool',
+			ruleId: 'pool',
+			label: "Ha! I'm Over Here!",
+			recoveries: [{ trigger: 'safeRest', mode: 'refresh', value: '1' }],
+			writesBack: true,
+		});
+		const pools = item.flags[SYSTEM_ID].chargePools;
 		const actor = {
 			uuid: 'Actor.Hunter',
 			name: 'Hunter',

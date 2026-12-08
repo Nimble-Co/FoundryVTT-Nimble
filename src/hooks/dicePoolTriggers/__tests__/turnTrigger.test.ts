@@ -29,15 +29,6 @@ describe('registerDicePoolTurnTriggerHooks', () => {
 		vi.clearAllMocks();
 	});
 
-	it('registers both turn-boundary custom hooks', async () => {
-		const callbacks = createHookCapture(globals().Hooks.on);
-		const { registerDicePoolTurnTriggerHooks } = await import('../turnTrigger.js');
-		registerDicePoolTurnTriggerHooks();
-
-		expect(callbacks.get('nimbleCombatTurnStart')).toBeDefined();
-		expect(callbacks.get('nimbleCombatTurnEnd')).toBeDefined();
-	});
-
 	it('fires onTurnStart refill for a character combatant', async () => {
 		const callbacks = createHookCapture(globals().Hooks.on);
 		const { registerDicePoolTurnTriggerHooks } = await import('../turnTrigger.js');

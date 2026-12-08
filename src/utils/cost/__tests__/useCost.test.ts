@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
-import type { UseCost } from '#types/useCost.d.ts';
+import { useCost as cost } from '../../../../tests/fixtures/useCost.js';
 import { giveBack, payCost } from '../costLedger.js';
 import { canPayUseCost, costUsesLeft, findActorCombatant, useCostCharges } from '../useCost.js';
 
@@ -14,17 +14,6 @@ const testGlobals = globalThis as unknown as {
 
 function setToggles(toggles: Record<string, boolean>): void {
 	testGlobals.game.settings = { get: (_scope, key) => toggles[key] ?? true };
-}
-
-function cost(overrides: Partial<UseCost> = {}): UseCost {
-	return {
-		chargePoolIdentifier: '',
-		chargeCost: 1,
-		manaCost: 0,
-		woundCost: 0,
-		heroicReaction: '',
-		...overrides,
-	};
 }
 
 function makeActor(

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Predicate } from '../../../etc/Predicate.js';
 import { ChangeResultRule } from '../../../models/rules/changeResult.js';
-import { assessOutcome, assessSucceeds } from '../assessResult.js';
+import { assessOutcome } from '../assessResult.js';
 
 const gameGlobal = globalThis as unknown as { game: { settings?: unknown } };
 
@@ -47,7 +47,7 @@ function bumblewiseRule() {
 	return rule;
 }
 
-describe('assessSucceeds', () => {
+describe('assessOutcome', () => {
 	let settings: unknown;
 
 	beforeEach(() => {
@@ -62,26 +62,26 @@ describe('assessSucceeds', () => {
 	const bumblewiseHero = () => ({ uuid: 'Actor.hero', rules: [bumblewiseRule()] });
 
 	it('succeeds on a natural 1 on an Insight Assess with a rule that counts it as a natural 20', () => {
-		expect(assessSucceeds(d20Roll(-1, 1), bumblewiseHero(), 'insight')).toBe(true);
+		expect(assessOutcome(d20Roll(-1, 1), bumblewiseHero(), 'insight').isSuccess).toBe(true);
 	});
 
 	it('fails on a natural 1 with a total of 13 on a skill the rule does not cover', () => {
-		expect(assessSucceeds(d20Roll(13, 1), bumblewiseHero(), 'might')).toBe(false);
+		expect(assessOutcome(d20Roll(13, 1), bumblewiseHero(), 'might').isSuccess).toBe(false);
 	});
 
 	it('fails on a natural 1 with a total of 13 with no such rule', () => {
-		expect(assessSucceeds(d20Roll(13, 1), { uuid: 'Actor.hero', rules: [] }, 'insight')).toBe(
-			false,
-		);
+		expect(
+			assessOutcome(d20Roll(13, 1), { uuid: 'Actor.hero', rules: [] }, 'insight').isSuccess,
+		).toBe(false);
 	});
 
 	it('reads the total against the Assess DC', () => {
-		expect(assessSucceeds(d20Roll(12, 9), null, 'insight')).toBe(true);
-		expect(assessSucceeds(d20Roll(11, 9), null, 'insight')).toBe(false);
+		expect(assessOutcome(d20Roll(12, 9), null, 'insight').isSuccess).toBe(true);
+		expect(assessOutcome(d20Roll(11, 9), null, 'insight').isSuccess).toBe(false);
 	});
 
 	it('succeeds on a natural 20 with a total of 11', () => {
-		expect(assessSucceeds(d20Roll(11, 20), null, 'might')).toBe(true);
+		expect(assessOutcome(d20Roll(11, 20), null, 'might').isSuccess).toBe(true);
 	});
 
 	it('names the feature when its natural 20 makes the Assess succeed', () => {

@@ -27,14 +27,16 @@ pnpm lang:detect-untranslated   # run after adding i18n keys
 ## Unit tests
 Vitest with `happy-dom`; setup in `tests/setup.ts`, config in `vite.config.mts`. Tests live in a **`__tests__` folder** next to the source: `src/models/rules/speedBonus.ts` -> `src/models/rules/__tests__/speedBonus.test.ts`. Test harness components (`*.testHarness.svelte`) go there too. `src/__tests__/testLayout.test.ts` fails on a test outside `__tests__`; `pnpm tests:relocate` moves it and fixes its imports.
 
-There is no Foundry runtime in unit tests — no `game`, `canvas`, or `ui`. Everything is a plain mock object implementing just the surface the code under test touches. **Copy the mock setup from the nearest existing `.test.ts`** rather than inventing one; `src/models/rules/__tests__/speedBonus.test.ts` and `src/managers/__tests__/RulesManager.test.ts` are good references.
+There is no Foundry runtime in unit tests — no `game`, `canvas`, or `ui`. Everything is a plain mock object implementing just the surface the code under test touches. **Use a helper from `tests/fixtures/` or `tests/mocks/` first.** Copy setup from the nearest test only when no helper fits; `src/models/rules/__tests__/speedBonus.test.ts` and `src/managers/__tests__/RulesManager.test.ts` are good references.
+
+Before you add a test, read the Testing section of `docs/STYLE_GUIDE.md`, mainly "Tests That Add Nothing" and "Shared and Isolated Test Files". Most test files share one module cache, so a test that changes module-level state in `src` must reset it.
 
 For DataModel subclasses, construct with `{ parent: mockItem, strict: false }` and override getters the model cannot resolve from a mock parent:
 ```ts
 Object.defineProperty(rule, 'item', { get: () => item, configurable: true });
 ```
 
-What a rule test must cover: happy path, edge values, the `isEmbedded: false` guard, the `disabled: true` guard, predicate gating, stacking of multiple instances, and each lifecycle phase separately when a rule is dual-phase.
+What a rule test must cover: happy path, edge values, stacking of multiple instances, and each lifecycle phase separately when a rule is dual-phase. The `disabled` check, the predicate check and `isOnActor` live in `NimbleBaseRule` (`test()`, `isOnActor`) and are tested once in `src/models/rules/__tests__/base.test.ts`. A rule test checks only that each entry method uses the gate: one case per method, for example a disabled rule changes nothing. Leave predicate shapes to the base and `Predicate` tests.
 
 Test quality: one behaviour per `it`, arrange-act-assert, descriptive names, named factory functions over inline literals, and assert the contract (what changed on `actor.system`) not the implementation.
 

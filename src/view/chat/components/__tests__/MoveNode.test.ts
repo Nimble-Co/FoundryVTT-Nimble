@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/svelte';
 import { SYSTEM_ID } from '#system';
 import { cardToken } from '../../../../../tests/fixtures/cardToken.js';
+import { forcedMoveNode } from '../../../../../tests/fixtures/effectNodes.js';
 import MoveNode from '../MoveNode.svelte';
 import MoveNodeTestHarness from './MoveNode.testHarness.svelte';
 
@@ -24,22 +25,6 @@ const ARCHER_TOKEN = 'Scene.s1.Token.tok2';
 
 const tokenWith = (uuid: string, img: string) =>
 	cardToken(uuid, { actorName: 'Goblin', name: 'Goblin', img });
-
-function createNode(overrides: Record<string, unknown> = {}) {
-	return {
-		id: 'node1',
-		type: 'move',
-		kind: 'forced',
-		recipient: 'targets',
-		distance: '2',
-		distanceBySize: {},
-		ignoreDifficultTerrain: true,
-		direction: 'away',
-		parentContext: null,
-		parentNode: null,
-		...overrides,
-	};
-}
 
 function createOffer(overrides: Record<string, unknown> = {}) {
 	return {
@@ -80,7 +65,7 @@ function createSelfOffer(overrides: Record<string, unknown> = {}) {
 }
 
 const selfNode = (overrides: Record<string, unknown> = {}) =>
-	createNode({
+	forcedMoveNode({
 		kind: 'free',
 		recipient: 'self',
 		direction: 'any',
@@ -97,13 +82,13 @@ function createMessage(movementOffers: unknown[], targets: string[] = []) {
 }
 
 interface RenderOptions {
-	node?: ReturnType<typeof createNode>;
+	node?: ReturnType<typeof forcedMoveNode>;
 	targets?: string[];
 	targetsShown?: boolean;
 }
 
 function renderNode(movementOffers: unknown[] = [createOffer()], options: RenderOptions = {}) {
-	const { node = createNode(), targets = [], targetsShown = false } = options;
+	const { node = forcedMoveNode(), targets = [], targetsShown = false } = options;
 	return render(MoveNodeTestHarness, {
 		props: { messageDocument: createMessage(movementOffers, targets), node, targetsShown },
 	});
@@ -156,14 +141,14 @@ describe('MoveNode', () => {
 
 		it('states a pull', () => {
 			const { container } = renderNode([createOffer()], {
-				node: createNode({ direction: 'toward' }),
+				node: forcedMoveNode({ direction: 'toward' }),
 			});
 			expect(summaryText(container)).toBe('Pulled 2 spaces toward Sir Brannon.');
 		});
 
 		it('states a move in any direction', () => {
 			const { container } = renderNode([createOffer()], {
-				node: createNode({ direction: 'any' }),
+				node: forcedMoveNode({ direction: 'any' }),
 			});
 			expect(summaryText(container)).toBe('Moved 2 spaces in any direction.');
 		});
@@ -348,7 +333,7 @@ describe('MoveNode', () => {
 			['passedSave', 'Will be pushed 2 spaces away from Sir Brannon on a passed save.'],
 		])('lets the save decide a push under %s', (outcome, tooltip) => {
 			const { container } = renderNode([createOffer({ conditional: true })], {
-				node: createNode({ parentNode: 'save1', parentContext: outcome }),
+				node: forcedMoveNode({ parentNode: 'save1', parentContext: outcome }),
 			});
 			const chip = chipOf(container);
 			expect(chip.dataset.status).toBe('conditional');
@@ -411,7 +396,7 @@ describe('MoveNode', () => {
 	});
 
 	it('throws when the card did not say whether it shows a TARGETS section', () => {
-		expect(() => render(MoveNode, { props: { node: createNode() as never } })).toThrow(
+		expect(() => render(MoveNode, { props: { node: forcedMoveNode() as never } })).toThrow(
 			/setTargetsSectionShown/,
 		);
 	});
@@ -507,7 +492,7 @@ describe('MoveNode', () => {
 
 	describe('a move for each creature that fails', () => {
 		const failerNode = () =>
-			createNode({ recipient: 'savers', parentNode: 'save1', parentContext: 'failedSave' });
+			forcedMoveNode({ recipient: 'savers', parentNode: 'save1', parentContext: 'failedSave' });
 
 		it('says who it moves before any creature fails', () => {
 			renderNode([], { node: failerNode(), targets: [GOBLIN_TOKEN] });

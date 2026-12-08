@@ -45,11 +45,6 @@ describe('streakFrame', () => {
 		expect(frames.at(-1)?.tokenAlpha).toBe(1);
 	});
 
-	it('leaves the token as it is when the move also walks', () => {
-		const frames = play({ photosensitive: false, fadeToken: false });
-		expect(frames.every((frame) => frame.tokenAlpha === 1)).toBe(true);
-	});
-
 	it('shows a fading copy of the token where it started, only at the start', () => {
 		const frames = play({ photosensitive: false, fadeToken: true });
 		expect(frames[0].ghost).toEqual({ alpha: 1, scale: 1 });

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubItemActivation } from '../../../../tests/fixtures/itemActivation.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { AttackOutcomeRule } from '../../../models/rules/attackOutcome.js';
@@ -217,32 +218,23 @@ class FakeDamageRoll {
 	}
 }
 
-let saved: Record<string, unknown>;
+let restoreActivation: () => void;
 
 beforeEach(() => {
-	saved = {
-		settings: globals.game.settings,
-		ItemActivationConfigDialog: testDependencies.ItemActivationConfigDialog,
-		DamageRoll: testDependencies.DamageRoll,
-	};
+	restoreActivation = stubItemActivation(testDependencies, {
+		ItemActivationConfigDialog: FakeActivationDialog,
+		DamageRoll: FakeDamageRoll,
+	});
 	dialog.result = { rollMode: 0 };
 	dialog.opened = null;
 	dialog.whileOpen = null;
-	testDependencies.ItemActivationConfigDialog = FakeActivationDialog as never;
-	testDependencies.DamageRoll = FakeDamageRoll as never;
 	globals.game.settings = {
 		get: (_scope: string, key: string) => key === 'automation.applyRuleEffects',
 	};
-	(Hooks.call as ReturnType<typeof vi.fn>).mockReturnValue(true);
-	globals.ChatMessage.getSpeaker = vi.fn(() => ({}));
-	globals.CONST.CHAT_MESSAGE_STYLES = { OTHER: 0 };
-	globals.CONFIG.sounds = { dice: 'dice' };
 });
 
 afterEach(() => {
-	globals.game.settings = saved.settings;
-	testDependencies.ItemActivationConfigDialog = saved.ItemActivationConfigDialog as never;
-	testDependencies.DamageRoll = saved.DamageRoll as never;
+	restoreActivation();
 	vi.unstubAllGlobals();
 });
 

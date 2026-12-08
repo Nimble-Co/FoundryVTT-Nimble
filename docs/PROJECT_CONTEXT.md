@@ -64,7 +64,7 @@ Svelte component conventions in `STYLE_GUIDE.md`. Foundry-Svelte integration rul
 Testing conventions in `STYLE_GUIDE.md`. Non-obvious setup details:
 
 - **Globals enabled** — `describe`, `it`, `expect`, `vi` are globally available. Don't import them from `vitest`.
-- **Setup file** — `tests/setup.ts` runs automatically before all tests. It mocks all Foundry globals (`game`, `CONFIG`, `foundry`, `ui`, `Roll`) and calls `init()` + `i18nInit()`, so `CONFIG.NIMBLE` is fully populated.
+- **Setup file** — `tests/setup.ts` runs before each test file. The first file in a worker mocks all Foundry globals (`game`, `CONFIG`, `foundry`, `ui`, `Roll`) and calls `init()` + `i18nInit()`, so `CONFIG.NIMBLE` is fully populated. Each later file gets those globals back from a snapshot. Most files share one module cache; see "Shared and Isolated Test Files" in `STYLE_GUIDE.md`.
 - **Foundry mocks** — All mocks in `tests/mocks/foundry.js`. Key exports: `createGameMock()`, `globalFoundryMocks`, `MockRollConstructor`, `uiMock`. Use these — don't create new Foundry mocks.
 - **Roll mock reset** — `globalThis.__MockRollConstructor` is available for tests that need to reset or customize Roll behavior.
 - **Automatic cleanup** — `vi.clearAllMocks()` and `@testing-library/svelte` `cleanup()` run in `afterEach` via setup. Don't duplicate this in test files.

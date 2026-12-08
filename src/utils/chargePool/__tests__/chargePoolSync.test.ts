@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { poolActor } from '../../../../tests/fixtures/pools.js';
 import { getPools, getResourcePools } from '../chargePoolSync.js';
 import type { CharacterActorLike, ChargePoolRuleLike } from '../types.js';
 
@@ -33,16 +34,10 @@ function createPoolItem(
 }
 
 function createMockActor(items: MockItem[]): CharacterActorLike {
-	return {
-		type: 'character',
-		system: { levelUpHistory: [] },
-		items: {
-			contents: items,
-			get: (id: string) => items.find((item) => item.id === id),
-		},
+	return poolActor(items, {
 		flags: {},
-		getRollData: vi.fn(() => ({})),
-	} as unknown as CharacterActorLike;
+		system: { levelUpHistory: [] },
+	}) as unknown as CharacterActorLike;
 }
 
 describe('getResourcePools', () => {

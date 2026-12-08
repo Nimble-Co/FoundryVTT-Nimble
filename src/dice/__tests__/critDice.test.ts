@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DamageRoll } from '../DamageRoll.js';
+import { damageRoll, evaluateOverBase } from '../../../tests/fixtures/damageRoll.js';
+import { queuedDiceRollClass } from '../../../tests/fixtures/rollStubs.js';
+import type { DamageRoll } from '../DamageRoll.js';
 import { changeOneDie, pickableDice, rerollOneDie } from '../oneDieReroll.js';
 
 type Result = {
@@ -18,55 +20,18 @@ const die = (result: number, extra: Partial<Result> = {}): Result => ({
 
 /** Foundry's `Roll` for dice rolled during the crit: each one gives the next list. */
 function diceToRoll(...rolls: Result[][]) {
-	const queue = [...rolls];
 	const formulas: string[] = [];
-	vi.stubGlobal(
-		'Roll',
-		class {
-			terms: foundry.dice.terms.Die[];
-			constructor(formula: string) {
-				formulas.push(formula);
-				const [, count, faces] = /^(\d+)d(\d+)/.exec(formula) ?? [];
-				const term = new foundry.dice.terms.Die({ number: Number(count), faces: Number(faces) });
-				term.results = queue.shift() ?? [];
-				this.terms = [term];
-			}
-			async evaluate() {
-				return this;
-			}
-		},
-	);
+	vi.stubGlobal('Roll', queuedDiceRollClass(rolls, formulas));
 	return formulas;
 }
 
 /** An attack whose Primary Die results are `results`, evaluated with `options`. */
 async function attack(results: Result[], options: Partial<DamageRoll.Options> = {}) {
-	const roll = new DamageRoll('1d6', {}, {
-		canCrit: true,
-		canMiss: true,
-		rollMode: 0,
-		primaryDieValue: 0,
-		primaryDieModifier: 0,
-		...options,
-	} as DamageRoll.Options);
+	const roll = damageRoll('1d6', options);
 	const term = roll.primaryDie as foundry.dice.terms.Die;
 	term.results = results;
 	Object.assign(term, { _evaluated: true });
-	const base = Object.getPrototypeOf(DamageRoll.prototype);
-	const own = Object.getOwnPropertyDescriptor(base, '_evaluate');
-	Object.defineProperty(base, '_evaluate', {
-		value: async function (this: unknown) {
-			return this;
-		},
-		configurable: true,
-		writable: true,
-	});
-	try {
-		await (roll as unknown as { _evaluate(): Promise<void> })._evaluate();
-	} finally {
-		if (own) Object.defineProperty(base, '_evaluate', own);
-		else delete base._evaluate;
-	}
+	await evaluateOverBase(roll);
 	return roll;
 }
 
@@ -230,14 +195,7 @@ describe('a crit that comes from a change of the roll', () => {
 
 describe('crit dice on a roll in modifier mode', () => {
 	function modifierRoll(options: Partial<DamageRoll.Options> = {}) {
-		const roll = new DamageRoll('1d6c', {}, {
-			canCrit: true,
-			canMiss: false,
-			rollMode: 0,
-			primaryDieValue: 0,
-			primaryDieModifier: 0,
-			...options,
-		} as DamageRoll.Options);
+		const roll = damageRoll('1d6c', { canMiss: false, ...options });
 		const term = roll.terms.find((t) => t instanceof foundry.dice.terms.Die) as Die;
 		term.results = [die(6, { exploded: true }), die(2)] as never;
 		roll.isCritical = true;

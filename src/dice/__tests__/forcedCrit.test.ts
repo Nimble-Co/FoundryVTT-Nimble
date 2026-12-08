@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DamageRoll } from '../DamageRoll.js';
+import { damageRoll, evaluateOverBase } from '../../../tests/fixtures/damageRoll.js';
+import { queuedDiceRollClass } from '../../../tests/fixtures/rollStubs.js';
+import type { DamageRoll } from '../DamageRoll.js';
 import { changeOneDie, makeRollCrit, rerollOneDie } from '../oneDieReroll.js';
 
 type Result = { result: number; active: boolean; exploded?: boolean; provenance?: string };
@@ -12,22 +14,7 @@ const kept = (result: number, extra: Partial<Result> = {}): Result => ({
 
 /** Foundry's `Roll` for the dice a crit rolls: each one gives the next list of `rolls`. */
 function crittingDice(...rolls: Result[][]) {
-	const queue = [...rolls];
-	vi.stubGlobal(
-		'Roll',
-		class {
-			terms: foundry.dice.terms.Die[];
-			constructor(formula: string) {
-				const [, count, faces] = /^(\d+)d(\d+)/.exec(formula) ?? [];
-				const die = new foundry.dice.terms.Die({ number: Number(count), faces: Number(faces) });
-				die.results = queue.shift() ?? [];
-				this.terms = [die];
-			}
-			async evaluate() {
-				return this;
-			}
-		},
-	);
+	vi.stubGlobal('Roll', queuedDiceRollClass(rolls));
 }
 
 /** An attack whose kept Primary Die rolled `face`, evaluated with `options`. */
@@ -37,14 +24,7 @@ async function attack(
 	formula = '1d6',
 	otherDice: Result[][] = [],
 ) {
-	const roll = new DamageRoll(formula, {}, {
-		canCrit: true,
-		canMiss: true,
-		rollMode: 0,
-		primaryDieValue: 0,
-		primaryDieModifier: 0,
-		...options,
-	} as DamageRoll.Options);
+	const roll = damageRoll(formula, options);
 	const die = roll.primaryDie as foundry.dice.terms.Die;
 	die.results = [kept(face)];
 	Object.assign(die, { _evaluated: true });
@@ -52,21 +32,7 @@ async function attack(
 	others.forEach((term, index) => {
 		(term as foundry.dice.terms.Die).results = otherDice[index] ?? [];
 	});
-	const base = Object.getPrototypeOf(DamageRoll.prototype);
-	const own = Object.getOwnPropertyDescriptor(base, '_evaluate');
-	Object.defineProperty(base, '_evaluate', {
-		value: async function (this: unknown) {
-			return this;
-		},
-		configurable: true,
-		writable: true,
-	});
-	try {
-		await (roll as unknown as { _evaluate(): Promise<void> })._evaluate();
-	} finally {
-		if (own) Object.defineProperty(base, '_evaluate', own);
-		else delete base._evaluate;
-	}
+	await evaluateOverBase(roll);
 	return roll;
 }
 

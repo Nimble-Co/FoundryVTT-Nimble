@@ -1,22 +1,10 @@
 import type { Mock } from 'vitest';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { replayingHooks } from '../../../tests/fixtures/coreHooks.js';
 import { flushAsync } from '../../../tests/helpers.js';
 
-const handlers = new Map<string, Array<(...args: unknown[]) => unknown>>();
-
-vi.stubGlobal('Hooks', {
-	on: vi.fn((event: string, handler: (...args: unknown[]) => unknown) => {
-		handlers.set(event, [...(handlers.get(event) ?? []), handler]);
-		return 1;
-	}),
-	once: vi.fn(),
-	off: vi.fn(),
-	call: vi.fn(),
-	callAll: vi.fn((event: string, ...args: unknown[]) => {
-		for (const handler of handlers.get(event) ?? []) handler(...args);
-		return true;
-	}),
-});
+const { hooks, handlers } = replayingHooks();
+vi.stubGlobal('Hooks', hooks);
 
 const activeGm = { id: 'gm' };
 const attacker = { id: 'goblin', type: 'npc', items: { get: () => null } };

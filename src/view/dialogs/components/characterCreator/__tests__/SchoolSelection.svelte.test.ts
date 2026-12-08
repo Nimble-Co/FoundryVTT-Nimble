@@ -1,52 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { SpellIndex, SpellIndexEntry } from '#utils/spell/getSpells.js';
+import { createSpellEntry, createSpellIndex } from '../../../../../../tests/fixtures/spellIndex.js';
 // @ts-expect-error - Svelte component default export is provided by the Svelte compiler
 import SchoolSelection from '../SchoolSelection.svelte';
-
-function createSpellEntry({
-	uuid,
-	name,
-	school = 'fire',
-	isUtility = false,
-	classes = [],
-}: {
-	uuid: string;
-	name: string;
-	school?: string;
-	isUtility?: boolean;
-	classes?: string[];
-}): SpellIndexEntry {
-	return {
-		uuid,
-		name,
-		img: 'icons/svg/item-bag.svg',
-		school,
-		tier: 0,
-		isUtility,
-		classes,
-	};
-}
-
-function createSpellIndex(entries: SpellIndexEntry[]): SpellIndex {
-	const index: SpellIndex = new Map();
-
-	for (const entry of entries) {
-		if (!index.has(entry.school)) {
-			index.set(entry.school, new Map());
-		}
-
-		const tierMap = index.get(entry.school)!;
-		if (!tierMap.has(entry.tier)) {
-			tierMap.set(entry.tier, []);
-		}
-
-		tierMap.get(entry.tier)!.push(entry);
-	}
-
-	return index;
-}
 
 describe('SchoolSelection', () => {
 	it('replaces the current school at the selection limit and previews only matching spells', async () => {

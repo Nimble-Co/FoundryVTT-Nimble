@@ -66,3 +66,4 @@ _bmad-*/
 
 # IGNORED TESTS (THIS IS INTENDED)
 src/migration/migrations/*.test.ts
+.vitest-reports/

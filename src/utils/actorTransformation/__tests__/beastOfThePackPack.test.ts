@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { standInCreature } from '../../../../tests/fixtures/actorTransformation.js';
 import { effectNamed, readItem } from '../../../../tests/fixtures/packContent.js';
+import { shiftedStormshifter } from '../../../../tests/fixtures/shiftedStormshifter.js';
 import { Predicate } from '../../../etc/Predicate.js';
-import type { ItemActorTransformation } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import { SpeedBonusRule } from '../../../models/rules/speedBonus.js';
 import { payloadFromEffect } from '../../actor/applyEffectToActor.js';
 import { throwsNoDice, withDiceCountsWorkedOut } from '../../damage/firstDiceOf.js';
-import { actorTransformWithEffect } from '../actorTransformWithEffect.js';
 import { currentActorTransform } from '../currentActorTransform.js';
 import { endActorTransformation } from '../endActorTransformation.js';
 import { unusableReason } from '../unusableReason.js';
@@ -35,28 +33,8 @@ const featureIdentifier = () => item().system.identifier || item().name.slugify(
 const withoutId = ({ id: _id, ...rest }: Json) => rest;
 
 /** A Stormshifter with a staff, a spell and a rope, after Beast of the Pack. */
-async function shifted() {
-	const tessa = Object.assign(
-		standInCreature({
-			name: 'Tessa',
-			system: { attributes: { hp: { value: 14, max: 20, temp: 0 } } },
-			items: [],
-		}),
-		{ isOwner: true, pack: null },
-	);
-	await tessa.createEmbeddedDocuments('Item', [
-		{ name: 'Staff', type: 'object', system: { objectType: 'weapon', identifier: 'staff' } },
-		{ name: 'Zap', type: 'spell', system: { identifier: 'zap' } },
-		{ name: 'Rope', type: 'object', system: { objectType: 'misc', identifier: 'rope' } },
-	]);
-	const data = effect();
-	await actorTransformWithEffect(
-		tessa as never,
-		data.system.transformation as ItemActorTransformation,
-		data,
-		{ userUuid: tessa.uuid, identifier: featureIdentifier() },
-	);
-	return tessa;
+function shifted() {
+	return shiftedStormshifter(effect(), featureIdentifier());
 }
 
 /** The form's Speed rule as the hero gets it, from a use with DEX 3. */

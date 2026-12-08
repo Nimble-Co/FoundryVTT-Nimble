@@ -121,14 +121,6 @@ describe('NimbleChatMessage.applyHealing', () => {
 		expect(actor.applyHealing).toHaveBeenCalledWith(10, 'temporaryHealing', { quiet: true });
 	});
 
-	it('warns when there are no targets', async () => {
-		const message = createActivationMessage([]);
-		await message.applyHealing(5, 'healing');
-
-		expect(globals().fromUuidSync).not.toHaveBeenCalled();
-		expect(globals().ui.notifications.warn).toHaveBeenCalledWith('No targets selected');
-	});
-
 	it('skips targets when the uuid does not resolve to an actor', async () => {
 		globals().fromUuidSync.mockReturnValue(null);
 

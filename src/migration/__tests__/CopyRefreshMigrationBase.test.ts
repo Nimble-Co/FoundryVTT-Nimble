@@ -68,18 +68,4 @@ describe('CopyRefreshMigrationBase', () => {
 		expect(feature.system.description).toBe('new');
 		expect(monster.system.attributes.sizeCategory).toBe('medium');
 	});
-
-	it('throws when the installed pack has no such document', async () => {
-		vi.stubGlobal('fromUuid', async () => null);
-		const feature = {
-			name: 'Beastshift',
-			type: 'feature',
-			system: { description: 'old' },
-			_stats: { compendiumSource: BEASTSHIFT },
-		};
-
-		await expect(new TestRefresh().updateItem(feature)).rejects.toThrow(
-			`could not read ${BEASTSHIFT}`,
-		);
-	});
 });

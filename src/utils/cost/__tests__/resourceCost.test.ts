@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
-import type { UseCost } from '#types/useCost.d.ts';
+import { useCost } from '../../../../tests/fixtures/useCost.js';
 import { DefendOptionRule } from '../../../models/rules/defendOption.js';
 import { canSpendResource, resourceCostsOf, spendResource } from '../resourceCost.js';
 
@@ -11,17 +11,6 @@ const testGlobals = globalThis as unknown as {
 function setResourceSpending(on: boolean): void {
 	testGlobals.game.settings = {
 		get: (_scope, key) => (key === 'automation.resourceSpending' ? on : true),
-	};
-}
-
-function useCost(overrides: Partial<UseCost> = {}): UseCost {
-	return {
-		chargePoolIdentifier: '',
-		chargeCost: 1,
-		manaCost: 0,
-		woundCost: 0,
-		heroicReaction: '',
-		...overrides,
 	};
 }
 

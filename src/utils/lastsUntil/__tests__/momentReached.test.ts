@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { moment } from '../../../../tests/fixtures/lastsUntil.js';
 import {
 	anyMomentReached,
 	countedAt,
 	type EffectStart,
 	type LastsUntilCheck,
-	type Moment,
 	type MomentSubject,
 	momentReached,
 	type TurnSeat,
@@ -24,21 +24,6 @@ const caster = { name: 'Tessa' };
 const GOBLIN = seat('goblin');
 const TESSA = seat('tessa', true);
 const BRUNO = seat('bruno', true);
-
-function moment(fields: Partial<Moment>): Moment {
-	return {
-		kind: 'turn',
-		boundary: null,
-		clock: null,
-		span: null,
-		value: null,
-		units: null,
-		who: null,
-		event: null,
-		effectName: '',
-		...fields,
-	};
-}
 
 function subject(start: Partial<EffectStart> = {}, fields: Partial<MomentSubject> = {}) {
 	const fullStart: EffectStart = {

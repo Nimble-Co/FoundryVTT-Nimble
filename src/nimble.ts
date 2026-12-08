@@ -51,6 +51,7 @@ import { registerArmedMovementOfferIndex } from './hooks/movementOffers.js';
 import { registerPoolEmptyEffectHooks } from './hooks/poolEmptyEffects.js';
 import { registerPoolGainMessageHooks } from './hooks/poolGainMessage.js';
 import ready from './hooks/ready.js';
+import registerSheets from './hooks/registerSheets.js';
 import renderChatMessageHTML from './hooks/renderChatMessage.js';
 import renderCompendium from './hooks/renderCompendium.js';
 import renderNimbleTokenHUD from './hooks/renderNimbleTokenHUD.js';
@@ -131,7 +132,10 @@ injectViteHmrClient();
 // src/migration/devFlagRebrand.ts for details. Must be registered before
 // the main `init` handler so it fires first.
 Hooks.once('init', runDevFlagRebrandPreInit);
-Hooks.once('init', init);
+Hooks.once('init', () => {
+	init();
+	registerSheets();
+});
 Hooks.once('setup', setup);
 Hooks.once('ready', ready);
 Hooks.once('i18nInit', i18nInit);

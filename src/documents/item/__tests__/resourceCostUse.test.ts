@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ResourceCostKind } from '#types/resourceCost.d.ts';
+import { heroActorStub } from '../../../../tests/fixtures/itemActivation.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { ResourceCostRule } from '../../../models/rules/resourceCost.js';
 import { NimbleFeatureItem } from '../feature.js';
@@ -17,34 +18,7 @@ interface HeroOptions {
 }
 
 function hero(options: HeroOptions = {}) {
-	const actor = {
-		id: 'hero',
-		uuid: 'Actor.hero',
-		name: 'Hero',
-		type: 'character',
-		token: null,
-		flags: {},
-		rules: [],
-		statuses: new Set<string>(),
-		effects: [],
-		items: { contents: [] as unknown[], get: () => undefined },
-		system: {
-			resources: { mana: { current: options.mana ?? 0, max: 10 }, highestUnlockedSpellTier: 3 },
-			attributes: {
-				hp: { value: options.hp ?? 20, max: 20, temp: options.temp ?? 0 },
-				wounds: { value: options.wounds ?? 0, max: options.maxWounds ?? 6 },
-			},
-		},
-		getRollData: () => ({ will: 3 }),
-		getDomain: () => new Set<string>(),
-		getActiveTokens: () => [],
-		update: vi.fn(async (changes: Record<string, unknown>) => {
-			for (const [path, value] of Object.entries(changes)) {
-				foundry.utils.setProperty(actor, path, value);
-			}
-		}),
-	};
-	return actor;
+	return heroActorStub({ ...options, rollData: () => ({ will: 3 }) });
 }
 
 type Hero = ReturnType<typeof hero>;

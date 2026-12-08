@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import type { Mock } from 'vitest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID, systemHookName } from '#system';
+import { chargePoolItem } from '../../../../tests/fixtures/pools.js';
 import { resolveMoveDistance } from '../../../utils/movement/resolveMoveDistance.js';
 import type { FreeMoveRule as FreeMoveRuleType } from '../freeMove.js';
 
@@ -86,27 +87,13 @@ function makeRule(
 	const poolItem =
 		options.pool === undefined
 			? null
-			: {
+			: chargePoolItem({
 					id: 'pool-item',
 					name: 'Thrill',
-					flags: { nimble: { chargePools: { thrill: { current: options.pool, max: 2 } } } },
-					rules: new Map([
-						[
-							'pool-rule',
-							{
-								type: 'chargePool',
-								disabled: false,
-								id: 'thrill',
-								identifier: 'thrill',
-								scope: 'item',
-								max: '2',
-								initial: 'max',
-								recoveries: [],
-							},
-						],
-					]),
-					update: vi.fn(async () => undefined),
-				};
+					identifier: 'thrill',
+					current: options.pool,
+					max: 2,
+				});
 	const actor: Record<string, unknown> = {
 		id: 'hero-actor',
 		name: 'Hero',

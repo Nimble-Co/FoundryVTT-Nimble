@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { createUnownedRule } from '../../../../tests/fixtures/rules.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import { SkillPointMoveRule } from '../skillPointMove.js';
 
@@ -17,32 +18,18 @@ type TestRule = SkillPointMoveRule & {
 };
 
 function createRule(config: RuleConfig = {}): TestRule {
-	const sourceData = {
-		points: config.points ?? 1,
-		trigger: config.trigger ?? 'safeRest',
-		disabled: config.disabled ?? false,
-		label: '',
-		id: 'test-rule-id',
-		identifier: '',
-		priority: 1,
-		predicate: {},
-		type: 'skillPointMove',
-	};
-
-	const rule = new SkillPointMoveRule(
-		sourceData as foundry.data.fields.SchemaField.CreateData<
-			SkillPointMoveRule['schema']['fields']
-		>,
-		{ parent: undefined, strict: false },
+	return createUnownedRule(
+		SkillPointMoveRule,
+		'skillPointMove',
+		{
+			points: config.points ?? 1,
+			trigger: config.trigger ?? 'safeRest',
+			disabled: config.disabled ?? false,
+		},
+		{
+			predicate: new Predicate({}),
+		},
 	) as TestRule;
-
-	// The mock DataModel does not assign source data onto the instance.
-	rule.points = sourceData.points;
-	rule.trigger = sourceData.trigger;
-	rule.disabled = sourceData.disabled;
-	rule.predicate = new Predicate({});
-
-	return rule;
 }
 
 describe('SkillPointMoveRule.offersMoveOn', () => {

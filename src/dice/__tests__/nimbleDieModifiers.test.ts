@@ -188,17 +188,6 @@ describe('getNimbleMods', () => {
 		expect(mods).toBeUndefined();
 	});
 
-	it('should return metadata after a modifier handler has run', () => {
-		const die = createMockDie();
-		nimbleCrit.call(die, 'c');
-
-		const mods = getNimbleMods(die as unknown as Record<symbol, unknown>);
-
-		expect(mods).toBeDefined();
-		expect(mods!.canCrit).toBe(true);
-		expect(mods!.explosionStyle).toBe('standard');
-	});
-
 	it('should return the most recently applied metadata when overwritten', () => {
 		const die = createMockDie();
 

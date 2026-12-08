@@ -25,7 +25,6 @@ import {
 	getCombatTrackerPlayersCanExpandMonsterCards,
 	getCombatTrackerReactionColor,
 	getCombatTrackerResourceDrawerHoverEnabled,
-	getCurrentTurnAnimationSettings,
 	isCombatTrackerActionDiceColorSettingKey,
 	isCombatTrackerCardSizeLevelSettingKey,
 	isCombatTrackerEnabledSettingKey,
@@ -52,7 +51,6 @@ import {
 	setCombatTrackerPlayersCanExpandMonsterCards,
 	setCombatTrackerReactionColor,
 	setCombatTrackerResourceDrawerHoverEnabled,
-	setCurrentTurnAnimationSetting,
 } from '../combatTrackerSettings.js';
 
 type SettingsMock = {
@@ -234,63 +232,6 @@ describe('combatTrackerSettings', () => {
 		);
 		expect(document.documentElement.style.getPropertyValue('--nimble-ct-reaction-color')).toBe(
 			'#4fc3f7',
-		);
-	});
-
-	it('normalizes legacy current-turn animation settings', () => {
-		settingsMock.get.mockImplementation((_namespace: string, key: string) => {
-			switch (key) {
-				case CURRENT_TURN_ANIMATION_SETTING_KEYS.pulseAnimation:
-					return 1;
-				case CURRENT_TURN_ANIMATION_SETTING_KEYS.pulseSpeed:
-					return 101;
-				case CURRENT_TURN_ANIMATION_SETTING_KEYS.borderGlow:
-					return true;
-				case CURRENT_TURN_ANIMATION_SETTING_KEYS.borderGlowColor:
-					return '#abc';
-				case CURRENT_TURN_ANIMATION_SETTING_KEYS.borderGlowSize:
-					return -5;
-				case CURRENT_TURN_ANIMATION_SETTING_KEYS.edgeCrawler:
-					return false;
-				case CURRENT_TURN_ANIMATION_SETTING_KEYS.edgeCrawlerColor:
-					return 'bad-color';
-				case CURRENT_TURN_ANIMATION_SETTING_KEYS.edgeCrawlerSize:
-					return 67.8;
-				default:
-					return undefined;
-			}
-		});
-
-		expect(getCurrentTurnAnimationSettings()).toEqual({
-			pulseAnimation: true,
-			pulseSpeed: 100,
-			borderGlow: true,
-			borderGlowColor: '#AABBCC',
-			borderGlowSize: 0,
-			edgeCrawler: false,
-			edgeCrawlerColor: '#FFFFFF',
-			edgeCrawlerSize: 68,
-		});
-	});
-
-	it('persists legacy current-turn animation settings with normalization', async () => {
-		await setCurrentTurnAnimationSetting(
-			CURRENT_TURN_ANIMATION_SETTING_KEYS.borderGlowColor,
-			'#0f0',
-		);
-		await setCurrentTurnAnimationSetting(CURRENT_TURN_ANIMATION_SETTING_KEYS.edgeCrawlerSize, 110);
-
-		expect(settingsMock.set).toHaveBeenNthCalledWith(
-			1,
-			'nimble',
-			CURRENT_TURN_ANIMATION_SETTING_KEYS.borderGlowColor,
-			'#00FF00',
-		);
-		expect(settingsMock.set).toHaveBeenNthCalledWith(
-			2,
-			'nimble',
-			CURRENT_TURN_ANIMATION_SETTING_KEYS.edgeCrawlerSize,
-			100,
 		);
 	});
 

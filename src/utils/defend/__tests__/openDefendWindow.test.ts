@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { defendOptionRule as rule } from '../../../../tests/fixtures/defendOption.js';
 import { effectNamed, readItem } from '../../../../tests/fixtures/packContent.js';
 import { rerollIsUsedByDefend, tickCost } from '../defendOptions.js';
 import { defendWindowPlan } from '../openDefendWindow.js';
@@ -11,37 +12,6 @@ type Globals = { fromUuidSync: ReturnType<typeof vi.fn>; game: Record<string, un
 const SAVED_GLOBALS = ['game', 'fromUuidSync'].map(
 	(key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
 );
-
-function rule(fields: Record<string, unknown>) {
-	return {
-		id: String(fields.id),
-		type: 'defendOption',
-		label: String(fields.id),
-		parentDocument: {
-			uuid: `Item.${String(fields.id)}`,
-			name: String(fields.id),
-			getDomain: () => new Set(),
-		},
-		way: 'withDefend',
-		attackDelivery: 'any',
-		outcome: 'none',
-		reminder: '',
-		attackerEffectId: '',
-		wholeRound: false,
-		withInterpose: false,
-		useItem: false,
-		optionCost: {
-			chargePoolIdentifier: '',
-			chargeCost: 1,
-			manaCost: 0,
-			woundCost: 0,
-			heroicReaction: '',
-		},
-		appliesTo: () => true,
-		resolveArmorBonus: () => Number(fields.bonus ?? 0),
-		...fields,
-	};
-}
 
 function hero(rules: unknown[]) {
 	return {

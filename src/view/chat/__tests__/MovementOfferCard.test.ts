@@ -1,21 +1,11 @@
 import { render, screen } from '@testing-library/svelte';
+import { forcedMoveNode } from '../../../../tests/fixtures/effectNodes.js';
 import MovementOfferCard from '../MovementOfferCard.svelte';
 
 type Globals = Record<string, any>;
 const g = globalThis as Globals;
 
-const node = {
-	id: 'node1',
-	type: 'move',
-	kind: 'forced',
-	recipient: 'targets',
-	distance: '2',
-	distanceBySize: {},
-	ignoreDifficultTerrain: true,
-	direction: 'away',
-	parentContext: null,
-	parentNode: null,
-};
+const node = forcedMoveNode();
 
 function createMessage() {
 	const message = {

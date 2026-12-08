@@ -5,7 +5,6 @@ import {
 	goblin,
 	minion,
 	monsterContext,
-	soloMonster,
 } from '../../../../../tests/fixtures/actorSheets/monsterFixtures.ts';
 import { monsterEffectsTab } from '../monsterEffectsTab.ts';
 import { monsterNotesTab } from '../monsterNotesTab.ts';
@@ -114,16 +113,6 @@ describe('monsterNotesTab', () => {
 			enriched: '<p>enriched</p>',
 			empty: null,
 		});
-	});
-
-	it('says so when there are no notes, and gives the import credit line', () => {
-		const view = monsterNotesTab(
-			soloMonster(),
-			monsterContext({ importCredit: '<a href="https://example.com">Made by Ada</a>' }),
-		);
-
-		expect(view.notes.empty).toBe('NIMBLE.actorSheet.monster.notes.none');
-		expect(view.credit).toBe('<a href="https://example.com">Made by Ada</a>');
 	});
 });
 

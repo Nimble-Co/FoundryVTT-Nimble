@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { numericRollClass } from '../../../../tests/fixtures/rollStubs.js';
 
 const applyAttackerEffects = vi.fn(async (..._args: unknown[]) => undefined);
 const endOrWaitEffects = vi.fn(async (..._args: unknown[]) => undefined);
@@ -80,20 +81,7 @@ beforeEach(() => {
 	user = globals.game.user;
 	lookup = globals.fromUuidSync;
 	globals.game.settings = { get: () => automatic };
-	globals.Roll = class {
-		formula: string;
-		total = 0;
-		constructor(formula: string) {
-			this.formula = formula;
-		}
-		async evaluate() {
-			this.total = Number(this.formula);
-			return this;
-		}
-		toJSON() {
-			return { formula: this.formula, total: this.total };
-		}
-	};
+	globals.Roll = numericRollClass();
 });
 
 afterEach(() => {

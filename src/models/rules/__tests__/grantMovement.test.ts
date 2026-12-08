@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createItemRule } from '../../../../tests/fixtures/rules.js';
 import { GrantMovementRule } from '../grantMovement.js';
 
 type MovementMode = 'walk' | 'fly' | 'climb' | 'swim' | 'burrow';
@@ -27,13 +28,6 @@ interface MockActor {
 		};
 	};
 	getRollData: ReturnType<typeof vi.fn>;
-}
-
-interface MockItem {
-	isEmbedded: boolean;
-	actor: MockActor;
-	name: string;
-	uuid: string;
 }
 
 function createMockActor(
@@ -78,15 +72,6 @@ function createMockActor(
 	};
 }
 
-function createMockItem(actor: MockActor, isEmbedded = true): MockItem {
-	return {
-		isEmbedded,
-		actor,
-		name: 'Test Item',
-		uuid: 'test-item-uuid',
-	};
-}
-
 function createGrantMovementRule(
 	config: {
 		mode?: MovementMode;
@@ -96,40 +81,17 @@ function createGrantMovementRule(
 	actor: MockActor,
 	itemOptions?: { isEmbedded?: boolean },
 ): GrantMovementRule {
-	const item = createMockItem(actor, itemOptions?.isEmbedded ?? true);
-
-	const sourceData = {
-		mode: config.mode ?? 'fly',
-		speed: config.speed ?? '@attributes.movement.walk',
-		disabled: config.disabled ?? false,
-		label: 'Test Rule',
-		id: 'test-rule-id',
-		identifier: '',
-		priority: 1,
-		predicate: {},
-		type: 'grantMovement',
-	};
-
-	const rule = new GrantMovementRule(
-		sourceData as foundry.data.fields.SchemaField.CreateData<GrantMovementRule['schema']['fields']>,
-		{ parent: item as unknown as foundry.abstract.DataModel.Any, strict: false },
+	return createItemRule(
+		GrantMovementRule,
+		'grantMovement',
+		{
+			mode: config.mode ?? 'fly',
+			speed: config.speed ?? '@attributes.movement.walk',
+			disabled: config.disabled ?? false,
+		},
+		actor,
+		itemOptions,
 	);
-
-	(rule as any).mode = config.mode ?? 'fly';
-	(rule as any).speed = config.speed ?? '@attributes.movement.walk';
-	(rule as any).disabled = config.disabled ?? false;
-
-	Object.defineProperty(rule, 'parent', {
-		get: () => item,
-		configurable: true,
-	});
-
-	Object.defineProperty(rule, 'predicate', {
-		get: () => ({ size: 0 }),
-		configurable: true,
-	});
-
-	return rule;
 }
 
 describe('GrantMovementRule', () => {

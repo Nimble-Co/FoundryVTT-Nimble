@@ -108,11 +108,6 @@ export function toggleClosedRow(ui: SheetUiState, rowId: string): void {
 		: [...ui.closedRows, rowId];
 }
 
-/** Expand all gives none; Collapse all gives every row id of the tab. */
-export function setClosedRows(ui: SheetUiState, rowIds: string[]): void {
-	ui.closedRows = [...rowIds];
-}
-
 /** A card shows its text: with `cardsStartOpen`, unless it is closed; without, only when it is opened. */
 export function isCardOpen(ui: SheetUiState, rowId: string): boolean {
 	return ui.cardsStartOpen ? !ui.closedRows.includes(rowId) : ui.openRows.includes(rowId);

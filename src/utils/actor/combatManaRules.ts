@@ -55,10 +55,6 @@ function isInitiativeTriggerRule(rule: CombatManaRuleLike): boolean {
 	return (rule.trigger ?? 'initiativeRoll') === 'initiativeRoll';
 }
 
-function isCombatEndClearRule(rule: CombatManaRuleLike): boolean {
-	return (rule.clearOn ?? 'combatEnd') === 'combatEnd';
-}
-
 function fromRuleSource(
 	source: Record<string, unknown>,
 	actor: ActorWithCollections,
@@ -215,12 +211,6 @@ export function getInitiativeCombatManaRules(
 ): CombatManaRuleLike[] {
 	return getActorCombatManaRules(actor).filter(
 		(rule) => isManaResourceRule(rule) && isInitiativeTriggerRule(rule),
-	);
-}
-
-export function hasCombatEndCombatManaRule(actor: Actor | null | undefined): boolean {
-	return getActorCombatManaRules(actor).some(
-		(rule) => isManaResourceRule(rule) && isCombatEndClearRule(rule),
 	);
 }
 

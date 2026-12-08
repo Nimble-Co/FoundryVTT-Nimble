@@ -11,6 +11,7 @@ import {
 } from '#utils/chat/applyEffectFromCard.js';
 import * as cardEvents from '#utils/chat/cardEvents.js';
 import { standInCreature, standInOwl } from '../../../../tests/fixtures/actorTransformation.js';
+import { endOfHoldersNextTurn } from '../../../../tests/fixtures/packContent.js';
 
 const heldRoll = {
 	id: 'held1',
@@ -327,17 +328,7 @@ describe('applyEffectFromCard for a node that a rule gives', () => {
 });
 
 describe('applyEffectFromCard when the holder keeps the effect it had', () => {
-	const turnMoment = {
-		kind: 'turn',
-		boundary: 'end',
-		clock: 'holder',
-		span: 'nextTurn',
-		value: null,
-		units: null,
-		who: null,
-		event: null,
-		effectName: '',
-	};
+	const turnMoment = { ...endOfHoldersNextTurn };
 	const shortEffect = {
 		name: 'Condemned',
 		toObject: () => ({

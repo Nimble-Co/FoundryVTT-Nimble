@@ -1,23 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { DamageRoll } from '../DamageRoll.js';
+import { damageRoll, evaluateOverBase } from '../../../tests/fixtures/damageRoll.js';
+import type { DamageRoll } from '../DamageRoll.js';
 
 type DieTerm = foundry.dice.terms.Die;
 
 /** Evaluates as Foundry does with `maximize`: each die gives its max. */
 async function atMax(formula: string, options: Partial<DamageRoll.Options>) {
-	const roll = new DamageRoll(formula, {}, {
-		canCrit: true,
-		canMiss: true,
-		rollMode: 0,
-		primaryDieValue: 0,
-		primaryDieModifier: 0,
-		...options,
-	} as DamageRoll.Options);
-	const base = Object.getPrototypeOf(DamageRoll.prototype);
-	const own = Object.getOwnPropertyDescriptor(base, '_evaluate');
+	const roll = damageRoll(formula, options);
 	let maximized = false;
-	Object.defineProperty(base, '_evaluate', {
-		value: async function (this: DamageRoll, evaluation: { maximize?: boolean }) {
+	await evaluateOverBase(
+		roll,
+		function (this: DamageRoll, evaluation) {
 			maximized = evaluation?.maximize === true;
 			for (const term of this.terms as DieTerm[]) {
 				if (!(term instanceof foundry.dice.terms.Die)) continue;
@@ -29,15 +22,8 @@ async function atMax(formula: string, options: Partial<DamageRoll.Options>) {
 			Object.assign(this, { _total: 19 });
 			return this;
 		},
-		configurable: true,
-		writable: true,
-	});
-	try {
-		await (roll as unknown as { _evaluate(o?: object): Promise<void> })._evaluate({});
-	} finally {
-		if (own) Object.defineProperty(base, '_evaluate', own);
-		else delete base._evaluate;
-	}
+		{},
+	);
 	return { roll, maximized };
 }
 

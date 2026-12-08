@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { poolActor, ruleItem } from '../../../../tests/fixtures/pools.js';
 import { UNUSABLE_REASON, type UnusableReason } from '../../actorTransformation/unusableReason.js';
 import {
 	applyModifiersToDefinition,
@@ -37,35 +38,12 @@ type MockActor = CharacterActorLike & {
 	flags: Record<string, Record<string, unknown>>;
 };
 
-function createMockItem(
-	id: string,
-	name: string,
-	rules: MockRule[],
-	flags: Record<string, Record<string, unknown>> = {},
-): MockItem {
-	return {
-		id,
-		name,
-		rules: new Map(rules.map((rule, idx) => [String(idx), rule])),
-		flags,
-	};
-}
-
 function createMockActor(
 	items: MockItem[],
 	rollData: Record<string, unknown> = {},
 	actorFlags: Record<string, Record<string, unknown>> = {},
 ): MockActor {
-	const actor = {
-		type: 'character',
-		items: {
-			contents: items,
-			get: (id: string) => items.find((i) => i.id === id),
-		},
-		flags: actorFlags,
-		getRollData: vi.fn(() => rollData),
-	} as unknown as MockActor;
-	return actor;
+	return poolActor(items, { rollData, flags: actorFlags }) as unknown as MockActor;
 }
 
 describe('toDieSize', () => {
@@ -184,7 +162,7 @@ describe('normalizeRefills', () => {
 describe('getDicePoolDefinitions', () => {
 	it('extracts dicePool rule definitions from actor items', () => {
 		const actor = createMockActor([
-			createMockItem('item-1', 'Rage', [
+			ruleItem('item-1', 'Rage', [
 				{
 					type: 'dicePool',
 					id: 'fury-rule',
@@ -210,7 +188,7 @@ describe('getDicePoolDefinitions', () => {
 
 	it('skips disabled rules', () => {
 		const actor = createMockActor([
-			createMockItem('item-1', 'Rage', [
+			ruleItem('item-1', 'Rage', [
 				{
 					type: 'dicePool',
 					id: 'fury-rule',
@@ -229,7 +207,7 @@ describe('getDicePoolDefinitions', () => {
 
 	it('skips rules with missing identifier', () => {
 		const actor = createMockActor([
-			createMockItem('item-1', 'Bad', [
+			ruleItem('item-1', 'Bad', [
 				{
 					type: 'dicePool',
 					scope: 'item',
@@ -244,7 +222,7 @@ describe('getDicePoolDefinitions', () => {
 
 	it('defaults to consumption=manual when no diceConsumer rule is present', () => {
 		const actor = createMockActor([
-			createMockItem('item-1', 'Plain Pool', [
+			ruleItem('item-1', 'Plain Pool', [
 				{
 					type: 'dicePool',
 					id: 'judgment-rule',
@@ -265,7 +243,7 @@ describe('getDicePoolDefinitions', () => {
 
 	it('derives consumption + bonusOnAttackDelivery from a paired diceConsumer rule on the same item', () => {
 		const actor = createMockActor([
-			createMockItem('item-1', 'Rage', [
+			ruleItem('item-1', 'Rage', [
 				{
 					type: 'dicePool',
 					id: 'fury-pool-base',
@@ -295,7 +273,7 @@ describe('getDicePoolDefinitions', () => {
 
 	it('prefers the autoBonus consumer when a manual one shares the pool and item', () => {
 		const actor = createMockActor([
-			createMockItem('item-1', 'Rage', [
+			ruleItem('item-1', 'Rage', [
 				{
 					type: 'dicePool',
 					id: 'fury-pool-base',
@@ -336,7 +314,7 @@ describe('getDicePoolDefinitions', () => {
 
 	it('ignores diceConsumer rules that target a different pool identifier', () => {
 		const actor = createMockActor([
-			createMockItem('item-1', 'Mixed Pools', [
+			ruleItem('item-1', 'Mixed Pools', [
 				{
 					type: 'dicePool',
 					id: 'fury-pool-base',
@@ -362,7 +340,7 @@ describe('getDicePoolDefinitions', () => {
 
 	it('ignores disabled diceConsumer rules', () => {
 		const actor = createMockActor([
-			createMockItem('item-1', 'Rage', [
+			ruleItem('item-1', 'Rage', [
 				{
 					type: 'dicePool',
 					id: 'fury-pool-base',
@@ -389,7 +367,7 @@ describe('getDicePoolDefinitions', () => {
 		// the predicate fails, and the pool must report manual consumption so
 		// the Fury Dice no longer auto-add to melee attacks.
 		const actor = createMockActor([
-			createMockItem('item-1', 'Rage', [
+			ruleItem('item-1', 'Rage', [
 				{
 					type: 'dicePool',
 					id: 'fury-pool-base',
@@ -414,7 +392,7 @@ describe('getDicePoolDefinitions', () => {
 
 	it('honors diceConsumer rules whose appliesTo() predicate returns true', () => {
 		const actor = createMockActor([
-			createMockItem('item-1', 'Rage', [
+			ruleItem('item-1', 'Rage', [
 				{
 					type: 'dicePool',
 					id: 'fury-pool-base',
@@ -441,7 +419,7 @@ describe('getDicePoolDefinitions', () => {
 describe('getDicePoolModifiers', () => {
 	it('collects modifyPool rules with poolType=dice keyed by poolIdentifier', () => {
 		const actor = createMockActor([
-			createMockItem('feat-1', 'Intensifying Fury L2', [
+			ruleItem('feat-1', 'Intensifying Fury L2', [
 				{
 					type: 'modifyPool',
 					id: 'mod-1',
@@ -450,7 +428,7 @@ describe('getDicePoolModifiers', () => {
 					dieSize: 'd6',
 				},
 			]),
-			createMockItem('feat-2', 'Rage 2', [
+			ruleItem('feat-2', 'Rage 2', [
 				{
 					type: 'modifyPool',
 					id: 'mod-2',
@@ -467,7 +445,7 @@ describe('getDicePoolModifiers', () => {
 
 	it('ignores disabled modifiers', () => {
 		const actor = createMockActor([
-			createMockItem('feat-1', 'Disabled', [
+			ruleItem('feat-1', 'Disabled', [
 				{
 					type: 'modifyPool',
 					id: 'mod-1',
@@ -484,7 +462,7 @@ describe('getDicePoolModifiers', () => {
 
 	it('ignores modifyPool rules targeting charge pools', () => {
 		const actor = createMockActor([
-			createMockItem('feat-1', 'Charge Modifier', [
+			ruleItem('feat-1', 'Charge Modifier', [
 				{
 					type: 'modifyPool',
 					id: 'mod-1',
@@ -502,7 +480,7 @@ describe('getDicePoolModifiers', () => {
 		// Simulates Intensifying Fury L6: appliesTo checks actor level and returns
 		// false on a level 5 character, so the d6 upgrade must not apply.
 		const actor = createMockActor([
-			createMockItem('feat-1', 'Intensifying Fury L6', [
+			ruleItem('feat-1', 'Intensifying Fury L6', [
 				{
 					type: 'modifyPool',
 					id: 'mod-l6',
@@ -519,7 +497,7 @@ describe('getDicePoolModifiers', () => {
 
 	it('includes modifiers whose appliesTo() predicate returns true', () => {
 		const actor = createMockActor([
-			createMockItem('feat-1', 'Intensifying Fury L6', [
+			ruleItem('feat-1', 'Intensifying Fury L6', [
 				{
 					type: 'modifyPool',
 					id: 'mod-l6',
@@ -536,7 +514,7 @@ describe('getDicePoolModifiers', () => {
 
 	it('sorts modifiers by priority ascending so higher priority wins last', () => {
 		const actor = createMockActor([
-			createMockItem('feat-1', 'Late Mod', [
+			ruleItem('feat-1', 'Late Mod', [
 				{
 					type: 'modifyPool',
 					id: 'mod-late',
@@ -546,7 +524,7 @@ describe('getDicePoolModifiers', () => {
 					priority: 10,
 				} as MockRule,
 			]),
-			createMockItem('feat-2', 'Early Mod', [
+			ruleItem('feat-2', 'Early Mod', [
 				{
 					type: 'modifyPool',
 					id: 'mod-early',
@@ -572,7 +550,7 @@ describe('Fury Die size breakpoints (Intensifying Fury regression)', () => {
 	// 17) so a change to either pack file or the modifier pipeline that
 	// breaks the scaling fails here.
 	function buildBerserkerActor(level: number): MockActor {
-		const rageItem = createMockItem('rage-item', 'Rage', [
+		const rageItem = ruleItem('rage-item', 'Rage', [
 			{
 				type: 'dicePool',
 				id: 'fury-pool-base',
@@ -596,7 +574,7 @@ describe('Fury Die size breakpoints (Intensifying Fury regression)', () => {
 				appliesTo: () => level >= min,
 			}) as MockRule;
 
-		const intensifyingFury = createMockItem('int-fury-item', 'Intensifying Fury', [
+		const intensifyingFury = ruleItem('int-fury-item', 'Intensifying Fury', [
 			upgrade(6, 'd6', 2),
 			upgrade(9, 'd8', 3),
 			upgrade(13, 'd10', 4),
@@ -800,7 +778,7 @@ describe('reconcileDicePoolState', () => {
 describe('getDicePoolMapFromActor', () => {
 	it('reads item-scoped pools from item flags', () => {
 		const actor = createMockActor([
-			createMockItem('item-1', 'Rage', [], {
+			ruleItem('item-1', 'Rage', [], {
 				nimble: {
 					dicePools: {
 						fury: {
@@ -849,7 +827,7 @@ describe('getDicePoolMapFromActor', () => {
 describe('buildEffectiveDicePoolMap', () => {
 	it('combines definitions with existing flag state, applying modifiers', () => {
 		const actor = createMockActor([
-			createMockItem(
+			ruleItem(
 				'item-1',
 				'Rage',
 				[
@@ -876,7 +854,7 @@ describe('buildEffectiveDicePoolMap', () => {
 					},
 				},
 			),
-			createMockItem('item-2', 'Intensifying Fury', [
+			ruleItem('item-2', 'Intensifying Fury', [
 				{
 					type: 'modifyPool',
 					id: 'mod-1',
@@ -896,7 +874,7 @@ describe('buildEffectiveDicePoolMap', () => {
 
 	it('skips dicePool rules with no identifier and empties state for missing definitions', () => {
 		const actor = createMockActor([
-			createMockItem('item-1', 'Stale Pool', [], {
+			ruleItem('item-1', 'Stale Pool', [], {
 				nimble: {
 					dicePools: {
 						orphan: {
@@ -1009,7 +987,7 @@ describe('the dice pool of an Unusable item', () => {
 	/** Rage with 2 of its 3 Fury Dice, and a boon that makes them d6. */
 	function berserker(unusable: UnusableReason | null = null) {
 		const rage = {
-			...createMockItem(
+			...ruleItem(
 				'rage',
 				'Rage',
 				[
@@ -1032,7 +1010,7 @@ describe('the dice pool of an Unusable item', () => {
 			),
 			unusable,
 		};
-		const boon = createMockItem('boon', 'Bigger Fury', [
+		const boon = ruleItem('boon', 'Bigger Fury', [
 			{ type: 'modifyPool', id: 'mod', poolType: 'dice', poolIdentifier: 'fury', dieSize: 'd6' },
 		]);
 		return createMockActor([rage, boon]);
@@ -1063,7 +1041,7 @@ describe('the dice pool of an Unusable item', () => {
 	});
 
 	it('keeps the shape that an Unusable item gives a usable pool, but adds none of its refills', () => {
-		const rage = createMockItem('rage', 'Rage', [
+		const rage = ruleItem('rage', 'Rage', [
 			{
 				type: 'dicePool',
 				id: 'fury-rule',
@@ -1073,7 +1051,7 @@ describe('the dice pool of an Unusable item', () => {
 				max: '3',
 			},
 		]);
-		const boon = createMockItem('boon', 'Bigger Fury', [
+		const boon = ruleItem('boon', 'Bigger Fury', [
 			{
 				type: 'modifyPool',
 				id: 'mod',

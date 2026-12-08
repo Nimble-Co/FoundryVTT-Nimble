@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardEvent } from '#types/cardEvent.d.ts';
 import type { EffectPayload } from '#types/effectPayload.d.ts';
+import { endOfHoldersNextTurn } from '../../../../tests/fixtures/packContent.js';
 
 const createEffect = vi.fn();
 const addCardEvents = vi.fn(async (..._args: unknown[]) => true);
@@ -8,17 +9,7 @@ const addMomentEvents = vi.fn(async (..._args: unknown[]) => true);
 
 let applyEffectToActor: typeof import('../applyEffectToActor.js').applyEffectToActor;
 
-const turnMoment = {
-	kind: 'turn',
-	boundary: 'end',
-	clock: 'holder',
-	span: 'nextTurn',
-	value: null,
-	units: null,
-	who: null,
-	event: null,
-	effectName: '',
-} as const;
+const turnMoment = { ...endOfHoldersNextTurn };
 
 const stacks = (count: number, at: number | null) => ({
 	on: true,

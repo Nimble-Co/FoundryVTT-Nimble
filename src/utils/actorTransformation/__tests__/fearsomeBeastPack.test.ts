@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { standInCreature } from '../../../../tests/fixtures/actorTransformation.js';
 import { effectNamed, readItem } from '../../../../tests/fixtures/packContent.js';
+import { shiftedStormshifter } from '../../../../tests/fixtures/shiftedStormshifter.js';
 import { Predicate } from '../../../etc/Predicate.js';
-import type { ItemActorTransformation } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import { UNARMED_STRIKE } from '../../damage/unarmedStrikeId.js';
-import { actorTransformWithEffect } from '../actorTransformWithEffect.js';
 import { currentActorTransform } from '../currentActorTransform.js';
 import { endActorTransformation } from '../endActorTransformation.js';
 import { unusableReason } from '../unusableReason.js';
@@ -27,31 +25,8 @@ const effectRule = (type: string) =>
 const sizeTags = (actor: { size(): string }) => new Set([`self:size:${actor.size()}`]);
 
 /** A Stormshifter with a staff, a spell and a rope, after Fearsome Beast. */
-async function shifted() {
-	const tessa = Object.assign(
-		standInCreature({
-			name: 'Tessa',
-			system: { attributes: { hp: { value: 14, max: 20, temp: 0 } } },
-			items: [],
-		}),
-		{ isOwner: true, pack: null },
-	);
-	await tessa.createEmbeddedDocuments('Item', [
-		{ name: 'Staff', type: 'object', system: { objectType: 'weapon', identifier: 'staff' } },
-		{ name: 'Zap', type: 'spell', system: { identifier: 'zap' } },
-		{ name: 'Rope', type: 'object', system: { objectType: 'misc', identifier: 'rope' } },
-	]);
-	const data = effect();
-	await actorTransformWithEffect(
-		tessa as never,
-		data.system.transformation as ItemActorTransformation,
-		data,
-		{
-			userUuid: tessa.uuid,
-			identifier: 'fearsome-beast',
-		},
-	);
-	return tessa;
+function shifted() {
+	return shiftedStormshifter(effect(), 'fearsome-beast');
 }
 
 describe('Fearsome Beast', () => {

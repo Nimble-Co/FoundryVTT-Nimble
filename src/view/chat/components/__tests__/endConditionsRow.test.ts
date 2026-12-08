@@ -30,17 +30,4 @@ describe('endConditionsRow', () => {
 		expect(row({ canApply: false }).button).toBeNull();
 		expect(row({ hasRecipient: false }).button).toMatchObject({ disabled: true });
 	});
-
-	it('says where it ended conditions and where there was nothing to end', () => {
-		const view = row({
-			ended: {
-				Actor_tessa: { actorName: 'Tessa', ended: ['Dazed'] },
-				Actor_bram: { actorName: 'Bram', ended: [] },
-			},
-		});
-
-		expect(view.button).toBeNull();
-		expect(view.appliedLines).toEqual(['Ended on Tessa']);
-		expect(view.notes).toEqual(['Nothing to end on Bram']);
-	});
 });

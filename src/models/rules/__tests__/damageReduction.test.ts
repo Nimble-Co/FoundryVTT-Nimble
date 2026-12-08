@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createItemRule } from '../../../../tests/fixtures/rules.js';
 import { actorAccumulatorPaths } from '../accumulatorRegistry.js';
 import { type DamageReductionEntry, DamageReductionRule } from '../damageReduction.js';
 
@@ -9,26 +10,10 @@ interface MockActor {
 	getRollData: ReturnType<typeof vi.fn>;
 }
 
-interface MockItem {
-	isEmbedded: boolean;
-	actor: MockActor;
-	name: string;
-	uuid: string;
-}
-
 function createMockActor(rollData: Record<string, unknown> = {}): MockActor {
 	return {
 		system: {},
 		getRollData: vi.fn(() => rollData),
-	};
-}
-
-function createMockItem(actor: MockActor, isEmbedded = true): MockItem {
-	return {
-		isEmbedded,
-		actor,
-		name: 'Test Item',
-		uuid: 'test-item-uuid',
 	};
 }
 
@@ -43,45 +28,19 @@ function createDamageReductionRule(
 	actor: MockActor,
 	itemOptions?: { isEmbedded?: boolean },
 ): DamageReductionRule {
-	const item = createMockItem(actor, itemOptions?.isEmbedded ?? true);
-
-	const sourceData = {
-		mode: config.mode ?? 'flat',
-		value: config.value ?? '1',
-		damageTypes: config.damageTypes ?? [],
-		disabled: config.disabled ?? false,
-		label: 'Test Rule',
-		id: 'test-rule-id',
-		identifier: '',
-		priority: 1,
-		predicate: {},
-		type: 'damageReduction',
-	};
-
-	const rule = new DamageReductionRule(
-		sourceData as foundry.data.fields.SchemaField.CreateData<
-			DamageReductionRule['schema']['fields']
-		>,
-		{ parent: item as unknown as foundry.abstract.DataModel.Any, strict: false },
+	return createItemRule(
+		DamageReductionRule,
+		'damageReduction',
+		{
+			mode: config.mode ?? 'flat',
+			value: config.value ?? '1',
+			damageTypes: config.damageTypes ?? [],
+			disabled: config.disabled ?? false,
+			onlyCrits: config.onlyCrits ?? false,
+		},
+		actor,
+		itemOptions,
 	);
-
-	(rule as any).mode = config.mode ?? 'flat';
-	(rule as any).value = config.value ?? '1';
-	(rule as any).damageTypes = config.damageTypes ?? [];
-	(rule as any).disabled = config.disabled ?? false;
-	(rule as any).onlyCrits = config.onlyCrits ?? false;
-
-	Object.defineProperty(rule, 'parent', {
-		get: () => item,
-		configurable: true,
-	});
-
-	Object.defineProperty(rule, 'predicate', {
-		get: () => ({ size: 0 }),
-		configurable: true,
-	});
-
-	return rule;
 }
 
 describe('DamageReductionRule', () => {

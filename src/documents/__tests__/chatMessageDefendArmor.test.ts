@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { queueCardWrite } from '#utils/chat/reactionRun.js';
+import { damagePacketNode } from '../../../tests/fixtures/effectNodes.js';
 import { NimbleChatMessage } from '../chatMessage.js';
 
 type TestGlobals = {
@@ -41,41 +42,8 @@ function createHero(config: { vulnerabilities?: string[]; damageReductions?: obj
 	return actor;
 }
 
-function packet(id: string, damageType: string, total: number, ignoreArmor = false) {
-	return {
-		id,
-		type: 'damage',
-		damageType,
-		formula: String(total),
-		canCrit: false,
-		canMiss: false,
-		parentNode: null,
-		parentContext: null,
-		...(ignoreArmor ? { ignoreArmor: true } : {}),
-		roll: {
-			class: 'Roll',
-			formula: String(total),
-			total,
-			evaluated: true,
-			options: {},
-			terms: [{ class: 'NumericTerm', number: total, evaluated: true, options: {} }],
-		},
-		on: {
-			hit: [
-				{
-					id: `${id}-hit`,
-					type: 'damageOutcome',
-					outcome: 'fullDamage',
-					parentNode: id,
-					parentContext: 'hit',
-				},
-			],
-		},
-	};
-}
-
 function card(
-	packets: ReturnType<typeof packet>[],
+	packets: ReturnType<typeof damagePacketNode>[],
 	defend: { armor: number; armorApplies?: boolean; outcome?: string; armorBonus?: number } | null,
 ) {
 	const message = new NimbleChatMessage({
@@ -130,7 +98,7 @@ describe('Defend armor on an attack card', () => {
 		const hero = createHero();
 		globals().fromUuidSync = vi.fn().mockReturnValue({ actor: hero });
 
-		await card([packet('a', 'slashing', 10), packet('b', 'fire', 6)], {
+		await card([damagePacketNode('a', 'slashing', 10), damagePacketNode('b', 'fire', 6)], {
 			armor: 4,
 		}).applyAllDamage();
 
@@ -141,7 +109,10 @@ describe('Defend armor on an attack card', () => {
 		const hero = createHero();
 		globals().fromUuidSync = vi.fn().mockReturnValue({ actor: hero });
 
-		await card([packet('a', 'slashing', 10)], { armor: 4, armorApplies: false }).applyAllDamage();
+		await card([damagePacketNode('a', 'slashing', 10)], {
+			armor: 4,
+			armorApplies: false,
+		}).applyAllDamage();
 
 		expect(hero.applyDamage).toHaveBeenCalledWith(10);
 	});
@@ -150,7 +121,9 @@ describe('Defend armor on an attack card', () => {
 		const hero = createHero();
 		globals().fromUuidSync = vi.fn().mockReturnValue({ actor: hero });
 
-		await card([packet('a', 'slashing', 10, true)], { armor: 4 }).applyAllDamage();
+		await card([damagePacketNode('a', 'slashing', 10, { ignoreArmor: true })], {
+			armor: 4,
+		}).applyAllDamage();
 
 		expect(hero.applyDamage).toHaveBeenCalledWith(10);
 	});
@@ -159,7 +132,7 @@ describe('Defend armor on an attack card', () => {
 		const hero = createHero({ vulnerabilities: ['fire'] });
 		globals().fromUuidSync = vi.fn().mockReturnValue({ actor: hero });
 
-		await card([packet('a', 'fire', 5)], { armor: 4 }).applyAllDamage();
+		await card([damagePacketNode('a', 'fire', 5)], { armor: 4 }).applyAllDamage();
 
 		expect(hero.applyDamage).toHaveBeenCalledWith(6);
 	});
@@ -168,7 +141,7 @@ describe('Defend armor on an attack card', () => {
 		const hero = createHero({ damageReductions: [{ value: 2, damageTypes: [] }] });
 		globals().fromUuidSync = vi.fn().mockReturnValue({ actor: hero });
 
-		await card([packet('a', 'slashing', 9)], { armor: 4 }).applyAllDamage();
+		await card([damagePacketNode('a', 'slashing', 9)], { armor: 4 }).applyAllDamage();
 
 		expect(hero.applyDamage).toHaveBeenCalledWith(3);
 	});
@@ -176,7 +149,7 @@ describe('Defend armor on an attack card', () => {
 	it('previews the same damage that is applied', async () => {
 		const hero = createHero();
 		globals().fromUuidSync = vi.fn().mockReturnValue({ actor: hero });
-		const message = card([packet('a', 'slashing', 17)], { armor: 3 });
+		const message = card([damagePacketNode('a', 'slashing', 17)], { armor: 3 });
 
 		expect(message.cardDamage.preview(TOKEN, 0)).toBe(17);
 		expect(message.cardDamage.preview(TOKEN, 3)).toBe(14);
@@ -211,7 +184,7 @@ describe('Defend armor on an attack card', () => {
 	it('marks the target applied after a Defend write in flight, in one card write', async () => {
 		const hero = createHero();
 		globals().fromUuidSync = vi.fn().mockReturnValue({ actor: hero });
-		const message = card([packet('a', 'slashing', 10)], { armor: 4 });
+		const message = card([damagePacketNode('a', 'slashing', 10)], { armor: 4 });
 		const order: string[] = [];
 		let release = () => {};
 		const inFlight = queueCardWrite(message.id ?? '', async () => {
@@ -254,7 +227,7 @@ describe('Defend armor on an attack card', () => {
 				}),
 		);
 		globals().fromUuidSync = vi.fn().mockReturnValue({ actor: hero });
-		const message = card([packet('a', 'slashing', 10)], { armor: 4 });
+		const message = card([damagePacketNode('a', 'slashing', 10)], { armor: 4 });
 		vi.mocked(message.update).mockImplementation(async (changes) => {
 			Object.assign(message.system, {
 				damageAppliedTo: (changes as Record<string, unknown>)['system.damageAppliedTo'],
@@ -278,7 +251,7 @@ describe('Defend armor on an attack card', () => {
 		it('deals no damage when the Defend makes the attack miss', async () => {
 			const hero = createHero();
 			globals().fromUuidSync = vi.fn().mockReturnValue({ actor: hero });
-			const message = card([packet('a', 'slashing', 17)], { armor: 3, outcome: 'miss' });
+			const message = card([damagePacketNode('a', 'slashing', 17)], { armor: 3, outcome: 'miss' });
 
 			expect(message.cardDamage.breakdown(TOKEN)?.total).toBe(0);
 			expect(message.cardDamage.preview(TOKEN, { armor: 3, zero: true })).toBe(0);
@@ -289,7 +262,7 @@ describe('Defend armor on an attack card', () => {
 		it('halves the damage, rounded up, in place of the armor', async () => {
 			const hero = createHero();
 			globals().fromUuidSync = vi.fn().mockReturnValue({ actor: hero });
-			const message = card([packet('a', 'slashing', 17)], { armor: 3, outcome: 'halve' });
+			const message = card([damagePacketNode('a', 'slashing', 17)], { armor: 3, outcome: 'halve' });
 
 			expect(message.cardDamage.breakdown(TOKEN)?.total).toBe(9);
 			expect(message.cardDamage.preview(TOKEN, { armor: 3, halve: true })).toBe(9);
@@ -300,7 +273,7 @@ describe('Defend armor on an attack card', () => {
 		it('halves the damage and leaves out the option armor on a halving Defend', async () => {
 			const hero = createHero();
 			globals().fromUuidSync = vi.fn().mockReturnValue({ actor: hero });
-			const message = card([packet('a', 'slashing', 17)], {
+			const message = card([damagePacketNode('a', 'slashing', 17)], {
 				armor: 3,
 				outcome: 'halve',
 				armorBonus: 2,
@@ -315,7 +288,7 @@ describe('Defend armor on an attack card', () => {
 			const hero = createHero();
 			globals().fromUuidSync = vi.fn().mockReturnValue({ actor: hero });
 
-			await card([packet('a', 'slashing', 17)], {
+			await card([damagePacketNode('a', 'slashing', 17)], {
 				armor: 3,
 				outcome: 'halve',
 				armorApplies: false,
@@ -327,7 +300,7 @@ describe('Defend armor on an attack card', () => {
 		it('adds the option armor to the hero armor', async () => {
 			const hero = createHero();
 			globals().fromUuidSync = vi.fn().mockReturnValue({ actor: hero });
-			const message = card([packet('a', 'slashing', 17)], { armor: 3, armorBonus: 2 });
+			const message = card([damagePacketNode('a', 'slashing', 17)], { armor: 3, armorBonus: 2 });
 
 			expect(message.cardDamage.breakdown(TOKEN)?.total).toBe(12);
 			await message.applyAllDamage();

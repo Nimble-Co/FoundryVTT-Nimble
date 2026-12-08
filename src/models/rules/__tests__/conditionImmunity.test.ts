@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createItemRule } from '../../../../tests/fixtures/rules.js';
 import {
 	conditionImmunityGuard,
 	isConditionImmune,
@@ -12,26 +13,10 @@ interface MockActor {
 	getRollData: ReturnType<typeof vi.fn>;
 }
 
-interface MockItem {
-	isEmbedded: boolean;
-	actor: MockActor;
-	name: string;
-	uuid: string;
-}
-
 function createMockActor(): MockActor {
 	return {
 		system: {},
 		getRollData: vi.fn(() => ({})),
-	};
-}
-
-function createMockItem(actor: MockActor, isEmbedded = true): MockItem {
-	return {
-		isEmbedded,
-		actor,
-		name: 'Test Item',
-		uuid: 'test-item-uuid',
 	};
 }
 
@@ -43,40 +28,13 @@ function createConditionImmunityRule(
 	actor: MockActor,
 	itemOptions?: { isEmbedded?: boolean },
 ): ConditionImmunityRule {
-	const item = createMockItem(actor, itemOptions?.isEmbedded ?? true);
-
-	const sourceData = {
-		conditions: config.conditions ?? ['frightened'],
-		disabled: config.disabled ?? false,
-		label: 'Test Rule',
-		id: 'test-rule-id',
-		identifier: '',
-		priority: 1,
-		predicate: {},
-		type: 'conditionImmunity',
-	};
-
-	const rule = new ConditionImmunityRule(
-		sourceData as foundry.data.fields.SchemaField.CreateData<
-			ConditionImmunityRule['schema']['fields']
-		>,
-		{ parent: item as unknown as foundry.abstract.DataModel.Any, strict: false },
+	return createItemRule(
+		ConditionImmunityRule,
+		'conditionImmunity',
+		{ conditions: config.conditions ?? ['frightened'], disabled: config.disabled ?? false },
+		actor,
+		itemOptions,
 	);
-
-	(rule as any).conditions = config.conditions ?? ['frightened'];
-	(rule as any).disabled = config.disabled ?? false;
-
-	Object.defineProperty(rule, 'parent', {
-		get: () => item,
-		configurable: true,
-	});
-
-	Object.defineProperty(rule, 'predicate', {
-		get: () => ({ size: 0 }),
-		configurable: true,
-	});
-
-	return rule;
 }
 
 describe('ConditionImmunityRule', () => {

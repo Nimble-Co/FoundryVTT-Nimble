@@ -50,8 +50,3 @@ export function assessOutcome(
 		countsAsNat20Feature: decided && natural ? featureNameOf(roller, natural) : null,
 	};
 }
-
-/** Whether an Assess roll succeeds. */
-export function assessSucceeds(roll: AssessRoll, roller: AssessRoller, skillKey: string): boolean {
-	return assessOutcome(roll, roller, skillKey).isSuccess;
-}

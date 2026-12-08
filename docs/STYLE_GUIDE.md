@@ -1066,15 +1066,16 @@ Ensure sufficient contrast for accessibility:
 
 ### Test File Location
 
-Place tests alongside the code they test with `.test.ts` suffix:
+Place tests in a `__tests__` folder next to the code they test, with a `.test.ts` suffix. `src/__tests__/testLayout.test.ts` fails on a test outside `__tests__`.
 
 ```
 src/utils/
 ├── isCombatantDead.ts
-└── isCombatantDead.test.ts
+└── __tests__/
+    └── isCombatantDead.test.ts
 ```
 
-Or in the `tests/` directory for integration tests:
+Shared helpers and integration tests go in the `tests/` directory:
 
 ```
 tests/
@@ -1215,6 +1216,35 @@ describe('getActorHpValue', () => {
 - FoundryVTT API calls (mock at integration level)
 - Simple getters/setters with no logic
 
+### Tests That Add Nothing
+
+A cleanup in December 2026 removed 66 tests of these kinds. Do not add new ones. A reviewer flags them.
+
+- **A shared check tested again through each caller.** When one module owns a decision, test it once in that module. Examples: the active-GM gate in `src/hooks/ruleEvents.ts`, the player-client gate in the `src/utils/chat/cardOperations.ts` listener, and the shared sheet intents in `performSheetIntent`. A caller's test checks only what the caller adds, for example which event goes to which rule method.
+- **The same branch with a different value.** A new case must reach a new branch, an edge value or a new outcome. `'1d6'` and `'1d6+2'` on the same path test the same thing. So does a predicate stub of size 0 in a test named "predicate passes".
+- **A view model and its component with the same input.** Test the outcome once. If a component test renders the view and finds the text, do not also test the key that the view model returns.
+- **Registration only.** A test that only checks that `Hooks.on` got a hook name, or that a handler is defined. Call the handler and check what it does.
+- **A forwarder.** A function that only calls another module gets no test of its own. Test the module it calls.
+- **"Does not throw".** Assert the result: the state, the update payload or the message.
+- **Code that only a test calls.** If a test is the only caller of an export, remove the export and the test.
+
+### One Test File per Module
+
+Add a new case to the module's existing test file. Each test file pays the setup cost again, and an isolated file pays the most (see below). Make a second file only when it needs a different setup.
+
+### Shared Setup
+
+Before you write a setup block, look for a helper in `tests/fixtures/` and `tests/mocks/`. When a third test file needs the same block, move the block to `tests/fixtures/`. A helper makes new objects on each call and keeps no module-level state, because test files share the module cache.
+
+### Shared and Isolated Test Files
+
+`vite.config.mts` has two Vitest projects:
+
+- **shared** (`isolate: false`) holds most files. Files that run in one worker share one module cache. Before each file, `tests/setup.ts` restores `CONFIG`, `game`, `ui`, `foundry`, `Hooks`, `CONST` and the injected test dependencies from a snapshot (`tests/globalSnapshot.ts`). It also resets mocks, stubbed globals and timers.
+- **isolated** holds each file that calls `vi.mock`, `vi.doMock`, `vi.unmock`, `vi.doUnmock`, `vi.resetModules` or a `register*(` function, or that replaces `Hooks`. `NEEDS_ISOLATION_PATTERN` finds these files, so you do not list them. An isolated file loads the app again, so it is slow. If a module has injected dependencies (`testDependencies`, `useItemStepDependencies`), replace those instead of using `vi.mock`.
+
+The snapshot does not reset module-level state in `src`, for example a cache or a "registered" flag. If a test changes that state, the test must reset it, or the next file sees the change. To find a leak between files, run the files in a random order: `pnpm vitest run --sequence.shuffle.files`. The output shows the seed. `--sequence.seed=<seed>` runs the same order again.
+
 ---
 
 ## FoundryVTT Integration
@@ -1301,6 +1331,8 @@ export class PlayerCharacterSheetV2 extends SvelteApplicationMixin(
   }
 }
 ```
+
+Register a new sheet in `src/hooks/registerSheets.ts`, not in `src/hooks/init.ts`. The unit test setup runs `init` but not `registerSheets`, so a test that does not use a sheet does not load the Svelte sheets.
 
 ### Localization
 

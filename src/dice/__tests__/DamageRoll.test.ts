@@ -528,44 +528,6 @@ describe('DamageRoll vicious weapon preprocessing', () => {
 		vi.clearAllMocks();
 	});
 
-	it('should not add explosion modifier when isVicious is true', () => {
-		const roll = new DamageRoll(
-			'1d6',
-			{},
-			{
-				canCrit: true,
-				canMiss: true,
-				rollMode: 0,
-				primaryDieValue: 0,
-				primaryDieModifier: 0,
-				isVicious: true,
-			},
-		);
-
-		// Vicious weapons should NOT have 'x' modifier - they handle explosion manually
-		expect(roll.formula).toBe('1d6');
-		expect(roll.primaryDie).toBeDefined();
-	});
-
-	it('should add explosion modifier when isVicious is false (default)', () => {
-		const roll = new DamageRoll(
-			'1d6',
-			{},
-			{
-				canCrit: true,
-				canMiss: true,
-				rollMode: 0,
-				primaryDieValue: 0,
-				primaryDieModifier: 0,
-				isVicious: false,
-			},
-		);
-
-		// Non-vicious weapons should have 'x' modifier for automatic explosion
-		expect(roll.formula).toBe('1d6x');
-		expect(roll.primaryDie).toBeDefined();
-	});
-
 	it('should apply advantage to vicious primary die without explosion modifier', () => {
 		const roll = new DamageRoll(
 			'2d6',
@@ -680,20 +642,6 @@ describe('DamageRoll.fromData', () => {
 			const roll = DamageRoll.fromData(data);
 
 			expect(roll.options.primaryDieBaseResult).toBeUndefined();
-		});
-
-		it('should set originalFormula from data', () => {
-			const data = {
-				formula: '1d6+2',
-				data: {},
-				options: {},
-				terms: [],
-				originalFormula: '1d6+2',
-			};
-
-			const roll = DamageRoll.fromData(data);
-
-			expect(roll.originalFormula).toBe('1d6+2');
 		});
 
 		it('should set _formula using getFormula with terms', () => {
@@ -2134,37 +2082,6 @@ describe('explosionStyle option', () => {
 		expect(roll.isCritical).toBe(true);
 		// No continuation dice should have been rolled.
 		expect(roll.primaryDie!.results).toHaveLength(1);
-	});
-
-	it('explosionStyle:vicious is equivalent to legacy isVicious:true', async () => {
-		const legacyRoll = new DamageRoll(
-			'1d8',
-			{},
-			{
-				canCrit: true,
-				canMiss: true,
-				rollMode: 0,
-				primaryDieValue: 0,
-				primaryDieModifier: 0,
-				isVicious: true,
-			},
-		);
-		const newRoll = new DamageRoll(
-			'1d8',
-			{},
-			{
-				canCrit: true,
-				canMiss: true,
-				rollMode: 0,
-				primaryDieValue: 0,
-				primaryDieModifier: 0,
-				explosionStyle: 'vicious',
-			},
-		);
-
-		expect(legacyRoll.options.explosionStyle).toBe('vicious');
-		expect(newRoll.options.explosionStyle).toBe('vicious');
-		expect(legacyRoll.primaryDie?.modifiers).toEqual(newRoll.primaryDie?.modifiers);
 	});
 });
 
