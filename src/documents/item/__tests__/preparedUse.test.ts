@@ -419,6 +419,21 @@ describe('a prepared use', () => {
 		expect(card.rolls[0].options).not.toHaveProperty('multiTarget');
 	});
 
+	it('gives its card and its hooks the targets that its rolls had', async () => {
+		const target = (id: string) => ({ document: { uuid: `Token.${id}` }, actor: null });
+		const first = target('first');
+		globals.game.user.targets = new Set([first]);
+		const item = feature(hero());
+
+		const use = await item.prepareUse();
+		globals.game.user.targets.add(target('second'));
+		const card = await use.finish();
+
+		expect(card.system.targets).toEqual(['Token.first']);
+		const [, , , hookContext] = item._createActivationCard.mock.calls[0];
+		expect(hookContext.targets).toEqual([first]);
+	});
+
 	it('of a macro runs the macro only when it is finished', async () => {
 		const actor = hero();
 		const { item, makeCard } = macroFeature(actor, 'actor.macroRuns = (actor.macroRuns ?? 0) + 1;');

@@ -1679,8 +1679,8 @@ describe('DamageRoll integration — ItemActivationManager AoE and proficiency',
 				system: { proficiencies: { weapons: [] } },
 			};
 			const item = makeAoEItem(actor);
-			const manager = new ItemActivationManager(item as any, { fastForward: true });
-			manager.activationData = {
+			(item.system as Record<string, unknown>).activation = {
+				...item.system.activation,
 				effects: [
 					{
 						id: 'd1',
@@ -1694,6 +1694,7 @@ describe('DamageRoll integration — ItemActivationManager AoE and proficiency',
 					} as any,
 				],
 			};
+			const manager = new ItemActivationManager(item as any, { fastForward: true });
 
 			await manager.getData();
 
@@ -1737,8 +1738,8 @@ describe('DamageRoll integration — ItemActivationManager AoE and proficiency',
 					},
 				},
 			};
-			const manager = new ItemActivationManager(item as any, { fastForward: true });
-			manager.activationData = {
+			(item.system as Record<string, unknown>).activation = {
+				...item.system.activation,
 				effects: [
 					{
 						id: 'd1',
@@ -1752,6 +1753,7 @@ describe('DamageRoll integration — ItemActivationManager AoE and proficiency',
 					} as any,
 				],
 			};
+			const manager = new ItemActivationManager(item as any, { fastForward: true });
 
 			await manager.getData();
 
@@ -1799,8 +1801,8 @@ describe('DamageRoll integration — ItemActivationManager AoE and proficiency',
 						activation: { effects: [], targets: { count: 2, attackType: 'reach' } },
 					},
 				};
-				const manager = new ItemActivationManager(item as any, { fastForward: true });
-				manager.activationData = {
+				(item.system as Record<string, unknown>).activation = {
+					...item.system.activation,
 					effects: [
 						{
 							id: 'd1',
@@ -1814,6 +1816,7 @@ describe('DamageRoll integration — ItemActivationManager AoE and proficiency',
 						} as any,
 					],
 				};
+				const manager = new ItemActivationManager(item as any, { fastForward: true });
 				await manager.getData();
 				return (MockDamageRoll as any).calls[0].options;
 			} finally {
@@ -1947,8 +1950,8 @@ describe('DamageRoll integration — ItemActivationManager AoE and proficiency',
 					},
 				},
 			};
-			const manager = new ItemActivationManager(item as any, { fastForward: true });
-			manager.activationData = {
+			(item.system as Record<string, unknown>).activation = {
+				...item.system.activation,
 				effects: [
 					{
 						id: 'd1',
@@ -1962,6 +1965,7 @@ describe('DamageRoll integration — ItemActivationManager AoE and proficiency',
 					} as any,
 				],
 			};
+			const manager = new ItemActivationManager(item as any, { fastForward: true });
 
 			await manager.getData();
 
@@ -2005,8 +2009,8 @@ describe('DamageRoll integration — ItemActivationManager AoE and proficiency',
 					},
 				},
 			};
-			const manager = new ItemActivationManager(item as any, { fastForward: true });
-			manager.activationData = {
+			(item.system as Record<string, unknown>).activation = {
+				...item.system.activation,
 				effects: [
 					{
 						id: 'd1',
@@ -2020,6 +2024,7 @@ describe('DamageRoll integration — ItemActivationManager AoE and proficiency',
 					} as any,
 				],
 			};
+			const manager = new ItemActivationManager(item as any, { fastForward: true });
 
 			await manager.getData();
 

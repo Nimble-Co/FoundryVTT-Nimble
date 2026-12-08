@@ -70,8 +70,10 @@ interface UseCardOptions {
 }
 
 /** A use after its refusals and choices, as its finish needs it. */
-interface ChosenUse {
+interface UseToFinish {
+	/** Rolls with the choices, and spends what its dialog and its pool steps spend. */
 	manager: ItemActivationManager;
+	chosen: ItemActivationManager.UseChoices;
 	options: ItemActivationManager.ActivationOptions;
 	costs: UseCosts;
 	/** What the `preUseItem` and `useItem` hooks both get. */
@@ -489,23 +491,25 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			this as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 			options,
 		);
-		if (!(await manager.choose(formQuestions))) return null;
+		const choices = await manager.choose(formQuestions);
+		if (!choices) return null;
 		// A Form can start while the window is open.
-		if (refuseUnusable(this.actor, this, ...manager.alsoUsed)) return null;
-		if (steps.actions > 0) {
-			manager.chosenOptions.actionCostChanges.push({ delta: steps.actions, minimum: 0 });
-		}
-		if (
-			options.confirmActions &&
-			!(await options.confirmActions(manager.chosenOptions.actionCostChanges))
-		) {
+		if (refuseUnusable(this.actor, this, ...choices.alsoUsed)) return null;
+		const chosen =
+			steps.actions > 0
+				? {
+						...choices,
+						actionCostChanges: [...choices.actionCostChanges, { delta: steps.actions, minimum: 0 }],
+					}
+				: choices;
+		if (options.confirmActions && !(await options.confirmActions(chosen.actionCostChanges))) {
 			return null;
 		}
 		const useContext = {
-			activation: manager.activationData,
-			freeUse: manager.freeUse,
-			...(manager.free ? { free: manager.free } : {}),
-			...this._useContext(manager),
+			activation: chosen.activation,
+			freeUse: chosen.freeUse,
+			...(chosen.free ? { free: chosen.free } : {}),
+			...this._useContext(chosen),
 		};
 
 		/**
@@ -521,7 +525,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		 */
 		// @ts-expect-error - nimble.preUseItem is a custom hook
 		const allowed = Hooks.call(systemHookName('preUseItem'), this, {
-			targets: manager.targets,
+			targets: chosen.targets,
 			...useContext,
 		});
 		if (!allowed) return null;
@@ -529,12 +533,12 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		const costs = withFixedChargeCost(
 			this as unknown as Item,
 			useContext,
-			this._costsOfUse(manager),
+			this._costsOfUse(chosen),
 		);
 		if (!(await costs.approve())) return null;
 		return {
-			actionCostChanges: manager.chosenOptions.actionCostChanges,
-			finish: () => this._finishUse({ manager, options, costs, useContext, steps }),
+			actionCostChanges: chosen.actionCostChanges,
+			finish: () => this._finishUse({ manager, chosen, options, costs, useContext, steps }),
 		};
 	}
 
@@ -546,11 +550,12 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 	 */
 	protected async _finishUse({
 		manager,
+		chosen,
 		options,
 		costs,
 		useContext,
 		steps,
-	}: ChosenUse): Promise<ChatMessage | null> {
+	}: UseToFinish): Promise<ChatMessage | null> {
 		const rolledFirst = steps.none
 			? await manager.getData({
 					chargesOwed: fixedChargesOwed(this as unknown as Item, useContext),
@@ -568,7 +573,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			await receipt.giveBack();
 			throw error;
 		}
-		const { actionCostChanges } = manager.chosenOptions;
+		const { actionCostChanges } = chosen;
 
 		const useEvents = openActivationEvents(this.actor);
 		const stop = async () => {
@@ -597,10 +602,11 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			await manager.applyDeferredPoolNodes(receipt, useEvents);
 
 			const shouldHide = rollHidden && canHideRoll(this.actor);
-			const charges = [...receipt.charges, ...(spent.charges ?? [])];
+			receipt.recordCharges(spent.charges ?? []);
+			const { charges } = receipt;
 
-			let targets = manager.targets.map((token) => token.document.uuid);
-			if (targets.length === 0) targets = causingCardTargets(manager.free, this.actor);
+			let targets = chosen.targets.map((token) => token.document.uuid);
+			if (targets.length === 0) targets = causingCardTargets(chosen.free, this.actor);
 			const hasHealingEffect = activation.effects?.some(
 				(effect: { type: string }) => effect.type === 'healing',
 			);
@@ -625,13 +631,13 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 						[SYSTEM_ID]: {
 							itemId: this.id,
 							itemUuid: this.uuid,
-							...(manager.weaponUuid ? { weaponUuid: manager.weaponUuid } : {}),
-							...(manager.origin.uuid ? { origin: manager.origin } : {}),
+							...(chosen.weaponUuid ? { weaponUuid: chosen.weaponUuid } : {}),
+							...(chosen.origin.uuid ? { origin: chosen.origin } : {}),
 							...(options.opportunityAttack ? { opportunityAttack: true } : {}),
 							actorId: this.actor?.id,
 							tokenUuid: this.actor?.token?.uuid,
 							...(charges.length > 0 ? { chargeConsumption: charges } : {}),
-							...(manager.free ? { freeUseReason: manager.free.reason } : {}),
+							...(chosen.free ? { freeUseReason: chosen.free.reason } : {}),
 							...(options.useChain?.length ? { useChain: options.useChain } : {}),
 							...(actionCostChanges.length > 0 ? { actionCostChanges } : {}),
 							...(options.answersCardId ? { [ANSWERS_CARD_FLAG]: options.answersCardId } : {}),
@@ -662,7 +668,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 					},
 					type: 'base',
 				},
-				await this.prepareChatCardData(options, manager),
+				await this.prepareChatCardData(options, chosen),
 			);
 
 			if (shouldHide) {
@@ -676,12 +682,12 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 				isCritical,
 				isMiss,
 				discardedCritTriggers: rerollHistory?.discardedCritTriggers ?? false,
-				targets: manager.targets,
+				targets: chosen.targets,
 				...useContext,
 			};
 			card = await this._createActivationCard(chatData, rolls, activation, hookContext, {
 				events: useEvents,
-				free: manager.free,
+				free: chosen.free,
 				hidden: !!shouldHide,
 				receipt,
 			});
@@ -696,20 +702,19 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		} finally {
 			spent.releaseTags?.();
 		}
-		await this._afterUse(card, manager);
+		await this._afterUse(card, chosen);
 		return card;
 	}
 
 	/** What this kind adds to the `preUseItem` and `useItem` hook context. */
-	protected _useContext(_manager: ItemActivationManager): Record<string, unknown> {
+	protected _useContext(_chosen: ItemActivationManager.UseChoices): Record<string, unknown> {
 		return {};
 	}
 
 	/** What the use costs: the Spend or Sacrifice costs, and what this kind costs. */
-	protected _costsOfUse(manager: ItemActivationManager): UseCosts {
+	protected _costsOfUse({ costs: chosenCosts }: ItemActivationManager.UseChoices): UseCosts {
 		const { actor } = this;
-		const { pools } = manager.chosenOptions;
-		const costs = [...manager.resourceCosts, ...manager.chosenOptions.costs];
+		const { pools, resources: costs } = chosenCosts;
 		const confirmBeyond = askOnce((beyond: ResourceCost[]) => confirmUsingBeyond(actor, beyond));
 
 		const approve = async () => {
@@ -753,13 +758,13 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 	/** Runs after the card is posted, or after a rule suppressed it (`card` is null). */
 	protected async _afterUse(
 		_card: ChatMessage | null,
-		_manager: ItemActivationManager,
+		_chosen: ItemActivationManager.UseChoices,
 	): Promise<void> {}
 
 	/** Override in subclasses to add custom chat card data */
 	async prepareChatCardData(
 		_options: ItemActivationManager.ActivationOptions,
-		_manager?: ItemActivationManager,
+		_chosen?: ItemActivationManager.UseChoices,
 	): Promise<Record<string, unknown>> {
 		return {};
 	}

@@ -24,11 +24,13 @@ interface Caster {
 }
 
 /** Cast the spell again at the same tier, free of mana, as an option asked. */
-async function castFreeCopy(spell: NimbleSpellItem, manager: ItemActivationManager): Promise<void> {
+async function castFreeCopy(
+	spell: NimbleSpellItem,
+	{ upcast, freeCopy }: ItemActivationManager.UseChoices,
+): Promise<void> {
 	const { id } = spell;
 	const actor = spell.actor as Caster | null;
 	if (!id || !actor) return;
-	const upcast = manager.upcastResult;
 	await actor.activateItem(id, {
 		fastForward: true,
 		countsAsAttack: false,
@@ -38,7 +40,7 @@ async function castFreeCopy(spell: NimbleSpellItem, manager: ItemActivationManag
 				key: 'NIMBLE.rules.useItemFree.cardLine',
 				data: {
 					trigger: { key: 'NIMBLE.useOptions.copyReason' },
-					feature: manager.chosenOptions.freeCopy,
+					feature: freeCopy,
 				},
 			},
 		},
@@ -68,8 +70,8 @@ function reportCastStop(spellName: string, { notice, failure }: CastStop): void 
 }
 
 /** The Chaos Table rolls now: the cast invokes chaos and Feature Effects are on. */
-function chaosRollsNow(manager: ItemActivationManager): boolean {
-	return manager.invokesChaos && isRuleAutomationEnabled();
+function chaosRollsNow(chosen: ItemActivationManager.UseChoices): boolean {
+	return chosen.invokesChaos && isRuleAutomationEnabled();
 }
 
 export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
@@ -91,18 +93,20 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 	}
 
 	/** `manaSpent`: the mana the cast spends on the spell. An option's mana is not in it. */
-	protected override _useContext(manager: ItemActivationManager): Record<string, unknown> {
-		return { upcast: manager.upcastResult, manaSpent: manager.castManaSpent };
+	protected override _useContext(
+		chosen: ItemActivationManager.UseChoices,
+	): Record<string, unknown> {
+		return { upcast: chosen.upcast, manaSpent: chosen.castManaSpent };
 	}
 
 	/**
-	 * The manager resolved what this cast costs (cantrips are free), against the
+	 * The choice step resolved what this cast costs (cantrips are free), against the
 	 * tier actually cast. The seam decides whether the cost is mana or a
 	 * class-declared pool, and honours the resource spending automation setting.
 	 * The Spend or Sacrifice costs and the options turned on are checked and spent
 	 * in the same step.
 	 */
-	protected override _costsOfUse(manager: ItemActivationManager): UseCosts {
+	protected override _costsOfUse({ costs }: ItemActivationManager.UseChoices): UseCosts {
 		const { actor, name } = this;
 		if (!actor) {
 			return {
@@ -111,7 +115,7 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 			};
 		}
 		const spellCost: ResolvedSpellCost =
-			this.system.tier > 0 ? (manager.spellCost ?? { type: 'none' }) : { type: 'none' };
+			this.system.tier > 0 ? (costs.spell ?? { type: 'none' }) : { type: 'none' };
 		const request = {
 			confirmOverdraft: askOnce((available: number) =>
 				confirmSpellOverdraft({
@@ -121,8 +125,8 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 					damage: previewOverdraftDamage(actor, spellCost),
 				}),
 			),
-			costs: [...manager.resourceCosts, ...manager.chosenOptions.costs],
-			pools: manager.chosenOptions.pools,
+			costs: costs.resources,
+			pools: costs.pools,
 			confirmBeyond: askOnce((costs: ResourceCost[]) => confirmUsingBeyond(actor, costs)),
 		};
 
@@ -154,17 +158,17 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 
 	protected override async _afterUse(
 		card: ChatMessage | null,
-		manager: ItemActivationManager,
+		chosen: ItemActivationManager.UseChoices,
 	): Promise<void> {
-		if (card && chaosRollsNow(manager) && this.actor) {
+		if (card && chaosRollsNow(chosen) && this.actor) {
 			await invokeChaos(this.actor as never, card.id);
 		}
-		if (manager.chosenOptions.freeCopy) await castFreeCopy(this, manager);
+		if (chosen.freeCopy) await castFreeCopy(this, chosen);
 	}
 
 	override async prepareChatCardData(
 		_options: ItemActivationManager.ActivationOptions = {},
-		manager?: ItemActivationManager,
+		chosen?: ItemActivationManager.UseChoices,
 	) {
 		const showDescription = this.system.activation.showDescription;
 		const baseEffect = await enrichDocumentHTML(this.system.description.baseEffect, this);
@@ -177,11 +181,11 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 		const upcastEffect = await enrichDocumentHTML(this.system.description.upcastEffect, this);
 
 		return {
-			...(manager?.invokesChaos
+			...(chosen?.invokesChaos
 				? {
 						flags: {
 							[SYSTEM_ID]: {
-								[chaosRollsNow(manager) ? CHAOS_INVOKED_FLAG : CHAOS_TICKED_FLAG]: true,
+								[chaosRollsNow(chosen) ? CHAOS_INVOKED_FLAG : CHAOS_TICKED_FLAG]: true,
 							},
 						},
 					}
@@ -197,9 +201,9 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 				tier: this.system.tier,
 				school: this.system.school,
 				spellName: this.name,
-				upcast: manager?.upcastResult,
-				castManaSpent: manager?.castManaSpent ?? 0,
-				optionNotes: manager?.chosenOptions.notes ?? [],
+				upcast: chosen?.upcast,
+				castManaSpent: chosen?.castManaSpent ?? 0,
+				optionNotes: chosen?.optionNotes ?? [],
 			},
 			type: 'spell',
 		};

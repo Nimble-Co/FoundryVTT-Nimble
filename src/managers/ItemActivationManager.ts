@@ -18,7 +18,12 @@ import type {
 	FormFeatureAnswers,
 	FormQuestion,
 } from '#types/transformation.d.ts';
-import type { ActionCostChange, ChosenUseOption, UseOptionGroup } from '#types/useOption.d.ts';
+import type {
+	ActionCostChange,
+	ChosenUseOption,
+	PoolUse,
+	UseOptionGroup,
+} from '#types/useOption.d.ts';
 import { adjustPool } from '#utils/chargePool/chargePoolRecover.js';
 import { chargePoolById } from '#utils/chargePool/chargePoolSync.js';
 import {
@@ -34,7 +39,6 @@ import type { ActivationEvents } from '#utils/chat/activationEvents.js';
 import { type FreeUseReason, freeUseReasonText } from '#utils/chat/freeUseReason.js';
 import type { RaisedFace } from '#utils/dicePool/types.js';
 import { DamageRoll } from '../dice/DamageRoll.js';
-import { NimbleRoll } from '../dice/NimbleRoll.js';
 import ItemActivationConfigDialog from '../documents/dialogs/ItemActivationConfigDialog.svelte.js';
 import SpellUpcastDialog from '../documents/dialogs/SpellUpcastDialog.svelte.js';
 import { Predicate, type RawPredicate } from '../etc/Predicate.js';
@@ -131,7 +135,6 @@ import {
 import { conditionRollModes } from '../utils/rolls/conditionRollModes.js';
 import { checkFormulaReferences } from '../utils/rolls/formulaReferences.js';
 import { freeAttackNote } from '../utils/rolls/freeAttackNote.js';
-import getRollFormula from '../utils/rolls/getRollFormula.js';
 import { fixSaveDCs } from '../utils/rolls/saveNodeDC.js';
 import {
 	applyUpcastDeltas,
@@ -190,9 +193,7 @@ import {
 
 // Dependencies are grouped to allow tests to override them without relying on module mocking.
 const dependencies = {
-	NimbleRoll,
 	DamageRoll,
-	getRollFormula,
 	reconstructEffectsTree,
 	ItemActivationConfigDialog,
 	SpellUpcastDialog,
@@ -227,9 +228,10 @@ interface Choices {
  * @example
  * ```typescript
  * const manager = new ItemActivationManager(item, { fastForward: false });
- * if (!(await manager.choose())) return;
+ * const chosen = await manager.choose();
+ * if (!chosen) return;
  * const { rolls, activation } = await manager.getData();
- * // Use rolls for chat message, activation contains updated effect data
+ * // The rolls go on the card; `chosen` has the targets, the costs and the other choices.
  * ```
  */
 class ItemActivationManager {
@@ -241,10 +243,10 @@ class ItemActivationManager {
 	#choices: Choices | null = null;
 
 	/** The activation data from the item, potentially modified by upcasting. */
-	activationData: any;
+	#activation: any;
 
 	/** Result of spell upcasting, if applicable. */
-	upcastResult: UpcastResult | null = null;
+	#upcast: UpcastResult | null = null;
 
 	/**
 	 * The tier the spell is forced to resolve at when the actor's class
@@ -252,7 +254,7 @@ class ItemActivationManager {
 	 * Resolved here rather than in the dialog so the macro and skip-dialog
 	 * paths get the same tier.
 	 */
-	pinnedCastTier: number | null = null;
+	#pinnedCastTier: number | null = null;
 
 	/**
 	 * The resolved cost of this cast, for spells. Set before the dialog from
@@ -260,13 +262,13 @@ class ItemActivationManager {
 	 * then re-resolved against the tier actually cast once an upcast has been
 	 * applied.
 	 */
-	spellCost: ResolvedSpellCost | null = null;
+	#spellCost: ResolvedSpellCost | null = null;
 
 	/**
 	 * The change to the mana a tiered cast costs: Spell Mana Cost rules, and the cast tier taken
 	 * off by a use free of mana, so its upcast costs only the mana above that tier.
 	 */
-	manaCostChange = 0;
+	#manaCostChange = 0;
 
 	/** The tick for dual wielding was used on this activation. */
 	#dualWield = false;
@@ -275,29 +277,29 @@ class ItemActivationManager {
 	#dualWieldKeep: DualWieldKeep | null = null;
 
 	/** The player ticked 1 less mana: the cast invokes Chaos. */
-	invokesChaos = false;
+	#invokesChaos = false;
 
 	/** The player ticked a use with no charge: a consumer that allows it spends nothing. */
-	freeUse = false;
+	#freeUse = false;
 
 	/** What this use spends or sacrifices through Spend or Sacrifice rules, checked before the dialog. */
-	resourceCosts: ResourceCost[] = [];
+	#resourceCosts: ResourceCost[] = [];
 
 	/** The Spell or Attack Options the dialog offers for this use. */
-	useOptionGroups: UseOptionGroup[] = [];
+	#useOptionGroups: UseOptionGroup[] = [];
 
 	/** What the options the player turned on cost and change. */
-	chosenOptions: ChosenUseOptions = noChosenUseOptions();
+	#chosenOptions: ChosenUseOptions = noChosenUseOptions();
 
 	/** The mana the cast spends on the spell, after free casts, less mana and mana cuts. */
-	get castManaSpent(): number {
+	get #castManaSpent(): number {
 		const tier = (this.#item.system as { tier?: number }).tier ?? 0;
-		const cost = this.spellCost;
+		const cost = this.#spellCost;
 		return this.#item.type === 'spell' && tier > 0 && cost?.type === 'mana' ? cost.amount : 0;
 	}
 
 	/** A use that a rule gives for free, and what it is free of. It is free of actions unless `spendsAction`. */
-	get free(): ItemActivationManager.FreeUse | null {
+	get #free(): ItemActivationManager.FreeUse | null {
 		const free = this.#options.free;
 		if (!free) return null;
 		return {
@@ -323,8 +325,8 @@ class ItemActivationManager {
 	 * The tokens this use targets. A free use starts from a trigger, not from the user's aim, so it
 	 * has none, unless the user aimed it; its card can still get targets.
 	 */
-	get targets(): Token.Implementation[] {
-		if (this.free && !this.free.aimed) return [];
+	get #targets(): Token.Implementation[] {
+		if (this.#free && !this.#free.aimed) return [];
 		const targets = Array.from(game.user?.targets ?? []) as Token.Implementation[];
 		const divided = this.#diceShares;
 		if (!divided) return targets;
@@ -345,8 +347,8 @@ class ItemActivationManager {
 		const shares = diceSharesOf(this.#diceDivision, dialogData.diceShares);
 		this.#diceShares = shares;
 		if (shares.length < 2) return;
-		const divided = divideDice(this.activationData.effects ?? [], shares, dialogData.rollFormula);
-		this.activationData.effects = divided.effects;
+		const divided = divideDice(this.#activation.effects ?? [], shares, dialogData.rollFormula);
+		this.#activation.effects = divided.effects;
 		if (divided.rollFormula !== undefined) dialogData.rollFormula = divided.rollFormula;
 	}
 
@@ -374,10 +376,10 @@ class ItemActivationManager {
 	#hasFittingWeapon(): boolean {
 		const attack = weaponAttackOf(this.#item);
 		if (!attack) return true;
-		this.#weaponOptions = weaponOptionsFor(this.actor, attack);
+		this.#weaponOptions = weaponOptionsFor(this.#actor, attack);
 		if (this.#weaponOptions.length > 0) return true;
-		const [unusable] = weaponOptionsFor(this.actor, attack, { includeUnusable: true });
-		if (unusable && refuseUnusable(this.actor, this.#itemOrStrikeAt(unusable.uuid))) return false;
+		const [unusable] = weaponOptionsFor(this.#actor, attack, { includeUnusable: true });
+		if (unusable && refuseUnusable(this.#actor, this.#itemOrStrikeAt(unusable.uuid))) return false;
 		ui.notifications?.warn(
 			localize('NIMBLE.rollWindow.noWeaponFor', { item: this.#item.name ?? '' }),
 		);
@@ -404,19 +406,16 @@ class ItemActivationManager {
 				: (fromUuidSync(weapon.uuid as never) as NimbleBaseItem | null);
 		this.#weapon = item;
 		const distance = attackDistanceWith(weapon, halfRangeOf(this.#item));
-		this.activationData.targets = {
-			...this.activationData.targets,
+		this.#activation.targets = {
+			...this.#activation.targets,
 			attackType: weapon.attackType,
 			...(distance === undefined ? {} : { distance }),
 		};
-		useWeaponDamage(this.activationData.effects ?? [], weapon);
+		useWeaponDamage(this.#activation.effects ?? [], weapon);
 		const weaponEffects = (item?.system as { activation?: { effects?: unknown[] } } | undefined)
 			?.activation?.effects;
 		if (weaponEffects?.length) {
-			this.activationData.effects = withWeaponEffects(
-				this.activationData.effects ?? [],
-				weaponEffects,
-			);
+			this.#activation.effects = withWeaponEffects(this.#activation.effects ?? [], weaponEffects);
 		}
 	}
 
@@ -429,7 +428,7 @@ class ItemActivationManager {
 	}
 
 	/** The uuid of the weapon an ability attacks with, or the Unarmed Strike choice. */
-	get weaponUuid(): string | null {
+	get #weaponUuid(): string | null {
 		return this.#chosenWeapon?.uuid ?? null;
 	}
 
@@ -437,14 +436,14 @@ class ItemActivationManager {
 	 * What this use uses besides its item: the chosen weapon or Unarmed Strike, a dual wield's other
 	 * weapon, and the items of the chosen Spell or Attack Options.
 	 */
-	get alsoUsed(): UsedItemOrStrike[] {
+	get #alsoUsed(): UsedItemOrStrike[] {
 		const chosen = new Set(this.#choices?.dialogData.useOptions?.map((option) => option.key));
-		const optionItems = this.useOptionGroups
+		const optionItems = this.#useOptionGroups
 			.flatMap((group) => group.options)
 			.filter((option) => chosen.has(option.key))
 			.map((option) => option.itemUuid);
 		return [
-			this.weaponUuid,
+			this.#weaponUuid,
 			this.#choices?.dialogData.dualWield?.otherItemUuid,
 			...optionItems,
 		].map((uuid) => this.#itemOrStrikeAt(uuid));
@@ -457,13 +456,13 @@ class ItemActivationManager {
 	}
 
 	/** The feature that caused this attack: the item it was made through, or the item itself. */
-	get origin(): AttackOrigin {
+	get #origin(): AttackOrigin {
 		return attackOriginOf(this.#item, this.#options.originUuid);
 	}
 
 	/** The origin to find other creatures' rules with: it has a uuid only for an attack made through another item. */
 	get #ruleOrigin(): Partial<AttackOrigin> {
-		const origin = this.origin;
+		const origin = this.#origin;
 		return this.#options.originUuid ? origin : { identifier: origin.identifier };
 	}
 
@@ -534,7 +533,7 @@ class ItemActivationManager {
 		const { spent, cost } = rollData;
 		checkFormulaReferences(
 			formula,
-			this.actor,
+			this.#actor,
 			{ item: this.#item },
 			{ extraRollData: { spent, ...(cost ? { cost } : {}) } },
 		);
@@ -544,7 +543,7 @@ class ItemActivationManager {
 		this.#item = item;
 		this.#options = options;
 
-		this.activationData = foundry.utils.deepClone(
+		this.#activation = foundry.utils.deepClone(
 			(item.system as { activation?: Record<string, unknown> }).activation ?? {},
 		);
 	}
@@ -553,7 +552,7 @@ class ItemActivationManager {
 	 * Gets the actor that owns the item being activated.
 	 * @returns The actor, or null if the item has no parent actor.
 	 */
-	get actor() {
+	get #actor() {
 		return this.#item.actor;
 	}
 
@@ -561,72 +560,99 @@ class ItemActivationManager {
 	 * The first part of an activation: its refusals and its choices, with the dialog when one is
 	 * needed. It changes only this manager, so a use can stop after it.
 	 *
-	 * @returns False when the use is refused or cancelled.
+	 * @returns What the use chose, or null when it is refused or cancelled.
 	 */
-	async choose(formQuestions: FormQuestion[] = []): Promise<boolean> {
-		this.#choices = await this.#makeChoices(formQuestions);
-		return this.#choices !== null;
+	async choose(
+		formQuestions: FormQuestion[] = [],
+	): Promise<ItemActivationManager.UseChoices | null> {
+		const choices = await this.#makeChoices(formQuestions);
+		this.#choices = choices;
+		return choices && this.#useChoices(choices);
+	}
+
+	#useChoices(choices: Choices): ItemActivationManager.UseChoices {
+		const options = this.#chosenOptions;
+		return {
+			activation: this.#activation,
+			targets: [...choices.targets],
+			free: this.#free,
+			freeUse: this.#freeUse,
+			weaponUuid: this.#weaponUuid,
+			origin: this.#origin,
+			alsoUsed: this.#alsoUsed,
+			costs: {
+				resources: [...this.#resourceCosts, ...options.costs],
+				pools: options.pools,
+				spell: this.#spellCost,
+			},
+			actionCostChanges: options.actionCostChanges,
+			optionNotes: options.notes,
+			freeCopy: options.freeCopy,
+			upcast: this.#upcast,
+			castManaSpent: this.#castManaSpent,
+			invokesChaos: this.#invokesChaos,
+		};
 	}
 
 	/** `formQuestions`: the creature choices of the transformation effects of the use. */
 	async #makeChoices(formQuestions: FormQuestion[] = []): Promise<Choices | null> {
 		const options = this.#options;
 
-		if (this.#item.type === 'spell' && this.actor) {
-			this.pinnedCastTier = resolvePinnedCastTier(this.actor, this.#item);
+		if (this.#item.type === 'spell' && this.#actor) {
+			this.#pinnedCastTier = resolvePinnedCastTier(this.#actor, this.#item);
 
 			// Checked on every activation path, not just the dialog, so a macro or
 			// a spell without a tier control cannot cast above the caster's ladder.
-			if (exceedsUnlockedSpellTier(this.actor, this.#item)) {
+			if (exceedsUnlockedSpellTier(this.#actor, this.#item)) {
 				this.#warnAboveUnlockedTier();
 				return null;
 			}
 
-			this.spellCost = resolveSpellCost(this.actor, this.#item, {
+			this.#spellCost = resolveSpellCost(this.#actor, this.#item, {
 				castTier:
-					resolveEffectiveCastTier(this.#item as unknown as SpellLike, this.pinnedCastTier) ??
+					resolveEffectiveCastTier(this.#item as unknown as SpellLike, this.#pinnedCastTier) ??
 					undefined,
 			});
-			this.manaCostChange = this.#manaCostChange();
+			this.#manaCostChange = this.#castManaCostChange();
 		}
 
-		this.resourceCosts = resourceCostsOfUse(this.#item, {
-			freeOfMana: this.free?.of.includes('mana'),
+		this.#resourceCosts = resourceCostsOfUse(this.#item, {
+			freeOfMana: this.#free?.of.includes('mana'),
 		});
-		if (refuseResourceCosts(this.actor, this.resourceCosts)) {
+		if (refuseResourceCosts(this.#actor, this.#resourceCosts)) {
 			return null;
 		}
 
-		this.useOptionGroups = useOptionGroupsOfItem(this.actor, this.#item);
+		this.#useOptionGroups = useOptionGroupsOfItem(this.#actor, this.#item);
 
 		this.#rollModeChange = attackRollModeOf(
-			this.actor as { rules?: unknown } | null,
+			this.#actor as { rules?: unknown } | null,
 			this.#ruleOrigin,
 			{ opportunityAttack: options.opportunityAttack === true },
 		);
 		const rollOptions = {
 			domain: this.#getItemDomain(),
 			executeMacro: options.executeMacro ?? false,
-			rollMode: rollModeWith(options.rollMode ?? this.free?.rollMode ?? 0, this.#rollModeChange),
+			rollMode: rollModeWith(options.rollMode ?? this.#free?.rollMode ?? 0, this.#rollModeChange),
 			rushedAttack: this.#ignoresDisadvantage ? undefined : options.rushedAttack,
 			spendsActions: options.spendsActions,
 			ignoreDisadvantage: this.#ignoresDisadvantage || undefined,
-			attackOrigin: this.origin.identifier,
+			attackOrigin: this.#origin.identifier,
 			sharesOneAttack: this.#isSingleTargetAttack(),
 			attackNote: options.grantedFree
-				? freeAttackNote(attackOriginName(this.origin.uuid), options.ignoresRushed === true)
-				: this.free?.aimed
-					? freeUseReasonText(this.free.reason) || undefined
+				? freeAttackNote(attackOriginName(this.#origin.uuid), options.ignoresRushed === true)
+				: this.#free?.aimed
+					? freeUseReasonText(this.#free.reason) || undefined
 					: undefined,
 		};
 
 		if (!this.#hasFittingWeapon()) return null;
 
 		this.#diceDivision = diceDivisionOf(
-			this.actor as never,
-			this.origin.identifier,
-			this.activationData.effects as EffectNode[] | undefined,
-			this.targets.map((token) => ({
+			this.#actor as never,
+			this.#origin.identifier,
+			this.#activation.effects as EffectNode[] | undefined,
+			this.#targets.map((token) => ({
 				uuid: token.document.uuid ?? '',
 				name: token.document.name || token.name || '',
 			})),
@@ -643,19 +669,19 @@ class ItemActivationManager {
 		if (!dialogData) return null;
 		this.#pickWeapon(dialogData);
 
-		this.resourceCosts = await settleResourceCosts(
-			this.actor,
-			this.resourceCosts,
+		this.#resourceCosts = await settleResourceCosts(
+			this.#actor,
+			this.#resourceCosts,
 			dialogData.resourceAmounts,
 		);
-		if (refuseResourceCosts(this.actor, this.resourceCosts)) {
+		if (refuseResourceCosts(this.#actor, this.#resourceCosts)) {
 			return null;
 		}
 
 		// An option that sets the spell's cost casts it at its own tier. A pinned tier still
 		// applies to an option that spends in place of the spell's cost.
-		const castCostChange = chosenCastCostChange(this.useOptionGroups, dialogData.useOptions);
-		const spendsAtPinnedTier = castCostChange.replacesSpellCost && this.pinnedCastTier !== null;
+		const castCostChange = chosenCastCostChange(this.#useOptionGroups, dialogData.useOptions);
+		const spendsAtPinnedTier = castCostChange.replacesSpellCost && this.#pinnedCastTier !== null;
 		if (
 			castCostChange.manaSet !== null ||
 			(castCostChange.replacesSpellCost && !spendsAtPinnedTier)
@@ -663,14 +689,14 @@ class ItemActivationManager {
 			dialogData.upcast = undefined;
 		}
 
-		this.#lowerArmorSteps = addPickRiders(this.actor, this.useOptionGroups, dialogData);
+		this.#lowerArmorSteps = addPickRiders(this.#actor, this.#useOptionGroups, dialogData);
 
 		// A pinned cast tier applies on every activation path, so the macro and
 		// skip-dialog routes synthesize the upcast the dialog would have chosen.
 		if (this.#item.type === 'spell' && !dialogData.upcast && castCostChange.manaSet === null) {
 			const synthesized = synthesizePinnedUpcast(
 				this.#item as unknown as SpellLike,
-				this.pinnedCastTier,
+				this.#pinnedCastTier,
 			);
 			if (synthesized) {
 				if (synthesized.choiceIndex !== undefined && options.upcastChoiceIndex !== undefined) {
@@ -683,15 +709,15 @@ class ItemActivationManager {
 		// Apply upcast deltas if present
 		if (dialogData.upcast && this.#item.type === 'spell') {
 			const spellSystem = this.#item.system as any;
-			const actorSystem = this.actor!.system as any;
+			const actorSystem = this.#actor!.system as any;
 			// Mana affordability only applies when mana is what the cast
 			// costs; a class-declared pool cost is validated at spend time.
 			// A monster has no mana.
-			const flatCost = this.spellCost?.type === 'pool';
+			const flatCost = this.#spellCost?.type === 'pool';
 			const enforceManaCost =
 				isResourceSpendingAutomationEnabled() &&
 				!flatCost &&
-				!isMonsterActorType(this.actor?.type) &&
+				!isMonsterActorType(this.#actor?.type) &&
 				!this.#wholeCastFree() &&
 				!castCostChange.replacesSpellCost;
 			const bounds = computeUpcastBounds({
@@ -699,9 +725,9 @@ class ItemActivationManager {
 				resources: actorSystem.resources,
 				enforceManaCost,
 				flatCost,
-				pinnedCastTier: this.pinnedCastTier,
-				manaCostChange: this.manaCostChange,
-				highestTier: this.free?.highestTier,
+				pinnedCastTier: this.#pinnedCastTier,
+				manaCostChange: this.#manaCostChange,
+				highestTier: this.#free?.highestTier,
 			});
 			const context = {
 				spell: {
@@ -714,21 +740,21 @@ class ItemActivationManager {
 						highestUnlockedSpellTier: bounds.maxTier,
 					},
 				},
-				activationData: this.activationData,
+				activationData: this.#activation,
 				manaToSpend: dialogData.upcast.manaToSpend,
 				choiceIndex: dialogData.upcast.choiceIndex,
 				// A changed cost is checked when it is spent, against the mana it really costs.
-				enforceManaCost: enforceManaCost && this.manaCostChange === 0,
+				enforceManaCost: enforceManaCost && this.#manaCostChange === 0,
 			};
 
 			try {
 				const upcastData = applyUpcastDeltas(context);
-				this.activationData = upcastData.activationData;
-				this.upcastResult = upcastData.upcastResult;
+				this.#activation = upcastData.activationData;
+				this.#upcast = upcastData.upcastResult;
 				// The cost was first resolved before the tier was known. Re-resolve
 				// it against the tier actually cast so callers read the real cost.
-				if (this.actor) {
-					this.spellCost = resolveSpellCost(this.actor, this.#item, {
+				if (this.#actor) {
+					this.#spellCost = resolveSpellCost(this.#actor, this.#item, {
 						castTier: upcastData.upcastResult.manaSpent,
 					});
 				}
@@ -766,38 +792,38 @@ class ItemActivationManager {
 			return null;
 		}
 
-		this.freeUse = dialogData.freeUse === true && this.#offersFreeUse();
+		this.#freeUse = dialogData.freeUse === true && this.#offersFreeUse();
 
 		const lessMana =
 			dialogData.lessMana === true &&
 			!this.#wholeCastFree() &&
-			this.spellCost?.type === 'mana' &&
-			this.spellCost.amount > 0;
-		if (lessMana) this.invokesChaos = true;
-		this.spellCost = spellCostWithOptions(
-			this.spellCost,
-			{ ...castCostChange, manaCostChange: this.manaCostChange, lessMana },
+			this.#spellCost?.type === 'mana' &&
+			this.#spellCost.amount > 0;
+		if (lessMana) this.#invokesChaos = true;
+		this.#spellCost = spellCostWithOptions(
+			this.#spellCost,
+			{ ...castCostChange, manaCostChange: this.#manaCostChange, lessMana },
 			this.#wholeCastFree(),
 		);
 
-		if (castCostChange.replacesSpellCost) this.spellCost = { type: 'none' };
+		if (castCostChange.replacesSpellCost) this.#spellCost = { type: 'none' };
 		const chosenOptions = await settleUseOptions(
-			this.actor,
-			this.useOptionGroups,
+			this.#actor,
+			this.#useOptionGroups,
 			dialogData.useOptions,
-			this.castManaSpent,
-			this.activationData,
+			this.#castManaSpent,
+			this.#activation,
 		);
 		if (!chosenOptions) return null;
-		this.chosenOptions = chosenOptions;
+		this.#chosenOptions = chosenOptions;
 
 		const chose = await answerFormQuestions({
-			effects: this.activationData.effects ?? [],
+			effects: this.#activation.effects ?? [],
 			questions: formQuestions,
 			answered: { formCreatures: dialogData.formCreatures, formFeatures: dialogData.formFeatures },
 			ask: async (questions) =>
-				this.actor &&
-				dependencies.openFormCreatureWindow(this.actor, {
+				this.#actor &&
+				dependencies.openFormCreatureWindow(this.#actor, {
 					title: this.#item.name ?? '',
 					questions,
 				}),
@@ -811,8 +837,8 @@ class ItemActivationManager {
 		return {
 			dialogData,
 			targetDomain,
-			targets: this.targets,
-			firstTarget: this.free && !this.free.aimed ? null : firstTargetActor(),
+			targets: this.#targets,
+			firstTarget: this.#free && !this.#free.aimed ? null : firstTargetActor(),
 		};
 	}
 
@@ -832,14 +858,14 @@ class ItemActivationManager {
 
 		const incomingAttackPlan = computeIncomingAttackPlan(
 			this.#getSoleTargetToken(targets),
-			this.actor as OfferingActor,
+			this.#actor as OfferingActor,
 			{
 				delivery: this.#getAttackDelivery(),
 				itemUuid: this.#item.uuid,
 				...(this.#weapon ? { weaponUuid: this.#weapon.uuid } : {}),
-				source: attackSourceOf(this.#item, this.weaponUuid),
+				source: attackSourceOf(this.#item, this.#weaponUuid),
 				stats: statsInFormula(dialogData.rollFormula || this.#firstDamageFormula()),
-				upcastSteps: this.upcastResult?.upcastSteps ?? 0,
+				upcastSteps: this.#upcast?.upcastSteps ?? 0,
 				origin: this.#ruleOrigin,
 			},
 		);
@@ -851,7 +877,7 @@ class ItemActivationManager {
 		this.#deferPoolSpends(dialogData);
 
 		this.#heldChosen = heldChosenOf(dialogData.heldChosen);
-		const keptAmount = keptAmountOfRoll(this.actor, this.#item, {
+		const keptAmount = keptAmountOfRoll(this.#actor, this.#item, {
 			tick: dialogData.keptAmount,
 			chosen: this.#heldChosen,
 		});
@@ -868,24 +894,24 @@ class ItemActivationManager {
 		}
 
 		this.#maxDamage = resolveMaxDamage(
-			this.actor as never,
+			this.#actor as never,
 			this.#item as never,
 			dialogData.maxDamage,
 		);
 
-		if (this.free?.noTempHp && this.activationData.effects) {
-			this.activationData.effects = withoutTempHp(this.activationData.effects as EffectNode[]);
+		if (this.#free?.noTempHp && this.#activation.effects) {
+			this.#activation.effects = withoutTempHp(this.#activation.effects as EffectNode[]);
 		}
 		let rolls: (Roll | DamageRoll)[] = [];
 		rolls = await this.#getRolls(choices, incomingAttackPlan);
-		fixSaveDCs(this.activationData?.effects, this.actor as never);
+		fixSaveDCs(this.#activation?.effects, this.#actor as never);
 		if (this.#isSingleTargetAttack()) {
-			this.activationData.targets = { ...this.activationData.targets, singleTargetAttack: true };
+			this.#activation.targets = { ...this.#activation.targets, singleTargetAttack: true };
 		}
 
 		return {
 			rolls,
-			activation: this.activationData,
+			activation: this.#activation,
 			rollHidden: dialogData.rollHidden ?? false,
 			incomingReactions: this.#appliedIncomingReactions,
 			rerollHistory: this.#rerollHistory,
@@ -900,13 +926,13 @@ class ItemActivationManager {
 	 * than off the item so it reflects any upcast the manager already applied.
 	 */
 	#firstDamageFormula(): string {
-		const nodes = flattenEffectsTree(this.activationData?.effects ?? []);
+		const nodes = flattenEffectsTree(this.#activation?.effects ?? []);
 		const node = nodes.find((each) => each.type === 'damage') as { formula?: string } | undefined;
 		return node?.formula ?? '';
 	}
 
 	#getAttackDelivery(): AttackDelivery {
-		return deliveryOfAttack(this.activationData, this.actor, this.#item);
+		return deliveryOfAttack(this.#activation, this.#actor, this.#item);
 	}
 
 	/**
@@ -936,7 +962,7 @@ class ItemActivationManager {
 		)
 			return [];
 
-		const effects = this.activationData?.effects ?? [];
+		const effects = this.#activation?.effects ?? [];
 		const updatedEffects: EffectNode[] = [];
 		const rolls: (Roll | DamageRoll)[] = [];
 		const healingRollsAtMax = new Set<Roll | DamageRoll>();
@@ -944,10 +970,10 @@ class ItemActivationManager {
 		// rather than on the actor's roll data. Absent a variable spend it is 0,
 		// which keeps a formula referencing it from failing to parse.
 		const activationRollData = {
-			...(this.actor?.getRollData() ?? {}),
+			...(this.#actor?.getRollData() ?? {}),
 			spent: this.#resolveSpentCharges(),
 			...(hasResourceCostRules(this.#item)
-				? { cost: resourceCostRollData(this.resourceCosts) }
+				? { cost: resourceCostRollData(this.#resourceCosts) }
 				: {}),
 		};
 		let foundDamageRoll = false;
@@ -967,7 +993,7 @@ class ItemActivationManager {
 		const isConsumable = itemSystem.objectType === 'consumable';
 
 		// Get healing bonus from actor if applicable
-		const actorSystem = this.actor?.system as
+		const actorSystem = this.#actor?.system as
 			| {
 					healingPotionBonus?: number;
 			  }
@@ -1007,12 +1033,12 @@ class ItemActivationManager {
 
 				if (node.type === 'damage' && !foundDamageRoll) {
 					const { canCrit, canMiss } = node;
-					const actorTags = (this.actor as { tags?: Set<string> } | null)?.tags;
+					const actorTags = (this.#actor as { tags?: Set<string> } | null)?.tags;
 					const isMinion =
-						actorTags?.has('minion') ?? (this.actor?.type as string | undefined) === 'minion';
+						actorTags?.has('minion') ?? (this.#actor?.type as string | undefined) === 'minion';
 
 					// Flunkies cannot crit but can still miss, same as minions.
-					const actorDetails = (this.actor?.system as { details?: { isFlunky?: boolean } } | null)
+					const actorDetails = (this.#actor?.system as { details?: { isFlunky?: boolean } } | null)
 						?.details;
 					const isFlunky = actorDetails?.isFlunky ?? false;
 
@@ -1032,8 +1058,8 @@ class ItemActivationManager {
 					// A wielder lacking proficiency in this weapon's type cannot crit.
 					const lacksProficiency =
 						this.#chosenWeapon?.uuid === UNARMED_STRIKE
-							? !hasUnarmedProficiency(this.actor as any)
-							: !hasWeaponProficiency(this.actor as any, (this.#weapon ?? this.#item) as any);
+							? !hasUnarmedProficiency(this.#actor as any)
+							: !hasWeaponProficiency(this.#actor as any, (this.#weapon ?? this.#item) as any);
 
 					const resolvedCanCrit =
 						isAoE || multiTarget || isMinion || isFlunky || lacksProficiency
@@ -1064,35 +1090,35 @@ class ItemActivationManager {
 					if (delivery) {
 						damageParts.push(
 							...getDamageBonusParts(
-								this.actor,
+								this.#actor,
 								delivery,
 								source,
 								node.damageType,
 								targetDomain,
 								this.#attackItemIdentifiers(),
-								this.origin.identifier,
+								this.#origin.identifier,
 							),
 						);
 						const numericBonus = getDamageBonusTotal(
-							this.actor,
+							this.#actor,
 							delivery,
 							source,
 							node.damageType,
 							targetDomain,
 							this.#attackItemIdentifiers(),
-							this.origin.identifier,
+							this.#origin.identifier,
 						);
 						if (numericBonus > 0) {
 							formula = `${formula} + ${numericBonus}`;
 						}
 						for (const diceFormula of getDamageBonusFormulas(
-							this.actor,
+							this.#actor,
 							delivery,
 							source,
 							node.damageType,
 							targetDomain,
 							this.#attackItemIdentifiers(),
-							this.origin.identifier,
+							this.#origin.identifier,
 						)) {
 							formula = `${formula} + ${diceFormula}`;
 						}
@@ -1102,14 +1128,14 @@ class ItemActivationManager {
 					this.#primaryDieBonuses = isAoE
 						? []
 						: collectPrimaryDieBonuses(
-								this.actor as { rules?: unknown[] } | null,
+								this.#actor as { rules?: unknown[] } | null,
 								delivery,
 								(this.#getSoleTargetToken(targets)?.actor ?? null) as OtherCreature | null,
-								this.origin.identifier,
+								this.#origin.identifier,
 							);
-					const isAttack = isAttackRoll(this.activationData?.targets?.attackType, node);
+					const isAttack = isAttackRoll(this.#activation?.targets?.attackType, node);
 					this.#heldPlan = attackHeldPlanOf({
-						attacker: this.actor,
+						attacker: this.#actor,
 						target: firstTarget,
 						area: isAoE,
 						attack: isAttack,
@@ -1122,7 +1148,7 @@ class ItemActivationManager {
 					});
 					this.#primaryDieBonuses.push(...this.#heldPlan.bonusLines());
 					const offerBonuses = collectOfferBonuses(
-						this.actor as { rules?: unknown } | null,
+						this.#actor as { rules?: unknown } | null,
 						this.#ruleOrigin,
 					);
 					this.#offerBonuses = offerBonuses;
@@ -1132,7 +1158,7 @@ class ItemActivationManager {
 					this.#primaryDieBonuses.push(...offerAdded.primaryDieBonuses);
 					const ruleBonus = this.#primaryDieBonuses.reduce((sum, line) => sum + line.value, 0);
 					const attackOutcome = collectAttackOutcome({
-						attacker: this.actor as { rules?: unknown } | null,
+						attacker: this.#actor as { rules?: unknown } | null,
 						target: (this.#getSoleTargetToken(targets)?.actor ?? null) as {
 							rules?: unknown;
 						} | null,
@@ -1143,7 +1169,7 @@ class ItemActivationManager {
 						canMiss: resolvedCanMiss,
 						damageTypes: node.damageType ? [node.damageType] : [],
 						chargesOwed: (identifier) =>
-							this.#chargesOwed.get(rulePoolState(this.actor, identifier)?.key ?? '') ?? 0,
+							this.#chargesOwed.get(rulePoolState(this.#actor, identifier)?.key ?? '') ?? 0,
 					});
 					this.#attackOutcomeCharges =
 						this.#maxDamage?.rule.use === 'damage' ? [] : attackOutcome.charges;
@@ -1169,10 +1195,10 @@ class ItemActivationManager {
 						const { vicious: _named, ...sources } = damageOptions.outcomeSources;
 						damageOptions.outcomeSources = sources;
 					}
-					markOfferOnRollOptions(damageOptions, this.origin);
+					markOfferOnRollOptions(damageOptions, this.#origin);
 					if (damageParts.length > 0) damageOptions.damageParts = damageParts;
 					const critDice = resolvedCanCrit
-						? collectCritDice(this.actor as { rules?: unknown } | null, delivery)
+						? collectCritDice(this.#actor as { rules?: unknown } | null, delivery)
 						: [];
 					if (critDice.length > 0) damageOptions.critDice = critDice;
 					applyMaxDamageToRollOptions(damageOptions, this.#maxDamage, resolvedCanCrit);
@@ -1294,7 +1320,7 @@ class ItemActivationManager {
 				if (node === primaryAttackNode) this.#primaryRoll = roll as DamageRoll;
 				if (node === primaryAttackNode && dualWieldFirst && dialogData.dualWield) {
 					const keep = await rollOtherWeapon({
-						actor: this.actor,
+						actor: this.#actor,
 						item: this.#item,
 						DamageRollClass: dependencies.DamageRoll,
 						first: roll as DamageRoll,
@@ -1329,7 +1355,7 @@ class ItemActivationManager {
 		// plain Rolls (no crit/miss doubling). Untyped conditional damage is
 		// already folded into the first node via `rollFormula`.
 		for (const part of await rollConditionalDamage(
-			this.actor!,
+			this.#actor!,
 			dialogData.conditionalDamages ?? [],
 		)) {
 			updatedEffects.push(part.node);
@@ -1339,7 +1365,7 @@ class ItemActivationManager {
 			updatedEffects.push(part.node);
 			rolls.push(part.roll);
 		}
-		for (const part of (await this.#heldPlan?.rollExtraDamage(this.actor!.getRollData())) ?? []) {
+		for (const part of (await this.#heldPlan?.rollExtraDamage(this.#actor!.getRollData())) ?? []) {
 			updatedEffects.push(part.node);
 			rolls.push(part.roll);
 		}
@@ -1362,9 +1388,9 @@ class ItemActivationManager {
 				if (node.type === 'damage') node.lowerArmorSteps = this.#lowerArmorSteps;
 			}
 		}
-		this.activationData.effects = dependencies.reconstructEffectsTree(updatedEffects);
+		this.#activation.effects = dependencies.reconstructEffectsTree(updatedEffects);
 		const renderedNodesById = ItemActivationManager.#indexNodesById(
-			this.activationData.effects as EffectNode[],
+			this.#activation.effects as EffectNode[],
 		);
 		this.#deferredPoolNodes = updatedEffects
 			.filter((node): node is PoolNode => node?.type === 'pool')
@@ -1406,7 +1432,7 @@ class ItemActivationManager {
 		this.#deferredPoolDice = [];
 		if (consumed.length < 1) return;
 
-		const actor = this.actor as Actor.Implementation | null;
+		const actor = this.#actor as Actor.Implementation | null;
 		if (!actor) return;
 
 		const byPool = new Map<string, number[]>();
@@ -1449,7 +1475,7 @@ class ItemActivationManager {
 	): Map<string, number> {
 		const ceilings = new Map<string, number>();
 
-		const actor = this.actor;
+		const actor = this.#actor;
 		if (actor?.type !== 'character') return ceilings;
 
 		const variablePoolIds = new Set(
@@ -1544,7 +1570,7 @@ class ItemActivationManager {
 		this.#deferredChargeSpends = [];
 		this.#deferredVariableSpends = [];
 		receipt.addCharges(
-			await spendChosenCharges(this.actor as Actor.Implementation | null, consumed),
+			await spendChosenCharges(this.#actor as Actor.Implementation | null, consumed),
 		);
 	}
 
@@ -1570,7 +1596,7 @@ class ItemActivationManager {
 		const outcomeCharges = this.#attackOutcomeCharges;
 		this.#attackOutcomeCharges = [];
 		for (const identifier of attackOutcomeChargesToSpend(outcomeCharges, this.#primaryRoll)) {
-			receipt.add(await spendRuleChargeWithReceipt(this.actor, identifier));
+			receipt.add(await spendRuleChargeWithReceipt(this.#actor, identifier));
 		}
 		if (this.#heldPlan) receipt.add(await this.#heldPlan.spend(events));
 		else if (this.#keptAmountToEnd) {
@@ -1578,9 +1604,9 @@ class ItemActivationManager {
 		}
 		this.#heldPlan = null;
 		this.#keptAmountToEnd = null;
-		receipt.add(...(await spendCritDiceUses(this.actor as Actor | null, this.#primaryRoll)));
-		if (this.#dualWield) receipt.add(await markDualWieldUse(this.actor as never));
-		receipt.add(await spendMaxDamageCharge(this.actor, this.#maxDamage));
+		receipt.add(...(await spendCritDiceUses(this.#actor as Actor | null, this.#primaryRoll)));
+		if (this.#dualWield) receipt.add(await markDualWieldUse(this.#actor as never));
+		receipt.add(await spendMaxDamageCharge(this.#actor, this.#maxDamage));
 	}
 
 	/**
@@ -1604,7 +1630,7 @@ class ItemActivationManager {
 		events: ActivationEvents | null,
 		receipt: UseReceipt,
 	): Promise<void> {
-		const actor = this.actor as Actor.Implementation | null;
+		const actor = this.#actor as Actor.Implementation | null;
 		if (!actor) {
 			node.result = { applied: false, skipReason: 'noActor' };
 			return;
@@ -1839,7 +1865,7 @@ class ItemActivationManager {
 	): Promise<ItemActivationManager.DialogData | null> {
 		const options = this.#options;
 		// The amount of a variable Spend or Sacrifice cost is the player's pick, even on a fast forward.
-		const asksResourceAmount = this.resourceCosts.some((cost) => cost.spend.mode === 'variable');
+		const asksResourceAmount = this.#resourceCosts.some((cost) => cost.spend.mode === 'variable');
 
 		if (options.fastForward && !asksResourceAmount) {
 			// No window opens here, and a pinned tier that lands on a list of
@@ -1867,7 +1893,7 @@ class ItemActivationManager {
 		}
 
 		// Check if there are damage or healing effects that require rolling
-		const effects = this.activationData?.effects ?? [];
+		const effects = this.#activation?.effects ?? [];
 		const hasRolls = flattenEffectsTree(effects).some(
 			(node) => node.type === 'damage' || node.type === 'healing',
 		);
@@ -1921,8 +1947,7 @@ class ItemActivationManager {
 		});
 		unsubscribe();
 
-		const skipDialog =
-			!mustPrompt && (this.activationData?.skipRollDialog ? !altPressed : altPressed);
+		const skipDialog = !mustPrompt && (this.#activation?.skipRollDialog ? !altPressed : altPressed);
 
 		if (skipDialog) {
 			return this.#getDefaultDialogData(rollOptions);
@@ -1933,16 +1958,16 @@ class ItemActivationManager {
 			? dependencies.SpellUpcastDialog
 			: dependencies.ItemActivationConfigDialog;
 
-		const dialog = new DialogClass(this.actor, this.#item, `Activate ${this.#item.name}`, {
+		const dialog = new DialogClass(this.#actor, this.#item, `Activate ${this.#item.name}`, {
 			...rollOptions,
-			pinnedCastTier: this.pinnedCastTier,
-			spellCost: this.spellCost,
-			resourceCosts: this.resourceCosts,
-			useOptionGroups: this.useOptionGroups,
-			manaCostChange: this.manaCostChange,
-			highestTier: this.free?.highestTier,
+			pinnedCastTier: this.#pinnedCastTier,
+			spellCost: this.#spellCost,
+			resourceCosts: this.#resourceCosts,
+			useOptionGroups: this.#useOptionGroups,
+			manaCostChange: this.#manaCostChange,
+			highestTier: this.#free?.highestTier,
 			formQuestions,
-			...(this.free?.of.includes('uses') ? { freeOfUses: true } : {}),
+			...(this.#free?.of.includes('uses') ? { freeOfUses: true } : {}),
 		});
 		await dialog.render(true);
 		const result = await dialog.promise;
@@ -1954,7 +1979,7 @@ class ItemActivationManager {
 
 	/** The pool this item asks to spend a chosen amount from twice, if any. */
 	#findConflictingVariableSpend(): string | null {
-		const actor = this.actor;
+		const actor = this.#actor;
 		if (actor?.type !== 'character') return null;
 
 		const [conflict] = findConflictingVariablePools(
@@ -1966,7 +1991,7 @@ class ItemActivationManager {
 
 	/** The first pool whose player-chosen spend cannot be offered, if any. */
 	#findUnofferableVariableSpend(): string | null {
-		const actor = this.actor;
+		const actor = this.#actor;
 		if (actor?.type !== 'character') return null;
 
 		const [unofferable] = findUnofferableVariableSpends(
@@ -1978,7 +2003,7 @@ class ItemActivationManager {
 
 	/** Whether this item spends a player-chosen number of charges. */
 	#hasVariableChargeSpend(): boolean {
-		const actor = this.actor;
+		const actor = this.#actor;
 		if (actor?.type !== 'character') return false;
 
 		return getChargeConsumers(
@@ -1992,7 +2017,7 @@ class ItemActivationManager {
 
 	/** Whether the roll window of this item has the tick for a use with no charge. */
 	#offersFreeUse(): boolean {
-		const actor = this.actor;
+		const actor = this.#actor;
 		if (actor?.type !== 'character') return false;
 
 		return itemOffersFreeUse(
@@ -2004,7 +2029,7 @@ class ItemActivationManager {
 	#warnAboveUnlockedTier(): void {
 		ui.notifications?.warn(
 			localize(CONFIG.NIMBLE.spellUpcastDialog.warnings.aboveUnlockedTier, {
-				maxTier: String(this.actor?.system?.resources?.highestUnlockedSpellTier ?? 0),
+				maxTier: String(this.#actor?.system?.resources?.highestUnlockedSpellTier ?? 0),
 			}),
 		);
 	}
@@ -2012,29 +2037,29 @@ class ItemActivationManager {
 	/** Whether the spell casts at a tier above the highest the caster has unlocked. */
 	#castsAboveUnlockedTier(): boolean {
 		if (this.#item.type !== 'spell') return false;
-		const unlocked = this.actor?.system?.resources?.highestUnlockedSpellTier;
+		const unlocked = this.#actor?.system?.resources?.highestUnlockedSpellTier;
 		if (unlocked === null || unlocked === undefined) return false;
-		const tier = this.upcastResult?.manaSpent ?? (this.#item.system as { tier?: number }).tier ?? 0;
+		const tier = this.#upcast?.manaSpent ?? (this.#item.system as { tier?: number }).tier ?? 0;
 		return tier > 0 && tier > unlocked;
 	}
 
 	/** A use free of mana that opens the cast window: only its upcast above the base tier costs mana. */
 	#freeUpcastPaysAbove(): boolean {
-		return !!this.free?.of.includes('mana') && this.free.upcast === true;
+		return !!this.#free?.of.includes('mana') && this.#free.upcast === true;
 	}
 
 	/** A use free of mana with no cast window: the whole cast, at any tier, is free. */
 	#wholeCastFree(): boolean {
-		return !!this.free?.of.includes('mana') && this.free.upcast !== true;
+		return !!this.#free?.of.includes('mana') && this.#free.upcast !== true;
 	}
 
-	#manaCostChange(): number {
-		const ruled = spellManaCostChange(this.actor as never, this.#item as never);
+	#castManaCostChange(): number {
+		const ruled = spellManaCostChange(this.#actor as never, this.#item as never);
 		if (!this.#freeUpcastPaysAbove()) return ruled;
 		const spell = this.#item as unknown as SpellLike;
 		const freeTier =
-			this.free?.highestTier ??
-			resolveEffectiveCastTier(spell, this.pinnedCastTier) ??
+			this.#free?.highestTier ??
+			resolveEffectiveCastTier(spell, this.#pinnedCastTier) ??
 			spell.system?.tier ??
 			0;
 		return ruled - freeTier;
@@ -2045,7 +2070,7 @@ class ItemActivationManager {
 		if (this.#item.type !== 'spell') return false;
 		const synthesized = synthesizePinnedUpcast(
 			this.#item as unknown as SpellLike,
-			this.pinnedCastTier,
+			this.#pinnedCastTier,
 		);
 		return synthesized?.choiceIndex !== undefined;
 	}
@@ -2071,7 +2096,7 @@ class ItemActivationManager {
 	 * a bonus gated by targetCondition does not apply.
 	 */
 	#getSoleTargetDomain(): Set<string> | undefined {
-		const targetActor = this.#getSoleTargetToken(this.targets)?.actor as
+		const targetActor = this.#getSoleTargetToken(this.#targets)?.actor as
 			| ({ getTargetDomain?: () => Set<string> } & { uuid?: string })
 			| null
 			| undefined;
@@ -2081,7 +2106,7 @@ class ItemActivationManager {
 		// `target:<flagKey>` tags (e.g. `target:quarry`) this attacker has placed on it,
 		// so toggle-effect predicates resolve only for the marking actor. Shared with the
 		// activation dialog's dialog-open snapshot via buildTargetDomain.
-		const attacker = this.actor as object as
+		const attacker = this.#actor as object as
 			| { getFlag(scope: string, key: string): unknown }
 			| null
 			| undefined;
@@ -2103,12 +2128,12 @@ class ItemActivationManager {
 		const properties = (this.#item.system as { properties?: { selected?: string[] } }).properties;
 		return conditionRollModes({
 			kind: 'attack',
-			roller: this.actor,
+			roller: this.#actor,
 			target: area ? null : (this.#getSoleTargetToken(targets)?.actor ?? null),
 			delivery: conditionDelivery(
-				this.activationData,
+				this.#activation,
 				properties?.selected ?? [],
-				this.actor,
+				this.#actor,
 				this.#item,
 			),
 		}).filter((line) => line.on);
@@ -2117,7 +2142,7 @@ class ItemActivationManager {
 	/** The item's extra targets do not make the attack a Multi-target Attack. */
 	#isSingleTargetAttack(): boolean {
 		return (
-			this.activationData?.targets?.singleTargetAttack === true ||
+			this.#activation?.targets?.singleTargetAttack === true ||
 			(this.#options.sharedTargets ?? 0) > 1 ||
 			(this.#diceShares?.length ?? 0) > 1
 		);
@@ -2210,6 +2235,42 @@ namespace ItemActivationManager {
 		confirmActions?: (changes: readonly ActionCostChange[]) => Promise<boolean>;
 		/** The attack card this use answers, as a reaction from the Defend window does. */
 		answersCardId?: string;
+	}
+
+	/** What the choice step of a use settled: all that the item reads to finish the use. */
+	export interface UseChoices {
+		/** The activation after the weapon pick, the upcast and the divided dice. The rolls change it further. */
+		activation: any;
+		/** The tokens the use targets, as they were when its window closed. */
+		targets: Token.Implementation[];
+		free: FreeUse | null;
+		/** The player ticked a use with no charge. */
+		freeUse: boolean;
+		/** The weapon an ability attacks with, or the Unarmed Strike choice. */
+		weaponUuid: string | null;
+		/** The feature that caused the attack. */
+		origin: AttackOrigin;
+		/** What the use uses besides its item: the weapon, a dual wield's other weapon, the items of the options. */
+		alsoUsed: UsedItemOrStrike[];
+		costs: {
+			/** The Spend or Sacrifice costs, and the costs of the options turned on. */
+			resources: ResourceCost[];
+			/** The pools whose uses the options spend, one use each. */
+			pools: PoolUse[];
+			/** What the cast costs, for a spell. */
+			spell: ResolvedSpellCost | null;
+		};
+		/** What the options chosen change in the action cost. */
+		actionCostChanges: readonly ActionCostChange[];
+		/** The lines the options put on the card. */
+		optionNotes: string[];
+		/** The name of the option that posts a free copy of the cast, or ''. */
+		freeCopy: string;
+		upcast: UpcastResult | null;
+		/** The mana the cast spends on the spell, after free casts, less mana and mana cuts. */
+		castManaSpent: number;
+		/** The player ticked 1 less mana: the cast invokes Chaos. */
+		invokesChaos: boolean;
 	}
 
 	/** What a free use does not spend or check. `action` is part of it unless `spendsAction`. */
