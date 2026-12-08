@@ -19,11 +19,12 @@ vi.stubGlobal('Hooks', {
 });
 
 const activeGm = { id: 'gm' };
+const attacker = { id: 'goblin', type: 'npc', items: { get: () => null } };
 vi.stubGlobal('game', {
 	settings: { get: vi.fn(() => true) },
 	user: { id: 'gm', isGM: true },
 	users: { activeGM: activeGm },
-	actors: { get: vi.fn(() => null) },
+	actors: { get: vi.fn((id: string) => (id === attacker.id ? attacker : null)) },
 });
 
 const tokens = new Map<string, { actor: unknown }>();
@@ -65,7 +66,7 @@ function createCard(system: Record<string, unknown>): TestCard {
 	const card: TestCard = {
 		id: 'card',
 		system: { targets: ['Scene.s.Token.target'], isCritical: false, ...system },
-		speaker: { actor: null },
+		speaker: { actor: attacker.id },
 		flags: {},
 		update: vi.fn(async (changes: Record<string, unknown>) => {
 			for (const [path, value] of Object.entries(changes)) {

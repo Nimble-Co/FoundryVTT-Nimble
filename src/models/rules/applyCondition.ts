@@ -17,7 +17,6 @@ import {
 	woundsGiven,
 } from '#utils/actor/giveWounds.js';
 import { heldActorFlags } from '#utils/actor/heldActor.js';
-import { isEnemyAttacker } from '#utils/actor/isEnemyAttacker.js';
 import { itemEffectOf } from '#utils/actor/itemEffectOf.js';
 import { recordAppliedEffects } from '#utils/chat/applyEffectFromCard.js';
 import { cardOf } from '#utils/chat/inlineUses.js';
@@ -39,8 +38,6 @@ import {
 	originOfCard,
 	ruleReachesAttack,
 } from '#utils/damage/attackOrigin.js';
-import { isActiveGM } from '#utils/isActiveGM.js';
-import { firesCritTriggers } from '#utils/reroll/firesCritTriggers.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
 import { attackOriginFieldOptions, originAttackerField } from './_attackOriginField.js';
 import { choiceLabels } from './_rollUseRule.js';
@@ -54,15 +51,10 @@ import {
 import { withWidget } from './_widgetOption.js';
 import {
 	type ActivationCardContext,
-	type ActorDyingContext,
-	type ActorHealthContext,
-	type InitiativeRolledContext,
-	type ItemActivatedContext,
+	type FiredTrigger,
 	type ItemUsedContext,
 	NimbleBaseRule,
-	type RestContext,
 	type SaveResolvedContext,
-	type TurnContext,
 } from './base.js';
 
 const TRIGGER_CHOICES = RULE_TRIGGERS;
@@ -350,56 +342,38 @@ class ApplyConditionRule extends NimbleBaseRule<ApplyConditionRule.Schema> {
 		return `apply-condition-${this.id}`;
 	}
 
-	override async onItemActivated(context: ItemActivatedContext): Promise<void> {
-		if (this.trigger !== 'onSpellCast') return;
-		if (context.sourceActor !== this.actor) return;
-		if (!spellCastMatches(context.sourceItem, context.manaSpent, this.manaAtLeast)) return;
+	protected override usedTriggers(): readonly string[] {
+		return [this.trigger];
+	}
+
+	protected override async onTrigger(fired: FiredTrigger): Promise<void> {
+		switch (fired.trigger) {
+			case 'onSpellCast': {
+				const { context } = fired;
+				if (!spellCastMatches(context.sourceItem, context.manaSpent, this.manaAtLeast)) return;
+				break;
+			}
+			case 'onCritReceived':
+				if (!this.#matchesSource(fired.context.sourceItem)) return;
+				break;
+			case 'onSaveFail':
+				await this.#onSaveResolved(fired.context);
+				return;
+			case 'onTurnStart':
+			case 'onTurnEnd':
+			case 'onKill':
+			case 'onWound':
+			case 'onDying':
+			case 'onRest':
+			case 'onInitiative':
+				break;
+			default:
+				return;
+		}
 		await this.#applyConditionToSelf();
 	}
 
-	override async onAttackReceived(context: ItemUsedContext): Promise<void> {
-		if (this.trigger !== 'onCritReceived') return;
-		if (context.targetActor !== this.actor) return;
-		if (!firesCritTriggers(context)) return;
-		if (!isEnemyAttacker(context.sourceActor, this.actor, context.card)) return;
-		if (!this.#matchesSource(context.sourceItem)) return;
-		await this.#applyConditionToSelf();
-	}
-
-	// onActorDying reaches every client.
-	override async onActorDying(context: ActorDyingContext): Promise<void> {
-		if (this.trigger !== 'onDying') return;
-		if (context.actor !== this.actor || !isActiveGM()) return;
-		await this.#applyConditionToSelf();
-	}
-
-	override async onTurnStart(context: TurnContext): Promise<void> {
-		if (this.trigger !== 'onTurnStart') return;
-		if (context.actor !== this.actor) return;
-		await this.#applyConditionToSelf();
-	}
-
-	override async onTurnEnd(context: TurnContext): Promise<void> {
-		if (this.trigger !== 'onTurnEnd') return;
-		if (context.actor !== this.actor) return;
-		await this.#applyConditionToSelf();
-	}
-
-	override async onActorKilled(context: ActorHealthContext): Promise<void> {
-		if (this.trigger !== 'onKill') return;
-		if (context.actor !== this.actor) return;
-		await this.#applyConditionToSelf();
-	}
-
-	override async onActorWounded(context: ActorHealthContext): Promise<void> {
-		if (this.trigger !== 'onWound') return;
-		if (context.actor !== this.actor) return;
-		await this.#applyConditionToSelf();
-	}
-
-	override async onSaveResolved(context: SaveResolvedContext): Promise<void> {
-		if (this.trigger !== 'onSaveFail') return;
-		if (context.actor !== this.actor) return;
+	async #onSaveResolved(context: SaveResolvedContext): Promise<void> {
 		if (context.outcome === 'fail') {
 			if (!isRuleAutomationEnabled()) return;
 			const source: SaveFailSource = {
@@ -416,18 +390,6 @@ class ApplyConditionRule extends NimbleBaseRule<ApplyConditionRule.Schema> {
 		}
 		await this.#removeConditionFromSaveCard(context.messageId);
 		await this.#takeBackSaveFailWounds(context.messageId);
-	}
-
-	override async onRest(context: RestContext): Promise<void> {
-		if (this.trigger !== 'onRest') return;
-		if (context.actor !== this.actor) return;
-		await this.#applyConditionToSelf();
-	}
-
-	override async onInitiativeRolled(context: InitiativeRolledContext): Promise<void> {
-		if (this.trigger !== 'onInitiative') return;
-		if (context.actor !== this.actor) return;
-		await this.#applyConditionToSelf();
 	}
 
 	#shouldFireOnItemUsed(context: ItemUsedContext): boolean {

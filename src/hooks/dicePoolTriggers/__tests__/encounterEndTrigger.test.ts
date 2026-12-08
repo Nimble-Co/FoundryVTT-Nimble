@@ -33,10 +33,16 @@ function createCombat(combatId: string, actor: Actor.Implementation): Combat {
 	} as unknown as Combat;
 }
 
+const gameStub = globalThis as unknown as {
+	game: { user: { id: string; isGM: boolean } | null; users: { activeGM?: { id: string } } };
+};
+
 describe('registerEncounterEndTriggerHooks', () => {
 	beforeEach(() => {
 		vi.resetModules();
 		vi.clearAllMocks();
+		gameStub.game.user = { id: 'gm', isGM: true };
+		gameStub.game.users = { activeGM: { id: 'gm' } };
 		const getProperty = foundry.utils.getProperty;
 		(
 			globalThis as unknown as {
@@ -78,6 +84,19 @@ describe('registerEncounterEndTriggerHooks', () => {
 
 		expect(applyEncounterRefillMock).toHaveBeenCalledTimes(1);
 		expect(applyEncounterRefillMock).toHaveBeenCalledWith(actor, 'encounterEnd');
+	});
+
+	it('refills on the active GM only, not on the client of a player', async () => {
+		const hooks = captureHooks();
+		const { registerEncounterEndTriggerHooks } = await import('../encounterEndTrigger.js');
+		registerEncounterEndTriggerHooks();
+		gameStub.game.user = { id: 'player', isGM: false };
+
+		const combat = createCombat('combat-7', createCharacterActor('character-7'));
+		hooks.get('updateCombat')?.(combat, { started: false });
+		hooks.get('deleteCombat')?.(combat);
+
+		expect(applyEncounterRefillMock).not.toHaveBeenCalled();
 	});
 
 	it('does not double-fire when updateCombat is followed by deleteCombat', async () => {

@@ -68,7 +68,6 @@ interface RuleLike {
 	onMovementFinished: Mock;
 	onPoolGain: Mock;
 	onChargePoolGain: Mock;
-	onActiveGmTurnStart: Mock;
 }
 
 function createMockRule(): RuleLike {
@@ -90,7 +89,6 @@ function createMockRule(): RuleLike {
 		onMovementFinished: vi.fn().mockResolvedValue(undefined),
 		onPoolGain: vi.fn().mockResolvedValue(undefined),
 		onChargePoolGain: vi.fn().mockResolvedValue(undefined),
-		onActiveGmTurnStart: vi.fn().mockResolvedValue(undefined),
 	};
 }
 
@@ -101,6 +99,12 @@ describe('ruleEventDispatch', () => {
 	});
 
 	beforeEach(() => {
+		const gameStub = game as unknown as {
+			user?: { id: string; isGM: boolean };
+			users?: { activeGM?: { id: string } | null };
+		};
+		gameStub.user = { id: 'gm', isGM: true };
+		gameStub.users = { activeGM: { id: 'gm' } };
 		settingsGet.mockReset();
 		settingsGet.mockReturnValue(true);
 		(getActorHealthState as unknown as Mock).mockReset();
@@ -114,7 +118,6 @@ describe('ruleEventDispatch', () => {
 	it('registers the expected hook event names', () => {
 		expect(handlers.has('nimble.damageApplied')).toBe(true);
 		expect(handlers.has(systemHookName('attackMissed'))).toBe(true);
-		expect(handlers.has('combatTurn')).toBe(true);
 		expect(handlers.has('updateActor')).toBe(true);
 		expect(handlers.has('nimble.saveResolved')).toBe(true);
 		expect(handlers.has('nimble.rest')).toBe(true);
@@ -127,6 +130,7 @@ describe('ruleEventDispatch', () => {
 		expect(handlers.has('nimble.dicePool.changed')).toBe(true);
 		expect(handlers.has(systemHookName('chargePool.changed'))).toBe(true);
 		expect(handlers.has('nimbleCombatTurnStart')).toBe(true);
+		expect(handlers.has('nimbleCombatTurnEnd')).toBe(true);
 	});
 
 	describe('automation.applyRuleEffects gating', () => {
@@ -177,13 +181,8 @@ describe('ruleEventDispatch', () => {
 		it('does not dispatch non-exempt events to exempt rule classes when disabled', async () => {
 			settingsGet.mockReturnValue(false);
 			const rule = new AlwaysActivatedRule();
-			const nextCombatant = { actor: { rules: [rule] } } as unknown as Combatant;
-			const combat = {
-				combatant: null,
-				turns: [nextCombatant],
-			} as unknown as Combat;
 
-			handlers.get('combatTurn')?.(combat, { round: 1, turn: 0 }, { direction: 1 });
+			handlers.get('nimbleCombatTurnStart')?.({ actor: { rules: [rule] }, combat: {} });
 			await Promise.resolve();
 			await Promise.resolve();
 
@@ -309,105 +308,96 @@ describe('ruleEventDispatch', () => {
 		});
 	});
 
-	describe('combatTurn → onTurnStart/onTurnEnd', () => {
-		it('fires onTurnEnd on the previous combatant and onTurnStart on the next', async () => {
-			const previousRule = createMockRule();
-			const nextRule = createMockRule();
-			const previousActor = { rules: [previousRule] };
-			const nextActor = { rules: [nextRule] };
-			const previousCombatant = { actor: previousActor } as unknown as Combatant;
-			const nextCombatant = { actor: nextActor } as unknown as Combatant;
-			const combat = {
-				combatant: previousCombatant,
-				turns: [nextCombatant],
-			} as unknown as Combat;
+	describe('nimbleCombatTurnStart / nimbleCombatTurnEnd → onTurnStart / onTurnEnd', () => {
+		it('gives the combat, combatant, actor and place of the turn to the actor rules', async () => {
+			const rule = createMockRule();
+			const actor = { rules: [rule] };
+			const combat = { id: 'combat' };
+			const combatant = { actor, combat };
 
-			const handler = handlers.get('combatTurn');
-			handler?.(combat, { round: 1, turn: 0 }, { advanceTime: 0, direction: 1 });
-			await Promise.resolve();
+			handlers.get('nimbleCombatTurnStart')?.(combatant, { round: 3, turn: 1 });
+			handlers.get('nimbleCombatTurnEnd')?.(combatant, { round: 3, turn: 1 });
 			await Promise.resolve();
 
-			expect(previousRule.onTurnEnd).toHaveBeenCalledTimes(1);
-			expect(nextRule.onTurnStart).toHaveBeenCalledTimes(1);
+			const context = { combat, combatant, actor, place: { round: 3, turn: 1 } };
+			expect(rule.onTurnStart).toHaveBeenCalledWith(context);
+			expect(rule.onTurnEnd).toHaveBeenCalledWith(context);
 		});
 
-		it('the turn end has the round and index the combat is still on', async () => {
-			const previousRule = createMockRule();
-			const previousCombatant = { actor: { rules: [previousRule] } } as unknown as Combatant;
-			const combat = {
-				combatant: previousCombatant,
-				round: 2,
-				turn: 3,
-				turns: [previousCombatant],
-			} as unknown as Combat;
+		it('runs no rules on the client of a player who ends a turn', async () => {
+			(game as unknown as { user: { id: string; isGM: boolean } }).user = {
+				id: 'player',
+				isGM: false,
+			};
+			const rule = createMockRule();
+			const monster = { actor: { rules: [rule] }, combat: {} };
 
-			handlers.get('combatTurn')?.(combat, { round: 2, turn: 0 }, { direction: 1 });
-			await Promise.resolve();
+			handlers.get('nimbleCombatTurnEnd')?.(monster);
+			handlers.get('nimbleCombatTurnStart')?.(monster);
 			await Promise.resolve();
 
-			expect(previousRule.onTurnEnd.mock.calls[0][0].place).toEqual({ round: 2, turn: 3 });
+			expect(rule.onTurnEnd).not.toHaveBeenCalled();
+			expect(rule.onTurnStart).not.toHaveBeenCalled();
 		});
 
-		it('registers combatRound so round wraps dispatch turn events too', async () => {
-			// A wrap fires only combatRound in Foundry (nextTurn delegates to
-			// nextRound), so the last combatant's onTurnEnd arrives via this
-			// registration.
-			const previousRule = createMockRule();
-			const nextRule = createMockRule();
-			const previousCombatant = { actor: { rules: [previousRule] } } as unknown as Combatant;
-			const nextCombatant = { actor: { rules: [nextRule] } } as unknown as Combatant;
-			const combat = {
-				combatant: previousCombatant,
-				turns: [nextCombatant, previousCombatant],
-			} as unknown as Combat;
+		it('dispatches to no other actor for a combatant without an actor', async () => {
+			const otherRule = createMockRule();
+			const otherCombatant = { actor: { rules: [otherRule] } };
+			const combat = { combatant: otherCombatant, combatants: { contents: [otherCombatant] } };
 
-			const handler = handlers.get('combatRound');
-			expect(handler).toBeDefined();
-			handler?.(combat, { round: 2, turn: 0 }, { direction: 1 });
-			await Promise.resolve();
+			handlers.get('nimbleCombatTurnStart')?.({ actor: null, combat });
 			await Promise.resolve();
 
-			expect(previousRule.onTurnEnd).toHaveBeenCalledTimes(1);
-			expect(nextRule.onTurnStart).toHaveBeenCalledTimes(1);
+			expect(otherRule.onTurnStart).not.toHaveBeenCalled();
 		});
 
-		it('dispatches no turn events for backwards navigation (rewind)', async () => {
-			const previousRule = createMockRule();
-			const nextRule = createMockRule();
-			const previousCombatant = { actor: { rules: [previousRule] } } as unknown as Combatant;
-			const nextCombatant = { actor: { rules: [nextRule] } } as unknown as Combatant;
-			const combat = {
-				combatant: previousCombatant,
-				turns: [nextCombatant, previousCombatant],
-			} as unknown as Combat;
+		it('skips dispatch when the auto-apply setting is disabled', async () => {
+			settingsGet.mockReturnValue(false);
+			const rule = createMockRule();
 
-			handlers.get('combatTurn')?.(combat, { round: 2, turn: 0 }, { direction: -1 });
-			handlers.get('combatRound')?.(combat, { round: 1, turn: 1 }, { direction: -1 });
-			await Promise.resolve();
+			handlers.get('nimbleCombatTurnStart')?.({ actor: { rules: [rule] }, combat: {} });
 			await Promise.resolve();
 
-			expect(previousRule.onTurnEnd).not.toHaveBeenCalled();
-			expect(nextRule.onTurnStart).not.toHaveBeenCalled();
-		});
-
-		it('handles a null next turn on round wraps without dispatching onTurnStart', async () => {
-			const previousRule = createMockRule();
-			const previousCombatant = { actor: { rules: [previousRule] } } as unknown as Combatant;
-			const combat = {
-				combatant: previousCombatant,
-				turns: [previousCombatant],
-			} as unknown as Combat;
-
-			handlers.get('combatRound')?.(combat, { round: 2, turn: null }, { direction: 1 });
-			await Promise.resolve();
-			await Promise.resolve();
-
-			expect(previousRule.onTurnEnd).toHaveBeenCalledTimes(1);
-			expect(previousRule.onTurnStart).not.toHaveBeenCalled();
+			expect(rule.onTurnStart).not.toHaveBeenCalled();
 		});
 	});
 
 	describe('updateActor → onActorKilled/onActorWounded', () => {
+		const gameStub = game as unknown as {
+			user?: { id: string; isGM: boolean };
+			users?: { activeGM?: { id: string } | null };
+		};
+
+		beforeEach(() => {
+			gameStub.user = { id: 'gm', isGM: true };
+			gameStub.users = { activeGM: { id: 'gm' } };
+		});
+
+		afterEach(() => {
+			gameStub.user = undefined;
+			gameStub.users = undefined;
+		});
+
+		it('sends no kill and no wound on a client that is not the active GM', async () => {
+			gameStub.user = { id: 'player', isGM: false };
+			const killedRule = createMockRule();
+			const killed = { rules: [killedRule], system: { attributes: { hp: { value: 0, max: 20 } } } };
+			(getActorHealthState as unknown as Mock).mockReturnValue('bloodied');
+			const woundedRule = createMockRule();
+			const wounded = {
+				rules: [woundedRule],
+				system: { attributes: { hp: { value: 5, max: 20 } } },
+			};
+
+			handlers.get('updateActor')?.(killed, { system: { attributes: { hp: { value: 0 } } } });
+			handlers.get('updateActor')?.(wounded, { system: { attributes: { hp: { value: 5 } } } });
+			await Promise.resolve();
+			await Promise.resolve();
+
+			expect(killedRule.onActorKilled).not.toHaveBeenCalled();
+			expect(woundedRule.onActorWounded).not.toHaveBeenCalled();
+		});
+
 		it('fires onActorKilled at 0 HP for actors without a wound track (monsters)', async () => {
 			const rule = createMockRule();
 			const actor = {
@@ -906,6 +896,35 @@ describe('ruleEventDispatch', () => {
 			expect(rule.onEncounterEnd).not.toHaveBeenCalled();
 		});
 
+		it('fires again when the combat starts again and ends again', async () => {
+			const rule = createMockRule();
+			const combat = buildCombatWithCombatants([{ rules: [rule] }]);
+
+			handlers.get('updateCombat')?.(combat, { started: false });
+			handlers.get('updateCombat')?.(combat, { started: true });
+			handlers.get('updateCombat')?.(combat, { started: false });
+			handlers.get('deleteCombat')?.(combat);
+			await Promise.resolve();
+
+			expect(rule.onEncounterEnd).toHaveBeenCalledTimes(2);
+		});
+
+		it('runs no rules on the client of a player', async () => {
+			(game as unknown as { user: { id: string; isGM: boolean } }).user = {
+				id: 'player',
+				isGM: false,
+			};
+			const rule = createMockRule();
+			const combat = buildCombatWithCombatants([{ rules: [rule] }]);
+
+			handlers.get('updateCombat')?.(combat, { round: 2, started: false });
+			handlers.get('deleteCombat')?.(combat);
+			await Promise.resolve();
+
+			expect(rule.onRoundChanged).not.toHaveBeenCalled();
+			expect(rule.onEncounterEnd).not.toHaveBeenCalled();
+		});
+
 		it('does not pollute the dedup set when combat.id is missing', async () => {
 			const rule = createMockRule();
 			const actor = { rules: [rule] };
@@ -927,6 +946,21 @@ describe('ruleEventDispatch', () => {
 	});
 
 	describe('nimble.conditionApplied → onActorDying', () => {
+		const gameStub = game as unknown as {
+			user?: { id: string; isGM: boolean };
+			users?: { activeGM?: { id: string } | null };
+		};
+
+		beforeEach(() => {
+			gameStub.user = { id: 'gm', isGM: true };
+			gameStub.users = { activeGM: { id: 'gm' } };
+		});
+
+		afterEach(() => {
+			gameStub.user = undefined;
+			gameStub.users = undefined;
+		});
+
 		it('fires onActorDying on the target actor’s rules when condition === "dying"', async () => {
 			const rule = createMockRule();
 			const targetActor = { rules: [rule] };
@@ -1261,60 +1295,6 @@ describe('ruleEventDispatch', () => {
 			});
 
 			expect(rule.onChargePoolGain).not.toHaveBeenCalled();
-		});
-	});
-
-	describe('nimbleCombatTurnStart → onActiveGmTurnStart', () => {
-		async function fire(combatant: unknown): Promise<void> {
-			await handlers.get('nimbleCombatTurnStart')?.(combatant);
-		}
-
-		it('dispatches the combat, combatant and actor to the actor rules', async () => {
-			const rule = createMockRule();
-			const actor = { rules: [rule] };
-			const combat = { id: 'combat' };
-			const combatant = { actor, combat };
-
-			await fire(combatant);
-
-			expect(rule.onActiveGmTurnStart).toHaveBeenCalledWith({ combat, combatant, actor });
-			expect(rule.onTurnStart).not.toHaveBeenCalled();
-		});
-
-		it('passes the round and turn index of the turn, as the turn moment keys use them', async () => {
-			const rule = createMockRule();
-			const actor = { rules: [rule] };
-			const combat = { id: 'combat' };
-			const combatant = { actor, combat };
-
-			await handlers.get('nimbleCombatTurnStart')?.(combatant, { round: 3, turn: 1 });
-
-			expect(rule.onActiveGmTurnStart).toHaveBeenCalledWith({
-				combat,
-				combatant,
-				actor,
-				place: { round: 3, turn: 1 },
-			});
-		});
-
-		it('dispatches to no other actor for a combatant without an actor', async () => {
-			const otherRule = createMockRule();
-			const otherCombatant = { actor: { rules: [otherRule] } };
-			const combat = { combatant: otherCombatant, combatants: { contents: [otherCombatant] } };
-
-			await fire({ actor: null, combat });
-
-			expect(otherRule.onActiveGmTurnStart).not.toHaveBeenCalled();
-			expect(otherRule.onTurnStart).not.toHaveBeenCalled();
-		});
-
-		it('skips dispatch when the auto-apply setting is disabled', async () => {
-			settingsGet.mockReturnValue(false);
-			const rule = createMockRule();
-
-			await fire({ actor: { rules: [rule] }, combat: {} });
-
-			expect(rule.onActiveGmTurnStart).not.toHaveBeenCalled();
 		});
 	});
 });

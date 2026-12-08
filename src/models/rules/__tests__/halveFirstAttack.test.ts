@@ -61,9 +61,9 @@ describe('HalveFirstAttackRule', () => {
 
 	it("clears the stamp when the owner's turn starts, also with rule automation off", async () => {
 		const { rule, actor } = createRule();
-		await rule.onActiveGmTurnStart();
+		await rule.onTurnStart();
 		expect(actor.unsetFlag).toHaveBeenCalledWith(SYSTEM_ID, FIRST_ATTACK_HALVE_FLAG);
-		expect(HalveFirstAttackRule.alwaysDispatchedEvents).toContain('onActiveGmTurnStart');
+		expect(HalveFirstAttackRule.alwaysDispatchedEvents).toContain('onTurnStart');
 		expect(HalveFirstAttackRule.alwaysDispatchedEvents).not.toContain('onRoundChanged');
 	});
 });
