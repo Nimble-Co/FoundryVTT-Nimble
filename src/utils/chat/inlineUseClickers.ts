@@ -1,3 +1,4 @@
+import { stepShapeOf } from '#stepKinds/stepShapes.js';
 import type { EffectNode } from '#types/effectTree.js';
 import type { UseParts } from './inlineUseState.js';
 
@@ -14,27 +15,10 @@ export interface ClickerLookup {
 	usePlayers(card: unknown): string[];
 }
 
-/** A step on a target goes to the owners of the targets; a step on the user to the player of the use. */
-function goesToTargetOwners(node: EffectNode): boolean {
-	switch (node.type) {
-		case 'damage':
-		case 'damageOutcome':
-		case 'savingThrow':
-			return true;
-		case 'applyEffect':
-		case 'wound':
-		case 'endConditions':
-		case 'move':
-		case 'healing':
-			return node.recipient !== 'self';
-		default:
-			return false;
-	}
-}
-
 /** The owner of the creature a step changes clicks it: the GM for a creature that no player owns. */
 export function clickersOf(node: EffectNode, card: unknown, lookup: ClickerLookup): Clickers {
-	const players = goesToTargetOwners(node) ? lookup.targetPlayers(card) : lookup.usePlayers(card);
+	const forUser = stepShapeOf(node)?.forUser(node) ?? true;
+	const players = forUser ? lookup.usePlayers(card) : lookup.targetPlayers(card);
 	return players.length > 0 ? { gm: false, userIds: players } : { gm: true, userIds: [] };
 }
 

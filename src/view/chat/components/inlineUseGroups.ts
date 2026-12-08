@@ -1,3 +1,4 @@
+import { stepShapeOf } from '#stepKinds/stepShapes.js';
 import type { DamageNode, DamageOutcomeNode, EffectNode, TextNode } from '#types/effectTree.js';
 import { isDamageGroup } from './damageGroup.ts';
 
@@ -14,23 +15,6 @@ export interface UseGroups {
 	notes: TextNode[];
 }
 
-/** Whether a step goes to the creature that made the use, not to its targets. */
-function goesToUser(node: EffectNode): boolean {
-	switch (node.type) {
-		case 'healing':
-		case 'applyEffect':
-		case 'wound':
-		case 'endConditions':
-		case 'move':
-			return node.recipient === 'self';
-		case 'useItem':
-		case 'pool':
-			return true;
-		default:
-			return false;
-	}
-}
-
 /** The steps of a use, by the creature they go to, in step order. */
 export function inlineUseGroups(nodeGroups: readonly (readonly EffectNode[])[]): UseGroups {
 	const groups: UseGroups = { targets: [], self: [], notes: [] };
@@ -45,7 +29,11 @@ export function inlineUseGroups(nodeGroups: readonly (readonly EffectNode[])[]):
 		}
 		for (const node of group) {
 			if (node.type === 'note') groups.notes.push(node);
-			else (goesToUser(node) ? groups.self : groups.targets).push({ kind: 'step', node });
+			else
+				(stepShapeOf(node)?.forUser(node) ? groups.self : groups.targets).push({
+					kind: 'step',
+					node,
+				});
 		}
 	}
 	return groups;

@@ -3,6 +3,7 @@
 	import { getNodeComponent } from '../../dataPreparationHelpers/effectTree/getNodeComponent.js';
 	import localize from '../../../utils/localize.js';
 	import { isDamageGroup } from './damageGroup.ts';
+	import { stepShapeOf } from '#stepKinds/stepShapes.js';
 	import ApplyDamageButton from './ApplyDamageButton.svelte';
 	import LatchedMissButton from './LatchedMissButton.svelte';
 	import RicochetLine from './RicochetLine.svelte';
@@ -17,8 +18,8 @@
 	let messageDocument = getContext('messageDocument');
 
 	let nodes = messageDocument?.effectNodes ?? [];
-	const EFFECT_ROW_TYPES = ['applyEffect', 'wound', 'endConditions'];
-	const isEffectRows = (group) => EFFECT_ROW_TYPES.includes(group[0]?.type);
+	const isEffectRows = (group) =>
+		!!group[0] && stepShapeOf(group[0])?.cardGroup(group[0]) === 'effectRows';
 	const firstDamageGroup = nodes.find((group) => group.length && isDamageGroup(group));
 	const mayApplyDamage = $derived(messageDocument?.reactive?.mayApplyCardDamage() === true);
 </script>

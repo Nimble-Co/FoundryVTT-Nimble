@@ -1,5 +1,5 @@
-import type { EffectNode } from '#types/effectTree.js';
-import { showsOnCard } from '#utils/useItemStep/showsOnCard.js';
+import { stepShapeOf } from '#stepKinds/stepShapes.js';
+import type { EffectNode, TextNode } from '#types/effectTree.js';
 
 /** Damage for one target together, the targets in the order they first show. */
 function byTarget(nodes: EffectNode[]): EffectNode[] {
@@ -11,6 +11,7 @@ function byTarget(nodes: EffectNode[]): EffectNode[] {
 	return [...groups.values()].flat();
 }
 
+/** The steps of a card by card section, in the order the card shows the sections. */
 export function groupNodes(nodes: EffectNode[]) {
 	const damageNodes: EffectNode[] = [];
 	const healingNodes: EffectNode[] = [];
@@ -29,31 +30,32 @@ export function groupNodes(nodes: EffectNode[]) {
 	]);
 
 	for (const node of nodes) {
-		if (node.type === 'damage' || node.type === 'damageOutcome') {
-			damageNodes.push(node);
-		} else if (node.type === 'healing') {
-			healingNodes.push(node);
-		} else if (
-			node.type === 'applyEffect' ||
-			node.type === 'wound' ||
-			node.type === 'endConditions'
-		) {
-			applyEffectNodes.push(node);
-		} else if (node.type === 'note') {
-			const noteCategory = textNodes.get(node.noteType);
-
-			if (!noteCategory) continue;
-
-			noteCategory.push(node);
-		} else if (node.type === 'move') {
-			moveNodes.push(node);
-		} else if (node.type === 'pool') {
-			poolNodes.push(node);
-		} else if (node.type === 'savingThrow') {
-			savingThrowNodes.push(node);
-		} else if (node.type === 'useItem' && showsOnCard(node)) {
-			if (savingThrowNodes.length > 0) useItemNodesAfterSaves.push(node);
-			else useItemNodes.push(node);
+		switch (stepShapeOf(node)?.cardGroup(node)) {
+			case 'damage':
+				damageNodes.push(node);
+				break;
+			case 'healing':
+				healingNodes.push(node);
+				break;
+			case 'effectRows':
+				applyEffectNodes.push(node);
+				break;
+			case 'notes':
+				textNodes.get((node as TextNode).noteType)?.push(node);
+				break;
+			case 'move':
+				moveNodes.push(node);
+				break;
+			case 'pool':
+				poolNodes.push(node);
+				break;
+			case 'save':
+				savingThrowNodes.push(node);
+				break;
+			case 'useItem':
+				if (savingThrowNodes.length > 0) useItemNodesAfterSaves.push(node);
+				else useItemNodes.push(node);
+				break;
 		}
 	}
 

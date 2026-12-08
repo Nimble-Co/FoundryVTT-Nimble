@@ -1,3 +1,4 @@
+import { stepShapeOf } from '#stepKinds/stepShapes.js';
 import { SYSTEM_ID } from '#system';
 import type { CardEventText } from '#types/cardEvent.d.ts';
 import type { EffectNode } from '#types/effectTree.js';
@@ -44,28 +45,6 @@ function recordsOf(use: UseCard, flag: string): Records {
 
 function stepsOf(use: UseCard): EffectNode[] {
 	return flattenEffectsTree((use.system?.activation?.effects ?? []) as EffectNode[]);
-}
-
-/**
- * A step with a button that the reader clicks, not one the use applied by itself. A save step
- * rolls the saves of the targets.
- */
-function isClickStep(node: EffectNode): boolean {
-	switch (node.type) {
-		case 'damage':
-		case 'healing':
-		case 'savingThrow':
-			return true;
-		case 'applyEffect':
-			return node.recipient !== 'self' || !!node.waitsForClick;
-		case 'wound':
-		case 'endConditions':
-			return node.recipient !== 'self';
-		case 'useItem':
-			return node.when === 'button';
-		default:
-			return false;
-	}
 }
 
 /** Whether the use card records that the step was used. The saves are on cards of their own. */
@@ -138,7 +117,9 @@ function waitingParts(use: UseCard, parts: UseParts): WaitingPart[] {
 		return entry;
 	};
 	const given = givenTempHealing(all);
-	for (const node of all.filter((step) => isClickStep(step) && !given.has(step.id))) {
+	for (const node of all.filter(
+		(step) => stepShapeOf(step)?.clickedOnCard(step) && !given.has(step.id),
+	)) {
 		part(parts.partOf(node)).steps.push(node);
 	}
 	for (const offer of use.system?.movementOffers ?? []) {
