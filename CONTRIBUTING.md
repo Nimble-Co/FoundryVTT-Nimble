@@ -84,7 +84,8 @@ FoundryVTT-Nimble/
 
 - **[`src/nimble.ts`](src/nimble.ts)** - Main entry point that registers all hooks and initializes the system
 - **[`src/config.ts`](src/config.ts)** - System configuration including ability scores, damage types, classes, and game constants
-- **[`src/hooks/init.ts`](src/hooks/init.ts)** - System initialization hook that registers document classes, sheets, and data models
+- **[`src/hooks/init.ts`](src/hooks/init.ts)** - System initialization hook that registers document classes and data models
+- **[`src/hooks/registerSheets.ts`](src/hooks/registerSheets.ts)** - Registers the sheets, in the init hook after `init`. The unit test setup does not load it, so most tests do not import the Svelte sheets
 - **[`src/game.ts`](src/game.ts)** - Game instance setup and global utilities
 
 ### Build Configuration

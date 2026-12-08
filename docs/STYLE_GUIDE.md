@@ -1302,6 +1302,8 @@ export class PlayerCharacterSheetV2 extends SvelteApplicationMixin(
 }
 ```
 
+Register a new sheet in `src/hooks/registerSheets.ts`, not in `src/hooks/init.ts`. The unit test setup runs `init` but not `registerSheets`, so a test that does not use a sheet does not load the Svelte sheets.
+
 ### Localization
 
 Always use localization for user-facing strings. Import the `localize` utility using relative paths:
