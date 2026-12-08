@@ -786,6 +786,7 @@ describe('applyEffectFromCard with an effect that is a transformation', () => {
 			expect.objectContaining({
 				kind: 'formRefused',
 				text: { key: 'NIMBLE.chat.applyEffect.notOn.alreadyTransformed', data: { names: 'Worg' } },
+				about: [worg.uuid],
 			}),
 		]);
 	});
