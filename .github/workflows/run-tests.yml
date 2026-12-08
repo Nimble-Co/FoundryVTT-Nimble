@@ -41,7 +41,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Run tests
-        run: pnpm test --shard=${{ matrix.shard }}/4 --reporter=default --reporter=blob
+        run: pnpm test --shard=${{ matrix.shard }}/4 --sequence.shuffle.files --reporter=default --reporter=blob
 
       - name: Upload the shard report
         if: ${{ !cancelled() }}
