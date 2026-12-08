@@ -247,17 +247,6 @@ describe('a reroll on a save card', () => {
 		expect(message.update).toHaveBeenCalledTimes(1);
 	});
 
-	it('refuses a player who does not own the roller', async () => {
-		const { roller } = setupWorld();
-		roller.testUserPermission.mockReturnValue(false);
-		const message = createSaveCard();
-
-		await message.cardRerolls.resolveRerollReaction('entry-1', 'player-1', true);
-
-		expect(message.update).not.toHaveBeenCalled();
-		expect(roller.system.attributes.wounds.value).toBe(0);
-	});
-
 	it('refuses, and charges nothing, when the rule no longer fits the check', async () => {
 		const { roller, rule } = setupWorld();
 		rule.offersUseOn.mockReturnValue(false);

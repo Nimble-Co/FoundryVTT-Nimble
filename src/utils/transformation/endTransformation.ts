@@ -21,3 +21,13 @@ export function repairTransformation(actor: TransformedActor): Promise<void> {
 		await finishEnds(actor);
 	});
 }
+
+/**
+ * Takes back the Form with this effect, as when its start fails: no Form events, and the values
+ * from before it come back. For a Form a use started when that use is taken back.
+ */
+export function takeBackTransformation(actor: TransformedActor, effectId: string): Promise<void> {
+	return transformations.run(actor.uuid, async () => {
+		await finishEnds(actor, effectId, { sendEvents: false });
+	});
+}

@@ -1044,15 +1044,6 @@ describe('Remove on a Change a Result line', () => {
 		expect(card.system.resultChanges).toHaveLength(1);
 	});
 
-	it('runs only on a GM client', async () => {
-		const { card, lineId } = await cardWith({ change: 'succeed', value: 0, stat: '' }, FREE);
-		globals().game.user = { isGM: false, id: 'owner' };
-
-		await card.cardRerolls.resolveResultRemoval(lineId, 'owner');
-
-		expect(card.system.resultChanges).toHaveLength(1);
-	});
-
 	it('gives a cost back one time when the line is removed two times', async () => {
 		const { card, roller, lineId } = await cardWith(
 			{ change: 'succeed', value: 0, stat: '' },

@@ -402,6 +402,125 @@ describe('registerCardSocketListener', () => {
 		expect(message.cardRerolls.resolveRerollReaction).not.toHaveBeenCalled();
 	});
 
+	it('refuses a relayed request whose entry left the card, such as an Interpose another hero took first', async () => {
+		setUser({ id: 'gm-user', isGM: true });
+		const message = createMessage([]);
+		setMessages({ 'message-1': message });
+		const listener = await registerAndGetListener();
+
+		listener({
+			type: 'incomingAttackReaction',
+			messageId: 'message-1',
+			entryId: 'entry-1',
+			userId: 'player-1',
+		});
+		await flushAsync();
+
+		expect(message.resolveRedirectReaction).not.toHaveBeenCalled();
+		expect(globals().game.socket.emit).toHaveBeenCalledWith('system.nimble', {
+			type: 'incomingAttackReactionRejected',
+			messageId: 'message-1',
+			entryId: 'entry-1',
+			userId: 'player-1',
+			reasonKey: 'NIMBLE.chat.incomingReactions.useFailed',
+		});
+	});
+
+	describe('what a refused Interpose spent', () => {
+		const SPENT = { combatantId: 'c-tessa', reactionKeys: ['interpose'], actionsSpent: 1 };
+
+		function useCombat(owner = 'player-1') {
+			const combatant = {
+				id: 'c-tessa',
+				type: 'character',
+				actor: { testUserPermission: (user: { id: string }) => user.id === owner },
+				system: {
+					actions: { base: { current: 2, max: 3 }, heroic: { interposeAvailable: false } },
+				},
+			};
+			const combat = {
+				combatants: { get: (id: string) => (id === combatant.id ? combatant : undefined) },
+				updateEmbeddedDocuments: vi.fn().mockResolvedValue([]),
+			};
+			const game = globals().game as unknown as Record<string, unknown>;
+			game.combat = combat;
+			const users = [
+				{ id: 'gm-user', isGM: true },
+				{ id: 'player-1', isGM: false },
+				{ id: 'stranger', isGM: false },
+			];
+			game.users = {
+				...(game.users as object),
+				get: (id: string) => users.find((user) => user.id === id),
+			};
+			return combat;
+		}
+
+		async function relay(message: MockMessage, userId = 'player-1') {
+			setMessages({ 'message-1': message });
+			const listener = await registerAndGetListener();
+			listener({
+				type: 'incomingAttackReaction',
+				messageId: 'message-1',
+				entryId: 'entry-1',
+				userId,
+				spent: SPENT,
+			});
+			await flushAsync();
+			await flushAsync();
+		}
+
+		afterEach(() => {
+			(globals().game as unknown as Record<string, unknown>).combat = undefined;
+		});
+
+		it('gives back the reaction and the action at once when the entry left the card', async () => {
+			setUser({ id: 'gm-user', isGM: true });
+			const combat = useCombat();
+
+			await relay(createMessage([]));
+
+			expect(combat.updateEmbeddedDocuments).toHaveBeenCalledWith('Combatant', [
+				{
+					_id: 'c-tessa',
+					'system.actions.heroic.interposeAvailable': true,
+					'system.actions.base.current': 3,
+				},
+			]);
+		});
+
+		it('gives them back when the GM refuses the Interpose', async () => {
+			setUser({ id: 'gm-user', isGM: true });
+			const combat = useCombat();
+			const message = createMessage([{ id: 'entry-1', kind: 'redirectToSelf' }]);
+			message.resolveRedirectReaction.mockResolvedValue(false);
+
+			await relay(message);
+
+			expect(combat.updateEmbeddedDocuments).toHaveBeenCalledTimes(1);
+		});
+
+		it('gives nothing back for an Interpose that went through', async () => {
+			setUser({ id: 'gm-user', isGM: true });
+			const combat = useCombat();
+			const message = createMessage([{ id: 'entry-1', kind: 'redirectToSelf' }]);
+			message.resolveRedirectReaction.mockResolvedValue(true);
+
+			await relay(message);
+
+			expect(combat.updateEmbeddedDocuments).not.toHaveBeenCalled();
+		});
+
+		it('gives nothing back to a player who does not own the hero', async () => {
+			setUser({ id: 'gm-user', isGM: true });
+			const combat = useCombat();
+
+			await relay(createMessage([]), 'stranger');
+
+			expect(combat.updateEmbeddedDocuments).not.toHaveBeenCalled();
+		});
+	});
+
 	it('ignores requests of a different type', async () => {
 		setUser({ id: 'gm-user', isGM: true });
 		const message = createMessage([{ id: 'entry-1', kind: 'reroll' }]);

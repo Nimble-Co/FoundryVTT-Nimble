@@ -155,8 +155,8 @@ function creatureAt(uuid: string | null | undefined): OwnedCreature | null {
 
 /**
  * The creatures whose owners act on a line: the tokens a move is offered to, the creature that
- * rolls the save, chooses its temp HP or escapes, the holder of a waiting end, pool or free use,
- * or the creature whose crit dice save waits.
+ * rolls the save, chooses its temp HP or escapes, the holder of a waiting end, pool, free use, turn
+ * damage or stack gain, or the creature whose crit dice save waits.
  */
 export function lineCreatures(event: CardEvent): OwnedCreature[] {
 	const action = event.action;
@@ -171,7 +171,9 @@ export function lineCreatures(event: CardEvent): OwnedCreature[] {
 		case 'waitingEnd':
 		case 'emptyPool':
 		case 'freeUse':
-		case 'zeroHp': {
+		case 'zeroHp':
+		case 'turnDamage':
+		case 'stackGain': {
 			const holder = creatureAt(action.holderUuid);
 			return holder ? [holder] : [];
 		}

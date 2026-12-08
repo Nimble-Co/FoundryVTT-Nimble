@@ -10,6 +10,7 @@ import localize from '../localize.js';
  */
 const CARD_SOCKET_NAME = `system.${SYSTEM_ID}`;
 const REJECTED_TYPE = 'incomingAttackReactionRejected';
+const GRANTED_TYPE = 'incomingAttackReactionGranted';
 
 /**
  * Hook announcing that the GM refused an operation this client asked for, so
@@ -17,6 +18,16 @@ const REJECTED_TYPE = 'incomingAttackReactionRejected';
  * they took when the request was handed off.
  */
 const CARD_REQUEST_REJECTED_HOOK = systemHookName('incomingReactionRejected');
+
+/** Hook announcing that the GM granted a request of this client that waits for an answer. */
+const CARD_REQUEST_GRANTED_HOOK = systemHookName('incomingReactionGranted');
+
+/** The request the GM granted. */
+interface CardRequestGrant {
+	messageId: string;
+	entryId: string;
+	userId: string;
+}
 
 /** Who asked for an operation, and whether the request came over the socket. */
 interface CardRequester {
@@ -127,6 +138,27 @@ onCardNotice(REJECTED_TYPE, (payload) => {
 	});
 });
 
+function deliverGrant(grant: CardRequestGrant): void {
+	// @ts-expect-error - nimble.incomingReactionGranted is a custom Nimble hook
+	Hooks.callAll(CARD_REQUEST_GRANTED_HOOK, grant);
+}
+
+/** Tell the asking client the GM granted their request. */
+function grantCardRequest(grant: CardRequestGrant): void {
+	if (grant.userId === game.user?.id) {
+		deliverGrant(grant);
+		return;
+	}
+	sendCardNotice(GRANTED_TYPE, { ...grant });
+}
+
+onCardNotice(GRANTED_TYPE, (payload) => {
+	const { messageId, entryId, userId } = payload;
+	if (typeof messageId !== 'string' || typeof entryId !== 'string') return;
+	if (userId !== game.user?.id) return;
+	deliverGrant({ messageId, entryId, userId });
+});
+
 async function handleOperation(operation: CardOperation<unknown>, payload: SocketPayload) {
 	if (!game.user?.isGM) return;
 	if ((game.user.id ?? null) !== getPrimaryActiveGmId()) return;
@@ -158,10 +190,12 @@ function registerCardSocketListener(): void {
 	});
 }
 
-export type { CardRequester };
+export type { CardRequestGrant, CardRequester };
 export {
+	CARD_REQUEST_GRANTED_HOOK,
 	CARD_REQUEST_REJECTED_HOOK,
 	defineCardOperation,
+	grantCardRequest,
 	mayActFor,
 	mayActHere,
 	onCardNotice,

@@ -39,7 +39,13 @@ export function stackGainEvent(
 		gainedName: reached.gainedName,
 	};
 	const plate = reached.img ? { img: reached.img } : { icon: 'fa-solid fa-layer-group' };
-	const event = { id: `stackGain.${holder.uuid}.${at}`, kind: 'stackGain' as const, ...plate, at };
+	const event = {
+		id: `stackGain.${holder.uuid}.${at}`,
+		kind: 'stackGain' as const,
+		...plate,
+		about: [holder.uuid],
+		at,
+	};
 	if (!reached.gainedUuid && !reached.payload)
 		return { ...event, text: stackGainText(base, false) };
 	const action: StackGainAction = {

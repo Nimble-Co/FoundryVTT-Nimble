@@ -184,6 +184,30 @@ describe('inlineUseLeft', () => {
 		expect(inlineUseLeft(use)).toBe(3);
 	});
 
+	it('does not count temp HP that an effect of the use gives, as that chip has nothing to click', () => {
+		const effects = [
+			node({ type: 'healing', id: 'temp', healingType: 'tempHealing', recipient: 'self' }),
+			node({ type: 'applyEffect', id: 'form', recipient: 'self', tempHealingNodeId: 'temp' }),
+		];
+		const formApplied = useWith(effects, {
+			flags: { appliedEffects: { form: [{ effectUuid: 'E', actorName: 'Tessa' }] } },
+		});
+
+		expect(inlineUseLeft(formApplied)).toBe(0);
+		expect(inlineUseClickSteps(formApplied)).toEqual([]);
+		expect(inlineUseWaits(formApplied)).toBe(false);
+	});
+
+	it('counts temp HP that an effect of the use gives through the effect, while that effect waits for a click', () => {
+		const effects = [
+			node({ type: 'healing', id: 'temp', healingType: 'tempHealing', recipient: 'targets' }),
+			node({ type: 'applyEffect', id: 'fx', recipient: 'targets', tempHealingNodeId: 'temp' }),
+		];
+
+		expect(inlineUseLeft(useWith(effects))).toBe(1);
+		expect(inlineUseClickSteps(useWith(effects)).map((step) => step.id)).toEqual(['fx']);
+	});
+
 	it('is 0 after the first click, and 0 for a use with nothing to click', () => {
 		const used = useWith([node({ type: 'damage' }), node({ type: 'healing', id: 'heal' })], {
 			system: { appliedHealing: { heal: { healingType: 'healing', amount: 2, targets: [] } } },

@@ -10,7 +10,7 @@ export interface EventViewer {
 /** The creature that made an Inline Use. */
 export type UseActor = (useId: string) => string | null;
 
-/** The creatures a line is about: from its action, and the creature of the use it heads. */
+/** The creatures a line is about: from its action, the creature of the use it heads, and `about`. */
 function lineCreatureUuids(event: CardEvent, useActor: UseActor): string[] {
 	const uuids: string[] = [];
 	const action = event.action as Record<string, unknown> | undefined;
@@ -27,6 +27,7 @@ function lineCreatureUuids(event: CardEvent, useActor: UseActor): string[] {
 	}
 	const user = event.useId ? useActor(event.useId) : null;
 	if (user) uuids.push(user);
+	uuids.push(...(event.about ?? []));
 	return uuids;
 }
 

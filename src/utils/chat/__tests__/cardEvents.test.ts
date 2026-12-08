@@ -343,11 +343,41 @@ describe('a line that asks a player to act', () => {
 		},
 	});
 
+	const turnDamageFor = (id: string): CardEvent => ({
+		...line(id, 1),
+		kind: 'damage',
+		action: {
+			kind: 'turnDamage',
+			holderUuid: 'Actor.tessa',
+			holderName: 'Tessa',
+			amount: 3,
+			damageType: 'fire',
+			wounds: 0,
+			sourceUuid: null,
+			state: 'waiting',
+		},
+	});
+	const stackGainFor = (id: string): CardEvent => ({
+		...line(id, 1),
+		kind: 'stackGain',
+		action: {
+			kind: 'stackGain',
+			holderUuid: 'Actor.tessa',
+			holderName: 'Tessa',
+			count: 3,
+			stackedName: 'Charged',
+			gainedName: 'Overcharged',
+			state: 'waiting',
+		},
+	});
+
 	it.each([
 		['waiting end', waitingEndFor],
 		['pool', emptyPoolFor],
 		['crit dice save', critDiceFor],
 		['free use', freeUseFor],
+		['turn damage', turnDamageFor],
+		['stack gain', stackGainFor],
 	])('a %s line goes on a card its player reads', async (_name, make) => {
 		const card = makeCard('attack', { whisper: ['gm'], author: { isGM: true } });
 

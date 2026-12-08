@@ -262,6 +262,8 @@ export type CardEvent = CardEventPlate & {
 	action?: CardEventAction;
 	/** The Inline Use that the line heads. */
 	useId?: string;
+	/** The creatures (token or actor uuids) the line tells of, so their players see it. */
+	about?: string[];
 	/** When it happened, in ms. The lines show in this order. */
 	at: number;
 };

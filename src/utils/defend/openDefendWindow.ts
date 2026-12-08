@@ -1,5 +1,6 @@
 import type { NimbleChatMessage } from '#documents/chatMessage.ts';
 import ChoiceDialog from '#documents/dialogs/ChoiceDialog.svelte.js';
+import type { CardRequestRejection } from '#types/cardRequestRejection.d.ts';
 import type {
 	DefendChoice,
 	DefendOption,
@@ -14,12 +15,15 @@ import type {
 	DefendWay,
 	WholeRoundDefend,
 } from '#types/defend.d.ts';
+import { CARD_REQUEST_REJECTED_HOOK } from '#utils/chat/cardOperations.js';
 import { cardOf, everyCard } from '#utils/chat/inlineUses.js';
+import { incomingReactionsOf } from '#utils/chat/reactionRun.js';
 import { isEffectParent } from '../../models/rules/_ruleParent.js';
 import { useCostParts } from '../../view/chat/components/incomingReactionCost.js';
 import { spendInterpose } from '../../view/chat/components/spendInterpose.ts';
 import DefendDialog from '../../view/dialogs/DefendDialog.svelte';
 import { applyEffectToActor } from '../actor/applyEffectToActor.js';
+import { takeBackUseCard } from '../chat/takeBackUseCard.js';
 import { giveBack } from '../cost/costLedger.js';
 import { canPayUseCost } from '../cost/useCost.js';
 import { getPrimaryActiveGmId } from '../getPrimaryActiveGmId.js';
@@ -28,6 +32,7 @@ import {
 	getHeroicReactionUsageState,
 	isSoftBlockedReason,
 } from '../incomingReactions/getHeroicReactionUsageState.js';
+import { giveBackReactions, type ReactionSpend } from '../incomingReactions/giveBackReactions.js';
 import {
 	getHeroicReactionAvailability,
 	getHeroicReactionAvailabilityUpdate,
@@ -39,9 +44,11 @@ import resolveHeroicReactionActionCost from '../incomingReactions/resolveHeroicR
 import showReactionConfirmation from '../incomingReactions/showReactionConfirmation.js';
 import localize from '../localize.js';
 import { currentForm } from '../transformation/currentForm.js';
+import { takeBackTransformation } from '../transformation/endTransformation.js';
 import { formIdOf } from '../transformation/formPart.js';
 import { refuseUnusable, type UsedItemOrStrike } from '../transformation/refuseUnusable.js';
 import { refuseUnusableSource } from '../transformation/refuseUnusableSource.js';
+import { claimInterpose, releaseInterpose } from './claimInterpose.js';
 import { offerDefendOptionAttacks } from './defendOptionAttack.js';
 import {
 	cardRerollFor,
@@ -542,26 +549,50 @@ async function spendDefend(
 	return used ? { actionsSpent: Math.max(0, before - actions()) } : null;
 }
 
-/** Wait until the card lists the token as a target (the GM writes an Interpose). */
+/**
+ * The GM's refusal of this entry. Listen before the request is sent: on a GM's
+ * client the refusal comes before the request returns.
+ */
+function refusalOf(cardId: string, entryId: string): { refused: Promise<void>; stop(): void } {
+	let stop = () => {};
+	const refused = new Promise<void>((resolve) => {
+		const hookId = Hooks.on(
+			CARD_REQUEST_REJECTED_HOOK as never,
+			((rejection: CardRequestRejection) => {
+				if (rejection.messageId !== cardId || rejection.entryId !== entryId) return;
+				stop();
+				resolve();
+			}) as never,
+		);
+		stop = () => Hooks.off(CARD_REQUEST_REJECTED_HOOK as never, hookId as never);
+	});
+	return { refused, stop };
+}
+
+/**
+ * Wait until the card lists the token as a target (the GM writes an Interpose),
+ * the GM refuses the Interpose, or the time runs out.
+ */
 function waitForTarget(
 	card: NimbleChatMessage,
 	tokenUuid: string,
+	refused: Promise<void>,
 	timeout = 5000,
-): Promise<boolean> {
+): Promise<'onCard' | 'refused' | 'late'> {
 	const has = () =>
 		((cardOf(card.id ?? '')?.system as { targets?: string[] })?.targets ?? []).includes(tokenUuid);
-	if (has()) return Promise.resolve(true);
+	if (has()) return Promise.resolve('onCard');
 	return new Promise((resolve) => {
-		const hookId = Hooks.on('updateChatMessage', (message: ChatMessage) => {
-			if (message.id !== card.id || !has()) return;
+		const finish = (arrival: 'onCard' | 'refused' | 'late') => {
 			Hooks.off('updateChatMessage', hookId);
 			clearTimeout(timer);
-			resolve(true);
+			resolve(arrival);
+		};
+		const hookId = Hooks.on('updateChatMessage', (message: ChatMessage) => {
+			if (message.id === card.id && has()) finish('onCard');
 		});
-		const timer = setTimeout(() => {
-			Hooks.off('updateChatMessage', hookId);
-			resolve(has());
-		}, timeout);
+		const timer = setTimeout(() => finish(has() ? 'onCard' : 'late'), timeout);
+		void refused.then(() => finish('refused'));
 	});
 }
 
@@ -607,6 +638,19 @@ async function markUsed(
 	await combat.updateEmbeddedDocuments('Combatant', [
 		{ _id: combatant.id, ...getHeroicReactionAvailabilityUpdate(key, false) },
 	]);
+}
+
+/**
+ * A row's own Interpose: its cost pays for it, so the Interpose is only marked used, before the
+ * request goes, so that a refusal can give it back. Null outside combat.
+ */
+async function markOwnInterposeUsed(
+	combat: ReactionCombat | null,
+	combatant: Combatant.Implementation | null,
+): Promise<ReactionSpend | null> {
+	if (!combat?.started || !combatant?.id) return null;
+	await markUsed(combat, combatant, 'interpose');
+	return { combatantId: combatant.id, reactionKeys: ['interpose'], actionsSpent: 0 };
 }
 
 /** The card as the GM last wrote it. */
@@ -674,9 +718,7 @@ function ownInterposeRefusal(
 	pick: DefendOptionPick,
 	item: FirstItem | null,
 ): string | null {
-	const entries =
-		(currentCard(card).system as { incomingReactions?: DefendReactor['interposes'] } | undefined)
-			?.incomingReactions ?? [];
+	const entries = incomingReactionsOf(currentCard(card).system);
 	const onCard = entries.find((each) => each.id === entry.id);
 	if (!onCard || onCard.used) return localize(`${TEXT}.interposeTaken`);
 	if (!canPayUseCost(actor, pick.rule.optionCost)) {
@@ -796,38 +838,85 @@ export async function openDefendWindow(
 
 	const uses: DefendOptionUse[] = [];
 	const usesItemFirst = (row.pick?.rule.items.length ?? 0) > 0;
+	// A row that pays or starts a Form before its Interpose holds that Interpose first, so a refusal spends nothing.
+	const claimed = !!entry && usesItemFirst;
+	if (claimed) {
+		const answer = await claimInterpose(card.id ?? '', entry.id);
+		if (answer === 'noAnswer') ui.notifications?.warn(localize(`${TEXT}.claimNoAnswer`));
+		if (answer !== 'granted') return false;
+	}
+	const releaseClaim = async () => {
+		if (claimed && entry) await releaseInterpose(card.id ?? '', entry.id);
+	};
 	const giveBackRowCost = async () => {
 		const [paid] = uses;
 		if (usesItemFirst && paid?.cost && paid.paid) {
 			await giveBack(actor as never, { cost: paid.cost, paid: paid.paid });
 		}
 	};
+	let startedForm: string | null = null;
+	let rowUseCard: ChatMessage | null = null;
+	// The Interpose did not happen: what the row spent before it comes back.
+	const takeBackRow = async () => {
+		await giveBackRowCost();
+		if (startedForm) await takeBackTransformation(actor as never, startedForm);
+		if (rowUseCard) await takeBackUseCard(rowUseCard as never);
+		await releaseClaim();
+	};
 	let tickPicks = pickedTicks;
 	// The row's cost and the item it uses go first, so the Interpose and the Defend use the hero after it.
 	if (usesItemFirst && row.pick) {
 		const paid = await payDefendOption(actor, row.pick);
-		if (!paid) return false;
-		uses.push(paid);
-		if (!(await rowItem?.finish())) {
-			await giveBackRowCost();
+		if (!paid) {
+			await releaseClaim();
 			return false;
 		}
+		uses.push(paid);
+		const formBefore = currentForm(actor as never)?.effectId ?? null;
+		const finished = await rowItem?.finish();
+		if (!finished) {
+			await giveBackRowCost();
+			await releaseClaim();
+			return false;
+		}
+		rowUseCard = finished.card;
+		const formNow = rowItem?.item && givesForm(rowItem.item) ? currentForm(actor as never) : null;
+		if (formNow && formNow.effectId !== formBefore) startedForm = formNow.effectId;
 		tickPicks = ticksNow(actor, card, pickedTicks);
 	}
 
 	if (entry) {
-		if (!ownInterpose && !(await spendInterpose(entry, limits))) return false;
-		const sent = await requestIncomingAttackReaction({
-			messageId: card.id ?? '',
-			entryId: entry.id,
-		});
-		if (!sent) {
-			await giveBackRowCost();
+		const used = ownInterpose
+			? { spent: await markOwnInterposeUsed(combat, combatant) }
+			: await spendInterpose(entry, limits);
+		if (!used) {
+			await takeBackRow();
 			return false;
 		}
-		if (ownInterpose) await markUsed(combat, combatant, 'interpose');
-		if (!option.defend && tickPicks.length < 1) return true;
-		if (defendedToken && !(await waitForTarget(card, defendedToken))) {
+		const { spent } = used;
+		const refusal = refusalOf(card.id ?? '', entry.id);
+		let arrival: 'onCard' | 'refused' | 'late' = 'onCard';
+		try {
+			const sent = await requestIncomingAttackReaction({
+				messageId: card.id ?? '',
+				entryId: entry.id,
+				...(spent ? { spent } : {}),
+			});
+			if (!sent) {
+				await takeBackRow();
+				if (spent) await giveBackReactions(spent);
+				return false;
+			}
+			if (!option.defend && tickPicks.length < 1) return true;
+			if (defendedToken) arrival = await waitForTarget(card, defendedToken, refusal.refused);
+		} finally {
+			refusal.stop();
+		}
+		if (arrival === 'refused') {
+			await takeBackRow();
+			return false;
+		}
+		if (arrival === 'late') {
 			ui.notifications?.warn(localize(`${TEXT}.interposeNotOnCard`));
 			return true;
 		}

@@ -7,7 +7,17 @@ interface EventSource {
 	name?: string | null;
 	uuid?: string | null;
 	img?: string | null;
+	/** The creature that has the item. */
+	actor?: Creature | null;
 }
+
+interface Creature {
+	uuid?: string | null;
+}
+
+/** The creature a pool line tells of, so its player sees the line. */
+const aboutOf = (creature: Creature | null | undefined) =>
+	creature?.uuid ? { about: [creature.uuid] } : {};
 
 function plate(source: EventSource | null | undefined, icon: string) {
 	return source?.img ? { img: source.img } : { icon };
@@ -55,12 +65,17 @@ export function poolRollEvent(
 		...plate(item, 'fa-solid fa-dice'),
 		text: { key: 'NIMBLE.chat.events.poolRoll.text', data: { pool, faces: facesText(faces) } },
 		...(cause ? { cause } : {}),
+		...aboutOf(item?.actor),
 		at: Date.now(),
 	};
 }
 
 /** The line of a pool gain notice, with the item of its rule as the source. */
-export function poolGainEvent(source: EventSource | null | undefined, message: string): CardEvent {
+export function poolGainEvent(
+	source: EventSource | null | undefined,
+	message: string,
+	holder?: Creature | null,
+): CardEvent {
 	const cause: CardEventText | undefined = source?.name
 		? {
 				key: 'NIMBLE.chat.events.cause.source',
@@ -73,6 +88,7 @@ export function poolGainEvent(source: EventSource | null | undefined, message: s
 		...plate(source, 'fa-solid fa-dice'),
 		text: { key: 'NIMBLE.chat.events.poolGain.text', data: { message } },
 		...(cause ? { cause } : {}),
+		...aboutOf(holder),
 		at: Date.now(),
 	};
 }

@@ -222,7 +222,7 @@ export function givenByAnEffect(card: EffectCard, healingNodeId: string): boolea
 /** A line that says which targets did not transform, and why. */
 function formRefusedEvent(
 	reason: TransformationRefusal,
-	names: readonly string[],
+	{ names, uuids }: RefusedCreatures,
 	at = Date.now(),
 ): CardEvent {
 	return {
@@ -230,8 +230,15 @@ function formRefusedEvent(
 		kind: 'formRefused',
 		icon: 'fa-solid fa-paw',
 		text: { key: `NIMBLE.chat.applyEffect.notOn.${reason}`, data: { names: names.join(', ') } },
+		...(uuids.length ? { about: uuids } : {}),
 		at,
 	};
+}
+
+/** The creatures a Form did not go on, for one reason. */
+interface RefusedCreatures {
+	names: string[];
+	uuids: string[];
 }
 
 function warnTempHpKept(name: string, refused: { temp: number; amount: number }): void {
@@ -322,12 +329,16 @@ export async function applyEffectFromCard(
 	const applied: AppliedEffect[] = [];
 	const taken: AppliedEffect[] = [];
 	const lines: CardEvent[] = [];
-	const refused = new Map<TransformationRefusal, string[]>();
+	const refused = new Map<TransformationRefusal, RefusedCreatures>();
 	results.forEach((result, index) => {
 		if (result.status === 'rejected') console.error(result.reason);
 		else if (result.value?.refused) {
-			const names = refused.get(result.value.refused) ?? [];
-			refused.set(result.value.refused, [...names, result.value.actorName]);
+			const { names, uuids } = refused.get(result.value.refused) ?? { names: [], uuids: [] };
+			const uuid = (recipients[index] as { uuid?: string | null } | undefined)?.uuid;
+			refused.set(result.value.refused, {
+				names: [...names, result.value.actorName],
+				uuids: uuid ? [...uuids, uuid] : uuids,
+			});
 		} else if (result.value) {
 			const { tempHpRefused } = result.value;
 			const entry = recordEntry(result.value);

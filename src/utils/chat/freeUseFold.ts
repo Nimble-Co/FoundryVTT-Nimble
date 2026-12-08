@@ -122,6 +122,8 @@ function causeOf(reason: FreeUseReason): CardEventText {
 
 export interface FreeUseLineInput {
 	actorName: string;
+	/** The creature that used the item, so its player sees the line. */
+	actorUuid?: string | null;
 	item: { name?: string | null; uuid?: string | null; img?: string | null };
 	reason: FreeUseReason;
 	effects?: EffectNode[];
@@ -145,6 +147,7 @@ export function freeUseEvent(input: FreeUseLineInput): CardEvent {
 		},
 		cause: results ? { key: `${WORDS}.causeWithResults`, data: { cause, results } } : cause,
 		...(input.useId ? { useId: input.useId } : {}),
+		...(input.actorUuid ? { about: [input.actorUuid] } : {}),
 		at: Date.now(),
 	};
 }

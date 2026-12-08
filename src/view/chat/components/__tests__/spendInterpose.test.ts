@@ -41,8 +41,10 @@ function createEntry(tokenUuid: string | null = 'Scene.s1.Token.t1'): IncomingRe
 }
 
 function createCombatant(tokenId = 't1') {
-	return { id: 'c1', tokenId };
+	return { id: 'c1', tokenId, system: { actions: { base: { current: 3 } } } };
 }
+
+const SPENT = { combatantId: 'c1', reactionKeys: ['interpose'], actionsSpent: 1 };
 
 function createCombat(
 	options: { started?: boolean; combatantTokenId?: string; withSpend?: boolean } = {},
@@ -52,7 +54,12 @@ function createCombat(
 		started: options.started ?? true,
 		combatants: { find: (predicate) => [combatant].find(predicate) },
 	};
-	if (options.withSpend !== false) combat.useHeroicReactions = vi.fn(async () => true);
+	if (options.withSpend !== false) {
+		combat.useHeroicReactions = vi.fn(async () => {
+			combatant.system.actions.base.current -= 1;
+			return true;
+		});
+	}
 	return combat;
 }
 
@@ -83,55 +90,55 @@ describe('spendInterpose', () => {
 	});
 
 	describe('when there is nothing to spend', () => {
-		it('returns true with no combat', async () => {
+		it('spends nothing with no combat', async () => {
 			useCombat(null);
 
-			await expect(spendInterpose(createEntry())).resolves.toBe(true);
+			await expect(spendInterpose(createEntry())).resolves.toEqual({ spent: null });
 		});
 
-		it('returns true and spends nothing when the combat has not started', async () => {
+		it('spends nothing when the combat has not started', async () => {
 			const combat = useCombat(createCombat({ started: false }));
 
-			await expect(spendInterpose(createEntry())).resolves.toBe(true);
+			await expect(spendInterpose(createEntry())).resolves.toEqual({ spent: null });
 			expect(combat?.useHeroicReactions).not.toHaveBeenCalled();
 		});
 
-		it('returns true when the combat has no useHeroicReactions', async () => {
+		it('spends nothing when the combat has no useHeroicReactions', async () => {
 			useCombat(createCombat({ withSpend: false }));
 
-			await expect(spendInterpose(createEntry())).resolves.toBe(true);
+			await expect(spendInterpose(createEntry())).resolves.toEqual({ spent: null });
 			expect(testGlobals.fromUuidSync).not.toHaveBeenCalled();
 		});
 
-		it('returns true and spends nothing when the entry has no token', async () => {
+		it('spends nothing when the entry has no token', async () => {
 			const combat = useCombat(createCombat());
 
-			await expect(spendInterpose(createEntry(null))).resolves.toBe(true);
+			await expect(spendInterpose(createEntry(null))).resolves.toEqual({ spent: null });
 			expect(combat?.useHeroicReactions).not.toHaveBeenCalled();
 		});
 
-		it('returns true and spends nothing when the token cannot be found', async () => {
+		it('spends nothing when the token cannot be found', async () => {
 			const combat = useCombat(createCombat());
 			useToken(null);
 
-			await expect(spendInterpose(createEntry())).resolves.toBe(true);
+			await expect(spendInterpose(createEntry())).resolves.toEqual({ spent: null });
 			expect(combat?.useHeroicReactions).not.toHaveBeenCalled();
 		});
 
-		it('returns true and spends nothing when no combatant has the token', async () => {
+		it('spends nothing when no combatant has the token', async () => {
 			const combat = useCombat(createCombat({ combatantTokenId: 'other-token' }));
 
-			await expect(spendInterpose(createEntry())).resolves.toBe(true);
+			await expect(spendInterpose(createEntry())).resolves.toEqual({ spent: null });
 			expect(combat?.useHeroicReactions).not.toHaveBeenCalled();
 		});
 	});
 
 	describe('with force', () => {
-		it('spends the Interpose with force and returns the result of the spend', async () => {
+		it('spends the Interpose with force, and nothing when that spend fails', async () => {
 			const combat = useCombat(createCombat());
 			combat?.useHeroicReactions?.mockResolvedValue(false);
 
-			await expect(spendInterpose(createEntry(), { force: true })).resolves.toBe(false);
+			await expect(spendInterpose(createEntry(), { force: true })).resolves.toBeNull();
 			expect(combat?.useHeroicReactions).toHaveBeenCalledTimes(1);
 			expect(combat?.useHeroicReactions).toHaveBeenCalledWith('c1', ['interpose'], {
 				force: true,
@@ -148,10 +155,10 @@ describe('spendInterpose', () => {
 	});
 
 	describe('without force', () => {
-		it('returns true when the spend succeeds', async () => {
+		it('says what the spend took: the reaction and its action', async () => {
 			const combat = useCombat(createCombat());
 
-			await expect(spendInterpose(createEntry())).resolves.toBe(true);
+			await expect(spendInterpose(createEntry())).resolves.toEqual({ spent: SPENT });
 			expect(combat?.useHeroicReactions).toHaveBeenCalledTimes(1);
 			expect(combat?.useHeroicReactions).toHaveBeenCalledWith('c1', ['interpose']);
 			expect(mocks.showReactionConfirmation).not.toHaveBeenCalled();
@@ -172,13 +179,13 @@ describe('spendInterpose', () => {
 		});
 
 		it.each<HeroicReactionUsageBlockedReason>(['notOwner', 'dead', 'outsideCombat', 'notUsable'])(
-			'returns false with no confirmation on the hard block %s',
+			'spends nothing with no confirmation on the hard block %s',
 			async (reason) => {
 				const combat = useCombat(createCombat());
 				combat?.useHeroicReactions?.mockResolvedValue(false);
 				blockWith(reason);
 
-				await expect(spendInterpose(createEntry())).resolves.toBe(false);
+				await expect(spendInterpose(createEntry())).resolves.toBeNull();
 				expect(mocks.showReactionConfirmation).not.toHaveBeenCalled();
 				expect(combat?.useHeroicReactions).toHaveBeenCalledTimes(1);
 			},
@@ -203,14 +210,14 @@ describe('spendInterpose', () => {
 		});
 
 		it.each<HeroicReactionUsageBlockedReason>(['spent', 'noActions', 'activeTurn'])(
-			'returns false and spends no more when the user cancels the soft block %s',
+			'spends nothing more when the user cancels the soft block %s',
 			async (reason) => {
 				const combat = useCombat(createCombat());
 				combat?.useHeroicReactions?.mockResolvedValue(false);
 				blockWith(reason);
 				mocks.showReactionConfirmation.mockResolvedValue(false);
 
-				await expect(spendInterpose(createEntry())).resolves.toBe(false);
+				await expect(spendInterpose(createEntry())).resolves.toBeNull();
 				expect(combat?.useHeroicReactions).toHaveBeenCalledTimes(1);
 			},
 		);
@@ -222,7 +229,9 @@ describe('spendInterpose', () => {
 				combat?.useHeroicReactions?.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
 				blockWith(reason);
 
-				await expect(spendInterpose(createEntry())).resolves.toBe(true);
+				await expect(spendInterpose(createEntry())).resolves.toEqual({
+					spent: expect.objectContaining({ combatantId: 'c1', reactionKeys: ['interpose'] }),
+				});
 				expect(combat?.useHeroicReactions).toHaveBeenCalledTimes(2);
 				expect(combat?.useHeroicReactions).toHaveBeenLastCalledWith('c1', ['interpose'], {
 					force: true,
@@ -230,12 +239,12 @@ describe('spendInterpose', () => {
 			},
 		);
 
-		it('returns false when the forced spend after the confirmation fails', async () => {
+		it('spends nothing when the forced spend after the confirmation fails', async () => {
 			const combat = useCombat(createCombat());
 			combat?.useHeroicReactions?.mockResolvedValue(false);
 			blockWith('spent');
 
-			await expect(spendInterpose(createEntry())).resolves.toBe(false);
+			await expect(spendInterpose(createEntry())).resolves.toBeNull();
 			expect(combat?.useHeroicReactions).toHaveBeenCalledTimes(2);
 		});
 	});

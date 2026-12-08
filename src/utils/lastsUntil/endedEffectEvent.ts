@@ -58,6 +58,7 @@ export function endedEffectEvent(
 			},
 		},
 		...(cause ? { cause } : {}),
+		about: [row.holderUuid],
 		// Nobody brings back half of a Form.
 		...(holdsForm(row.effect) ? {} : { action: { kind: 'undoEnd', row } as const }),
 		at,

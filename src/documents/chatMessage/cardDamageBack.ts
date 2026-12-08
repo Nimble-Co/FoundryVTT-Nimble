@@ -2,8 +2,8 @@ import type { AttackerEffect } from '#types/defend.d.ts';
 import { ruleKey, ruleLabel } from '#utils/actor/actorRules.js';
 import { sideTokenOf } from '#utils/actor/isEnemyAttacker.js';
 import { itemEffectOf } from '#utils/actor/itemEffectOf.js';
-import { mayActFor, rejectCardRequest } from '#utils/chat/cardOperations.js';
-import { queueReactionWrite } from '#utils/chat/reactionWriteQueue.js';
+import { type CardRequester, mayActFor } from '#utils/chat/cardOperations.js';
+import { queueCardWrite, type Refuse, runReaction } from '#utils/chat/reactionRun.js';
 import { payCost } from '#utils/cost/costLedger.js';
 import type { AttackDelivery } from '#utils/damage/attackDelivery.js';
 import type { CardAttacker as SharedCardAttacker } from '#utils/damage/cardAttackers.js';
@@ -359,7 +359,7 @@ export class CardDamageBack {
 	): Promise<void> {
 		const attackers = this.#attackers();
 		if (attackers.length < 1 || holders.length < 1) return;
-		const ending = await queueReactionWrite(this.#host.id() ?? '', async () => {
+		const ending = await queueCardWrite(this.#host.id() ?? '', async () => {
 			const records: NewRecord[] = [];
 			for (const holder of holders) {
 				for (const rule of rulesOf(holder.actor)) {
@@ -512,7 +512,7 @@ export class CardDamageBack {
 			});
 		}
 		if (records.length > 0) {
-			const ending = await queueReactionWrite(this.#host.id() ?? '', () => this.#add(records));
+			const ending = await queueCardWrite(this.#host.id() ?? '', () => this.#add(records));
 			await this.#endAnswered(ending);
 		}
 	}
@@ -524,16 +524,20 @@ export class CardDamageBack {
 		requestingUserId: string,
 		viaSocket = false,
 	): Promise<void> {
-		if (!game.user?.isGM) return;
-		const ending = await queueReactionWrite(this.#host.id() ?? '', () =>
-			this.#apply(recordId, action, requestingUserId, viaSocket),
-		);
-		await this.#endAnswered(ending);
+		const requester = { userId: requestingUserId, viaSocket };
+		const ending = await runReaction({
+			messageId: this.#host.id() ?? '',
+			requester,
+			lockKey: null,
+			refusalId: recordId,
+			work: ({ refuse }) => this.#apply(recordId, action, requester, refuse),
+		});
+		await this.#endAnswered(ending ?? []);
 	}
 
 	/** A reroll turned the miss into a hit: remove the miss records not dealt yet. */
 	async dropMissed(): Promise<void> {
-		await queueReactionWrite(this.#host.id() ?? '', async () => {
+		await queueCardWrite(this.#host.id() ?? '', async () => {
 			const records = this.#host.records();
 			const kept = records.filter((record) => !record.missed || record.dealt);
 			if (kept.length === records.length) return;
@@ -544,16 +548,11 @@ export class CardDamageBack {
 	async #apply(
 		recordId: string,
 		action: DamageBackAction,
-		requestingUserId: string,
-		viaSocket: boolean,
+		requester: CardRequester,
+		refuse: Refuse,
 	): Promise<ActiveEffect[]> {
 		const reject = (reasonKey: string) => {
-			rejectCardRequest({
-				messageId: this.#host.id() ?? '',
-				entryId: recordId,
-				userId: requestingUserId,
-				reasonKey,
-			});
+			refuse(reasonKey);
 			return [];
 		};
 		const records = this.#host.records();
@@ -561,7 +560,7 @@ export class CardDamageBack {
 		const actor = record
 			? (fromUuidSync(record.actorUuid as `Actor.${string}`) as Actor.Implementation | null)
 			: null;
-		if (!record || !actor || !mayActFor(actor, { userId: requestingUserId, viaSocket })) {
+		if (!record || !actor || !mayActFor(actor, requester)) {
 			return reject('NIMBLE.chat.incomingReactions.useFailed');
 		}
 		const canUse =

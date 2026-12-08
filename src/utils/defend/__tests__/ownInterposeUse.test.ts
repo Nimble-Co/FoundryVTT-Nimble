@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import localize from '../../localize.js';
 
 const TESSA = 'Scene.s.Token.tessa';
 const BRAM = 'Scene.s.Token.bram';
@@ -15,6 +16,7 @@ let reactor: Record<string, any>;
 let canPay = true;
 let withinRange = true;
 let current: Record<string, any>;
+let claimAnswer: 'granted' | 'refused' | 'noAnswer' = 'granted';
 
 const requestDefend = vi.fn(async (_request: Record<string, unknown>) => {
 	log.push('defend');
@@ -32,12 +34,27 @@ const requestIncomingAttackReaction = vi.fn(async ({ entryId }: { entryId: strin
 	log.push(`redirect:${entryId}`);
 	return true;
 });
+const INTERPOSE_SPENT = { combatantId: 'c-tessa', reactionKeys: ['interpose'], actionsSpent: 1 };
 const spendInterpose = vi.fn(async () => {
 	log.push('spendInterpose');
-	return true;
+	return { spent: INTERPOSE_SPENT };
 });
 const giveBack = vi.fn(async () => {
 	log.push('giveBack');
+});
+const takeBackTransformation = vi.fn(async (_actor: unknown, effectId: string) => {
+	log.push(`takeBack:${effectId}`);
+});
+const claimInterpose = vi.fn(async (_messageId: string, entryId: string) => {
+	log.push(`claim:${entryId}`);
+	return claimAnswer;
+});
+const releaseInterpose = vi.fn(async (_messageId: string, entryId: string) => {
+	log.push(`release:${entryId}`);
+	return true;
+});
+const takeBackUseCard = vi.fn(async (card: { id?: string } | null) => {
+	log.push(`takeBackCard:${card?.id}`);
 });
 const areWithinSpaces = vi.fn(
 	(_hero: unknown, _ally: unknown, _spaces: number, _overrides?: Map<string, object>) =>
@@ -77,6 +94,12 @@ beforeAll(async () => {
 		...(await importOriginal<object>()),
 		canPayUseCost: () => canPay,
 	}));
+	vi.doMock('../../transformation/endTransformation.js', async (importOriginal) => ({
+		...(await importOriginal<object>()),
+		takeBackTransformation,
+	}));
+	vi.doMock('../../chat/takeBackUseCard.js', () => ({ takeBackUseCard }));
+	vi.doMock('../claimInterpose.js', () => ({ claimInterpose, releaseInterpose }));
 	vi.doMock('../../tokens/tokenAdjacency.js', async (importOriginal) => ({
 		...(await importOriginal<object>()),
 		areWithinSpaces,
@@ -284,6 +307,7 @@ beforeEach(() => {
 	g.game.user = { isGM: true, id: 'gm' };
 	log = [];
 	canPay = true;
+	claimAnswer = 'granted';
 	withinRange = true;
 	combatant.system.actions.heroic = {};
 	const tokens: Record<string, unknown> = {
@@ -314,11 +338,15 @@ beforeEach(() => {
 		messages: { get: () => current },
 		combat: {
 			started: true,
-			combatants: { find: (test: (each: unknown) => boolean) => [combatant].find(test) },
+			combatants: {
+				find: (test: (each: unknown) => boolean) => [combatant].find(test),
+				get: (id: string) => (id === combatant.id ? combatant : undefined),
+			},
 			updateEmbeddedDocuments: vi.fn(async (_type: string, [update]: Record<string, unknown>[]) => {
 				for (const [path, value] of Object.entries(update)) {
 					if (path === '_id') continue;
-					log.push(`used:${path.split('.').at(-1)?.replace('Available', '')}`);
+					const word = value === true ? 'back' : 'used';
+					log.push(`${word}:${path.split('.').at(-1)?.replace('Available', '')}`);
 					foundry.utils.setProperty(combatant, path, value);
 				}
 			}),
@@ -329,6 +357,7 @@ beforeEach(() => {
 		payDefendOption,
 		requestIncomingAttackReaction,
 		spendInterpose,
+		claimInterpose,
 	]) {
 		mock.mockClear();
 	}
@@ -354,10 +383,11 @@ describe('a row with its own Interpose that uses a Form first', () => {
 		expect(reacted).toBe(true);
 		expect(log).toEqual([
 			'prepare',
+			'claim:w1',
 			'pay:windborne',
 			'form',
-			'redirect:w1',
 			'used:interpose',
+			'redirect:w1',
 			'used:defend',
 			'defend',
 			'redirect:r1',
@@ -459,13 +489,61 @@ describe('a row with its own Interpose that uses a Form first', () => {
 		expect(log).toEqual([]);
 	});
 
-	it('gives the cost back, and leaves the Interpose open, when the Interpose cannot be sent', async () => {
+	it('gives the cost back, takes back the Form, and leaves the Interpose open, when the Interpose cannot be sent', async () => {
 		playerChooses = () => ({ optionId: ROW, ticks: [] });
 		requestIncomingAttackReaction.mockImplementationOnce(async () => false);
 
 		expect(await openDefendWindow(card as never, reactor.actor as never)).toBe(false);
-		expect(log).toEqual(['prepare', 'pay:windborne', 'form', 'giveBack']);
+		expect(log).toEqual([
+			'prepare',
+			'claim:w1',
+			'pay:windborne',
+			'form',
+			'used:interpose',
+			'giveBack',
+			'takeBack:form',
+			'takeBackCard:fearsome-card',
+			'release:w1',
+			'back:interpose',
+		]);
 		expect(requestDefend).not.toHaveBeenCalled();
+	});
+
+	it('claims the Interpose first: a refused claim leaves the hero in the Form they were in, with nothing spent', async () => {
+		const beforeForm = formEffect('pack', 'Beast of the Pack', 'beast-of-the-pack');
+		reactor.actor.effects = [beforeForm];
+		claimAnswer = 'refused';
+		playerChooses = () => ({ optionId: ROW, ticks: [] });
+
+		expect(await openDefendWindow(card as never, reactor.actor as never)).toBe(false);
+		expect(log).toEqual(['prepare', 'claim:w1']);
+		expect(reactor.actor.effects).toEqual([beforeForm]);
+		expect(payDefendOption).not.toHaveBeenCalled();
+		expect(giveBack).not.toHaveBeenCalled();
+		expect(requestIncomingAttackReaction).not.toHaveBeenCalled();
+		expect(requestDefend).not.toHaveBeenCalled();
+	});
+
+	it('spends nothing, and says so, when the GM does not answer the claim', async () => {
+		const warn = vi.fn();
+		vi.stubGlobal('ui', { notifications: { warn, info: vi.fn(), error: vi.fn() } });
+		claimAnswer = 'noAnswer';
+		playerChooses = () => ({ optionId: ROW, ticks: [] });
+
+		expect(await openDefendWindow(card as never, reactor.actor as never)).toBe(false);
+		expect(log).toEqual(['prepare', 'claim:w1']);
+		expect(warn).toHaveBeenCalledWith(localize('NIMBLE.chat.defend.claimNoAnswer'));
+	});
+
+	it('gives the claim back when the row cannot pay after the GM grants it', async () => {
+		playerChooses = () => ({ optionId: ROW, ticks: [] });
+		payDefendOption.mockImplementationOnce(async () => {
+			log.push('pay:windborne');
+			return null as never;
+		});
+
+		expect(await openDefendWindow(card as never, reactor.actor as never)).toBe(false);
+		expect(log).toEqual(['prepare', 'claim:w1', 'pay:windborne', 'release:w1']);
 	});
 
 	it('gives the cost back when the Form does not start', async () => {
@@ -473,7 +551,123 @@ describe('a row with its own Interpose that uses a Form first', () => {
 		reactor.actor.prepareItemUse = vi.fn(async () => ({ finish: async () => null }));
 
 		expect(await openDefendWindow(card as never, reactor.actor as never)).toBe(false);
-		expect(log).toEqual(['pay:windborne', 'giveBack']);
+		expect(log).toEqual(['claim:w1', 'pay:windborne', 'giveBack', 'release:w1']);
+	});
+});
+
+describe('an Interpose the GM refuses', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	/** The GM refuses the Interpose 10 ms after the request, through the real refusal hook. */
+	async function refuseAfterSend() {
+		const { CARD_REQUEST_REJECTED_HOOK } = await import('../../chat/cardOperations.js');
+		const listeners = new Map<number, { hook: string; fn: (payload: unknown) => void }>();
+		let nextId = 0;
+		vi.stubGlobal('Hooks', {
+			on: (hook: string, fn: (payload: unknown) => void) => {
+				nextId += 1;
+				listeners.set(nextId, { hook, fn });
+				return nextId;
+			},
+			off: (_hook: string, id: number) => listeners.delete(id),
+			callAll: (hook: string, payload: unknown) => {
+				for (const each of [...listeners.values()]) if (each.hook === hook) each.fn(payload);
+			},
+		});
+		const warn = vi.fn();
+		vi.stubGlobal('ui', { notifications: { warn, info: vi.fn(), error: vi.fn() } });
+		vi.useFakeTimers();
+		current.system.targets = [BRAM];
+		requestIncomingAttackReaction.mockImplementationOnce(async ({ entryId }) => {
+			log.push(`redirect:${entryId}`);
+			setTimeout(() => {
+				(Hooks as unknown as { callAll(hook: string, payload: unknown): void }).callAll(
+					CARD_REQUEST_REJECTED_HOOK,
+					{
+						messageId: 'm1',
+						entryId,
+						userId: 'gm',
+						reasonKey: 'NIMBLE.chat.incomingReactions.useFailed',
+					},
+				);
+			}, 10);
+			return true;
+		});
+		return warn;
+	}
+
+	async function useWindow(): Promise<boolean | null> {
+		let reacted: boolean | null = null;
+		const using = openDefendWindow(card as never, reactor.actor as never).then((result) => {
+			reacted = result;
+		});
+		await vi.advanceTimersByTimeAsync(100);
+		const early = reacted;
+		await vi.advanceTimersByTimeAsync(5000);
+		await using;
+		return early;
+	}
+
+	it('stops at once when the refusal comes, with no Defend and no wait for the card', async () => {
+		const warn = await refuseAfterSend();
+		const paragon = defendRule({ id: 'paragon', way: 'freeDefend', withInterpose: true });
+		reactor = {
+			actor: { ...tessa(), rules: [paragon] },
+			targetTokenUuid: null,
+			interposes: [entryFor('n1')],
+			defend: null,
+		};
+		playerChooses = () => ({ optionId: 'freeboth:Item.paragon:paragon:n1', ticks: [] });
+
+		expect(await useWindow()).toBe(false);
+		expect(log).toEqual(['spendInterpose', 'redirect:n1']);
+		expect(requestDefend).not.toHaveBeenCalled();
+		expect(warn).not.toHaveBeenCalled();
+	});
+
+	it('a row with its own Interpose gives back its cost and takes back the Form it started', async () => {
+		await refuseAfterSend();
+		playerChooses = () => ({ optionId: ROW, ticks: [] });
+
+		expect(await useWindow()).toBe(false);
+		expect(requestIncomingAttackReaction).toHaveBeenCalledWith(
+			expect.objectContaining({
+				entryId: 'w1',
+				spent: { combatantId: 'c-tessa', reactionKeys: ['interpose'], actionsSpent: 0 },
+			}),
+		);
+		expect(giveBack).toHaveBeenCalledWith(reactor.actor, {
+			cost: { manaCost: 2 },
+			paid: { mana: 2 },
+		});
+		expect(log).toEqual([
+			'prepare',
+			'claim:w1',
+			'pay:windborne',
+			'form',
+			'used:interpose',
+			'redirect:w1',
+			'giveBack',
+			'takeBack:form',
+			'takeBackCard:fearsome-card',
+			'release:w1',
+		]);
+		expect(requestDefend).not.toHaveBeenCalled();
+	});
+
+	it('Interpose and Defend: sends what the Interpose spent, so the GM can give it back, and spends no Defend', async () => {
+		await refuseAfterSend();
+		reactor = { actor: tessa(), targetTokenUuid: null, interposes: [entryFor('n1')], defend: null };
+		playerChooses = () => ({ optionId: 'both:n1', ticks: [] });
+
+		expect(await useWindow()).toBe(false);
+		expect(requestIncomingAttackReaction).toHaveBeenCalledWith(
+			expect.objectContaining({ entryId: 'n1', spent: INTERPOSE_SPENT }),
+		);
+		expect(log).toEqual(['spendInterpose', 'redirect:n1']);
+		expect(requestDefend).not.toHaveBeenCalled();
 	});
 });
 

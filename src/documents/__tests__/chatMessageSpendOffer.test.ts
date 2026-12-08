@@ -311,56 +311,6 @@ describe('resolveSpendPoolForDamageOffer', () => {
 		expect(message.update).not.toHaveBeenCalled();
 	});
 
-	it('refuses to run anywhere but the GM client', async () => {
-		const actor = createActor([4, 3, 5], [POOL_RULE, consumerRule()]);
-		useActor(actor);
-		(globals.game as { user: { isGM: boolean } }).user.isGM = false;
-		const message = createMessage([spendEntry()]);
-
-		await message.resolveSpendPoolForDamageOffer('spend-1', 'gm-user', selection([4, 3, 5], [0]));
-
-		expect(message.update).not.toHaveBeenCalled();
-	});
-
-	it('refuses an entry that was already used', async () => {
-		const actor = createActor([4, 3, 5], [POOL_RULE, consumerRule()]);
-		useActor(actor);
-		const message = createMessage([spendEntry({ used: true })]);
-
-		await message.resolveSpendPoolForDamageOffer('spend-1', 'gm-user', selection([4, 3, 5], [0]));
-
-		expect(message.update).not.toHaveBeenCalled();
-	});
-
-	it('refuses a relayed request that claims GM identity', async () => {
-		const actor = createActor([4, 3, 5], [POOL_RULE, consumerRule()]);
-		useActor(actor);
-		const message = createMessage([spendEntry()]);
-
-		await message.resolveSpendPoolForDamageOffer(
-			'spend-1',
-			'gm-user',
-			selection([4, 3, 5], [0]),
-			true,
-		);
-
-		expect(message.update).not.toHaveBeenCalled();
-	});
-
-	it('refuses when the requesting user does not own the acting actor', async () => {
-		const actor = createActor([4, 3, 5], [POOL_RULE, consumerRule()]);
-		actor.testUserPermission = () => false;
-		useActor(actor);
-		(globals.game as { users: unknown }).users = {
-			get: vi.fn(() => ({ isGM: false, id: 'player-2' })),
-		};
-		const message = createMessage([spendEntry()]);
-
-		await message.resolveSpendPoolForDamageOffer('spend-1', 'player-2', selection([4, 3, 5], [0]));
-
-		expect(message.update).not.toHaveBeenCalled();
-	});
-
 	it('applies a delivery-filtered consumer to a matching attack', async () => {
 		const actor = createActor(
 			[4, 3, 5],

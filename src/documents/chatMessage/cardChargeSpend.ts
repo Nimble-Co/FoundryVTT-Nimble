@@ -8,6 +8,8 @@ import {
 } from '#utils/chargePool/helpers.js';
 import { hasRuleCharge, rulePoolState, spendRuleCharge } from '#utils/chargePool/ruleChargeGate.js';
 import type { CharacterActorLike } from '#utils/chargePool/types.js';
+import type { CardRequester } from '#utils/chat/cardOperations.js';
+import type { ReactionUse } from '#utils/chat/reactionRun.js';
 import {
 	type AttackDelivery,
 	type AttackSource,
@@ -69,12 +71,12 @@ export interface ChargeSpendCard {
 	/** The item the card was posted for. */
 	sourceItem(): { type?: string } | null;
 	spendsPoolAgain(entry: IncomingReactionEntry): boolean;
-	queueSpendOffer(entryId: string, apply: () => Promise<void>): Promise<void>;
-	spendOfferEntry(
+	/** Run a spend of this entry as a reaction on the card. */
+	runSpendOffer(
 		entryId: string,
-		requestingUserId: string,
-		viaSocket: boolean,
-	): { entry: IncomingReactionEntry | null; reject: Reject };
+		requester: CardRequester,
+		work: (use: ReactionUse<IncomingReactionEntry>) => Promise<void>,
+	): Promise<void>;
 	/** Roll the damage, change the card, charge the pool. Resolves whether the spend landed. */
 	landSpendForDamage(
 		entry: IncomingReactionEntry,
@@ -106,19 +108,15 @@ export class CardChargeSpend {
 	 * says so. Runs on the primary GM's client, like the dice pool spend.
 	 */
 	async resolve(entryId: string, requestingUserId: string, viaSocket = false): Promise<void> {
-		if (!game.user?.isGM) return;
 		if (!this.#host.isActivationCard()) return;
 
-		await this.#host.queueSpendOffer(entryId, () =>
-			this.#apply(entryId, requestingUserId, viaSocket),
+		await this.#host.runSpendOffer(entryId, { userId: requestingUserId, viaSocket }, (use) =>
+			this.#apply(use),
 		);
 	}
 
-	async #apply(entryId: string, requestingUserId: string, viaSocket: boolean): Promise<void> {
+	async #apply({ entry, refuse: reject }: ReactionUse<IncomingReactionEntry>): Promise<void> {
 		const host = this.#host;
-		const { entry, reject } = host.spendOfferEntry(entryId, requestingUserId, viaSocket);
-		if (!entry) return reject('NIMBLE.chat.incomingReactions.useFailed');
-
 		const actor = fromUuidSync(entry.actorUuid as `Actor.${string}`) as Actor.Implementation | null;
 		const rule = runningRule<ChargeCardOfferRule>(entry.itemUuid, entry.ruleId);
 		const item = entry.itemUuid

@@ -11,11 +11,13 @@ import type { PrimaryDieBonusLine } from '#types/primaryDieBonus.d.ts';
 import type { ResultChange } from '#types/resultChange.d.ts';
 import { nameOnCard } from '#utils/chat/cardLook.js';
 import { mayActHere } from '#utils/chat/cardOperations.js';
+import { incomingReactionsOf } from '#utils/chat/reactionRun.js';
 import { registerCombatStateHooks } from '#utils/combat/combatState.js';
 import { rerollIsUsedByDefend } from '#utils/defend/defendOptions.js';
 import { cardTakesDefends } from '#utils/defend/defendRecords.js';
 import { docLink, linkedParts } from '#utils/documents/docLink.ts';
 import { cannotUseReason } from '#utils/heroicActions/cannotUse.js';
+import type { ReactionSpend } from '#utils/incomingReactions/giveBackReactions.js';
 import {
 	requestIncomingAttackReaction,
 	requestResultRemoval,
@@ -67,10 +69,7 @@ export function createIncomingReactionPromptsState(
 			(message as { speakerActor?: { uuid?: string } | null })?.speakerActor?.uuid ||
 			'',
 	);
-	const storedEntries = $derived(
-		(message?.reactive?.system as { incomingReactions?: IncomingReactionEntry[] })
-			?.incomingReactions ?? [],
-	);
+	const storedEntries = $derived(incomingReactionsOf(message?.reactive?.system));
 	const rerolls = $derived(
 		(message?.reactive?.system as { rerolls?: RerollRecord[] })?.rerolls ?? [],
 	);
@@ -481,14 +480,17 @@ export function createIncomingReactionPromptsState(
 				return;
 			}
 
+			let spent: ReactionSpend | null = null;
 			if (entry.kind === 'redirectToSelf') {
-				const spent = await spendInterpose(entry);
-				if (!spent) return;
+				const used = await spendInterpose(entry);
+				if (!used) return;
+				spent = used.spent;
 			}
 
 			await requestIncomingAttackReaction({
 				messageId: message?.id ?? '',
 				entryId: entry.id,
+				...(spent ? { spent } : {}),
 			});
 		} catch (error) {
 			console.error('Nimble | Failed to use a chat card reaction', error);

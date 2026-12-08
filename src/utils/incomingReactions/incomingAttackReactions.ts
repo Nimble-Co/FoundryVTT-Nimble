@@ -2,12 +2,16 @@ import type { NimbleChatMessage } from '#documents/chatMessage.ts';
 import type { RerollPick } from '#types/rerollPick.d.ts';
 import { cardOf } from '#utils/chat/inlineUses.js';
 import type { DieRef } from '../../dice/oneDieReroll.js';
-import { defineCardOperation } from '../chat/cardOperations.js';
 import {
-	type IncomingReactionEntry,
-	REROLL_KEPT,
-	type RerollKept,
-} from './incomingReactionEntry.js';
+	type CardRequester,
+	defineCardOperation,
+	mayActFor,
+	rejectCardRequest,
+} from '../chat/cardOperations.js';
+import { incomingReactionsOf } from '../chat/reactionRun.js';
+import { giveBackReactions, type ReactionSpend, reactionSpendFrom } from './giveBackReactions.js';
+import { REROLL_KEPT, type RerollKept } from './incomingReactionEntry.js';
+import { claimInterposeOnCard, releaseInterposeClaim } from './interposeClaims.js';
 
 const DAMAGE_BACK_ACTIONS = ['deal', 'double'] as const;
 type DamageBackAction = (typeof DAMAGE_BACK_ACTIONS)[number];
@@ -64,9 +68,23 @@ function pickFrom(value: unknown): RerollPick {
 }
 
 /**
+ * A refused Interpose gives back the reaction and actions it spent, as a refused
+ * Defend does. Only for a hero the asking user may act for.
+ */
+async function giveBackRefused(
+	spent: ReactionSpend | undefined,
+	requester: CardRequester,
+): Promise<void> {
+	if (!spent) return;
+	const actor = game.combat?.combatants.get(spent.combatantId)?.actor ?? null;
+	if (!actor || !mayActFor(actor, requester)) return;
+	await giveBackReactions(spent);
+}
+
+/**
  * Use a pending offer on an attack card. Routing every kind through the GM
- * narrows `incomingReactions` to a single writing client; serializing the
- * resolvers on that client is the executors' own job.
+ * narrows `incomingReactions` to a single writing client; `runReaction` puts
+ * the resolvers on that client in one queue per card.
  */
 export const requestIncomingAttackReaction = defineCardOperation<{
 	messageId: string;
@@ -77,6 +95,8 @@ export const requestIncomingAttackReaction = defineCardOperation<{
 	forceHeroicReaction?: boolean;
 	/** reroll only: the die, dice, face or stat the player picked */
 	pick?: RerollPick;
+	/** redirectToSelf only: what the Interpose spent, given back when the GM refuses it */
+	spent?: ReactionSpend;
 }>({
 	type: 'incomingAttackReaction',
 	parse: (raw) => {
@@ -89,19 +109,29 @@ export const requestIncomingAttackReaction = defineCardOperation<{
 			...(raw.selection ? { selection: raw.selection as PoolSpendSelection } : {}),
 			forceHeroicReaction: raw.forceHeroicReaction === true,
 			pick: pickFrom(raw.pick),
+			...(raw.spent ? { spent: reactionSpendFrom(raw.spent) ?? undefined } : {}),
 		};
 	},
-	run: async ({ messageId, entryId, selection, forceHeroicReaction, pick }, requester) => {
+	run: async ({ messageId, entryId, selection, forceHeroicReaction, pick, spent }, requester) => {
 		const message = messageOf(messageId);
-		const system = message?.system as { incomingReactions?: IncomingReactionEntry[] } | undefined;
-		const entry = system?.incomingReactions?.find((e) => e.id === entryId);
-		if (!message || !entry) return;
+		if (!message) return;
 		const { userId, viaSocket } = requester;
-		// The executors revalidate (unused entry, ownership, rule still enabled, and
-		// for socket-relayed requests that the userId is not claiming GM identity).
-		// A legacy kind has no executor and is ignored.
+		const entry = incomingReactionsOf(message.system).find((e) => e.id === entryId);
+		if (!entry) {
+			rejectCardRequest({
+				messageId,
+				entryId,
+				userId,
+				reasonKey: 'NIMBLE.chat.incomingReactions.useFailed',
+			});
+			await giveBackRefused(spent, requester);
+			return;
+		}
+		// `runReaction` checks the entry again in the queue. A legacy kind has no
+		// executor and is ignored.
 		if (entry.kind === 'redirectToSelf') {
-			await message.resolveRedirectReaction(entryId, userId, viaSocket);
+			const interposed = await message.resolveRedirectReaction(entryId, userId, viaSocket);
+			if (!interposed) await giveBackRefused(spent, requester);
 		} else if (entry.kind === 'spendPoolForDamage') {
 			// A spend with no dice picked takes a charge.
 			if (selection) {
@@ -118,6 +148,49 @@ export const requestIncomingAttackReaction = defineCardOperation<{
 				pick ?? {},
 			);
 		}
+	},
+});
+
+/** The card and the entry of a socket payload, or null. */
+function entryRequestFrom(
+	raw: Record<string, unknown>,
+): { messageId: string; entryId: string } | null {
+	const messageId = textFrom(raw.messageId);
+	const entryId = textFrom(raw.entryId);
+	return messageId && entryId ? { messageId, entryId } : null;
+}
+
+/**
+ * Hold an Interpose for its hero before the hero pays its row or starts its Form. The GM grants
+ * or refuses it, and tells the hero.
+ */
+export const requestInterposeClaim = defineCardOperation<{ messageId: string; entryId: string }>({
+	type: 'interposeClaim',
+	parse: entryRequestFrom,
+	run: async ({ messageId, entryId }, requester) => {
+		const message = messageOf(messageId);
+		if (message?.isActivationCard()) {
+			return claimInterposeOnCard(message, entryId, requester);
+		}
+		rejectCardRequest({
+			messageId,
+			entryId,
+			userId: requester.userId,
+			reasonKey: 'NIMBLE.chat.incomingReactions.useFailed',
+		});
+		return false;
+	},
+});
+
+/** Give back an Interpose claim that the hero does not use. */
+export const releaseInterposeClaimRequest = defineCardOperation<{
+	messageId: string;
+	entryId: string;
+}>({
+	type: 'interposeRelease',
+	parse: entryRequestFrom,
+	run: async ({ messageId, entryId }, requester) => {
+		releaseInterposeClaim(messageId, entryId, requester);
 	},
 });
 

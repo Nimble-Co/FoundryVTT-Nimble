@@ -67,7 +67,7 @@ export function registerPoolGainMessageHooks(): void {
 				postNotice(actor, content);
 				continue;
 			}
-			void use.add([poolGainEvent(rule.parentDocument, content)]).then((placed) => {
+			void use.add([poolGainEvent(rule.parentDocument, content, actor)]).then((placed) => {
 				if (!placed) postNotice(actor, content);
 			});
 		}

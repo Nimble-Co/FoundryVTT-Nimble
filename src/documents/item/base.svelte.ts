@@ -108,6 +108,7 @@ async function foldFreeUse(
 	const line = (useId?: string) =>
 		freeUseEvent({
 			actorName: item.actor?.name ?? '',
+			actorUuid: item.actor?.uuid,
 			item: { name: item.name, uuid: item.uuid, img: item.img },
 			reason: (use.free as ItemActivationManager.FreeUse).reason,
 			paid: ((chatData.system as { costs?: unknown[] } | undefined)?.costs?.length ?? 0) > 0,

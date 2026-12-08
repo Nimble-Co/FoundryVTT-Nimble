@@ -10,6 +10,7 @@ import { ruleOtherCreatureMatches } from '../../models/rules/_otherCreatureMatch
 import type { DefendOptionRule, DefendOptionWay } from '../../models/rules/defendOption.js';
 import { actorRules, ruleKey, ruleLabel, runningRuleParent } from '../actor/actorRules.js';
 import { itemEffectOf } from '../actor/itemEffectOf.js';
+import { incomingReactionsOf } from '../chat/reactionRun.js';
 import { payCost } from '../cost/costLedger.js';
 import { canPayUseCost } from '../cost/useCost.js';
 import {
@@ -139,9 +140,7 @@ export function cardRerollFor(
 	tokenUuid: string | null | undefined,
 ): IncomingReactionEntry | null {
 	if (!itemUuid) return null;
-	const entries =
-		(card.system as { incomingReactions?: IncomingReactionEntry[] } | null)?.incomingReactions ??
-		[];
+	const entries = incomingReactionsOf(card.system);
 	return (
 		entries.find(
 			(entry) =>
