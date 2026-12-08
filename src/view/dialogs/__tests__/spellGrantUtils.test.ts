@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { SpellIndex, SpellIndexEntry } from '#utils/spell/getSpells.js';
+import { createSpellEntry, createSpellIndex } from '../../../../tests/fixtures/spellIndex.js';
 
 import type { RulesArray } from '../spellGrantUtils.js';
 import {
@@ -9,34 +9,6 @@ import {
 	predicatePassesAtLevel,
 	resolveSchools,
 } from '../spellGrantUtils.js';
-
-function createSpellEntry(
-	overrides: Partial<SpellIndexEntry> & { uuid: string; name: string },
-): SpellIndexEntry {
-	return {
-		img: 'icons/svg/item-bag.svg',
-		school: 'fire',
-		tier: 0,
-		isUtility: false,
-		classes: [],
-		...overrides,
-	};
-}
-
-function createSpellIndex(entries: SpellIndexEntry[]): SpellIndex {
-	const index: SpellIndex = new Map();
-	for (const entry of entries) {
-		if (!index.has(entry.school)) {
-			index.set(entry.school, new Map());
-		}
-		const tierMap = index.get(entry.school)!;
-		if (!tierMap.has(entry.tier)) {
-			tierMap.set(entry.tier, []);
-		}
-		tierMap.get(entry.tier)!.push(entry);
-	}
-	return index;
-}
 
 describe('predicatePassesAtLevel', () => {
 	it('returns true when rule has no predicate', () => {

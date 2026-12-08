@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import type { Moment } from '#utils/lastsUntil/momentReached.js';
+import { moment } from '../../../../tests/fixtures/lastsUntil.js';
 import {
 	STACKED_OPTION,
 	stackFieldsOf,
@@ -11,17 +12,7 @@ import {
 	UNDO_APPLICATION_OPTION,
 } from '../effectStacks.js';
 
-const endOfNextTurn: Moment = {
-	kind: 'turn',
-	boundary: 'end',
-	clock: 'holder',
-	span: 'nextTurn',
-	value: null,
-	units: null,
-	who: null,
-	event: null,
-	effectName: '',
-};
+const endOfNextTurn = moment({ boundary: 'end', clock: 'holder', span: 'nextTurn' });
 const healed: Moment = {
 	...endOfNextTurn,
 	kind: 'event',

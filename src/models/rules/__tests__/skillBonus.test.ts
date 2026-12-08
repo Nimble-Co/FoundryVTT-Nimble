@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createItemRule, type PredicateStub } from '../../../../tests/fixtures/rules.js';
 import { SkillBonusRule } from '../skillBonus.js';
 
 interface MockActor {
@@ -8,49 +9,12 @@ interface MockActor {
 }
 
 function createRule(
-	config: {
-		value: string;
-		skills: string[];
-		predicate?: { size: number; test: (domain: Set<string>) => boolean };
-	},
+	config: { value: string; skills: string[]; predicate?: PredicateStub },
 	actor: MockActor,
 	isEmbedded = true,
 ) {
-	const item = {
-		isEmbedded,
-		actor,
-		name: 'Test Item',
-		uuid: 'test-item-uuid',
-		getDomain: () => [],
-	};
-
-	const rule = new SkillBonusRule(
-		{
-			value: config.value,
-			skills: config.skills,
-			disabled: false,
-			label: 'Test Rule',
-			id: 'test-rule-id',
-			identifier: '',
-			priority: 1,
-			predicate: {},
-			type: 'skillBonus',
-		} as foundry.data.fields.SchemaField.CreateData<SkillBonusRule['schema']['fields']>,
-		{ parent: item as unknown as foundry.abstract.DataModel.Any, strict: false },
-	) as SkillBonusRule & { value: string; skills: string[]; disabled: boolean };
-
-	rule.value = config.value;
-	rule.skills = config.skills;
-	rule.disabled = false;
-
-	Object.defineProperty(rule, 'parent', { get: () => item, configurable: true });
-	Object.defineProperty(rule, 'actor', { get: () => item.actor, configurable: true });
-	Object.defineProperty(rule, 'predicate', {
-		get: () => config.predicate ?? { size: 0 },
-		configurable: true,
-	});
-
-	return rule;
+	const { predicate, ...fields } = config;
+	return createItemRule(SkillBonusRule, 'skillBonus', fields, actor, { isEmbedded, predicate });
 }
 
 function createMockActor(): MockActor {

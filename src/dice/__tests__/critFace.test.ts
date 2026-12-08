@@ -1,19 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DamageRoll } from '../DamageRoll.js';
+import { damageRoll, evaluateOverBase } from '../../../tests/fixtures/damageRoll.js';
+import type { DamageRoll } from '../DamageRoll.js';
 import { NIMBLE_MODS } from '../nimbleDieModifiers.js';
 
 type Result = { result: number; active: boolean; discarded?: boolean; exploded?: boolean };
 
 /** A roll whose dice show `dice` (one list per die term), read again from those faces. */
 function readAgain(formula: string, dice: Result[][], options: Partial<DamageRoll.Options> = {}) {
-	const roll = new DamageRoll(formula, {}, {
-		canCrit: true,
-		canMiss: true,
-		rollMode: 0,
-		primaryDieValue: 0,
-		primaryDieModifier: 0,
-		...options,
-	} as DamageRoll.Options);
+	const roll = damageRoll(formula, options);
 	const terms = roll.terms.filter((term) => term instanceof foundry.dice.terms.Die);
 	terms.forEach((term, index) => {
 		term.results = dice[index] ?? [];
@@ -44,14 +38,7 @@ describe('the crit face of a Primary Die', () => {
 	});
 
 	it('finds the crit die of a roll rebuilt from stored data', () => {
-		const roll = new DamageRoll('1d8c', {}, {
-			canCrit: true,
-			canMiss: true,
-			rollMode: 0,
-			primaryDieValue: 0,
-			primaryDieModifier: 0,
-			forcedCrit: 'always',
-		} as DamageRoll.Options);
+		const roll = damageRoll('1d8c', { forcedCrit: 'always' });
 		const term = roll.terms.find((candidate) => candidate instanceof foundry.dice.terms.Die);
 		delete (term as unknown as Record<symbol, unknown>)[NIMBLE_MODS];
 		Object.assign(term as object, { modifiers: ['c'] });
@@ -118,34 +105,11 @@ describe('the crit face of a Primary Die', () => {
 				}
 			},
 		);
-		const roll = new DamageRoll('1d6', {}, {
-			canCrit: true,
-			canMiss: true,
-			rollMode: 0,
-			primaryDieValue: 0,
-			primaryDieModifier: 0,
-			explosionStyle: 'vicious',
-			criticalThreshold: 5,
-		} as DamageRoll.Options);
+		const roll = damageRoll('1d6', { explosionStyle: 'vicious', criticalThreshold: 5 });
 		const die = roll.primaryDie as foundry.dice.terms.Die;
 		die.results = [kept(5)];
 		Object.assign(die, { _evaluated: true });
-		const base = Object.getPrototypeOf(DamageRoll.prototype);
-		const own = Object.getOwnPropertyDescriptor(base, '_evaluate');
-		Object.defineProperty(base, '_evaluate', {
-			value: async function (this: unknown) {
-				return this;
-			},
-			configurable: true,
-			writable: true,
-		});
-
-		try {
-			await (roll as unknown as { _evaluate(): Promise<void> })._evaluate();
-		} finally {
-			if (own) Object.defineProperty(base, '_evaluate', own);
-			else delete base._evaluate;
-		}
+		await evaluateOverBase(roll);
 
 		expect(roll.isCritical).toBe(true);
 		expect(die.results.map((r) => r.result)).toEqual([5, 5, 2]);

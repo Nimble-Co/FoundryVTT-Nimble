@@ -1,13 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import {
-	buildRealIndex,
-	getClassMeta,
-	packFeatureHelpers,
-	restoreMocks,
-	simulateProgression,
-} from '../../../../tests/fixtures/classProgression.ts';
-import type { LevelSummary } from '../../../../tests/fixtures/classProgression.types.ts';
-import type { ClassFeatureIndex } from '../getClassFeatures.ts';
+import { describe, expect, it } from 'vitest';
+import { getClassMeta, packFeatureHelpers } from '../../../../tests/fixtures/classProgression.ts';
+import { classReportSuite, slug } from '../../../../tests/fixtures/classReportSuite.ts';
 import { CHIMERIC_BOON_OPTIONS, REPORT } from '../stormshifter.expect.ts';
 
 /**
@@ -33,150 +26,25 @@ import { CHIMERIC_BOON_OPTIONS, REPORT } from '../stormshifter.expect.ts';
 
 const CLASS_ID = 'stormshifter';
 
-/** Slugify a report display group name into the resolver's group identifier. */
-function slug(name: string): string {
-	return name
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-|-$/g, '');
-}
-
-/** Full ability-name -> abbreviation map used by the class definition. */
-const ABILITY_ABBR: Record<string, string> = {
-	strength: 'STR',
-	dexterity: 'DEX',
-	constitution: 'CON',
-	intelligence: 'INT',
-	wisdom: 'WIS',
-	charisma: 'CHA',
-	will: 'WILL',
-};
-
-let index: ClassFeatureIndex;
-let summaries: LevelSummary[];
-
-beforeAll(async () => {
-	index = await buildRealIndex();
-	summaries = await simulateProgression(index, CLASS_ID);
+const suite = classReportSuite({
+	className: 'Stormshifter',
+	classId: CLASS_ID,
+	report: REPORT,
+	optionDrivenPools: false,
 });
+const { summaries } = suite;
 
-afterAll(() => {
-	restoreMocks();
-});
+suite.creation();
 
-describe('Stormshifter character creation (level 1)', () => {
-	it('has the reported hit die and starting HP', () => {
-		const meta = getClassMeta(CLASS_ID);
-		expect(meta.hitDieSize).toBe(REPORT.hitDie);
-		expect(meta.startingHp).toBe(REPORT.startingHp);
-	});
+suite.subclass();
 
-	it('has the reported key abilities', () => {
-		const meta = getClassMeta(CLASS_ID);
-		const abbrs = meta.keyAbilityScores.map((a) => ABILITY_ABBR[a] ?? a);
-		expect(abbrs).toEqual(REPORT.keyAbilities);
-	});
+suite.integrity();
 
-	it('has the reported saving throws', () => {
-		const meta = getClassMeta(CLASS_ID);
-		expect(ABILITY_ABBR[meta.savingThrows.advantage]).toBe(REPORT.savingThrows.adv);
-		expect(ABILITY_ABBR[meta.savingThrows.disadvantage]).toBe(REPORT.savingThrows.dis);
-	});
+suite.autoGrantUnion();
 
-	it('grants the reported starting gear', () => {
-		const meta = getClassMeta(CLASS_ID);
-		expect(meta.startingGear).toEqual(REPORT.startingGear);
-	});
+suite.asiSchedule();
 
-	it('is a caster with the reported mana formula', () => {
-		const meta = getClassMeta(CLASS_ID);
-		expect(meta.caster).toBe(REPORT.caster);
-		expect(meta.caster).toBe(true);
-		expect(meta.manaFormula).toBe(REPORT.manaFormula);
-	});
-
-	it('auto-grants exactly the reported level 1 features', () => {
-		const l1 = summaries[0];
-		const granted = new Set([...l1.newAutoGrants, ...l1.optionFeatureNames]);
-		expect([...granted].sort()).toEqual([...REPORT.levels[0].auto].sort());
-	});
-});
-
-describe('Stormshifter subclass configuration', () => {
-	it('selects a subclass at the reported level', () => {
-		expect(getClassMeta(CLASS_ID).subclassSelectLevel).toBe(REPORT.subclassSelectLevel);
-	});
-
-	it('exposes exactly the reported number of subclasses', () => {
-		expect(getClassMeta(CLASS_ID).subclassGroups.length).toBe(REPORT.subclasses.length);
-	});
-});
-
-describe('Stormshifter integrity invariants', () => {
-	it('produces exactly 20 level summaries', () => {
-		expect(summaries).toHaveLength(20);
-		summaries.forEach((s, i) => {
-			expect(s.level).toBe(i + 1);
-		});
-	});
-
-	it('never auto-grants the same feature at more than one level', () => {
-		const counts = new Map<string, number>();
-		for (const s of summaries) {
-			for (const name of s.newAutoGrants) counts.set(name, (counts.get(name) ?? 0) + 1);
-		}
-		const duplicated = [...counts.entries()].filter(([, n]) => n > 1);
-		expect(duplicated).toEqual([]);
-	});
-
-	it('offers no pool with fewer options than required picks', () => {
-		for (const s of summaries) {
-			for (const [group, pool] of Object.entries(s.offeredGroups)) {
-				expect(pool.selectionCount, `${group} @ L${s.level} selectionCount`).toBeGreaterThanOrEqual(
-					1,
-				);
-				expect(
-					pool.options.length,
-					`${group} @ L${s.level} options vs count`,
-				).toBeGreaterThanOrEqual(pool.selectionCount);
-			}
-		}
-	});
-});
-
-describe('Stormshifter auto-grant union across all levels', () => {
-	it('grants (auto or via option picker) exactly the reported set of features', () => {
-		const actual = new Set<string>();
-		for (const s of summaries) {
-			for (const name of s.newAutoGrants) actual.add(name);
-			for (const name of s.optionFeatureNames) actual.add(name);
-		}
-		const expected = new Set<string>();
-		for (const lvl of REPORT.levels) for (const name of lvl.auto) expected.add(name);
-		expect([...actual].sort()).toEqual([...expected].sort());
-	});
-});
-
-describe('Stormshifter ASI schedule', () => {
-	it('matches the reported ability-score-increase schedule level by level', () => {
-		const actual = summaries.map((s) => ({ level: s.level, asi: s.asi }));
-		const expected = REPORT.levels.map((l) => ({ level: l.level, asi: l.asi }));
-		expect(actual).toEqual(expected);
-	});
-});
-
-describe('Stormshifter selection pools per level', () => {
-	for (const reportLevel of REPORT.levels) {
-		const { level } = reportLevel;
-
-		it(`offers the reported pool groups at level ${level}`, () => {
-			const summary = summaries[level - 1];
-			const expectedGroups = reportLevel.pools.map((p) => slug(p.group)).sort();
-			const actualGroups = Object.keys(summary.offeredGroups).sort();
-			expect(actualGroups).toEqual(expectedGroups);
-		});
-	}
-
+suite.selectionPools(() => {
 	it('resolves the Direbeast Form pool as a direct selection group at first unlock (level 2)', () => {
 		const summary = summaries[1];
 		const pool = summary.offeredGroups[slug('Direbeast Form')];

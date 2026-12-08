@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import {
+	combatActor,
+	combatOf,
+	moment,
+	seatedCombatant,
+} from '../../../../tests/fixtures/lastsUntil.js';
 import registerConditionsConfig from '../../../config/registerConditionsConfig.js';
 import { effectEndsAt, endingMoment, turnsSeenAfter } from '../effectEndsAt.js';
 import { seatOf } from '../effectSubject.js';
@@ -7,46 +13,17 @@ import type { LastsUntilCheck, Moment } from '../momentReached.js';
 
 const COMBAT = 'combat1';
 
-function makeActor(uuid: string, type = 'npc') {
-	return new Actor({ uuid, type, inCombat: true } as never);
-}
+const goblin = combatActor('Actor.goblin');
+const tessa = combatActor('Actor.tessa', 'character');
+const bruno = combatActor('Actor.bruno', 'character');
 
-const goblin = makeActor('Actor.goblin');
-const tessa = makeActor('Actor.tessa', 'character');
-const bruno = makeActor('Actor.bruno', 'character');
-
-function makeCombatant(id: string, actor: object, type = 'npc') {
-	return Object.assign(Object.create(Combatant.prototype), { id, actor, type, flags: {} });
-}
-
-const goblinCombatant = makeCombatant('cGoblin', goblin);
-const tessaCombatant = makeCombatant('cTessa', tessa, 'character');
+const goblinCombatant = seatedCombatant('cGoblin', goblin);
+const tessaCombatant = seatedCombatant('cTessa', tessa, 'character');
 const combatants = [tessaCombatant, goblinCombatant];
 
-const combat = {
-	id: COMBAT,
-	combatants: {
-		contents: combatants,
-		get: (id: string) => combatants.find((each) => each.id === id),
-	},
-} as unknown as Combat;
+const combat = combatOf(COMBAT, combatants);
 
 const spell = new Item({ uuid: 'Actor.tessa.Item.sand', actor: tessa } as never);
-
-function moment(fields: Partial<Moment>): Moment {
-	return {
-		kind: 'turn',
-		boundary: null,
-		clock: null,
-		span: null,
-		value: null,
-		units: null,
-		who: null,
-		event: null,
-		effectName: '',
-		...fields,
-	};
-}
 
 function makeEffect(fields: Record<string, unknown> = {}) {
 	return Object.assign(Object.create(ActiveEffect.prototype), {
@@ -132,7 +109,7 @@ describe('effectEndsAt', () => {
 
 	it('ends a line with a condition only on a holder for which it is true, and keeps it in the ended line', () => {
 		const sized = (uuid: string, size: string) =>
-			Object.assign(makeActor(uuid), { getDomain: () => new Set([`self:size:${size}`]) });
+			Object.assign(combatActor(uuid), { getDomain: () => new Set([`self:size:${size}`]) });
 		const pip = sized('Actor.pip', 'tiny');
 		const ogre = sized('Actor.ogre', 'medium');
 		const line = moment({

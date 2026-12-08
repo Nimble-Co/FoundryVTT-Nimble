@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createItemRule, type PredicateStub } from '../../../../tests/fixtures/rules.js';
 import { MaxWoundsRule } from '../maxWounds.js';
 
 describe('MaxWoundsRule', () => {
@@ -18,41 +19,8 @@ describe('MaxWoundsRule', () => {
 	});
 
 	describe('prePrepareData predicate gating', () => {
-		function createRule(
-			actor: object,
-			predicate?: { size: number; test: (domain: Set<string>) => boolean },
-		) {
-			const item = {
-				isEmbedded: true,
-				actor,
-				name: 'Test Item',
-				uuid: 'test-item-uuid',
-				getDomain: () => [],
-			};
-			const rule = new MaxWoundsRule(
-				{
-					value: '2',
-					disabled: false,
-					label: 'Test Rule',
-					id: 'test-rule-id',
-					identifier: '',
-					priority: 1,
-					predicate: {},
-					type: 'maxWounds',
-				} as foundry.data.fields.SchemaField.CreateData<MaxWoundsRule['schema']['fields']>,
-				{ parent: item as unknown as foundry.abstract.DataModel.Any, strict: false },
-			) as MaxWoundsRule & { value: string; disabled: boolean };
-
-			rule.value = '2';
-			rule.disabled = false;
-
-			Object.defineProperty(rule, 'parent', { get: () => item, configurable: true });
-			Object.defineProperty(rule, 'actor', { get: () => item.actor, configurable: true });
-			Object.defineProperty(rule, 'predicate', {
-				get: () => predicate ?? { size: 0 },
-				configurable: true,
-			});
-			return rule;
+		function createRule(actor: object, predicate?: PredicateStub) {
+			return createItemRule(MaxWoundsRule, 'maxWounds', { value: '2' }, actor, { predicate });
 		}
 
 		function createMockActor() {

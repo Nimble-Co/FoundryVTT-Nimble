@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { heroActorStub, stubItemActivation } from '../../../../tests/fixtures/itemActivation.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { UseOptionRule } from '../../../models/rules/useOption.js';
 import { NimbleObjectItem } from '../object.js';
@@ -35,35 +36,18 @@ function oathPool() {
 }
 
 function hero({ mana = 7, uses = 1 } = {}) {
-	const actor = {
+	return heroActorStub({
 		id: 'oathsworn',
-		uuid: 'Actor.oathsworn',
 		name: 'Oathsworn',
-		type: 'character',
-		token: null,
 		flags: {
 			nimble: {
 				chargePools: { [POOL]: { identifier: 'oath', current: uses, max: 1, seeded: true } },
 			},
 		},
-		rules: [] as unknown[],
-		statuses: new Set<string>(),
-		effects: [],
-		items: { contents: [oathPool()] as unknown[], get: () => undefined },
-		system: {
-			resources: { mana: { current: mana, max: 10 }, highestUnlockedSpellTier: 3 },
-			attributes: { hp: { value: 20, max: 20, temp: 0 }, wounds: { value: 0, max: 6 } },
-		},
-		getRollData: () => ({ resources: { highestUnlockedSpellTier: 3 } }),
-		getDomain: () => new Set<string>(),
-		getActiveTokens: () => [],
-		update: vi.fn(async (changes: Record<string, unknown>) => {
-			for (const [path, value] of Object.entries(changes)) {
-				foundry.utils.setProperty(actor, path, value);
-			}
-		}),
-	};
-	return actor;
+		items: [oathPool()],
+		mana,
+		rollData: () => ({ resources: { highestUnlockedSpellTier: 3 } }),
+	});
 }
 
 type Hero = ReturnType<typeof hero>;
@@ -212,31 +196,22 @@ function pick(key: string, picks: Record<string, number>) {
 	dialog.result = { rollMode: 0, useOptions: [{ key, picks }] };
 }
 
-let saved: Record<string, unknown>;
+let restoreActivation: () => void;
 
 beforeEach(() => {
-	saved = {
-		settings: globals.game.settings,
-		ItemActivationConfigDialog: testDependencies.ItemActivationConfigDialog,
-		DamageRoll: testDependencies.DamageRoll,
-	};
+	restoreActivation = stubItemActivation(testDependencies, {
+		ItemActivationConfigDialog: FakeActivationDialog,
+		DamageRoll: FakeDamageRoll,
+	});
 	dialog.result = { rollMode: 0 };
 	dialog.opened = [];
-	testDependencies.ItemActivationConfigDialog = FakeActivationDialog as never;
-	testDependencies.DamageRoll = FakeDamageRoll as never;
 	setResourceSpending(true);
-	(Hooks.call as ReturnType<typeof vi.fn>).mockReturnValue(true);
-	globals.ChatMessage.getSpeaker = vi.fn(() => ({}));
-	globals.CONST.CHAT_MESSAGE_STYLES = { OTHER: 0 };
-	globals.CONFIG.sounds = { dice: 'dice' };
 	vi.mocked(ui.notifications!.error).mockClear();
 	vi.stubGlobal('fromUuidSync', () => null);
 });
 
 afterEach(() => {
-	globals.game.settings = saved.settings;
-	testDependencies.ItemActivationConfigDialog = saved.ItemActivationConfigDialog as never;
-	testDependencies.DamageRoll = saved.DamageRoll as never;
+	restoreActivation();
 	vi.unstubAllGlobals();
 });
 

@@ -1,5 +1,6 @@
 import type { Mock } from 'vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createItemRule } from '../../../../tests/fixtures/rules.js';
 import { SpeedBonusRule } from '../speedBonus.js';
 
 type MovementType = 'walk' | 'fly' | 'climb' | 'swim' | 'burrow';
@@ -29,26 +30,6 @@ interface MockActor {
 	};
 	getRollData: Mock<() => MockRollData>;
 	getDomain: Mock<() => Set<string>>;
-}
-
-interface MockItem {
-	isEmbedded: boolean;
-	actor: MockActor;
-	name: string;
-	uuid: string;
-	getDomain: Mock<() => Set<string>>;
-}
-
-interface SpeedBonusSourceData {
-	value: string;
-	movementType?: MovementType;
-	disabled: boolean;
-	label: string;
-	id: string;
-	identifier: string;
-	priority: number;
-	predicate: Record<string, unknown>;
-	type: string;
 }
 
 // Type for test instances where we need to access/modify internal properties
@@ -81,19 +62,6 @@ function createMockActor(
 }
 
 /**
- * Creates a mock item that contains the rule
- */
-function createMockItem(actor: MockActor, isEmbedded = true): MockItem {
-	return {
-		isEmbedded,
-		actor,
-		name: 'Test Item',
-		uuid: 'test-item-uuid',
-		getDomain: vi.fn(() => new Set<string>()),
-	};
-}
-
-/**
  * Creates a SpeedBonusRule instance with the given configuration
  */
 function createSpeedBonusRule(
@@ -107,48 +75,26 @@ function createSpeedBonusRule(
 	actor: MockActor,
 	itemOptions?: { isEmbedded?: boolean },
 ): SpeedBonusRuleTestInstance {
-	const item = createMockItem(actor, itemOptions?.isEmbedded ?? true);
-
-	const sourceData: SpeedBonusSourceData = {
-		value: config.value,
-		movementType: config.movementType,
-		disabled: config.disabled ?? false,
-		label: config.label ?? 'Test Rule',
-		id: 'test-rule-id',
-		identifier: '',
-		priority: 1,
-		predicate: {},
-		type: 'speedBonus',
-	};
-
-	// Create the rule with a mock parent
-	const rule = new SpeedBonusRule(
-		sourceData as foundry.data.fields.SchemaField.CreateData<SpeedBonusRule['schema']['fields']>,
-		{ parent: item as unknown as foundry.abstract.DataModel.Any, strict: false },
-	) as SpeedBonusRuleTestInstance;
-
-	// Manually set properties since the mock DataModel doesn't do this automatically
-	rule.value = config.value;
-	// Null `movementType` is the schema initial — represents a generic walk bonus.
-	rule.movementType = config.movementType ?? null;
-	rule.disabled = config.disabled ?? false;
-	rule.label = config.label ?? 'Test Rule';
-
-	// Override the item getter to return our mock
-	Object.defineProperty(rule, 'parent', {
-		get: () => item,
-		configurable: true,
-	});
-
-	// Mock the predicate property: size 0 always passes; a non-empty stub
-	// exercises the predicate-gated path
+	const label = config.label ?? 'Test Rule';
 	const predicatePasses = config.predicatePasses ?? true;
-	Object.defineProperty(rule, 'predicate', {
-		get: () => ({ size: predicatePasses ? 0 : 1, test: () => predicatePasses }),
-		configurable: true,
-	});
-
-	return rule;
+	return createItemRule(
+		SpeedBonusRule,
+		'speedBonus',
+		{
+			value: config.value,
+			// Null `movementType` is the schema initial: a generic walk bonus.
+			movementType: config.movementType ?? null,
+			disabled: config.disabled ?? false,
+			label,
+		},
+		actor,
+		{
+			...itemOptions,
+			label,
+			// size 0 always passes; a non-empty stub exercises the predicate-gated path
+			predicate: { size: predicatePasses ? 0 : 1, test: () => predicatePasses },
+		},
+	) as SpeedBonusRuleTestInstance;
 }
 
 describe('SpeedBonusRule', () => {

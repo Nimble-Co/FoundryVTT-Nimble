@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { createUnownedRule } from '../../../../tests/fixtures/rules.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import { PoolMaxBonusRule } from '../poolMaxBonus.js';
 
@@ -17,30 +18,18 @@ type TestRule = PoolMaxBonusRule & {
 };
 
 function createRule(config: RuleConfig = {}): TestRule {
-	const sourceData = {
-		poolIdentifier: config.poolIdentifier ?? 'combat-dice',
-		amount: config.amount ?? 1,
-		disabled: config.disabled ?? false,
-		label: '',
-		id: 'test-rule-id',
-		identifier: '',
-		priority: 1,
-		predicate: {},
-		type: 'poolMaxBonus',
-	};
-
-	const rule = new PoolMaxBonusRule(
-		sourceData as foundry.data.fields.SchemaField.CreateData<PoolMaxBonusRule['schema']['fields']>,
-		{ parent: undefined, strict: false },
+	return createUnownedRule(
+		PoolMaxBonusRule,
+		'poolMaxBonus',
+		{
+			poolIdentifier: config.poolIdentifier ?? 'combat-dice',
+			amount: config.amount ?? 1,
+			disabled: config.disabled ?? false,
+		},
+		{
+			predicate: new Predicate({}),
+		},
 	) as TestRule;
-
-	// The mock DataModel does not assign source data onto the instance.
-	rule.poolIdentifier = sourceData.poolIdentifier;
-	rule.amount = sourceData.amount;
-	rule.disabled = sourceData.disabled;
-	rule.predicate = new Predicate({});
-
-	return rule;
 }
 
 describe('PoolMaxBonusRule.appliesToPool', () => {

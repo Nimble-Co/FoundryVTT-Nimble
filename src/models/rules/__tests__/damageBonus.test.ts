@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createItemRule, createRuleItemStub } from '../../../../tests/fixtures/rules.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import {
 	getDamageBonusFormulas,
@@ -19,26 +20,10 @@ interface MockActor {
 	getRollData: ReturnType<typeof vi.fn>;
 }
 
-interface MockItem {
-	isEmbedded: boolean;
-	actor: MockActor;
-	name: string;
-	uuid: string;
-}
-
 function createMockActor(rollData: Record<string, unknown> = {}): MockActor {
 	return {
 		system: {},
 		getRollData: vi.fn(() => rollData),
-	};
-}
-
-function createMockItem(actor: MockActor, isEmbedded = true): MockItem {
-	return {
-		isEmbedded,
-		actor,
-		name: 'Test Item',
-		uuid: 'test-item-uuid',
 	};
 }
 
@@ -53,42 +38,19 @@ function createDamageBonusRule(
 	actor: MockActor,
 	itemOptions?: { isEmbedded?: boolean },
 ): DamageBonusRule {
-	const item = createMockItem(actor, itemOptions?.isEmbedded ?? true);
-
-	const sourceData = {
-		value: config.value ?? '@level',
-		damageType: config.damageType ?? '',
-		delivery: config.delivery ?? 'any',
-		source: config.source ?? 'any',
-		disabled: config.disabled ?? false,
-		label: 'Test Rule',
-		id: 'test-rule-id',
-		identifier: '',
-		priority: 1,
-		predicate: {},
-		type: 'damageBonus',
-	};
-
-	const rule = new DamageBonusRule(
-		sourceData as foundry.data.fields.SchemaField.CreateData<DamageBonusRule['schema']['fields']>,
-		{ parent: item as unknown as foundry.abstract.DataModel.Any, strict: false },
+	const rule = createItemRule(
+		DamageBonusRule,
+		'damageBonus',
+		{
+			value: config.value ?? '@level',
+			damageType: config.damageType ?? '',
+			delivery: config.delivery ?? 'any',
+			source: config.source ?? 'any',
+			disabled: config.disabled ?? false,
+		},
+		actor,
+		itemOptions,
 	);
-
-	(rule as any).value = config.value ?? '@level';
-	(rule as any).damageType = config.damageType ?? '';
-	(rule as any).delivery = config.delivery ?? 'any';
-	(rule as any).source = config.source ?? 'any';
-	(rule as any).disabled = config.disabled ?? false;
-
-	Object.defineProperty(rule, 'parent', {
-		get: () => item,
-		configurable: true,
-	});
-
-	Object.defineProperty(rule, 'predicate', {
-		get: () => ({ size: 0 }),
-		configurable: true,
-	});
 
 	Object.defineProperty(rule, 'targetCondition', {
 		get: () => ({ size: 0 }),
@@ -274,7 +236,7 @@ describe('DamageBonusRule', () => {
 	describe('targetCondition integration', () => {
 		it('should handle a rule without explicit targetCondition in source data', () => {
 			const actor = createMockActor({ level: 5 });
-			const item = createMockItem(actor);
+			const item = createRuleItemStub(actor);
 
 			// No targetCondition key — ObjectField initializes to {} which
 			// PredicateField converts to an empty Predicate (size: 0).

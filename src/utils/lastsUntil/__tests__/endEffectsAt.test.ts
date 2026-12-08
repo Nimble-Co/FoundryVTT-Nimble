@@ -1,24 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { combatActor, combatOf, seatedCombatant } from '../../../../tests/fixtures/lastsUntil.js';
 import { seatOf } from '../effectSubject.js';
 import { endEffectsAt } from '../endEffectsAt.js';
 import type { LastsUntilCheck, Moment } from '../momentReached.js';
 
 const COMBAT = 'combat1';
-const goblin = new Actor({ uuid: 'Actor.goblin', type: 'npc', inCombat: true } as never);
-const goblinCombatant = Object.assign(Object.create(Combatant.prototype), {
-	id: 'cGoblin',
-	actor: goblin,
-	type: 'npc',
-	flags: {},
-});
-const combat = {
-	id: COMBAT,
-	combatants: {
-		contents: [goblinCombatant],
-		get: (id: string) => (id === 'cGoblin' ? goblinCombatant : undefined),
-	},
-} as unknown as Combat;
+const goblin = combatActor('Actor.goblin');
+const goblinCombatant = seatedCombatant('cGoblin', goblin);
+const combat = combatOf(COMBAT, [goblinCombatant]);
 
 const thirdNextTurnEnd: Moment = {
 	kind: 'turn',

@@ -1,23 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { combatActor, seatedCombatant } from '../../../../tests/fixtures/lastsUntil.js';
 import { HOLDER_NEXT_TURN_END } from '../holderNextTurnEnd.js';
 import { applicationOf, newApplicationLastsLonger } from '../lastsLonger.js';
 import type { Moment } from '../momentReached.js';
 
 const context = { roundSeconds: 6, secondsOf: () => 0 };
 
-function makeActor(uuid: string, type = 'npc') {
-	return new Actor({ uuid, type, inCombat: true } as never);
-}
+const goblin = combatActor('Actor.goblin');
+const mage = combatActor('Actor.mage', 'character');
 
-const goblin = makeActor('Actor.goblin');
-const mage = makeActor('Actor.mage', 'character');
-
-function makeCombatant(id: string, actor: object, type = 'npc') {
-	return Object.assign(Object.create(Combatant.prototype), { id, actor, type, flags: {} });
-}
-
-const mageSeat = makeCombatant('cMage', mage, 'character');
-const goblinSeat = makeCombatant('cGoblin', goblin);
+const mageSeat = seatedCombatant('cMage', mage, 'character');
+const goblinSeat = seatedCombatant('cGoblin', goblin);
 const combatants = [mageSeat, goblinSeat];
 
 /** The combat, in this round, on the turn of this combatant. */

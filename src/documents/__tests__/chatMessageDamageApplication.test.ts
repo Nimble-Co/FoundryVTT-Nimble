@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID, systemHookName } from '#system';
+import { damagePacketNode } from '../../../tests/fixtures/effectNodes.js';
 import { NimbleChatMessage } from '../chatMessage.js';
 
 /**
@@ -61,38 +62,6 @@ function createTarget(
 	});
 
 	return actor;
-}
-
-function damagePacketNode(id: string, damageType: string, total: number) {
-	return {
-		id,
-		type: 'damage',
-		damageType,
-		formula: String(total),
-		canCrit: false,
-		canMiss: false,
-		parentNode: null,
-		parentContext: null,
-		roll: {
-			class: 'Roll',
-			formula: String(total),
-			total,
-			evaluated: true,
-			options: {},
-			terms: [{ class: 'NumericTerm', number: total, evaluated: true, options: {} }],
-		},
-		on: {
-			hit: [
-				{
-					id: `${id}-hit`,
-					type: 'damageOutcome',
-					outcome: 'fullDamage',
-					parentNode: id,
-					parentContext: 'hit',
-				},
-			],
-		},
-	};
 }
 
 function createCard(

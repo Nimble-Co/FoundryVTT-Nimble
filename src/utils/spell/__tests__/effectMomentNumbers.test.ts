@@ -1,18 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Moment } from '#utils/lastsUntil/momentReached.js';
 import { effectMomentNumbers } from '#utils/spell/effectMomentNumbers.js';
+import { moment } from '../../../../tests/fixtures/lastsUntil.js';
 
-const blank: Moment = {
-	kind: 'turn',
-	boundary: 'end',
-	clock: 'holder',
-	span: 'nextTurn',
-	value: null,
-	units: null,
-	who: null,
-	event: null,
-	effectName: '',
-};
+const blank = moment({ boundary: 'end', clock: 'holder', span: 'nextTurn' });
 
 const asleep = {
 	name: 'Asleep',

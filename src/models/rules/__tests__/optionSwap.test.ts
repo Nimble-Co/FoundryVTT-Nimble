@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { createUnownedRule } from '../../../../tests/fixtures/rules.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import { ALL_GROUPS, OptionSwapRule } from '../optionSwap.js';
 
@@ -17,30 +18,18 @@ type TestRule = OptionSwapRule & {
 };
 
 function createRule(config: RuleConfig = {}): TestRule {
-	const sourceData = {
-		selectionGroups: config.selectionGroups ?? [ALL_GROUPS],
-		trigger: config.trigger ?? 'safeRest',
-		disabled: config.disabled ?? false,
-		label: '',
-		id: 'test-rule-id',
-		identifier: '',
-		priority: 1,
-		predicate: {},
-		type: 'optionSwap',
-	};
-
-	const rule = new OptionSwapRule(
-		sourceData as foundry.data.fields.SchemaField.CreateData<OptionSwapRule['schema']['fields']>,
-		{ parent: undefined, strict: false },
+	return createUnownedRule(
+		OptionSwapRule,
+		'optionSwap',
+		{
+			selectionGroups: config.selectionGroups ?? [ALL_GROUPS],
+			trigger: config.trigger ?? 'safeRest',
+			disabled: config.disabled ?? false,
+		},
+		{
+			predicate: new Predicate({}),
+		},
 	) as TestRule;
-
-	// The mock DataModel does not assign source data onto the instance.
-	rule.selectionGroups = sourceData.selectionGroups;
-	rule.trigger = sourceData.trigger;
-	rule.disabled = sourceData.disabled;
-	rule.predicate = new Predicate({});
-
-	return rule;
 }
 
 describe('OptionSwapRule.offersSwapOn', () => {

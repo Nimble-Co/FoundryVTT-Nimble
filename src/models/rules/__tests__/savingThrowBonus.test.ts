@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createItemRule, type PredicateStub } from '../../../../tests/fixtures/rules.js';
 import { SavingThrowBonusRule } from '../savingThrowBonus.js';
 
 describe('SavingThrowBonusRule', () => {
@@ -27,43 +28,14 @@ describe('SavingThrowBonusRule', () => {
 	});
 
 	describe('prePrepareData predicate gating', () => {
-		function createRule(
-			actor: object,
-			predicate?: { size: number; test: (domain: Set<string>) => boolean },
-		) {
-			const item = {
-				isEmbedded: true,
+		function createRule(actor: object, predicate?: PredicateStub) {
+			return createItemRule(
+				SavingThrowBonusRule,
+				'savingThrowBonus',
+				{ value: '2', savingThrows: ['strength'] },
 				actor,
-				name: 'Test Item',
-				uuid: 'test-item-uuid',
-				getDomain: () => [],
-			};
-			const rule = new SavingThrowBonusRule(
-				{
-					value: '2',
-					savingThrows: ['strength'],
-					disabled: false,
-					label: 'Test Rule',
-					id: 'test-rule-id',
-					identifier: '',
-					priority: 1,
-					predicate: {},
-					type: 'savingThrowBonus',
-				} as foundry.data.fields.SchemaField.CreateData<SavingThrowBonusRule['schema']['fields']>,
-				{ parent: item as unknown as foundry.abstract.DataModel.Any, strict: false },
-			) as SavingThrowBonusRule & { value: string; savingThrows: string[]; disabled: boolean };
-
-			rule.value = '2';
-			rule.savingThrows = ['strength'];
-			rule.disabled = false;
-
-			Object.defineProperty(rule, 'parent', { get: () => item, configurable: true });
-			Object.defineProperty(rule, 'actor', { get: () => item.actor, configurable: true });
-			Object.defineProperty(rule, 'predicate', {
-				get: () => predicate ?? { size: 0 },
-				configurable: true,
-			});
-			return rule;
+				{ predicate },
+			);
 		}
 
 		function createMockActor() {

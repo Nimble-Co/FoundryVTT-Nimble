@@ -1,12 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { standInCreature } from '../../../../tests/fixtures/actorTransformation.js';
 import { effectNamed, readItem } from '../../../../tests/fixtures/packContent.js';
+import { shiftedStormshifter } from '../../../../tests/fixtures/shiftedStormshifter.js';
 import { NimbleChatMessage } from '../../../documents/chatMessage.js';
-import type { ItemActorTransformation } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import { GrantMovementRule } from '../../../models/rules/grantMovement.js';
 import { SpeedBonusRule } from '../../../models/rules/speedBonus.js';
 import { UNARMED_STRIKE } from '../../damage/unarmedStrikeId.js';
-import { actorTransformWithEffect } from '../actorTransformWithEffect.js';
 import { currentActorTransform } from '../currentActorTransform.js';
 import { endActorTransformation } from '../endActorTransformation.js';
 import { unusableReason } from '../unusableReason.js';
@@ -78,28 +76,8 @@ function speedsInActorTransform(rules: Json[]): Movement {
 }
 
 /** A Stormshifter with a staff, a spell and a rope, after Beast of Nightmares. */
-async function shifted() {
-	const tessa = Object.assign(
-		standInCreature({
-			name: 'Tessa',
-			system: { attributes: { hp: { value: 14, max: 20, temp: 0 }, movement: { walk: 6 } } },
-			items: [],
-		}),
-		{ isOwner: true, pack: null },
-	);
-	await tessa.createEmbeddedDocuments('Item', [
-		{ name: 'Staff', type: 'object', system: { objectType: 'weapon', identifier: 'staff' } },
-		{ name: 'Zap', type: 'spell', system: { identifier: 'zap' } },
-		{ name: 'Rope', type: 'object', system: { objectType: 'misc', identifier: 'rope' } },
-	]);
-	const data = effect();
-	await actorTransformWithEffect(
-		tessa as never,
-		data.system.transformation as ItemActorTransformation,
-		data,
-		{ userUuid: tessa.uuid, identifier: 'beast-of-nightmares' },
-	);
-	return tessa;
+function shifted() {
+	return shiftedStormshifter(effect(), 'beast-of-nightmares', { movement: { walk: 6 } });
 }
 
 /**

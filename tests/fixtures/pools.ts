@@ -1,0 +1,109 @@
+import { vi } from 'vitest';
+import { SYSTEM_ID } from '#system';
+import type { UnusableReason } from '../../src/utils/actorTransformation/unusableReason.js';
+
+export interface ChargePoolItemOptions {
+	id: string;
+	name: string;
+	identifier: string;
+	current: number;
+	max: number;
+	/** The key of the rule in the item's rule map. */
+	ruleKey?: string;
+	/** The rule's own id. Defaults to the identifier. */
+	ruleId?: string;
+	label?: string;
+	recoveries?: unknown[];
+	/** Whether `update` writes the new charge count back into the item's flags. */
+	writesBack?: boolean;
+}
+
+type ChargePools = Record<string, { current: number; max: number }>;
+
+/** An item that holds one item-scoped charge pool rule, with its charges in the flags. */
+export function chargePoolItem({
+	id,
+	name,
+	identifier,
+	current,
+	max,
+	ruleKey = 'pool-rule',
+	ruleId = identifier,
+	label,
+	recoveries = [],
+	writesBack = false,
+}: ChargePoolItemOptions) {
+	const pools: ChargePools = { [identifier]: { current, max } };
+	const rule = {
+		type: 'chargePool',
+		disabled: false,
+		id: ruleId,
+		identifier,
+		scope: 'item',
+		max: String(max),
+		initial: 'max',
+		...(label === undefined ? {} : { label }),
+		recoveries,
+	};
+	return {
+		id,
+		name,
+		flags: { [SYSTEM_ID]: { chargePools: pools } } as Record<string, { chargePools: ChargePools }>,
+		rules: new Map([[ruleKey, rule]]),
+		update: vi.fn(async (changes: Record<string, ChargePools | undefined>) => {
+			if (!writesBack) return undefined;
+			const next = changes[`flags.${SYSTEM_ID}.chargePools`]?.[identifier];
+			if (next) pools[identifier].current = next.current;
+			return undefined;
+		}),
+	};
+}
+
+/** An item with these rules, keyed by their place in the list. */
+export function ruleItem<Rule>(
+	id: string,
+	name: string,
+	rules: Rule[],
+	flags: Record<string, Record<string, unknown>> = {},
+): {
+	id: string;
+	name: string;
+	rules: Map<string, Rule>;
+	flags: Record<string, Record<string, unknown>>;
+	unusable?: UnusableReason | null;
+} {
+	return {
+		id,
+		name,
+		rules: new Map(rules.map((rule, idx) => [String(idx), rule])),
+		flags,
+	};
+}
+
+export interface PoolActorOptions {
+	rollData?: Record<string, unknown>;
+	/** Left off the actor when not given. */
+	flags?: Record<string, Record<string, unknown>>;
+	/** Left off the actor when not given. */
+	system?: Record<string, unknown>;
+	/** Gives the actor `rules`: every rule of every item, as `NimbleBaseActor#prepareRules` does. */
+	withItemRules?: boolean;
+}
+
+/** A character that holds `items`, found by id. Its roll data is `rollData`, or a new empty object. */
+export function poolActor(
+	items: Array<{ id: string; rules?: Map<string, unknown> }>,
+	{ rollData, flags, system, withItemRules = false }: PoolActorOptions = {},
+) {
+	return {
+		type: 'character',
+		...(system ? { system } : {}),
+		items: {
+			contents: items,
+			get: (id: string) => items.find((item) => item.id === id),
+		},
+		...(withItemRules ? { rules: items.flatMap((item) => [...(item.rules?.values() ?? [])]) } : {}),
+		...(flags ? { flags } : {}),
+		getRollData: vi.fn(() => rollData ?? {}),
+	};
+}

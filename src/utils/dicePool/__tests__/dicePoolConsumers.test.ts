@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { poolActor } from '../../../../tests/fixtures/pools.js';
 import { UNUSABLE_REASON, type UnusableReason } from '../../actorTransformation/unusableReason.js';
 import { dicePoolConsumerSelectionCap, getDicePoolConsumers } from '../dicePoolConsumers.js';
 import type { CharacterActorLike, DicePoolRuleAny, DicePoolState } from '../types.js';
@@ -32,14 +33,7 @@ function createMockItem(
 }
 
 function createMockActor(items: MockItem[]): MockActor {
-	return {
-		type: 'character',
-		items: {
-			contents: items,
-			get: (id: string) => items.find((i) => i.id === id),
-		},
-		getRollData: vi.fn(() => ({})),
-	} as unknown as MockActor;
+	return poolActor(items) as unknown as MockActor;
 }
 
 function createFuryPool(overrides: Partial<DicePoolState> = {}): DicePoolState {

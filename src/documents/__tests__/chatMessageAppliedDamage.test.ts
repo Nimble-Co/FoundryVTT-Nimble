@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import { requestApplyCardDamage } from '#utils/chat/applyCardDamageRequest.js';
 import localize from '#utils/localize.ts';
+import { damagePacketNode } from '../../../tests/fixtures/effectNodes.js';
 import { type InlineUseFixture, inlineUseFixture } from '../../../tests/fixtures/inlineUse.js';
 import { inlineUseOfClass } from '../../../tests/fixtures/nimbleInlineUse.js';
 import { NimbleChatMessage } from '../chatMessage.js';
@@ -69,38 +70,6 @@ function createTarget(
 	return actor;
 }
 
-function damageNode(id: string, damageType: string, total: number) {
-	return {
-		id,
-		type: 'damage',
-		damageType,
-		formula: String(total),
-		canCrit: false,
-		canMiss: false,
-		parentNode: null,
-		parentContext: null,
-		roll: {
-			class: 'Roll',
-			formula: String(total),
-			total,
-			evaluated: true,
-			options: {},
-			terms: [{ class: 'NumericTerm', number: total, evaluated: true, options: {} }],
-		},
-		on: {
-			hit: [
-				{
-					id: `${id}-hit`,
-					type: 'damageOutcome',
-					outcome: 'fullDamage',
-					parentNode: id,
-					parentContext: 'hit',
-				},
-			],
-		},
-	};
-}
-
 function createCard(targets: string[] = [TOKEN], total = 8) {
 	const card = new NimbleChatMessage({
 		id: 'msg-applied',
@@ -109,7 +78,7 @@ function createCard(targets: string[] = [TOKEN], total = 8) {
 			targets,
 			isCritical: false,
 			isMiss: false,
-			activation: { effects: [damageNode('slash', 'slashing', total)] },
+			activation: { effects: [damagePacketNode('slash', 'slashing', total)] },
 		},
 	} as unknown as ChatMessage.CreateData);
 	return card;
@@ -646,7 +615,7 @@ describe('on an Inline Use', () => {
 				targets,
 				isCritical: false,
 				isMiss: false,
-				activation: { effects: [damageNode('slash', 'slashing', total)] },
+				activation: { effects: [damagePacketNode('slash', 'slashing', total)] },
 			},
 		});
 		return inlineUseOfClass<NimbleChatMessage>(fixture, NimbleChatMessage);

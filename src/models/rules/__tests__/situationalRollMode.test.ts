@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { RollDialogType } from '#types/components/CheckRollDialog.d.ts';
+import { createUnownedRule } from '../../../../tests/fixtures/rules.js';
 import { SituationalRollModeRule } from '../situationalRollMode.js';
 
 interface RuleConfig {
@@ -22,36 +23,19 @@ type TestRule = SituationalRollModeRule & {
 };
 
 function createRule(config: RuleConfig = {}): TestRule {
-	const sourceData = {
-		value: config.value ?? 1,
-		checkType: config.checkType ?? 'savingThrow',
-		alliesWithin: config.alliesWithin ?? '',
-		saves: config.saves ?? [],
-		abilities: config.abilities ?? [],
-		skills: config.skills ?? [],
-		disabled: false,
-		label: 'Against fear',
-		id: 'test-rule-id',
-		identifier: '',
-		priority: 1,
-		predicate: {},
-		type: 'situationalRollMode',
-	};
-
-	const rule = new SituationalRollModeRule(
-		sourceData as foundry.data.fields.SchemaField.CreateData<
-			SituationalRollModeRule['schema']['fields']
-		>,
-		{ parent: undefined, strict: false },
+	const rule = createUnownedRule(
+		SituationalRollModeRule,
+		'situationalRollMode',
+		{
+			value: config.value ?? 1,
+			checkType: config.checkType ?? 'savingThrow',
+			alliesWithin: config.alliesWithin ?? '',
+			saves: config.saves ?? [],
+			abilities: config.abilities ?? [],
+			skills: config.skills ?? [],
+		},
+		{ label: 'Against fear' },
 	) as TestRule;
-
-	// The mock DataModel does not assign source data onto the instance.
-	rule.value = sourceData.value;
-	rule.alliesWithin = sourceData.alliesWithin;
-	rule.checkType = sourceData.checkType;
-	rule.saves = sourceData.saves;
-	rule.abilities = sourceData.abilities;
-	rule.skills = sourceData.skills;
 
 	// `parentDocument` is a getter over `parent` on the base rule, so it has to be stubbed rather
 	// than assigned. Left alone it stays undefined, standing in for an unowned rule.

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import type { EffectPayload } from '#types/effectPayload.d.ts';
+import { endOfHoldersNextTurn } from '../../../../tests/fixtures/packContent.js';
 import { NIMBLE_EFFECT_TYPE } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import { CONDITION_REPLACED_OPTION, EFFECT_RECREATED_OPTION } from '../applyConditionToActor.js';
 
@@ -14,17 +15,7 @@ import {
 	payloadFromEffect,
 } from '../applyEffectToActor.js';
 
-const turnMoment = {
-	kind: 'turn',
-	boundary: 'end',
-	clock: 'holder',
-	span: 'nextTurn',
-	value: null,
-	units: null,
-	who: null,
-	event: null,
-	effectName: '',
-} as const;
+const turnMoment = { ...endOfHoldersNextTurn };
 
 function plainPayload(lastsUntil: object[] = [turnMoment]): EffectPayload {
 	return {

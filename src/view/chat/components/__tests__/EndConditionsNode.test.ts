@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { SYSTEM_ID } from '#system';
 import type { EffectNode } from '#types/effectTree.js';
-import { getRelevantNodes } from '../../../dataPreparationHelpers/effectTree/getRelevantNodes.js';
+import { asPlayer, effectCard } from './effectCard.js';
 import ItemCardEffectsTestHarness from './ItemCardEffects.testHarness.svelte';
 
 const node = {
@@ -17,35 +17,14 @@ const node = {
 const bram = { uuid: 'Actor.bram', name: 'Bram', effects: [], statuses: new Set<string>() };
 
 function message(ended?: unknown) {
-	const card = {
-		id: 'message-1',
-		author: { id: 'player' },
-		flags: { [SYSTEM_ID]: ended ? { endedConditions: ended } : {} },
-		effectNodes: getRelevantNodes([node], ['hit']),
-		system: { targets: ['Scene.s.Token.bram'], activation: { effects: [node] } },
-		update: vi.fn(async () => undefined),
-		reactive: null as unknown,
-	};
-	card.reactive = card;
-	return card;
+	return effectCard(node, {
+		flags: ended ? { endedConditions: ended } : {},
+		targets: ['Scene.s.Token.bram'],
+		contexts: ['hit'],
+	});
 }
 
-let previousUser: unknown;
-
-beforeEach(() => {
-	const g = globalThis as unknown as { game: { user: unknown } };
-	previousUser = g.game.user;
-	g.game.user = { id: 'player', isGM: false };
-	vi.stubGlobal(
-		'fromUuidSync',
-		vi.fn((uuid: string) => (uuid === 'Scene.s.Token.bram' ? { actor: bram } : null)),
-	);
-});
-
-afterEach(() => {
-	(globalThis as unknown as { game: { user: unknown } }).game.user = previousUser;
-	vi.unstubAllGlobals();
-});
+asPlayer((uuid) => (uuid === 'Scene.s.Token.bram' ? { actor: bram } : null));
 
 describe('EndConditionsNode on the card', () => {
 	it('sits in the Effects part, and a click records a target with nothing to end', async () => {

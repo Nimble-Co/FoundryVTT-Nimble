@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/svelte';
 import { SYSTEM_ID } from '#system';
 import { monsterArmorActorTransform } from '../../../../../tests/fixtures/actorTransformation.js';
 import { cardToken } from '../../../../../tests/fixtures/cardToken.js';
+import { forcedMoveNode } from '../../../../../tests/fixtures/effectNodes.js';
 import { appliedDamageTip } from '../Targets.svelte.ts';
 import TargetsTestHarness from './Targets.testHarness.svelte';
 
@@ -24,20 +25,7 @@ function createMessage() {
 		actorName: 'Sir Brannon',
 		targets: [GOBLIN_TOKEN, ARCHER_TOKEN],
 		activation: {
-			effects: [
-				{
-					id: 'node1',
-					type: 'move',
-					kind: 'forced',
-					recipient: 'targets',
-					distance: '2',
-					distanceBySize: {},
-					ignoreDifficultTerrain: true,
-					direction: 'away',
-					parentContext: null,
-					parentNode: null,
-				},
-			],
+			effects: [forcedMoveNode()],
 		},
 		movementOffers: [
 			{

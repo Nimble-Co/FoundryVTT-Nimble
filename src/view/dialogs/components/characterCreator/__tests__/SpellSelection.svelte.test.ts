@@ -1,29 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { SpellIndexEntry } from '#utils/spell/getSpells.js';
+import { createSpellEntry } from '../../../../../../tests/fixtures/spellIndex.js';
 // @ts-expect-error - Svelte component default export is provided by the Svelte compiler
 import SpellSelection from '../SpellSelection.svelte';
-
-function createSpellEntry({
-	uuid,
-	name,
-	school,
-}: {
-	uuid: string;
-	name: string;
-	school: string;
-}): SpellIndexEntry {
-	return {
-		uuid,
-		name,
-		img: 'icons/svg/item-bag.svg',
-		school,
-		tier: 0,
-		isUtility: false,
-		classes: [],
-	};
-}
 
 describe('SpellSelection', () => {
 	it('collapses to the selected spell at the limit, disables other options, and restores them after deselection', async () => {

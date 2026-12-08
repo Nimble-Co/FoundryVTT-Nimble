@@ -2,6 +2,7 @@ import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardResourceCost } from '#types/resourceCost.d.ts';
 import { cardCostLine } from '#utils/cost/resourceCostWords.js';
+import { heroActorStub } from '../../../../tests/fixtures/itemActivation.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { useOptionGroupsOfItem } from '../../../managers/itemActivation/useOptionActivation.js';
 import { UseOptionRule } from '../../../models/rules/useOption.js';
@@ -38,35 +39,17 @@ function hero({ mana = 5, uses = 1 } = {}) {
 			],
 		]),
 	};
-	const actor = {
+	return heroActorStub({
 		id: 'mage',
-		uuid: 'Actor.mage',
 		name: 'Mage',
-		type: 'character',
-		token: null,
 		flags: {
 			nimble: {
 				chargePools: { [POOL]: { identifier: 'spellshaper', current: uses, max: 1, seeded: true } },
 			},
 		},
-		rules: [] as unknown[],
-		statuses: new Set<string>(),
-		effects: [],
-		items: { contents: [pool] as unknown[], get: () => undefined },
-		system: {
-			resources: { mana: { current: mana, max: 10 }, highestUnlockedSpellTier: 3 },
-			attributes: { hp: { value: 20, max: 20, temp: 0 }, wounds: { value: 0, max: 6 } },
-		},
-		getRollData: () => ({}),
-		getDomain: () => new Set<string>(),
-		getActiveTokens: () => [],
-		update: vi.fn(async (changes: Record<string, unknown>) => {
-			for (const [path, value] of Object.entries(changes)) {
-				foundry.utils.setProperty(actor, path, value);
-			}
-		}),
-	};
-	return actor;
+		items: [pool],
+		mana,
+	});
 }
 
 type Hero = ReturnType<typeof hero>;

@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { defendOptionRule } from '../../../../tests/fixtures/defendOption.js';
 import type { InlineUseFixture } from '../../../../tests/fixtures/inlineUse.js';
 import { UNUSABLE_REASON, type UnusableReason } from '../../actorTransformation/unusableReason.js';
 import localize from '../../localize.js';
@@ -113,43 +114,10 @@ beforeAll(async () => {
 });
 
 function defendRule(fields: Record<string, unknown>) {
-	return {
-		id: String(fields.id),
-		type: 'defendOption',
-		label: String(fields.id),
-		parentDocument: {
-			documentName: 'Item',
-			uuid: `Item.${String(fields.id)}`,
-			name: String(fields.id),
-			type: 'feature',
-			system: { featureType: 'class' },
-			getDomain: () => new Set(),
-		},
-		way: 'withDefend',
-		attackDelivery: 'any',
-		outcome: 'none',
-		reminder: '',
-		attackerEffectId: '',
-		wholeRound: false,
-		withInterpose: false,
-		alsoInterpose: false,
-		useReroll: false,
-		useItem: false,
-		upcastArmor: 0,
-		items: [],
-		resolveInterposeRange: () => 0,
-		optionCost: {
-			chargePoolIdentifier: '',
-			chargeCost: 1,
-			manaCost: 0,
-			woundCost: 0,
-			actionCost: 0,
-			heroicReaction: '',
-		},
-		appliesTo: () => true,
-		resolveArmorBonus: () => 0,
-		...fields,
-	};
+	return defendOptionRule(
+		{ upcastArmor: 0, ...fields },
+		{ documentName: 'Item', type: 'feature', system: { featureType: 'class' } },
+	);
 }
 
 const windborne = defendRule({

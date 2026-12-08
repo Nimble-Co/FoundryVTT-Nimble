@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { damagePacketNode } from '../../../tests/fixtures/effectNodes.js';
 import { NimbleChatMessage } from '../chatMessage.js';
 
 const GOBLIN = 'Scene.scene.Token.goblin';
@@ -53,39 +54,10 @@ function actor(name: string, damageResistances: string[] = []) {
 	return target;
 }
 
-function damageNode(total: number, damageType = 'radiant') {
-	return {
-		id: 'packet',
-		type: 'damage',
-		damageType,
-		formula: String(total),
-		canCrit: false,
-		canMiss: false,
-		parentNode: null,
-		parentContext: null,
-		roll: {
-			class: 'Roll',
-			formula: String(total),
-			total,
-			evaluated: true,
-			options: {},
-			terms: [{ class: 'NumericTerm', number: total, evaluated: true, options: {} }],
-		},
-		on: {
-			hit: [
-				{
-					id: 'packet-hit',
-					type: 'damageOutcome',
-					outcome: 'fullDamage',
-					parentNode: 'packet',
-					parentContext: 'hit',
-				},
-			],
-		},
-	};
-}
-
-function createCard(targets: string[], effects: unknown[] = [damageNode(5)]) {
+function createCard(
+	targets: string[],
+	effects: unknown[] = [damagePacketNode('packet', 'radiant', 5)],
+) {
 	const message = new NimbleChatMessage({
 		type: 'spell',
 		system: {

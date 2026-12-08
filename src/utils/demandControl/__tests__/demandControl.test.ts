@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { endOfHoldersNextTurn } from '../../../../tests/fixtures/packContent.js';
 import { UNUSABLE_REASON, type UnusableReason } from '../../actorTransformation/unusableReason.js';
 import {
 	applyControlChoice,
@@ -176,17 +177,7 @@ describe('the options', () => {
 });
 
 describe('NO', () => {
-	const endOfHolderNextTurn = {
-		kind: 'turn',
-		boundary: 'end',
-		clock: 'holder',
-		span: 'nextTurn',
-		value: null,
-		units: null,
-		who: null,
-		event: null,
-		effectName: '',
-	};
+	const endOfHolderNextTurn = { ...endOfHoldersNextTurn };
 	const createEffect = vi.fn();
 	const query = vi.fn();
 	let savedUsers: unknown;

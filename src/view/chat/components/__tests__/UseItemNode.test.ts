@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { SYSTEM_ID } from '#system';
 import type { EffectNode } from '#types/effectTree.js';
-import { getRelevantNodes } from '../../../dataPreparationHelpers/effectTree/getRelevantNodes.js';
+import { asPlayer, effectCard } from './effectCard.js';
 import ItemCardEffectsTestHarness from './ItemCardEffects.testHarness.svelte';
 
 function step(fields: Record<string, unknown> = {}) {
@@ -39,35 +39,10 @@ const actor = {
 };
 
 function message(node: EffectNode, flags: Record<string, unknown> = {}) {
-	const card = {
-		id: 'message-1',
-		author: { id: 'player' },
-		flags: { [SYSTEM_ID]: { itemUuid: 'Item.gaze', ...flags } },
-		effectNodes: getRelevantNodes([node], []),
-		system: { targets: [], activation: { effects: [node] } },
-		update: vi.fn(async () => undefined),
-		reactive: null as unknown,
-	};
-	card.reactive = card;
-	return card;
+	return effectCard(node, { flags: { itemUuid: 'Item.gaze', ...flags } });
 }
 
-let previousUser: unknown;
-
-beforeEach(() => {
-	const g = globalThis as unknown as { game: { user: unknown } };
-	previousUser = g.game.user;
-	g.game.user = { id: 'player', isGM: false };
-	vi.stubGlobal(
-		'fromUuidSync',
-		vi.fn((uuid: string) => (uuid === 'Item.gaze' ? { uuid, name: 'Venomous Gaze', actor } : null)),
-	);
-});
-
-afterEach(() => {
-	(globalThis as unknown as { game: { user: unknown } }).game.user = previousUser;
-	vi.unstubAllGlobals();
-});
+asPlayer((uuid) => (uuid === 'Item.gaze' ? { uuid, name: 'Venomous Gaze', actor } : null));
 
 describe('UseItemNode on the card', () => {
 	it('shows the item, its text and a Use button that uses it once', async () => {

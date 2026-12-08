@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { SYSTEM_ID } from '#system';
 import type { EffectNode } from '#types/effectTree.js';
-import { getRelevantNodes } from '../../../dataPreparationHelpers/effectTree/getRelevantNodes.js';
+import { asPlayer, effectCard } from './effectCard.js';
 import ItemCardEffectsTestHarness from './ItemCardEffects.testHarness.svelte';
 
 const node = {
@@ -22,35 +22,17 @@ const tessa = {
 };
 
 function message(applied?: unknown) {
-	const card = {
-		id: 'message-1',
-		author: { id: 'player' },
-		flags: { [SYSTEM_ID]: applied ? { appliedWounds: applied } : {} },
-		effectNodes: getRelevantNodes([node], ['hit']),
-		system: { targets: ['Scene.s.Token.tessa'], activation: { effects: [node] } },
-		update: vi.fn(async () => undefined),
-		reactive: null as unknown,
-	};
-	card.reactive = card;
-	return card;
+	return effectCard(node, {
+		flags: applied ? { appliedWounds: applied } : {},
+		targets: ['Scene.s.Token.tessa'],
+		contexts: ['hit'],
+	});
 }
 
-let previousUser: unknown;
+asPlayer((uuid) => (uuid === 'Scene.s.Token.tessa' ? { actor: tessa } : null));
 
 beforeEach(() => {
-	const g = globalThis as unknown as { game: { user: unknown } };
-	previousUser = g.game.user;
-	g.game.user = { id: 'player', isGM: false };
 	tessa.update.mockClear();
-	vi.stubGlobal(
-		'fromUuidSync',
-		vi.fn((uuid: string) => (uuid === 'Scene.s.Token.tessa' ? { actor: tessa } : null)),
-	);
-});
-
-afterEach(() => {
-	(globalThis as unknown as { game: { user: unknown } }).game.user = previousUser;
-	vi.unstubAllGlobals();
 });
 
 describe('WoundNode on the card', () => {

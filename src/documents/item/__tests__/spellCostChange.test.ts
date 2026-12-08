@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { heroActorStub } from '../../../../tests/fixtures/itemActivation.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { ActionCostRule } from '../../../models/rules/actionCost.js';
 import { SpellManaCostRule } from '../../../models/rules/spellManaCost.js';
@@ -11,31 +12,7 @@ type Globals = Record<string, any>;
 const globals = globalThis as Globals;
 
 function hero({ mana = 5 } = {}) {
-	const actor = {
-		id: 'mage',
-		uuid: 'Actor.mage',
-		name: 'Mage',
-		type: 'character',
-		token: null,
-		flags: {},
-		rules: [] as unknown[],
-		statuses: new Set<string>(),
-		effects: [],
-		items: { contents: [] as unknown[], get: () => undefined },
-		system: {
-			resources: { mana: { current: mana, max: 10 }, highestUnlockedSpellTier: 9 },
-			attributes: { hp: { value: 20, max: 20, temp: 0 }, wounds: { value: 0, max: 6 } },
-		},
-		getRollData: () => ({}),
-		getDomain: () => new Set<string>(),
-		getActiveTokens: () => [],
-		update: vi.fn(async (changes: Record<string, unknown>) => {
-			for (const [path, value] of Object.entries(changes)) {
-				foundry.utils.setProperty(actor, path, value);
-			}
-		}),
-	};
-	return actor;
+	return heroActorStub({ id: 'mage', name: 'Mage', mana, highestUnlockedSpellTier: 9 });
 }
 
 type Hero = ReturnType<typeof hero>;
