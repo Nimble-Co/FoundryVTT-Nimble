@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyRefillTriggersToPools, applyRestRefill, setPoolFaces } from '../dicePoolRefill.js';
+import {
+	applyRefillToActorIfEligible,
+	applyRefillTriggersToPools,
+	setPoolFaces,
+} from '../dicePoolRefill.js';
 import { buildEffectiveDicePoolMap } from '../helpers.js';
 import type { CharacterActorLike, DicePoolMap, DicePoolState, DiceRefillEntry } from '../types.js';
 
@@ -537,7 +541,7 @@ describe('applyRefillTriggersToPools — minFace floor', () => {
 	});
 });
 
-describe('applyRestRefill — resource-recovery automation gate', () => {
+describe('applyRefillToActorIfEligible - resource-recovery automation gate', () => {
 	afterEach(() => {
 		vi.unstubAllGlobals();
 	});
@@ -580,7 +584,7 @@ describe('applyRestRefill — resource-recovery automation gate', () => {
 		vi.stubGlobal('game', { settings: { get: () => true } });
 		const { actor, item } = makePoolActorWithRestRefill();
 
-		await applyRestRefill(actor as unknown as Actor, 'safe');
+		await applyRefillToActorIfEligible(actor as unknown as Actor, 'safeRest');
 
 		expect(item.update).toHaveBeenCalledTimes(1);
 	});
@@ -589,7 +593,7 @@ describe('applyRestRefill — resource-recovery automation gate', () => {
 		vi.stubGlobal('game', { settings: { get: () => false } });
 		const { actor, item } = makePoolActorWithRestRefill();
 
-		await applyRestRefill(actor as unknown as Actor, 'safe');
+		await applyRefillToActorIfEligible(actor as unknown as Actor, 'safeRest');
 
 		expect(item.update).not.toHaveBeenCalled();
 	});

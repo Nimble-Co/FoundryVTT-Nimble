@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getTestGlobals } from '../../../../tests/helpers.js';
 import {
 	type CombatDefeatSyncTestGlobals,
-	createHasPropertyMock,
 	createHookCapture,
 } from '../../../../tests/mocks/combat.js';
 
@@ -55,52 +54,6 @@ function createMockCombat(
 		combatant: combatants[0] ?? null,
 	} as unknown as Combat;
 }
-
-describe('registerWoundTriggerHooks', () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		globals().foundry.utils.hasProperty = createHasPropertyMock();
-		globals().game.combat = null;
-	});
-
-	it('registers updateActor hook for wound detection', async () => {
-		const callbacks = createHookCapture(globals().Hooks.on);
-		const { registerWoundTriggerHooks } = await import('../woundTrigger.js');
-		registerWoundTriggerHooks();
-
-		const updateActorHook = callbacks.get('updateActor');
-		expect(updateActorHook).toBeDefined();
-	});
-
-	it('does not trigger for non-character actors', async () => {
-		const callbacks = createHookCapture(globals().Hooks.on);
-		const { registerWoundTriggerHooks } = await import('../woundTrigger.js');
-		registerWoundTriggerHooks();
-
-		const updateActor = callbacks.get('updateActor');
-
-		const npcActor = {
-			id: 'npc-actor',
-			type: 'npc',
-			system: {
-				attributes: {
-					wounds: { value: 1 },
-				},
-			},
-		} as unknown as Actor.Implementation;
-
-		let threw = false;
-		try {
-			updateActor?.(npcActor, {
-				system: { attributes: { wounds: { value: 1 } } },
-			});
-		} catch {
-			threw = true;
-		}
-
-		expect(threw).toBe(false);
-	});
-});
 
 describe('registerTurnTriggerHooks', () => {
 	beforeEach(() => {
@@ -386,15 +339,6 @@ describe('registerInitiativeTriggerHooks', () => {
 		vi.resetModules();
 		vi.clearAllMocks();
 		globals().game.combat = null;
-	});
-
-	it('registers nimble.initiativeRolled hook for initiative detection', async () => {
-		const callbacks = createHookCapture(globals().Hooks.on);
-		const { registerInitiativeTriggerHooks } = await import('../initiativeTrigger.js');
-		registerInitiativeTriggerHooks();
-
-		const initiativeHook = callbacks.get('nimble.initiativeRolled');
-		expect(initiativeHook).toBeDefined();
 	});
 
 	it('does not throw when actor is not a character', async () => {

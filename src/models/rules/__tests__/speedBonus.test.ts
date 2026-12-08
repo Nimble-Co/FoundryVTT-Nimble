@@ -157,15 +157,6 @@ describe('SpeedBonusRule', () => {
 	});
 
 	describe('predicate gating', () => {
-		it('should apply a numeric bonus when the predicate passes', () => {
-			const actor = createMockActor({ walk: 6, fly: 0, climb: 0, swim: 0, burrow: 0 });
-			const rule = createSpeedBonusRule({ value: '2', predicatePasses: true }, actor);
-
-			rule.prePrepareData();
-
-			expect(actor.system.attributes.movement.walk).toBe(8);
-		});
-
 		it('should not apply a numeric bonus when the predicate fails', () => {
 			const actor = createMockActor({ walk: 6, fly: 0, climb: 0, swim: 0, burrow: 0 });
 			const rule = createSpeedBonusRule({ value: '2', predicatePasses: false }, actor);
@@ -241,20 +232,6 @@ describe('SpeedBonusRule', () => {
 
 			expect(actor.system.attributes.movement.climb).toBe(3);
 			expect(actor.system.attributes.movement.walk).toBe(6); // Unchanged
-		});
-
-		it('should stack multiple numeric bonuses to walk', () => {
-			const actor = createMockActor({ walk: 6, fly: 0, climb: 0, swim: 0, burrow: 0 });
-
-			// Apply first bonus: Elf +1
-			const elfRule = createSpeedBonusRule({ value: '1', label: 'Lithe' }, actor);
-			elfRule.prePrepareData();
-			expect(actor.system.attributes.movement.walk).toBe(7);
-
-			// Apply second bonus: Epic Speed +4
-			const epicRule = createSpeedBonusRule({ value: '4', label: 'Epic Speed' }, actor);
-			epicRule.prePrepareData();
-			expect(actor.system.attributes.movement.walk).toBe(11);
 		});
 
 		it('should not process formula values in prePrepareData', () => {

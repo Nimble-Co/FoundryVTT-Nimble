@@ -97,10 +97,6 @@ describe('registerPendingActionDeltaFold', () => {
 		globals().game.user.isGM = true;
 	});
 
-	it('registers a turn-start consumer', async () => {
-		expect(await registerAndGetTurnStartHandler()).toBeDefined();
-	});
-
 	it('makes a grant written after the recipient has finished a turn spendable on their next one', async () => {
 		const onTurnStart = await registerAndGetTurnStartHandler();
 

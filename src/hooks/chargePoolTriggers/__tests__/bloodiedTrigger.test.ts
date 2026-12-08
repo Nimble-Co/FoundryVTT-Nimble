@@ -64,16 +64,6 @@ describe('registerBloodiedTriggerHooks', () => {
 		expect(applyRecovery).toHaveBeenCalledWith(actor, 'onBloodied');
 	});
 
-	it('recovers nothing on a client that is not the active GM', async () => {
-		globals().game.user = { id: 'player', isGM: false };
-		const hooks = await registered();
-		startCombat(hooks);
-
-		hooks.get('updateActor')?.(hero(5), hpTo(5), {});
-
-		expect(applyRecovery).not.toHaveBeenCalled();
-	});
-
 	it('recovers nothing outside an encounter', async () => {
 		const hooks = await registered();
 

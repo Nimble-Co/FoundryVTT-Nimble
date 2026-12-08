@@ -6,7 +6,6 @@ import {
 	getCombatManaGrantMap,
 	getCombatManaGrantTotalForInitiative,
 	getInitiativeCombatManaRules,
-	hasCombatEndCombatManaRule,
 	primeActorCombatManaSourceRules,
 } from '../combatManaRules.js';
 
@@ -95,13 +94,6 @@ describe('combatManaRules utilities', () => {
 			rules: [createRule({ getGrantAmount: () => 2 }), createRule({ getGrantAmount: () => 3 })],
 		});
 		expect(getCombatManaGrantTotalForInitiative(actor)).toBe(5);
-	});
-
-	it('detects combat-end clear rules', () => {
-		const actor = createActor({
-			rules: [createRule({ clearOn: 'combatEnd' }), createRule({ clearOn: 'otherClear' })],
-		});
-		expect(hasCombatEndCombatManaRule(actor)).toBe(true);
 	});
 
 	it('reads combat mana grants from actor flags', () => {

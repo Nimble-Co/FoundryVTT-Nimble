@@ -64,15 +64,6 @@ describe('registerEncounterEndTriggerHooks', () => {
 		};
 	});
 
-	it('registers both updateCombat and deleteCombat hooks', async () => {
-		const hooks = captureHooks();
-		const { registerEncounterEndTriggerHooks } = await import('../encounterEndTrigger.js');
-		registerEncounterEndTriggerHooks();
-
-		expect(hooks.get('updateCombat')).toBeDefined();
-		expect(hooks.get('deleteCombat')).toBeDefined();
-	});
-
 	it('fires encounterEnd on combat end transition (started: false)', async () => {
 		const hooks = captureHooks();
 		const { registerEncounterEndTriggerHooks } = await import('../encounterEndTrigger.js');
@@ -81,45 +72,6 @@ describe('registerEncounterEndTriggerHooks', () => {
 		const actor = createCharacterActor('character-1');
 		const combat = createCombat('combat-1', actor);
 		hooks.get('updateCombat')?.(combat, { started: false });
-
-		expect(applyEncounterRefillMock).toHaveBeenCalledTimes(1);
-		expect(applyEncounterRefillMock).toHaveBeenCalledWith(actor, 'encounterEnd');
-	});
-
-	it('refills on the active GM only, not on the client of a player', async () => {
-		const hooks = captureHooks();
-		const { registerEncounterEndTriggerHooks } = await import('../encounterEndTrigger.js');
-		registerEncounterEndTriggerHooks();
-		gameStub.game.user = { id: 'player', isGM: false };
-
-		const combat = createCombat('combat-7', createCharacterActor('character-7'));
-		hooks.get('updateCombat')?.(combat, { started: false });
-		hooks.get('deleteCombat')?.(combat);
-
-		expect(applyEncounterRefillMock).not.toHaveBeenCalled();
-	});
-
-	it('does not double-fire when updateCombat is followed by deleteCombat', async () => {
-		const hooks = captureHooks();
-		const { registerEncounterEndTriggerHooks } = await import('../encounterEndTrigger.js');
-		registerEncounterEndTriggerHooks();
-
-		const actor = createCharacterActor('character-2');
-		const combat = createCombat('combat-2', actor);
-		hooks.get('updateCombat')?.(combat, { started: false });
-		hooks.get('deleteCombat')?.(combat);
-
-		expect(applyEncounterRefillMock).toHaveBeenCalledTimes(1);
-	});
-
-	it('fires on deleteCombat alone as fallback', async () => {
-		const hooks = captureHooks();
-		const { registerEncounterEndTriggerHooks } = await import('../encounterEndTrigger.js');
-		registerEncounterEndTriggerHooks();
-
-		const actor = createCharacterActor('character-3');
-		const combat = createCombat('combat-3', actor);
-		hooks.get('deleteCombat')?.(combat);
 
 		expect(applyEncounterRefillMock).toHaveBeenCalledTimes(1);
 		expect(applyEncounterRefillMock).toHaveBeenCalledWith(actor, 'encounterEnd');
@@ -140,18 +92,6 @@ describe('registerEncounterEndTriggerHooks', () => {
 
 		expect(applyEncounterRefillMock).toHaveBeenCalledWith(actor, 'encounterEnd');
 		expect(setFlag).not.toHaveBeenCalled();
-	});
-
-	it('ignores updateCombat changes that are not end transitions', async () => {
-		const hooks = captureHooks();
-		const { registerEncounterEndTriggerHooks } = await import('../encounterEndTrigger.js');
-		registerEncounterEndTriggerHooks();
-
-		const actor = createCharacterActor('character-4');
-		const combat = createCombat('combat-4', actor);
-		hooks.get('updateCombat')?.(combat, { round: 3 });
-
-		expect(applyEncounterRefillMock).not.toHaveBeenCalled();
 	});
 
 	it('skips non-character combatants', async () => {

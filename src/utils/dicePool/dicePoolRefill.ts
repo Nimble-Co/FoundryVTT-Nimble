@@ -19,7 +19,6 @@ import type {
 	DicePoolMap,
 	DicePoolState,
 	DiceRefillTrigger,
-	DiceRestType,
 	RaisedFace,
 } from './types.js';
 
@@ -182,28 +181,6 @@ async function applyRefillTriggersToPools(
 	}
 
 	return { nextPools, entries };
-}
-
-/**
- * Empty (clear all faces from) every pool whose refills match the given clear triggers.
- * Some pools (e.g. Berserker Fury Dice) wipe at the end of a state, not refill.
- * For the MVP we only implement refill semantics; clear-on-trigger lives with
- * consumer rules (e.g. Rage end-state) when they land.
- */
-
-async function applyRestRefill(
-	actor: Actor | null | undefined,
-	restType: DiceRestType,
-): Promise<void> {
-	if (!isEligibleForAutomaticRefill(actor)) return;
-	const trigger: DiceRefillTrigger = restType === 'safe' ? 'safeRest' : 'fieldRest';
-
-	const currentPools = buildEffectiveDicePoolMap(actor);
-	const { nextPools, entries } = await applyRefillTriggersToPools(actor, currentPools, [trigger]);
-	if (areDicePoolMapsEqual(currentPools, nextPools)) return;
-
-	await persistDicePoolMap(actor, nextPools);
-	emitRefillEvents(actor, entries, trigger);
 }
 
 async function applyEncounterRefill(
@@ -555,7 +532,6 @@ export {
 	applyEncounterRefill,
 	applyRefillToActorIfEligible,
 	applyRefillTriggersToPools,
-	applyRestRefill,
 	maximizePoolDie,
 	emitDicePoolChanged,
 	rollDieIntoPool,

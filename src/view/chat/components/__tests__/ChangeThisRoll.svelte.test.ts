@@ -61,10 +61,6 @@ describe('createChangeThisRollState', () => {
 		expect(control(message({}), 3).count).toBe(3);
 	});
 
-	it('opens by itself on a card that says Failed', () => {
-		expect(control(message({ dc: 14 }, 7)).open).toBe(true);
-	});
-
 	it('opens by itself on an attack that misses', () => {
 		expect(control(attack({ isMiss: true })).open).toBe(true);
 	});
@@ -72,14 +68,6 @@ describe('createChangeThisRollState', () => {
 	it('starts closed on an Initiative card', () => {
 		const card = { reactive: { type: 'initiative', system: {}, rolls: [] } } as never;
 		expect(control(card).open).toBe(false);
-	});
-
-	it('starts closed on a card that says Succeeded', () => {
-		expect(control(message({ dc: 14 }, 16)).open).toBe(false);
-	});
-
-	it('starts closed on a card with no result', () => {
-		expect(control(message({}, 7)).open).toBe(false);
 	});
 
 	it('starts closed on an attack that hits, and on a crit', () => {

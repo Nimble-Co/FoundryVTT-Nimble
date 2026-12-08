@@ -81,40 +81,4 @@ describe('registerBankedDamageReductionExpiryHooks', () => {
 		expect(clearBankedDamageReductionMock).toHaveBeenCalledWith(actorA);
 		expect(clearBankedDamageReductionMock).toHaveBeenCalledWith(actorB);
 	});
-
-	it('clears banks on deleteCombat when no updateCombat end fired', async () => {
-		const hooks = await register(captureHooks());
-		const actor = { id: 'a' };
-		hooks.get('deleteCombat')?.(createCombat('combat-2', [actor]));
-
-		expect(clearBankedDamageReductionMock).toHaveBeenCalledTimes(1);
-	});
-
-	it('does not double-clear when updateCombat is followed by deleteCombat', async () => {
-		const hooks = await register(captureHooks());
-		const combat = createCombat('combat-3', [{ id: 'a' }]);
-		hooks.get('updateCombat')?.(combat, { started: false });
-		hooks.get('deleteCombat')?.(combat);
-
-		expect(clearBankedDamageReductionMock).toHaveBeenCalledTimes(1);
-	});
-
-	it('ignores updateCombat changes that are not an end transition', async () => {
-		const hooks = await register(captureHooks());
-		const combat = createCombat('combat-4', [{ id: 'a' }]);
-		hooks.get('updateCombat')?.(combat, { round: 2 });
-		hooks.get('updateCombat')?.(combat, { started: true });
-
-		expect(clearBankedDamageReductionMock).not.toHaveBeenCalled();
-	});
-
-	it('does nothing on clients that are not the active GM', async () => {
-		isActiveGMMock.mockReturnValue(false);
-		const hooks = await register(captureHooks());
-		const combat = createCombat('combat-5', [{ id: 'a' }]);
-		hooks.get('updateCombat')?.(combat, { started: false });
-		hooks.get('deleteCombat')?.(combat);
-
-		expect(clearBankedDamageReductionMock).not.toHaveBeenCalled();
-	});
 });

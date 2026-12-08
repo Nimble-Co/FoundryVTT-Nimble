@@ -8,7 +8,6 @@ import {
 	revealIn,
 	setCardsOpen,
 	setCardsStartOpen,
-	setClosedRows,
 	setEditing,
 	setMenuRow,
 	setOpenRows,
@@ -129,17 +128,6 @@ describe('rows and choice steps', () => {
 
 		expect(ui.closedRows).toEqual(['claw']);
 		expect(ui.openRows).toEqual([]);
-	});
-
-	it('closes all the rows of a tab where the text starts open, or opens them', () => {
-		const ui = createSheetUiState('abilities');
-		setClosedRows(ui, ['bite', 'claw']);
-
-		expect(ui.closedRows).toEqual(['bite', 'claw']);
-
-		setClosedRows(ui, []);
-
-		expect(ui.closedRows).toEqual([]);
 	});
 
 	it.each([

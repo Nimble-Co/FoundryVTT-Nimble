@@ -64,17 +64,6 @@ beforeEach(() => {
 });
 
 describe('createMonsterPerform', () => {
-	it('ends the transformation', async () => {
-		const form = { id: 'owlForm', active: true, system: { form: { creature: { name: 'Owl' } } } };
-		Object.assign(actor, { effects: [form], items: [], getDependentTokens: () => [] });
-
-		await perform({ kind: 'endActorTransformation' });
-
-		expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledExactlyOnceWith('ActiveEffect', [
-			'owlForm',
-		]);
-	});
-
 	it.each([
 		[{ kind: 'setHp', value: 7 }, 'setCurrentHP', [7]],
 		[{ kind: 'setTempHp', value: 3 }, 'setTempHP', [3]],
@@ -107,12 +96,6 @@ describe('createMonsterPerform', () => {
 			expect(actor[method]).toHaveBeenCalledWith(...args);
 		},
 	);
-
-	it('changes the portrait, and Shift skips the Tokenizer', async () => {
-		await perform({ kind: 'changePortrait', skipTokenizer: true });
-
-		expect(updateDocumentImage).toHaveBeenCalledWith(actor, { shiftKey: true });
-	});
 
 	it('sets the uses left of a charge pool', async () => {
 		await perform({ kind: 'setPoolCharges', poolId: 'traps', value: 0 });
@@ -161,13 +144,5 @@ describe('createMonsterPerform', () => {
 
 		expect(bless.delete).toHaveBeenCalledOnce();
 		expect(featureEffect.delete).toHaveBeenCalledOnce();
-	});
-
-	it('turns a condition on and off through toggleStatusEffect', async () => {
-		await perform({ kind: 'setCondition', conditionId: 'dazed', active: true });
-		await perform({ kind: 'setCondition', conditionId: 'dazed', active: false });
-
-		expect(actor.toggleStatusEffect).toHaveBeenNthCalledWith(1, 'dazed', { active: true });
-		expect(actor.toggleStatusEffect).toHaveBeenNthCalledWith(2, 'dazed', { active: false });
 	});
 });

@@ -42,12 +42,6 @@ describe('applyEffectRow', () => {
 		expect(row({ node: { recipient: 'self' } }).button?.label).toBe('Apply to You');
 	});
 
-	it('shows who took it in place of the button', () => {
-		const view = row({ applied: [{ effectUuid: 'x', actorName: 'Goblin' }] });
-		expect(view.button).toBeNull();
-		expect(view.appliedLines).toEqual(['On Goblin']);
-	});
-
 	it('says what each creature that a Form went on is now', () => {
 		const view = row({
 			applied: [

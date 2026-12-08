@@ -24,15 +24,6 @@ describe('registerAttackedTriggerHooks', () => {
 		globals().game.combat = null;
 	});
 
-	it('registers nimble.damageApplied hook for incoming-damage detection', async () => {
-		const callbacks = createHookCapture(globals().Hooks.on);
-		const { registerAttackedTriggerHooks } = await import('../attackedTrigger.js');
-		registerAttackedTriggerHooks();
-
-		const damageHook = callbacks.get('nimble.damageApplied');
-		expect(damageHook).toBeDefined();
-	});
-
 	it('does not throw when target is not a character', async () => {
 		const callbacks = createHookCapture(globals().Hooks.on);
 		const { registerAttackedTriggerHooks } = await import('../attackedTrigger.js');

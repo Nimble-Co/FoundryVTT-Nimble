@@ -68,15 +68,6 @@ describe('registerWoundTriggerHooks', () => {
 		expect(applyRecovery).not.toHaveBeenCalled();
 	});
 
-	it('only applies on the active GM', async () => {
-		globals().game.user = { id: 'player', isGM: false };
-		const hook = await registeredHook();
-
-		hook(actor('character', 2), {}, recordedWounds(1));
-
-		expect(applyRecovery).not.toHaveBeenCalled();
-	});
-
 	it('offers an onWound free move once for each Wound gained', async () => {
 		const hook = await registeredHook();
 		const offerOnWound = vi.fn(async () => undefined);

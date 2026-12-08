@@ -6,7 +6,6 @@ type DieSize = (typeof DicePoolRuleConfig.dieSizes)[number];
 type DicePoolInitialMode = (typeof DicePoolRuleConfig.initialModes)[number];
 type DiceRefillTrigger = (typeof DicePoolRuleConfig.refillTriggers)[number];
 type DiceRefillMode = (typeof DicePoolRuleConfig.refillModes)[number];
-type DiceRestType = (typeof DicePoolRuleConfig.restTypes)[number];
 type DiceConsumptionMode = (typeof DicePoolRuleConfig.consumptionModes)[number];
 type DiceAttackDeliveryFilter = (typeof DicePoolRuleConfig.attackDeliveryFilters)[number];
 type DiceCardOfferTrigger = (typeof DicePoolRuleConfig.cardOfferTriggers)[number];
@@ -133,7 +132,6 @@ export type {
 	DiceRefillEntry,
 	DiceRefillMode,
 	DiceRefillTrigger,
-	DiceRestType,
 	ModifyPoolRuleLike,
 	NumericInput,
 	RaisedFace,
