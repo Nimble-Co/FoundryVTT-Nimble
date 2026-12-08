@@ -25,13 +25,8 @@
 	import { cardPrimaryRoll } from './attackOutcomeTags.ts';
 	import { chipName } from './chipName.ts';
 	import { othersShown } from './eventsFoldState.ts';
-	import {
-		chipNode,
-		inlineUseGroups,
-		splitByViewer,
-		type UseChip,
-		type UsePart,
-	} from './inlineUseGroups.ts';
+	import { chipNode, inlineUseGroups, splitByViewer, type UsePart } from './inlineUseGroups.ts';
+	import type { UseChip } from '#types/stepKind.d.ts';
 	import { setStepChips } from './stepChips.ts';
 	import { setTargetsSectionShown } from '../targetsSection.ts';
 
