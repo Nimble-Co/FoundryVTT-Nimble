@@ -523,8 +523,10 @@ function getChargePoolDefinitions(actor: CharacterActorLike): ChargePoolDefiniti
 function buildEffectiveChargePoolMap(actor: CharacterActorLike): ChargePoolMap {
 	const existingPools = getChargePoolMapFromActor(actor);
 	const definitions = getChargePoolDefinitions(actor);
-	const unusable = (itemId: string) =>
-		!!(actor.items.get(itemId) as RuleBackedItem | undefined)?.unusable;
+	const unusableIds = new Set(
+		actor.items.contents.filter((item) => (item as RuleBackedItem).unusable).map((item) => item.id),
+	);
+	const unusable = (itemId: string) => unusableIds.has(itemId);
 	const nextPools: ChargePoolMap = {};
 
 	for (const definition of definitions) {

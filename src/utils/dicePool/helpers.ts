@@ -575,8 +575,10 @@ function reconcileDicePoolState(
 function buildEffectiveDicePoolMap(actor: CharacterActorLike): DicePoolMap {
 	const existingPools = getDicePoolMapFromActor(actor);
 	const definitions = getDicePoolDefinitions(actor);
-	const unusable = (itemId: string) =>
-		!!(actor.items.get(itemId) as RuleBackedItem | undefined)?.unusable;
+	const unusableIds = new Set(
+		actor.items.contents.filter((item) => (item as RuleBackedItem).unusable).map((item) => item.id),
+	);
+	const unusable = (itemId: string) => unusableIds.has(itemId);
 	const nextPools: DicePoolMap = {};
 
 	for (const definition of definitions) {
