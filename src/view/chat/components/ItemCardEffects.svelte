@@ -1,9 +1,9 @@
 <script>
 	import { getContext, setContext } from 'svelte';
-	import { getNodeComponent } from '../../dataPreparationHelpers/effectTree/getNodeComponent.js';
 	import localize from '../../../utils/localize.js';
 	import { isDamageGroup } from './damageGroup.ts';
 	import { stepShapeOf } from '#stepKinds/stepShapes.js';
+	import { stepCardComponent } from '#stepKinds/stepCards.js';
 	import ApplyDamageButton from './ApplyDamageButton.svelte';
 	import LatchedMissButton from './LatchedMissButton.svelte';
 	import RicochetLine from './RicochetLine.svelte';
@@ -11,9 +11,8 @@
 	import DefendReactions from './DefendReactions.svelte';
 	import IncomingReactionPrompts from './IncomingReactionPrompts.svelte';
 
-	// Provide getNodeComponent via context to avoid circular dependencies
-	// (SavingThrowNode needs to render child nodes but can't import getNodeComponent directly)
-	setContext('getNodeComponent', getNodeComponent);
+	// SavingThrowNode renders its child steps, but cannot import the registry that imports it.
+	setContext('stepCardComponent', stepCardComponent);
 
 	let messageDocument = getContext('messageDocument');
 
@@ -39,7 +38,7 @@
 			{/if}
 
 			{#each nodeGroup as node}
-				{@const Component = getNodeComponent(node.type)}
+				{@const Component = stepCardComponent(node.type)}
 
 				<section class="nimble-effect">
 					<Component {node} />
