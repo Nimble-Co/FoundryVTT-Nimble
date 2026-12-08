@@ -10,7 +10,7 @@ import {
 	requestCombatantActionDelta,
 } from '../combat/requestCombatantActionDelta.js';
 import { setPoolFaces } from '../dicePool/dicePoolRefill.js';
-import { getPools } from '../dicePool/dicePoolSync.js';
+import { dicePoolById } from '../dicePool/dicePoolSync.js';
 import {
 	getHeroicReactionAvailabilityUpdate,
 	type HeroicReactionKey,
@@ -46,6 +46,30 @@ function receiptOf(
 			heroicReaction: '',
 		},
 		paid: { ...nothingPaid(), mana, charges },
+	};
+}
+
+/**
+ * Spend charges for a rule that fired, as `spendRuleCharge` does. Gives the receipt of what was
+ * taken, or null when nothing was: the pool was short, or nothing limits the rule.
+ */
+async function spendRuleChargeWithReceipt(
+	actor: CostPayer,
+	identifier: string,
+	amount = 1,
+): Promise<CostReceipt | null> {
+	const id = identifier.trim();
+	if (!id || !isResourceSpendingAutomationEnabled()) return null;
+	if (!(await spendRuleCharge(actor, id, amount))) return null;
+	return receiptOf({ charges: amount, chargePoolIdentifier: id });
+}
+
+/** The receipt of a 1/turn use that was spent. */
+function turnUseReceipt(turnUseKey: string): CostReceipt {
+	const receipt = receiptOf();
+	return {
+		cost: { ...receipt.cost, turnUseKey },
+		paid: { ...receipt.paid, turnUse: true },
 	};
 }
 
@@ -158,7 +182,7 @@ async function giveBack(actor: CostPayer, { cost, paid }: CostReceipt): Promise<
 	}
 	if (paid.charges > 0) await refundRuleCharge(actor, cost.chargePoolIdentifier, paid.charges);
 	if (paid.dice) {
-		const current = getPools(actor).find((pool) => pool.id === paid.dice?.poolId)?.faces ?? [];
+		const current = dicePoolById(actor, paid.dice.poolId)?.faces ?? [];
 		await setPoolFaces(actor, paid.dice.poolId, [...current, ...paid.dice.faces], 'refund');
 	}
 	if (paid.turnUse && cost.turnUseKey) await clearTurnUse(actor, cost.turnUseKey);
@@ -300,4 +324,14 @@ async function giveBackPart(
 	};
 }
 
-export { giveBack, giveBackPart, payCost, receiptOf, recordTaken, spendMana, spendResourceCosts };
+export {
+	giveBack,
+	giveBackPart,
+	payCost,
+	receiptOf,
+	recordTaken,
+	spendMana,
+	spendResourceCosts,
+	spendRuleChargeWithReceipt,
+	turnUseReceipt,
+};

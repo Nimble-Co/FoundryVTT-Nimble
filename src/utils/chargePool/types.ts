@@ -180,6 +180,8 @@ type ChargeContext = {
 	noRecovery?: boolean;
 	/** What a recovery predicate can read of this use, as the target and how it attacked. */
 	recoveryDomain?: readonly string[];
+	/** Pools the use already spent from, which a recovery that is not given when spent reads. */
+	spentPoolIds?: readonly string[];
 };
 
 /** What a recovery reads of the use that fired it. */

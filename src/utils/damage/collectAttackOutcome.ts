@@ -25,6 +25,8 @@ interface AttackOutcomeInput {
 	canMiss: boolean;
 	/** The damage types of the attack. */
 	damageTypes?: readonly string[];
+	/** The charges the use still owes to the pool of an identifier, before its costs are paid. */
+	chargesOwed?: (identifier: string) => number;
 }
 
 /** What a rule gave to a roll, so the charge can be read against the result. */
@@ -106,6 +108,7 @@ export function collectAttackOutcome(input: AttackOutcomeInput): AttackOutcome {
 				itemUuid: input.itemUuid,
 				weaponUuid: input.weaponUuid,
 				damageTypes: input.damageTypes ?? [],
+				chargesOwed: input.chargesOwed,
 			});
 			if (!change) continue;
 

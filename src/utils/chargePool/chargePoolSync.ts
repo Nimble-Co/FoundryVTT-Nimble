@@ -32,6 +32,12 @@ function getPools(actor: Actor | null | undefined): ChargePoolState[] {
 	);
 }
 
+/** The charge pool with this id, as a use reads and writes it. Null when the actor has none. */
+function chargePoolById(actor: Actor | null | undefined, poolId: string): ChargePoolState | null {
+	if (!isCharacterActor(actor)) return null;
+	return buildEffectiveChargePoolMap(actor)[poolId] ?? null;
+}
+
 /**
  * The pools the sheet header presents as standing resources, in the same order
  * as {@link getPools}.
@@ -91,4 +97,11 @@ async function syncActorPools(actor: Actor | null | undefined): Promise<void> {
 	await persistChargePoolMap(actor, nextPools);
 }
 
-export { isChargePoolFlagUpdate, getPools, getPoolsForItem, getResourcePools, syncActorPools };
+export {
+	chargePoolById,
+	isChargePoolFlagUpdate,
+	getPools,
+	getPoolsForItem,
+	getResourcePools,
+	syncActorPools,
+};

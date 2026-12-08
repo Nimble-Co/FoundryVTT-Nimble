@@ -1,5 +1,6 @@
 import { SYSTEM_ID } from '#system';
 import type { CardEvent } from '#types/cardEvent.d.ts';
+import type { GiveBackStep } from '#types/costReceipt.d.ts';
 import type { HeldChange, HeldChangeData, HeldChangeEnd } from '#types/heldChange.d.ts';
 import { formulaWithStacks, stacksOf, UNDO_APPLICATION_OPTION } from '#utils/actor/effectStacks.js';
 import { askActiveGm } from '#utils/askActiveGm.js';
@@ -79,6 +80,7 @@ interface HolderEffect {
 	/** The prepared rules of the effect. */
 	rules?: { values(): Iterable<unknown> } | null;
 	flags?: Record<string, Record<string, unknown> | undefined>;
+	toObject?(): object;
 }
 
 interface Holder {
@@ -86,7 +88,7 @@ interface Holder {
 	type?: string | null;
 	isOwner?: boolean;
 	effects?: Iterable<HolderEffect>;
-	createEmbeddedDocuments?(type: string, data: object[]): Promise<unknown>;
+	createEmbeddedDocuments?(type: string, data: object[], options?: object): Promise<unknown>;
 	deleteEmbeddedDocuments?(type: string, ids: string[], options?: object): Promise<unknown>;
 }
 
@@ -522,6 +524,16 @@ async function deleteHere(holder: Holder, effectId: string, undo = false): Promi
 	}
 }
 
+async function restoreHere(holder: Holder, effect: object): Promise<void> {
+	await holder.createEmbeddedDocuments?.('ActiveEffect', [effect], { keepId: true });
+}
+
+/** Puts back a spent change's effect, with its id, as it was. */
+async function restoreHeld(holder: Holder, effect: object): Promise<void> {
+	if (holder.isOwner) await restoreHere(holder, effect);
+	else await askActiveGm(QUERY_NAME, { action: 'restore', actorUuid: holder.uuid, effect });
+}
+
 async function deleteHeld(holder: Holder, effectId: string, undo = false): Promise<void> {
 	if (holder.isOwner) await deleteHere(holder, effectId, undo);
 	else {
@@ -564,14 +576,15 @@ function usedUpLine(change: HeldChange, cause: string): CardEvent | null {
 /**
  * Removes what a roll spent. A change that stays for every roll is not spent. With `lines`, each
  * spent change is an ended line, with Undo, on the card of the use; `cause` says what used it.
- * Two spent rules of one effect delete it once.
+ * Two spent rules of one effect delete it once. Gives the step that puts the removed effects back.
  */
 export async function spendHeldChanges(
 	held: HeldChange[],
 	lines: SpendLines | null = null,
 	cause = USED_BY_ROLL,
-): Promise<void> {
+): Promise<GiveBackStep> {
 	const spent = new Set<string>();
+	const removed: { holder: Holder; effect: object }[] = [];
 	for (const change of held) {
 		if (change.spentBy !== 'oneRoll') continue;
 		const effectKey = `${change.holderUuid}.${change.effectId}`;
@@ -581,8 +594,13 @@ export async function spendHeldChanges(
 		if (!holder) continue;
 		const line = lines ? usedUpLine(change, cause) : null;
 		if (line) await lines?.add([line]);
+		const effect = [...(holder.effects ?? [])].find((each) => each.id === change.effectId);
 		await deleteHeld(holder, change.effectId);
+		if (effect?.toObject) removed.push({ holder, effect: effect.toObject() });
 	}
+	return async () => {
+		for (const { holder, effect } of removed.reverse()) await restoreHeld(holder, effect);
+	};
 }
 
 /** Removes the changes that one card made on a creature, and says how many there were. */
@@ -617,15 +635,17 @@ export function registerHeldChangeQuery(): void {
 	Hooks.once('init', () => {
 		const queries = CONFIG.queries as unknown as Record<string, (data: never) => Promise<boolean>>;
 		queries[QUERY_NAME] = async (data: {
-			action: 'create' | 'delete';
+			action: 'create' | 'delete' | 'restore';
 			actorUuid: string;
 			change?: HeldChangeData;
+			effect?: object;
 			effectId?: string;
 			undo?: boolean;
 		}) => {
 			const holder = fromUuidSync(data.actorUuid) as unknown as Holder | null;
 			if (!holder) return false;
 			if (data.action === 'create' && data.change) await createHere(holder, data.change);
+			if (data.action === 'restore' && data.effect) await restoreHere(holder, data.effect);
 			if (data.action === 'delete' && data.effectId) {
 				await deleteHere(holder, data.effectId, data.undo === true);
 			}

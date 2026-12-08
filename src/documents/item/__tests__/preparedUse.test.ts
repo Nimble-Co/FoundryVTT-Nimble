@@ -1396,6 +1396,41 @@ describe('a use with a Use an Item step before the card', () => {
 		);
 	});
 
+	it('spends the variable charges the player asked for, with a fixed cost from the same pool', async () => {
+		const actor = hero({ mana: 5 });
+		const { outer } = stormWake(actor);
+		const pool = { identifier: 'focus', label: 'Focus', current: 3, max: 3, seeded: true };
+		outer.flags = { nimble: { chargePools: { focus: pool } } };
+		outer.update = vi.fn(async (changes: Record<string, unknown>) => {
+			for (const [path, value] of Object.entries(changes)) {
+				const current = foundry.utils.getProperty(outer, path);
+				const merged =
+					current && typeof current === 'object' && value && typeof value === 'object'
+						? foundry.utils.mergeObject(current, value)
+						: value;
+				foundry.utils.setProperty(outer, path, merged);
+			}
+		});
+		const consumer = { type: 'chargeConsumer', poolIdentifier: 'focus', poolScope: 'item' };
+		outer.rules.set('pool', {
+			type: 'chargePool',
+			id: 'pool',
+			identifier: 'focus',
+			label: 'Focus',
+			scope: 'item',
+			max: '3',
+			initial: 'max',
+		});
+		outer.rules.set('fixed', { ...consumer, id: 'fixed', cost: '1' });
+		outer.rules.set('variable', { ...consumer, id: 'variable', cost: '1', costMode: 'variable' });
+		dialog.result = { rollMode: 0, consumedVariableCharges: [{ poolId: 'focus', count: 2 }] };
+
+		await (await outer.prepareUse())?.finish();
+
+		expect(outer._createActivationCard).toHaveBeenCalledTimes(1);
+		expect(outer.flags.nimble.chargePools.focus.current).toBe(0);
+	});
+
 	it("does not spend the second item's mana when the step is free of mana", async () => {
 		const actor = hero({ mana: 5 });
 		const { outer } = stormWake(actor, step({ freeOf: ['action', 'uses', 'mana'] }));

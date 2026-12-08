@@ -20,21 +20,16 @@ import type {
 } from '#types/transformation.d.ts';
 import type { ActionCostChange, ChosenUseOption, UseOptionGroup } from '#types/useOption.d.ts';
 import { adjustPool } from '#utils/chargePool/chargePoolRecover.js';
-import { getPools as getChargePools } from '#utils/chargePool/chargePoolSync.js';
+import { chargePoolById } from '#utils/chargePool/chargePoolSync.js';
 import {
 	findConflictingVariablePools,
 	findUnofferableVariableSpends,
 	getChargeConsumers,
-	getChargePoolMapFromActor,
-	getFixedChargeCostsByPool,
 	itemOffersFreeUse,
 } from '#utils/chargePool/helpers.js';
+import { rulePoolState } from '#utils/chargePool/ruleChargeGate.js';
 import { spendChosenCharges } from '#utils/chargePool/spendChosenCharges.js';
-import type {
-	CharacterActorLike,
-	ChargeConsumptionDetail,
-	RuleBackedItem,
-} from '#utils/chargePool/types.js';
+import type { CharacterActorLike, RuleBackedItem } from '#utils/chargePool/types.js';
 import type { ActivationEvents } from '#utils/chat/activationEvents.js';
 import { type FreeUseReason, freeUseReasonText } from '#utils/chat/freeUseReason.js';
 import type { RaisedFace } from '#utils/dicePool/types.js';
@@ -47,8 +42,7 @@ import { isResourceSpendingAutomationEnabled } from '../settings/automationSetti
 import { isDebugModeEnabled } from '../settings/index.js';
 import { keyPressStore } from '../stores/keyPressStore.js';
 import { buildTargetDomain } from '../utils/actor/conditionalBonuses.js';
-import { ChargePoolRuleConfig } from '../utils/chargePool/chargePoolRuleConfig.js';
-import { spendRuleCharge } from '../utils/chargePool/ruleChargeGate.js';
+import { spendRuleChargeWithReceipt } from '../utils/cost/costLedger.js';
 import {
 	hasResourceCostRules,
 	refuseResourceCosts,
@@ -56,6 +50,7 @@ import {
 	resourceCostsOfUse,
 	settleResourceCosts,
 } from '../utils/cost/itemResourceCosts.js';
+import type { UseReceipt } from '../utils/cost/useReceipt.js';
 import {
 	type AttackDelivery,
 	attackSourceOf,
@@ -107,7 +102,7 @@ import {
 	rollPoolFresh,
 	setPoolFaces,
 } from '../utils/dicePool/dicePoolRefill.js';
-import { DicePoolRuleConfig } from '../utils/dicePool/dicePoolRuleConfig.js';
+import { dicePoolById } from '../utils/dicePool/dicePoolSync.js';
 import { poolRollEvent } from '../utils/dicePool/poolEvents.js';
 import { attackHeldPlanOf } from '../utils/heldChange/attackHeldPlan.js';
 import {
@@ -492,6 +487,9 @@ class ItemActivationManager {
 	/** Charge pools the Attack Outcome rules of this attack spend by themselves. */
 	#attackOutcomeCharges: AttackOutcomeCharge[] = [];
 
+	/** What the fixed charge cost of the use still owes to each pool, by pool id, as it rolls. */
+	#chargesOwed: ReadonlyMap<string, number> = new Map();
+
 	/** The Held Changes this attack uses, which the roll spends. */
 	#heldPlan: AttackHeldPlan | null = null;
 
@@ -524,18 +522,6 @@ class ItemActivationManager {
 	 * use must not have eaten the dice the player picked for it.
 	 */
 	#deferredPoolDice: Array<{ poolId: string; faceIndex: number }> = [];
-
-	/**
-	 * What the player spent from charge pools in the activation dialog, in the
-	 * shape the chat card's consumption readout renders. The rule-driven spend
-	 * writes the same flag from the useItem hook; this one is stamped when the
-	 * card is created, which is after the deferred spend has settled.
-	 */
-	#chargeConsumption: ChargeConsumptionDetail[] = [];
-
-	get chargeConsumption(): ChargeConsumptionDetail[] {
-		return this.#chargeConsumption;
-	}
 
 	/**
 	 * Creates a new ItemActivationManager.
@@ -837,7 +823,8 @@ class ItemActivationManager {
 	 * @returns Object containing `rolls` (array of Roll/DamageRoll), `activation` data,
 	 *          and `rollHidden` flag. Returns `{ activation: null, rolls: null }` if cancelled.
 	 */
-	async getData() {
+	async getData({ chargesOwed = new Map() }: { chargesOwed?: ReadonlyMap<string, number> } = {}) {
+		this.#chargesOwed = chargesOwed;
 		const choices = this.#choices ?? (await this.#makeChoices());
 		this.#choices = null;
 		if (!choices) return { activation: null, rolls: null };
@@ -1155,6 +1142,8 @@ class ItemActivationManager {
 						canCrit: resolvedCanCrit,
 						canMiss: resolvedCanMiss,
 						damageTypes: node.damageType ? [node.damageType] : [],
+						chargesOwed: (identifier) =>
+							this.#chargesOwed.get(rulePoolState(this.actor, identifier)?.key ?? '') ?? 0,
 					});
 					this.#attackOutcomeCharges =
 						this.#maxDamage?.rule.use === 'damage' ? [] : attackOutcome.charges;
@@ -1412,7 +1401,7 @@ class ItemActivationManager {
 	 * from the same pool are removed in descending index order so earlier
 	 * removals don't shift later indices.
 	 */
-	async #consumePoolDice(): Promise<void> {
+	async #consumePoolDice(receipt: UseReceipt): Promise<void> {
 		const consumed = this.#deferredPoolDice;
 		this.#deferredPoolDice = [];
 		if (consumed.length < 1) return;
@@ -1429,29 +1418,10 @@ class ItemActivationManager {
 		}
 
 		for (const [poolId, indices] of byPool) {
-			// Read current faces. Item-scoped pools live on the source item; we scan
-			// items here since the dispatcher does the same elsewhere.
-			let currentFaces: number[] | null = null;
-			if (poolId.startsWith('actor:')) {
-				const map = foundry.utils.getProperty(actor, DicePoolRuleConfig.flagPath) as
-					| Record<string, { faces?: number[] }>
-					| undefined;
-				const entry = map?.[poolId];
-				currentFaces = Array.isArray(entry?.faces) ? [...entry.faces] : null;
-			} else {
-				for (const item of actor.items.contents) {
-					const map = foundry.utils.getProperty(item, DicePoolRuleConfig.flagPath) as
-						| Record<string, { faces?: number[] }>
-						| undefined;
-					const entry = map?.[poolId];
-					if (entry && Array.isArray(entry.faces)) {
-						currentFaces = [...entry.faces];
-						break;
-					}
-				}
-			}
-			if (!currentFaces) continue;
-
+			const pool = dicePoolById(actor, poolId);
+			if (!pool) continue;
+			const before = [...pool.faces];
+			const currentFaces = [...pool.faces];
 			const sortedIndices = [...indices].sort((a, b) => b - a);
 			for (const index of sortedIndices) {
 				if (index >= 0 && index < currentFaces.length) {
@@ -1459,7 +1429,9 @@ class ItemActivationManager {
 				}
 			}
 
-			await setPoolFaces(actor, poolId, currentFaces);
+			if (await setPoolFaces(actor, poolId, currentFaces)) {
+				receipt.add(() => setPoolFaces(actor, poolId, before, 'refund'));
+			}
 		}
 	}
 
@@ -1468,8 +1440,9 @@ class ItemActivationManager {
 	 * by pool id.
 	 *
 	 * Two claims come off the same pool later in the activation and are reserved
-	 * rather than spent twice over: the item's own fixed charge costs, and any
-	 * rollable charges the player also chose to spend from that pool.
+	 * rather than spent twice over: what the item's own fixed charge cost still
+	 * owes (`#chargesOwed`, none once it is paid), and any rollable charges the
+	 * player also chose to spend from that pool.
 	 */
 	#getVariableChargeCeilings(
 		rollableSpends: Array<{ poolId: string; count: number }> = [],
@@ -1490,17 +1463,13 @@ class ItemActivationManager {
 		);
 		if (variablePoolIds.size < 1) return ceilings;
 
-		const fixedCosts = getFixedChargeCostsByPool(
-			actor as unknown as CharacterActorLike,
-			this.#item as unknown as RuleBackedItem,
-		);
-		const pools = getChargePools(actor as unknown as Actor.Implementation);
 		for (const poolId of variablePoolIds) {
-			const current = pools.find((candidate) => candidate.id === poolId)?.current ?? 0;
+			const current = chargePoolById(actor, poolId)?.current ?? 0;
 			const rollable = rollableSpends
 				.filter((entry) => entry?.poolId === poolId)
 				.reduce((total, entry) => total + Math.max(0, Math.floor(Number(entry.count) || 0)), 0);
-			ceilings.set(poolId, Math.max(0, current - (fixedCosts.get(poolId) ?? 0) - rollable));
+			const owed = this.#chargesOwed.get(poolId) ?? 0;
+			ceilings.set(poolId, Math.max(0, current - owed - rollable));
 		}
 
 		return ceilings;
@@ -1548,10 +1517,6 @@ class ItemActivationManager {
 	 * costs. See `#deferredChargeSpends` and `#deferredPoolDice`.
 	 */
 	#deferPoolSpends(dialogData: ItemActivationManager.DialogData): void {
-		// One activation, one readout: reset rather than append, so a manager
-		// reused for a second getData() does not report the first spend again.
-		this.#chargeConsumption = [];
-
 		const charges = dialogData.consumedChargePools;
 		this.#deferredChargeSpends = Array.isArray(charges) ? [...charges] : [];
 		this.#deferredVariableSpends = this.#clampVariableSpends(
@@ -1574,12 +1539,12 @@ class ItemActivationManager {
 	 * effect formulas, so suppressing it would heal for nothing rather than
 	 * hand the count back to the GM.
 	 */
-	async #consumeChargePools(): Promise<void> {
+	async #consumeChargePools(receipt: UseReceipt): Promise<void> {
 		const consumed = [...this.#deferredChargeSpends, ...this.#deferredVariableSpends];
 		this.#deferredChargeSpends = [];
 		this.#deferredVariableSpends = [];
-		this.#chargeConsumption.push(
-			...(await spendChosenCharges(this.actor as Actor.Implementation | null, consumed)),
+		receipt.addCharges(
+			await spendChosenCharges(this.actor as Actor.Implementation | null, consumed),
 		);
 	}
 
@@ -1589,28 +1554,33 @@ class ItemActivationManager {
 	 * actor state, so they must not run until the caller has spent the costs;
 	 * results are recorded on the same node objects the activation data
 	 * references, so the chat card still renders them. Safe to call once per
-	 * activation.
+	 * activation. All it spends goes on `receipt`.
 	 */
-	async applyDeferredPoolNodes(events: ActivationEvents | null = null): Promise<void> {
+	async applyDeferredPoolNodes(
+		receipt: UseReceipt,
+		events: ActivationEvents | null = null,
+	): Promise<void> {
 		const nodes = this.#deferredPoolNodes;
 		this.#deferredPoolNodes = [];
 		for (const node of nodes) {
-			await this.#applyPoolNode(node, events);
+			await this.#applyPoolNode(node, events, receipt);
 		}
-		await this.#consumePoolDice();
-		await this.#consumeChargePools();
+		await this.#consumePoolDice(receipt);
+		await this.#consumeChargePools(receipt);
 		const outcomeCharges = this.#attackOutcomeCharges;
 		this.#attackOutcomeCharges = [];
 		for (const identifier of attackOutcomeChargesToSpend(outcomeCharges, this.#primaryRoll)) {
-			await spendRuleCharge(this.actor, identifier);
+			receipt.add(await spendRuleChargeWithReceipt(this.actor, identifier));
 		}
-		if (this.#heldPlan) await this.#heldPlan.spend(events);
-		else if (this.#keptAmountToEnd) await spendHeldChanges([this.#keptAmountToEnd], events);
+		if (this.#heldPlan) receipt.add(await this.#heldPlan.spend(events));
+		else if (this.#keptAmountToEnd) {
+			receipt.add(await spendHeldChanges([this.#keptAmountToEnd], events));
+		}
 		this.#heldPlan = null;
 		this.#keptAmountToEnd = null;
-		await spendCritDiceUses(this.actor as Actor | null, this.#primaryRoll);
-		if (this.#dualWield) await markDualWieldUse(this.actor as never);
-		await spendMaxDamageCharge(this.actor, this.#maxDamage);
+		receipt.add(...(await spendCritDiceUses(this.actor as Actor | null, this.#primaryRoll)));
+		if (this.#dualWield) receipt.add(await markDualWieldUse(this.actor as never));
+		receipt.add(await spendMaxDamageCharge(this.actor, this.#maxDamage));
 	}
 
 	/**
@@ -1629,7 +1599,11 @@ class ItemActivationManager {
 	 * Skipped (with a skipReason) if predicate fails, actor missing, or the
 	 * action is not meaningful for the pool type.
 	 */
-	async #applyPoolNode(node: PoolNode, events: ActivationEvents | null): Promise<void> {
+	async #applyPoolNode(
+		node: PoolNode,
+		events: ActivationEvents | null,
+		receipt: UseReceipt,
+	): Promise<void> {
 		const actor = this.actor as Actor.Implementation | null;
 		if (!actor) {
 			node.result = { applied: false, skipReason: 'noActor' };
@@ -1663,26 +1637,8 @@ class ItemActivationManager {
 
 		if (node.poolType === 'dice') {
 			const readPool = (): { label?: string; faces: number[] } => {
-				// Item-scoped pools live on item flags under DicePoolRuleConfig.flagPath[identifier];
-				// actor-scoped pools (id "actor:identifier") live on the actor under the same path.
-				if (poolId.startsWith('actor:')) {
-					const actorMap =
-						(foundry.utils.getProperty(actor, DicePoolRuleConfig.flagPath) as
-							| Record<string, { label?: string; faces?: number[] }>
-							| undefined) ?? {};
-					const entry = actorMap[poolId];
-					return { label: entry?.label, faces: Array.isArray(entry?.faces) ? entry.faces : [] };
-				}
-				for (const item of actor.items.contents) {
-					const itemMap = foundry.utils.getProperty(item, DicePoolRuleConfig.flagPath) as
-						| Record<string, { label?: string; faces?: number[] }>
-						| undefined;
-					if (!itemMap) continue;
-					const entry = itemMap[poolId];
-					if (!entry) continue;
-					return { label: entry.label, faces: Array.isArray(entry.faces) ? entry.faces : [] };
-				}
-				return { faces: [] };
+				const pool = dicePoolById(actor, poolId);
+				return { label: pool?.label, faces: pool?.faces ?? [] };
 			};
 
 			// Authors opt in to suppressing the roll helper's own chat card per
@@ -1694,6 +1650,13 @@ class ItemActivationManager {
 			const asLine = node.suppressChat !== true && !!events;
 			const suppressChat = node.suppressChat === true || asLine;
 			const showDice = asLine;
+			// The pool as `setPoolFaces` reads it, to put back when the use fails.
+			const facesBefore = dicePoolById(actor, poolId)?.faces;
+			const giveBackDice = () => {
+				if (facesBefore) {
+					receipt.add(() => setPoolFaces(actor, poolId, [...facesBefore], 'refund'));
+				}
+			};
 			const rollLine = async (
 				label: string | undefined,
 				faces: number[],
@@ -1727,6 +1690,7 @@ class ItemActivationManager {
 				}
 				const after = readPool();
 				if (applied) {
+					giveBackDice();
 					emitDicePoolChanged(
 						actor as unknown as CharacterActorLike,
 						poolId,
@@ -1752,6 +1716,7 @@ class ItemActivationManager {
 					suppressChat,
 					showDice,
 				});
+				if (ok) giveBackDice();
 				const after = readPool();
 				node.result = {
 					applied: ok,
@@ -1767,6 +1732,7 @@ class ItemActivationManager {
 			if (node.action === 'clear') {
 				const before = readPool();
 				const ok = await setPoolFaces(actor, poolId, []);
+				if (ok) giveBackDice();
 				node.result = {
 					applied: ok,
 					poolLabel: before.label,
@@ -1778,6 +1744,7 @@ class ItemActivationManager {
 			if (node.action === 'maximizeDie') {
 				const before = readPool();
 				const res = await maximizePoolDie(actor, poolId, count > 0 ? count : 1);
+				if (res.changed) giveBackDice();
 				const after = readPool();
 				node.result = {
 					applied: res.changed,
@@ -1795,25 +1762,22 @@ class ItemActivationManager {
 
 		if (node.poolType === 'charge') {
 			const readChargePool = (): { label?: string; current: number } => {
-				if (poolId.startsWith('actor:')) {
-					const pool = getChargePoolMapFromActor(actor as never)[poolId];
-					return { label: pool?.label, current: pool?.current ?? 0 };
+				const pool = chargePoolById(actor, poolId);
+				return { label: pool?.label, current: pool?.current ?? 0 };
+			};
+
+			// The pool as `adjustPool` reads it, to put back when the use fails.
+			const chargesBefore = chargePoolById(actor, poolId)?.current;
+			const giveBackCharges = () => {
+				if (chargesBefore !== undefined) {
+					receipt.add(() => adjustPool(actor, poolId, 'set', chargesBefore));
 				}
-				for (const item of actor.items.contents) {
-					const map = foundry.utils.getProperty(item, ChargePoolRuleConfig.flagPath) as
-						| Record<string, { label?: string; current?: number; identifier?: string }>
-						| undefined;
-					if (!map) continue;
-					const entry = map[poolId];
-					if (!entry) continue;
-					return { label: entry.label, current: Number(entry.current) || 0 };
-				}
-				return { current: 0 };
 			};
 
 			if (node.action === 'fillCount') {
 				const before = readChargePool();
 				const ok = await adjustPool(actor, poolId, 'add', count);
+				if (ok) giveBackCharges();
 				const after = readChargePool();
 				node.result = {
 					applied: ok,
@@ -1826,6 +1790,7 @@ class ItemActivationManager {
 			if (node.action === 'clear') {
 				const before = readChargePool();
 				const ok = await adjustPool(actor, poolId, 'set', 0);
+				if (ok) giveBackCharges();
 				node.result = {
 					applied: ok,
 					poolLabel: before.label,
@@ -1910,7 +1875,7 @@ class ItemActivationManager {
 		// Check if this is a spell (for upcast dialog)
 		const isSpell = this.#item.type === 'spell';
 
-		// The preUseItem gate refuses this too, but it fires after the dialog, and
+		// The charge quote refuses this too, but it runs after the dialog, and
 		// the dialog is what a duplicate pool breaks: it renders one prompt per
 		// pool, so two would collide. Refuse before opening it.
 		const conflict = this.#findConflictingVariableSpend();

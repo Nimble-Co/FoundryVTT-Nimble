@@ -1,6 +1,7 @@
 import type { CostReceipt } from '#types/costReceipt.d.ts';
 import type { CostPayer } from '#types/useCost.d.ts';
 import type { PoolUse } from '#types/useOption.d.ts';
+import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 import { hasRuleCharge, spendRuleCharge } from '../chargePool/ruleChargeGate.js';
 import localize from '../localize.js';
 import { giveBack, receiptOf } from './costLedger.js';
@@ -36,7 +37,9 @@ async function spendPoolUses(
 			await giveBackAll();
 			return { notice: noUseLeft(pool) };
 		}
-		receipts.push(receiptOf({ charges: 1, chargePoolIdentifier: pool.identifier }));
+		if (isResourceSpendingAutomationEnabled()) {
+			receipts.push(receiptOf({ charges: 1, chargePoolIdentifier: pool.identifier }));
+		}
 	}
 	return { receipts };
 }

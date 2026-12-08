@@ -47,7 +47,7 @@ describe('applyCasterConcentration', () => {
 	}
 
 	it('lasts the Duration of the card it is cast with, which an upcast can raise', async () => {
-		const outcome = await applyCasterConcentration(spell, {
+		const { outcome } = await applyCasterConcentration(spell, {
 			duration: { quantity: 2, type: 'minute' },
 		});
 
