@@ -32,7 +32,7 @@ Completing a level up posts a "Level Up Summary" card to chat showing the level 
 
 ## Leveling down: the undo button
 
-The **Revert Last Level Up** button (the undo arrow next to **Level Up**) walks back your most recent level up. The system keeps a history of every level up, so the confirmation window can show you exactly what will be reverted: the HP and hit die you gained, skill and ability increases, and any features, spells, and boons that the level granted (plus your subclass, when reverting from level 3).
+The **Revert Last Level Up** button (the undo arrow next to **Level Up**) walks back your most recent level up. The system keeps a history of every level up, so the confirmation window can show you exactly what will be reverted: the HP and hit die you gained, skill and ability increases, and any features, spells, boons, and the subclass that the level granted.
 
 ::: warning One step at a time
 Reverting only undoes the most recent level up. To go back several levels, revert repeatedly. The button shows only in edit mode, and only when there is a level up history to revert. For example, it does not show on a character whose level was set by hand rather than through the dialog.
@@ -40,6 +40,10 @@ Reverting only undoes the most recent level up. To go back several levels, rever
 
 ::: info Manual edits are not tracked
 Only changes made through the level up dialog are recorded in the history. Items you added or numbers you edited by hand are untouched by a revert.
+:::
+
+::: details Levels gained before the subclass was recorded
+A level gained in an older version of the system did not record its subclass. Reverting such a level to level 2 removes every subclass the hero has, including one you added by hand.
 :::
 
 ## Related pages

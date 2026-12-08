@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-	forgetSchoolChoicesAt,
-	storeChosenSchools,
+	chosenSchoolUpdates,
+	schoolChoicesMadeAt,
 	storeChosenSchoolsOnSource,
 } from '../chosenSchools.js';
 
@@ -42,49 +42,35 @@ describe('storeChosenSchoolsOnSource', () => {
 	});
 });
 
-describe('storeChosenSchools', () => {
-	function item(id: string, rules: unknown[]) {
-		return { id, system: { rules }, update: vi.fn(async () => undefined) };
-	}
+describe('chosenSchoolUpdates', () => {
+	const item = (id: string, rules: unknown[]) => ({ id, system: { rules } });
 
-	it('writes the choice to each item of the actor that holds the rule', async () => {
+	it('stores the choice on each item that holds the rule', () => {
 		const feature = item('f1', [choice('a')]);
 		const other = item('f2', [choice('z')]);
-		await storeChosenSchools({ items: [feature, other] }, new Map([['a', ['fire']]]));
 
-		expect(feature.update).toHaveBeenCalledWith({
-			'system.rules': [choice('a', { chosenSchools: ['fire'] })],
-		});
-		expect(other.update).not.toHaveBeenCalled();
+		expect(chosenSchoolUpdates([feature, other], new Map([['a', ['fire']]]))).toEqual([
+			{ _id: 'f1', 'system.rules': [choice('a', { chosenSchools: ['fire'] })] },
+		]);
 	});
 
-	it('writes nothing when there is no choice', async () => {
-		const feature = item('f1', [choice('a')]);
-		await storeChosenSchools({ items: [feature] }, new Map());
-		expect(feature.update).not.toHaveBeenCalled();
+	it('stores nothing when there is no choice', () => {
+		expect(chosenSchoolUpdates([item('f1', [choice('a')])], new Map())).toEqual([]);
 	});
 });
 
-describe('forgetSchoolChoicesAt', () => {
-	function item(rules: unknown[]) {
-		return { system: { rules }, update: vi.fn(async () => undefined) };
-	}
+describe('schoolChoicesMadeAt', () => {
+	const item = (rules: unknown[]) => ({ id: 'f1', system: { rules } });
 
-	it('takes back the choices made at the level that is taken back', async () => {
+	it('names the choices made at the level, to take back', () => {
 		const atThree = choice('a', { predicate: { level: { min: 3 } }, chosenSchools: ['ice'] });
 		const atOne = choice('b', { predicate: { level: { min: 1 } }, chosenSchools: ['fire'] });
-		const feature = item([atThree, atOne]);
 
-		await forgetSchoolChoicesAt({ items: [feature] }, 3);
-
-		expect(feature.update).toHaveBeenCalledWith({
-			'system.rules': [{ ...atThree, chosenSchools: [] }, atOne],
-		});
+		expect(schoolChoicesMadeAt([item([atThree, atOne])], 3)).toEqual(new Map([['a', []]]));
 	});
 
-	it('writes nothing when no choice was made at that level', async () => {
-		const feature = item([choice('a', { predicate: { level: { min: 3 } } })]);
-		await forgetSchoolChoicesAt({ items: [feature] }, 3);
-		expect(feature.update).not.toHaveBeenCalled();
+	it('names nothing when no choice was made at that level', () => {
+		const rules = [choice('a', { predicate: { level: { min: 3 } } })];
+		expect(schoolChoicesMadeAt([item(rules)], 3)).toEqual(new Map());
 	});
 });

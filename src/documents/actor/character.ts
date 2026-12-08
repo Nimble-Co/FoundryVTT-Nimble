@@ -17,13 +17,22 @@ import type { PreparedUse } from '#types/preparedUse.d.ts';
 import type { SkillKeyType } from '#types/skillKey.js';
 import type { ActionCostChange } from '#types/useOption.d.ts';
 import { type ArmoredActor, actorArmorType } from '#utils/actor/actorArmorType.js';
+import {
+	applyLevel,
+	type LevelStepActor,
+	type LevelStepClass,
+	type LevelStepPlan,
+	type LevelStepSource,
+	resetToLevelOne,
+	undoLevel,
+} from '#utils/actor/levelStep.ts';
 import { getChargePoolRollData } from '#utils/chargePool/helpers.js';
 import buildSubclassFeatureIndex from '#utils/classProgression/buildSubclassFeatureIndex.ts';
 import findMissingLevelSelections, {
 	type MissingLevelSelection,
 } from '#utils/classProgression/findMissingLevelSelections.ts';
 import { buildClassFeatureIndex } from '#utils/classProgression/getClassFeatures.ts';
-import type { ReleasedFeature, ReleasedPick } from '#utils/classProgression/planSubclassOptions.ts';
+import type { ReleasedPick } from '#utils/classProgression/planSubclassOptions.ts';
 import subclassFeatureGroup from '#utils/classProgression/subclassFeatureGroup.ts';
 import localize from '#utils/localize.js';
 import collectHeldPicks, {
@@ -35,7 +44,6 @@ import collectSwappableOptions from '#utils/optionSwap/collectSwappableOptions.t
 import planOptionSwap, { type OptionSwapPlan } from '#utils/optionSwap/planOptionSwap.ts';
 import resolveOptionSwapOffer from '#utils/optionSwap/resolveOptionSwapOffer.ts';
 import summarizeOptionSwap from '#utils/optionSwap/summarizeOptionSwap.ts';
-import { forgetSchoolChoicesAt, storeChosenSchools } from '#utils/spell/chosenSchools.ts';
 import { getHighestSpellTier } from '#utils/spell/getHighestSpellTier.ts';
 import CharacterMetaConfigDialog from '#view/dialogs/CharacterMetaConfigDialog.svelte';
 import getDeterministicBonus from '../../dice/getDeterministicBonus.ts';
@@ -204,69 +212,83 @@ interface LevelUpDialogData {
 	releasedFeatures?: ReleasedPick[];
 }
 
-/**
- * Deletes the owned features a chosen option gave up.
- *
- * A pick with no compendium uuid is still removed, and is absent from the
- * returned list because a later level-down has nothing to restore it from.
- */
-async function dropReleasedFeatures(
-	actor: {
-		items: { get(id: string): unknown };
-		deleteEmbeddedDocuments(type: 'Item', ids: string[]): Promise<unknown>;
-	},
-	picks: readonly ReleasedPick[],
-): Promise<{ droppedIds: string[]; releasedFeatures: ReleasedFeature[] }> {
-	const present = picks.filter((pick) => pick.id.length > 0 && actor.items.get(pick.id));
-	if (present.length > 0) {
-		await actor.deleteEmbeddedDocuments(
-			'Item',
-			present.map((pick) => pick.id),
-		);
-	}
-	return {
-		droppedIds: present.map((pick) => pick.id),
-		releasedFeatures: present
-			.filter((pick) => pick.uuid.length > 0)
-			.map((pick) => ({ uuid: pick.uuid, level: pick.level })),
-	};
+type LevelStepClassLike = LevelStepClass & NimbleClassItem;
+
+function levelStepActorOf(actor: NimbleCharacter): LevelStepActor {
+	return { system: actor.system, items: actor.items.contents } as unknown as LevelStepActor;
 }
 
-/** Recreates features a level removed, keyed by the level that originally granted them. */
-async function restoreReleasedFeatures(
-	actor: {
-		createEmbeddedDocuments(
-			type: 'Item',
-			sources: Item.CreateData[],
-		): Promise<unknown[] | undefined>;
-	},
-	released: ReadonlyArray<ReleasedFeature>,
-): Promise<Map<number, string[]>> {
-	const sources: Item.CreateData[] = [];
-	const levels: number[] = [];
-	for (const feature of released) {
-		if (!feature.uuid) continue;
-		const document = await fromUuid(feature.uuid as `Item.${string}`);
-		if (!document) continue;
-		const source = (document as NimbleFeatureItem).toObject();
-		source._stats.compendiumSource = feature.uuid;
-		sources.push(source as object as Item.CreateData);
-		levels.push(feature.level);
+/** A copy of an item's source that remembers where it came from. */
+function sourceCopyOf(
+	document: { toObject(): unknown },
+	uuid: string | null | undefined,
+): LevelStepSource {
+	const source = document.toObject() as LevelStepSource & { _stats?: object };
+	source._stats = { ...source._stats, compendiumSource: uuid ?? undefined };
+	return source;
+}
+
+async function sourceFromUuid(uuid: string): Promise<LevelStepSource | null> {
+	const document = await fromUuid(uuid as `Item.${string}`);
+	return document ? sourceCopyOf(document as Item, uuid) : null;
+}
+
+/** The sources of the class features gained on level-up: auto grants, picks and option items. */
+async function levelUpFeatureSources(
+	classFeatures: LevelUpDialogData['classFeatures'],
+): Promise<LevelStepSource[]> {
+	if (!classFeatures) return [];
+
+	const sources: LevelStepSource[] = [];
+	for (const uuid of classFeatures.autoGrant ?? []) {
+		const source = await sourceFromUuid(uuid);
+		if (source) sources.push(source);
 	}
+	for (const [, features] of classFeatures.selected ?? []) {
+		for (const feature of features) sources.push(sourceCopyOf(feature, feature.uuid));
+	}
+	for (const uuid of classFeatures.grantedOptionItems ?? []) {
+		const source = await sourceFromUuid(uuid);
+		if (source) sources.push(source);
+	}
+	return sources;
+}
 
-	const restored = new Map<number, string[]>();
-	if (sources.length === 0) return restored;
+async function spellSources(uuids: readonly string[]): Promise<LevelStepSource[]> {
+	const sources: LevelStepSource[] = [];
+	for (const uuid of new Set(uuids)) {
+		const source = await sourceFromUuid(uuid);
+		if (source) sources.push(source);
+	}
+	return sources;
+}
 
-	const created = (await actor.createEmbeddedDocuments('Item', sources)) ?? [];
-	created.forEach((document, index) => {
-		const id = (document as { id: string | null }).id;
-		const level = levels[index];
-		if (!id || level === undefined) return;
-		const ids = restored.get(level);
-		if (ids) ids.push(id);
-		else restored.set(level, [id]);
-	});
-	return restored;
+/** Writes a level step: makes and removes items, then the class, then the actor. */
+async function writeLevelStep(
+	actor: NimbleCharacter,
+	classId: string,
+	plan: LevelStepPlan,
+): Promise<void> {
+	if (plan.createItems.length > 0) {
+		await actor.createEmbeddedDocuments('Item', plan.createItems as unknown as Item.CreateData[], {
+			keepId: true,
+		});
+	}
+	if (plan.deleteItemIds.length > 0) {
+		await actor.deleteEmbeddedDocuments('Item', plan.deleteItemIds);
+	}
+	if (plan.itemUpdates.length > 0) {
+		await actor.updateEmbeddedDocuments('Item', plan.itemUpdates);
+	}
+	await actor.updateItem(classId, plan.classUpdate);
+	// The class update already moved max HP, so the HP this update moves is not healing.
+	const options =
+		plan.hpFollowingMax === undefined
+			? undefined
+			: ({
+					nimble: { hpFollowingMax: plan.hpFollowingMax }, // allow-hardcoded-system-id: _preUpdate and hpGained use this literal key
+				} as unknown as Actor.Database.UpdateOptions);
+	await actor.update(plan.actorUpdate, options);
 }
 
 export class NimbleCharacter extends NimbleBaseActor<'character'> {
@@ -1903,57 +1925,15 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 	 */
 	async validateLevelHistory(): Promise<boolean> {
 		const characterClass = Object.values(this.classes)?.[0];
-
 		if (!characterClass) return false;
 
-		const currentClassLevel = characterClass.system.classLevel;
-		const historyLength = this.system.levelUpHistory.length;
+		const plan = resetToLevelOne(levelStepActorOf(this), characterClass as LevelStepClassLike);
+		if (!plan) return false;
 
-		// Level 1 characters should have 0 history entries
-		// Level 2 should have 1, Level 3 should have 2, etc.
-		const expectedHistoryLength = currentClassLevel - 1;
-
-		if (currentClassLevel > 1 && historyLength < expectedHistoryLength) {
-			ui.notifications?.warn(`${this.name}'s level history is inconsistent. Resetting to level 1.`);
-
-			// Reset to level 1
-			const actorUpdates: Record<string, unknown> = {};
-			const itemUpdates: Record<string, unknown> = {};
-
-			// Reset class level to 1
-			itemUpdates['system.classLevel'] = 1;
-
-			// Clear HP data (keep only the first level HP)
-			itemUpdates['system.hpData'] = characterClass.system.hpData.slice(0, 1);
-
-			// Clear ability score data for all levels except level 1
-			for (let level = 2; level <= currentClassLevel; level++) {
-				itemUpdates[`system.abilityScoreData.${level}.value`] = null;
-			}
-
-			// Clear level up history
-			actorUpdates['system.levelUpHistory'] = [];
-
-			// Reset classData.levels to just the first level
-			actorUpdates['system.classData.levels'] = this.system.classData.levels.slice(0, 1);
-
-			// Remove any subclasses (they require level 3+)
-			const subclasses = this.items.filter((i) => i.type === 'subclass');
-			if (subclasses.length > 0) {
-				const subclassIds = subclasses.map((s) => s.id).filter((id): id is string => id !== null);
-				if (subclassIds.length > 0) {
-					await this.deleteEmbeddedDocuments('Item', subclassIds);
-				}
-			}
-
-			await this.updateItem(characterClass.id!, itemUpdates);
-			await this.update(actorUpdates);
-			this.sheet?.render(true);
-
-			return true;
-		}
-
-		return false;
+		ui.notifications?.warn(`${this.name}'s level history is inconsistent. Resetting to level 1.`);
+		await writeLevelStep(this, characterClass.id!, plan);
+		this.sheet?.render(true);
+		return true;
 	}
 
 	async triggerLevelUp() {
@@ -1999,14 +1979,16 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 
 		if (!dialogData) return;
 
-		const typedDialogData = dialogData as unknown as LevelUpDialogData;
-		const actorUpdates: Record<string, unknown> = {};
-		const itemUpdates: Record<string, unknown> = { 'system.classLevel': nextClassLevel };
+		await this.applyLevelUp(dialogData as unknown as LevelUpDialogData);
+	}
 
+	/** Applies one level with the player's choices: rolls the HP, then writes the level. */
+	async applyLevelUp(typedDialogData: LevelUpDialogData) {
+		const characterClass = Object.values(this.classes)?.[0];
+		if (!characterClass) return;
+
+		const currentClassLevel = characterClass.system.classLevel;
 		const classHitDieSize = characterClass.system.hitDieSize;
-		const currentHitDice = this.system.attributes.hitDice[classHitDieSize.toString()]?.current;
-		const maxHitDice = this.system.attributes.hitDice?.[classHitDieSize.toString()]?.origin ?? [];
-		const currentHp = this.system.attributes.hp.value;
 
 		// Apply hit dice size bonus from rules (e.g., Oozeling's Odd Constitution)
 		const hitDiceSizeBonus =
@@ -2051,139 +2033,49 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 
 		const roll = new Roll(formula);
 		await roll.evaluate();
-		const hp = roll.total!;
 
-		this.outputLevelUpSummary(
+		const selectedSubclass = typedDialogData.selectedSubclass;
+		const featureSources = await levelUpFeatureSources(typedDialogData.classFeatures);
+		if (typedDialogData.selectedEpicBoon) {
+			const boon = typedDialogData.selectedEpicBoon;
+			featureSources.unshift(sourceCopyOf(boon, boon.uuid));
+		}
+
+		const plan = applyLevel(
+			levelStepActorOf(this),
+			characterClass as LevelStepClassLike,
+			{
+				hpGain: roll.total!,
+				abilityScore: typedDialogData.selectedAbilityScore,
+				skillPointChanges: typedDialogData.skillPointChanges,
+				subclass: selectedSubclass
+					? {
+							name: selectedSubclass.name,
+							parentClass: selectedSubclass.system.parentClass,
+							source: sourceCopyOf(selectedSubclass, selectedSubclass.uuid),
+						}
+					: null,
+				featureSources,
+				spellSources: await spellSources(typedDialogData.spellUuids ?? []),
+				schoolChoices: typedDialogData.schoolChoices ?? new Map(),
+				releasedFeatures: typedDialogData.releasedFeatures ?? [],
+			},
+			() => foundry.utils.randomID(),
+		);
+
+		if (plan.refusedSubclass) {
+			ui.notifications?.warn(
+				`The selected subclass "${plan.refusedSubclass}" is not compatible with your ${characterClass.name} class.`,
+			);
+		}
+
+		await writeLevelStep(this, characterClass.id!, plan);
+		this.sheet?.render(true);
+
+		await this.outputLevelUpSummary(
 			{ currentClassLevel, ...typedDialogData, hitDiceAdvantageSource },
 			roll,
 		);
-
-		itemUpdates['system.hpData'] = [...characterClass.system.hpData, hp];
-
-		if (typedDialogData.selectedAbilityScore) {
-			itemUpdates[`system.abilityScoreData.${nextClassLevel}.value`] =
-				typedDialogData.selectedAbilityScore;
-		}
-
-		actorUpdates['system.attributes.hp.value'] = currentHp + hp;
-
-		actorUpdates[`system.attributes.hitDice.${classHitDieSize}`] = {
-			origin: [...maxHitDice, characterClass.identifier],
-			current: currentHitDice + 1,
-		};
-
-		actorUpdates['system.classData.levels'] = [
-			...this.system.classData.levels,
-			characterClass.identifier,
-		];
-
-		Object.entries(typedDialogData.skillPointChanges).forEach(([skillKey, change]) => {
-			if (change) {
-				const path = `system.skills.${skillKey}.points`;
-				const currentPoints = this.system.skills[skillKey].points;
-
-				actorUpdates[path] = currentPoints + change;
-			}
-		});
-
-		// Add selected subclass if available
-		const subclass = typedDialogData.selectedSubclass;
-
-		if (subclass) {
-			if (subclass.system.parentClass === characterClass.identifier) {
-				// Check if this subclass is actually for this class
-				// Create a copy of the subclass for the character
-				const subclassData = subclass.toObject();
-				(subclassData as { _stats: { compendiumSource?: string } })._stats.compendiumSource =
-					subclass.uuid ?? undefined;
-
-				await this.createEmbeddedDocuments('Item', [subclassData]);
-			} else {
-				ui.notifications?.warn(
-					`The selected subclass "${subclass.name}" is not compatible with your ${characterClass.name} class.`,
-				);
-			}
-		}
-
-		// Grant epic boon if selected
-		let epicBoonIds: string[] = [];
-		if (typedDialogData.selectedEpicBoon) {
-			const boonData = typedDialogData.selectedEpicBoon.toObject();
-			(boonData as { _stats: { compendiumSource?: string } })._stats.compendiumSource =
-				typedDialogData.selectedEpicBoon.uuid ?? undefined;
-			const created = await this.createEmbeddedDocuments('Item', [boonData] as Parameters<
-				typeof this.createEmbeddedDocuments
-			>[1]);
-			epicBoonIds = (created ?? [])
-				.map((item) => item.id)
-				.filter((id): id is string => id !== null);
-		}
-
-		// Grant any class features gained at this level (auto + selected)
-		const classFeatureIds = await this.grantLevelUpFeatures(typedDialogData.classFeatures);
-		await storeChosenSchools(this, typedDialogData.schoolChoices ?? new Map());
-
-		const grantedFeatureIds = [...epicBoonIds, ...classFeatureIds];
-		const release = await dropReleasedFeatures(this, typedDialogData.releasedFeatures ?? []);
-
-		// Create spell documents
-		let grantedSpellIds: string[] = [];
-		const spellUuids = typedDialogData.spellUuids ?? [];
-
-		if (spellUuids.length > 0) {
-			const spellDocumentSources: Item.CreateData[] = [];
-			const seenSpellUuids = new Set<string>();
-
-			for (const uuid of spellUuids) {
-				if (seenSpellUuids.has(uuid)) continue;
-				seenSpellUuids.add(uuid);
-
-				const spell = await fromUuid(uuid as `Item.${string}`);
-				if (spell) {
-					const source = (spell as Item).toObject();
-					(source as { _stats: { compendiumSource?: string } })._stats.compendiumSource = uuid;
-					spellDocumentSources.push(source as object as Item.CreateData);
-				}
-			}
-
-			if (spellDocumentSources.length > 0) {
-				const createdSpells = await this.createEmbeddedDocuments('Item', spellDocumentSources);
-				grantedSpellIds = (createdSpells ?? [])
-					.map((item) => item.id)
-					.filter((id): id is string => id !== null);
-			}
-		}
-
-		// Record level up history. Released features leave the earlier entries that
-		// granted them, and this entry remembers how to put them back.
-		const droppedIds = new Set(release.droppedIds);
-		const priorHistory = this.system.levelUpHistory.map((entry) => {
-			if (!entry.grantedFeatureIds.some((id) => droppedIds.has(id))) return entry;
-			return {
-				...entry,
-				grantedFeatureIds: entry.grantedFeatureIds.filter((id) => !droppedIds.has(id)),
-			};
-		});
-		const historyEntry = {
-			level: nextClassLevel,
-			hpIncrease: hp,
-			abilityIncreases: typedDialogData.selectedAbilityScore,
-			skillIncreases: typedDialogData.skillPointChanges,
-			hitDieAdded: true,
-			classIdentifier: characterClass.identifier,
-			grantedFeatureIds,
-			grantedSpellIds,
-			releasedFeatures: release.releasedFeatures,
-		};
-
-		actorUpdates['system.levelUpHistory'] = [...priorHistory, historyEntry];
-
-		await this.updateItem(characterClass.id!, itemUpdates);
-		// The class update already raised max HP, so the HP this update adds is not healing.
-		await this.update(actorUpdates, {
-			nimble: { hpFollowingMax: hp }, // allow-hardcoded-system-id: _preUpdate and hpGained use this literal key
-		} as unknown as Actor.Database.UpdateOptions);
-		this.sheet?.render(true);
 	}
 
 	/**
@@ -2262,164 +2154,39 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		);
 	}
 
-	/**
-	 * Creates embedded feature documents for features gained on level-up (both
-	 * auto-grant groups and user-selected groups) and returns the newly created
-	 * item ids so they can be tracked in the level-up history for later reversal.
-	 */
-	async grantLevelUpFeatures(classFeatures: LevelUpDialogData['classFeatures']): Promise<string[]> {
-		if (!classFeatures) return [];
-
-		const featureDocumentSources: Item.CreateData[] = [];
-
-		for (const uuid of classFeatures.autoGrant ?? []) {
-			const feature = await fromUuid(uuid as `Item.${string}`);
-			if (!feature) continue;
-			const source = (feature as NimbleFeatureItem).toObject();
-			source._stats.compendiumSource = uuid;
-			featureDocumentSources.push(source as object as Item.CreateData);
-		}
-
-		for (const [, features] of classFeatures.selected ?? []) {
-			for (const feature of features) {
-				const source = feature.toObject();
-				source._stats.compendiumSource = feature.uuid;
-				featureDocumentSources.push(source as object as Item.CreateData);
-			}
-		}
-
-		for (const uuid of classFeatures.grantedOptionItems ?? []) {
-			const feature = await fromUuid(uuid as `Item.${string}`);
-			if (!feature) continue;
-			const source = (feature as NimbleFeatureItem).toObject();
-			source._stats.compendiumSource = uuid;
-			featureDocumentSources.push(source as object as Item.CreateData);
-		}
-
-		if (featureDocumentSources.length === 0) return [];
-
-		const created = (await this.createEmbeddedDocuments('Item', featureDocumentSources)) ?? [];
-		return created
-			.map((doc) => (doc as unknown as { id: string | null }).id)
-			.filter((id): id is string => typeof id === 'string' && id.length > 0);
-	}
-
 	async revertLastLevelUp() {
-		if (this.system.levelUpHistory.length === 0) return;
+		const lastHistory = this.system.levelUpHistory.at(-1);
+		if (!lastHistory) return;
 
-		const lastHistory = this.system.levelUpHistory[this.system.levelUpHistory.length - 1];
 		const characterClass = this.classes[lastHistory.classIdentifier];
-
 		if (!characterClass) return;
 
-		const actorUpdates: Record<string, any> = {};
-		const itemUpdates: Record<string, any> = {};
-
-		// Revert HP
-		actorUpdates['system.attributes.hp.value'] =
-			this.system.attributes.hp.value - lastHistory.hpIncrease;
-
-		// Revert hit dice
-		if (lastHistory.hitDieAdded) {
-			const classHitDieSize = characterClass.system.hitDieSize;
-			const currentHitDice =
-				this.system.attributes.hitDice[classHitDieSize.toString()]?.current ?? 0;
-			const maxHitDice = this.system.attributes.hitDice?.[classHitDieSize.toString()]?.origin ?? [];
-
-			actorUpdates[`system.attributes.hitDice.${classHitDieSize}`] = {
-				origin: maxHitDice.slice(0, -1),
-				current: currentHitDice - 1,
-			};
+		const restoredSources = new Map<string, LevelStepSource>();
+		for (const feature of lastHistory.releasedFeatures ?? []) {
+			if (!feature.uuid || restoredSources.has(feature.uuid)) continue;
+			const source = await sourceFromUuid(feature.uuid);
+			if (source) restoredSources.set(feature.uuid, source);
 		}
 
-		// Revert abilities
-		if (Object.keys(lastHistory.abilityIncreases).length > 0) {
-			itemUpdates[`system.abilityScoreData.${lastHistory.level}.value`] = null;
-		}
+		const plan = undoLevel(
+			levelStepActorOf(this),
+			characterClass as LevelStepClassLike,
+			restoredSources,
+			() => foundry.utils.randomID(),
+		);
+		if (!plan) return;
 
-		// Revert skills. Clamped at zero: a point moved to another skill since the level up
-		// leaves less to take back than the level added, and a negative skill is not a state
-		// the rules have. What is left over sits on whichever skill it was moved to, and only
-		// the table knows which point that was, so this reports the shortfall rather than
-		// taking a point from a skill of its own choosing.
-		const unreverted: string[] = [];
-		Object.entries(lastHistory.skillIncreases).forEach(([skill, change]) => {
-			if (change) {
-				const path = `system.skills.${skill}.points`;
-				const current = this.system.skills[skill].points;
-				actorUpdates[path] = Math.max(0, current - change);
-				const shortfall = change - Math.min(current, change);
-				if (shortfall > 0) {
-					unreverted.push(
-						`${localize(CONFIG.NIMBLE.skills[skill as keyof typeof CONFIG.NIMBLE.skills] ?? skill)} (${shortfall})`,
-					);
-				}
-			}
-		});
-
-		if (unreverted.length > 0) {
+		if (plan.skillShortfalls.length > 0) {
+			const skills = plan.skillShortfalls.map(
+				({ skill, shortfall }) =>
+					`${localize(CONFIG.NIMBLE.skills[skill as keyof typeof CONFIG.NIMBLE.skills] ?? skill)} (${shortfall})`,
+			);
 			ui.notifications?.warn(
-				localize('NIMBLE.levelDownDialog.skillPointsMovedAway', {
-					skills: unreverted.join(', '),
-				}),
+				localize('NIMBLE.levelDownDialog.skillPointsMovedAway', { skills: skills.join(', ') }),
 			);
 		}
 
-		// Put back features this level removed before deleting what it granted. A restore
-		// that fails leaves both, which the player can sort out; deleting first would not.
-		const restoredIdsByLevel = await restoreReleasedFeatures(
-			this,
-			lastHistory.releasedFeatures ?? [],
-		);
-
-		// Remove all subclasses if reverting from level 3
-		if (lastHistory.level <= 3) {
-			const subclasses = this.items.filter((i) => i.type === 'subclass');
-
-			if (subclasses.length > 0) {
-				const subclassIds = subclasses.map((s) => s.id).filter((id): id is string => id !== null);
-				if (subclassIds.length > 0) {
-					await this.deleteEmbeddedDocuments('Item', subclassIds);
-				}
-			}
-		}
-
-		// Remove granted features
-		if (lastHistory.grantedFeatureIds && lastHistory.grantedFeatureIds.length > 0) {
-			const validIds = lastHistory.grantedFeatureIds.filter((id) => this.items.get(id));
-			if (validIds.length > 0) {
-				await this.deleteEmbeddedDocuments('Item', validIds);
-			}
-		}
-
-		// Remove granted spells
-		if (lastHistory.grantedSpellIds && lastHistory.grantedSpellIds.length > 0) {
-			const validSpellIds = lastHistory.grantedSpellIds.filter((id) => this.items.get(id));
-			if (validSpellIds.length > 0) {
-				await this.deleteEmbeddedDocuments('Item', validSpellIds);
-			}
-		}
-
-		await forgetSchoolChoicesAt(this, lastHistory.level);
-
-		// Revert class level
-		itemUpdates['system.classLevel'] = characterClass.system.classLevel - 1;
-
-		// Revert hpData
-		itemUpdates['system.hpData'] = characterClass.system.hpData.slice(0, -1);
-
-		// Revert levels
-		actorUpdates['system.classData.levels'] = this.system.classData.levels.slice(0, -1);
-
-		// Remove from history. Restored picks join the entry of the level that first granted them.
-		actorUpdates['system.levelUpHistory'] = this.system.levelUpHistory.slice(0, -1).map((entry) => {
-			const restoredIds = restoredIdsByLevel.get(entry.level);
-			if (!restoredIds?.length) return entry;
-			return { ...entry, grantedFeatureIds: [...entry.grantedFeatureIds, ...restoredIds] };
-		});
-
-		await this.updateItem(characterClass.id!, itemUpdates);
-		await this.update(actorUpdates);
+		await writeLevelStep(this, characterClass.id!, plan);
 	}
 
 	async outputLevelUpSummary(data, roll: Roll | undefined) {
