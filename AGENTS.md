@@ -41,6 +41,7 @@ System internals (read before touching the area):
 - [docs/system/dice-engine.md](docs/system/dice-engine.md) — Dice engine, primary-die mechanics, and extension points
 - [docs/system/compendium-translation.md](docs/system/compendium-translation.md) — Babele integration, where compendium translation skeletons live, and how to regenerate them
 - [docs/system/actor-sheets.md](docs/system/actor-sheets.md): the new actor sheets (`src/view/actorSheets/`): view model, intents and `perform`, `reveal()`, parts and Storybook
+- [docs/system/step-kinds.md](docs/system/step-kinds.md): the steps of the On use tab. One folder for each step kind in `src/stepKinds/`, and how to add a kind
 
 ## Quick Reference
 
@@ -100,6 +101,7 @@ These are mandatory implementation constraints, not slogans.
 | Dialogs | `src/view/dialogs/` |
 | Stores | `src/stores/` |
 | Utilities | `src/utils/<area>/`: `actor`, `chaos`, `chargePool`, `chat`, `classProgression`, `combat`, `cost`, `damage`, `defend`, `demandControl`, `dicePool`, `documents`, `heldChange`, `heroicActions`, `incomingReactions`, `lastsUntil`, `minions`, `movement`, `optionSwap`, `partyInventory`, `reroll`, `rolls`, `saveRequest`, `spell`, `tokens`, `transformation`, `treeManipulation`, `useOption`. Only small helpers with no area stay at the root of `src/utils/`. |
+| Step kinds (On use steps) | `src/stepKinds/<type>/`: shape, actions, editor; one registry for each part |
 | Document classes | `src/documents/` |
 | Data models | `src/models/` |
 | Managers | `src/managers/` |
