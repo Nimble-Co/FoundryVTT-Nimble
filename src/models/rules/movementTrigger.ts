@@ -2,8 +2,6 @@ import type { MovementTriggerOptions, TriggerCreature, TriggerGeometry } from '#
 import { meleeWeaponReachOf } from '#utils/damage/weaponAttack.js';
 import localize from '#utils/localize.js';
 import { isInStartedCombat } from '#utils/movement/isInStartedCombat.js';
-import type { FormHolder } from '#utils/transformation/currentForm.js';
-import { unusableReason } from '#utils/transformation/unusableReason.js';
 import {
 	collectItemTriggerOffers,
 	spendLineCharges,
@@ -272,7 +270,7 @@ class MovementTriggerRule extends NimbleBaseRule<MovementTriggerRule.Schema> {
 	#itemIsUnusable(): boolean {
 		const { item } = this;
 		if (!item || item.actor !== this.actor) return false;
-		return !!unusableReason(this.actor as unknown as FormHolder, item);
+		return !!item.unusable;
 	}
 
 	/** The item the card offers to use: only an item of the creature with this rule. */

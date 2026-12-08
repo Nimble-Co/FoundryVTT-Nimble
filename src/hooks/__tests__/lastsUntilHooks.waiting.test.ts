@@ -32,7 +32,11 @@ beforeEach(async () => {
 	hooks = new Map();
 	(Hooks.on as unknown as ReturnType<typeof vi.fn>).mockImplementation(
 		(event: string, callback: HookCallback) => {
-			hooks.set(event, callback);
+			const earlier = hooks.get(event);
+			hooks.set(event, (...args) => {
+				earlier?.(...args);
+				return callback(...args);
+			});
 			return 1;
 		},
 	);

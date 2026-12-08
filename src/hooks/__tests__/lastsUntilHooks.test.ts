@@ -37,14 +37,14 @@ vi.mock('../../utils/lastsUntil/lastsUntilEvents.js', () => ({
 
 type HookCallback = (...args: unknown[]) => unknown;
 
-let hooks: Map<string, HookCallback>;
-let user: { isActiveGM: boolean };
+let hooks: Map<string, HookCallback[]>;
+let user: { id: string; isGM: boolean; isActiveGM: boolean };
 
 async function register() {
 	hooks = new Map();
 	(Hooks.on as unknown as ReturnType<typeof vi.fn>).mockImplementation(
 		(event: string, callback: HookCallback) => {
-			hooks.set(event, callback);
+			hooks.set(event, [...(hooks.get(event) ?? []), callback]);
 			return 1;
 		},
 	);
@@ -52,7 +52,13 @@ async function register() {
 	registerLastsUntilHooks();
 }
 
-const hook = (name: string) => hooks.get(name) as HookCallback;
+/** Calls every handler of the hook, as Foundry does. */
+const hook =
+	(name: string) =>
+	(...args: unknown[]) => {
+		const results = (hooks.get(name) ?? []).map((callback) => callback(...args));
+		return results.length === 1 ? results[0] : undefined;
+	};
 
 function makeCombat(id = 'combat1') {
 	const combatants: Record<string, unknown>[] = [];
@@ -68,7 +74,7 @@ function makeCombat(id = 'combat1') {
 beforeEach(async () => {
 	vi.resetModules();
 	vi.clearAllMocks();
-	user = { isActiveGM: true };
+	user = { id: 'gm', isGM: true, isActiveGM: true };
 	(globalThis as unknown as { game: Record<string, unknown> }).game.user = user;
 	await register();
 });
@@ -359,6 +365,14 @@ describe('events', () => {
 		hook('updateActor')(actor, { system: { attributes: { hp: { value: 0 } } } }, {});
 
 		expect(fireEventMock.mock.calls.map(([event]) => event)).toEqual(['zeroHp']);
+	});
+
+	it('a creature with no HP is not dead', () => {
+		const actor = { name: 'Statue', type: 'npc', system: { attributes: {} } };
+
+		hook('updateActor')(actor, { system: { attributes: { wounds: { value: 1 } } } }, {});
+
+		expect(fireEventMock).not.toHaveBeenCalledWith('die', actor);
 	});
 
 	it('HP that a change by hand lowers is no damage taken', () => {

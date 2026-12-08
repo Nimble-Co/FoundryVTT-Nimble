@@ -86,7 +86,7 @@ import {
 	END_FIRST,
 	refuseWhileTransformed,
 } from '../../utils/transformation/refuseWhileTransformed.js';
-import { type UsableItem, unusableReason } from '../../utils/transformation/unusableReason.js';
+import type { UsableItem } from '../../utils/transformation/unusableReason.js';
 import { withFreeNormalUse } from '../../utils/useItemFree/freeNormalUse.js';
 import { beforeCardSteps } from '../../utils/useItemStep/beforeCardSteps.js';
 import CharacterArmorProficienciesConfigDialog from '../../view/dialogs/CharacterArmorProficienciesConfigDialog.svelte';
@@ -496,18 +496,17 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 
 		// A rule can then ask whether the character has a feature.
 		const holder = this as unknown as FormHolder;
-		const usable = (item: UsableItem) => !unusableReason(holder, item);
 		for (const item of this.items) {
-			if (item.isType('feature') && item.identifier && usable(item)) {
+			if (item.isType('feature') && item.identifier && !item.unusable) {
 				this.tags.add(`feature:${item.identifier}`);
 			}
 		}
 
-		if (this.ancestry && usable(this.ancestry)) {
+		if (this.ancestry && !this.ancestry.unusable) {
 			this.tags.add(`ancestry:${this.ancestry.identifier}`);
 		}
 
-		if (this.background && usable(this.background)) {
+		if (this.background && !this.background.unusable) {
 			this.tags.add(`background:${this.background.identifier}`);
 		}
 

@@ -2,6 +2,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { SYSTEM_ID } from '#system';
 import { monsterArmorForm, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { AUTOMATION_SETTING_KEYS } from '../../../settings/automationSettings.js';
+import {
+	UNUSABLE_REASON,
+	type UnusableReason,
+} from '../../../utils/transformation/unusableReason.js';
 import { NimbleBaseActor } from '../base.svelte.js';
 import { NimbleCharacter } from '../character.js';
 
@@ -558,20 +562,14 @@ describe('_populateDerivedTags — self / target state tags', () => {
 		});
 
 		describe('in a Form that makes items Unusable', () => {
-			/** A Form with monster armor that keeps no item of `groups`. */
-			function formKeeping(groups: object, { armorKept = false } = {}) {
-				const form = monsterArmorForm('medium', { kept: armorKept });
-				return {
-					...form,
-					system: { ...form.system, form: { ...form.system.form, keep: { groups } } },
-				};
-			}
-
-			const chainmail = () => ({ ...armorItem(false), type: 'object' }) as unknown as ItemStub;
-			const shield = () => ({ ...shieldItem(true), type: 'object' }) as unknown as ItemStub;
+			type Unusable = { unusable: UnusableReason | null };
+			const chainmail = (unusable: UnusableReason | null = UNUSABLE_REASON) =>
+				({ ...armorItem(false), type: 'object', unusable }) as unknown as ItemStub;
+			const shield = (unusable: UnusableReason | null = UNUSABLE_REASON) =>
+				({ ...shieldItem(true), type: 'object', unusable }) as unknown as ItemStub;
 
 			it('does not count Unusable armor or an Unusable shield', () => {
-				const tags = runCharacterPopulate([chainmail(), shield()], [formKeeping({ armor: false })]);
+				const tags = runCharacterPopulate([chainmail(), shield()], [monsterArmorForm('medium')]);
 
 				expect(tags.has('armor:unarmored')).toBe(true);
 				expect(tags.has('self:noShield')).toBe(true);
@@ -580,11 +578,11 @@ describe('_populateDerivedTags — self / target state tags', () => {
 			it('counts them while the Form keeps the armor number, and when they are kept', () => {
 				const keptNumber = runCharacterPopulate(
 					[chainmail(), shield()],
-					[formKeeping({ armor: false }, { armorKept: true })],
+					[monsterArmorForm('medium', { kept: true })],
 				);
 				const keptGroup = runCharacterPopulate(
-					[chainmail(), shield()],
-					[formKeeping({ armor: true })],
+					[chainmail(null), shield(null)],
+					[monsterArmorForm('medium')],
 				);
 
 				for (const tags of [keptNumber, keptGroup]) {
@@ -594,31 +592,26 @@ describe('_populateDerivedTags — self / target state tags', () => {
 			});
 
 			it('gives no feature tag for an Unusable feature', () => {
-				const lithe = {
+				const lithe: ItemStub & Unusable = {
 					...makeItemStub('feature', 'lithe'),
-					type: 'feature',
-					system: { featureType: 'ancestry' },
+					unusable: UNUSABLE_REASON,
 				};
-				const rage = {
-					...makeItemStub('feature', 'rage'),
-					type: 'feature',
-					system: { featureType: 'class' },
-				};
+				const rage: ItemStub & Unusable = { ...makeItemStub('feature', 'rage'), unusable: null };
 
-				const tags = runCharacterPopulate([lithe, rage], [formKeeping({ ancestry: false })]);
+				const tags = runCharacterPopulate([lithe, rage]);
 
 				expect(tags.has('feature:lithe')).toBe(false);
 				expect(tags.has('feature:rage')).toBe(true);
 			});
 
 			it('gives no ancestry or background tag while they are Unusable', () => {
-				const origins = {
-					ancestry: { type: 'ancestry', identifier: 'elf', system: {} },
-					background: { type: 'background', identifier: 'sage', system: {} },
-				};
+				const origins = (unusable: UnusableReason | null) => ({
+					ancestry: { type: 'ancestry', identifier: 'elf', system: {}, unusable },
+					background: { type: 'background', identifier: 'sage', system: {}, unusable },
+				});
 
-				const unusable = runCharacterPopulate([], [formKeeping({ ancestry: false })], origins);
-				const kept = runCharacterPopulate([], [formKeeping({ ancestry: true })], origins);
+				const unusable = runCharacterPopulate([], [], origins(UNUSABLE_REASON));
+				const kept = runCharacterPopulate([], [], origins(null));
 
 				expect([unusable.has('ancestry:elf'), unusable.has('background:sage')]).toEqual([
 					false,

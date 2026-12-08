@@ -4,7 +4,7 @@ import {
 	resetHeroicGlobals,
 	setHeroicCombat,
 } from '../../../../tests/fixtures/heroicActions.js';
-import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
 
 const rollUnarmedStrikeMock = vi.fn(async () => true);
 const strikeUnarmedMock = vi.fn(async () => true);
@@ -133,14 +133,17 @@ describe('the choices of a granted attack line', () => {
 	});
 
 	it('leaves out the Unusable cantrips of the recipient', () => {
-		const { actor } = hero([weapon('Longsword'), spell('Fire Bolt', 0)]);
-		setEffects(actor, wolfForm({ spells: false }));
+		const fireBolt = {
+			...spell('Fire Bolt', 0),
+			unusable: UNUSABLE_REASON as UnusableReason | null,
+		};
+		const { actor } = hero([weapon('Longsword'), fireBolt]);
 
 		expect(names(grantedAttack.grantedAttackGroups(actor, line({ allowsCantrips: true })))).toEqual(
 			[[null, ['Longsword', 'Unarmed Strike']]],
 		);
 
-		setEffects(actor);
+		fireBolt.unusable = null;
 		expect(names(grantedAttack.grantedAttackGroups(actor, line({ allowsCantrips: true })))).toEqual(
 			[
 				['Equipped', ['Longsword', 'Unarmed Strike']],
@@ -368,7 +371,7 @@ describe('an attack from a granted attack line', () => {
 			name: 'Vicious Opportunist',
 			type: 'feature',
 			system: { featureType: 'class' },
-			actor: { effects: [wolfForm({ classFeatures: false })] },
+			unusable: UNUSABLE_REASON as UnusableReason | null,
 		};
 		vi.stubGlobal('fromUuidSync', (uuid: string) => (uuid === granting.uuid ? granting : null));
 
@@ -379,7 +382,7 @@ describe('an attack from a granted attack line', () => {
 			'Vicious Opportunist: Unusable while transformed',
 		);
 
-		granting.actor.effects = [];
+		granting.unusable = null;
 		await grantedAttack.makeGrantedAttack(actor, line(), sword.uuid);
 		expect(activateItem).toHaveBeenCalled();
 	});

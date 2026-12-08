@@ -9,8 +9,8 @@ import { attackWithReaction } from '../heroicActions/reactions.js';
 import { rollUnarmedStrike, strikeUnarmed } from '../heroicActions/unarmedStrike.js';
 import localize from '../localize.js';
 import type { FormHolder } from '../transformation/currentForm.js';
-import { refuseUnusableSource } from '../transformation/refuseUnusableSource.js';
-import { unusableReason } from '../transformation/unusableReason.js';
+import { refuseUnusable, usedItemAt } from '../transformation/refuseUnusable.js';
+import type { UnusableReason } from '../transformation/unusableReason.js';
 import { type GrantedAttackKind, grantedAttackKind } from './grantedAttackKind.js';
 
 /** What a granted attack line says about the attack it gives. */
@@ -42,6 +42,7 @@ interface RecipientItem {
 	name?: string;
 	type?: string;
 	system?: object | null;
+	unusable?: UnusableReason | null;
 }
 
 interface Recipient extends FormHolder {
@@ -65,7 +66,7 @@ export function grantedAttackGroups(
 ): GrantedAttackGroup[] {
 	const cantrips = line.allowsCantrips
 		? [...(actor.items ?? [])]
-				.filter((item) => isCantrip(item) && !unusableReason(actor, item))
+				.filter((item) => isCantrip(item) && !item.unusable)
 				.map((spell) => ({ value: spell.uuid ?? '', name: spell.name ?? '' }))
 		: [];
 	const equipped = weaponOptionsFor(actor as never, line.weaponKind).filter(
@@ -148,7 +149,7 @@ export async function makeGrantedAttack(
 	choice: string,
 ): Promise<boolean> {
 	// A line from before a Form checks its feature again.
-	if (refuseUnusableSource(line.sourceItemUuid)) return false;
+	if (refuseUnusable(null, usedItemAt(line.sourceItemUuid))) return false;
 	const kind = grantedAttackKind(line);
 	if (kind === 'reaction') {
 		return attackWithReaction(actor as NimbleCharacter, () => attack(actor, line, choice, kind));

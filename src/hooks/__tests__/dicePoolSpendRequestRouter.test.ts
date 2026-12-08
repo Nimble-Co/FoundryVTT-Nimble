@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { systemHookName } from '#system';
 import { pendingSpendRequests } from '#utils/dicePool/pendingSpendRequests.js';
 import type { DicePoolSpendRequestPayload } from '#utils/dicePool/types.js';
-import { wolfForm } from '../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON } from '#utils/transformation/unusableReason.js';
 import registerDicePoolSpendRequestRouter from '../dicePoolSpendRequestRouter.js';
 
 const findRequestedPool = vi.hoisted(() => vi.fn());
@@ -83,10 +83,12 @@ describe('dicePoolSpendRequestRouter', () => {
 	it('refuses a spend for an Unusable item with the reason, and opens nothing', () => {
 		const reveal = vi.fn();
 		const render = vi.fn();
-		const rage = { name: 'Rage', type: 'feature', system: { featureType: 'class' } };
+		const rage: { name: string; unusable: string | null } = {
+			name: 'Rage',
+			unusable: UNUSABLE_REASON,
+		};
 		const hero = {
 			items: new Map([['item-tayg', rage]]),
-			effects: [wolfForm({ classFeatures: false })] as unknown[],
 			sheet: { reveal, rendered: false, render },
 		};
 		fromUuidSync.mockReturnValue(hero);
@@ -97,7 +99,7 @@ describe('dicePoolSpendRequestRouter', () => {
 		expect(render).not.toHaveBeenCalled();
 		expect(ui.notifications?.warn).toHaveBeenCalledWith('Rage: Unusable while transformed');
 
-		hero.effects = [];
+		rage.unusable = null;
 		findRequestedPool.mockReturnValueOnce({ label: 'Fury Dice', faces: [4] });
 		fireRequest(payload());
 		expect(reveal).toHaveBeenCalledTimes(1);

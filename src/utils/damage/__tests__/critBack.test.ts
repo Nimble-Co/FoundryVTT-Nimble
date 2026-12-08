@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
 import { attackRows, sendCritBack, useCritBack } from '../critBack.js';
 
 const globals = globalThis as unknown as Record<string, any>;
@@ -92,19 +92,23 @@ describe('crit back', () => {
 
 	it('leaves out an Unusable attack', () => {
 		const damage = { activation: { effects: [{ type: 'damage' }] } };
-		const form = wolfForm({ monsterAbilities: false });
-		form.system.form.keep.items.a = true;
+		const bite = {
+			id: 'b',
+			name: 'Bite',
+			type: 'monsterFeature',
+			system: damage,
+			unusable: UNUSABLE_REASON as UnusableReason | null,
+		};
 		const creature = {
-			effects: [form],
 			items: [
-				{ id: 'a', name: 'Club', type: 'monsterFeature', system: damage },
-				{ id: 'b', name: 'Bite', type: 'monsterFeature', system: damage },
+				{ id: 'a', name: 'Club', type: 'monsterFeature', system: damage, unusable: null },
+				bite,
 			],
 		};
 
 		expect(attackRows(creature)).toEqual([{ id: 'a', name: 'Club' }]);
 
-		creature.effects = [];
+		bite.unusable = null;
 		expect(attackRows(creature).map((each) => each.name)).toEqual(['Club', 'Bite']);
 	});
 

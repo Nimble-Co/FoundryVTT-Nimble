@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NimbleCharacter } from '#documents/actor/character.js';
-import { wolfForm } from '../../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON, type UnusableReason } from '#utils/transformation/unusableReason.js';
 import type { HeroIntent } from '../heroIntent.ts';
 
 const adjustPool = vi.fn();
@@ -558,7 +558,10 @@ describe('createHeroPerform', () => {
 	});
 
 	it('gives the reason, and spends no dice, for the consumer of an Unusable item', async () => {
-		Object.assign(actor, { effects: [wolfForm({ otherItems: false })] });
+		const unusableRope = { ...rope, unusable: UNUSABLE_REASON as UnusableReason | null };
+		Object.assign(actor, {
+			items: { get: (id: string) => (id === rope.id ? unusableRope : undefined) },
+		});
 		spendDicePool.mockClear();
 		getDicePools.mockReturnValueOnce([{ id: 'fury', label: 'Fury Dice', faces: [5] }]);
 		getDicePoolConsumers.mockReturnValueOnce([{ itemId: 'rope', ruleId: 'x' }]);
@@ -568,7 +571,7 @@ describe('createHeroPerform', () => {
 		expect(spendDicePool).not.toHaveBeenCalled();
 		expect(ui.notifications?.warn).toHaveBeenCalledWith('Rope: Unusable while transformed');
 
-		Object.assign(actor, { effects: [] });
+		unusableRope.unusable = null;
 		getDicePools.mockReturnValueOnce([{ id: 'fury', label: 'Fury Dice', faces: [5] }]);
 		getDicePoolConsumers.mockReturnValueOnce([{ itemId: 'rope', ruleId: 'x' }]);
 		await perform({ kind: 'spendDice', itemId: 'rope', ruleId: 'x', poolId: 'fury', indices: [0] });

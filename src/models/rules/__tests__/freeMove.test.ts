@@ -658,28 +658,18 @@ describe('FreeMoveRule', () => {
 
 	describe('onTurnStart', () => {
 		function turnStart(harness: Harness, actor: unknown = harness.actor) {
-			return harness.rule.onActiveGmTurnStart({
+			return harness.rule.onTurnStart({
 				combat: {},
 				combatant: { token: harness.heroToken },
 				actor,
 			} as never);
 		}
 
-		it("fires once, on the active GM, at the start of this actor's own turn", async () => {
+		it("fires at the start of this actor's own turn", async () => {
 			const harness = makeRule({ trigger: 'onTurnStart' });
 			await turnStart(harness);
 			expect(postMovementOfferCard).toHaveBeenCalledTimes(1);
 			expect(lastOffer().reason).toContain('turn');
-		});
-
-		it('does not fire from the client-side turn start', async () => {
-			const harness = makeRule({ trigger: 'onTurnStart' });
-			await harness.rule.onTurnStart({
-				combat: {},
-				combatant: { token: harness.heroToken },
-				actor: harness.actor,
-			} as never);
-			expect(postMovementOfferCard).not.toHaveBeenCalled();
 		});
 
 		it("does not fire at the start of another creature's turn", async () => {
@@ -750,6 +740,20 @@ describe('FreeMoveRule', () => {
 				discardedCritTriggers: true,
 			} as never);
 			expect(postMovementOfferCard).toHaveBeenCalledTimes(1);
+		});
+
+		it('does not fire when an ally crits this actor', async () => {
+			const harness = makeRule({ trigger: 'onCritReceived' });
+			const ally = { type: 'character', getActiveTokens: () => [] };
+			await harness.rule.onAttackReceived({
+				sourceItem: {},
+				sourceActor: ally,
+				targetActor: harness.actor,
+				card: null,
+				isCritical: true,
+				isMiss: false,
+			} as never);
+			expect(postMovementOfferCard).not.toHaveBeenCalled();
 		});
 
 		it('does not fire on a hit that is not critical, or on another target', async () => {
@@ -1052,6 +1056,18 @@ describe('FreeMoveRule', () => {
 			);
 		});
 
+		it('does not offer on the Bloodied event, which other rules call a wound', async () => {
+			const harness = makeRule({ trigger: 'onWound', distance: '12' });
+
+			await harness.rule.onActorWounded({
+				actor: harness.actor,
+				previousHp: 10,
+				currentHp: 4,
+			} as never);
+
+			expect(postMovementOfferCard).not.toHaveBeenCalled();
+		});
+
 		it('does nothing for another trigger', async () => {
 			const harness = makeRule({ trigger: 'onActivation', distance: '12' });
 
@@ -1096,6 +1112,8 @@ describe('FreeMoveRule', () => {
 		function stubSettings(values: Record<string, boolean>) {
 			vi.stubGlobal('game', {
 				...(globalThis as unknown as { game: object }).game,
+				user: { id: 'gm', isGM: true },
+				users: { activeGM: { id: 'gm' } },
 				settings: { get: (_scope: string, key: string) => values[key] ?? true },
 			});
 		}
@@ -1184,7 +1202,7 @@ describe('FreeMoveRule', () => {
 			it('lists every lifecycle method it overrides', () => {
 				expect([...FreeMoveRule.alwaysDispatchedEvents].sort()).toEqual(
 					[
-						'onActiveGmTurnStart',
+						'onTurnStart',
 						'onAttackReceived',
 						'onInitiativeRolled',
 						'onItemActivated',
@@ -1275,7 +1293,7 @@ describe('FreeMoveRule hosts', () => {
 
 	it('puts the offer of a turn start on the card of that turn start', async () => {
 		const harness = makeRule({ trigger: 'onTurnStart' });
-		await harness.rule.onActiveGmTurnStart({
+		await harness.rule.onTurnStart({
 			combat: {},
 			combatant: {
 				id: 'cb',

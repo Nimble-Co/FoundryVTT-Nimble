@@ -1,3 +1,4 @@
+import type { UnusableReason } from '../transformation/unusableReason.js';
 import type { DicePoolRuleConfig } from './dicePoolRuleConfig.js';
 
 type DicePoolScope = (typeof DicePoolRuleConfig.scopes)[number];
@@ -101,6 +102,7 @@ type ModifyPoolRuleLike = {
 type DicePoolRuleAny = DicePoolRuleLike & DiceConsumerRuleLike & ModifyPoolRuleLike;
 
 type RuleBackedItem = Item.Implementation & {
+	unusable?: UnusableReason | null;
 	rules?: Map<string, DicePoolRuleAny>;
 };
 

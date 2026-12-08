@@ -57,11 +57,16 @@ import {
 	type AssignedToken,
 	assignOwnTokenSize,
 } from '../../utils/transformation/assignOwnTokenSize.js';
-import { currentForm, type FormHolder } from '../../utils/transformation/currentForm.js';
+import {
+	type CurrentForm,
+	currentForm,
+	type FormHolder,
+} from '../../utils/transformation/currentForm.js';
 import { endTransformation } from '../../utils/transformation/endTransformation.js';
 import type { TransformedActor } from '../../utils/transformation/finishEnds.js';
 import { rulesThatRun } from '../../utils/transformation/rulesThatRun.js';
 import type { TokenSize } from '../../utils/transformation/tokenSize.js';
+import { prepareUnusable, type UnusableReason } from '../../utils/transformation/unusableReason.js';
 import { resolveWouldDropToZero } from '../../utils/wounds/wouldDropToZero.js';
 import { woundSourceOfCard } from '../../utils/wounds/woundSource.js';
 import GenericDialog from '../dialogs/GenericDialog.svelte.js';
@@ -84,6 +89,7 @@ interface NimbleBaseItem extends Item {
 	rules: RulesManagerInterface;
 	identifier: string;
 	hasMacro?: boolean;
+	unusable?: UnusableReason | null;
 	prepareUse?(options?: Record<string, unknown>): Promise<PreparedUse | null>;
 	prepareActorData?(): void;
 	isType<TypeName extends SystemItemTypes>(
@@ -468,6 +474,15 @@ class NimbleBaseActor<
 		);
 	}
 
+	/** The Form that this preparation found. */
+	declare _preparedForm?: CurrentForm | null;
+
+	override applyActiveEffects(phase: Parameters<Actor['applyActiveEffects']>[0]): void {
+		// Core reads in this phase which effects of the items are on, and that reads the items' field.
+		if (phase === 'initial') this._preparedForm = prepareUnusable(this as never);
+		super.applyActiveEffects(phase);
+	}
+
 	override prepareEmbeddedDocuments(): void {
 		super.prepareEmbeddedDocuments();
 
@@ -489,7 +504,9 @@ class NimbleBaseActor<
 	/** The rules of the actor's items, and of the Active Effects that change the actor now. */
 	protected prepareRules() {
 		const holder = this as unknown as FormHolder;
-		const itemRules = this.items.contents.flatMap((i) => rulesThatRun(holder, i, i.rules.values()));
+		const itemRules = this.items.contents.flatMap((i) =>
+			rulesThatRun(holder, i, i.rules.values(), this._preparedForm),
+		);
 		const effectRules = [...this.allApplicableEffects()].flatMap((effect) => {
 			const { rules, modifiesActor } = effect as NimbleActiveEffect;
 			return modifiesActor && rules ? [...rules.values()] : [];

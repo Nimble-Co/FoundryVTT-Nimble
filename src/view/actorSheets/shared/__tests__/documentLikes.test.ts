@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { wolfForm } from '../../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON } from '#utils/transformation/unusableReason.js';
 import { effectLike, itemLike } from '../documentLikes.ts';
 
 function itemWith(rules: Record<string, unknown>[]) {
@@ -35,8 +35,8 @@ describe('itemLike', () => {
 
 	it('marks an item that its actor cannot use now', () => {
 		const dagger = { ...itemWith([]), system: { objectType: 'weapon' } } as unknown as Item;
-		const inForm = { ...dagger, actor: { effects: [wolfForm({ weapons: false })] } };
-		const inNoForm = { ...dagger, actor: { effects: [] } };
+		const inForm = { ...dagger, unusable: UNUSABLE_REASON };
+		const inNoForm = { ...dagger, unusable: null };
 
 		expect(itemLike(inForm as unknown as Item).unusable).toBe(true);
 		expect(itemLike(inNoForm as unknown as Item).unusable).toBe(false);

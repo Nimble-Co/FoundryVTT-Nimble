@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InlineUseFixture } from '../../../../tests/fixtures/inlineUse.js';
-import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
 import type { GrantedActionOffer } from '../grantedActionOffers.js';
 
 type OffersModule = typeof import('../grantedActionOffers.js');
@@ -442,16 +442,15 @@ describe('collectInterposeOffers', () => {
 	it('gives no line from an Unusable item, and gives it again when the Form keeps it', async () => {
 		const { collectInterposeOffers } = await loadModule();
 		const actor = interposer([{ type: 'grantActivation', id: 'rule-1', trigger: 'onInterpose' }]);
-		const holder = { effects: [wolfForm({ classFeatures: false })] };
-		Object.assign(actor.items[0], {
+		const feature = Object.assign(actor.items[0], {
 			type: 'feature',
 			system: { featureType: 'class' },
-			actor: holder,
+			unusable: UNUSABLE_REASON as UnusableReason | null,
 		});
 
 		expect(collectInterposeOffers(actor)).toHaveLength(0);
 
-		holder.effects = [wolfForm({ classFeatures: true })];
+		feature.unusable = null;
 		expect(collectInterposeOffers(actor)).toHaveLength(1);
 	});
 });

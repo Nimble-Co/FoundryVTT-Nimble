@@ -11,7 +11,6 @@ import { getSpellSchoolLabel } from '#utils/spell/spellLabels.js';
 import { formIdOf } from '#utils/transformation/formPart.js';
 import { isFormPartCreate } from '#utils/transformation/formPartCreate.js';
 import { refuseUnusable } from '#utils/transformation/refuseUnusable.js';
-import { unusableReason } from '#utils/transformation/unusableReason.js';
 import { canAttackWith, type WeaponItem } from '#utils/weaponAttackLegality.js';
 import type { NimbleObjectData } from '../../models/item/ObjectDataModel.js';
 import { OBJECT_SIZE_TYPES_WITH_QUANTITY } from '../../models/item/objectQuantity.js';
@@ -364,7 +363,7 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 				const readable = !check || (await this.#postScrollArcanaCheck(check));
 				const cast = readable ? await super.prepareUse(options) : null;
 				// A Form that starts while the spell's window is open keeps the scroll.
-				if (!cast && unusableReason(this.actor ?? {}, this)) return null;
+				if (!cast && this.unusable) return null;
 				const chatCard = cast ? await cast.finish() : null;
 
 				await this.#consumeScroll();

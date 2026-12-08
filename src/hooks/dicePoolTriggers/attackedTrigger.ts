@@ -1,5 +1,6 @@
 import { SYSTEM_ID, systemHookName } from '#system';
 import type { EffectNode } from '#types/effectTree.js';
+import { isEnemyAttacker } from '#utils/actor/isEnemyAttacker.js';
 import { findPrimaryDamageNode } from '#utils/damage/foldBonusIntoPrimaryDamage.js';
 import { applyRefillToActorIfEligible } from '#utils/dicePool/dicePoolRefill.js';
 import type { CharacterActorLike } from '#utils/dicePool/types.js';
@@ -103,6 +104,7 @@ export function registerAttackedTriggerHooks(): void {
 	});
 
 	const handleDamageApplied = (payload: {
+		sourceActor?: unknown;
 		targetActor?: unknown;
 		card?: unknown;
 		isCritical?: boolean;
@@ -125,18 +127,26 @@ export function registerAttackedTriggerHooks(): void {
 			discardedCritTriggers:
 				payload?.discardedCritTriggers === true && payload.discardedCritTriggersFired !== true,
 		};
-		if (firesCritTriggers(critTriggers)) {
+		if (
+			firesCritTriggers(critTriggers) &&
+			isEnemyAttacker(payload.sourceActor, actor, payload.card as never)
+		) {
 			void applyRefillToActorIfEligible(actor as CharacterActorLike, 'onCritReceived');
 		}
 	};
 
 	// A kept discarded crit that ends in a miss applies no damage, so its
 	// crit refill fires from its own hook.
-	const handleDiscardedCritTriggered = (payload: { targetActor?: unknown }) => {
+	const handleDiscardedCritTriggered = (payload: {
+		sourceActor?: unknown;
+		targetActor?: unknown;
+		card?: unknown;
+	}) => {
 		const target = payload?.targetActor;
 		if (!target || typeof target !== 'object') return;
 		const actor = target as Actor.Implementation;
 		if (actor.type !== 'character') return;
+		if (!isEnemyAttacker(payload.sourceActor, actor, payload.card as never)) return;
 		void applyRefillToActorIfEligible(actor as CharacterActorLike, 'onCritReceived');
 	};
 

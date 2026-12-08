@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
 import { dicePoolConsumerSelectionCap, getDicePoolConsumers } from '../dicePoolConsumers.js';
 import type { CharacterActorLike, DicePoolRuleAny, DicePoolState } from '../types.js';
 
@@ -11,6 +11,7 @@ type MockItem = {
 	img: string | null;
 	rules: Map<string, MockRule>;
 	system: { description: string };
+	unusable?: UnusableReason | null;
 };
 
 type MockActor = CharacterActorLike;
@@ -338,29 +339,30 @@ describe('modifyConsumer integration', () => {
 	});
 
 	it('does not apply the modifier of an Unusable item, and applies it again with no Form', () => {
-		const booster = { ...createMockItem('booster', 'Booster Boon', [modifier()]), type: 'boon' };
+		const booster: MockItem = {
+			...createMockItem('booster', 'Booster Boon', [modifier()]),
+			unusable: UNUSABLE_REASON,
+		};
 		const actor = createMockActor([
 			createMockItem('tayg', 'That all you got?!', [taygConsumer()]),
 			booster,
 		]);
-		setEffects(actor, wolfForm({ boons: false }));
 		expect(getDicePoolConsumers(actor, createFuryPool())[0].effectFormula).toBe(
 			'(@str + @dex) * @n',
 		);
 
-		setEffects(actor);
+		booster.unusable = null;
 		expect(getDicePoolConsumers(actor, createFuryPool())[0].effectFormula).toBe(
 			'(@str + @dex) * @n + (@sum)',
 		);
 	});
 
 	it('lists no consumer of an Unusable item, except to give back dice that it spent before', () => {
-		const tayg = {
+		const tayg: MockItem = {
 			...createMockItem('tayg', 'That all you got?!', [taygConsumer()]),
-			type: 'boon',
+			unusable: UNUSABLE_REASON,
 		};
 		const actor = createMockActor([tayg]);
-		setEffects(actor, wolfForm({ boons: false }));
 
 		expect(getDicePoolConsumers(actor, createFuryPool())).toEqual([]);
 		expect(
@@ -369,7 +371,7 @@ describe('modifyConsumer integration', () => {
 			),
 		).toEqual(['tayg-consumer']);
 
-		setEffects(actor);
+		tayg.unusable = null;
 		expect(getDicePoolConsumers(actor, createFuryPool())).toHaveLength(1);
 	});
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NimbleCharacter } from '#documents/actor/character.js';
-import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { Predicate, type RawPredicate } from '../../../etc/Predicate.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
 import { getHighestSpellTier } from '../getHighestSpellTier.js';
 
 type GrantRuleOptions = {
@@ -31,6 +31,7 @@ function createItem(rules: ReturnType<typeof createGrantRule>[], itemType = 'fea
 	return {
 		type: itemType,
 		rules: new Map(rules.map((rule, index) => [String(index), rule])),
+		unusable: null as UnusableReason | null,
 	};
 }
 
@@ -230,18 +231,18 @@ describe('getHighestSpellTier', () => {
 	});
 
 	it('does not count the grants of an Unusable feature, and counts them again with no Form', () => {
-		const actor = createActor(10, [createItem(MAGE_LADDER)]);
+		const feature = createItem(MAGE_LADDER);
+		const actor = createActor(10, [feature]);
 
-		setEffects(actor, wolfForm({ classFeatures: false }));
+		feature.unusable = UNUSABLE_REASON;
 		expect(getHighestSpellTier(actor)).toBe(0);
 
-		setEffects(actor);
+		feature.unusable = null;
 		expect(getHighestSpellTier(actor)).toBe(5);
 	});
 
 	it('counts the grants of a class, which is never Unusable', () => {
 		const actor = createActor(10, [createItem(MAGE_LADDER, 'class')]);
-		setEffects(actor, wolfForm({ classFeatures: false }));
 
 		expect(getHighestSpellTier(actor)).toBe(5);
 	});

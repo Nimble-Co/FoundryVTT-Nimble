@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { calculateDefaultRollModes } from '../ActorSavingThrowConfigDialog.utils.js';
+import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import {
+	calculateDefaultRollModes,
+	rollModesDifferFromDefaults,
+} from '../ActorSavingThrowConfigDialog.utils.js';
 
 const SAVING_THROW_KEYS = ['strength', 'dexterity', 'intelligence', 'will'];
 
@@ -71,5 +75,52 @@ describe('calculateDefaultRollModes', () => {
 			intelligence: 0,
 			will: 0,
 		});
+	});
+});
+
+describe('rollModesDifferFromDefaults', () => {
+	const elf = createItem('Elf', [
+		{ type: 'savingThrowRollMode', value: 1, mode: 'adjust', target: 'will', priority: 1 },
+	]);
+	/** The hero's stored defaults: the Warrior's, with the Elf's advantage on WIL. */
+	const stored = {
+		strength: { defaultRollMode: 1 },
+		dexterity: { defaultRollMode: -1 },
+		intelligence: { defaultRollMode: 0 },
+		will: { defaultRollMode: 1 },
+	};
+
+	function hero(
+		prepared: Record<string, { defaultRollMode: number }>,
+		effects: ReturnType<typeof wolfForm>[] = [],
+	) {
+		return {
+			items: [elf],
+			effects,
+			system: { savingThrows: prepared },
+			_source: { system: { savingThrows: stored } },
+		};
+	}
+
+	it('is false when the roll modes are the defaults', () => {
+		expect(rollModesDifferFromDefaults(hero(stored), WARRIOR_SAVES, SAVING_THROW_KEYS)).toBe(false);
+	});
+
+	it('is true when a roll mode is not its default', () => {
+		const changed = { ...stored, will: { defaultRollMode: 0 } };
+
+		expect(rollModesDifferFromDefaults(hero(changed), WARRIOR_SAVES, SAVING_THROW_KEYS)).toBe(true);
+	});
+
+	it("compares the stored roll modes in a Form that takes the creature's saves", () => {
+		const wolfSaves = {
+			strength: { defaultRollMode: 0 },
+			dexterity: { defaultRollMode: 1 },
+			intelligence: { defaultRollMode: -1 },
+			will: { defaultRollMode: 0 },
+		};
+		const inForm = hero(wolfSaves, [wolfForm({ ancestry: false }, { saves: 'form' })]);
+
+		expect(rollModesDifferFromDefaults(inForm, WARRIOR_SAVES, SAVING_THROW_KEYS)).toBe(false);
 	});
 });

@@ -2,6 +2,7 @@ import calculateSavingThrowRollModes, {
 	type ClassSavingThrowDefaults,
 	type SavingThrowRollModeRuleData,
 } from '#utils/rolls/calculateSavingThrowRollModes.js';
+import { currentForm, type FormHolder } from '#utils/transformation/currentForm.js';
 
 interface RuleBearingItem {
 	name?: string;
@@ -24,4 +25,26 @@ export function calculateDefaultRollModes(
 	const rules = [...items].flatMap((item) => [...item.rules.values()]);
 
 	return calculateSavingThrowRollModes(rules, classSavingThrows, savingThrowKeys);
+}
+
+type SavingThrows = Partial<Record<string, { defaultRollMode?: number }>>;
+
+interface SaveConfigActor extends FormHolder {
+	items: Iterable<RuleBearingItem>;
+	system?: { savingThrows?: SavingThrows };
+	_source?: { system?: { savingThrows?: SavingThrows } };
+}
+
+/**
+ * The stored default roll modes differ from what "Reset to Class Defaults" writes, so the button shows.
+ * In a Form this reads the stored roll modes, because the Form's saves go over the prepared ones.
+ */
+export function rollModesDifferFromDefaults(
+	actor: SaveConfigActor,
+	classSavingThrows: ClassSavingThrowDefaults,
+	savingThrowKeys: string[],
+): boolean {
+	const expected = calculateDefaultRollModes(actor.items, classSavingThrows, savingThrowKeys);
+	const saves = (currentForm(actor) ? actor._source : actor)?.system?.savingThrows ?? {};
+	return savingThrowKeys.some((key) => (saves[key]?.defaultRollMode ?? 0) !== expected[key]);
 }

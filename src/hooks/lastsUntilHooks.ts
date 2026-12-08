@@ -1,13 +1,5 @@
 import { systemHookName } from '#system';
 import type { EventHost, FreeUseCause, TurnMomentType, TurnPlace } from '#types/cardEvent.d.ts';
-import { getActorHealthState } from '#utils/actor/actorHealthState.js';
-import {
-	ACTOR_HP_PATHS,
-	ACTOR_WOUNDS_PATHS,
-	hasAnyActorChangeAt,
-	hpGained,
-} from '#utils/actor/actorHpChangePaths.js';
-import { getActorWoundsValueAndMax } from '#utils/actor/actorResources.js';
 import {
 	CONDITION_REPLACED_OPTION,
 	EFFECT_RECREATED_OPTION,
@@ -34,6 +26,7 @@ import { FORM_SIZE_OPTION } from '#utils/transformation/tokenSize.js';
 import { STATUS_EFFECT_IDS } from '../config/registerConditionsConfig.js';
 import type { DormantConditionData } from '../utils/actor/dormantConditions.js';
 import localize from '../utils/localize.js';
+import { onRuleEvent } from './ruleEvents.js';
 
 type HookFn = (...args: never[]) => unknown;
 const on = (event: string, handler: HookFn) =>
@@ -77,12 +70,9 @@ function onRound(type: 'roundStart' | 'roundEnd') {
 	};
 }
 
-const endedCombats = new Set<string>();
-
 /** A combat can start and end again, so each start and each end has its own moment card. */
-function endCombat(combat: Combat): void {
-	if (!isActiveGm() || !combat?.id || endedCombats.has(combat.id)) return;
-	endedCombats.add(combat.id);
+function endCombat({ combat }: { combat: Combat }): void {
+	if (!combat?.id) return;
 	const moment = {
 		key: `combatEnd:${combat.id}:${foundry.utils.randomID()}`,
 		heading: { key: 'NIMBLE.lastsUntil.chat.heading.combatEnd' },
@@ -97,7 +87,6 @@ function endCombat(combat: Combat): void {
 /** A core duration can end as combat starts. */
 function startCombat(combat: Combat): void {
 	if (!isActiveGm() || !combat.id) return;
-	endedCombats.delete(combat.id);
 	const moment = {
 		key: `combatStart:${combat.id}:${foundry.utils.randomID()}`,
 		heading: { key: 'NIMBLE.lastsUntil.chat.heading.combatStart' },
@@ -106,13 +95,7 @@ function startCombat(combat: Combat): void {
 }
 
 function onUpdateCombat(combat: Combat, changes: Record<string, unknown>): void {
-	if (changes.started === false) endCombat(combat);
 	if (changes.started === true) startCombat(combat);
-}
-
-function onDeleteCombat(combat: Combat): void {
-	endCombat(combat);
-	if (combat.id) endedCombats.delete(combat.id);
 }
 
 function onWorldTime(worldTime: number, delta: number): void {
@@ -134,29 +117,17 @@ function fireTempHpGone(actor: Actor, effectIds: readonly string[]): void {
 	}
 }
 
-/** The HP events, read as the rule events read them (`ruleEventDispatch`). */
 function onUpdateActor(actor: Actor, changes: Record<string, unknown>, options: unknown): void {
 	if (!isActiveGm()) return;
 	void followTempHpChange(actor as never, changes, options).then((ended) =>
 		fireTempHpGone(actor, ended),
 	);
-	const hpChanged = hasAnyActorChangeAt(changes, [ACTOR_HP_PATHS.value]);
-	const woundsChanged = hasAnyActorChangeAt(changes, [ACTOR_WOUNDS_PATHS.value]);
-	if (!hpChanged && !woundsChanged) return;
-
-	const hp = Number(foundry.utils.getProperty(actor, ACTOR_HP_PATHS.value) ?? 0);
-	if (hp <= 0) {
-		const wounds = getActorWoundsValueAndMax(actor as never);
-		const dead = !wounds || wounds.value >= wounds.max;
-		if (hpChanged) fireEvent('zeroHp', actor);
-		if (dead) fireEvent('die', actor);
-		return;
-	}
-	if (!hpChanged) return;
-	if (hpGained(actor, options) > 0) fireEvent('healed', actor);
-	const state = getActorHealthState(actor as never);
-	if (state === 'bloodied' || state === 'lastStand') fireEvent('wounded', actor);
 }
+
+const healthEvent =
+	(event: Parameters<typeof fireEvent>[0]) =>
+	({ actor }: { actor: unknown }) =>
+		fireEvent(event, actor as Actor);
 
 function onUpdateToken(
 	token: TokenDocument,
@@ -352,9 +323,13 @@ export default function registerLastsUntilHooks(): void {
 	on('nimbleCombatRoundStart', onRound('roundStart'));
 	on('nimbleCombatRoundEnd', onRound('roundEnd'));
 	on('updateCombat', onUpdateCombat);
-	on('deleteCombat', onDeleteCombat);
+	onRuleEvent('encounterEnd', endCombat);
 	on('updateWorldTime', onWorldTime);
 	on('updateActor', onUpdateActor);
+	onRuleEvent('zeroHp', healthEvent('zeroHp'));
+	onRuleEvent('killed', healthEvent('die'));
+	onRuleEvent('healed', healthEvent('healed'));
+	onRuleEvent('wounded', healthEvent('wounded'));
 	on('updateToken', onUpdateToken);
 	on('createActiveEffect', onCreateEffect);
 	on('updateActiveEffect', onUpdateEffect);

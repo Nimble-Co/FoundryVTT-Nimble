@@ -10,7 +10,7 @@ import localize from '#utils/localize.js';
 import { currentRoundId } from '../combat/perTurnUse.js';
 import { countsAsAttack, recordAttack } from '../combat/rushedAttacks.js';
 import type { FormHolder } from '../transformation/currentForm.js';
-import { unusableReason } from '../transformation/unusableReason.js';
+import type { UnusableReason } from '../transformation/unusableReason.js';
 import { OPTION_SET_OPTIONS } from './optionSets.js';
 
 export const AFFLICTIONS: readonly ControlAffliction[] = ['charged', 'smoldering', 'slowed'];
@@ -36,6 +36,7 @@ interface ControlActor extends FormHolder {
 		name?: string | null;
 		type?: string;
 		system?: { tier?: number };
+		unusable?: UnusableReason | null;
 		activate?(options: object): Promise<unknown>;
 	}>;
 	getFlag?(scope: string, key: string): unknown;
@@ -127,10 +128,7 @@ export function optionRows(actor: ControlActor) {
 
 export function cantripsOf(actor: ControlActor) {
 	return [...(actor.items ?? [])]
-		.filter(
-			(item) =>
-				item.type === 'spell' && (item.system?.tier ?? 0) === 0 && !unusableReason(actor, item),
-		)
+		.filter((item) => item.type === 'spell' && (item.system?.tier ?? 0) === 0 && !item.unusable)
 		.map((item) => ({ id: item.id ?? '', name: item.name ?? '' }));
 }
 

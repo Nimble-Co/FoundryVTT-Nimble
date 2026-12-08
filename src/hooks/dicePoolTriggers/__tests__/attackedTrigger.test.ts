@@ -84,6 +84,7 @@ describe('registerAttackedTriggerHooks', () => {
 
 		const target = { id: 'hero', type: 'character' } as unknown as Actor.Implementation;
 		callbacks.get('nimble.damageApplied')?.({
+			sourceActor: { id: 'goblin', type: 'npc' },
 			targetActor: target,
 			isCritical: false,
 			discardedCritTriggers: true,
@@ -98,10 +99,32 @@ describe('registerAttackedTriggerHooks', () => {
 		registerAttackedTriggerHooks();
 
 		const target = { id: 'hero', type: 'character' } as unknown as Actor.Implementation;
-		callbacks.get('nimble.damageApplied')?.({ targetActor: target, isCritical: true });
+		callbacks.get('nimble.damageApplied')?.({
+			sourceActor: { id: 'goblin', type: 'npc' },
+			targetActor: target,
+			isCritical: true,
+		});
 
 		expect(applyRefillToActorIfEligible).toHaveBeenCalledWith(target, 'onAttacked');
 		expect(applyRefillToActorIfEligible).toHaveBeenCalledWith(target, 'onCritReceived');
+	});
+
+	it('does not fire onCritReceived when an ally crits the creature', async () => {
+		const callbacks = createHookCapture(globals().Hooks.on);
+		const { registerAttackedTriggerHooks } = await import('../attackedTrigger.js');
+		registerAttackedTriggerHooks();
+
+		const target = { id: 'hero', type: 'character' } as unknown as Actor.Implementation;
+		const ally = { id: 'friend', type: 'character' };
+		callbacks.get('nimble.damageApplied')?.({
+			sourceActor: ally,
+			targetActor: target,
+			isCritical: true,
+		});
+		callbacks.get('nimble.discardedCritTriggered')?.({ sourceActor: ally, targetActor: target });
+
+		expect(applyRefillToActorIfEligible).toHaveBeenCalledWith(target, 'onAttacked');
+		expect(applyRefillToActorIfEligible).not.toHaveBeenCalledWith(target, 'onCritReceived');
 	});
 
 	it('does not throw when payload has no target', async () => {

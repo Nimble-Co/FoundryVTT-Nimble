@@ -7,6 +7,7 @@ import {
 	createHookCapture,
 	createMockCombatActor,
 } from '../../../../tests/mocks/combat.js';
+import { UNUSABLE_REASON } from '../../../utils/transformation/unusableReason.js';
 
 function globals() {
 	return getTestGlobals<CombatDefeatSyncTestGlobals>();
@@ -144,7 +145,9 @@ describe('registerCombatantHealthStateSync', () => {
 				hpMax: 320,
 				lastStandHp: 180,
 			});
-			Object.assign(monster, { effects: [wolfForm({ monsterAbilities: false })] });
+			for (const item of monster.items as unknown as { unusable?: string }[]) {
+				item.unusable = UNUSABLE_REASON;
+			}
 
 			await atZeroHp(monster);
 

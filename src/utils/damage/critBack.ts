@@ -4,7 +4,7 @@ import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
 import { ruleLabel, rulesOfType } from '../actor/actorRules.js';
 import localize from '../localize.js';
 import type { FormHolder } from '../transformation/currentForm.js';
-import { unusableReason } from '../transformation/unusableReason.js';
+import type { UnusableReason } from '../transformation/unusableReason.js';
 import { flattenEffectsTree } from '../treeManipulation/flattenEffectsTree.js';
 
 const SENT_FLAG = 'critBackSent';
@@ -13,6 +13,7 @@ interface AttackingItem {
 	id?: string | null;
 	name?: string;
 	system?: { activation?: { effects?: unknown[] } };
+	unusable?: UnusableReason | null;
 	activate?(options: object): Promise<unknown>;
 }
 
@@ -46,7 +47,7 @@ export function attackRows(creature: Creature) {
 	return [...(creature.items ?? [])]
 		.filter(
 			(item) =>
-				!unusableReason(creature, item) &&
+				!item.unusable &&
 				(
 					flattenEffectsTree((item.system?.activation?.effects ?? []) as never) as {
 						type?: string;

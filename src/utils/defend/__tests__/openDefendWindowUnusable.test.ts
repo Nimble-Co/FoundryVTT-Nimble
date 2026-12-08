@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InlineUseFixture } from '../../../../tests/fixtures/inlineUse.js';
-import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
 
 const TOKEN = 'Scene.s.Token.pip';
 const INFUSION = 'Item.infusion:infusion';
@@ -52,6 +52,7 @@ const infusion = {
 		name: 'Infusion',
 		type: 'feature',
 		system: { featureType: 'class' },
+		unusable: null as UnusableReason | null,
 		getDomain: () => new Set(),
 	},
 	way: 'withDefend',
@@ -90,6 +91,7 @@ beforeEach(() => {
 	vi.stubGlobal('fromUuidSync', () => null);
 	requestDefend.mockClear();
 	payDefendOption.mockClear();
+	infusion.parentDocument.unusable = null;
 	reactor = {
 		actor: {
 			uuid: 'Actor.pip',
@@ -122,8 +124,9 @@ describe('the Defend window and a Form', () => {
 	});
 
 	it('refuses a tick of a feature that became Unusable while the window was open', async () => {
+		// A Form starts: the actor's preparation marks the feature.
 		playerChooses = () => {
-			reactor.actor.effects = [wolfForm({ classFeatures: false })];
+			infusion.parentDocument.unusable = UNUSABLE_REASON;
 			return { optionId: 'defend', ticks: [INFUSION] };
 		};
 
@@ -135,7 +138,7 @@ describe('the Defend window and a Form', () => {
 		expect(ui.notifications.warn).toHaveBeenCalledWith('Infusion: Unusable while transformed');
 
 		playerChooses = () => {
-			reactor.actor.effects = [];
+			infusion.parentDocument.unusable = null;
 			return { optionId: 'defend', ticks: [INFUSION] };
 		};
 		await openDefendWindow(card as never, reactor.actor as never);

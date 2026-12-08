@@ -1,7 +1,10 @@
 <script>
 	import localize from '#utils/localize.js';
 	import replaceHyphenWithMinusSign from '../dataPreparationHelpers/replaceHyphenWithMinusSign.js';
-	import { calculateDefaultRollModes } from './ActorSavingThrowConfigDialog.utils.js';
+	import {
+		calculateDefaultRollModes,
+		rollModesDifferFromDefaults,
+	} from './ActorSavingThrowConfigDialog.utils.js';
 
 	/**
 	 * The compact label for a roll mode level: "Adv ×2", "Dis ×1", "Normal".
@@ -190,27 +193,14 @@
 	}
 
 	// Check if current roll modes differ from calculated defaults
-	let rollModesDifferFromDefaults = $derived.by(() => {
+	let resetShows = $derived.by(() => {
 		// NPCs don't have classes, so we can't check class defaults
 		if (!hasClasses) return false;
 
 		const classSavingThrows = primaryClassSavingThrows();
 		if (!classSavingThrows) return false;
 
-		const expectedRollModes = calculateDefaultRollModes(
-			document.items,
-			classSavingThrows,
-			savingThrowKeys,
-		);
-
-		// Compare current values to expected defaults
-		for (const saveKey of savingThrowKeys) {
-			const current = characterSavingThrows[saveKey]?.defaultRollMode ?? 0;
-			const expected = expectedRollModes[saveKey];
-			if (current !== expected) return true;
-		}
-
-		return false;
+		return rollModesDifferFromDefaults(document.reactive, classSavingThrows, savingThrowKeys);
 	});
 </script>
 
@@ -321,7 +311,7 @@
 				{@render sectionHeader(
 					saveConfig.defaultRollMode,
 					saveConfig.defaultRollModeSubtitle,
-					rollModesDifferFromDefaults ? resetSavingThrowRollModes : null,
+					resetShows ? resetSavingThrowRollModes : null,
 				)}
 				<tr class="nimble-save-config__data-row nimble-save-config__data-row--roll-mode">
 					<th class="nimble-save-config__row-label">
