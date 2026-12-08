@@ -1,11 +1,7 @@
 import { stepShapeOf } from '#stepKinds/stepShapes.js';
 import type { DamageNode, DamageOutcomeNode, EffectNode, TextNode } from '#types/effectTree.js';
+import type { UseChip } from '#types/stepKind.d.ts';
 import { isDamageGroup } from './damageGroup.ts';
-
-/** One chip of an Inline Use: the damage of the card as one chip, or one other step. */
-export type UseChip =
-	| { kind: 'damage'; nodes: Array<DamageNode | DamageOutcomeNode> }
-	| { kind: 'step'; node: EffectNode };
 
 export interface UseGroups {
 	/** The steps that go to the targets of the use. */

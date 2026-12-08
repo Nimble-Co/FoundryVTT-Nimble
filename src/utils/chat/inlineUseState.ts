@@ -1,10 +1,10 @@
+import { stepActionsOf } from '#stepKinds/stepActions.js';
 import { stepShapeOf } from '#stepKinds/stepShapes.js';
 import { SYSTEM_ID } from '#system';
 import type { CardEventText } from '#types/cardEvent.d.ts';
 import type { EffectNode } from '#types/effectTree.js';
 import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.js';
-import { itemStepUsed } from '#utils/useItemStep/useItemFromCard.js';
-import { APPLIED_EFFECTS_FLAG, appliedRecord } from './appliedEffectsFlag.js';
+import { APPLIED_EFFECTS_FLAG } from './appliedEffectsFlag.js';
 import { ENDED_CONDITIONS_FLAG } from './endConditionsFromCard.js';
 import { APPLIED_WOUNDS_FLAG } from './woundFromCard.js';
 
@@ -45,27 +45,6 @@ function recordsOf(use: UseCard, flag: string): Records {
 
 function stepsOf(use: UseCard): EffectNode[] {
 	return flattenEffectsTree((use.system?.activation?.effects ?? []) as EffectNode[]);
-}
-
-/** Whether the use card records that the step was used. The saves are on cards of their own. */
-function stepUsed(use: UseCard, node: EffectNode): boolean {
-	const system = use.system ?? {};
-	switch (node.type) {
-		case 'damage':
-			return (system.appliedDamage?.targets?.length ?? 0) > 0;
-		case 'healing':
-			return !!system.appliedHealing?.[node.id];
-		case 'applyEffect':
-			return (appliedRecord(use.flags, node.id)?.length ?? 0) > 0;
-		case 'wound':
-			return !!recordsOf(use, APPLIED_WOUNDS_FLAG)[node.id];
-		case 'endConditions':
-			return !!recordsOf(use, ENDED_CONDITIONS_FLAG)[node.id];
-		case 'useItem':
-			return itemStepUsed(use as never, node.id);
-		default:
-			return false;
-	}
 }
 
 /** Temp healing that an Apply Effect step gives: its chip has no button of its own. */
@@ -130,7 +109,11 @@ function waitingParts(use: UseCard, parts: UseParts): WaitingPart[] {
 	}
 	if (areaWaits(use)) part(parts.areaPart).area = true;
 	return [...byPart.values()]
-		.filter((entry) => !entry.taken && !entry.steps.some((node) => stepUsed(use, node)))
+		.filter(
+			(entry) =>
+				!entry.taken &&
+				!entry.steps.some((node) => stepActionsOf(node)?.used?.(use as never, node)),
+		)
 		.map((entry) => ({
 			steps: entry.steps,
 			count: entry.steps.length + entry.open + (entry.area ? 1 : 0),
