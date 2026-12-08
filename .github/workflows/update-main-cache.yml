@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'pnpm-lock.yaml'
+      - '.github/workflows/update-main-cache.yml'
 
 env:
   node_version: 22
@@ -27,10 +28,13 @@ jobs:
       - name: Install pnpm
         uses: pnpm/action-setup@v4
 
+      - name: Find the pnpm store
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+
       - name: Cache pnpm store
         uses: actions/cache@v4
         with:
-          path: ~/.local/share/pnpm/store/v10
+          path: ${{ env.STORE_PATH }}
           key: pnpm-main-${{ hashFiles('**/pnpm-lock.yaml') }}
 
       - name: Install dependencies
