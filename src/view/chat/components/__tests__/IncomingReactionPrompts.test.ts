@@ -116,17 +116,11 @@ function createMessage(
 		speakerActor: speakerUuid ? { uuid: speakerUuid } : null,
 		system: { incomingReactions: entries, rerolls },
 		reactive: null as unknown,
-		spendsPoolAgain: vi.fn(() => false),
 		cardRerolls: {
-			canStillUseReroll: vi.fn(() => true),
-			blockedReroll: vi.fn(() => null),
-			rerollDiceToPick: vi.fn(() => null),
-			severalDiceToPick: vi.fn(() => null),
-			changeToPick: vi.fn(() => null),
-			rerollStatsToPick: vi.fn(() => null),
+			row: vi.fn(() => ({ state: 'usable', needs: { kind: 'nothing' } }) as unknown),
 			resultUseOf: vi.fn(() => null),
 			addLeftOutReroll: vi.fn(async () => undefined),
-		} as Record<string, unknown> & { canStillUseReroll: ReturnType<typeof vi.fn> },
+		} as Record<string, unknown> & { row: ReturnType<typeof vi.fn> },
 	};
 	message.reactive = message;
 	return message;
@@ -604,11 +598,11 @@ describe('IncomingReactionPrompts', () => {
 
 		it('hides a spend from a pool this attack already spent from', async () => {
 			const message = createMessage([spendEntry()]);
-			message.spendsPoolAgain.mockReturnValue(true);
+			message.cardRerolls.row.mockReturnValue({ state: 'hidden', needs: { kind: 'nothing' } });
 			render(IncomingReactionPromptsTestHarness, { props: { messageDocument: message } });
 
 			expect(spendButton()).toBeNull();
-			expect(message.spendsPoolAgain).toHaveBeenCalledWith(
+			expect(message.cardRerolls.row).toHaveBeenCalledWith(
 				expect.objectContaining({ id: 'spend-1' }),
 			);
 		});
@@ -1235,7 +1229,10 @@ describe('IncomingReactionPrompts', () => {
 
 			function pickerMessage(dice: unknown[]) {
 				const message = createMessage([rerollEntry()]);
-				Object.assign(message.cardRerolls, { rerollDiceToPick: vi.fn(() => dice) });
+				message.cardRerolls.row.mockReturnValue({
+					state: 'usable',
+					needs: { kind: 'oneDie', dice },
+				});
 				return message;
 			}
 
@@ -1267,6 +1264,36 @@ describe('IncomingReactionPrompts', () => {
 					pick: { die: { term: 2, result: 0 } },
 				});
 				expect(rollPlace().getByText('Rerolling with Pocket Sand')).toBeTruthy();
+			});
+
+			it('opens a picker of several dice, and sends the dice the player picks', async () => {
+				const message = createMessage([rerollEntry()]);
+				message.cardRerolls.row.mockReturnValue({
+					state: 'usable',
+					needs: { kind: 'severalDice', dice: [primary, pool], max: 2, manaPerDie: 0 },
+				});
+				render(IncomingReactionPromptsTestHarness, { props: { messageDocument: message } });
+
+				await useFeature(rollPlace(), /Reroll with Pocket Sand/);
+				await settle();
+				expect(rollPlace().getByText(/0 of 2 dice/)).toBeTruthy();
+
+				await fireEvent.click(rollPlace().getByRole('button', { name: 'Reroll the 1 (Primary)' }));
+				await fireEvent.click(rollPlace().getByRole('button', { name: 'Reroll the 5' }));
+				await fireEvent.click(rollPlace().getByRole('button', { name: 'Reroll' }));
+				await settle();
+
+				expect(requestIncomingAttackReaction).toHaveBeenCalledWith({
+					messageId: 'message-1',
+					entryId: 'reroll-entry',
+					forceHeroicReaction: false,
+					pick: {
+						dice: [
+							{ term: 0, result: 0 },
+							{ term: 2, result: 0 },
+						],
+					},
+				});
 			});
 
 			it('names the Primary Die and puts the focus on it', async () => {
@@ -1370,7 +1397,10 @@ describe('IncomingReactionPrompts', () => {
 
 			function changeMessage(setsValue: boolean, dice: unknown[]) {
 				const message = createMessage([rerollEntry({ use: 'change' })]);
-				Object.assign(message.cardRerolls, { changeToPick: vi.fn(() => ({ setsValue, dice })) });
+				message.cardRerolls.row.mockReturnValue({
+					state: 'usable',
+					needs: { kind: setsValue ? 'dieThenValue' : 'oneDie', dice },
+				});
 				return message;
 			}
 
@@ -1681,10 +1711,10 @@ describe('IncomingReactionPrompts', () => {
 
 		it('asks the card whether each reroll can still be used, and hides it when not', () => {
 			const message = createMessage([rerollEntry()]);
-			message.cardRerolls.canStillUseReroll.mockReturnValue(false);
+			message.cardRerolls.row.mockReturnValue({ state: 'hidden', needs: { kind: 'nothing' } });
 			render(IncomingReactionPromptsTestHarness, { props: { messageDocument: message } });
 
-			expect(message.cardRerolls.canStillUseReroll).toHaveBeenCalledWith(
+			expect(message.cardRerolls.row).toHaveBeenCalledWith(
 				expect.objectContaining({ id: 'reroll-entry' }),
 			);
 			expect(screen.queryByRole('button')).toBeNull();

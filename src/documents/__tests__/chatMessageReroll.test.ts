@@ -717,8 +717,8 @@ describe('resolveRerollReaction', () => {
 			const message = createMessage({ entries: [rerollEntry({ use: 'change' })] });
 
 			// The test roll has no dice; diceForRule has its own tests.
-			expect(message.cardRerolls.changeToPick(rerollEntry({ use: 'change' }) as never)).toEqual({
-				setsValue: true,
+			expect(message.cardRerolls.row(rerollEntry({ use: 'change' }) as never).needs).toEqual({
+				kind: 'dieThenValue',
 				dice: [],
 			});
 		});
@@ -727,16 +727,16 @@ describe('resolveRerollReaction', () => {
 			setupWorld(change('add'));
 			const message = createMessage({ entries: [rerollEntry({ use: 'change' })] });
 
-			expect(
-				message.cardRerolls.changeToPick(rerollEntry({ use: 'change' }) as never)?.setsValue,
-			).toBe(false);
+			expect(message.cardRerolls.row(rerollEntry({ use: 'change' }) as never).needs.kind).toBe(
+				'oneDie',
+			);
 		});
 
-		it('gives no change to pick for a reroll entry', () => {
+		it('gives nothing to pick for a Reroll of the whole roll', () => {
 			setupWorld();
 			const message = createMessage();
 
-			expect(message.cardRerolls.changeToPick(rerollEntry() as never)).toBeNull();
+			expect(message.cardRerolls.row(rerollEntry() as never).needs).toEqual({ kind: 'nothing' });
 		});
 
 		it('refuses a change of a picked die when no die was picked', async () => {
@@ -884,13 +884,6 @@ describe('resolveRerollReaction', () => {
 
 			expect(message.update).not.toHaveBeenCalled();
 		});
-	});
-
-	it('gives no dice to pick for a rule that rerolls the whole roll', () => {
-		setupWorld();
-		const message = createMessage();
-
-		expect(message.cardRerolls.rerollDiceToPick(rerollEntry() as never)).toBeNull();
 	});
 
 	describe('Modify Reroll rules of the reroll owner', () => {
@@ -1330,7 +1323,7 @@ describe('resolveRerollReaction', () => {
 			const other = rerollEntry({ id: 'entry-2' });
 			(message.system.incomingReactions as unknown[]).push(other);
 
-			expect(message.cardRerolls.canStillUseReroll(other as never)).toBe(false);
+			expect(message.cardRerolls.row(other as never).state).toBe('hidden');
 			expect(message.cardDamage.canApplyAll()).toBe(false);
 			expect(message.cardDamage.canApply(5)).toBe(false);
 		});
@@ -1646,35 +1639,35 @@ describe('resolveRerollReaction', () => {
 		});
 	});
 
-	describe('canStillUseReroll', () => {
-		it('is true while every gate passes', () => {
+	describe('the state of a row', () => {
+		it('is usable while every gate passes', () => {
 			setupWorld();
 			const message = createMessage();
 
-			expect(message.cardRerolls.canStillUseReroll(rerollEntry() as never)).toBe(true);
+			expect(message.cardRerolls.row(rerollEntry() as never).state).toBe('usable');
 		});
 
-		it('is false when the outcome no longer matches the rule', () => {
+		it('is hidden when the outcome no longer matches the rule', () => {
 			setupWorld({ outcome: 'criticalHit' });
 			const message = createMessage({ isCritical: false });
 
-			expect(message.cardRerolls.canStillUseReroll(rerollEntry() as never)).toBe(false);
+			expect(message.cardRerolls.row(rerollEntry() as never).state).toBe('hidden');
 		});
 
-		it('is false when the rule no longer offers the reroll', () => {
+		it('is hidden when the rule no longer offers the reroll', () => {
 			setupWorld({ offersUseOn: vi.fn(() => false) });
 			const message = createMessage();
 
-			expect(message.cardRerolls.canStillUseReroll(rerollEntry() as never)).toBe(false);
+			expect(message.cardRerolls.row(rerollEntry() as never).state).toBe('hidden');
 		});
 
-		it('is false for a once per attack rule when the card has a used entry of it', () => {
+		it('is hidden for a once per attack rule when the card has a used entry of it', () => {
 			setupWorld({ oncePerRoll: true });
 			const message = createMessage({
 				entries: [rerollEntry({ id: 'entry-0', used: true }), rerollEntry()],
 			});
 
-			expect(message.cardRerolls.canStillUseReroll(rerollEntry() as never)).toBe(false);
+			expect(message.cardRerolls.row(rerollEntry() as never).state).toBe('hidden');
 		});
 
 		describe('a roller reroll that spends from a charge pool', () => {
@@ -1716,21 +1709,21 @@ describe('resolveRerollReaction', () => {
 			const rollerEntry = () =>
 				rerollEntry({ actorUuid: 'Actor.attacker', targetTokenUuid: null, side: 'roller' });
 
-			it('is true when the attack spent nothing from that pool', () => {
+			it('is usable when the attack spent nothing from that pool', () => {
 				withCombatDice();
 				const message = createMessage({ entries: [rollerEntry()] });
 
-				expect(message.cardRerolls.canStillUseReroll(rollerEntry() as never)).toBe(true);
+				expect(message.cardRerolls.row(rollerEntry() as never).state).toBe('usable');
 			});
 
-			it('is false when the attack already spent from that pool in the roll window', () => {
+			it('is hidden when the attack already spent from that pool in the roll window', () => {
 				withCombatDice();
 				const message = createMessage({
 					entries: [rollerEntry()],
 					flags: { chargeConsumption: [{ poolId: 'combat-dice', change: -1 }] },
 				});
 
-				expect(message.cardRerolls.canStillUseReroll(rollerEntry() as never)).toBe(false);
+				expect(message.cardRerolls.row(rollerEntry() as never).state).toBe('hidden');
 			});
 
 			it('refuses the reroll when the attack already spent from that pool', async () => {
@@ -1746,15 +1739,15 @@ describe('resolveRerollReaction', () => {
 			});
 		});
 
-		it('is false for a used entry and for a roll that misses by force', () => {
+		it('hides a used entry and a roll that misses by force', () => {
 			setupWorld();
 
-			expect(
-				createMessage().cardRerolls.canStillUseReroll(rerollEntry({ used: true }) as never),
-			).toBe(false);
-			expect(
-				createMessage({ forceMiss: true }).cardRerolls.canStillUseReroll(rerollEntry() as never),
-			).toBe(false);
+			expect(createMessage().cardRerolls.row(rerollEntry({ used: true }) as never).state).toBe(
+				'hidden',
+			);
+			expect(createMessage({ forceMiss: true }).cardRerolls.row(rerollEntry() as never).state).toBe(
+				'hidden',
+			);
 		});
 	});
 
@@ -2017,8 +2010,9 @@ describe('a reroll from a rule with a stat to pick', () => {
 	it('lists the other stats for the row', () => {
 		setupWorld({ usesAnotherStat: true, die: 'wholeRoll' });
 		const message = messageWithStat();
-		const stats = message.cardRerolls.rerollStatsToPick(rerollEntry() as never);
-		expect(stats?.map((choice) => choice.stat)).toEqual(['dexterity', 'intelligence', 'will']);
+		const needs = message.cardRerolls.row(rerollEntry() as never).needs;
+		const stats = needs.kind === 'stat' ? needs.stats : [];
+		expect(stats.map((choice) => choice.stat)).toEqual(['dexterity', 'intelligence', 'will']);
 	});
 
 	it('swaps the stat in the new roll and tells it in the history', async () => {

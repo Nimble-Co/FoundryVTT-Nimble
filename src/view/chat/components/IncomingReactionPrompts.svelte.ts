@@ -1,4 +1,5 @@
 import { createSubscriber } from 'svelte/reactivity';
+import type { ChangeThisRollRow, RowNeeds } from '#documents/chatMessage/cardRerolls.ts';
 import type { NimbleChatMessage } from '#documents/chatMessage.ts';
 import type {
 	IncomingReactionActorGroup,
@@ -267,14 +268,9 @@ export function createIncomingReactionPromptsState(
 		if (ownsControl) control.restoreFocus();
 	});
 
-	function rowStateOf(entry: IncomingReactionEntry): 'usable' | 'naturalOne' | 'hidden' {
+	function rowStateOf(entry: IncomingReactionEntry): ChangeThisRollRow['state'] {
 		if (!mayActHere(text.reactingActor(entry))) return 'hidden';
-		if (entry.kind !== 'reroll') return message?.spendsPoolAgain(entry) ? 'hidden' : 'usable';
-		const cardRerolls = message?.cardRerolls;
-		if (!cardRerolls) return 'hidden';
-		if (cardRerolls.canStillUseReroll(entry)) return 'usable';
-		// A reroll the card no longer allows (outcome, side, cost) is hidden.
-		return cardRerolls.blockedReroll(entry) ?? 'hidden';
+		return message?.cardRerolls.row(entry).state ?? 'hidden';
 	}
 
 	/**
@@ -328,59 +324,49 @@ export function createIncomingReactionPromptsState(
 		});
 	}
 
-	function rerollPicker(entry: IncomingReactionEntry): IncomingReactionPicking | null {
-		const stats = message?.cardRerolls.rerollStatsToPick(entry) ?? null;
-		if (stats?.length) return { entry, dice: [], stats, rolling: null, sent: false };
-		const several = message?.cardRerolls.severalDiceToPick(entry) ?? null;
-		if (several) {
-			return {
-				entry,
-				dice: several.dice,
-				rolling: null,
-				sent: false,
-				several: { max: several.max, manaPerDie: several.manaPerDie },
-			};
+	/** The picker a row with these needs opens, or null when it is sent at once. */
+	function pickerOf(
+		entry: IncomingReactionEntry,
+		needs: RowNeeds | undefined,
+	): IncomingReactionPicking | null {
+		const base = { entry, rolling: null, sent: false };
+		switch (needs?.kind) {
+			case 'stat':
+				return { ...base, dice: [], stats: needs.stats };
+			case 'severalDice':
+				return {
+					...base,
+					dice: needs.dice,
+					several: { max: needs.max, manaPerDie: needs.manaPerDie },
+				};
+			case 'oneDie':
+				return needs.dice.length > 1 ? { ...base, dice: needs.dice } : null;
+			case 'dieThenValue':
+				if (needs.dice.length < 1) return null;
+				return {
+					...base,
+					dice: needs.dice,
+					setsValue: true,
+					valueDie: needs.dice.length === 1 ? needs.dice[0] : null,
+				};
+			default:
+				return null;
 		}
-		const dice = message?.cardRerolls.rerollDiceToPick(entry) ?? null;
-		return dice && dice.length > 1 ? { entry, dice, rolling: null, sent: false } : null;
-	}
-
-	/** A change picks its die, then its value when the rule sets one; an add with one die goes at once. */
-	function changePicker(entry: IncomingReactionEntry): IncomingReactionPicking | null {
-		const pick = message?.cardRerolls.changeToPick(entry) ?? null;
-		const dice = pick?.dice ?? [];
-		if (!pick || !(dice.length > 1 || (pick.setsValue && dice.length === 1))) return null;
-		return {
-			entry,
-			dice,
-			rolling: null,
-			sent: false,
-			setsValue: pick.setsValue,
-			valueDie: dice.length === 1 ? dice[0] : null,
-		};
 	}
 
 	function opensPicker(entry: IncomingReactionEntry): boolean {
-		if (entry.kind !== 'reroll' || entry.use === 'crit' || entry.use === 'result') return false;
-		return (entry.use === 'change' ? changePicker(entry) : rerollPicker(entry)) !== null;
+		if (entry.kind !== 'reroll') return false;
+		return pickerOf(entry, message?.cardRerolls.row(entry).needs) !== null;
 	}
 
 	async function useReroll(entry: IncomingReactionEntry): Promise<void> {
-		const opened = rerollPicker(entry);
+		const needs = message?.cardRerolls.row(entry).needs;
+		const opened = pickerOf(entry, needs);
 		if (opened) {
 			picking = opened;
 			return;
 		}
-		await sendReroll(entry, message?.cardRerolls.rerollDiceToPick(entry)?.[0] ?? null);
-	}
-
-	async function useChange(entry: IncomingReactionEntry): Promise<void> {
-		const opened = changePicker(entry);
-		if (opened) {
-			picking = opened;
-			return;
-		}
-		await sendReroll(entry, message?.cardRerolls.changeToPick(entry)?.dice[0] ?? null);
+		await sendReroll(entry, needs && 'dice' in needs ? (needs.dice[0] ?? null) : null);
 	}
 
 	/** Ask for the reroll or change. False when the player said no to the heroic reaction. */
@@ -491,8 +477,7 @@ export function createIncomingReactionPromptsState(
 			}
 
 			if (entry.kind === 'reroll') {
-				if (entry.use === 'crit' || entry.use === 'result') await sendReroll(entry, null);
-				else await (entry.use === 'change' ? useChange(entry) : useReroll(entry));
+				await useReroll(entry);
 				return;
 			}
 
