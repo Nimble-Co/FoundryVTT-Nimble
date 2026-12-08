@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
-import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
 import {
 	dualWieldOfferFor,
 	dualWieldRollOptions,
@@ -45,14 +45,12 @@ describe('the Dual wield tick', () => {
 
 	it('does not show when the other weapon is Unusable', () => {
 		const sword = weapon('sword', '1d8');
-		const form = wolfForm({ weapons: false });
-		form.system.form.keep.items.sword = true;
-
-		const tessa = { ...hero([sword, weapon('axe', '1d6')]), effects: [form] };
+		const axe = { ...weapon('axe', '1d6'), unusable: UNUSABLE_REASON as UnusableReason | null };
+		const tessa = hero([sword, axe]);
 
 		expect(dualWieldOfferFor(tessa, sword)).toBeNull();
 
-		tessa.effects = [];
+		axe.unusable = null;
 		expect(dualWieldOfferFor(tessa, sword)?.other?.name).toBe('axe');
 	});
 

@@ -11,6 +11,7 @@ import { isEnemyAttacker } from '../../utils/actor/isEnemyAttacker.js';
 import type { AttackDelivery } from '../../utils/damage/attackDelivery.js';
 import { firesCritTriggers } from '../../utils/reroll/firesCritTriggers.js';
 import { checkFormulaReferences, ruleOwner } from '../../utils/rolls/formulaReferences.js';
+import type { UnusableReason } from '../../utils/transformation/unusableReason.js';
 import { PredicateField } from '../fields/PredicateField.js';
 import type { RuleFormGroup } from './_formLayout.js';
 import { type EffectParent, isEffectParent } from './_ruleParent.js';
@@ -35,6 +36,7 @@ interface NimbleBaseItem extends Item {
 	actor: NimbleBaseActor;
 	sourceId: string | undefined;
 	grantedBy: NimbleBaseItem | null;
+	unusable?: UnusableReason | null;
 }
 
 /** The document that holds a rule in its `system.rules`. */

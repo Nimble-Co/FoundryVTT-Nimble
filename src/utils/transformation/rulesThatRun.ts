@@ -1,6 +1,6 @@
 import type { FormNumberRow } from '../../models/activeEffect/nimbleEffectChoices.js';
-import { currentForm, type FormHolder, isWithoutItsForm } from './currentForm.js';
-import { type UsableItem, unusableReason } from './unusableReason.js';
+import { type CurrentForm, currentForm, type FormHolder } from './currentForm.js';
+import { FORM_ENDED_REASON, type UsableItem } from './unusableReason.js';
 
 /** The number that each rule type adds to. A number that the Form keeps, or compares, keeps its rules. */
 const NUMBER_OF_RULE: Partial<Record<string, FormNumberRow>> = {
@@ -30,22 +30,23 @@ const ALWAYS_RUN = new Set([
 ]);
 
 /**
- * The rules of `item` on `actor` that run now. A part of a Form that is not on has none. An Unusable item
- * keeps only the rules of a number that the Form keeps or that is always its own, and its pool rules.
+ * The rules of `item` on `actor` that run now, from the item's prepared `unusable`. A part of a Form that is
+ * not on has none. An Unusable item keeps only the rules of a number that the Form keeps or that is always
+ * its own, and its pool rules. Data preparation gives the `form` it found; other readers leave it out.
  */
 export function rulesThatRun<Rule extends { type?: string }>(
 	actor: FormHolder | null | undefined,
 	item: UsableItem,
 	rules: Iterable<Rule>,
+	form?: CurrentForm | null,
 ): Rule[] {
-	const holder = actor ?? {};
-	if (isWithoutItsForm(item, holder)) return [];
+	if (item.unusable === FORM_ENDED_REASON) return [];
 	const all = [...rules];
-	const form = currentForm(holder);
-	if (!form || !unusableReason(holder, item)) return all;
+	if (!item.unusable) return all;
+	const numbers = (form === undefined ? currentForm(actor ?? {}) : form)?.numbers;
 	return all.filter(({ type = '' }) => {
 		if (ALWAYS_RUN.has(type)) return true;
 		const row = NUMBER_OF_RULE[type];
-		return !!row && form.numbers[row] !== 'form';
+		return !!row && !!numbers && numbers[row] !== 'form';
 	});
 }

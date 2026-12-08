@@ -6,7 +6,7 @@ import { mayActHere } from '#utils/chat/cardOperations.js';
 import { isInlineUse } from '#utils/chat/inlineUses.js';
 import type { LineCard } from '#utils/chat/lineClick.js';
 import { cardAttackRollMode } from '#utils/rolls/cardAttackOutcome.js';
-import { refuseUnusableSource } from '#utils/transformation/refuseUnusableSource.js';
+import { refuseUnusable, usedItemAt } from '#utils/transformation/refuseUnusable.js';
 import { pickStepItem } from '#utils/useItemStep/pickStepItem.js';
 import { closeChoice } from './closeChoice.js';
 import { noChargeText } from './noChargeText.js';
@@ -76,7 +76,7 @@ export async function freeUseFromLine(card: LineCard, event: CardEvent): Promise
 	const holder = holderOf(action);
 	if (!holder?.prepareItemUse) return false;
 	// A line from before a Form checks its feature again.
-	if (refuseUnusableSource(sourceItemUuid(action))) return false;
+	if (refuseUnusable(null, usedItemAt(sourceItemUuid(action)))) return false;
 	const blocked = freeUseBlockedReason(action);
 	if (blocked) {
 		ui.notifications?.warn(blocked);

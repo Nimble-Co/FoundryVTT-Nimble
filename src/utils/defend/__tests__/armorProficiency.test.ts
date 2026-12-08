@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON } from '../../transformation/unusableReason.js';
 import { wearsArmorWithoutProficiency } from '../armorProficiency.js';
 
 function armor(objectType: string, armorType = '', equipped = true) {
@@ -39,7 +40,8 @@ describe('wearsArmorWithoutProficiency', () => {
 	});
 
 	it('does not check Unusable armor, unless the Form keeps the armor', () => {
-		const plate = { ...hero([armor('armor', 'plate')], []) };
+		const plate = hero([armor('armor', 'plate')], []);
+		Object.assign(plate.items[0], { unusable: UNUSABLE_REASON });
 
 		expect(
 			wearsArmorWithoutProficiency({

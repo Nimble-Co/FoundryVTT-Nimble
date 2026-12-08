@@ -6,7 +6,6 @@
 	import { CONDITIONS_CHANGED_HOOK } from '../../settings/customConditionSettings.js';
 	import { SYSTEM_ID } from '#system';
 	import { type FormEffect, isOffForm } from '#utils/transformation/currentForm.js';
-	import { isEffectOfUnusableItem } from '#utils/transformation/isEffectOfUnusableItem.ts';
 
 	interface Props {
 		actor: (Actor.Implementation & { reactive: Actor.Implementation }) | null;
@@ -53,7 +52,7 @@
 		return effects.filter(
 			(effect) =>
 				!isOffForm(effect as unknown as FormEffect) &&
-				!isEffectOfUnusableItem(effect as unknown as Parameters<typeof isEffectOfUnusableItem>[0]),
+				!(effect.transfer && (effect.parent as { unusable?: unknown } | null)?.unusable),
 		);
 	});
 

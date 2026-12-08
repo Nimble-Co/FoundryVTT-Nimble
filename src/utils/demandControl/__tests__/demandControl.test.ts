@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
-import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
 import {
 	applyControlChoice,
 	cantripsOf,
@@ -121,19 +121,23 @@ describe('the window', () => {
 	});
 
 	it('leaves out an Unusable cantrip', () => {
-		const form = wolfForm({ spells: false });
-		form.system.form.keep.items.a = true;
+		const heatLash = {
+			id: 'b',
+			name: 'Heat Lash',
+			type: 'spell',
+			system: { tier: 0 },
+			unusable: UNUSABLE_REASON as UnusableReason | null,
+		};
 		const actor = hero(undefined, {
-			effects: [form],
 			items: [
-				{ id: 'a', name: 'Ice Lance', type: 'spell', system: { tier: 0 } },
-				{ id: 'b', name: 'Heat Lash', type: 'spell', system: { tier: 0 } },
+				{ id: 'a', name: 'Ice Lance', type: 'spell', system: { tier: 0 }, unusable: null },
+				heatLash,
 			],
 		});
 
 		expect(cantripsOf(actor)).toEqual([{ id: 'a', name: 'Ice Lance' }]);
 
-		Object.assign(actor, { effects: [] });
+		heatLash.unusable = null;
 		expect(cantripsOf(actor).map((each) => each.name)).toEqual(['Ice Lance', 'Heat Lash']);
 	});
 

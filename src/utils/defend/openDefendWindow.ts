@@ -46,8 +46,11 @@ import localize from '../localize.js';
 import { currentForm } from '../transformation/currentForm.js';
 import { takeBackTransformation } from '../transformation/endTransformation.js';
 import { formIdOf } from '../transformation/formPart.js';
-import { refuseUnusable, type UsedItemOrStrike } from '../transformation/refuseUnusable.js';
-import { refuseUnusableSource } from '../transformation/refuseUnusableSource.js';
+import {
+	refuseUnusable,
+	type UsedItemOrStrike,
+	usedItemAt,
+} from '../transformation/refuseUnusable.js';
 import { claimInterpose, releaseInterpose } from './claimInterpose.js';
 import { offerDefendOptionAttacks } from './defendOptionAttack.js';
 import {
@@ -807,7 +810,7 @@ export async function openDefendWindow(
 	const usedItems = items.filter(
 		(parent) => parent && !isEffectParent(parent),
 	) as UsedItemOrStrike[];
-	if (refuseUnusable(actor, ...usedItems) || refuseUnusableSource(entry?.itemUuid)) return false;
+	if (refuseUnusable(actor, ...usedItems, usedItemAt(entry?.itemUuid))) return false;
 	const defendedToken = entry ? entry.tokenUuid || null : reactor.targetTokenUuid;
 	const combatant = combatantOf(combat, actor, defendedToken);
 	const paysDefend = option.defend && (row.way === 'action' || row.way === 'extra');

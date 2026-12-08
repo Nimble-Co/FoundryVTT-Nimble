@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { NimbleCharacter } from '#documents/actor/character.js';
 import { SYSTEM_ID } from '#system';
-import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
 import type { DicePoolConsumer } from '../dicePoolConsumers.js';
 import { spendDicePool } from '../spendDicePool.js';
 
@@ -41,6 +41,7 @@ function createActor(faces: number[]) {
 	const item = {
 		id: 'item-rage',
 		name: 'Rage',
+		unusable: null as UnusableReason | null,
 		flags: {
 			[SYSTEM_ID]: {
 				dicePools: {
@@ -85,7 +86,7 @@ function createActor(faces: number[]) {
 				{ faces: number[] }
 			>
 		).fury.faces;
-	return { actor: actor as unknown as NimbleCharacter, raw: actor, persistedFaces };
+	return { actor: actor as unknown as NimbleCharacter, raw: actor, item, persistedFaces };
 }
 
 function consumer(overrides: Partial<DicePoolConsumer> = {}): DicePoolConsumer {
@@ -111,8 +112,8 @@ const pool = (faces: number[]) => ({ id: 'fury', label: 'Fury Dice', faces });
 
 describe('spendDicePool', () => {
 	it('spends nothing for an Unusable item, and gives the reason', async () => {
-		const { actor, raw, persistedFaces } = createActor([2, 6, 3]);
-		setEffects(raw, wolfForm({ otherItems: false }));
+		const { actor, item, persistedFaces } = createActor([2, 6, 3]);
+		item.unusable = UNUSABLE_REASON;
 		const warn = vi.spyOn(ui.notifications as never as { warn: () => void }, 'warn');
 
 		await spendDicePool({
@@ -126,7 +127,7 @@ describe('spendDicePool', () => {
 		expect(postedRolls).toEqual([]);
 		expect(warn).toHaveBeenCalledWith('Rage: Unusable while transformed');
 
-		setEffects(raw);
+		item.unusable = null;
 		await spendDicePool({
 			actor,
 			pool: pool([2, 6, 3]),

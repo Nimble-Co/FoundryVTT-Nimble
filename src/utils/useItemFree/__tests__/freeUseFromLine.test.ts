@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardEvent, FreeUseAction, LineChoice } from '#types/cardEvent.d.ts';
 import type { MovementOffer } from '#types/movement.js';
 import { cardEventsOf, cardEventText } from '#utils/chat/cardEvents.js';
-import { formFromItem, setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON, type UnusableReason } from '#utils/transformation/unusableReason.js';
+import { formFromItem, setEffects } from '../../../../tests/fixtures/transformation.js';
 import { type FreeUseOffer, freeUseLine } from '../offerFreeUse.js';
 
 const hasRuleCharge = vi.fn((..._args: unknown[]) => true);
@@ -162,9 +163,7 @@ describe('freeUseFromLine', () => {
 		const swift = {
 			uuid: 'Actor.grom.Item.swift',
 			name: 'Swiftshift',
-			type: 'feature',
-			system: { featureType: 'class' },
-			actor: { effects: [wolfForm({ classFeatures: false })] },
+			unusable: UNUSABLE_REASON as UnusableReason | null,
 		};
 		globals.fromUuidSync = (uuid: string) =>
 			uuid === actor.uuid ? actor : uuid === swift.uuid ? swift : null;
@@ -177,7 +176,7 @@ describe('freeUseFromLine', () => {
 		expect(ui.notifications?.warn).toHaveBeenCalledWith('Swiftshift: Unusable while transformed');
 		expect(stateOf(card, line.id)).toBe('waiting');
 
-		swift.actor.effects = [];
+		swift.unusable = null;
 		expect(await freeUseFromLine(card, line)).toBe(true);
 	});
 

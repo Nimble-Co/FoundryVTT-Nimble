@@ -48,6 +48,7 @@ Under **Features, spells and items**, a group that you untick is **Unusable** wh
 - Saves and speeds also have **Use higher**. It compares the actor's full number, with all its bonuses, and each Speed on its own, so a hero with Speed 7 that turns into an owl keeps Walk 7 and gets Fly 10. For each save, it takes the higher bonus and the better of advantage, normal and disadvantage.
 - A number that you keep stays exactly as it was. Vulnerabilities go with resistances and immunities.
 - When the actor uses the creature's save or Speed, its own bonuses to that number do not count.
+- In a form, the saving throw config compares the hero's own stored roll modes with the class defaults. The roll modes of the creature do not show **Reset to Class Defaults**.
 - A hero that does not keep its armor gets the monster's armor: None, Medium or Heavy. It lowers damage as it does on a monster, and the sheet shows it. The hero can still Defend, from 0 plus the armor bonuses that are on.
 - A monster that does not keep its armor gets the armor of the creature.
 - A hero as the creature gives only its look, size and speeds, and the window says why.

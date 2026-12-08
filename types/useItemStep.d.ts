@@ -1,4 +1,5 @@
 import type { FormHolder } from '#utils/transformation/currentForm.js';
+import type { UnusableReason } from '#utils/transformation/unusableReason.js';
 import type { PreparedUse } from './preparedUse.d.ts';
 
 /** An item of the actor that a Use an Item step can use. */
@@ -9,6 +10,7 @@ export interface StepItem {
 	img?: string | null;
 	type: string;
 	system?: { identifier?: string; tier?: number; school?: string };
+	unusable?: UnusableReason | null;
 }
 
 /** The creature whose item has a Use an Item step. */

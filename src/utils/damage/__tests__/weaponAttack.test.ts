@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
 import { UNARMED_STRIKE } from '../unarmedStrikeId.js';
 import {
 	halfRangeTag,
@@ -77,10 +78,11 @@ describe('meleeWeaponReachOf', () => {
 	});
 
 	it('does not count an Unusable weapon, and counts it again when it is kept', () => {
-		expect(meleeWeaponReachOf({ items: [pike()], effects: [wolfForm({ weapons: false })] })).toBe(
-			1,
-		);
-		expect(meleeWeaponReachOf({ items: [pike()], effects: [wolfForm({ weapons: true })] })).toBe(2);
+		const unusablePike = { ...pike(), unusable: UNUSABLE_REASON as UnusableReason | null };
+		expect(meleeWeaponReachOf({ items: [unusablePike], effects: [] })).toBe(1);
+
+		unusablePike.unusable = null;
+		expect(meleeWeaponReachOf({ items: [unusablePike], effects: [] })).toBe(2);
 	});
 });
 
@@ -127,8 +129,14 @@ describe('weaponOptionsFor Unarmed Strike', () => {
 	});
 
 	it('leaves out Unusable weapons, and Unarmed Strike by its own box', () => {
-		const inForm = (groups: Parameters<typeof wolfForm>[0]) =>
-			weaponOptionsFor({ ...hero, effects: [wolfForm(groups)] }, 'any').map((each) => each.name);
+		/** The weapons are marked as the actor's preparation marks them in this Form. */
+		const inForm = (groups: Parameters<typeof wolfForm>[0]) => {
+			const unusable = groups?.weapons === false ? UNUSABLE_REASON : null;
+			const items = hero.items.map((each) => ({ ...each, unusable }));
+			return weaponOptionsFor({ ...hero, items, effects: [wolfForm(groups)] }, 'any').map(
+				(each) => each.name,
+			);
+		};
 
 		expect(inForm({ weapons: false })).toEqual(['Unarmed Strike']);
 		expect(inForm({ unarmedStrike: false })).toEqual(['Dagger', 'Longbow', 'Club']);

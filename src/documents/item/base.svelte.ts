@@ -56,6 +56,7 @@ import { formCreatureQuestions } from '../../utils/transformation/formCreatureQu
 import { FORM_PART_PATH, formIdOf } from '../../utils/transformation/formPart.js';
 import { isFormPartCreate } from '../../utils/transformation/formPartCreate.js';
 import { refuseUnusable } from '../../utils/transformation/refuseUnusable.js';
+import type { UnusableReason } from '../../utils/transformation/unusableReason.js';
 import { prepareStepUses, type StepUses } from '../../utils/useItemStep/prepareStepUses.js';
 
 /** What the activation card needs to know of the use beyond its data. */
@@ -213,6 +214,9 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 	declare initialized: boolean;
 
 	declare rules: RulesManager;
+
+	/** Null when its actor can use it now, else why not. The actor's data preparation sets it. */
+	declare unusable?: UnusableReason | null;
 
 	/** Reference to the item that granted this item, if any */
 	grantedBy: NimbleBaseItem | null = null;

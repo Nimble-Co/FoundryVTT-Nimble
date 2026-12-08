@@ -37,11 +37,11 @@ type Hero = Awaited<ReturnType<typeof hero>>;
 
 const item = (actor: Hero, name: string) => actor.items.find((each) => each.name === name)!;
 
-/** The names of the items that are Unusable now. */
+/** The names of the items that the prepared actor marks Unusable. */
 const unusable = (actor: Hero) =>
-	actor.items.filter((each) => unusableReason(actor, each)).map((each) => each.name);
+	actor.items.filter((each) => each.unusable).map((each) => each.name);
 
-describe('Unusable', () => {
+describe('Unusable, as actor preparation marks it', () => {
 	it('is nothing with no Form, and nothing with Look only', async () => {
 		const tessa = await hero();
 		expect(unusable(tessa)).toEqual([]);
@@ -61,7 +61,7 @@ describe('Unusable', () => {
 		});
 
 		expect(unusable(tessa)).toEqual(['Heat Lash', 'Dagger']);
-		expect(unusableReason(tessa, item(tessa, 'Heat Lash'))).toBe(UNUSABLE_REASON);
+		expect(item(tessa, 'Heat Lash').unusable).toBe(UNUSABLE_REASON);
 	});
 
 	it('is never a class or a subclass', async () => {
@@ -69,9 +69,10 @@ describe('Unusable', () => {
 
 		await startTransformation(tessa, { creature: standInOwl(), keep: { groups: NOTHING_KEPT } });
 
-		expect(
-			tessa.items.filter((each) => !unusableReason(tessa, each)).map((each) => each.name),
-		).toEqual(['Mage', 'Elementalist']);
+		expect(tessa.items.filter((each) => !each.unusable).map((each) => each.name)).toEqual([
+			'Mage',
+			'Elementalist',
+		]);
 	});
 
 	it.each([
@@ -90,9 +91,7 @@ describe('Unusable', () => {
 			keep: { groups: { ...NOTHING_KEPT, [group]: true } },
 		});
 
-		const usable = tessa.items
-			.filter((each) => !unusableReason(tessa, each))
-			.map((each) => each.name);
+		const usable = tessa.items.filter((each) => !each.unusable).map((each) => each.name);
 		expect(usable).toEqual(['Mage', 'Elementalist', ...kept]);
 	});
 
@@ -138,8 +137,8 @@ describe('Unusable', () => {
 			{ name: 'Scroll of Frost', type: 'spell', system: {} },
 		]);
 
-		expect(unusableReason(tessa, item(tessa, 'Bite'))).toBeNull();
-		expect(unusableReason(tessa, item(tessa, 'Scroll of Frost'))).toBe(UNUSABLE_REASON);
+		expect(item(tessa, 'Bite').unusable).toBeNull();
+		expect(item(tessa, 'Scroll of Frost').unusable).toBe(UNUSABLE_REASON);
 	});
 
 	it('is a part of a Form that is not on, with its own reason', async () => {
@@ -152,7 +151,7 @@ describe('Unusable', () => {
 			},
 		]);
 
-		expect(unusableReason(tessa, item(tessa, 'Bite'))).toBe(FORM_ENDED_REASON);
+		expect(item(tessa, 'Bite').unusable).toBe(FORM_ENDED_REASON);
 	});
 
 	it('is Unarmed Strike when its group is not kept', async () => {

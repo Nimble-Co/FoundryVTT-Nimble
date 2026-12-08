@@ -12,15 +12,17 @@ export type UsedItemOrStrike =
 const nameOf = (used: Exclude<UsedItemOrStrike, null>) =>
 	used === UNARMED_STRIKE ? localize('NIMBLE.ui.heroicActions.unarmedStrike') : (used.name ?? '');
 
-/** True, with a warning that gives the reason, when the actor cannot use one of these now. */
+/**
+ * True, with a warning that gives the reason, when one of these cannot be used now. An item reads its
+ * prepared field; Unarmed Strike reads the actor.
+ */
 export function refuseUnusable(
 	actor: FormHolder | null | undefined,
 	...used: UsedItemOrStrike[]
 ): boolean {
-	if (!actor) return false;
 	for (const each of used) {
 		if (!each) continue;
-		const reason = unusableReason(actor, each);
+		const reason = unusableReason(actor ?? {}, each);
 		if (!reason) continue;
 		ui.notifications?.warn(
 			localize('NIMBLE.transformation.unusable.refused', {
@@ -31,4 +33,9 @@ export function refuseUnusable(
 		return true;
 	}
 	return false;
+}
+
+/** The item at this uuid, such as the feature of a line or a row on an older card, for `refuseUnusable`. */
+export function usedItemAt(itemUuid: string | null | undefined): UsedItemOrStrike {
+	return itemUuid ? ((fromUuidSync(itemUuid as never) as UsedItemOrStrike) ?? null) : null;
 }

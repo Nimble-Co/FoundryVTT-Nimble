@@ -570,7 +570,7 @@ describe('applyRestRefill — resource-recovery automation gate', () => {
 		const actor = {
 			type: 'character',
 			getRollData: vi.fn(() => ({})),
-			items: { contents: [item] },
+			items: { contents: [item], get: (id: string) => (id === item.id ? item : undefined) },
 			update: vi.fn(async () => undefined),
 		} as unknown as CharacterActorLike;
 		return { actor, item };
@@ -622,7 +622,7 @@ describe('setPoolFaces — change reason', () => {
 		return {
 			type: 'character',
 			getRollData: vi.fn(() => ({})),
-			items: { contents: [item] },
+			items: { contents: [item], get: (id: string) => (id === item.id ? item : undefined) },
 			update: vi.fn(async () => undefined),
 		} as unknown as Actor;
 	}

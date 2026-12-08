@@ -1,6 +1,5 @@
 import type { CardEventText, SpellTierRange } from '#types/cardEvent.d.ts';
 import type { StepActor, StepItem } from '#types/useItemStep.d.ts';
-import { unusableReason } from '#utils/transformation/unusableReason.js';
 
 type Caster = StepActor & { system?: { resources?: { highestUnlockedSpellTier?: number | null } } };
 type Spell = StepItem & { system?: { identifier?: string; tier?: number } };
@@ -29,8 +28,7 @@ export function spellsInTiers(caster: Caster | null | undefined, range: SpellTie
 	const unlocked = caster.system?.resources?.highestUnlockedSpellTier ?? range.highest;
 	const castable = { lowest: range.lowest, highest: Math.min(range.highest, unlocked) };
 	const spells = [...(caster.items ?? [])].filter(
-		(item): item is Spell =>
-			isSpellInTiers(item as Spell, castable) && !unusableReason(caster, item as never),
+		(item): item is Spell => isSpellInTiers(item as Spell, castable) && !item.unusable,
 	);
 	return spells.sort((a, b) => tierOf(a) - tierOf(b) || a.name.localeCompare(b.name));
 }

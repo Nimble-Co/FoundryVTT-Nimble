@@ -12,7 +12,7 @@ import { maximizePoolDie, setPoolFaces } from '#utils/dicePool/dicePoolRefill.js
 import { spendsChargesWithDice } from '#utils/dicePool/spendsChargesWithDice.js';
 import { substituteSpendFormula } from '#utils/dicePool/substituteSpendFormula.js';
 import localize from '#utils/localize.ts';
-import { refuseUnusableItem } from '#utils/transformation/refuseUnusableItem.js';
+import { refuseUnusable } from '#utils/transformation/refuseUnusable.js';
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 
 export interface SpendablePool {
@@ -178,7 +178,8 @@ function itemWithCharges({ actor, consumer }: SpendDicePoolRequest): Item | null
  */
 export async function spendDicePool(request: SpendDicePoolRequest): Promise<void> {
 	// A panel or a card from before a Form checks the item again.
-	if (refuseUnusableItem(request.actor, request.consumer.itemId)) return;
+	if (refuseUnusable(request.actor, request.actor?.items?.get(request.consumer.itemId) ?? null))
+		return;
 	const item = itemWithCharges(request);
 	if (item) {
 		const { failure } = validateItemChargeConsumption(item);

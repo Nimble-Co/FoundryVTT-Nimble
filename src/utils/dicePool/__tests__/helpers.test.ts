@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
 import {
 	applyModifiersToDefinition,
 	areDicePoolMapsEqual,
@@ -30,6 +30,7 @@ type MockItem = {
 	name: string;
 	rules: Map<string, MockRule>;
 	flags: Record<string, Record<string, unknown>>;
+	unusable?: UnusableReason | null;
 };
 
 type MockActor = CharacterActorLike & {
@@ -1006,7 +1007,7 @@ describe('applyModifiersToDefinition minFace', () => {
 
 describe('the dice pool of an Unusable item', () => {
 	/** Rage with 2 of its 3 Fury Dice, and a boon that makes them d6. */
-	function berserker() {
+	function berserker(unusable: UnusableReason | null = null) {
 		const rage = {
 			...createMockItem(
 				'rage',
@@ -1029,8 +1030,7 @@ describe('the dice pool of an Unusable item', () => {
 					},
 				},
 			),
-			type: 'feature',
-			system: { featureType: 'class' },
+			unusable,
 		};
 		const boon = createMockItem('boon', 'Bigger Fury', [
 			{ type: 'modifyPool', id: 'mod', poolType: 'dice', poolIdentifier: 'fury', dieSize: 'd6' },
@@ -1039,8 +1039,7 @@ describe('the dice pool of an Unusable item', () => {
 	}
 
 	it('keeps its stored dice, die size and maximum while the item is Unusable', () => {
-		const actor = berserker();
-		setEffects(actor, wolfForm({ classFeatures: false }));
+		const actor = berserker(UNUSABLE_REASON);
 
 		expect(buildEffectiveDicePoolMap(actor).fury).toMatchObject({
 			dieSize: 'd4',
@@ -1050,8 +1049,7 @@ describe('the dice pool of an Unusable item', () => {
 	});
 
 	it('keeps the label that its rule gives while the item is Unusable', () => {
-		const actor = berserker();
-		setEffects(actor, wolfForm({ classFeatures: false }));
+		const actor = berserker(UNUSABLE_REASON);
 
 		expect(buildEffectiveDicePoolMap(actor).fury.label).toBe('Fury Dice');
 	});
@@ -1065,38 +1063,31 @@ describe('the dice pool of an Unusable item', () => {
 	});
 
 	it('keeps the shape that an Unusable item gives a usable pool, but adds none of its refills', () => {
-		const rage = {
-			...createMockItem('rage', 'Rage', [
-				{
-					type: 'dicePool',
-					id: 'fury-rule',
-					identifier: 'fury',
-					scope: 'item',
-					dieSize: 'd4',
-					max: '3',
-				},
-			]),
-			type: 'feature',
-			system: { featureType: 'class' },
-		};
-		const boon = {
-			...createMockItem('boon', 'Bigger Fury', [
-				{
-					type: 'modifyPool',
-					id: 'mod',
-					poolType: 'dice',
-					poolIdentifier: 'fury',
-					dieSize: 'd6',
-					addRefills: [{ trigger: 'onCritReceived', mode: 'add', value: '1' }],
-				},
-			]),
-			type: 'boon',
-		};
+		const rage = createMockItem('rage', 'Rage', [
+			{
+				type: 'dicePool',
+				id: 'fury-rule',
+				identifier: 'fury',
+				scope: 'item',
+				dieSize: 'd4',
+				max: '3',
+			},
+		]);
+		const boon = createMockItem('boon', 'Bigger Fury', [
+			{
+				type: 'modifyPool',
+				id: 'mod',
+				poolType: 'dice',
+				poolIdentifier: 'fury',
+				dieSize: 'd6',
+				addRefills: [{ trigger: 'onCritReceived', mode: 'add', value: '1' }],
+			},
+		]);
 		const actor = createMockActor([rage, boon]);
 
 		expect(buildEffectiveDicePoolMap(actor).fury.refills).toHaveLength(1);
 
-		setEffects(actor, wolfForm({ boons: false }));
+		boon.unusable = UNUSABLE_REASON;
 		expect(buildEffectiveDicePoolMap(actor).fury).toMatchObject({ dieSize: 'd6', refills: [] });
 	});
 });

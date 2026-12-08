@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
 import { ruleKey, ruleLabel, rulesOfType, runningRule } from '../actorRules.js';
 
 describe('ruleLabel', () => {
@@ -79,17 +79,17 @@ describe('runningRule', () => {
 	});
 
 	it('finds no rule on an Unusable item, so a card from before the Form cannot use it', () => {
-		const actor = { effects: [wolfForm({ boons: false })] };
-		documents['Item.a'] = {
+		const item = {
 			documentName: 'Item',
 			type: 'boon',
-			actor,
+			unusable: UNUSABLE_REASON as UnusableReason | null,
 			rules: rulesWith({ id: 'r1' }),
 		};
+		documents['Item.a'] = item;
 
 		expect(runningRule('Item.a', 'r1')).toBeNull();
 
-		actor.effects = [];
+		item.unusable = null;
 		expect(runningRule('Item.a', 'r1')).toEqual({ id: 'r1' });
 	});
 

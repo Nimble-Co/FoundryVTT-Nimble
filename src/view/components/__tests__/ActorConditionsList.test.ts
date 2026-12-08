@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
+import { UNUSABLE_REASON, type UnusableReason } from '#utils/transformation/unusableReason.js';
 import ActorConditionsList from '../ActorConditionsList.svelte';
 
 function confirmMock(): Mock {
@@ -401,19 +401,15 @@ describe('ActorConditionsList', () => {
 			name: 'Battle Aura',
 			statuses: new Set(),
 			transfer: true,
-			parent: { documentName: 'Item', type: 'feature', system: { featureType: 'class' } },
+			parent: { documentName: 'Item', unusable: UNUSABLE_REASON as UnusableReason | null },
 		};
-		const actor = createActor({
-			statuses: [],
-			effects: [aura, wolfForm({ classFeatures: false })] as unknown as ActiveEffect[],
-		});
-		(aura.parent as Record<string, unknown>).actor = actor;
+		const actor = createActor({ statuses: [], effects: [aura] as unknown as ActiveEffect[] });
 
 		render(ActorConditionsList, { actor, mode: 'sheet', allowRemove: true });
 		expect(screen.queryByText('Battle Aura')).toBeNull();
 
 		document.body.innerHTML = '';
-		setEffects(actor, aura);
+		aura.parent.unusable = null;
 		render(ActorConditionsList, { actor, mode: 'sheet', allowRemove: true });
 		expect(screen.getByText('Battle Aura')).toBeInTheDocument();
 	});

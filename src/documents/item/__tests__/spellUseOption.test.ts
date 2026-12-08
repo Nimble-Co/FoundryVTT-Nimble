@@ -2,10 +2,10 @@ import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardResourceCost } from '#types/resourceCost.d.ts';
 import { cardCostLine } from '#utils/cost/resourceCostWords.js';
-import { wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { useOptionGroupsOfItem } from '../../../managers/itemActivation/useOptionActivation.js';
 import { UseOptionRule } from '../../../models/rules/useOption.js';
+import { UNUSABLE_REASON } from '../../../utils/transformation/unusableReason.js';
 import { NimbleCharacter } from '../../actor/character.js';
 import { NimbleSpellItem } from '../spell.js';
 
@@ -356,15 +356,12 @@ describe('casting a spell with a Spell or Attack Option', () => {
 	it('refuses an option whose feature became Unusable while the window was open, and spends nothing', async () => {
 		const actor = hero({ mana: 5 });
 		const stretch = giveOption(actor, 'Stretch Time');
-		const feature = Object.assign(stretch.parent as unknown as { uuid: string }, {
-			type: 'feature',
-			system: { featureType: 'class' },
-		});
+		const feature = stretch.parent as unknown as { uuid: string; unusable?: string | null };
 		vi.stubGlobal('fromUuidSync', (uuid: string) => (uuid === feature.uuid ? feature : null));
 		const item = spell(actor);
 		choose(stretch.key);
 		dialog.whileOpen = () => {
-			(actor as { effects: unknown[] }).effects = [wolfForm({ classFeatures: false })];
+			feature.unusable = UNUSABLE_REASON;
 		};
 
 		await item.activate();
@@ -374,7 +371,7 @@ describe('casting a spell with a Spell or Attack Option', () => {
 		expect(notices()).toEqual(['Stretch Time: Unusable while transformed']);
 
 		dialog.whileOpen = null;
-		(actor as { effects: unknown[] }).effects = [];
+		feature.unusable = null;
 		await item.activate();
 		expect(usesLeft(actor)).toBe(0);
 	});

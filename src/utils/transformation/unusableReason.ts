@@ -9,8 +9,12 @@ export const FORM_ENDED_REASON = 'NIMBLE.transformation.unusable.formEnded';
 /** The language key of why a thing is Unusable. */
 export type UnusableReason = typeof UNUSABLE_REASON | typeof FORM_ENDED_REASON;
 
-/** An item as Unusable reads it. */
-export type UsableItem = GroupedItem & Pick<FormPart, 'flags'> & { id?: string | null };
+/**
+ * An item as Unusable reads it. Data preparation of its actor sets `unusable`: null when the actor can
+ * use the item now, else the reason. An item that no actor prepared has none, and is usable.
+ */
+export type UsableItem = GroupedItem &
+	Pick<FormPart, 'flags'> & { id?: string | null; unusable?: UnusableReason | null };
 
 export type ItemOrUnarmedStrike = UsableItem | typeof UNARMED_STRIKE;
 
@@ -32,17 +36,31 @@ function keeps({ effectId, keep }: CurrentForm, item: UsableItem): boolean {
 	return keep.groups[group];
 }
 
+/** A part of a Form that is not on is never usable. */
+function reasonOf(actor: FormHolder, form: CurrentForm | null, item: UsableItem) {
+	if (isWithoutItsForm(item, actor)) return FORM_ENDED_REASON;
+	if (!form) return null;
+	return keeps(form, item) ? null : UNUSABLE_REASON;
+}
+
 /**
- * Null when the actor can use the item, or Unarmed Strike, now. Else the language key of the reason.
- * It reads the current Form; nothing is stored on the item. A part of a Form that is not on is never usable.
+ * The data preparation step: finds the actor's Form once, and sets on each item whether it is Unusable
+ * and why. Gives the Form, or null.
  */
+export function prepareUnusable(
+	actor: FormHolder & { items: Iterable<UsableItem> },
+): CurrentForm | null {
+	const form = currentForm(actor);
+	for (const item of actor.items) item.unusable = reasonOf(actor, form, item);
+	return form;
+}
+
+/** Null when the actor can use the item, or Unarmed Strike, now. Else the language key of the reason. */
 export function unusableReason(
 	actor: FormHolder,
 	thing: ItemOrUnarmedStrike,
 ): UnusableReason | null {
-	if (thing !== UNARMED_STRIKE && isWithoutItsForm(thing, actor)) return FORM_ENDED_REASON;
+	if (thing !== UNARMED_STRIKE) return thing.unusable ?? null;
 	const form = currentForm(actor);
-	if (!form) return null;
-	const kept = thing === UNARMED_STRIKE ? form.keep.groups.unarmedStrike : keeps(form, thing);
-	return kept ? null : UNUSABLE_REASON;
+	return form && !form.keep.groups.unarmedStrike ? UNUSABLE_REASON : null;
 }

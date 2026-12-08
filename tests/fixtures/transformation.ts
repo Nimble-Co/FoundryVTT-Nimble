@@ -6,6 +6,7 @@ import {
 import { applyFormMaxHp } from '../../src/utils/transformation/applyFormMaxHp.js';
 import { applyFormNumbers } from '../../src/utils/transformation/applyFormNumbers.js';
 import type { TokenSize } from '../../src/utils/transformation/tokenSize.js';
+import { prepareUnusable } from '../../src/utils/transformation/unusableReason.js';
 import type { StandInToken } from './standInScene.js';
 
 /** A look as a test reads it: the plain data of an actor or of a token. */
@@ -172,8 +173,10 @@ export function standInCreature(options: StandInOptions = {}) {
 	const effects: StandInEffect[] = [];
 	const items: StandInItem[] = [];
 	let made = 0;
+	/** As core: each change prepares the actor again. */
+	const prepare = () => prepareUnusable(creature as never);
 
-	return {
+	const creature = {
 		id: name,
 		uuid: options.uuid ?? `Actor.${name}`,
 		type: options.type ?? 'character',
@@ -215,6 +218,7 @@ export function standInCreature(options: StandInOptions = {}) {
 					id: options.keepId && typeof _id === 'string' ? _id : `item${items.length + index + 1}`,
 				}));
 				items.push(...added);
+				prepare();
 				return added;
 			}
 			const created = structuredClone(data) as StandInEffect[];
@@ -224,6 +228,7 @@ export function standInCreature(options: StandInOptions = {}) {
 				for (const change of entry.system.changes) change.value = stored(change.value);
 				effects.push(entry);
 			}
+			prepare();
 			return created;
 		},
 		/** The Off switch, or core's expiry. An item takes changes at their paths. */
@@ -236,6 +241,7 @@ export function standInCreature(options: StandInOptions = {}) {
 					const item = items.find((each) => each.id === _id);
 					if (item) write(item, changes);
 				}
+				prepare();
 				return;
 			}
 			for (const { _id, ...changes } of structuredClone(updates)) {
@@ -244,6 +250,7 @@ export function standInCreature(options: StandInOptions = {}) {
 				Object.assign(effect, changes);
 				effect.active = !effect.disabled && !effect.duration?.expired;
 			}
+			prepare();
 		},
 		deleteEmbeddedDocuments: async (type: EmbeddedType, ids: string[]) => {
 			const documents: { id: string }[] = type === 'Item' ? items : effects;
@@ -251,6 +258,7 @@ export function standInCreature(options: StandInOptions = {}) {
 				const index = documents.findIndex((document) => document.id === id);
 				if (index >= 0) documents.splice(index, 1);
 			}
+			prepare();
 		},
 		/** What the sheet shows for this actor. */
 		look(): LookData {
@@ -284,6 +292,7 @@ export function standInCreature(options: StandInOptions = {}) {
 			return look;
 		},
 	};
+	return creature;
 }
 
 function changesOf(effects: StandInEffect[]): StandInChange[] {

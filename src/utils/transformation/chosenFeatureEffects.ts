@@ -1,7 +1,7 @@
 import { SYSTEM_ID } from '#system';
 import { currentForm, type FormHolder } from './currentForm.js';
 import { FORM_PART_FLAG } from './formPart.js';
-import { type UsableItem, unusableReason } from './unusableReason.js';
+import type { UsableItem } from './unusableReason.js';
 
 interface EffectSource {
 	transfer?: boolean;
@@ -27,7 +27,7 @@ export function chosenFeatureEffects(actor: FeatureHolder, uuids: readonly strin
 	const chosen = new Set(uuids);
 	return [...actor.items]
 		.filter((item): item is ChosenFeature => chosen.has((item as ChosenFeature).uuid))
-		.filter((feature) => !unusableReason(actor, feature))
+		.filter((feature) => !feature.unusable)
 		.flatMap((feature) =>
 			(feature.toObject().effects ?? [])
 				.filter((effect) => !effect.transfer)

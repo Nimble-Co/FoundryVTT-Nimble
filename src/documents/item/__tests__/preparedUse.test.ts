@@ -6,6 +6,7 @@ import { NOTHING_KEPT, setEffects, wolfForm } from '../../../../tests/fixtures/t
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { MoreFeaturesToChooseRule } from '../../../models/rules/moreFeaturesToChoose.js';
 import { ResourceCostRule } from '../../../models/rules/resourceCost.js';
+import { UNUSABLE_REASON } from '../../../utils/transformation/unusableReason.js';
 import { useItemStepDependencies } from '../../../utils/useItemStep/pickStepItem.js';
 import { NimbleCharacter } from '../../actor/character.js';
 import { NimbleFeatureItem } from '../feature.js';
@@ -448,29 +449,32 @@ describe('a prepared use', () => {
 });
 
 describe('a use of an Unusable item', () => {
-	const inWolfForm = (actor: Hero) => setEffects(actor, ...actor.effects, wolfForm(NOTHING_KEPT));
 	const refusals = () => notices().filter((text) => text.endsWith(': Unusable while transformed'));
 
 	it('is refused with the reason before its window opens, and spends nothing', async () => {
 		const actor = hero({ mana: 5 });
-		inWolfForm(actor);
+		const fireBolt = spell(actor);
+		fireBolt.unusable = UNUSABLE_REASON;
 
-		expect(await spell(actor).prepareUse()).toBeNull();
+		expect(await fireBolt.prepareUse()).toBeNull();
 
 		expect(refusals()).toEqual(['Fire Bolt: Unusable while transformed']);
 		expect(dialog.opened).toEqual([]);
 		expect(manaOf(actor)).toBe(5);
 
-		setEffects(actor, ...actor.effects.filter((effect) => effect.id !== 'wolf'));
-		await (await spell(actor).prepareUse())?.finish();
+		fireBolt.unusable = null;
+		await (await fireBolt.prepareUse())?.finish();
 		expect(manaOf(actor)).toBe(3);
 	});
 
 	it('is refused when the Form starts while its window is open', async () => {
 		const actor = hero({ mana: 5 });
-		dialog.whileOpen = () => inWolfForm(actor);
+		const fireBolt = spell(actor);
+		dialog.whileOpen = () => {
+			fireBolt.unusable = UNUSABLE_REASON;
+		};
 
-		expect(await spell(actor).prepareUse()).toBeNull();
+		expect(await fireBolt.prepareUse()).toBeNull();
 
 		expect(dialog.opened).toHaveLength(1);
 		expect(refusals()).toHaveLength(1);
@@ -480,17 +484,18 @@ describe('a use of an Unusable item', () => {
 	it('of a macro is refused too', async () => {
 		const actor = hero();
 		const { item } = macroFeature(actor, 'actor.macroRuns = 1;');
-		inWolfForm(actor);
+		item.unusable = UNUSABLE_REASON;
 
 		expect(await item.prepareUse({ executeMacro: true })).toBeNull();
 		expect(refusals()).toHaveLength(1);
 	});
 
-	it('goes on when the Form keeps its group', async () => {
+	it('goes on in a Form that keeps the item', async () => {
 		const actor = hero({ mana: 5 });
 		setEffects(actor, ...actor.effects, wolfForm({ ...NOTHING_KEPT, spells: true }));
+		const kept = Object.assign(spell(actor), { unusable: null });
 
-		await (await spell(actor).prepareUse())?.finish();
+		await (await kept.prepareUse())?.finish();
 
 		expect(refusals()).toEqual([]);
 		expect(manaOf(actor)).toBe(3);
@@ -1278,8 +1283,8 @@ describe('a prepared use of a hero in combat', () => {
 	});
 
 	it('of an Unusable item is refused before it asks for missing actions', async () => {
-		const { actor, combatant, prepare } = fighter({ actions: 1 });
-		setEffects(actor, ...actor.effects, wolfForm(NOTHING_KEPT));
+		const { combatant, item, prepare } = fighter({ actions: 1 });
+		item.unusable = UNUSABLE_REASON;
 
 		expect(await prepare()).toBeNull();
 
@@ -1494,8 +1499,7 @@ describe('a use with a Use an Item step before the card', () => {
 	it('leaves out an item that the actor cannot use', async () => {
 		const actor = hero({ mana: 5 });
 		const { inner, outer } = stormWake(actor);
-		setEffects(actor, ...actor.effects, wolfForm({ spells: false }));
-		inner.type = 'spell';
+		inner.unusable = UNUSABLE_REASON;
 
 		expect(await outer.prepareUse()).toBeNull();
 

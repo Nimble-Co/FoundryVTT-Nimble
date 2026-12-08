@@ -1,4 +1,5 @@
 import type { ChargePoolRuleConfig } from '#utils/chargePool/chargePoolRuleConfig.js';
+import type { UnusableReason } from '../transformation/unusableReason.js';
 
 type ChargePoolScope = (typeof ChargePoolRuleConfig.scopes)[number];
 type ChargePoolDieSize = (typeof ChargePoolRuleConfig.dieSizes)[number];
@@ -146,6 +147,7 @@ type PoolMaxBonusRuleLike = {
 type RuleLike = ChargePoolRuleLike & ChargeConsumerRuleLike & ModifyPoolRuleLike;
 
 type RuleBackedItem = Item.Implementation & {
+	unusable?: UnusableReason | null;
 	rules?: Map<string, RuleLike>;
 };
 

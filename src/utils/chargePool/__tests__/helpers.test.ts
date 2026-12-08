@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ChargePoolRuleConfig } from '#utils/chargePool/chargePoolRuleConfig.js';
-import { setEffects, wolfForm } from '../../../../tests/fixtures/transformation.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import { withDiceCountsWorkedOut } from '../../damage/firstDiceOf.js';
 import { formulaValue } from '../../rolls/displayFormula.js';
+import { UNUSABLE_REASON, type UnusableReason } from '../../transformation/unusableReason.js';
 import {
 	applyRecoveryTriggersToPools,
 	areChargePoolMapsEqual,
@@ -35,6 +35,7 @@ type MockItem = {
 	name: string;
 	rules: Map<string, MockRule>;
 	flags: Record<string, Record<string, unknown>>;
+	unusable?: UnusableReason | null;
 };
 
 type MockActor = CharacterActorLike & {
@@ -1144,16 +1145,21 @@ describe('the charge pool of an Unusable item', () => {
 		return createMockActor([staff]);
 	}
 
+	/** As the actor's preparation marks an item that the Form does not keep. */
+	function markUnusable(actor: MockActor, itemId: string) {
+		(actor.items.get(itemId) as unknown as MockItem).unusable = UNUSABLE_REASON;
+	}
+
 	it('keeps its stored charges and maximum while the item is Unusable', () => {
 		const actor = heroWithStaff('5');
-		setEffects(actor, wolfForm({ weapons: false }));
+		markUnusable(actor, 'staff');
 
 		expect(buildEffectiveChargePoolMap(actor).charges).toMatchObject({ current: 1, max: 3 });
 	});
 
 	it('keeps the label that its rule gives while the item is Unusable', () => {
 		const actor = heroWithStaff('3', 'Staff charges');
-		setEffects(actor, wolfForm({ weapons: false }));
+		markUnusable(actor, 'staff');
 
 		expect(buildEffectiveChargePoolMap(actor).charges.label).toBe('Staff charges');
 	});
@@ -1172,13 +1178,13 @@ describe('the charge pool of an Unusable item', () => {
 
 		expect(buildEffectiveChargePoolMap(actor).charges).toBeUndefined();
 
-		setEffects(actor, wolfForm({ weapons: false }));
+		markUnusable(actor, 'staff');
 		expect(buildEffectiveChargePoolMap(actor).charges).toMatchObject({ current: 1, max: 3 });
 	});
 
 	it('gets its charges back on a rest in the Form', () => {
 		const actor = heroWithStaff('3');
-		setEffects(actor, wolfForm({ weapons: false }));
+		markUnusable(actor, 'staff');
 
 		const rested = applyRecoveryTriggersToPools(actor, buildEffectiveChargePoolMap(actor), [
 			'safeRest',
@@ -1215,7 +1221,7 @@ describe('the charge pool of an Unusable item', () => {
 
 		expect(buildEffectiveChargePoolMap(actor).mana.recoveries).toHaveLength(1);
 
-		setEffects(actor, wolfForm({ boons: false }));
+		markUnusable(actor, 'boon');
 		expect(buildEffectiveChargePoolMap(actor).mana).toMatchObject({ max: 5, recoveries: [] });
 	});
 });
