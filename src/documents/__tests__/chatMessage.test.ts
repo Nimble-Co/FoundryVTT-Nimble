@@ -3315,6 +3315,7 @@ describe('NimbleChatMessage.resolveRedirectReaction', () => {
 						key: 'NIMBLE.chat.events.interpose.text',
 						data: { name: 'Protector', target: 'Victim' },
 					},
+					about: ['Scene.scene.Token.protector', 'Scene.scene.Token.victim'],
 				}),
 			]);
 		});

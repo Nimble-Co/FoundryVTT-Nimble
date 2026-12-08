@@ -1924,6 +1924,7 @@ class NimbleChatMessage extends ChatMessage {
 						data: { name: protector.name ?? '', target: protectedName },
 					},
 					cause: { key: 'NIMBLE.chat.events.interpose.cause' },
+					about: [protectorToken, ...(entry.targetTokenUuid ? [entry.targetTokenUuid] : [])],
 					at: Date.now(),
 				},
 			]));

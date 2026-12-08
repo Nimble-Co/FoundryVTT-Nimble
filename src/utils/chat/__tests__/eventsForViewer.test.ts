@@ -23,6 +23,7 @@ const lines = [
 		action: { kind: 'critDiceSave', actorUuid: 'Actor.tessa' } as never,
 	}),
 	line('plain', { kind: 'healthState' }),
+	line('about', { kind: 'interpose', about: ['Scene.s.Token.tessa', 'Scene.s.Token.bram'] }),
 ];
 const useActor = (useId: string) => (useId === 'use1' ? 'Actor.tessa' : null);
 const tessasOwner = (uuid: string) => uuid === 'Actor.tessa' || uuid === 'Scene.s.Token.tessa';
@@ -41,6 +42,14 @@ describe('eventsForViewer', () => {
 			'button',
 			'move',
 			'crit',
+			'about',
+		]);
+	});
+
+	it('gives a player a line that is about their creature, with no button for them', () => {
+		const bramsOwner = (uuid: string) => uuid === 'Scene.s.Token.bram';
+		expect(ids(eventsForViewer(lines, { isGM: false, owns: bramsOwner }, useActor))).toEqual([
+			'about',
 		]);
 	});
 
