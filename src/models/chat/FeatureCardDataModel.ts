@@ -1,21 +1,5 @@
-import { activation } from '../item/common.js';
-import {
-	appliedDamage,
-	appliedHealing,
-	attackResultChanges,
-	costs,
-	damageBack,
-	defends,
-	grantedActionOffers,
-	incomingReactions,
-	keptAmount,
-	metadata,
-	migrateIncomingReactions,
-	movementOffers,
-	primaryDieBonuses,
-	rerollHistory,
-	targets,
-} from './common.js';
+import { type ActivationCardSchema, activationCardFields } from './activationCard.js';
+import { migrateIncomingReactions } from './common.js';
 
 const { fields } = foundry.data;
 
@@ -23,8 +7,6 @@ const featureCardSchema = () => ({
 	class: new fields.StringField({ required: true, nullable: false, initial: '' }),
 	description: new fields.HTMLField({ required: false, initial: '', nullable: false }),
 	featureType: new fields.StringField({ required: true, nullable: false, initial: '' }),
-	isCritical: new fields.BooleanField({ required: true, initial: false, nullable: false }),
-	isMiss: new fields.BooleanField({ required: true, initial: false, nullable: false }),
 	name: new fields.StringField({ required: true, nullable: false }),
 	attackType: new fields.StringField({
 		required: true,
@@ -43,23 +25,7 @@ const featureCardSchema = () => ({
 });
 
 declare namespace NimbleFeatureCardData {
-	type Schema = DataSchema &
-		ReturnType<typeof activation> &
-		ReturnType<typeof appliedDamage> &
-		ReturnType<typeof appliedHealing> &
-		ReturnType<typeof grantedActionOffers> &
-		ReturnType<typeof incomingReactions> &
-		ReturnType<typeof rerollHistory> &
-		ReturnType<typeof attackResultChanges> &
-		ReturnType<typeof costs> &
-		ReturnType<typeof defends> &
-		ReturnType<typeof keptAmount> &
-		ReturnType<typeof primaryDieBonuses> &
-		ReturnType<typeof damageBack> &
-		ReturnType<typeof movementOffers> &
-		ReturnType<typeof metadata> &
-		ReturnType<typeof featureCardSchema> &
-		ReturnType<typeof targets>;
+	type Schema = DataSchema & ActivationCardSchema & ReturnType<typeof featureCardSchema>;
 	interface BaseData extends Record<string, unknown> {}
 	interface DerivedData extends Record<string, unknown> {}
 }
@@ -72,22 +38,8 @@ class NimbleFeatureCardData extends foundry.abstract.TypeDataModel<
 > {
 	static override defineSchema(): NimbleFeatureCardData.Schema {
 		return {
-			...activation(),
-			...appliedDamage(),
-			...appliedHealing(),
-			...grantedActionOffers(),
-			...incomingReactions(),
-			...rerollHistory(),
-			...attackResultChanges(),
-			...costs(),
-			...defends(),
-			...keptAmount(),
-			...primaryDieBonuses(),
-			...damageBack(),
-			...movementOffers(),
+			...activationCardFields(),
 			...featureCardSchema(),
-			...metadata(),
-			...targets(),
 		};
 	}
 
