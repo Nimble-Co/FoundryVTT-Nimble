@@ -14,7 +14,7 @@ export const savingThrowShape: StepShape<SavingThrowNode> = {
 		parentNode,
 	}),
 	addTo: ['root', 'damage'],
-	children: { outcomes: true, lists: { sharedRolls: ['damage'] } },
+	children: { lists: { sharedRolls: ['damage'] } },
 	cardGroup: () => 'save',
 	clickedOnCard: () => true,
 	forUser: () => false,

@@ -1,7 +1,11 @@
+import type { Component } from 'svelte';
 import type { DamageNode, DamageOutcomeNode, EffectNode } from './effectTree.d.ts';
 
 /** The stored `type` of an On use step. */
 export type StepType = EffectNode['type'];
+
+/** The card or editor component of a step kind. Each kind's component takes its own props. */
+export type StepComponent = Component<any>;
 
 /** The step of one kind. */
 export type StepOf<T extends StepType> = Extract<EffectNode, { type: T }>;
@@ -21,11 +25,10 @@ export type StepCardGroup =
 	| 'save';
 
 /**
- * The children a step holds. `outcomes`: lists under `on` by outcome (`hit`, `failedSave`, ...) and
+ * The children a step holds: lists under `on` by outcome (`hit`, `failedSave`, ...) and
  * `on.failedSaveBy` by degree. `lists`: lists beside `on`, with the kinds each one takes.
  */
 export interface StepChildSlots {
-	outcomes: true;
 	lists?: Readonly<Record<string, readonly StepType[]>>;
 }
 

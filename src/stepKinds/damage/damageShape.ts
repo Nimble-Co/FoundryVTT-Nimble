@@ -36,7 +36,7 @@ export const damageShape: StepShape<DamageNode> = {
 	label: () => localize('NIMBLE.activationEffects.damage'),
 	create,
 	addTo: ['root', 'damage', 'savingThrow'],
-	children: { outcomes: true },
+	children: {},
 	cardGroup: () => 'damage',
 	clickedOnCard: () => true,
 	forUser: () => false,

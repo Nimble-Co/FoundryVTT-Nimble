@@ -139,19 +139,6 @@
 					/>
 				</label>
 
-				<!-- <button
-                        class="nimble-button nimble-effect-tree__button"
-                        data-button-variant="basic"
-                        data-tooltip="Configure Damage Scaling"
-                        aria-label="Configure Damage Scaling"
-                        type="button"
-                        onclick={() => openScalingDialog(document, node)}
-                    >
-                        <i
-                            class="nimble-button__icon fa-solid fa-arrow-up-right-dots"
-                        ></i>
-                    </button> -->
-
 				<label>
 					<header class="nimble-header" style="padding-inline-end: 0.5rem;">
 						<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">

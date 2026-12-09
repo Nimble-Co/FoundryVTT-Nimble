@@ -1,5 +1,4 @@
-import type { Component } from 'svelte';
-import type { StepType } from '#types/stepKind.d.ts';
+import type { StepComponent, StepType } from '#types/stepKind.d.ts';
 import ApplyEffectNode from '#view/chat/components/ApplyEffectNode.svelte';
 import DamageNode from '#view/chat/components/DamageNode.svelte';
 import DamageOutcomeNode from '#view/chat/components/DamageOutcomeNode.svelte';
@@ -11,12 +10,10 @@ import SavingThrowNode from '#view/chat/components/SavingThrowNode.svelte';
 import TextNode from '#view/chat/components/TextNode.svelte';
 import UseItemNode from '#view/chat/components/UseItemNode.svelte';
 import WoundNode from '#view/chat/components/WoundNode.svelte';
-import { isStepType } from './stepShapes.js';
-
-type AnyComponent = Component<any>;
+import { stepKindLookup } from './stepShapes.js';
 
 /** The component that shows a step of each kind on the item card. A kind missing here is a type error. */
-export const STEP_CARDS: { readonly [T in StepType]: AnyComponent } = {
+export const STEP_CARDS: { readonly [T in StepType]: StepComponent } = {
 	applyEffect: ApplyEffectNode,
 	damage: DamageNode,
 	damageOutcome: DamageOutcomeNode,
@@ -31,6 +28,4 @@ export const STEP_CARDS: { readonly [T in StepType]: AnyComponent } = {
 };
 
 /** The card component of a step kind. Null for a type that no kind has. */
-export function stepCardComponent(type: unknown): AnyComponent | null {
-	return isStepType(type) ? STEP_CARDS[type] : null;
-}
+export const stepCardComponent = stepKindLookup(STEP_CARDS);

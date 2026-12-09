@@ -30,10 +30,7 @@ The add menu, the card groups, Inline Use, free uses, self steps on use and the 
 
 ## Child steps
 
-Only Damage and Saving Throw hold children. A shape declares them in `children`:
-
-- `outcomes: true`: lists under `on` by outcome (`hit`, `miss`, `criticalHit`, `failedSave`, `passedSave`), and `on.failedSaveBy` by degree.
-- `lists`: lists beside `on`, with the kinds each takes. A save's `sharedRolls` takes only Damage.
+Only Damage and Saving Throw hold children. A shape with `children` holds lists under `on` by outcome (`hit`, `miss`, `criticalHit`, `failedSave`, `passedSave`), and `on.failedSaveBy` by degree. `children.lists` names the lists beside `on`, with the kinds each takes. A save's `sharedRolls` takes only Damage.
 
 `src/utils/treeManipulation/stepChildren.ts` reads these slots for `flattenEffectsTree`, `reconstructEffectsTree`, `findNodeById` and `createEffectNode`. A flattened step names its slot in `parentContext`; a `failedSaveBy` degree is `failedSaveBy<degree>`.
 

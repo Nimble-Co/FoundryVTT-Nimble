@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { EffectNode } from '#types/effectTree.js';
 import type { StepType } from '#types/stepKind.d.ts';
 import { getNodeOptions } from '#view/sheets/pages/itemActivationEffectsConfigTabHelpers.js';
-import { isStepType, STEP_SHAPES, stepShapeOf } from '../stepShapes.js';
+import { isStepType, STEP_SHAPES, stepKindLookup, stepShapeOf } from '../stepShapes.js';
 
 const TYPES = Object.keys(STEP_SHAPES) as StepType[];
 
@@ -49,6 +49,17 @@ describe('STEP_SHAPES', () => {
 	it('has no shape for a type that no kind has', () => {
 		expect(isStepType('condition')).toBe(false);
 		expect(stepShapeOf({ type: 'condition' } as unknown as EffectNode)).toBeNull();
+	});
+
+	it('looks up a kind in a table of every kind, and gives null for any other type', () => {
+		const lookup = stepKindLookup(
+			Object.fromEntries(TYPES.map((type) => [type, `${type} part`])) as Record<StepType, string>,
+		);
+
+		expect(lookup('damage')).toBe('damage part');
+		for (const type of ['condition', 'toString', '__proto__', undefined, null, 3]) {
+			expect(lookup(type)).toBeNull();
+		}
 	});
 });
 
