@@ -10,6 +10,14 @@ describe('MigrationList', () => {
 		expect(Object.keys(Migrations).sort()).toEqual(names.sort());
 	});
 
+	it('gives each migration class the version in its file name', () => {
+		const exported = Migrations as Record<string, { version: number }>;
+
+		for (const file of migrationFiles()) {
+			expect(exported[file.name]?.version, file.name).toBe(file.version);
+		}
+	});
+
 	it('numbers the migrations from 1 with no gap', () => {
 		const versions = MigrationList.constructAll()
 			.map((migration) => migration.version)
