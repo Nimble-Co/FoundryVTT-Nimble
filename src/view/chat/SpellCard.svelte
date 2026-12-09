@@ -1,25 +1,8 @@
 <script>
-	import { setContext, untrack } from 'svelte';
 	import { SYSTEM_ID } from '#system';
-	import calculateHeaderTextColor from '../dataPreparationHelpers/calculateHeaderTextColor.js';
-
-	import ActionDeltaSummaryNode from './components/ActionDeltaSummaryNode.svelte';
-	import CardBodyHeader from './components/CardBodyHeader.svelte';
-	import FreeUseLine from './components/FreeUseLine.svelte';
-	import CardEvents from './components/CardEvents.svelte';
-	import CardHeader from './components/CardHeader.svelte';
-	import CostLines from './components/CostLines.svelte';
-	import ChaosButton from './components/ChaosButton.svelte';
-	import ChargeConsumptionNode from './components/ChargeConsumptionNode.svelte';
-	import { cardPrimaryRoll } from './components/attackOutcomeTags.ts';
-	import ConcentrationNode from './components/ConcentrationNode.svelte';
-	import GrantedActionOffers from './components/GrantedActionOffers.svelte';
-	import IncomingReactionPrompts from './components/IncomingReactionPrompts.svelte';
-	import ItemCardEffects from './components/ItemCardEffects.svelte';
-	import Targets from './components/Targets.svelte';
-	import TemplateSection from './components/TemplateSection.svelte';
+	import localize from '#utils/localize.js';
+	import ActivationCard from './ActivationCard.svelte';
 	import { cardMeta } from './cardMeta.ts';
-	import { setTargetsSectionShown } from './targetsSection.ts';
 
 	function getUpcastingDescriptionLabel(tier, content) {
 		if (!content) return null;
@@ -29,107 +12,63 @@
 
 	let { messageDocument } = $props();
 
-	let { description, image, spellName, tier, upcast } = $derived(messageDocument.reactive.system);
+	let { description: text, spellName, tier, upcast } = $derived(messageDocument.reactive.system);
 
-	let headerBackgroundColor = $derived(messageDocument.reactive.author.color);
-	let headerTextColor = $derived(calculateHeaderTextColor(headerBackgroundColor));
 	let subheading = $derived(cardMeta(messageDocument.reactive, { showsHealing: true }));
 	let itemUuid = $derived(messageDocument.reactive.flags?.[SYSTEM_ID]?.itemUuid ?? null);
 
-	let higherLevelContent = $derived(description.higherLevelEffect);
-	let upcastContent = $derived(tier > 0 ? description.upcastEffect : '');
+	let higherLevelContent = $derived(text.higherLevelEffect);
+	let upcastContent = $derived(tier > 0 ? text.upcastEffect : '');
 	let higherLevelLabel = $derived(getUpcastingDescriptionLabel(0, higherLevelContent));
 	let upcastLabel = $derived(getUpcastingDescriptionLabel(tier, upcastContent));
 
-	let hasUpcast = $derived(upcast?.isUpcast);
-	let upcastSummary = $derived(() => {
-		if (!hasUpcast) return null;
-		const parts = [`Upcast to level ${upcast.manaSpent}`];
-		if (upcast.choiceLabel) {
-			parts.push(upcast.choiceLabel);
-		}
-		return parts.join(', ');
+	let upcastSummary = $derived.by(() => {
+		if (!upcast?.isUpcast) return null;
+		const level = String(upcast.manaSpent);
+		return upcast.choiceLabel
+			? localize('NIMBLE.chat.events.inlineUse.upcastWith', { level, choice: upcast.choiceLabel })
+			: localize('NIMBLE.chat.events.inlineUse.upcast', { level });
 	});
-
-	setContext(
-		'messageDocument',
-		untrack(() => messageDocument),
-	);
-	setTargetsSectionShown(true);
 </script>
 
-<CardHeader {messageDocument} />
+<ActivationCard {messageDocument} heading={spellName} headingUuid={itemUuid} {subheading}>
+	{#snippet description()}
+		{#if text.baseEffect || higherLevelContent || upcastContent}
+			<section class="nimble-card-section nimble-card-section--description">
+				{#if text.baseEffect}
+					{@html text.baseEffect}
+				{:else}
+					No description available.
+				{/if}
 
-<article
-	class="nimble-chat-card__body"
-	style="--nimble-user-background-color: {headerBackgroundColor}; --nimble-user-text-color: {headerTextColor};"
->
-	<CardBodyHeader
-		alt={spellName}
-		heading={spellName}
-		headingUuid={itemUuid}
-		image={image || 'icons/svg/item-bag.svg'}
-		{subheading}
-	/>
+				{#if higherLevelContent}
+					<h4 class="nimble-heading" data-heading-variant="section">
+						{higherLevelLabel}
+					</h4>
 
-	<CostLines />
+					{@html higherLevelContent}
+				{/if}
 
-	<FreeUseLine />
+				{#if upcastContent}
+					<h4 class="nimble-heading" data-heading-variant="section">
+						{upcastLabel}
+					</h4>
 
-	<Targets />
+					{@html upcastContent}
+				{/if}
+			</section>
+		{/if}
+	{/snippet}
 
-	<TemplateSection {messageDocument} name={spellName} />
-
-	{#if description.baseEffect || higherLevelContent || upcastContent}
-		<section class="nimble-card-section nimble-card-section--description">
-			{#if description.baseEffect}
-				{@html description.baseEffect}
-			{:else}
-				No description available.
-			{/if}
-
-			{#if higherLevelContent}
-				<h4 class="nimble-heading" data-heading-variant="section">
-					{higherLevelLabel}
-				</h4>
-
-				{@html higherLevelContent}
-			{/if}
-
-			{#if upcastContent}
-				<h4 class="nimble-heading" data-heading-variant="section">
-					{upcastLabel}
-				</h4>
-
-				{@html upcastContent}
-			{/if}
-		</section>
-	{/if}
-
-	<ItemCardEffects />
-
-	<GrantedActionOffers />
-
-	{#if !cardPrimaryRoll(messageDocument.reactive.system)}
-		<ChaosButton />
-	{/if}
-	<IncomingReactionPrompts place="options" />
-
-	<ChargeConsumptionNode />
-
-	<ActionDeltaSummaryNode />
-
-	<ConcentrationNode />
-
-	{#if hasUpcast}
-		<section class="nimble-card-section nimble-upcast-indicator">
-			<i class="fa-solid fa-arrow-up-right-dots"></i>
-			{upcastSummary()}
-		</section>
-	{/if}
-
-	<CardEvents {messageDocument} />
-</article>
+	{#snippet footer()}
+		{#if upcastSummary}
+			<section class="nimble-card-section nimble-upcast-indicator">
+				<i class="fa-solid fa-arrow-up-right-dots"></i>
+				{upcastSummary}
+			</section>
+		{/if}
+	{/snippet}
+</ActivationCard>
 
 <style>
 	.nimble-upcast-indicator {
