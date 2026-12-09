@@ -1,5 +1,6 @@
 import type { ApplyEffectNode } from '#types/effectTree.js';
 import type { UseOptionEffect } from '#types/useOption.d.ts';
+import { childListsOf } from '#utils/treeManipulation/stepChildren.js';
 import type { ChosenUseOptions } from '../../utils/spell/spellUseOptions.js';
 
 interface OptionActivation {
@@ -9,22 +10,14 @@ interface OptionActivation {
 
 type NodeVisitor = (node: Record<string, unknown>) => void;
 
-/** Visit each effect node of the tree, nested ones too. */
-function eachEffectNode(value: unknown, visit: NodeVisitor): void {
-	if (Array.isArray(value)) {
-		for (const each of value) eachEffectNode(each, visit);
-		return;
+/** Visit each step of the tree, the steps in each child list too. */
+function eachEffectNode(nodes: unknown, visit: NodeVisitor): void {
+	if (!Array.isArray(nodes)) return;
+	for (const node of nodes) {
+		if (!node || typeof node !== 'object') continue;
+		visit(node);
+		for (const [, children] of childListsOf(node)) eachEffectNode(children, visit);
 	}
-	if (!value || typeof value !== 'object') return;
-	const node = value as Record<string, unknown>;
-	if (typeof node.type !== 'string') {
-		// A list of nodes by context, such as `on` or `failedSaveBy`.
-		for (const each of Object.values(node)) eachEffectNode(each, visit);
-		return;
-	}
-	visit(node);
-	eachEffectNode(node.on, visit);
-	eachEffectNode(node.sharedRolls, visit);
 }
 
 /** Put the changes of the options the player turned on into the activation of the cast. */
