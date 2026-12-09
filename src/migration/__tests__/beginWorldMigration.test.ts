@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { prepareWorldMigration } from '../beginWorldMigration.js';
 
-const highestMigrationFile = Math.max(
+const highestMigrationVersion = Math.max(
 	...readdirSync(join(process.cwd(), 'src/migration/migrations'))
 		.map((name) => /^Migration(\d+)\w*\.ts$/.exec(name)?.[1])
 		.filter((digits): digits is string => digits !== undefined)
@@ -33,7 +33,7 @@ function emptyWorldAt(version: number): Map<string, unknown> {
 
 describe('prepareWorldMigration', () => {
 	it('leaves a world at the highest migration version as it is', async () => {
-		emptyWorldAt(highestMigrationFile);
+		emptyWorldAt(highestMigrationVersion);
 
 		const migration = await prepareWorldMigration();
 
@@ -41,12 +41,12 @@ describe('prepareWorldMigration', () => {
 	});
 
 	it('migrates a world one version behind up to the highest migration version', async () => {
-		emptyWorldAt(highestMigrationFile - 1);
+		emptyWorldAt(highestMigrationVersion - 1);
 
 		const migration = await prepareWorldMigration();
 
 		expect(migration.runner?.migrations.map((step) => step.version)).toEqual([
-			highestMigrationFile,
+			highestMigrationVersion,
 		]);
 	});
 
@@ -56,8 +56,8 @@ describe('prepareWorldMigration', () => {
 		const migration = await prepareWorldMigration();
 		const versions = migration.runner?.migrations.map((step) => step.version) ?? [];
 
-		expect(versions).toHaveLength(highestMigrationFile);
-		expect(versions.at(-1)).toBe(highestMigrationFile);
+		expect(versions).toHaveLength(highestMigrationVersion);
+		expect(versions.at(-1)).toBe(highestMigrationVersion);
 	});
 
 	it('stamps a new world and its report at the highest migration version', async () => {
@@ -65,20 +65,20 @@ describe('prepareWorldMigration', () => {
 
 		const report = await (await prepareWorldMigration()).start();
 
-		expect(stored.get('worldSchemaVersion')).toBe(highestMigrationFile);
-		expect(report?.toSchema).toBe(highestMigrationFile);
+		expect(stored.get('worldSchemaVersion')).toBe(highestMigrationVersion);
+		expect(report?.toSchema).toBe(highestMigrationVersion);
 	});
 
 	it('continues a stopped run that was going to the highest migration version', async () => {
-		const stored = emptyWorldAt(highestMigrationFile - 1);
+		const stored = emptyWorldAt(highestMigrationVersion - 1);
 		stored.set('migrationRun', {
-			toSchema: highestMigrationFile,
+			toSchema: highestMigrationVersion,
 			excluded: [],
 			startedAt: '2026-12-08T00:00:00.000Z',
 		});
 
 		const migration = await prepareWorldMigration();
 
-		expect(migration.stoppedRun?.toSchema).toBe(highestMigrationFile);
+		expect(migration.stoppedRun?.toSchema).toBe(highestMigrationVersion);
 	});
 });
