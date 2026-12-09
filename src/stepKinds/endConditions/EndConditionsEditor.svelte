@@ -1,4 +1,6 @@
-<script>
+<script lang="ts">
+	import type { StepEditorProps } from '#types/components/StepEditor.d.ts';
+	import type { EndConditionsNode } from '#types/effectTree.js';
 	import { deleteEffectNode } from '#utils/treeManipulation/deleteEffectNode.js';
 	import { updateEffectNode } from '#utils/treeManipulation/updateEffectNode.js';
 	import TagGroup from '#view/components/TagGroup.svelte';
@@ -10,7 +12,7 @@
 		toggleInList,
 	} from '#view/sheets/pages/itemActivationEffectsConfigTabHelpers.js';
 
-	let { node, document, effects } = $props();
+	let { node, document, effects }: StepEditorProps<EndConditionsNode> = $props();
 
 	const moveRecipients = getMoveRecipients();
 	const endConditionsWhich = getEndConditionsWhich();
@@ -73,7 +75,7 @@
 								effects,
 								node,
 								'conditions',
-								toggleInList(node.conditions ?? [], value),
+								toggleInList(node.conditions ?? [], String(value)),
 							)}
 					/>
 				</div>

@@ -1,4 +1,6 @@
-<script>
+<script lang="ts">
+	import type { StepEditorProps } from '#types/components/StepEditor.d.ts';
+	import type { DamageOutcomeNode } from '#types/effectTree.js';
 	import { deleteEffectNode } from '#utils/treeManipulation/deleteEffectNode.js';
 	import { updateEffectNode } from '#utils/treeManipulation/updateEffectNode.js';
 	import TagGroup from '#view/components/TagGroup.svelte';
@@ -9,7 +11,7 @@
 		hasWhoTakesIt,
 	} from '#view/sheets/pages/itemActivationEffectsConfigTabHelpers.js';
 
-	let { node, parentNode = null, document, effects } = $props();
+	let { node, parentNode = null, document, effects }: StepEditorProps<DamageOutcomeNode> = $props();
 
 	const damageOutcomes = getDamageOutcomes();
 	const damageOutcomeRecipients = getDamageOutcomeRecipients();
@@ -36,7 +38,7 @@
 	<div class="nimble-effect-main-config nimble-effect-main-config--no-sub-config">
 		<div class="nimble-config-block nimble-card">
 			<label class="nimble-field" style="gap: 0;" data-field-variant="stacked">
-				{#if parentNode.type === 'savingThrow'}
+				{#if parentNode?.type === 'savingThrow'}
 					<header>
 						<h4 class="nimble-heading" data-heading-variant="field">
 							{localize('NIMBLE.activationEffects.damageOutcome')}
@@ -45,8 +47,8 @@
 				{/if}
 
 				<select
-					onchange={({ target }) =>
-						updateEffectNode(document, effects, node, 'outcome', target.value)}
+					onchange={({ currentTarget }) =>
+						updateEffectNode(document, effects, node, 'outcome', currentTarget.value)}
 				>
 					{#each damageOutcomes as { value, label }}
 						<option {value} selected={value === node.outcome}>

@@ -1,17 +1,17 @@
 import { stepActionsOf } from '#stepKinds/stepActions.js';
 import { isStepType, STEP_SHAPES } from '#stepKinds/stepShapes.js';
 import type { EffectNode } from '#types/effectTree.js';
-import type { NimbleBoonItem } from '../../documents/item/boon.js';
+import type { NimbleBaseItem } from '../../documents/item/base.svelte.js';
 import { flattenEffectsTree } from './flattenEffectsTree.js';
 import { reconstructEffectsTree } from './reconstructEffectsTree.js';
 import { addChild, childSlotsOf } from './stepChildren.js';
 
 export async function createEffectNode(
-	document: NimbleBoonItem,
+	document: NimbleBaseItem,
 	effectsTree: EffectNode[],
 	nodeType: string,
 	event: Event,
-	context: string,
+	context: string | null,
 ): Promise<void> {
 	const flattened: EffectNode[] = flattenEffectsTree(effectsTree);
 	const targetElement = event.target as HTMLElement | null;

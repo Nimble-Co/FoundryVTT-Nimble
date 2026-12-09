@@ -1,4 +1,6 @@
-<script>
+<script lang="ts">
+	import type { StepEditorProps } from '#types/components/StepEditor.d.ts';
+	import type { HealingNode } from '#types/effectTree.js';
 	import { deleteEffectNode } from '#utils/treeManipulation/deleteEffectNode.js';
 	import { updateEffectNode } from '#utils/treeManipulation/updateEffectNode.js';
 	import TagGroup from '#view/components/TagGroup.svelte';
@@ -8,7 +10,7 @@
 		getSelfAppliesOptions,
 	} from '#view/sheets/pages/itemActivationEffectsConfigTabHelpers.js';
 
-	let { node, document, effects } = $props();
+	let { node, document, effects }: StepEditorProps<HealingNode> = $props();
 	const { healingTypes } = CONFIG.NIMBLE;
 
 	const dispositionOptions = getDispositionOptions();
@@ -46,8 +48,8 @@
 					<input
 						type="text"
 						value={node.formula}
-						onchange={({ target }) =>
-							updateEffectNode(document, effects, node, 'formula', target.value)}
+						onchange={({ currentTarget }) =>
+							updateEffectNode(document, effects, node, 'formula', currentTarget.value)}
 					/>
 				</label>
 
@@ -59,8 +61,8 @@
 					</header>
 
 					<select
-						onchange={({ target }) =>
-							updateEffectNode(document, effects, node, 'healingType', target.value)}
+						onchange={({ currentTarget }) =>
+							updateEffectNode(document, effects, node, 'healingType', currentTarget.value)}
 					>
 						{#each Object.entries(healingTypes) as [value, label]}
 							<option {value} selected={value === node.healingType}>{label}</option>
@@ -76,8 +78,8 @@
 					</header>
 
 					<select
-						onchange={({ target }) =>
-							updateEffectNode(document, effects, node, 'recipient', target.value || null)}
+						onchange={({ currentTarget }) =>
+							updateEffectNode(document, effects, node, 'recipient', currentTarget.value || null)}
 					>
 						<option value="" selected={node.recipient !== 'self'}>
 							{localize('NIMBLE.activationEffects.healingRecipients.targets')}
@@ -96,8 +98,8 @@
 					</header>
 
 					<select
-						onchange={({ target }) =>
-							updateEffectNode(document, effects, node, 'targetDisposition', target.value)}
+						onchange={({ currentTarget }) =>
+							updateEffectNode(document, effects, node, 'targetDisposition', currentTarget.value)}
 					>
 						{#each dispositionOptions as { value, label }}
 							<option {value} selected={value === (node.targetDisposition ?? 'any')}>

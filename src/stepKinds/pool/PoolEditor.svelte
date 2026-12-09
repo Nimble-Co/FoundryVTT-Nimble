@@ -1,4 +1,6 @@
-<script>
+<script lang="ts">
+	import type { StepEditorProps } from '#types/components/StepEditor.d.ts';
+	import type { PoolNode } from '#types/effectTree.js';
 	import { deleteEffectNode } from '#utils/treeManipulation/deleteEffectNode.js';
 	import { updateEffectNode } from '#utils/treeManipulation/updateEffectNode.js';
 	import TagGroup from '#view/components/TagGroup.svelte';
@@ -9,7 +11,7 @@
 		getPoolTypes,
 	} from '#view/sheets/pages/itemActivationEffectsConfigTabHelpers.js';
 
-	let { node, document, effects } = $props();
+	let { node, document, effects }: StepEditorProps<PoolNode> = $props();
 
 	const poolTypes = getPoolTypes();
 	const poolActions = getPoolActions();
@@ -71,8 +73,8 @@
 				<input
 					type="text"
 					value={node.poolIdentifier}
-					onchange={({ target }) =>
-						updateEffectNode(document, effects, node, 'poolIdentifier', target.value)}
+					onchange={({ currentTarget }) =>
+						updateEffectNode(document, effects, node, 'poolIdentifier', currentTarget.value)}
 				/>
 			</label>
 
@@ -85,8 +87,8 @@
 					min="0"
 					step="1"
 					value={node.value}
-					onchange={({ target }) =>
-						updateEffectNode(document, effects, node, 'value', Number(target.value) || 0)}
+					onchange={({ currentTarget }) =>
+						updateEffectNode(document, effects, node, 'value', Number(currentTarget.value) || 0)}
 				/>
 			</label>
 
@@ -98,15 +100,15 @@
 					rows="2"
 					placeholder={POOL_PREDICATE_PLACEHOLDER}
 					value={JSON.stringify(node.predicate ?? {})}
-					onchange={({ target }) => {
+					onchange={({ currentTarget }) => {
 						try {
-							const parsed = target.value.trim() ? JSON.parse(target.value) : {};
+							const parsed = currentTarget.value.trim() ? JSON.parse(currentTarget.value) : {};
 							updateEffectNode(document, effects, node, 'predicate', parsed);
 						} catch (_err) {
 							ui.notifications?.error(
 								localize('NIMBLE.activationEffects.poolNode.config.predicateInvalid'),
 							);
-							target.value = JSON.stringify(node.predicate ?? {});
+							currentTarget.value = JSON.stringify(node.predicate ?? {});
 						}
 					}}
 				></textarea>
@@ -120,8 +122,8 @@
 					<input
 						type="checkbox"
 						checked={node.suppressChat === true}
-						onchange={({ target }) =>
-							updateEffectNode(document, effects, node, 'suppressChat', target.checked)}
+						onchange={({ currentTarget }) =>
+							updateEffectNode(document, effects, node, 'suppressChat', currentTarget.checked)}
 					/>
 					<span
 						class="nimble-field__label nimble-heading nimble-effect-tree__hint"

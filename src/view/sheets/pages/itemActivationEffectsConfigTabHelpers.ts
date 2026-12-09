@@ -41,7 +41,7 @@ export function getNodeOptions(node: { type?: string } | null): NodeOption[] {
  */
 export function getValidActionConsequences(node: {
 	type?: string;
-	parentContext?: string;
+	parentContext?: string | null;
 }): ActionConsequence[] {
 	if (node.type === 'damage') {
 		if (node.parentContext === 'sharedRolls') {

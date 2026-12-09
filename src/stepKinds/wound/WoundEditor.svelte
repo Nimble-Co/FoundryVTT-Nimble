@@ -1,11 +1,13 @@
-<script>
+<script lang="ts">
+	import type { StepEditorProps } from '#types/components/StepEditor.d.ts';
+	import type { WoundNode } from '#types/effectTree.js';
 	import { deleteEffectNode } from '#utils/treeManipulation/deleteEffectNode.js';
 	import { updateEffectNode } from '#utils/treeManipulation/updateEffectNode.js';
 	import TagGroup from '#view/components/TagGroup.svelte';
 	import localize from '#utils/localize.js';
 	import { getMoveRecipients } from '#view/sheets/pages/itemActivationEffectsConfigTabHelpers.js';
 
-	let { node, document, effects } = $props();
+	let { node, document, effects }: StepEditorProps<WoundNode> = $props();
 
 	const moveRecipients = getMoveRecipients();
 </script>
@@ -42,13 +44,13 @@
 					min="1"
 					step="1"
 					value={node.amount}
-					onchange={({ target }) =>
+					onchange={({ currentTarget }) =>
 						updateEffectNode(
 							document,
 							effects,
 							node,
 							'amount',
-							Math.max(1, Math.floor(Number(target.value)) || 1),
+							Math.max(1, Math.floor(Number(currentTarget.value)) || 1),
 						)}
 				/>
 			</label>

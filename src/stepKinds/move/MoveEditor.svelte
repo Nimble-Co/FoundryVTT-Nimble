@@ -1,4 +1,6 @@
-<script>
+<script lang="ts">
+	import type { StepEditorProps } from '#types/components/StepEditor.d.ts';
+	import type { MoveNode } from '#types/effectTree.js';
 	import { deleteEffectNode } from '#utils/treeManipulation/deleteEffectNode.js';
 	import { updateEffectNode } from '#utils/treeManipulation/updateEffectNode.js';
 	import TagGroup from '#view/components/TagGroup.svelte';
@@ -10,7 +12,7 @@
 		moveStepFields,
 	} from '#view/sheets/pages/itemActivationEffectsConfigTabHelpers.js';
 
-	let { node, document, effects } = $props();
+	let { node, document, effects }: StepEditorProps<MoveNode> = $props();
 
 	const moveKinds = getMoveKinds();
 	const moveDirections = getMoveDirections();
@@ -70,8 +72,8 @@
 					type="text"
 					value={node.distance}
 					placeholder="@speed"
-					onchange={({ target }) =>
-						updateEffectNode(document, effects, node, 'distance', target.value)}
+					onchange={({ currentTarget }) =>
+						updateEffectNode(document, effects, node, 'distance', currentTarget.value)}
 				/>
 				<small class="nimble-hint"
 					>{localize('NIMBLE.activationEffects.moveNode.distanceHint')}</small
@@ -88,8 +90,14 @@
 						<input
 							type="text"
 							value={node.distanceBySize?.[size] ?? ''}
-							onchange={({ target }) =>
-								updateEffectNode(document, effects, node, `distanceBySize.${size}`, target.value)}
+							onchange={({ currentTarget }) =>
+								updateEffectNode(
+									document,
+									effects,
+									node,
+									`distanceBySize.${size}`,
+									currentTarget.value,
+								)}
 						/>
 					</label>
 				{/each}
@@ -100,8 +108,14 @@
 					<input
 						type="checkbox"
 						checked={node.ignoreDifficultTerrain}
-						onchange={({ target }) =>
-							updateEffectNode(document, effects, node, 'ignoreDifficultTerrain', target.checked)}
+						onchange={({ currentTarget }) =>
+							updateEffectNode(
+								document,
+								effects,
+								node,
+								'ignoreDifficultTerrain',
+								currentTarget.checked,
+							)}
 					/>
 					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
 						{localize('NIMBLE.activationEffects.moveNode.ignoreDifficultTerrain')}
@@ -113,8 +127,8 @@
 				<input
 					type="checkbox"
 					checked={moveStepFields(node).upTo}
-					onchange={({ target }) =>
-						updateEffectNode(document, effects, node, 'upTo', target.checked)}
+					onchange={({ currentTarget }) =>
+						updateEffectNode(document, effects, node, 'upTo', currentTarget.checked)}
 				/>
 				<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
 					{localize('NIMBLE.activationEffects.moveNode.upTo')}
@@ -126,8 +140,8 @@
 					<input
 						type="checkbox"
 						checked={node.sightOnly ?? false}
-						onchange={({ target }) =>
-							updateEffectNode(document, effects, node, 'sightOnly', target.checked)}
+						onchange={({ currentTarget }) =>
+							updateEffectNode(document, effects, node, 'sightOnly', currentTarget.checked)}
 					/>
 					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
 						{localize('NIMBLE.activationEffects.moveNode.sightOnly')}
@@ -145,8 +159,8 @@
 				<input
 					type="text"
 					value={node.cardText ?? ''}
-					onchange={({ target }) =>
-						updateEffectNode(document, effects, node, 'cardText', target.value)}
+					onchange={({ currentTarget }) =>
+						updateEffectNode(document, effects, node, 'cardText', currentTarget.value)}
 				/>
 				<small class="nimble-hint">
 					{localize('NIMBLE.activationEffects.moveNode.cardTextHint')}

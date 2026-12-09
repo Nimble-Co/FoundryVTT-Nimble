@@ -1,11 +1,13 @@
-<script>
+<script lang="ts">
+	import type { StepEditorProps } from '#types/components/StepEditor.d.ts';
+	import type { TextNode } from '#types/effectTree.js';
 	import { deleteEffectNode } from '#utils/treeManipulation/deleteEffectNode.js';
 	import { updateEffectNode } from '#utils/treeManipulation/updateEffectNode.js';
 	import TagGroup from '#view/components/TagGroup.svelte';
 	import localize from '#utils/localize.js';
 	import { getNoteTypes } from '#view/sheets/pages/itemActivationEffectsConfigTabHelpers.js';
 
-	let { node, document, effects } = $props();
+	let { node, document, effects }: StepEditorProps<TextNode> = $props();
 
 	const noteTypes = getNoteTypes();
 </script>
@@ -35,7 +37,8 @@
 		<div class="nimble-config-block nimble-card">
 			<textarea
 				rows="3"
-				onchange={({ target }) => updateEffectNode(document, effects, node, 'text', target.value)}
+				onchange={({ currentTarget }) =>
+					updateEffectNode(document, effects, node, 'text', currentTarget.value)}
 				value={node.text}
 			></textarea>
 

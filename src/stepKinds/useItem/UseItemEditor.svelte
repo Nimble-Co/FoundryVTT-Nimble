@@ -1,4 +1,6 @@
-<script>
+<script lang="ts">
+	import type { StepEditorProps } from '#types/components/StepEditor.d.ts';
+	import type { UseItemFreeOf, UseItemNode } from '#types/effectTree.js';
 	import { deleteEffectNode } from '#utils/treeManipulation/deleteEffectNode.js';
 	import { updateEffectNode } from '#utils/treeManipulation/updateEffectNode.js';
 	import { itemsAfterDrop } from '#utils/documents/itemsAfterDrop.js';
@@ -11,7 +13,7 @@
 		toggleInList,
 	} from '#view/sheets/pages/itemActivationEffectsConfigTabHelpers.js';
 
-	let { node, document, effects } = $props();
+	let { node, document, effects }: StepEditorProps<UseItemNode> = $props();
 
 	const useItemWhen = getUseItemWhen();
 	const useItemFreeOf = getUseItemFreeOf();
@@ -83,7 +85,13 @@
 					options={useItemFreeOf}
 					selectedOptions={node.freeOf}
 					toggleOption={(value) =>
-						updateEffectNode(document, effects, node, 'freeOf', toggleInList(node.freeOf, value))}
+						updateEffectNode(
+							document,
+							effects,
+							node,
+							'freeOf',
+							toggleInList(node.freeOf, value as UseItemFreeOf),
+						)}
 				/>
 			</div>
 
@@ -91,8 +99,8 @@
 				<input
 					type="checkbox"
 					checked={node.noTempHp}
-					onchange={({ target }) =>
-						updateEffectNode(document, effects, node, 'noTempHp', target.checked)}
+					onchange={({ currentTarget }) =>
+						updateEffectNode(document, effects, node, 'noTempHp', currentTarget.checked)}
 				/>
 				<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
 					{localize('NIMBLE.activationEffects.useItemNode.noTempHp')}
@@ -103,8 +111,8 @@
 				<input
 					type="checkbox"
 					checked={node.notCurrentForm ?? false}
-					onchange={({ target }) =>
-						updateEffectNode(document, effects, node, 'notCurrentForm', target.checked)}
+					onchange={({ currentTarget }) =>
+						updateEffectNode(document, effects, node, 'notCurrentForm', currentTarget.checked)}
 				/>
 				<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
 					{localize('NIMBLE.activationEffects.useItemNode.notCurrentForm')}
@@ -118,7 +126,8 @@
 				<input
 					type="text"
 					value={node.text}
-					onchange={({ target }) => updateEffectNode(document, effects, node, 'text', target.value)}
+					onchange={({ currentTarget }) =>
+						updateEffectNode(document, effects, node, 'text', currentTarget.value)}
 				/>
 				<small class="nimble-hint">
 					{localize('NIMBLE.activationEffects.useItemNode.textHint')}

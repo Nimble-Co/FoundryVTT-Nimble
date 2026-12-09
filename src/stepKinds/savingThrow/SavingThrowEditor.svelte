@@ -1,4 +1,7 @@
-<script>
+<script lang="ts">
+	import type { StepEditorProps } from '#types/components/StepEditor.d.ts';
+	import type { StepComponent } from '#types/stepKind.d.ts';
+	import type { SavingThrowNode } from '#types/effectTree.js';
 	import { getContext } from 'svelte';
 	import { createEffectNode } from '#utils/treeManipulation/createEffectNode.js';
 	import { deleteEffectNode } from '#utils/treeManipulation/deleteEffectNode.js';
@@ -12,14 +15,15 @@
 		prepareSavingThrowOptions,
 	} from '#view/sheets/pages/itemActivationEffectsConfigTabHelpers.js';
 
-	let { node, document, effects } = $props();
+	let { node, document, effects }: StepEditorProps<SavingThrowNode> = $props();
 	const { saves } = CONFIG.NIMBLE;
 
 	const saveRollModes = getSaveRollModes();
 	const savingThrowOptions = prepareSavingThrowOptions(CONFIG.NIMBLE.savingThrows);
 
 	// From context: the registry of step editors imports this component.
-	const stepEditorComponent = getContext('stepEditorComponent');
+	const stepEditorComponent =
+		getContext<(type: unknown) => StepComponent | null>('stepEditorComponent');
 </script>
 
 <li class="nimble-effect-tree__item" data-node-id={node.id}>
@@ -65,8 +69,8 @@
 					<input
 						type="text"
 						value={node.saveDC ?? ''}
-						onchange={({ target }) =>
-							updateEffectNode(document, effects, node, 'saveDC', target.value)}
+						onchange={({ currentTarget }) =>
+							updateEffectNode(document, effects, node, 'saveDC', currentTarget.value)}
 					/>
 					<small class="nimble-hint">{localize('NIMBLE.activationEffects.customSaveDCHint')}</small>
 				</label>
@@ -86,8 +90,8 @@
 					<input
 						type="checkbox"
 						checked={node.repeat ?? false}
-						onchange={({ target }) =>
-							updateEffectNode(document, effects, node, 'repeat', target.checked)}
+						onchange={({ currentTarget }) =>
+							updateEffectNode(document, effects, node, 'repeat', currentTarget.checked)}
 					/>
 					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
 						{localize('NIMBLE.activationEffects.repeatSave')}
@@ -108,8 +112,8 @@
 							type="text"
 							value={node.stopText ?? ''}
 							placeholder={localize('NIMBLE.chat.saveRepeats.stop')}
-							onchange={({ target }) =>
-								updateEffectNode(document, effects, node, 'stopText', target.value)}
+							onchange={({ currentTarget }) =>
+								updateEffectNode(document, effects, node, 'stopText', currentTarget.value)}
 						/>
 					</label>
 				{/if}

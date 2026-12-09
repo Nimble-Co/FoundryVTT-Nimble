@@ -1,9 +1,11 @@
-<script>
+<script lang="ts">
+	import type { StepEditorProps } from '#types/components/StepEditor.d.ts';
+	import type { ApplyEffectNode } from '#types/effectTree.js';
 	import { deleteEffectNode } from '#utils/treeManipulation/deleteEffectNode.js';
 	import ApplyEffectNodeConfig from '#view/sheets/components/ApplyEffectNodeConfig.svelte';
 	import localize from '#utils/localize.js';
 
-	let { node, document, effects } = $props();
+	let { node, document, effects }: StepEditorProps<ApplyEffectNode> = $props();
 </script>
 
 <li class="nimble-effect-tree__item" data-node-id={node.id}>

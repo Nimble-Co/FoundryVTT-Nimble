@@ -1,4 +1,7 @@
-<script>
+<script lang="ts">
+	import type { StepEditorProps } from '#types/components/StepEditor.d.ts';
+	import type { StepComponent } from '#types/stepKind.d.ts';
+	import type { DamageNode, EffectNode } from '#types/effectTree.js';
 	import { getContext } from 'svelte';
 	import { createEffectNode } from '#utils/treeManipulation/createEffectNode.js';
 	import { deleteEffectNode } from '#utils/treeManipulation/deleteEffectNode.js';
@@ -12,15 +15,16 @@
 		getValidActionConsequences,
 	} from '#view/sheets/pages/itemActivationEffectsConfigTabHelpers.js';
 
-	let { node, parentNode = null, document, effects } = $props();
+	let { node, parentNode = null, document, effects }: StepEditorProps<DamageNode> = $props();
 
 	const dispositionOptions = getDispositionOptions();
 
 	// From context: the registry of step editors imports this component.
-	const stepEditorComponent = getContext('stepEditorComponent');
+	const stepEditorComponent =
+		getContext<(type: unknown) => StepComponent | null>('stepEditorComponent');
 </script>
 
-{#snippet MainConfig(node, parentNode = null)}
+{#snippet MainConfig(node: DamageNode, parentNode: EffectNode | null = null)}
 	<div
 		class="nimble-effect-main-config"
 		class:nimble-effect-main-config--roll={node.type === 'damage' || node.type === 'healing'}
@@ -34,8 +38,8 @@
 					<input
 						type="checkbox"
 						checked={node.canMiss}
-						onchange={({ target }) =>
-							updateEffectNode(document, effects, node, 'canMiss', target.checked)}
+						onchange={({ currentTarget }) =>
+							updateEffectNode(document, effects, node, 'canMiss', currentTarget.checked)}
 					/>
 
 					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
@@ -47,8 +51,8 @@
 					<input
 						type="checkbox"
 						checked={node.canCrit}
-						onchange={({ target }) =>
-							updateEffectNode(document, effects, node, 'canCrit', target.checked)}
+						onchange={({ currentTarget }) =>
+							updateEffectNode(document, effects, node, 'canCrit', currentTarget.checked)}
 					/>
 
 					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
@@ -64,8 +68,8 @@
 					<input
 						type="checkbox"
 						checked={node.deferredRoll}
-						onchange={({ target }) =>
-							updateEffectNode(document, effects, node, 'deferredRoll', target.checked)}
+						onchange={({ currentTarget }) =>
+							updateEffectNode(document, effects, node, 'deferredRoll', currentTarget.checked)}
 					/>
 
 					<h5
@@ -83,8 +87,8 @@
 					<input
 						type="checkbox"
 						checked={node.dividesWithDice}
-						onchange={({ target }) =>
-							updateEffectNode(document, effects, node, 'dividesWithDice', target.checked)}
+						onchange={({ currentTarget }) =>
+							updateEffectNode(document, effects, node, 'dividesWithDice', currentTarget.checked)}
 					/>
 
 					<h5
@@ -101,8 +105,8 @@
 				<input
 					type="checkbox"
 					checked={node.ignoreArmor}
-					onchange={({ target }) =>
-						updateEffectNode(document, effects, node, 'ignoreArmor', target.checked)}
+					onchange={({ currentTarget }) =>
+						updateEffectNode(document, effects, node, 'ignoreArmor', currentTarget.checked)}
 				/>
 
 				<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
@@ -114,8 +118,8 @@
 				<input
 					type="checkbox"
 					checked={node.ignoreAllies}
-					onchange={({ target }) =>
-						updateEffectNode(document, effects, node, 'ignoreAllies', target.checked)}
+					onchange={({ currentTarget }) =>
+						updateEffectNode(document, effects, node, 'ignoreAllies', currentTarget.checked)}
 				/>
 
 				<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
@@ -134,8 +138,8 @@
 					<input
 						type="text"
 						value={node.formula}
-						onchange={({ target }) =>
-							updateEffectNode(document, effects, node, 'formula', target.value)}
+						onchange={({ currentTarget }) =>
+							updateEffectNode(document, effects, node, 'formula', currentTarget.value)}
 					/>
 				</label>
 
@@ -147,8 +151,8 @@
 					</header>
 
 					<select
-						onchange={({ target }) =>
-							updateEffectNode(document, effects, node, 'damageType', target.value)}
+						onchange={({ currentTarget }) =>
+							updateEffectNode(document, effects, node, 'damageType', currentTarget.value)}
 					>
 						{#each damageTypeChoices() as { value, label }}
 							<option {value} selected={value === (node.damageType ?? '')}>{label}</option>
@@ -164,8 +168,8 @@
 					</header>
 
 					<select
-						onchange={({ target }) =>
-							updateEffectNode(document, effects, node, 'targetDisposition', target.value)}
+						onchange={({ currentTarget }) =>
+							updateEffectNode(document, effects, node, 'targetDisposition', currentTarget.value)}
 					>
 						{#each dispositionOptions as { value, label }}
 							<option {value} selected={value === (node.targetDisposition ?? 'any')}>
