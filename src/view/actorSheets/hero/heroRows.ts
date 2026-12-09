@@ -1,6 +1,8 @@
 import type { RowCostProps } from '#types/components/actorSheets/RowCost.d.ts';
+import type { EffectNode } from '#types/effectTree.js';
 import { deliveryOfAttack } from '#utils/damage/attackDelivery.js';
 import { stepsThatThrowDice, withDiceCountsWorkedOut } from '#utils/damage/firstDiceOf.js';
+import { childListsOf } from '#utils/treeManipulation/stepChildren.js';
 import type { RowUses, ViewOption } from '../parts/types.ts';
 import type { DragDescriptor } from '../shared/drag.ts';
 import {
@@ -220,21 +222,26 @@ function gateReason(gate: ChargeGateLike, context: HeroSheetContext): string {
 	return format(`${SHARED}.reason.cannotPay`, { pool: gate.poolLabel });
 }
 
-type EffectNode = Record<string, unknown>;
+type TreeNode = Record<string, unknown>;
 
-/** Every node of an activation effect tree, the `on` branches included, except the `skip` branches. */
-function effectNodes(nodes: unknown, skip: readonly string[] = []): EffectNode[] {
+/** Every node of an activation effect tree, each child list included, except the lists that `skip` names. */
+function effectNodes(nodes: unknown, skip: (context: string) => boolean = () => false): TreeNode[] {
 	if (!Array.isArray(nodes)) return [];
-	return nodes.flatMap((node: EffectNode) => {
-		const on = (node?.on ?? {}) as Record<string, unknown>;
-		const branches = Object.entries(on).filter(([context]) => !skip.includes(context));
+	return nodes.flatMap((node: TreeNode) => {
+		const branches = childListsOf(node as unknown as EffectNode).filter(
+			([context]) => !skip(context),
+		);
 		return [node, ...branches.flatMap(([, branch]) => effectNodes(branch, skip))];
 	});
 }
 
+/** Damage that only a crit or a save failed by a degree adds. */
+const onlySometimes = (context: string) =>
+	context === 'criticalHit' || context.startsWith('failedSaveBy');
+
 function damageNodes(
 	item: ItemLike,
-	skip: readonly string[] = [],
+	skip?: (context: string) => boolean,
 ): { formula: string; damageType: string }[] {
 	return effectNodes(activationOf(item).effects, skip)
 		.filter((node) => node.type === 'damage')
@@ -258,11 +265,11 @@ export function damageWords(item: ItemLike, context: HeroSheetContext): string[]
 }
 
 /**
- * The damage formulas with the hero's numbers; the damage that only a crit adds and a later step
- * that throws no dice are left off.
+ * The damage formulas with the hero's numbers; the damage that only a crit or a failed save by a
+ * degree adds, and a later step that throws no dice, are left off.
  */
 function damageFormula(item: ItemLike, context: HeroSheetContext): string {
-	const formulas = damageNodes(item, ['criticalHit'])
+	const formulas = damageNodes(item, onlySometimes)
 		.map((node) => node.formula)
 		.filter(Boolean)
 		.map((formula) => withDiceCountsWorkedOut(context.formula(formula), {}));

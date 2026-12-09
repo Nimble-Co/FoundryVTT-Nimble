@@ -132,6 +132,29 @@ describe('heroActionsTab', () => {
 			);
 		});
 
+		it("shows the damage of a save's shared roll on the summary", () => {
+			const stomp = monsterAbility('stomp', 'Stomp', 'action', {
+				cost: { type: 'action', quantity: 1 },
+			});
+			stomp.system.activation = {
+				...(stomp.system.activation as object),
+				effects: [
+					{
+						type: 'savingThrow',
+						savingThrowType: 'dexterity',
+						on: {},
+						sharedRolls: [{ type: 'damage', formula: '2d6', damageType: 'bludgeoning' }],
+					},
+				],
+			};
+			const hero = blankHero();
+			hero.items = [stomp];
+
+			expect(row(heroActionsTab(hero, heroContext()).turnGroups, 'stomp')?.summary).toContain(
+				'2d6',
+			);
+		});
+
 		it('puts other monster actions with the features that act, and a monster reaction with the reactions', () => {
 			const hero = blankHero();
 			hero.items = [
