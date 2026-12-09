@@ -13,16 +13,10 @@
 	import { useItemName } from '#utils/chat/inlineUseState.js';
 	import localize from '#utils/localize.js';
 	import { stepCardComponent } from '#stepKinds/stepCards.js';
-	import ActionDeltaSummaryNode from './ActionDeltaSummaryNode.svelte';
-	import ChaosButton from './ChaosButton.svelte';
-	import ChargeConsumptionNode from './ChargeConsumptionNode.svelte';
-	import ConcentrationNode from './ConcentrationNode.svelte';
+	import ActivationCardTail from './ActivationCardTail.svelte';
 	import DamageChip from './DamageChip.svelte';
 	import DefendReactions from './DefendReactions.svelte';
-	import GrantedActionOffers from './GrantedActionOffers.svelte';
-	import IncomingReactionPrompts from './IncomingReactionPrompts.svelte';
 	import TemplateSection from './TemplateSection.svelte';
-	import { cardPrimaryRoll } from './attackOutcomeTags.ts';
 	import { chipName } from './chipName.ts';
 	import { othersShown } from './eventsFoldState.ts';
 	import { chipNode, inlineUseGroups, splitByViewer, type UsePart } from './inlineUseGroups.ts';
@@ -235,25 +229,14 @@
 		<DefendReactions />
 	{/if}
 
-	<GrantedActionOffers />
-
-	{#if use.type !== 'object' && !cardPrimaryRoll(use.reactive.system as never)}
-		<ChaosButton />
-	{/if}
-	<IncomingReactionPrompts place="options" />
-
-	<ChargeConsumptionNode />
-
-	<ActionDeltaSummaryNode />
-
-	<ConcentrationNode />
-
-	{#if upcastText}
-		<p class="nimble-inline-use__upcast">
-			<i class="fa-solid fa-arrow-up-right-dots" aria-hidden="true"></i>
-			{upcastText}
-		</p>
-	{/if}
+	<ActivationCardTail>
+		{#if upcastText}
+			<p class="nimble-inline-use__upcast">
+				<i class="fa-solid fa-arrow-up-right-dots" aria-hidden="true"></i>
+				{upcastText}
+			</p>
+		{/if}
+	</ActivationCardTail>
 </div>
 
 <style lang="scss">
