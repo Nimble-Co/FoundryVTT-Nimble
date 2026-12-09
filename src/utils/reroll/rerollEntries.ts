@@ -17,7 +17,7 @@ import {
 	hasDieAtMax,
 	hasNoDice,
 	type IncomingReactionEntry,
-	isRollChangeKind,
+	isRollEffectStep,
 	isViciousAttack,
 	type RerollDie,
 	type RerollKeep,
@@ -73,7 +73,7 @@ function rollChangeKindOf(rule: RerollRuleLike): RollChangeKind {
 	const use = rollUseOfRule(rule);
 	if (use !== 'effect') return use ?? 'reroll';
 	const effect = rule.rollEffect;
-	return effect && isRollChangeKind(effect) ? effect : 'effect';
+	return effect && isRollEffectStep(effect) ? effect : 'effect';
 }
 
 /** A roll use as the outcome gate reads it. */

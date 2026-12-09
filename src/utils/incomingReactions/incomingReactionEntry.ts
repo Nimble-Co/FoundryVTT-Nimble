@@ -41,20 +41,20 @@ export const ROLL_EFFECTS = [
 ] as const;
 export type RollEffect = (typeof ROLL_EFFECTS)[number];
 
-/**
- * What using a Change This Roll row does: a roll use, or a roll effect that has
- * its own step instead of a new roll.
- */
-export const ROLL_CHANGE_KINDS = [
-	...ROLL_USES,
+/** The roll effects that have their own step on Change This Roll instead of a new roll. */
+const ROLL_EFFECT_STEPS = [
 	'critDiceSave',
 	'keepAmount',
 	'optionWindow',
-] as const satisfies readonly (RollUse | RollEffect)[];
+] as const satisfies readonly RollEffect[];
+type RollEffectStep = (typeof ROLL_EFFECT_STEPS)[number];
+
+/** What using a Change This Roll row does: a roll use, or a roll effect that has its own step. */
+export const ROLL_CHANGE_KINDS = [...ROLL_USES, ...ROLL_EFFECT_STEPS] as const;
 export type RollChangeKind = (typeof ROLL_CHANGE_KINDS)[number];
 
-export function isRollChangeKind(value: string): value is RollChangeKind {
-	return (ROLL_CHANGE_KINDS as readonly string[]).includes(value);
+export function isRollEffectStep(value: string): value is RollEffectStep {
+	return (ROLL_EFFECT_STEPS as readonly string[]).includes(value);
 }
 
 /** How a Change a Result rule changes the result of a roll. */

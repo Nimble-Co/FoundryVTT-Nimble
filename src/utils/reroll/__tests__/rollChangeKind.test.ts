@@ -27,6 +27,15 @@ describe('rollChangeKindOf', () => {
 	])('reads %o as %s', (rule, kind) => {
 		expect(rollChangeKindOf(rule)).toBe(kind);
 	});
+
+	it.each(['reroll', 'change', 'crit', 'result'])(
+		'runs the effect step for a stored roll effect %s, which no effect has',
+		(rollEffect) => {
+			expect(rollChangeKindOf({ type: 'attackOutcome', rollEffect } as RerollRuleLike)).toBe(
+				'effect',
+			);
+		},
+	);
 });
 
 describe('isRollUseRule', () => {
