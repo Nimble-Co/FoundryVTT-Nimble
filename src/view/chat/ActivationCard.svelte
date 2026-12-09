@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import type { ActivationCardProps } from '#types/components/ActivationCard.d.ts';
 	import type { NimbleChatMessage } from '#documents/chatMessage.ts';
 
 	import { setContext, untrack } from 'svelte';
@@ -16,18 +16,6 @@
 	import TemplateSection from './components/TemplateSection.svelte';
 	import { setTargetsSectionShown } from './targetsSection.ts';
 
-	interface Props {
-		messageDocument: NimbleChatMessage;
-		heading: string;
-		headingUuid: string | null;
-		subheading: string;
-		/** Off for a feature that only describes, such as a class or ancestry feature. */
-		showsSteps?: boolean;
-		tags?: Snippet;
-		description?: Snippet;
-		footer?: Snippet;
-	}
-
 	let {
 		messageDocument,
 		heading,
@@ -37,7 +25,7 @@
 		tags,
 		description,
 		footer,
-	}: Props = $props();
+	}: ActivationCardProps = $props();
 
 	const card = $derived(messageDocument.reactive as NimbleChatMessage);
 	const image = $derived((card.system as { image?: string }).image || 'icons/svg/item-bag.svg');

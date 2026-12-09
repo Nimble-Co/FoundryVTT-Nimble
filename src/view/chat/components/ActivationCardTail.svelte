@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import type { ActivationCardTailProps } from '#types/components/ActivationCard.d.ts';
 	import type { NimbleChatMessage } from '#documents/chatMessage.ts';
 
 	import { getContext } from 'svelte';
@@ -11,7 +11,7 @@
 	import IncomingReactionPrompts from './IncomingReactionPrompts.svelte';
 	import { cardPrimaryRoll } from './attackOutcomeTags.ts';
 
-	let { children }: { children?: Snippet } = $props();
+	let { children }: ActivationCardTailProps = $props();
 
 	const messageDocument = getContext<NimbleChatMessage>('messageDocument');
 
