@@ -52,7 +52,8 @@ Never take a count from a commit message. Check it:
   (`grep -cE "^\s+\w+: \w+Rule,$" src/config/ruleClasses.ts`) on both ends of the range. Before
   that file existed, count `grep -c "NIMBLE.ruleTypes\." src/config/registerRulesConfig.ts`. Count the registry, not files in `src/models/rules/` (that directory contains
   base classes and helpers that are not rule types).
-- Schema version: `grep LATEST_SCHEMA_VERSION src/migration/MigrationRunnerBase.ts`
+- Schema version: the highest migration number at the ref
+  (`git ls-tree --name-only <ref> src/migration/migrations/ | rg -o 'Migration(\d+)' -r '$1' | sort -n | tail -1`).
 - Content claims: read the pack JSON. To see which features actually carry automation, count
   rules per file and check for `note` nodes in `system.activation` for the ones with none.
   "Has no rules" is not the same as "not implemented yet": some features are purely
