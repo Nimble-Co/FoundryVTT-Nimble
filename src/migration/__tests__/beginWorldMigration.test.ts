@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { migrationFiles } from '../../../tests/fixtures/migrationFiles.js';
 import { prepareWorldMigration } from '../beginWorldMigration.js';
+import { RUN_SETTING } from '../worldMigration.svelte.js';
 
 const highestMigrationVersion = Math.max(...migrationFiles().map((file) => file.version));
 
@@ -65,7 +66,7 @@ describe('prepareWorldMigration', () => {
 
 	it('continues a stopped run that was going to the highest migration version', async () => {
 		const stored = emptyWorldAt(highestMigrationVersion - 1);
-		stored.set('migrationRun', {
+		stored.set(RUN_SETTING, {
 			toSchema: highestMigrationVersion,
 			excluded: [],
 			startedAt: '2026-12-08T00:00:00.000Z',
