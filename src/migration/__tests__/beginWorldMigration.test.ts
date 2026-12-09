@@ -1,14 +1,8 @@
-import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { migrationFiles } from '../../../tests/fixtures/migrationFiles.js';
 import { prepareWorldMigration } from '../beginWorldMigration.js';
 
-const highestMigrationVersion = Math.max(
-	...readdirSync(join(process.cwd(), 'src/migration/migrations'))
-		.map((name) => /^Migration(\d+)\w*\.ts$/.exec(name)?.[1])
-		.filter((digits): digits is string => digits !== undefined)
-		.map(Number),
-);
+const highestMigrationVersion = Math.max(...migrationFiles().map((file) => file.version));
 
 function emptyWorldAt(version: number): Map<string, unknown> {
 	const stored = new Map<string, unknown>([['worldSchemaVersion', version]]);

@@ -1,16 +1,13 @@
-import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { migrationFiles } from '../../../tests/fixtures/migrationFiles.js';
 import { MigrationList } from '../MigrationList.js';
 import * as Migrations from '../migrations/index.js';
 
-const migrationFiles = readdirSync(join(process.cwd(), 'src/migration/migrations'))
-	.filter((name) => /^Migration\d+\w*\.ts$/.test(name))
-	.map((name) => name.replace(/\.ts$/, ''));
-
 describe('MigrationList', () => {
 	it('exports every migration file', () => {
-		expect(Object.keys(Migrations).sort()).toEqual(migrationFiles.sort());
+		const names = migrationFiles().map((file) => file.name);
+
+		expect(Object.keys(Migrations).sort()).toEqual(names.sort());
 	});
 
 	it('numbers the migrations from 1 with no gap', () => {
