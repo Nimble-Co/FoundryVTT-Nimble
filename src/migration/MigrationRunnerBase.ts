@@ -9,8 +9,6 @@ interface CollectionDiff<T = any> {
 class MigrationRunnerBase {
 	migrations: MigrationBase[];
 
-	static LATEST_SCHEMA_VERSION = 113;
-
 	static RECOMMENDED_SAFE_VERSION = 0;
 
 	static MINIMUM_SAFE_VERSION = 0;
@@ -18,10 +16,6 @@ class MigrationRunnerBase {
 	constructor(migrations?: MigrationBase[]) {
 		if (!migrations) this.migrations = [];
 		else this.migrations = migrations.sort((a, b) => a.version - b.version);
-	}
-
-	needsMigration(currentVersion: number): boolean {
-		return currentVersion < MigrationRunnerBase.LATEST_SCHEMA_VERSION;
 	}
 
 	diffCollection(original: any[], updated: any[]): CollectionDiff {
