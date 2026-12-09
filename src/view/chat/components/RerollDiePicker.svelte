@@ -6,7 +6,7 @@
 	import localize from '#utils/localize.js';
 	import DieFace from '../../components/DieFace.svelte';
 	import LinkedText from '../../components/LinkedText.svelte';
-	import { REACTION_VERB_ICONS } from './reactionVerbs.ts';
+	import { reactionVerbIcon } from './reactionVerbs.ts';
 	import {
 		createRerollDiePickerState,
 		dieCaption,
@@ -51,7 +51,7 @@
 	onkeydown={onKeydown}
 >
 	<div class="nimble-reroll-picker__head">
-		<i class="nimble-reroll-picker__icon {REACTION_VERB_ICONS[use]}" aria-hidden="true"></i>
+		<i class="nimble-reroll-picker__icon {reactionVerbIcon(use)}" aria-hidden="true"></i>
 		<span id={titleId} class="nimble-reroll-picker__title"><LinkedText parts={title} /></span>
 		{#if !rolling}
 			<button

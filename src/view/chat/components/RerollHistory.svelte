@@ -9,7 +9,7 @@
 	import DocumentLink from '../../components/DocumentLink.svelte';
 	import LinkedText from '../../components/LinkedText.svelte';
 	import { ATTACK_OUTCOME_TAG_ICONS } from './attackOutcomeTags.ts';
-	import { REACTION_VERB_ICONS } from './reactionVerbs.ts';
+	import { reactionVerbIcon } from './reactionVerbs.ts';
 	import { createRerollHistoryState } from './RerollHistory.svelte.ts';
 	import { createTagNotes } from './tagNotes.ts';
 	type RerollHistoryLine = RerollHistoryProps['lines'][number];
@@ -113,7 +113,7 @@
 			class="nimble-roll-changes__history nimble-roll-changes__history--reroll"
 			data-tooltip={line.text}
 		>
-			<i class={REACTION_VERB_ICONS[line.use]} aria-hidden="true"></i>
+			<i class={reactionVerbIcon(line.use)} aria-hidden="true"></i>
 			<div class="nimble-roll-changes__text">
 				<p>
 					<span class="nimble-roll-changes__title"><DocumentLink link={line.titleLink} /></span>

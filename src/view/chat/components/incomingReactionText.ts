@@ -11,7 +11,7 @@ import type {
 import { docLink, type LinkedPart, linkedParts } from '../../../utils/documents/docLink.js';
 import localize from '../../../utils/localize.js';
 import { getIncomingReactionCost } from './incomingReactionCost.ts';
-import { REACTION_VERB_ICONS, REACTION_VERB_WORDS, reactionVerb } from './reactionVerbs.ts';
+import { reactionVerb, reactionVerbIcon, reactionVerbWord } from './reactionVerbs.ts';
 import { isRerollAgain } from './rerollHistoryLines.ts';
 import { resultAmount } from './resultChangeLines.ts';
 
@@ -20,7 +20,7 @@ function reactingActor(entry: IncomingReactionEntry) {
 }
 
 function icon(entry: IncomingReactionEntry): string {
-	return REACTION_VERB_ICONS[reactionVerb(entry)];
+	return reactionVerbIcon(reactionVerb(entry));
 }
 
 function usedAttribution(
@@ -84,7 +84,7 @@ export function createIncomingReactionText(
 		return localize(
 			isRerollAgain(entry, getRerolls())
 				? 'NIMBLE.chat.incomingReactions.verbs.rerollAgain'
-				: REACTION_VERB_WORDS[reactionVerb(entry)],
+				: reactionVerbWord(reactionVerb(entry)),
 		);
 	}
 
