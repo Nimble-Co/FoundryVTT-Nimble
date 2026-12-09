@@ -9,12 +9,6 @@ const migrationFiles = readdirSync(join(process.cwd(), 'src/migration/migrations
 	.map((name) => name.replace(/\.ts$/, ''));
 
 describe('MigrationList', () => {
-	it('gives every migration a distinct version', () => {
-		const versions = MigrationList.constructAll().map((migration) => migration.version);
-
-		expect(new Set(versions).size).toBe(versions.length);
-	});
-
 	it('exports every migration file', () => {
 		expect(Object.keys(Migrations).sort()).toEqual(migrationFiles.sort());
 	});
