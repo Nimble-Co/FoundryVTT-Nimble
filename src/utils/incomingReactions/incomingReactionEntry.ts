@@ -41,6 +41,22 @@ export const ROLL_EFFECTS = [
 ] as const;
 export type RollEffect = (typeof ROLL_EFFECTS)[number];
 
+/**
+ * What using a Change This Roll row does: a roll use, or a roll effect that has
+ * its own step instead of a new roll.
+ */
+export const ROLL_CHANGE_KINDS = [
+	...ROLL_USES,
+	'critDiceSave',
+	'keepAmount',
+	'optionWindow',
+] as const satisfies readonly (RollUse | RollEffect)[];
+export type RollChangeKind = (typeof ROLL_CHANGE_KINDS)[number];
+
+export function isRollChangeKind(value: string): value is RollChangeKind {
+	return (ROLL_CHANGE_KINDS as readonly string[]).includes(value);
+}
+
 /** How a Change a Result rule changes the result of a roll. */
 export const RESULT_CHANGES = ['succeed', 'setTotal', 'add', 'noDamage', 'countsAsNat20'] as const;
 export type ResultChangeKind = (typeof RESULT_CHANGES)[number];
