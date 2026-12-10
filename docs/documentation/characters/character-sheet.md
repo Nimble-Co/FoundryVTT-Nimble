@@ -88,6 +88,20 @@ Everything a class gives you sits under that class. The features it hands you au
 
 A feature that another feature of yours replaces stays in its group, greyed, with a note such as **Replaced by Rising Phoenix**. It has no use and gives no window or offer, and it is not on the Actions tab. You can still open its text and its window. When the feature that replaces it goes, it works again.
 
+#### Companions
+
+The Features tab has two lists: **Features** and **Companions**. The Companions list holds the creatures that fight alongside you.
+
+**Available to summon** lists what your features can bring into play, whether or not any of them are out. Each entry shows the rules that feature states: who controls the creature, what commanding it costs, how many you may have at once, and what ends it. Nimble has no general summoning rule, so features often leave some of this unsaid, and anything unsaid reads **Ask the GM** rather than being guessed for you.
+
+**Party companions** holds Adventuring Companions, which belong to the party rather than to one hero, so any hero can decide when one takes its action. **Pets and sidekicks** holds the creatures that are yours.
+
+Drag an actor onto the list to link it, or turn on Edit and use **Create Companion** to make a new one. Each row opens the creature's sheet, puts its token on the scene you are looking at or takes it off again, and can unlink it. **Unlinking only removes the link** — the creature stays in the world, so you can link it again later, or to someone else.
+
+::: details A companion whose actor was deleted
+If the world actor behind a link is deleted, the row stays and says so, offering only **Unlink**. Hiding it would leave an entry nobody could see or clear.
+:::
+
 ### Spells
 
 Your known spells. The buttons at the top group them **By tier** or **By school**. Click a spell to cast it. Spells that can be upcast open a window asking how much mana to spend, with a preview of what the extra mana buys.

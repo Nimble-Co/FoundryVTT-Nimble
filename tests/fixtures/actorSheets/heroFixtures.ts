@@ -110,6 +110,7 @@ export function blankHero(overrides?: DeepPartial<HeroActorLike>): HeroActorLike
 			details: { age: '', height: '', weight: '', gender: '', notes: '' },
 		},
 		flags: {},
+		companions: [],
 		items: [
 			heroItem({
 				id: 'classBerserker01',

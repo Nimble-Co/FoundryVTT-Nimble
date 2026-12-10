@@ -1,0 +1,234 @@
+<!--
+@component
+The Companions list of the Features tab: what the hero's features can summon, the party's
+companions, and its own pets and sidekicks. Each row opens the creature's sheet, puts its token on
+the scene or takes it off, and unlinks it without touching the world actor.
+-->
+<script lang="ts">
+	import type { HeroCompanionsTabProps } from '#types/components/actorSheets/HeroCompanionsTab.d.ts';
+	import FeaturesSubTabs from './FeaturesSubTabs.svelte';
+
+	let { view, ui, perform }: HeroCompanionsTabProps = $props();
+</script>
+
+<FeaturesSubTabs {ui} />
+
+<div class="bar">
+	{#if ui.editing}
+		<button
+			type="button"
+			class="nimble-u-reset-button create"
+			onclick={() => perform(view.create.intent)}
+		>
+			<i class="fa-solid fa-plus"></i>{view.create.label}
+		</button>
+	{/if}
+	<p class="hint">{view.linkHint}</p>
+</div>
+
+{#if view.empty}
+	<p class="empty">{view.empty}</p>
+{:else}
+	{#each view.groups as group (group.id)}
+		<section class="group">
+			<h3 class="heading">
+				{group.label}<span class="count">{group.rows.length}</span>
+			</h3>
+			{#if group.note}<p class="note">{group.note}</p>{/if}
+			{#each group.rows as row (row.id)}
+				<article class="row">
+					<header class="face">
+						{#if row.img}
+							<img class="tile" src={row.img} alt="" />
+						{:else}
+							<span class="tile placeholder"><i class="fa-solid fa-paw"></i></span>
+						{/if}
+						<span class="text">
+							<span class="name">
+								{row.name}{#if row.count !== null}<em class="tag">&times;{row.count}</em>{/if}
+							</span>
+							<span class="subtitle">{row.subtitle}</span>
+						</span>
+					</header>
+					{#if row.facts.length}
+						<dl class="facts">
+							{#each row.facts as fact (fact.label)}
+								<div class:asks-gm={fact.asksGm}>
+									<dt>{fact.label}</dt>
+									<dd>{fact.value}</dd>
+								</div>
+							{/each}
+						</dl>
+					{/if}
+					{#if row.actions.length}
+						<div class="actions">
+							{#each row.actions as action (action.id)}
+								<button
+									type="button"
+									form=""
+									class="nimble-u-reset-button action"
+									onclick={() => perform(action.intent)}
+								>
+									<i class={action.icon}></i>{action.label}
+								</button>
+							{/each}
+						</div>
+					{/if}
+				</article>
+			{/each}
+		</section>
+	{/each}
+{/if}
+
+<style>
+	.bar {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 0 0 6px;
+	}
+	.create {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		height: 28px;
+		padding: 0 10px;
+		border: 1px dashed var(--nimble-ui-edge);
+		border-radius: 4px;
+		font: 700 0.75rem/1 var(--nimble-primary-font);
+		color: var(--nimble-ui-ink);
+	}
+	.create:hover,
+	.create:focus-visible {
+		border-style: solid;
+		border-color: var(--nimble-ui-own);
+		background: var(--nimble-ui-own-background);
+		outline: none;
+	}
+	.create i {
+		font-size: 0.625rem;
+	}
+	.hint {
+		margin: 0 0 0 auto;
+		font-size: 0.75rem;
+		color: var(--nimble-ui-ink-dim, var(--nimble-ui-ink-muted));
+	}
+	.group {
+		margin: 0 0 10px;
+	}
+	.heading {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		margin: 0 0 4px;
+		font: 900 0.688rem/1 var(--nimble-primary-font);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--nimble-ui-ink-muted);
+	}
+	.count {
+		font-weight: 700;
+		letter-spacing: 0;
+		color: var(--nimble-ui-own);
+	}
+	.note {
+		margin: 0 0 6px;
+		font-size: 0.75rem;
+		color: var(--nimble-ui-ink-muted);
+	}
+	.row {
+		padding: 6px 8px;
+		margin: 0 0 4px;
+		border: 1px solid var(--nimble-ui-line);
+		border-radius: 4px;
+	}
+	.face {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+	.tile {
+		width: 28px;
+		height: 28px;
+		border-radius: 4px;
+		object-fit: cover;
+		flex: none;
+	}
+	.placeholder {
+		display: grid;
+		place-items: center;
+		background: var(--nimble-ui-sunk, transparent);
+		color: var(--nimble-ui-ink-muted);
+	}
+	.text {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+	.name {
+		font: 700 0.875rem/1.2 var(--nimble-primary-font);
+		color: var(--nimble-ui-ink);
+	}
+	.tag {
+		margin-left: 6px;
+		font-style: normal;
+		font-size: 0.75rem;
+		color: var(--nimble-ui-own);
+	}
+	.subtitle {
+		font-size: 0.75rem;
+		color: var(--nimble-ui-ink-muted);
+	}
+	.facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 12px;
+		margin: 6px 0 0;
+	}
+	.facts div {
+		display: flex;
+		gap: 4px;
+		font-size: 0.75rem;
+	}
+	.facts dt {
+		color: var(--nimble-ui-ink-muted);
+	}
+	.facts dd {
+		margin: 0;
+		color: var(--nimble-ui-ink);
+	}
+	.facts .asks-gm dd {
+		color: var(--nimble-ui-warn, var(--nimble-ui-ink-muted));
+		font-style: italic;
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin: 6px 0 0;
+	}
+	.action {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 3px 7px;
+		border-radius: 4px;
+		box-shadow: inset 0 0 0 1px var(--nimble-ui-line);
+		font: 700 0.688rem/1 var(--nimble-primary-font);
+		color: var(--nimble-ui-ink);
+	}
+	.action:hover,
+	.action:focus-visible {
+		box-shadow: inset 0 0 0 1px var(--nimble-ui-own);
+		outline: none;
+	}
+	.action i {
+		font-size: 0.625rem;
+	}
+	.empty {
+		margin: 6px 4px;
+		font-size: 0.813rem;
+		color: var(--nimble-ui-ink-muted);
+	}
+</style>
