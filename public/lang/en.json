@@ -5196,7 +5196,11 @@
 			}
 		},
 		"companions": {
-			"offerCheckHint": "{source} is offering you this. Roll to see how it goes."
+			"offerCheckHint": "{source} is offering you this. Roll to see how it goes.",
+			"missingSummoner": "{source} deals damage from the level of the hero who summoned it, and that hero could not be found.",
+			"judgedCheckTitle": "{source}: check total",
+			"judgedCheckLabel": "What did the check total?",
+			"judgedCheckOk": "Use this total"
 		},
 		"summons": {
 			"place": "Place",

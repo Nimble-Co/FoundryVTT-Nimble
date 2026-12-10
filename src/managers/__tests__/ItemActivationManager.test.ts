@@ -3589,6 +3589,38 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			// rollHidden only flows through the fastForward dialog data build.
 			expect(result.rollHidden).toBe(true);
 		});
+
+		it('should give this use its own roll data, over the actor value of the same name', async () => {
+			const damageNode: EffectNode = {
+				id: 'damage-1',
+				type: 'damage',
+				damageType: '',
+				formula: '@summonerLevel + @checkTotal',
+				canCrit: false,
+				canMiss: false,
+				parentContext: null,
+				parentNode: null,
+			} as EffectNode;
+
+			mockActor.getRollData = vi.fn(() => ({ level: 12, summonerLevel: 12 }));
+			mockItem.system.activation = { effects: [damageNode] };
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{ fastForward: true, rollData: { summonerLevel: 7, checkTotal: 15 } },
+			);
+			mockReconstructEffectsTree.mockReturnValue([damageNode]);
+			vi.mocked(DamageRoll).mockImplementation(
+				createMockConstructorImplementation(createMockRollInstance()),
+			);
+
+			await manager.getData();
+
+			expect(DamageRoll).toHaveBeenCalledWith(
+				'@summonerLevel + @checkTotal',
+				expect.objectContaining({ level: 12, summonerLevel: 7, checkTotal: 15, spent: 0 }),
+				expect.anything(),
+			);
+		});
 	});
 
 	describe('a feature that attacks with a weapon', () => {

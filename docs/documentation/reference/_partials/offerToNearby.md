@@ -12,7 +12,9 @@ Nothing is copied onto anybody. Being in range is the whole qualification, worke
 - **Against DC** → `10`
 - **Costs them** → `An attack`
 
-Taking it opens the Influence roll dialog for whoever took it — the same one as clicking Influence on their sheet, with its advantage and situational controls — and reports the result against DC 10. The check belongs to the creature setting Stompy off, not to Stompy, who is a monster with no skills.
+Taking it opens the Influence roll dialog for whoever took it — the same one as clicking Influence on their sheet, with its advantage and situational controls — and reports the result against DC 10. The check belongs to the creature setting Stompy off, not to Stompy, who is a monster with no skills. A creature with no skill to roll is asked for the total the table judged.
+
+The stomp's card then deals damage equal to the summoning hero's level plus that total. `@summonerLevel` and `@checkTotal` exist only for that use. The total is the one just rolled: rerolling the check afterwards leaves the damage card as it was posted. Choose who stood in the path on the card and apply the damage there. Where he walks stays with the table.
 
 The book says "ANY creature within 6 spaces of Stompy can use this ability once instead of an attack", and **Any creature** means exactly that: an enemy standing next to Stompy can set him off too, which is usually the moment the table starts enjoying itself.
 

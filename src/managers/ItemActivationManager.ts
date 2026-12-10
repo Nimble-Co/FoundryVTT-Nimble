@@ -531,14 +531,14 @@ class ItemActivationManager {
 	 * @param item - The item being activated.
 	 * @param options - Configuration options for the activation.
 	 */
-	/** Warn about an unknown `@` reference in a formula of the item. `@spent` and `@cost` are set for this use. */
+	/** Warn about an unknown `@` reference in a formula of the item. `@spent`, `@cost` and this use's `rollData` are set for it. */
 	#checkNodeFormula(formula: string | undefined, rollData: Record<string, unknown>): void {
 		const { spent, cost } = rollData;
 		checkFormulaReferences(
 			formula,
 			this.#actor,
 			{ item: this.#item },
-			{ extraRollData: { spent, ...(cost ? { cost } : {}) } },
+			{ extraRollData: { spent, ...(cost ? { cost } : {}), ...(this.#options.rollData ?? {}) } },
 		);
 	}
 
@@ -973,13 +973,16 @@ class ItemActivationManager {
 		const healingRollsAtMax = new Set<Roll | DamageRoll>();
 		// `@spent` is only meaningful for this activation, so it is added here
 		// rather than on the actor's roll data. Absent a variable spend it is 0,
-		// which keeps a formula referencing it from failing to parse.
+		// which keeps a formula referencing it from failing to parse. `rollData`
+		// is the same kind of per-use number, such as a check total, and it wins
+		// over a same-named value on the actor.
 		const activationRollData = {
 			...(this.#actor?.getRollData() ?? {}),
 			spent: this.#resolveSpentCharges(),
 			...(hasResourceCostRules(this.#item)
 				? { cost: resourceCostRollData(this.#resourceCosts) }
 				: {}),
+			...(this.#options.rollData ?? {}),
 		};
 		let foundDamageRoll = false;
 		// The primary damage node and its incoming-attack plan, resolved after the
@@ -2212,6 +2215,11 @@ namespace ItemActivationManager {
 		visibilityMode?: string;
 		/** Override formula for the damage roll. */
 		rollFormula?: string;
+		/**
+		 * Numbers added to the roll data for this use only. A formula reads them as
+		 * `@` references. They replace a same-named value from the actor.
+		 */
+		rollData?: Record<string, number>;
 		/** Predetermined value for the primary damage die. */
 		primaryDieValue?: number;
 		/** The tick for 1 less mana. */
