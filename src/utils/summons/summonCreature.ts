@@ -124,8 +124,13 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 		return null;
 	}
 
+	const { presence } = definition.rules;
+	// Anchored and abstracted summons take no square: the Shepherd's spirit rides its summoner's
+	// token and the Beastmaster's beast is never on the map at all.
+	const takesASquare = presence !== 'anchored' && presence !== 'abstracted';
+
 	const creature = (await fromUuid(definition.creatureUuid)) as SummonableActor | null;
-	if (!creature?.getTokenDocument) {
+	if (takesASquare && !creature?.getTokenDocument) {
 		ui.notifications?.warn('NIMBLE.summons.noCreature', { localize: true });
 		return null;
 	}
@@ -149,13 +154,54 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 
 	for (const old of decision.replace) await endSummon(summoner, old.id);
 
+	const placed = takesASquare
+		? await placeTokens(scene, creature as SummonableActor, definition, count)
+		: { tokenIds: [], actorIds: [], granted: [] };
+	if (takesASquare && !placed.tokenIds.length) return null;
+
+	const cast: ActiveSummon = {
+		id: newId(),
+		summonIdentifier: definition.identifier,
+		sourceUuid,
+		sourceName,
+		creatureUuid: definition.creatureUuid,
+		presence: presence ?? null,
+		count: takesASquare ? placed.tokenIds.length : count,
+		sceneId: scene.id ?? '',
+		tokenIds: placed.tokenIds,
+		actorIds: placed.actorIds,
+		castAt: Number(game.time?.worldTime ?? 0),
+	};
+
+	await summoner.setFlag?.(SYSTEM_ID, ACTIVE_SUMMONS_FLAG, [...activeSummonsOf(summoner), cast]);
+	for (const uuid of placed.granted) await grantCompanionControl(uuid, summoner.id ?? '');
+
+	return cast;
+}
+
+interface PlacedCreatures {
+	tokenIds: string[];
+	actorIds: string[];
+	granted: string[];
+}
+
+/** Asks for a square per creature, and stops early when the user gives up. */
+async function placeTokens(
+	scene: {
+		id?: string | null;
+		createEmbeddedDocuments(type: string, data: object[]): Promise<unknown>;
+	},
+	creature: SummonableActor,
+	definition: SummonDefinition,
+	count: number,
+): Promise<PlacedCreatures> {
 	const width = Number(creature.prototypeToken?.width ?? 1);
 	const height = Number(creature.prototypeToken?.height ?? 1);
 	const tokenIds: string[] = [];
 	const actorIds: string[] = [];
 	const granted: string[] = [];
 
-	for (let placed = 0; placed < count; placed += 1) {
+	for (let index = 0; index < count; index += 1) {
 		const spot = await pickTokenSpot(width, height);
 		if (!spot) break;
 
@@ -178,36 +224,20 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 			break;
 		}
 
-		const [created] = await scene.createEmbeddedDocuments('Token', [token.toObject()]);
-		const id = (created as { id?: string } | undefined)?.id;
-		if (!id) {
+		const [created] = (await scene.createEmbeddedDocuments('Token', [token.toObject()])) as {
+			id?: string;
+		}[];
+		if (!created?.id) {
 			await summoned.delete?.();
 			break;
 		}
 
-		tokenIds.push(id);
+		tokenIds.push(created.id);
 		actorIds.push(summoned.id);
 		if (summoned.uuid) granted.push(summoned.uuid);
 	}
 
-	if (!tokenIds.length) return null;
-
-	const cast: ActiveSummon = {
-		id: newId(),
-		summonIdentifier: definition.identifier,
-		sourceUuid,
-		sourceName,
-		creatureUuid: definition.creatureUuid,
-		sceneId: scene.id ?? '',
-		tokenIds,
-		actorIds,
-		castAt: Number(game.time?.worldTime ?? 0),
-	};
-
-	await summoner.setFlag?.(SYSTEM_ID, ACTIVE_SUMMONS_FLAG, [...activeSummonsOf(summoner), cast]);
-	for (const uuid of granted) await grantCompanionControl(uuid, summoner.id ?? '');
-
-	return cast;
+	return { tokenIds, actorIds, granted };
 }
 
 /**
