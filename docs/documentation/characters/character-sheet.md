@@ -106,6 +106,12 @@ If the world actor behind a link is deleted, the row stays and says so, offering
 The system only ever takes back the control it granted. If your GM gives someone access to a companion themselves, unlinking will not remove it. Both published rules also hand control back to the GM outside combat, which is a table convention rather than something the system enforces: a Foundry permission has no notion of "only during a fight".
 :::
 
+#### Nearby
+
+Some creatures offer their abilities to whoever is standing close enough. When one is in range, what it offers appears in a **Nearby** group on your Actions tab, naming the creature it comes from and what taking it costs you. Walk out of range and it goes again.
+
+The ability belongs to the creature offering it, so its numbers are that creature's, not yours. Taking one up is usually instead of an attack.
+
 ### Spells
 
 Your known spells. The buttons at the top group them **By tier** or **By school**. Click a spell to cast it. Spells that can be upcast open a window asking how much mana to spend, with a preview of what the extra mana buys.
