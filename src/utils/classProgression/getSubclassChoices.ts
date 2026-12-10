@@ -34,9 +34,7 @@ export default async function getSubclassChoices(parentClassIdentifier: string):
 			name: item.name,
 			img: item.img as string,
 			description: subclass.system.description || '',
-			identifier: (item.name as string & { slugify(opts: { strict: boolean }): string }).slugify({
-				strict: true,
-			}),
+			identifier: subclass.identifier,
 			system: {
 				parentClass: subclass.system.parentClass,
 			},
@@ -70,9 +68,7 @@ export default async function getSubclassChoices(parentClassIdentifier: string):
 					name: entry.name,
 					img: entry.img ?? 'icons/svg/item-bag.svg',
 					description: document.system.description || '',
-					identifier: (
-						entry.name as string & { slugify(opts: { strict: boolean }): string }
-					).slugify({ strict: true }),
+					identifier: document.identifier,
 					system: {
 						parentClass: document.system.parentClass,
 					},

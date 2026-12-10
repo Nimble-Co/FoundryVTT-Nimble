@@ -1,5 +1,6 @@
 import type { ContainableObject } from '#types/inventoryContainers.js';
 import { actorTransformIdOf } from '#utils/actorTransformation/actorTransformPart.js';
+import { itemIdentifier } from '#utils/documents/identifierFromName.js';
 import localize from '#utils/localize.js';
 import createScrollFromSpell from '#utils/spell/createScrollFromSpell.js';
 import getSpellScrollTemplateTier from '#utils/spell/getSpellScrollTemplateTier.js';
@@ -269,8 +270,10 @@ async function createValidatedSubclasses(
 			if (existingSubclass) {
 				const existingIdentifier = (existingSubclass.system as unknown as SubclassSystem)
 					?.identifier;
-				const newIdentifier =
-					typeof subclass.system?.identifier === 'string' ? subclass.system.identifier : null;
+				const newIdentifier = itemIdentifier(
+					typeof subclass.system?.identifier === 'string' ? subclass.system.identifier : null,
+					String(subclass.name ?? ''),
+				);
 
 				if (existingIdentifier && newIdentifier && existingIdentifier === newIdentifier) {
 					ui.notifications?.warn(

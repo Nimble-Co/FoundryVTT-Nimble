@@ -4,17 +4,12 @@ import type { NimbleFeatureItem } from '#documents/item/feature.js';
 import type { NimbleObjectItem } from '#documents/item/object.js';
 import type { NimbleSpellItem } from '#documents/item/spell.js';
 import type { NimbleSubclassItem } from '#documents/item/subclass.js';
+import subclassFeatureGroup from '#utils/classProgression/subclassFeatureGroup.js';
 import formatActivationCostLabel from '#utils/combat/formatActivationCostLabel.js';
 import resolveContentLinks from '#utils/documents/resolveContentLinks.js';
 
 /** Estimated characters per column based on PDF config */
 const CHARS_PER_COLUMN = 1150;
-
-/** FoundryVTT adds String.prototype.slugify at runtime; this cast surfaces it to TypeScript. */
-type FoundryString = string & { slugify(opts: { strict: boolean }): string };
-function slugify(str: string): string {
-	return (str as FoundryString).slugify({ strict: true });
-}
 
 interface ContentSectionHtml {
 	header: string;
@@ -214,7 +209,7 @@ function extractClassFeaturesSectionHtml(actor: NimbleCharacter): ContentSection
 		// Collect IDs of features that belong to a real subclass section so they can be excluded
 		const subclassFeatureIds = new Set<string>();
 		for (const subclassItem of subclassItems) {
-			const subclassGroupKey = slugify(subclassItem.name ?? '');
+			const subclassGroupKey = subclassFeatureGroup(subclassItem.name ?? '');
 			for (const item of actor.items) {
 				if (!item.isType('feature') || !item.id) continue;
 				const feature = item as NimbleFeatureItem;
@@ -273,7 +268,7 @@ function extractClassFeaturesSectionHtml(actor: NimbleCharacter): ContentSection
 		}
 
 		for (const subclassItem of subclassItems) {
-			const subclassGroupKey = slugify(subclassItem.name ?? '');
+			const subclassGroupKey = subclassFeatureGroup(subclassItem.name ?? '');
 			const subclassFeatures = actor.items.filter((item) => {
 				if (!item.isType('feature')) return false;
 				const feature = item as NimbleFeatureItem;
@@ -705,7 +700,7 @@ function getSelectableItems(actor: NimbleCharacter): SelectableItem[] {
 		// Collect IDs of features that belong to a real subclass section so they can be excluded
 		const subclassFeatureIds = new Set<string>();
 		for (const subclassItem of subclassItems) {
-			const subclassGroupKey = slugify(subclassItem.name ?? '');
+			const subclassGroupKey = subclassFeatureGroup(subclassItem.name ?? '');
 			for (const item of actor.items) {
 				if (!item.isType('feature') || !item.id) continue;
 				const feature = item as NimbleFeatureItem;
@@ -760,7 +755,7 @@ function getSelectableItems(actor: NimbleCharacter): SelectableItem[] {
 
 		// Subclass features in their own category
 		for (const subclassItem of subclassItems) {
-			const subclassGroupKey = slugify(subclassItem.name ?? '');
+			const subclassGroupKey = subclassFeatureGroup(subclassItem.name ?? '');
 			const subclassFeatures = actor.items.filter((item) => {
 				if (!item.isType('feature')) return false;
 				const feature = item as NimbleFeatureItem;
