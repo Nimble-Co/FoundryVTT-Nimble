@@ -1192,6 +1192,7 @@ class ItemActivationManager {
 								}
 							: {}),
 						rollMode: node.rollMode ?? 0,
+						...(isMinion && resolvedCanMiss ? { minionPool: true } : {}),
 						primaryDieValue: dialogData.primaryDieValue ?? 0,
 						primaryDieModifier: (Number(dialogData.primaryDieModifier) || 0) + ruleBonus,
 						isVicious,

@@ -84,6 +84,8 @@ Rolling eight goblin attacks one at a time is nobody's idea of fun. The **Combat
 
 The result is a single chat card: one row per minion showing hit or miss, the total damage at the bottom, and an **Apply Damage** button so the whole horde's damage lands in one click. Minions with no actions left, or with no action selected, are skipped and listed on the card so nothing silently disappears.
 
+You can also roll a group from one minion's sheet: use its attack and type the dice of the other minions in **Add to Roll**, such as `3d6` for four goblins. Each die is one minion's Primary Die. A die that rolls a 1 is a miss and deals no damage, and the attack misses only when every die misses. A change to the Primary Die, such as Anticipate Danger, goes on each die. Advantage counts once for the whole roll: it adds one die and removes the lowest. A feature that rerolls or changes the Primary Die, such as THAT'S Not What Happened!, asks which minion's die it changes, and a die that missed can be picked too.
+
 Minions that attacked together are grouped into a single tracker entry that shares one turn for the rest of the round; the group dissolves automatically when the round ends, so next round you're free to split them differently. Grouped minions share the same badge on their canvas tokens.
 
 The panel also has a **Monsters** section: select a regular monster or solo monster token and you can pick and roll one of its actions directly from the panel, without opening its sheet.

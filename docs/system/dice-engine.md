@@ -23,6 +23,7 @@ On top of that:
 - **Adv + Dis cancel 1-for-1 before rolling.** Two advantages and one disadvantage net to one advantage.
 - **AoE / multi-target attacks** can't miss and can't crit. One roll applies to everyone hit.
 - **Minions and no-proficiency weapons** can't crit.
+- **A minion pool** breaks the one-Primary-Die model on purpose: when a minion rolls more than one die, each die is one minion's Primary Die (see [Minion pool](#minion-pool-minionpool)).
 
 The "one primary die" model covers most weapons, but some abilities break it. Dravok's Terrible Maw rolls `4d4` where **every** die can independently crit with vicious explosion. d66/d88 lookup rolls use `2d6` where **neither** die can crit or miss. Mixed pools like a vicious weapon plus sneak attack (`1d8 + 2d6`) have one die that crits viciously while the rest are plain damage. The engine handles all of these through **die modifiers** — short tokens appended to individual dice in the formula that control their crit/miss/explosion behavior.
 
@@ -140,6 +141,18 @@ The d20 crit die is a result of the attack's own term with `faces: 20` on the re
 Any item whose `activation.template.shape` is set (cone, circle, line, emanation, square) automatically gets `canCrit: false, canMiss: false`. No opt-in from the content author needed — define the activation template shape normally and it works.
 
 **Note on multi-target abilities:** `targets.count > 1` is **not** treated as an AoE signal. The Nimble rule that AoE attacks can't crit or miss exists because there's *one shared roll* applied to every target. Most multi-target abilities (Magic Missile, "make two attacks against different targets," etc.) roll separately per target, and those rolls crit and miss normally. If a feature really does use one shared roll across multiple targets without a template, the content definition should set `canCrit: false, canMiss: false` explicitly on the damage node.
+
+### Minion pool: `minionPool`
+
+`ItemActivationManager` sets `minionPool: true` on the attack roll of a minion that can miss. When the roll then has more than one die, such as `1d6 + 3d6` from **Add to Roll**, each die that the roll adds with `+` becomes its own `PrimaryDie` term:
+
+- Each die gets the Primary Die changes (`primaryDieModifier`). A set Primary Die value goes on the first die only.
+- The roll mode is shared by the pool: advantage adds one die of the first die's size and removes the lowest, disadvantage removes the highest, and the leftmost die goes first on a tie.
+- A die at or under the miss threshold deals no damage. The roll misses only when every die misses.
+
+A removed or missed die keeps its result, marked `active: false`, `discarded: true` and `minionOut: 'rollMode' | 'miss'`, so `refreshOutcome` can read the pool again after a die changes. A single minion die keeps the normal one-Primary-Die path.
+
+Rerolls see every pool die: `minionPoolDieRefs()` gives each Primary Die (a missed one too), `pickableDice` shows each as a Primary Die with the bonus, and a rule on the Primary Die asks the player to pick one when there is more than one. `beforeDieChange(term)` puts a picked die back in play first, so its new face gets the bonus, and the pool settles again after the change. An automatic reroll of the Primary Die does nothing on a pool, because a person must choose the die.
 
 ### Weapon proficiency — `ObjectDataModel.weaponType` + `hasWeaponProficiency`
 
