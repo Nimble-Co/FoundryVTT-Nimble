@@ -40,8 +40,13 @@ interface SerializedTerm {
 	result?: number;
 	total?: number;
 	roll?: { total?: number } | null;
-	results?: Array<{ result: number; active?: boolean; discarded?: boolean }>;
-	options?: { flavor?: string; dieRole?: string };
+	results?: Array<{
+		result: number;
+		active?: boolean;
+		discarded?: boolean;
+		minionOut?: 'rollMode' | 'miss';
+	}>;
+	options?: { flavor?: string; dieRole?: string; rolledFace?: number };
 }
 
 const TEXT = 'NIMBLE.chat.damageParts';
@@ -136,6 +141,23 @@ function primaryDieLine(input: DamageRollDetailsInput): RollDetailLine | null {
 		);
 	}
 
+	const pool = minionPoolDice(input);
+	if (pool.length > 1) {
+		return line(
+			'primaryDie',
+			`${TEXT}.primaryDicePool`,
+			{
+				faces: pool.map((die) => die.face).join(', '),
+				sum: joinParts(
+					parts.map((part) => partParts(part, true)),
+					' ',
+				),
+				results: pool.map((die) => die.result).join(', '),
+			},
+			{ tooltip },
+		);
+	}
+
 	const start =
 		setValue && (base === null || base === setValue)
 			? localize(`${TEXT}.setTo`, { value: String(setValue) })
@@ -163,6 +185,18 @@ function primaryDieLine(input: DamageRollDetailsInput): RollDetailLine | null {
 				? `${TEXT}.primaryDieLowest`
 				: `${TEXT}.primaryDie`;
 	return line('primaryDie', key, { sum, result: String(result) }, { tooltip });
+}
+
+/** The face and result of each die of a minion pool, or none for another roll. */
+function minionPoolDice(input: DamageRollDetailsInput): Array<{ face: number; result: number }> {
+	if (!input.rollOptions?.minionPool) return [];
+	return ((input.roll?.terms ?? []) as SerializedTerm[])
+		.filter((term) => termClass(term) === 'PrimaryDie')
+		.flatMap((term) => {
+			const kept = term.results?.find((result) => !result.discarded || result.minionOut === 'miss');
+			if (!kept) return [];
+			return [{ face: term.options?.rolledFace ?? kept.result, result: kept.result }];
+		});
 }
 
 function termClass(term: SerializedTerm): string {

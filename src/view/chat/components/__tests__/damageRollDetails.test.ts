@@ -30,6 +30,24 @@ describe('damageRollDetails: the Primary Die line', () => {
 		expect(damageRollDetails({})).toEqual([]);
 	});
 
+	it('names each die of a minion pool, but not a die the roll mode removed', () => {
+		const die = (face: number, result: number, minionOut?: 'miss' | 'rollMode') => ({
+			class: 'PrimaryDie',
+			faces: 6,
+			options: { rolledFace: face },
+			results: [{ result, active: !minionOut, discarded: !!minionOut, minionOut }],
+		});
+		expect(
+			primaryDieLine({
+				rollOptions: { minionPool: true, primaryDieModifier: -1, primaryDieBaseResult: 2 },
+				roll: {
+					terms: [die(2, 1, 'miss'), plus, die(5, 4), plus, die(5, 4), plus, die(1, 1, 'rollMode')],
+				},
+				primaryDieBonuses: [{ label: 'Anticipate Danger', value: -1 }],
+			})?.text,
+		).toBe('Primary Dice: 2, 5, 5, each - 1 (Anticipate Danger) = 1, 4, 4');
+	});
+
 	it('folds the bonus and its source into one line', () => {
 		expect(
 			primaryDieLine(
