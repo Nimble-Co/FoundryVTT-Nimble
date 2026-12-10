@@ -83,6 +83,8 @@ export default function collectNearbyOffers(
 				whoMayUse: rule.whoMayUse,
 				usesPerCreature: rule.usesPerCreature,
 				replaces: rule.replaces,
+				checkSkill: rule.checkSkill,
+				checkDc: rule.resolvedCheckDc(),
 				distance,
 				isAlly: areAllies(offering as TokenDocument, myToken),
 				isHero: actor.type === 'character',

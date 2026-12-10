@@ -162,6 +162,8 @@
 						"priority": 1,
 						"range": "6",
 						"whoMayUse": "any",
+						"checkSkill": "influence",
+						"checkDc": "10",
 						"usesPerCreature": 1,
 						"replaces": "attack"
 					}

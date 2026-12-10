@@ -1,6 +1,8 @@
 import { SYSTEM_ID } from '#system';
+import type { SkillKeyType } from '#types/skillKey.js';
 import collectNearbyOffers, { OFFER_USAGE_FLAG, offerUsageOf } from './collectNearbyOffers.js';
 import { usageAfterTaking } from './nearbyOffers.js';
+import offerSkillCheck from './offerSkillCheck.js';
 
 interface OfferUser {
 	id?: string | null;
@@ -27,6 +29,17 @@ export default async function useNearbyOffer(actor: OfferUser, offerId: string):
 
 	const item = (await fromUuid(offer.itemUuid)) as UsableItem | null;
 	if (!item) return;
+
+	// The check belongs to whoever is setting the creature off, so it rolls here rather than on
+	// the creature making the offer, which may be a monster with no skills at all.
+	if (offer.checkSkill) {
+		await offerSkillCheck(
+			actor as never,
+			offer.checkSkill as SkillKeyType,
+			offer.checkDc,
+			offer.sourceName,
+		);
+	}
 
 	await (item.activate?.() ?? item.use?.());
 	await actor.setFlag?.(

@@ -20,6 +20,9 @@ export interface NearbyOfferCandidate {
 	whoMayUse: OfferWhoMayUse;
 	usesPerCreature: number;
 	replaces: OfferReplaces;
+	/** the skill the offer asks the taker to check, when it asks for one */
+	checkSkill: string | null;
+	checkDc: number | null;
 	/** spaces between the offering token and the creature being offered it */
 	distance: number;
 	/** the two tokens are on the same side */
@@ -37,6 +40,8 @@ export interface NearbyOffer {
 	img: string;
 	sourceName: string;
 	replaces: OfferReplaces;
+	checkSkill: string | null;
+	checkDc: number | null;
 	usesLeft: number;
 }
 
@@ -64,6 +69,8 @@ export function availableNearbyOffers(candidates: readonly NearbyOfferCandidate[
 			img: candidate.img,
 			sourceName: candidate.sourceName,
 			replaces: candidate.replaces,
+			checkSkill: candidate.checkSkill,
+			checkDc: candidate.checkDc,
 			usesLeft: candidate.usesPerCreature - candidate.usedCount,
 		}));
 }

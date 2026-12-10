@@ -22,6 +22,8 @@ export interface ActiveSummon {
 	tokenIds: string[];
 	/** world actors created for this cast, so ending it can delete them with the tokens */
 	actorIds?: string[];
+	/** the effect whose ending ends this cast, when the feature states an ending */
+	lifetimeEffectId: string | null;
 	/** world time at the cast, so the oldest cast can be found again */
 	castAt: number;
 }

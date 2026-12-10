@@ -9,6 +9,7 @@ import {
 	decideAtCap,
 	withoutSummon,
 } from './activeSummons.js';
+import { startSummonLifetime } from './summonLifetime.js';
 import type { SummonDefinition } from './summonRules.js';
 
 interface SummonerActor {
@@ -84,6 +85,18 @@ interface CombatLike {
 	deleteEmbeddedDocuments?(type: string, ids: string[]): Promise<unknown>;
 }
 
+/** Takes back the effect that was keeping the cast alive, when it still exists. */
+async function removeLifetimeEffect(
+	summoner: SummonerActor,
+	effectId: string | null,
+): Promise<void> {
+	if (!effectId) return;
+	const effects = (
+		summoner as { effects?: { get?(id: string): { delete?(): Promise<unknown> } | undefined } }
+	).effects;
+	await effects?.get?.(effectId)?.delete?.();
+}
+
 /** Ends one cast: its creatures leave, and it stops counting against the cap. */
 export async function endSummon(summoner: SummonerActor, summonId: string): Promise<void> {
 	const summons = activeSummonsOf(summoner);
@@ -91,6 +104,7 @@ export async function endSummon(summoner: SummonerActor, summonId: string): Prom
 	if (!ending) return;
 
 	await removeCast(ending);
+	await removeLifetimeEffect(summoner, ending.lifetimeEffectId);
 	await summoner.setFlag?.(SYSTEM_ID, ACTIVE_SUMMONS_FLAG, withoutSummon(summons, summonId));
 }
 
@@ -159,8 +173,9 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 		: { tokenIds: [], actorIds: [], granted: [] };
 	if (takesASquare && !placed.tokenIds.length) return null;
 
+	const castId = newId();
 	const cast: ActiveSummon = {
-		id: newId(),
+		id: castId,
 		summonIdentifier: definition.identifier,
 		sourceUuid,
 		sourceName,
@@ -170,6 +185,12 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 		sceneId: scene.id ?? '',
 		tokenIds: placed.tokenIds,
 		actorIds: placed.actorIds,
+		lifetimeEffectId: await startSummonLifetime(
+			summoner as never,
+			castId,
+			sourceName,
+			definition.rules.endConditions,
+		),
 		castAt: Number(game.time?.worldTime ?? 0),
 	};
 
