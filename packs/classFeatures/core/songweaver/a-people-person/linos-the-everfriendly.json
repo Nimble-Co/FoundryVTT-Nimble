@@ -42,6 +42,29 @@
 				"costMode": "fixed",
 				"cost": "1",
 				"maxCost": ""
+			},
+			{
+				"type": "summon",
+				"disabled": false,
+				"id": "X2PuHUrt3C7krqnl",
+				"identifier": "linos",
+				"label": "Linos, the Everfriendly",
+				"predicate": {},
+				"priority": 1,
+				"creatureUuid": "",
+				"presence": null,
+				"controlInCombat": null,
+				"controlOutOfCombat": null,
+				"turnTiming": null,
+				"commandCost": null,
+				"commandsPerTurn": null,
+				"actionsPerTurn": null,
+				"disposition": "friendly",
+				"onSceneChange": null,
+				"whenUncommanded": null,
+				"maxActive": "",
+				"atCap": "ask",
+				"endConditions": []
 			}
 		],
 		"activation": {

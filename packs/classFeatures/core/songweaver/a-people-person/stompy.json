@@ -42,6 +42,43 @@
 				"costMode": "fixed",
 				"cost": "1",
 				"maxCost": ""
+			},
+			{
+				"type": "summon",
+				"disabled": false,
+				"id": "1UC2El0RA02kVmaz",
+				"identifier": "stompy",
+				"label": "Stompy",
+				"predicate": {},
+				"priority": 1,
+				"creatureUuid": "",
+				"presence": "token",
+				"controlInCombat": null,
+				"controlOutOfCombat": null,
+				"turnTiming": null,
+				"commandCost": null,
+				"commandsPerTurn": null,
+				"actionsPerTurn": null,
+				"disposition": "friendly",
+				"onSceneChange": null,
+				"whenUncommanded": null,
+				"maxActive": "",
+				"atCap": "ask",
+				"endConditions": [
+					{
+						"kind": "time",
+						"boundary": null,
+						"clock": null,
+						"span": null,
+						"value": 1,
+						"units": "rounds",
+						"who": null,
+						"event": null,
+						"effectName": "",
+						"damageTypes": [],
+						"predicate": {}
+					}
+				]
 			}
 		],
 		"activation": {

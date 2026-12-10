@@ -76,6 +76,7 @@ import { MoreFeaturesToChooseRule } from '../models/rules/moreFeaturesToChoose.j
 import { MovementTriggerRule } from '../models/rules/movementTrigger.js';
 import { NoteRule } from '../models/rules/note.js';
 import { OfferAttackBonusRule } from '../models/rules/offerAttackBonus.js';
+import { OfferToNearbyRule } from '../models/rules/offerToNearby.js';
 import { OptionSwapRule } from '../models/rules/optionSwap.js';
 import { OptionWindowRule } from '../models/rules/optionWindow.js';
 import { PendingWoundRule } from '../models/rules/pendingWound.js';
@@ -181,6 +182,7 @@ export const RULE_CLASSES = {
 	freeAssess: FreeAssessRule,
 	hitCondition: HitConditionRule,
 	offerAttackBonus: OfferAttackBonusRule,
+	offerToNearby: OfferToNearbyRule,
 	poolDieToMax: PoolDieToMaxRule,
 	tableRoll: TableRollRule,
 	tableRollOptions: TableRollOptionsRule,
