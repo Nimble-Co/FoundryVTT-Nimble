@@ -11,6 +11,7 @@ const cast = (overrides: Partial<ActiveSummon> = {}): ActiveSummon => ({
 	count: 1,
 	sceneId: 'scene1',
 	tokenIds: ['token1'],
+	lifetimeEffectId: null,
 	castAt: 100,
 	...overrides,
 });

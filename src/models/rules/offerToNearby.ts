@@ -1,3 +1,4 @@
+import type { SkillKeyType } from '#types/skillKey.js';
 import type { OfferReplaces, OfferWhoMayUse } from '#utils/companions/nearbyOffers.js';
 import { OFFER_REPLACES, OFFER_WHO_MAY_USE } from '#utils/companions/nearbyOffers.js';
 import { withWidget } from './_widgetOption.js';
@@ -30,6 +31,25 @@ function schema() {
 			label: 'NIMBLE.rules.offerToNearby.whoMayUse.label',
 			hint: 'NIMBLE.rules.offerToNearby.whoMayUse.hint',
 		}),
+		checkSkill: new fields.StringField({
+			required: true,
+			nullable: true,
+			initial: null,
+			choices: () => CONFIG.NIMBLE.skills as Record<string, string>,
+			label: 'NIMBLE.rules.offerToNearby.checkSkill.label',
+			hint: 'NIMBLE.rules.offerToNearby.checkSkill.hint',
+		}),
+		checkDc: new fields.StringField(
+			withWidget({
+				required: true,
+				nullable: false,
+				blank: true,
+				initial: '',
+				label: 'NIMBLE.rules.offerToNearby.checkDc.label',
+				hint: 'NIMBLE.rules.offerToNearby.checkDc.hint',
+				widget: 'formula',
+			}),
+		),
 		usesPerCreature: new fields.NumberField({
 			required: true,
 			nullable: false,
@@ -74,6 +94,8 @@ class OfferToNearbyRule extends NimbleBaseRule<OfferToNearbyRule.Schema> {
 
 	declare range: string;
 	declare whoMayUse: OfferWhoMayUse;
+	declare checkSkill: SkillKeyType | null;
+	declare checkDc: string;
 	declare usesPerCreature: number;
 	declare replaces: OfferReplaces;
 
@@ -92,6 +114,13 @@ class OfferToNearbyRule extends NimbleBaseRule<OfferToNearbyRule.Schema> {
 				['replaces', 'string'],
 			]),
 		);
+	}
+
+	/** The DC of the check the offer asks for, or null when it asks for none. */
+	resolvedCheckDc(): number | null {
+		if (this.checkDc.trim() === '') return null;
+		const resolved = Number(this.resolveFormula(this.checkDc));
+		return Number.isFinite(resolved) ? Math.trunc(resolved) : null;
 	}
 
 	/** The range in spaces, against the holder rather than the creature being offered the item. */

@@ -5047,6 +5047,14 @@
 					"allies": "Allies",
 					"heroes": "Heroes"
 				},
+				"checkSkill": {
+					"label": "Asks for a check",
+					"hint": "The skill the creature taking this offer rolls. Leave empty for no check."
+				},
+				"checkDc": {
+					"label": "Against DC",
+					"hint": "A number or formula. Empty rolls the check with no DC, for the table to judge."
+				},
 				"usesPerCreature": {
 					"label": "Uses each",
 					"hint": "How many times one creature may take this offer."
@@ -5186,6 +5194,9 @@
 				"label": "Only if",
 				"hint": "Conditions that have to be true for this line to end anything."
 			}
+		},
+		"companions": {
+			"offerCheckHint": "{source} is offering you this. Roll to see how it goes."
 		},
 		"summons": {
 			"place": "Place",

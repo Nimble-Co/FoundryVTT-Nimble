@@ -20,6 +20,8 @@ export interface ActiveSummon {
 	count: number;
 	sceneId: string;
 	tokenIds: string[];
+	/** the effect whose ending ends this cast, when the feature states an ending */
+	lifetimeEffectId: string | null;
 	/** world time at the cast, so the oldest cast can be found again */
 	castAt: number;
 }

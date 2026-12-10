@@ -8,7 +8,11 @@ Nothing is copied onto anybody. Being in range is the whole qualification, worke
 - **Within** → `6`
 - **Offered to** → `Any creature`
 - **Uses each** → `1`
+- **Asks for a check** → `Influence`
+- **Against DC** → `10`
 - **Costs them** → `An attack`
+
+Taking it opens the Influence roll dialog for whoever took it — the same one as clicking Influence on their sheet, with its advantage and situational controls — and reports the result against DC 10. The check belongs to the creature setting Stompy off, not to Stompy, who is a monster with no skills.
 
 The book says "ANY creature within 6 spaces of Stompy can use this ability once instead of an attack", and **Any creature** means exactly that: an enemy standing next to Stompy can set him off too, which is usually the moment the table starts enjoying itself.
 
