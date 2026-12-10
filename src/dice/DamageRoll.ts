@@ -539,6 +539,41 @@ class DamageRoll extends foundry.dice.Roll<DamageRoll.Data> {
 		}
 	}
 
+	private _isPoolDie(term: unknown): term is PrimaryDie & { faces: number } {
+		return this._isMinionPool && term instanceof PrimaryDie && typeof term.faces === 'number';
+	}
+
+	/**
+	 * Each die of a minion pool, as the index of its term and of the result it
+	 * keeps, a die that missed too; none for another roll.
+	 */
+	minionPoolDieRefs(): Array<{ term: number; result: number }> {
+		if (!this._isMinionPool) return [];
+		return this.terms.flatMap((term, index) => {
+			if (!(term instanceof PrimaryDie)) return [];
+			const at = (term.results as MinionPoolResult[]).findIndex(
+				(r) => r.minionOut === 'miss' || (r.active && !r.discarded),
+			);
+			return at === -1 ? [] : [{ term: index, result: at }];
+		});
+	}
+
+	/** A die of `term` is about to change: a pool die that was out counts again. */
+	beforeDieChange(term: unknown): void {
+		if (this._isPoolDie(term)) this._restorePoolDie(term);
+	}
+
+	/** A minion pool die got a new face; `base` is that face before the bonus. */
+	private _setPoolDieBase(term: PrimaryDie, base: number): void {
+		if (!(Number(this.options.primaryDieModifier) || 0)) return;
+		term.options.rolledFace = base;
+		if (term !== this.primaryDie) return;
+		if (this.options.primaryDieValue && this.options.primaryDieValue !== base) {
+			delete (this.options as Partial<DamageRoll.Options>).primaryDieValue;
+		}
+		this.options.primaryDieBaseResult = base;
+	}
+
 	/** The dice a minion pool splits: each die term added to the roll. */
 	private _minionPoolTerms(): foundry.dice.terms.Die[] {
 		return this.terms.filter(
@@ -1392,6 +1427,10 @@ class DamageRoll extends foundry.dice.Roll<DamageRoll.Data> {
 	 */
 	primaryDieBonusOf(term: unknown): KeptDieBonus | null {
 		const add = Number(this.options.primaryDieModifier) || 0;
+		if (this._isPoolDie(term)) {
+			const poolBase = term.options.rolledFace;
+			return add && typeof poolBase === 'number' ? { add, base: poolBase } : null;
+		}
 		const base = this.options.primaryDieBaseResult;
 		if (!add || typeof base !== 'number' || !this._isPresetPrimaryDie(term)) return null;
 		return { add, base };
@@ -1402,6 +1441,10 @@ class DamageRoll extends foundry.dice.Roll<DamageRoll.Data> {
 	 * bonus. A set result no longer holds.
 	 */
 	primaryDieRerolled(term: unknown, keptBase: number | null): void {
+		if (this._isPoolDie(term)) {
+			if (keptBase !== null) this._setPoolDieBase(term, keptBase);
+			return;
+		}
 		if (!this._isPresetPrimaryDie(term) || keptBase === null) return;
 		if (this.options.primaryDieValue && this.options.primaryDieValue !== keptBase) {
 			delete (this.options as Partial<DamageRoll.Options>).primaryDieValue;
@@ -1415,6 +1458,10 @@ class DamageRoll extends foundry.dice.Roll<DamageRoll.Data> {
 	 * new face holds no bonus.
 	 */
 	primaryDieChanged(term: unknown, base: number, bonusOnFace = true): void {
+		if (this._isPoolDie(term)) {
+			this._setPoolDieBase(term, base);
+			return;
+		}
 		if (!this._isPresetPrimaryDie(term)) return;
 		if (this.options.primaryDieValue && this.options.primaryDieValue !== base) {
 			delete (this.options as Partial<DamageRoll.Options>).primaryDieValue;
