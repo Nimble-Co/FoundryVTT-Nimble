@@ -29,7 +29,6 @@ export interface ActorTransformDialogProps {
 	dialog: {
 		submitActivation(choice: ActorTransformDialogChoice): void;
 		close(): void;
-		setPosition?(position: object): unknown;
 	};
 }
 
@@ -121,7 +120,55 @@ export interface ActorTransformPreset {
 	deletable: boolean;
 }
 
-/** The short result of the settings, as the Form will have it. */
+/** A part of the settings of a Form, as one row under Advanced in the Transform window. */
+export type ActorTransformSettingsPart = 'numbers' | 'keep' | 'abilities' | 'look' | 'atEnd';
+
+/** A row under Advanced: the part, its heading, and one line that says what it does now. */
+export interface ActorTransformAdvancedRow {
+	part: ActorTransformSettingsPart;
+	label: string;
+	summary: string;
+}
+
+/** The actor as the Form will have it, for the rail of the Transform window. Before there is a creature, the actor as it is. */
+export interface ActorTransformResult {
+	/** "Tessa as the Owl", or the actor's name. */
+	heading: string;
+	/** Level and size. */
+	info: string;
+	/** The creature's art. Null before there is a creature. */
+	img: string | null;
+	hp: { value: number; max: number } | null;
+	armor: string;
+	/** Walk, and each other Speed that there is. */
+	speeds: { label: string; value: number }[];
+	size: string;
+	saves: { key: string; label: string; mod: string; rollMode: number }[];
+	/** The names of the abilities that the Form gives. Null before there is a creature. */
+	abilities: string | null;
+	/** "None", "1 item" or "3 items". */
+	unusable: string;
+}
+
+export interface ActorTransformRailProps {
+	result: ActorTransformResult;
+	/** The actor that transforms, for its small portrait on the creature's art. */
+	actor: { name: string; img?: string };
+	/** Null before there is a creature. */
+	creatureName: string | null;
+	/** Why some settings do nothing, as with a hero as the creature. Empty when there is no reason. */
+	note: string;
+	transformLabel: string;
+	transformIcon: string;
+	/** Empty when Transform can be used. */
+	disabledReason: string;
+	ondrop(event: DragEvent): void;
+	onclear(): void;
+	ontransform(): void;
+	oncancel(): void;
+}
+
+/** The short result of the settings, as the Form tab of an effect shows it. */
 export interface ActorTransformSummary {
 	heading: string;
 	lines: { label: string; value: string }[];
@@ -135,6 +182,15 @@ export interface ActorTransformPresetsProps {
 	onchoose(id: string): void;
 	/** Only needed when a preset is deletable. */
 	ondelete?(id: string): void;
+}
+
+export interface ActorTransformPresetRowsProps {
+	presets: ActorTransformPreset[];
+	onchoose(id: string): void;
+	/** Only needed when a preset is deletable. */
+	ondelete?(id: string): void;
+	/** Only for a GM: saves the Custom settings as a preset. */
+	onsave?(): void;
 }
 
 /** The parts of the settings of a Form, shared by the Transform window and the Form tab of an effect. */
@@ -180,4 +236,6 @@ export interface ActorTransformSettingsPartsProps {
 	afterAbilities?: Snippet;
 	/** False for a Form with no creature: only the keep groups and the end show. */
 	hasCreature?: boolean;
+	/** Shows only this part, with no heading. Leave it out to show all parts. */
+	only?: ActorTransformSettingsPart;
 }

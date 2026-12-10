@@ -1,4 +1,3 @@
-import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import { standInCreature, standInOwl } from '../../../../tests/fixtures/actorTransformation.js';
@@ -23,7 +22,7 @@ function owl(options: Parameters<typeof standInOwl>[0] = {}) {
 
 /** The window, with Look only chosen as the tests of each part expect. `null` keeps the preset that it opens with. */
 function stateOf(actor: object = hero(), creature?: object, preset: string | null = 'lookOnly') {
-	const dialog = { submitActivation: vi.fn(), close: vi.fn(), setPosition: vi.fn() };
+	const dialog = { submitActivation: vi.fn(), close: vi.fn() };
 	const state = createActorTransformDialogState(() => ({ actor, creature, dialog }) as Props);
 	if (preset) state.choosePreset(preset);
 	return { state, dialog };
@@ -49,45 +48,37 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-describe('the place of the Transform window', () => {
-	/** The setup chooses a preset too; its move is not part of the test. */
-	const settled = async <T extends { dialog: { setPosition: ReturnType<typeof vi.fn> } }>(
-		made: T,
-	) => {
-		await tick();
-		made.dialog.setPosition.mockClear();
-		return made;
-	};
+describe('the rows under Advanced in the Transform window', () => {
+	it('has a row for each part of the settings once a creature is in the box', () => {
+		const { state } = stateOf(tessa(), numberedOwl(), null);
 
-	it('moves the window back onto the screen after Advanced opens or closes', async () => {
-		const { state, dialog } = await settled(stateOf(hero(), owl()));
-
-		state.toggleAdvanced();
-		await tick();
-		expect(dialog.setPosition).toHaveBeenCalledOnce();
-
-		state.toggleAdvanced();
-		await tick();
-		expect(dialog.setPosition).toHaveBeenCalledTimes(2);
+		expect(state.advancedRows.map(({ part, summary }) => [part, summary])).toEqual([
+			['numbers', 'Keep: HP, Armor, Resistances and immunities; Use higher: Saves, Speeds'],
+			['keep', 'Unusable: None'],
+			['abilities', 'Features, Actions'],
+			['look', "Name: Tessa, Art and portrait: Owl's, Vision: Tessa's, Light: Tessa's"],
+			['atEnd', 'All keep their current values.'],
+		]);
 	});
 
-	it('moves the window back onto the screen after a preset is chosen', async () => {
-		const { state, dialog } = await settled(stateOf(hero(), owl()));
+	it('has no rows before a creature is in the box', () => {
+		const { state } = stateOf(tessa(), undefined, null);
 
-		state.choosePreset('fullCreature');
-		await tick();
-
-		expect(dialog.setPosition).toHaveBeenCalledOnce();
+		expect(state.advancedRows).toEqual([]);
 	});
 
-	it('moves the window back onto the screen after a creature is dropped in it', async () => {
-		vi.stubGlobal('fromUuid', async () => owl());
-		const { state, dialog } = await settled(stateOf());
+	it('opens one row at a time, and a second click closes it', () => {
+		const { state } = stateOf(tessa(), numberedOwl(), null);
+		expect(state.openRow).toBeNull();
 
-		await state.drop(dropOf('Actor'));
-		await tick();
+		state.toggleRow('numbers');
+		expect(state.openRow).toBe('numbers');
 
-		expect(dialog.setPosition).toHaveBeenCalledOnce();
+		state.toggleRow('look');
+		expect(state.openRow).toBe('look');
+
+		state.toggleRow('look');
+		expect(state.openRow).toBeNull();
 	});
 });
 
@@ -912,9 +903,20 @@ function owlWithAbilities() {
 const presetsOf = (state: ReturnType<typeof stateOf>['state']) =>
 	state.presets.map(({ id, name, checked }) => [id, name, checked]);
 
-const summaryOf = (state: ReturnType<typeof stateOf>['state']) =>
-	state.summary &&
-	Object.fromEntries(state.summary.lines.map(({ label, value }) => [label, value]));
+const summaryOf = (state: ReturnType<typeof stateOf>['state']) => {
+	const { hp, armor, speeds, size, abilities, unusable } = state.result;
+	return {
+		HP: hp ? `${hp.value} / ${hp.max}` : '',
+		Armor: armor,
+		Speeds: speeds.map(({ label, value }) => `${label} ${value}`).join(', '),
+		Size: size,
+		Abilities: abilities,
+		Unusable: unusable,
+	};
+};
+
+const savesOf = (state: ReturnType<typeof stateOf>['state']) =>
+	state.result.saves.map(({ label, mod, rollMode }) => [label, mod, rollMode]);
 
 describe('the presets of the Transform window', () => {
 	it('opens with Keep HP and armor, and a text under each preset', () => {
@@ -1036,7 +1038,14 @@ describe('the presets of the Transform window', () => {
 		const hero = Object.assign(await heroWithItems(), { system: tessa().system });
 		const { state } = stateOf(hero, owlWithAbilities(), null);
 
-		expect(state.summary?.heading).toBe('Tessa as the Owl');
+		expect(state.result.heading).toBe('Tessa as the Owl');
+		expect(state.result.img).toBe('portraits/owl.webp');
+		expect(savesOf(state)).toEqual([
+			['STR', '+0', 0],
+			['DEX', '+2', 1],
+			['INT', '+1', 0],
+			['WIL', '+3', 0],
+		]);
 		expect(summaryOf(state)).toEqual({
 			HP: '25 / 35',
 			Armor: '5',
@@ -1077,10 +1086,25 @@ describe('the presets of the Transform window', () => {
 		expect(summaryOf(state)).toMatchObject({ Abilities: 'Ravage (2×), Shoot' });
 	});
 
-	it('has no summary before a creature is in its box', () => {
+	it('shows the actor as it is before a creature is in its box', () => {
 		const { state } = stateOf(tessa(), undefined, null);
 
-		expect(state.summary).toBeNull();
+		expect(state.result.heading).toBe('Tessa');
+		expect(state.result.img).toBeNull();
+		expect(savesOf(state)).toEqual([
+			['STR', '+0', 0],
+			['DEX', '+2', 0],
+			['INT', '+0', -1],
+			['WIL', '+3', 0],
+		]);
+		expect(summaryOf(state)).toEqual({
+			HP: '25 / 35',
+			Armor: '5',
+			Speeds: 'Walk 7',
+			Size: 'Medium',
+			Abilities: null,
+			Unusable: 'None',
+		});
 	});
 
 	it('gives no abilities and locks the rows that a hero as the creature cannot give', () => {

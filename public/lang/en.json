@@ -8008,6 +8008,12 @@
 				"items": "{count} items"
 			},
 			"advanced": "Advanced",
+			"advancedRows": {
+				"pair": "{label}: {value}",
+				"allForm": "All from the {creature}.",
+				"allBack": "All go back to what they were before.",
+				"allKeep": "All keep their current values."
+			},
 			"numbers": {
 				"heading": "Numbers",
 				"help": "Select what to keep from your actor. The rest comes from the {creature}.",

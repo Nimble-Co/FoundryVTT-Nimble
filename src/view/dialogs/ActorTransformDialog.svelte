@@ -1,238 +1,245 @@
 <!--
 @component
-The Transform window: the actor, the creature that it turns into, what changes, and under Advanced the Numbers, the
-HP of the Form, the features, spells and items that stay, the Look, and what stays at the end.
+The Transform window, built from the parts of the sheet. The rail shows the actor as the Form will have it, with
+Transform and Cancel. Beside it are the presets, and under Advanced a row for each part of the settings: the row
+says what the part does now and opens in place, one at a time. In a narrow window the rail is a band on top and the
+buttons go to the foot.
 -->
 <script lang="ts">
 	import type { ActorTransformDialogProps } from '#types/components/ActorTransformDialog.d.ts';
 	import localize from '#utils/localize.js';
 	import { ACTOR_TRANSFORM } from '#utils/actorTransformation/actorTransformControls.js';
+	import Button from '#view/actorSheets/parts/Button.svelte';
+	import GroupHeading from '#view/actorSheets/parts/GroupHeading.svelte';
+	import ActorTransformPresetRows from '#view/components/actorTransformation/ActorTransformPresetRows.svelte';
+	import ActorTransformRail from '#view/components/actorTransformation/ActorTransformRail.svelte';
 	import ActorTransformSettingsParts from '#view/components/actorTransformation/ActorTransformSettingsParts.svelte';
-	import RollWindow from './components/RollWindow.svelte';
-	import ActorTransformPresets from '#view/components/actorTransformation/ActorTransformPresets.svelte';
 	import { createActorTransformDialogState } from './actorTransformDialogState.svelte.js';
 
 	let { actor, creature, dialog }: ActorTransformDialogProps = $props();
 
 	const TEXT = 'NIMBLE.transformation';
 	const view = createActorTransformDialogState(() => ({ actor, creature, dialog }));
-	let dragOver = $state(false);
+	const transformLabel = localize(ACTOR_TRANSFORM.label);
+	const uid = $props.id();
+
+	let root: HTMLDivElement | undefined = $state();
+
+	$effect(() => {
+		const buttons = root?.querySelectorAll<HTMLElement>('[data-autofocus]') ?? [];
+		[...buttons].find((button) => button.offsetParent !== null)?.focus();
+	});
 </script>
 
-{#snippet portrait({ name, img, info }: { name: string; img?: string; info: string })}
-	<img src={img} alt="" />
-	<span class="who"><b>{name}</b><small>{info}</small></span>
-{/snippet}
-
-<RollWindow
-	title={view.title}
-	img={view.actor.img}
-	icon={ACTOR_TRANSFORM.icon}
-	rollLabel={localize(ACTOR_TRANSFORM.label)}
-	rollIcon={ACTOR_TRANSFORM.icon}
-	rollDisabledReason={view.disabledReason}
-	onroll={view.transform}
-	oncancel={view.cancel}
->
-	<div class="turn">
-		<div class="own">{@render portrait(view.actor)}</div>
-		<i class="arrow fa-solid fa-arrow-right"></i>
-		<div
-			class="box"
-			class:empty={!view.creature}
-			class:over={dragOver}
-			role="group"
-			aria-label={view.creature?.name ?? localize(`${TEXT}.dragHere`)}
-			ondragover={(event) => {
-				event.preventDefault();
-				dragOver = true;
-			}}
-			ondragleave={() => {
-				dragOver = false;
-			}}
-			ondrop={(event) => {
-				dragOver = false;
-				void view.drop(event);
-			}}
-		>
-			{#if view.creature}
-				{@render portrait(view.creature)}
-				<button
-					type="button"
-					class="nimble-u-reset-button remove"
-					aria-label={localize(`${TEXT}.removeCreature`, { name: view.creature.name })}
-					data-tooltip={localize(`${TEXT}.removeCreature`, { name: view.creature.name })}
-					onclick={view.clear}><i class="fa-solid fa-xmark"></i></button
-				>
-			{:else}
-				<i class="fa-solid fa-arrow-down-to-bracket"></i>{localize(`${TEXT}.dragHere`)}
-			{/if}
+<div bind:this={root} class="transform-window">
+	<div class="layout">
+		<ActorTransformRail
+			result={view.result}
+			actor={view.actor}
+			creatureName={view.creature?.name ?? null}
+			note={view.parts.heroCreatureNote}
+			{transformLabel}
+			transformIcon={ACTOR_TRANSFORM.icon}
+			disabledReason={view.disabledReason}
+			ondrop={(event) => void view.drop(event)}
+			onclear={view.clear}
+			ontransform={view.transform}
+			oncancel={view.cancel}
+		/>
+		<div class="main">
+			<h1 class="title">{view.title}</h1>
+			<div class="scroll">
+				<GroupHeading label={localize(`${TEXT}.whatChanges`)} flush />
+				<ActorTransformPresetRows
+					presets={view.presets}
+					onchoose={view.choosePreset}
+					ondelete={(id) => void view.deletePreset(id)}
+					onsave={view.canSavePreset ? () => void view.savePreset() : undefined}
+				/>
+				{#if view.advancedRows.length}
+					<div class="advanced">
+						<GroupHeading label={localize(`${TEXT}.advanced`)} flush />
+						{#each view.advancedRows as { part, label, summary } (part)}
+							{@const open = view.openRow === part}
+							<button
+								type="button"
+								class="nimble-u-reset-button part"
+								aria-expanded={open}
+								aria-controls={open ? `${uid}-${part}` : undefined}
+								onclick={() => view.toggleRow(part)}
+							>
+								<i class="fa-solid fa-chevron-down" class:open></i>
+								<span class="text"><b>{label}</b><small>{summary}</small></span>
+							</button>
+							{#if open}
+								<div class="inside" id="{uid}-{part}" role="group" aria-label={label}>
+									<ActorTransformSettingsParts parts={view.parts} controls={view} only={part} />
+								</div>
+							{/if}
+						{/each}
+					</div>
+				{/if}
+			</div>
+			<div class="foot">
+				<Button
+					label={localize('NIMBLE.rollWindow.cancel')}
+					tooltip={localize('NIMBLE.rollWindow.cancelHint')}
+					onclick={view.cancel}
+				/>
+				<Button
+					variant="primary"
+					icon={ACTOR_TRANSFORM.icon}
+					label={transformLabel}
+					autofocus
+					disabled={!!view.disabledReason}
+					tooltip={view.disabledReason || undefined}
+					onclick={view.transform}
+				/>
+			</div>
 		</div>
 	</div>
-
-	{#if view.advanced}
-		<div class="preset-line">
-			<p class="preset">
-				{localize(`${TEXT}.preset`)}
-				<b>{view.presetName}</b>
-			</p>
-			{#if view.canSavePreset}
-				<button
-					type="button"
-					class="nimble-u-reset-button save"
-					onclick={() => void view.savePreset()}
-				>
-					<i class="fa-solid fa-floppy-disk"></i>{localize(`${TEXT}.presets.saveAsPreset`)}
-				</button>
-			{/if}
-		</div>
-	{:else}
-		<ActorTransformPresets
-			presets={view.presets}
-			summary={view.summary}
-			note={view.parts.heroCreatureNote}
-			onchoose={view.choosePreset}
-			ondelete={(id) => void view.deletePreset(id)}
-		/>
-	{/if}
-
-	<button
-		type="button"
-		class="nimble-u-reset-button advanced"
-		aria-expanded={view.advanced}
-		onclick={view.toggleAdvanced}
-	>
-		<i class="fa-solid fa-chevron-{view.advanced ? 'down' : 'right'}"></i>
-		{localize(`${TEXT}.advanced`)}
-	</button>
-
-	{#if view.advanced}
-		<ActorTransformSettingsParts parts={view.parts} controls={view} />
-	{/if}
-</RollWindow>
+</div>
 
 <style>
-	.turn {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.2fr);
-		align-items: center;
-		gap: 8px;
+	.transform-window {
+		container: transform-window / inline-size;
+		height: 100%;
+		min-height: 0;
+		font-family: var(--nimble-primary-font);
+		color: var(--nimble-ui-ink);
 	}
-	.own,
-	.box {
+	.layout {
+		display: flex;
+		height: 100%;
+		min-height: 0;
+	}
+	.main {
+		flex: 1;
+		min-width: 0;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	/* The Foundry header lies over this line, so a drag on the title moves the window. */
+	.title {
+		flex: none;
+		display: flex;
+		align-items: center;
+		height: 44px;
+		margin: 0;
+		padding: 0 var(--nimble-window-controls, 44px) 0 14px;
+		border: 0;
+		overflow: hidden;
+		font-family: var(--nimble-primary-font);
+		font-size: 1.062rem;
+		letter-spacing: 0;
+		text-transform: none;
+		font-weight: 700;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		color: var(--nimble-ui-ink);
+	}
+	.scroll {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		scrollbar-gutter: stable;
+		scrollbar-width: thin;
+		scrollbar-color: var(--nimble-ui-ring) transparent;
+		padding: 0 10px 14px 14px;
+	}
+	.advanced {
+		margin-top: 14px;
+	}
+	.part {
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		min-width: 0;
-		padding: 5px 0 5px 5px;
-	}
-	.box {
-		min-height: 54px;
-		border: 1px solid var(--nimble-ui-ring);
+		width: calc(100% + 16px);
+		min-height: 40px;
+		margin: 0 -8px;
+		padding: 3px 8px;
 		border-radius: 4px;
+		text-align: left;
+		color: var(--nimble-ui-ink);
 	}
-	.box.empty {
-		justify-content: center;
-		padding-right: 5px;
-		border-style: dashed;
-		font-size: 0.812rem;
-		font-weight: 600;
-		color: var(--nimble-ui-ink-muted);
-	}
-	.box.over {
-		border-color: var(--nimble-ui-highlight);
+	.part:hover {
 		background: var(--nimble-ui-hover);
 	}
-	img {
+	.part:focus-visible {
+		outline: 2px solid var(--nimble-ui-focus);
+		outline-offset: -2px;
+	}
+	.part i {
 		flex: none;
-		width: 42px;
-		height: 42px;
-		border: 0;
-		border-radius: 4px;
-		object-fit: cover;
-		object-position: top;
-	}
-	.arrow {
-		font-size: 0.812rem;
+		width: 14px;
+		font-size: 0.688rem;
 		color: var(--nimble-ui-ink-dim);
+		transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 	}
-	.who {
+	.part i.open {
+		transform: rotate(180deg);
+	}
+	.text {
 		flex: 1;
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
-		overflow-wrap: anywhere;
+		gap: 1px;
 	}
-	b {
+	.text b {
+		font-size: 0.875rem;
 		font-weight: 700;
 		line-height: 1.2;
 	}
-	.turn b {
-		font-size: 0.906rem;
-	}
-	small {
-		font-size: 0.781rem;
+	.text small {
+		overflow: hidden;
+		font-size: 0.75rem;
 		font-weight: 500;
 		line-height: 1.3;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 		color: var(--nimble-ui-ink-muted);
 	}
-	.remove {
-		flex: none;
-		width: 24px;
-		height: 24px;
-		margin: 0 4px 0 -4px;
-		border-radius: 4px;
-		color: var(--nimble-ui-ink-dim);
-	}
-	.remove:hover {
-		color: var(--nimble-ui-ink);
-		background: var(--nimble-ui-hover);
-	}
-	.save:hover {
-		background: var(--nimble-ui-hover);
-	}
-	.preset-line {
+	.inside {
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		flex-wrap: wrap;
-		gap: 8px;
+		flex-direction: column;
+		gap: 11px;
+		padding: 4px 0 12px 22px;
 	}
-	.save {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		min-height: 28px;
-		padding: 0 8px;
-		border: 1px solid var(--nimble-ui-ring);
-		border-radius: 4px;
-		font-size: 0.781rem;
-		font-weight: 600;
-		color: var(--nimble-ui-ink);
+	.foot {
+		display: none;
 	}
-	.preset {
-		margin: 0;
-		font-size: 0.812rem;
+
+	@media (prefers-reduced-motion: reduce) {
+		.part i {
+			transition: none;
+		}
 	}
-	.advanced {
-		display: flex;
-		align-items: center;
-		align-self: flex-start;
-		gap: 8px;
-		min-height: 28px;
-		padding: 0 4px;
-		border-radius: 4px;
-		font-size: 0.781rem;
-		font-weight: 700;
-		color: var(--nimble-ui-ink);
-	}
-	.advanced:hover {
-		background: var(--nimble-ui-hover);
-	}
-	.advanced i {
-		width: 10px;
-		font-size: 0.688rem;
-		color: var(--nimble-ui-ink-dim);
+
+	@container transform-window (width < 560px) {
+		.layout {
+			flex-direction: column;
+		}
+		.title {
+			display: none;
+		}
+		.scroll {
+			padding-top: 10px;
+		}
+		.foot {
+			flex: none;
+			display: flex;
+			gap: 6px;
+			padding: 10px 12px;
+			border-top: 1px solid var(--nimble-ui-line);
+		}
+		.foot :global(.btn.secondary) {
+			height: 34px;
+			padding: 0 14px;
+		}
+		.foot :global(.btn.primary) {
+			flex: 1;
+		}
 	}
 </style>

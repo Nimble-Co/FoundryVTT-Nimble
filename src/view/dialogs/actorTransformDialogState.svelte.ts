@@ -1,8 +1,8 @@
-import { tick } from 'svelte';
 import type { TransformableActor } from '#types/actorTransformation.d.ts';
 import type {
 	ActorTransformDialogProps,
-	ActorTransformSummary,
+	ActorTransformResult,
+	ActorTransformSettingsPart,
 } from '#types/components/ActorTransformDialog.d.ts';
 import { actorNumbers } from '#utils/actorTransformation/actorNumbers.js';
 import { actorTransformAbilityKindOf } from '#utils/actorTransformation/actorTransformAbilityKind.js';
@@ -21,6 +21,8 @@ import type { UsableItem } from '#utils/actorTransformation/unusableReason.js';
 import { warnRefusal } from '#utils/actorTransformation/warnRefusal.js';
 import { droppedData } from '#utils/documents/droppedData.js';
 import localize from '#utils/localize.js';
+import { signedNumber } from '#utils/signedNumber.js';
+import { actorTransformAdvancedRows } from '#view/components/actorTransformation/actorTransformAdvancedRows.js';
 import { actorTransformPresetChoice } from '#view/components/actorTransformation/actorTransformPresetChoice.js';
 import { actorTransformSettingsLines } from '#view/components/actorTransformation/actorTransformSettingsLines.js';
 import {
@@ -37,7 +39,9 @@ import {
 	FIRST_ACTOR_TRANSFORM_PRESET,
 	KEEP_GROUPS,
 	type KeepGroup,
+	SAVE_KEYS,
 	SHIPPED_ACTOR_TRANSFORM_PRESETS,
+	SPEED_TYPES,
 } from '../../models/activeEffect/nimbleEffectChoices.js';
 import { actorTransformNumberTexts } from './actorTransformNumberTexts.js';
 import { askPresetName } from './askPresetName.js';
@@ -89,7 +93,7 @@ export function createActorTransformDialogState(getProps: () => ActorTransformDi
 	/** The preset that the player chose last. It stays chosen while the settings agree with it. */
 	let chosen = $state<string>(FIRST_ACTOR_TRANSFORM_PRESET);
 	let openGroups = $state<Partial<Record<KeepGroup, boolean>>>({});
-	let advanced = $state(false);
+	let openRow = $state<ActorTransformSettingsPart | null>(null);
 
 	const actor = $derived(getProps().actor);
 	const own = $derived({
@@ -134,15 +138,19 @@ export function createActorTransformDialogState(getProps: () => ActorTransformDi
 		choices.hp === 'keep' ? ownHp : maxHp === null ? null : { value: maxHp, max: maxHp },
 	);
 
-	const results = $derived.by(() => {
-		if (!stats) return null;
-		const size = choices.size === 'form' && stored ? stored.system : actor.system;
-		return actorTransformNumberTexts(
-			resolveActorTransformNumbers(actorNumbers(actor.system), stats, choices),
-			size.attributes.sizeCategory,
-			hpResult,
-		);
-	});
+	/** The numbers as the Form will have them, or the actor's own before there is a creature. */
+	const resolved = $derived(
+		stats
+			? resolveActorTransformNumbers(actorNumbers(actor.system), stats, choices)
+			: actorNumbers(actor.system),
+	);
+	const sizeCategory = $derived(
+		(choices.size === 'form' && stored ? stored.system : actor.system).attributes.sizeCategory,
+	);
+	const texts = $derived(
+		actorTransformNumberTexts(resolved, sizeCategory, stats ? hpResult : ownHp),
+	);
+	const results = $derived(stats ? texts : null);
 
 	const byGroup = $derived(itemsByGroup(actor.items));
 
@@ -228,10 +236,9 @@ export function createActorTransformDialogState(getProps: () => ActorTransformDi
 		),
 	);
 
-	const summary = $derived.by((): ActorTransformSummary | null => {
+	/** The names of the abilities that the Form gives. An attack sequence is a heading over its actions. */
+	const givenAbilities = $derived.by((): string | null => {
 		if (!stored || !stats) return null;
-		const result = Object.fromEntries(lines.numbers.map(({ row, result }) => [row, result]));
-		// An attack sequence is a heading over its actions, so the summary names only the actions.
 		const given = creatureIsHero
 			? []
 			: (stored.items as { type: string; name: string; system?: { subtype?: string } }[]).filter(
@@ -240,22 +247,43 @@ export function createActorTransformDialogState(getProps: () => ActorTransformDi
 						return !!kind && abilities[kind] && item.system?.subtype !== 'attackSequence';
 					},
 				);
-		const none = localize(`${NUMBERS}.none`);
-		return {
-			heading: localize(`${SUMMARY}.heading`, { name: own.name, creature: form }),
-			lines: [
-				{ label: localize(`${SUMMARY}.hp`), value: result.hp ?? '' },
-				{ label: localize(`${SUMMARY}.armor`), value: result.armor ?? '' },
-				{ label: localize(`${SUMMARY}.speeds`), value: result.speeds ?? '' },
-				{ label: localize(`${SUMMARY}.size`), value: result.size ?? '' },
-				{
-					label: localize(`${SUMMARY}.abilities`),
-					value: given.map(({ name }) => name.replace(/\.$/, '')).join(', ') || none,
-				},
-				{ label: localize(`${SUMMARY}.unusable`), value: itemCount(unusableCount) },
-			],
-		};
+		return (
+			given.map(({ name }) => name.replace(/\.$/, '')).join(', ') || localize(`${NUMBERS}.none`)
+		);
 	});
+
+	const result = $derived<ActorTransformResult>({
+		heading: shown ? localize(`${SUMMARY}.heading`, { name: own.name, creature: form }) : own.name,
+		info: shown?.info ?? own.info,
+		img: shown?.img ?? null,
+		hp: stats ? hpResult : ownHp && { value: ownHp.value, max: ownHp.max },
+		armor: texts.armor,
+		speeds: SPEED_TYPES.filter((type) => type === 'walk' || resolved.speeds[type] > 0).map(
+			(type) => ({
+				label: localize(`${NUMBERS}.speedNames.${type}`),
+				value: resolved.speeds[type],
+			}),
+		),
+		size: texts.size,
+		saves: SAVE_KEYS.map((key) => ({
+			key,
+			label: localize(`${NUMBERS}.saveNames.${key}`),
+			mod: signedNumber(resolved.saves[key].mod),
+			rollMode: resolved.saves[key].rollMode,
+		})),
+		abilities: givenAbilities,
+		unusable: itemCount(unusableCount),
+	});
+
+	const advancedRows = $derived(
+		stats
+			? actorTransformAdvancedRows({
+					parts: lines,
+					creature: form,
+					unusable: itemCount(unusableCount),
+				})
+			: [],
+	);
 
 	function applySettings(next: ActorTransformSettings) {
 		look = { ...next.look };
@@ -301,11 +329,6 @@ export function createActorTransformDialogState(getProps: () => ActorTransformDi
 		saved = actorTransformPresetStore.list();
 	}
 
-	/** Core keeps a window on the screen only when it is placed, not when its content grows. */
-	function keepOnScreen(): void {
-		void tick().then(() => getProps().dialog.setPosition?.({}));
-	}
-
 	/** The box of a group sets all its items, so their single ticks go. */
 	function keepGroup(group: KeepGroup, kept: boolean) {
 		const items = { ...keepChoices.items };
@@ -325,7 +348,6 @@ export function createActorTransformDialogState(getProps: () => ActorTransformDi
 			return;
 		}
 		creature = found;
-		keepOnScreen();
 	}
 
 	return {
@@ -342,8 +364,13 @@ export function createActorTransformDialogState(getProps: () => ActorTransformDi
 			if (!creature) return localize('NIMBLE.transformation.noCreature');
 			return noMax ? localize(`${HP}.noMax`) : '';
 		},
-		get advanced() {
-			return advanced;
+		/** The rows under Advanced: each part, and what it does now. None before there is a creature. */
+		get advancedRows() {
+			return advancedRows;
+		},
+		/** The row under Advanced that shows its settings. Only one is open at a time. */
+		get openRow() {
+			return openRow;
 		},
 		/** The Advanced parts. */
 		get parts() {
@@ -356,11 +383,9 @@ export function createActorTransformDialogState(getProps: () => ActorTransformDi
 		get presets() {
 			return presetList;
 		},
-		get presetName() {
-			return presetList.find(({ checked }) => checked)?.name ?? '';
-		},
-		get summary() {
-			return summary;
+		/** The actor as the Form will have it, for the rail. */
+		get result() {
+			return result;
 		},
 		get canSavePreset() {
 			return isGM();
@@ -370,7 +395,6 @@ export function createActorTransformDialogState(getProps: () => ActorTransformDi
 			if (!next) return;
 			chosen = id;
 			applySettings(next);
-			keepOnScreen();
 		},
 		savePreset,
 		deletePreset,
@@ -412,9 +436,8 @@ export function createActorTransformDialogState(getProps: () => ActorTransformDi
 		toggleGroup(group: KeepGroup) {
 			openGroups = { ...openGroups, [group]: !openGroups[group] };
 		},
-		toggleAdvanced() {
-			advanced = !advanced;
-			keepOnScreen();
+		toggleRow(part: ActorTransformSettingsPart) {
+			openRow = openRow === part ? null : part;
 		},
 		choose(part: keyof ActorTransformLook, value: string) {
 			look = { ...look, [part]: value };
