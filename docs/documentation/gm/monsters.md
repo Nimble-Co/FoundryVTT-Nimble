@@ -4,7 +4,7 @@ title: "Monsters, Minions & Solo Monsters"
 
 # Monsters, Minions & Solo Monsters
 
-The system gives you three kinds of monster actor, each matching one of the roles monsters play in Nimble. Pick the right type when you create the actor and the combat tracker, sheets, and automation all behave correctly on their own.
+The system gives you four kinds of monster actor, each matching one of the roles a creature plays in Nimble. Pick the right type when you create the actor and the combat tracker, sheets, and automation all behave correctly on their own.
 
 ## Which type do I use?
 
@@ -13,6 +13,7 @@ The system gives you three kinds of monster actor, each matching one of the role
 | **NPC** | Ordinary monsters and foes | The standard monster: hit points, one turn per round after the characters. |
 | **Minion** | Weak monsters that swarm | No hit point bar on the sheet; can attack in groups and share a single tracker turn (see [Running Combat](combat.md)). |
 | **Solo Monster** | Boss fights | Takes a turn after *every* character's turn, and has dedicated slots for Bloodied and Last Stand features. |
+| **Companion** | A creature that fights alongside the party | A stat block like a monster's, plus a Wounds track and hit points that scale with level. |
 
 You choose the type in the actor creation window. If you're not sure, use NPC.
 
@@ -77,6 +78,20 @@ Solo monsters are built for the boss-fight math: the tracker automatically gives
 ## Minions
 
 Minions are deliberately lightweight: no hit point tracking on the sheet, and they shine in groups. Select several minion tokens during combat and the Combat System panel rolls all their attacks as one group attack with a single combined damage total. Minions that attack together share one turn in the tracker for the rest of the round. The full workflow is on the [Running Combat](combat.md) page.
+
+## Companions
+
+A **Companion** is an NPC that joins the party: an Adventuring Companion, a sidekick, or a pet. It plays from a stat block the way a monster does, with two things a monster has not got.
+
+Its hit points are **per level**, because that is the only way the published companions print them: Grace, Lightbearer is 6/LVL, so at level 3 she has 18. Set **Hit points per level** on the Settings tab and the maximum follows the companion's level on its own. Leave it at 0 and the maximum stays whatever you typed, which is what a pet with flat hit points wants.
+
+It also has a **Wounds** track, which you set the length of yourself. The rules give no formula for it and the two published companions disagree, so this is a number you read off the stat block rather than one the system can work out.
+
+**Joined as** records whether the creature is an Adventuring Companion, a sidekick, or a pet. The rules treat these differently: a sidekick gets 2 actions and sits one level below its hero, while an Adventuring Companion levels with the party and acts on whatever its stat block says.
+
+::: tip Adopting an NPC
+If the party befriends a creature you already built, you do not have to rebuild it. Turn on Edit, click the type near the name and convert the NPC into a Companion: its name, items and shared statistics carry over.
+:::
 
 ## The monster compendiums
 

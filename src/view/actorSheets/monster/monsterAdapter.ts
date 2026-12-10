@@ -84,12 +84,19 @@ export function monsterActorLike(actor: MonsterDocument): MonsterActorLike {
 				damageResistances: strings(attributes.damageResistances),
 				damageImmunities: strings(attributes.damageImmunities),
 				damageVulnerabilities: strings(attributes.damageVulnerabilities),
+				...(attributes.wounds
+					? { wounds: { ...(attributes.wounds as { value: number; max: number }) } }
+					: {}),
+				...(attributes.hpPerLevel === undefined
+					? {}
+					: { hpPerLevel: Number(attributes.hpPerLevel) }),
 			},
 			conditionImmunities: strings(system.conditionImmunities),
 			details: {
 				level: String(details.level ?? '1'),
 				creatureType: String(details.creatureType ?? ''),
 				isFlunky: details.isFlunky === true,
+				...(details.kind === undefined ? {} : { kind: String(details.kind) }),
 			},
 			description: String(system.description ?? ''),
 			currency: { ...(system.currency as Record<string, number>) },
