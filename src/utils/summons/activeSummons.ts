@@ -1,0 +1,95 @@
+import { SYSTEM_ID } from '#system';
+import type { SummonAtCap } from './summonRules.js';
+
+export const ACTIVE_SUMMONS_FLAG = 'activeSummons';
+
+/** One cast that brought creatures into play. Each cast is tracked on its own. */
+export interface ActiveSummon {
+	/** unique to this cast, so two casts of the same spell never merge */
+	id: string;
+	/** the Summon rule this cast came from */
+	summonIdentifier: string;
+	/** the item that was used */
+	sourceUuid: string;
+	sourceName: string;
+	creatureUuid: string;
+	sceneId: string;
+	tokenIds: string[];
+	/** world time at the cast, so the oldest cast can be found again */
+	castAt: number;
+}
+
+interface FlagHolder {
+	getFlag?(scope: string, key: string): unknown;
+}
+
+function isActiveSummon(entry: unknown): entry is ActiveSummon {
+	if (!entry || typeof entry !== 'object') return false;
+	const summon = entry as ActiveSummon;
+	return (
+		typeof summon.id === 'string' &&
+		typeof summon.summonIdentifier === 'string' &&
+		Array.isArray(summon.tokenIds)
+	);
+}
+
+/** The casts a creature currently has in play. */
+export function activeSummonsOf(actor: FlagHolder | null | undefined): ActiveSummon[] {
+	const stored = actor?.getFlag?.(SYSTEM_ID, ACTIVE_SUMMONS_FLAG);
+	return Array.isArray(stored) ? stored.filter(isActiveSummon) : [];
+}
+
+/** How many creatures one Summon rule currently has out, counted in tokens rather than casts. */
+export function countOfSummon(summons: readonly ActiveSummon[], identifier: string): number {
+	return summons
+		.filter((summon) => summon.summonIdentifier === identifier)
+		.reduce((total, summon) => total + summon.tokenIds.length, 0);
+}
+
+export type CapDecision =
+	| { kind: 'place'; replace: ActiveSummon[] }
+	| { kind: 'blocked'; overBy: number }
+	| { kind: 'ask'; overBy: number; replace: ActiveSummon[] };
+
+/**
+ * What a new summon does when it would take the creature over its cap.
+ *
+ * No cap is not the same as a cap of zero: a feature that never says how many you may have lets
+ * you have as many as you like, which is the common case because most published summons say
+ * nothing at all.
+ */
+export function decideAtCap(
+	summons: readonly ActiveSummon[],
+	identifier: string,
+	adding: number,
+	max: number | null,
+	atCap: SummonAtCap,
+): CapDecision {
+	if (max === null) return { kind: 'place', replace: [] };
+
+	const current = countOfSummon(summons, identifier);
+	const overBy = current + adding - max;
+	if (overBy <= 0) return { kind: 'place', replace: [] };
+
+	if (atCap === 'block') return { kind: 'blocked', overBy };
+
+	const oldestFirst = summons
+		.filter((summon) => summon.summonIdentifier === identifier)
+		.toSorted((left, right) => left.castAt - right.castAt);
+
+	const replace: ActiveSummon[] = [];
+	let freed = 0;
+	for (const summon of oldestFirst) {
+		if (freed >= overBy) break;
+		replace.push(summon);
+		freed += summon.tokenIds.length;
+	}
+
+	if (atCap === 'replaceOldest') return { kind: 'place', replace };
+	return { kind: 'ask', overBy, replace };
+}
+
+/** The casts left after one ends. */
+export function withoutSummon(summons: readonly ActiveSummon[], id: string): ActiveSummon[] {
+	return summons.filter((summon) => summon.id !== id);
+}

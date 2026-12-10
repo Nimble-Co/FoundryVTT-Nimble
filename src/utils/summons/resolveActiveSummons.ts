@@ -1,0 +1,44 @@
+import type { ActiveSummonLike } from './activeSummonLike.js';
+import { activeSummonsOf } from './activeSummons.js';
+
+interface SceneLike {
+	id?: string | null;
+	name?: string | null;
+	tokens?: { get?(id: string): unknown };
+}
+
+/**
+ * The casts a creature has in play, with the creature and the scene named.
+ *
+ * The count is the tokens that are still on their scene, not the tokens the cast started with, so
+ * a summon whose creatures were killed or deleted stops claiming room under the cap on the sheet.
+ */
+export default function resolveActiveSummons(
+	actor: Parameters<typeof activeSummonsOf>[0],
+): ActiveSummonLike[] {
+	const scenes = game.scenes as unknown as { get?: (id: string) => SceneLike | null } | undefined;
+	const currentSceneId = canvas?.scene?.id ?? '';
+
+	return activeSummonsOf(actor).map((summon) => {
+		const scene = scenes?.get?.(summon.sceneId) ?? null;
+		const present = scene?.tokens?.get
+			? summon.tokenIds.filter((id) => scene.tokens?.get?.(id)).length
+			: summon.tokenIds.length;
+		const creature = fromUuidSync(summon.creatureUuid) as {
+			name?: string | null;
+			img?: string | null;
+		} | null;
+
+		return {
+			id: summon.id,
+			summonIdentifier: summon.summonIdentifier,
+			sourceName: summon.sourceName,
+			creatureName: creature?.name ?? summon.sourceName,
+			creatureImg: creature?.img ?? '',
+			count: present,
+			sceneId: summon.sceneId,
+			sceneName: scene?.name ?? '',
+			onThisScene: summon.sceneId === currentSceneId,
+		};
+	});
+}
