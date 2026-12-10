@@ -1,10 +1,7 @@
+import { stepShapeOf } from '#stepKinds/stepShapes.js';
 import type { DamageNode, DamageOutcomeNode, EffectNode, TextNode } from '#types/effectTree.js';
+import type { UseChip } from '#types/stepKind.d.ts';
 import { isDamageGroup } from './damageGroup.ts';
-
-/** One chip of an Inline Use: the damage of the card as one chip, or one other step. */
-export type UseChip =
-	| { kind: 'damage'; nodes: Array<DamageNode | DamageOutcomeNode> }
-	| { kind: 'step'; node: EffectNode };
 
 export interface UseGroups {
 	/** The steps that go to the targets of the use. */
@@ -12,23 +9,6 @@ export interface UseGroups {
 	/** The steps that go to the creature that made the use. */
 	self: UseChip[];
 	notes: TextNode[];
-}
-
-/** Whether a step goes to the creature that made the use, not to its targets. */
-function goesToUser(node: EffectNode): boolean {
-	switch (node.type) {
-		case 'healing':
-		case 'applyEffect':
-		case 'wound':
-		case 'endConditions':
-		case 'move':
-			return node.recipient === 'self';
-		case 'useItem':
-		case 'pool':
-			return true;
-		default:
-			return false;
-	}
 }
 
 /** The steps of a use, by the creature they go to, in step order. */
@@ -45,7 +25,11 @@ export function inlineUseGroups(nodeGroups: readonly (readonly EffectNode[])[]):
 		}
 		for (const node of group) {
 			if (node.type === 'note') groups.notes.push(node);
-			else (goesToUser(node) ? groups.self : groups.targets).push({ kind: 'step', node });
+			else
+				(stepShapeOf(node)?.forUser(node) ? groups.self : groups.targets).push({
+					kind: 'step',
+					node,
+				});
 		}
 	}
 	return groups;

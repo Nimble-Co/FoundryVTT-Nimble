@@ -1,10 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../woundFromCard.js', () => ({ giveWoundsFromCard: vi.fn(async () => {}) }));
-vi.mock('../endConditionsFromCard.js', () => ({ endConditionsFromCard: vi.fn(async () => {}) }));
+const giveWoundsFromCard = vi.fn(async () => {});
+let mayClickStep: typeof import('../cardStepRun.js').mayClickStep;
+let runCardStep: typeof import('../cardStepRun.js').runCardStep;
 
-import { mayClickStep, runCardStep } from '../cardStepRun.js';
-import { giveWoundsFromCard } from '../woundFromCard.js';
+// The setup loads the step actions first, so the mock is set before a fresh import.
+beforeAll(async () => {
+	vi.resetModules();
+	vi.doMock('../woundFromCard.js', () => ({ giveWoundsFromCard, appliedWounds: () => undefined }));
+	({ mayClickStep, runCardStep } = await import('../cardStepRun.js'));
+});
 
 type TestGame = { user: object };
 

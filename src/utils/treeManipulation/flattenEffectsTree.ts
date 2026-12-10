@@ -1,4 +1,5 @@
-import type { ActionConsequence, EffectNode } from '#types/effectTree.js';
+import type { EffectNode } from '#types/effectTree.js';
+import { childListsOf, removeChildLists } from './stepChildren.js';
 
 /**
  * Parses a string reference (format: `@{key=value; key2=value2}`) into an EffectNode.
@@ -41,7 +42,7 @@ function resolveNodeArray(nodeArray: any[]): EffectNode[] {
 
 /**
  * Flattens a hierarchical tree of effect nodes into a single array.
- * Recursively processes nested nodes in `on` and `sharedRolls` properties,
+ * Recursively processes the child lists of each step's kind,
  * sets `parentNode` and `parentContext` on each node, and removes nested structures.
  */
 export function flattenEffectsTree(
@@ -73,39 +74,10 @@ export function flattenEffectsTree(
 		newNode.parentNode = parentNode;
 		flattened.push(newNode);
 
-		if (newNode.type === 'damage' || newNode.type === 'savingThrow') {
-			newNode.on ??= {};
-
-			if (newNode.on.failedSaveBy) {
-				for (const [failDegree, nodeArray] of Object.entries(newNode.on.failedSaveBy)) {
-					flattened.push(
-						...flattenEffectsTree(nodeArray ?? [], newNode.id, `failedSaveBy${failDegree}`),
-					);
-				}
-
-				delete newNode.on.failedSaveBy;
-			}
-
-			for (const [context, nodeArray] of Object.entries(
-				newNode.on as Omit<ActionConsequence, 'failedSaveBy'>,
-			)) {
-				if (Array.isArray(nodeArray)) {
-					const resolvedArray = resolveNodeArray(nodeArray);
-					flattened.push(...flattenEffectsTree(resolvedArray ?? [], newNode.id, context));
-				}
-			}
-
-			delete newNode.on;
+		for (const [context, nodeArray] of childListsOf(newNode)) {
+			flattened.push(...flattenEffectsTree(resolveNodeArray(nodeArray), newNode.id, context));
 		}
-
-		if (newNode.type === 'savingThrow') {
-			if (Array.isArray(newNode.sharedRolls)) {
-				const resolvedSharedRolls = resolveNodeArray(newNode.sharedRolls);
-				flattened.push(...flattenEffectsTree(resolvedSharedRolls ?? [], newNode.id, 'sharedRolls'));
-			}
-
-			delete newNode.sharedRolls;
-		}
+		removeChildLists(newNode);
 	}
 
 	return flattened;

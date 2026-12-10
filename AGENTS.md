@@ -41,6 +41,7 @@ System internals (read before touching the area):
 - [docs/system/dice-engine.md](docs/system/dice-engine.md) — Dice engine, primary-die mechanics, and extension points
 - [docs/system/compendium-translation.md](docs/system/compendium-translation.md) — Babele integration, where compendium translation skeletons live, and how to regenerate them
 - [docs/system/actor-sheets.md](docs/system/actor-sheets.md): the new actor sheets (`src/view/actorSheets/`): view model, intents and `perform`, `reveal()`, parts and Storybook
+- [docs/system/step-kinds.md](docs/system/step-kinds.md): the steps of the On use tab. One folder for each step kind in `src/stepKinds/`, and how to add a kind
 
 ## Quick Reference
 
@@ -52,12 +53,12 @@ System internals (read before touching the area):
 - **Props types**: Define in separate `types/components/*.d.ts` files, not inline
 - **Naming**: PascalCase for components/classes, camelCase for functions/directories
 - **Localization**: Use `localize()` from `src/utils/localize.ts` for all user-facing strings
-- **Path aliases**: Use `#documents/*`, `#lib/*`, `#managers/*`, `#stores/*`, `#system`, `#types/*`, `#utils/*`, `#view/*`
+- **Path aliases**: Use `#documents/*`, `#lib/*`, `#managers/*`, `#stepKinds/*`, `#stores/*`, `#system`, `#types/*`, `#utils/*`, `#view/*`
 
 ### Engineering Principles
 These are mandatory implementation constraints, not slogans.
 
-**KISS**: Use explicit control flow (`if`/`switch`). Avoid dynamic component lookups, runtime string-to-function dispatch, or Svelte action factories that obscure what runs and when.
+**KISS**: Use explicit control flow (`if`/`switch`). Avoid dynamic component lookups, runtime string-to-function dispatch, or Svelte action factories that obscure what runs and when. One exception: a typed table with a value for each member of a union (`{ readonly [K in Union]: X }`), such as the step kind registries. A missing member is a type error, so the table shows all that runs. Read it through a guard that rejects other keys, such as `stepKindLookup()`.
 **YAGNI**: Every abstraction (utility, store, component) must have a current caller. If a code path isn't supported yet, throw an error, don't add a stub or no-op fallback.
 **DRY + Rule of Three**: Two similar blocks in the same file are fine. Extract to a shared utility or component only after the same pattern appears three times across different files, and only if the extracted code respects [Code Promotion Rules](#code-promotion-rules).
 **One Export Per File**: Each TypeScript module exports one public function (over 30 lines), class, or store. Related constants and types may share a file. Internal helpers used only by that export stay in the file but are not exported. Svelte components are inherently one-per-file.
@@ -100,6 +101,7 @@ These are mandatory implementation constraints, not slogans.
 | Dialogs | `src/view/dialogs/` |
 | Stores | `src/stores/` |
 | Utilities | `src/utils/<area>/`: `actor`, `chaos`, `chargePool`, `chat`, `classProgression`, `combat`, `cost`, `damage`, `defend`, `demandControl`, `dicePool`, `documents`, `heldChange`, `heroicActions`, `incomingReactions`, `lastsUntil`, `minions`, `movement`, `optionSwap`, `partyInventory`, `reroll`, `rolls`, `saveRequest`, `spell`, `tokens`, `transformation`, `treeManipulation`, `useOption`. Only small helpers with no area stay at the root of `src/utils/`. |
+| Step kinds (On use steps) | `src/stepKinds/<type>/`: shape, actions, editor; one registry for each part |
 | Document classes | `src/documents/` |
 | Data models | `src/models/` |
 | Managers | `src/managers/` |

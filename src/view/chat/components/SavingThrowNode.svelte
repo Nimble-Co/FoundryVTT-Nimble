@@ -33,9 +33,8 @@
 		};
 	}
 
-	// Get getNodeComponent from context to avoid circular dependency
-	// (getNodeComponent imports this component, so we can't import it directly)
-	const getNodeComponent = getContext('getNodeComponent');
+	// From context: the registry of step components imports this component.
+	const stepCardComponent = getContext('stepCardComponent');
 
 	const { saves } = CONFIG.NIMBLE;
 
@@ -180,7 +179,7 @@
 						/>
 					{/if}
 				{:else}
-					{@const Component = getNodeComponent(childNode.type)}
+					{@const Component = stepCardComponent(childNode.type)}
 					<Component node={childNode} />
 				{/if}
 			{/each}
@@ -262,7 +261,7 @@
 						<section class="nimble-effect-group">
 							{#each nodeGroup as childNode}
 								{#if childNode.type !== 'savingThrow'}
-									{@const Component = getNodeComponent(childNode.type)}
+									{@const Component = stepCardComponent(childNode.type)}
 									{@const packet =
 										game.user?.isGM &&
 										(childNode.type === 'damage' || childNode.type === 'damageOutcome')

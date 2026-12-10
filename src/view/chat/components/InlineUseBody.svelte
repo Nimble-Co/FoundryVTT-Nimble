@@ -12,7 +12,7 @@
 	} from '#utils/chat/inlineUseClickers.ts';
 	import { useItemName } from '#utils/chat/inlineUseState.js';
 	import localize from '#utils/localize.js';
-	import { getNodeComponent } from '../../dataPreparationHelpers/effectTree/getNodeComponent.js';
+	import { stepCardComponent } from '#stepKinds/stepCards.js';
 	import ActionDeltaSummaryNode from './ActionDeltaSummaryNode.svelte';
 	import ChaosButton from './ChaosButton.svelte';
 	import ChargeConsumptionNode from './ChargeConsumptionNode.svelte';
@@ -25,13 +25,8 @@
 	import { cardPrimaryRoll } from './attackOutcomeTags.ts';
 	import { chipName } from './chipName.ts';
 	import { othersShown } from './eventsFoldState.ts';
-	import {
-		chipNode,
-		inlineUseGroups,
-		splitByViewer,
-		type UseChip,
-		type UsePart,
-	} from './inlineUseGroups.ts';
+	import { chipNode, inlineUseGroups, splitByViewer, type UsePart } from './inlineUseGroups.ts';
+	import type { UseChip } from '#types/stepKind.d.ts';
 	import { setStepChips } from './stepChips.ts';
 	import { setTargetsSectionShown } from '../targetsSection.ts';
 
@@ -117,7 +112,7 @@
 		'messageDocument',
 		untrack(() => use),
 	);
-	setContext('getNodeComponent', getNodeComponent);
+	setContext('stepCardComponent', stepCardComponent);
 	setStepChips();
 	setTargetsSectionShown(false);
 </script>
@@ -127,7 +122,7 @@
 		{#if chip.kind === 'damage'}
 			<DamageChip nodes={chip.nodes} />
 		{:else}
-			{@const Component = getNodeComponent(chip.node.type)}
+			{@const Component = stepCardComponent(chip.node.type)}
 			{#if Component}<Component node={chip.node as never} />{/if}
 		{/if}
 	{/each}

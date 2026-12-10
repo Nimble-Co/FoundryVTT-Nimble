@@ -1,3 +1,4 @@
+import { stepShapeOf } from '#stepKinds/stepShapes.js';
 import type {
 	CardEvent,
 	CardEventMoment,
@@ -12,7 +13,6 @@ import type { EffectNode, PoolNode } from '#types/effectTree.js';
 import { facesText } from '#utils/dicePool/poolEvents.js';
 import { cardSchemaHas } from '#utils/documents/cardSchemaHas.js';
 import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.js';
-import { showsOnCard } from '#utils/useItemStep/showsOnCard.js';
 import { activationEventsOf, cardEventId } from './activationEvents.js';
 import { cardEventLink } from './cardEventLink.ts';
 import {
@@ -44,29 +44,6 @@ interface UseCardSystem {
 	} | null;
 }
 
-/** A step a reader can click, a text to read, or a move a token carries: the card must be there. */
-function needsTheCard(node: EffectNode): boolean {
-	switch (node.type) {
-		case 'damage':
-		case 'damageOutcome':
-		case 'healing':
-		case 'savingThrow':
-		case 'move':
-			return true;
-		case 'applyEffect':
-			return node.recipient !== 'self' || !!node.waitsForClick;
-		case 'endConditions':
-		case 'wound':
-			return node.recipient !== 'self';
-		case 'note':
-			return !!node.text?.trim();
-		case 'useItem':
-			return showsOnCard(node);
-		default:
-			return false;
-	}
-}
-
 /**
  * Whether the card of a use would have something to click or read: a target, a damage, healing or
  * save step, an Apply Effect, Wound or End Conditions step for targets, a move, a note, a Use an
@@ -76,7 +53,9 @@ export function useCardHasSomethingToClick(system: UseCardSystem | null | undefi
 	if ((system?.targets?.length ?? 0) > 0) return true;
 	const activation = system?.activation;
 	if (activation?.acquireTargetsFromTemplate && activation.template?.shape) return true;
-	return flattenEffectsTree(activation?.effects ?? []).some(needsTheCard);
+	return flattenEffectsTree(activation?.effects ?? []).some(
+		(node) => stepShapeOf(node)?.needsTheCard(node) ?? false,
+	);
 }
 
 function poolResult(node: PoolNode): CardEventText | null {
