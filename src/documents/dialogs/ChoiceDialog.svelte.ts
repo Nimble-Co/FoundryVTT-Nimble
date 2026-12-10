@@ -13,6 +13,9 @@ interface ChoiceDialogOptions {
 	icon: string;
 	title: string;
 	width?: number;
+	/** Leave it out to fit the content. */
+	height?: number;
+	resizable?: boolean;
 	/** Props for the component, next to `actor` and `dialog` */
 	data?: object;
 }
@@ -31,13 +34,21 @@ export default class ChoiceDialog<T> extends SvelteApplicationMixin(ApplicationV
 
 	constructor(
 		actor: object,
-		{ component, icon, title, width = 360, data = {} }: ChoiceDialogOptions,
+		{
+			component,
+			icon,
+			title,
+			width = 360,
+			height,
+			resizable = false,
+			data = {},
+		}: ChoiceDialogOptions,
 	) {
 		super(
 			foundry.utils.mergeObject({} as SvelteApplicationRenderContext, {
 				document: actor,
-				window: { title, icon },
-				position: { width },
+				window: { title, icon, resizable },
+				position: height === undefined ? { width } : { width, height },
 			}),
 		);
 		this.root = component as svelte.Component<Record<string, never>>;
