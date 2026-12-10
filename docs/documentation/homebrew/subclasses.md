@@ -39,11 +39,11 @@ Players choose a subclass when they level up to 3. After that, each level up giv
 
 ## Rename a subclass
 
-A new name changes the subclass's Identifier. Its features still use the old one, so they no longer show under the subclass. Each character with the subclass also keeps a copy with the old name. To link everything again:
+Features find their subclass by its name, in lowercase with dashes. A typed Identifier does not change this. After a rename, the features still use the old name, so they no longer show under the subclass. Each character with the subclass also keeps a copy with the old name. To link everything again:
 
-1. On the subclass's **Config** tab, copy its new **Identifier**.
+1. Write the new name in lowercase, with dashes for spaces and no symbols. For example, *Path of the Mountainheart* becomes `path-of-the-mountainheart`.
 2. Open each of its features in the **Items** sidebar.
-3. On the feature's **Config** tab, paste the new Identifier into **Group Identifier**.
+3. On the feature's **Config** tab, paste this value into **Group Identifier**.
 4. On each character with the subclass, open the **Features** tab. Click the edit button next to the subclass, and give it the same new name. If you skip this step, that character gets no more features from the subclass.
 
 ## If it does not show
@@ -51,7 +51,7 @@ A new name changes the subclass's Identifier. Its features still use the old one
 - **The subclass is not in the level up window.** **Parent Class** must be the same as the Identifier on the class's **Config** tab, such as `berserker`. This can happen after someone [renames the class](classes.md#names-and-identifiers). Players can only choose a subclass when they level up to 3.
 - **The subclass has no features.** On each feature, check these fields on the **Config** tab:
   - **Class Identifier** is the class's Identifier.
-  - **Group Identifier** is the subclass's Identifier. If someone renamed the subclass, [link its features and characters again](#rename-a-subclass).
+  - **Group Identifier** is the subclass's name in lowercase with dashes. If someone renamed the subclass, [link its features and characters again](#rename-a-subclass).
   - **Subclass Feature** is on.
   - **Gained At Levels** has the right level.
 - **The character already has that level.** Drag the feature from the **Items** sidebar onto the character sheet.

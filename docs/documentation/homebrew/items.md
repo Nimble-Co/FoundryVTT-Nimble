@@ -41,7 +41,7 @@ For the Flaming Longsword, pick **Weapon**.
 
 Below the object type you will find fields shared by every kind:
 
-- **Identifier**: the name that rules use to find this item. It comes from the item's name, so you can't change it here.
+- **Identifier**: the name that rules use to find this item. Leave it blank to use the item's name, in lowercase with dashes. A typed Identifier stays the same when you rename the item.
 - **Price**: a number plus a coin denomination (cp, sp, or gp).
 - **Object Size Type** controls how the item occupies inventory space:
   - **Slots required**: the item takes a fixed number of inventory slots. Set **Inventory Slots** below it; the compendium longsword uses 2, and potions use 0.5.

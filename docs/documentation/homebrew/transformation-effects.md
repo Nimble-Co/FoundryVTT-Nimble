@@ -80,7 +80,7 @@ Two conditions can limit a rule to forms: `self:transformed`, and `self:form:<id
 The line of the free use or the move goes on the card that caused the event. An end by hand makes a card only when a rule gives something to use.
 
 ::: details More about form rules
-- An item's identifier comes from its name. After a rename, a condition with the old identifier no longer matches.
+- If an item's Identifier field is blank, its identifier comes from its name, and after a rename a condition with the old identifier no longer matches. Type an Identifier on the item to keep it.
 - A form from the Transform window has no form condition, but `self:transformed` works.
 - Apply Condition has the same list of triggers as Use an item for free, but not the form triggers. The other rules with triggers do not have them either.
 :::
