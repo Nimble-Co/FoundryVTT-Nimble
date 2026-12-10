@@ -768,6 +768,7 @@ describe('ItemActivationManager.getData (rolls)', () => {
 					canCrit: false,
 					canMiss: true,
 					rollMode: 0,
+					minionPool: true,
 					primaryDieValue: 0,
 					primaryDieModifier: 0,
 					isVicious: false,
