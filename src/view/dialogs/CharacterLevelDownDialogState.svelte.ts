@@ -14,9 +14,7 @@ interface LevelDownActor {
 	items: {
 		contents: ReadonlyArray<{ id: string | null; type: string; name: string; img?: string | null }>;
 		get(id: string): { name: string; img?: string | null } | undefined;
-		filter(
-			fn: (item: { type: string }) => boolean,
-		): Array<{
+		filter(fn: (item: { type: string }) => boolean): Array<{
 			name?: string;
 			img?: string | null;
 			_stats?: { compendiumSource?: string | null };
