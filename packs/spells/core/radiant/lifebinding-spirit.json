@@ -5,7 +5,58 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "summon",
+				"disabled": false,
+				"id": "A9Zp1DIBHMJEoNT4",
+				"identifier": "lifebinding-spirit",
+				"label": "Spirit Companion",
+				"predicate": {},
+				"priority": 1,
+				"creatureUuid": "",
+				"presence": "anchored",
+				"controlInCombat": null,
+				"controlOutOfCombat": null,
+				"turnTiming": null,
+				"commandCost": null,
+				"commandsPerTurn": null,
+				"actionsPerTurn": null,
+				"disposition": "friendly",
+				"onSceneChange": null,
+				"whenUncommanded": null,
+				"maxActive": "1",
+				"atCap": "replaceOldest",
+				"endConditions": [
+					{
+						"kind": "event",
+						"boundary": null,
+						"clock": null,
+						"span": null,
+						"value": null,
+						"units": null,
+						"who": "holder",
+						"event": "useAgain",
+						"effectName": "",
+						"damageTypes": [],
+						"predicate": {}
+					},
+					{
+						"kind": "event",
+						"boundary": null,
+						"clock": null,
+						"span": null,
+						"value": null,
+						"units": null,
+						"who": "holder",
+						"event": "rest",
+						"effectName": "",
+						"damageTypes": [],
+						"predicate": {}
+					}
+				]
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
@@ -19,7 +70,17 @@
 				"quantity": 1,
 				"type": "none"
 			},
-			"effects": [],
+			"effects": [
+				{
+					"id": "0oPEpaP4p1CriahS",
+					"type": "summonCreature",
+					"summonIdentifier": "lifebinding-spirit",
+					"count": "",
+					"text": "Summon your spirit companion",
+					"parentContext": null,
+					"parentNode": null
+				}
+			],
 			"showDescription": true,
 			"targets": {
 				"count": 1,

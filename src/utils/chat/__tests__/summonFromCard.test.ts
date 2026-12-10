@@ -61,7 +61,7 @@ describe('countForStep', () => {
 
 	it('resolves a formula against the summoner', () => {
 		// Greater Shadow explodes into 5 shadow minions, +1 per upcast step.
-		expect(countForStep('@int', { int: 3 })).toBe(3);
+		expect(countForStep('@intelligence', { intelligence: 3 })).toBe(3);
 	});
 
 	it('never brings in less than one', () => {

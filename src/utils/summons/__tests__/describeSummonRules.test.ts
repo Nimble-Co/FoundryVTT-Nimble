@@ -63,7 +63,7 @@ describe('describeSummonRules', () => {
 	});
 
 	it('reports the resolved cap rather than its formula', () => {
-		const line = lineFor({ ...unstated, maxActive: 'min(@int, @level)' }, 'maxActive', 3);
+		const line = lineFor({ ...unstated, maxActive: 'min(@intelligence, @level)' }, 'maxActive', 3);
 
 		expect(line.value).toContain('3');
 		expect(line.asksGm).toBe(false);

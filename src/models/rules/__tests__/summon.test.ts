@@ -129,8 +129,8 @@ describe('SummonRule', () => {
 		});
 
 		it('resolves the cap formula against the summoner', () => {
-			const actor = createMockActor({ int: 3 });
-			const rule = createRule({ maxActive: '@int' }, actor);
+			const actor = createMockActor({ intelligence: 3 });
+			const rule = createRule({ maxActive: '@intelligence' }, actor);
 
 			rule.afterPrepareData();
 

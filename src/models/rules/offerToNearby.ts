@@ -1,0 +1,104 @@
+import type { OfferReplaces, OfferWhoMayUse } from '#utils/companions/nearbyOffers.js';
+import { OFFER_REPLACES, OFFER_WHO_MAY_USE } from '#utils/companions/nearbyOffers.js';
+import { withWidget } from './_widgetOption.js';
+import { NimbleBaseRule } from './base.js';
+
+function schema() {
+	const { fields } = foundry.data;
+
+	return {
+		range: new fields.StringField(
+			withWidget({
+				required: true,
+				nullable: false,
+				blank: false,
+				initial: '6',
+				label: 'NIMBLE.rules.offerToNearby.range.label',
+				hint: 'NIMBLE.rules.offerToNearby.range.hint',
+				widget: 'formula',
+			}),
+		),
+		whoMayUse: new fields.StringField({
+			required: true,
+			nullable: false,
+			blank: false,
+			initial: 'any' satisfies OfferWhoMayUse,
+			choices: () =>
+				Object.fromEntries(
+					OFFER_WHO_MAY_USE.map((key) => [key, `NIMBLE.rules.offerToNearby.whoMayUse.${key}`]),
+				),
+			label: 'NIMBLE.rules.offerToNearby.whoMayUse.label',
+			hint: 'NIMBLE.rules.offerToNearby.whoMayUse.hint',
+		}),
+		usesPerCreature: new fields.NumberField({
+			required: true,
+			nullable: false,
+			initial: 1,
+			integer: true,
+			min: 1,
+			label: 'NIMBLE.rules.offerToNearby.usesPerCreature.label',
+			hint: 'NIMBLE.rules.offerToNearby.usesPerCreature.hint',
+		}),
+		replaces: new fields.StringField({
+			required: true,
+			nullable: false,
+			blank: false,
+			initial: 'attack' satisfies OfferReplaces,
+			choices: () =>
+				Object.fromEntries(
+					OFFER_REPLACES.map((key) => [key, `NIMBLE.rules.offerToNearby.replaces.${key}`]),
+				),
+			label: 'NIMBLE.rules.offerToNearby.replaces.label',
+			hint: 'NIMBLE.rules.offerToNearby.replaces.hint',
+		}),
+		type: new fields.StringField({ required: true, nullable: false, initial: 'offerToNearby' }),
+	};
+}
+
+declare namespace OfferToNearbyRule {
+	type Schema = NimbleBaseRule.Schema & ReturnType<typeof schema>;
+}
+
+/**
+ * Offers this item to the creatures standing near its holder.
+ *
+ * Nothing is copied onto anybody: who may use it is worked out from where the tokens are when the
+ * sheet is read, so a creature that walks into range gets the offer and one that walks out loses
+ * it. Stompy is the published case ("ANY creature within 6 spaces of Stompy can use this ability
+ * once instead of an attack"), and "any" means any, enemies included.
+ */
+class OfferToNearbyRule extends NimbleBaseRule<OfferToNearbyRule.Schema> {
+	static override group = 'grants';
+	static override description = 'NIMBLE.rules.offerToNearby.description';
+	static override icon = 'fa-solid fa-hand-point-right';
+
+	declare range: string;
+	declare whoMayUse: OfferWhoMayUse;
+	declare usesPerCreature: number;
+	declare replaces: OfferReplaces;
+
+	static override defineSchema(): OfferToNearbyRule.Schema {
+		return {
+			...NimbleBaseRule.defineSchema(),
+			...schema(),
+		};
+	}
+
+	override tooltipInfo(): string {
+		return super.tooltipInfo(
+			new Map([
+				['range', 'string'],
+				['whoMayUse', 'string'],
+				['replaces', 'string'],
+			]),
+		);
+	}
+
+	/** The range in spaces, against the holder rather than the creature being offered the item. */
+	resolvedRange(): number {
+		const resolved = Number(this.resolveFormula(this.range));
+		return Number.isFinite(resolved) ? Math.max(0, Math.trunc(resolved)) : 0;
+	}
+}
+
+export { OfferToNearbyRule };

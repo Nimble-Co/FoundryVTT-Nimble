@@ -20,6 +20,7 @@ import {
 	removeCompanionToken,
 	unlinkCompanion,
 } from '#utils/companions/companionActions.js';
+import useNearbyOffer from '#utils/companions/useNearbyOffer.js';
 import { getDicePoolConsumers } from '#utils/dicePool/dicePoolConsumers.js';
 import { rollDieIntoPool, setPoolFaces } from '#utils/dicePool/dicePoolRefill.js';
 import { getPools as getDicePools } from '#utils/dicePool/dicePoolSync.js';
@@ -358,6 +359,9 @@ export function createHeroPerform(actor: NimbleCharacter, sheet: HeroPerformShee
 				return;
 			case 'removeCompanionToken':
 				await removeCompanionToken(intent.uuid);
+				return;
+			case 'useNearbyOffer':
+				await useNearbyOffer(actor as never, intent.offerId);
 				return;
 			case 'dismissSummon':
 				await endSummon(actor as never, intent.summonId);
