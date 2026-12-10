@@ -1100,10 +1100,6 @@
 				"ochre-jelly": "CZNitnDUWKOFE2Vc",
 				"ooze-minion": "3xCIKi1kmor4M8da"
 			},
-			"shadows": {
-				"greater-shadow": "V9xwhVGBNtmd0BIX",
-				"shadow-minion": "DeQIlbhIdyatvuc3"
-			},
 			"snakemen": {
 				"cobra-captain": "BSiFuESoO19XNaBx",
 				"giant-cobra": "zZV7n6ewIvucTxpD",
@@ -1113,6 +1109,11 @@
 			"stirges": {
 				"greater-stirge": "3qUezPmZUTHS4J0i",
 				"stirge": "4eLmzsN0UYJJBGkm"
+			},
+			"summons": {
+				"greater-shadow": "V9xwhVGBNtmd0BIX",
+				"shadow-minion": "DeQIlbhIdyatvuc3",
+				"stompy": "IgYU71pcSwJv7tP5"
 			},
 			"undead": {
 				"ghoul": "1sz3bC7wjQsmM0jX",
