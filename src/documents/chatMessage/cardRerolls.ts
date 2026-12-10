@@ -39,6 +39,7 @@ import type {
 	RerollKept,
 	RerollRecord,
 	RollChange,
+	RollChangeKind,
 	RollEffect,
 } from '#utils/incomingReactions/incomingReactionEntry.js';
 import { CRIT_BONUS_ROLE } from '#utils/incomingReactions/incomingReactionEntry.js';
@@ -862,50 +863,41 @@ export class CardRerolls {
 		if (this.#spendsPoolAgain(entry)) return reject(REJECT_REASON_KEYS.unavailable);
 		const found = rollTarget.findRoll();
 		if (!found) return reject('NIMBLE.chat.incomingReactions.useFailed');
-		const kind = rollChangeKindOf(usable.rule);
-		if (kind === 'change') {
-			return this.#applyChange(rollTarget, found, entry, usable, pick, forceHeroicReaction, reject);
-		}
-		if (kind === 'crit') {
-			await this.#applyNewRoll(
-				rollTarget,
-				critFor(found),
-				entry,
-				usable,
-				forceHeroicReaction,
-				reject,
-				{
+		const run: { readonly [K in RollChangeKind]: () => Promise<unknown> } = {
+			reroll: () =>
+				this.#applyReroll(rollTarget, found, entry, usable, pick, forceHeroicReaction, reject),
+			change: () =>
+				this.#applyChange(rollTarget, found, entry, usable, pick, forceHeroicReaction, reject),
+			crit: () =>
+				this.#applyNewRoll(rollTarget, critFor(found), entry, usable, forceHeroicReaction, reject, {
 					makesCrit: true,
 					failedLog: 'Nimble | Making a crit failed; its cost is given back.',
-				},
-			);
-			return;
-		}
-		if (kind === 'critDiceSave') {
-			return this.#postCritDiceSave(rollTarget, entry, usable, forceHeroicReaction, reject);
-		}
-		if (kind === 'keepAmount') return this.#keepAmount(entry, usable, forceHeroicReaction, reject);
-		if (kind === 'optionWindow') {
-			await this.#host.update({
-				system: { incomingReactions: this.#withEntryUsed(entry) },
-			} as Record<string, unknown>);
-			return openOnUser(requestingUserId, usable.actor.uuid ?? '');
-		}
-		if (kind === 'effect' && usable.rule.rollEffect) {
-			return this.#applyRollEffect(
-				rollTarget,
-				found,
-				entry,
-				usable,
-				usable.rule.rollEffect,
-				forceHeroicReaction,
-				reject,
-			);
-		}
-		if (kind === 'result') {
-			return this.#applyResultChange(rollTarget, entry, usable, forceHeroicReaction, reject);
-		}
-		return this.#applyReroll(rollTarget, found, entry, usable, pick, forceHeroicReaction, reject);
+				}),
+			result: () => this.#applyResultChange(rollTarget, entry, usable, forceHeroicReaction, reject),
+			effect: async () => {
+				const effect = usable.rule.rollEffect;
+				if (!effect) return;
+				await this.#applyRollEffect(
+					rollTarget,
+					found,
+					entry,
+					usable,
+					effect,
+					forceHeroicReaction,
+					reject,
+				);
+			},
+			critDiceSave: () =>
+				this.#postCritDiceSave(rollTarget, entry, usable, forceHeroicReaction, reject),
+			keepAmount: () => this.#keepAmount(entry, usable, forceHeroicReaction, reject),
+			optionWindow: async () => {
+				await this.#host.update({
+					system: { incomingReactions: this.#withEntryUsed(entry) },
+				} as Record<string, unknown>);
+				return openOnUser(requestingUserId, usable.actor.uuid ?? '');
+			},
+		};
+		await run[rollChangeKindOf(usable.rule)]();
 	}
 
 	/**

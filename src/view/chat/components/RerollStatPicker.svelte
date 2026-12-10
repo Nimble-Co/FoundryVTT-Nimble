@@ -5,7 +5,7 @@
 	import { docLink } from '#utils/documents/docLink.ts';
 	import localize from '#utils/localize.js';
 	import LinkedText from '../../components/LinkedText.svelte';
-	import { REACTION_VERB_ICONS } from './reactionVerbs.ts';
+	import { reactionVerbIcon } from './reactionVerbs.ts';
 	import { claimEscape } from './claimEscape.ts';
 	import { rovingFocusIndex } from './rovingFocusIndex.ts';
 	import { statChoiceLabel } from './resultChangeLines.ts';
@@ -54,7 +54,7 @@
 	onkeydown={onKeydown}
 >
 	<div class="nimble-reroll-stats__head">
-		<i class="nimble-reroll-stats__icon {REACTION_VERB_ICONS.reroll}" aria-hidden="true"></i>
+		<i class="nimble-reroll-stats__icon {reactionVerbIcon('reroll')}" aria-hidden="true"></i>
 		<span id={titleId} class="nimble-reroll-stats__title">
 			<LinkedText
 				key="NIMBLE.chat.incomingReactions.pickStat.title"

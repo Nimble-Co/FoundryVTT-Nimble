@@ -1,5 +1,8 @@
 import type { PickableDie } from '../../src/dice/oneDieReroll.ts';
-import type { IncomingReactionEntry } from '#utils/incomingReactions/incomingReactionEntry.ts';
+import type {
+	IncomingReactionEntry,
+	RollUse,
+} from '#utils/incomingReactions/incomingReactionEntry.ts';
 import type { StatChoice } from '#types/rollStat.d.ts';
 import type { LinkedPart } from '#utils/documents/docLink.ts';
 
@@ -12,15 +15,8 @@ import type { LinkedPart } from '#utils/documents/docLink.ts';
  */
 export type IncomingReactionPlace = 'roll' | 'checkRoll' | 'options';
 
-/** The kinds of use, in the order Change This Roll lists them. */
-export type ReactionVerb =
-	| 'reroll'
-	| 'change'
-	| 'crit'
-	| 'effect'
-	| 'result'
-	| 'addDamage'
-	| 'interpose';
+/** The kinds of use that Change This Roll lists: each roll use, then pool damage and Interpose. */
+export type ReactionVerb = RollUse | 'addDamage' | 'interpose';
 
 export interface IncomingReactionPromptsProps {
 	place: IncomingReactionPlace;

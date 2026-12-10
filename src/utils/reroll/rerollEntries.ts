@@ -1,6 +1,7 @@
 import type { CritDiceSpec } from '#types/critDice.d.ts';
 import type { DieChange } from '#types/dieChange.d.ts';
 import type { ResultCardView, ResultUse } from '#types/resultChange.d.ts';
+import type { RuleType } from '#types/ruleTypes.d.ts';
 import type { UseCost } from '#types/useCost.d.ts';
 import { ruleLabel, runningRule } from '#utils/actor/actorRules.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
@@ -16,12 +17,14 @@ import {
 	hasDieAtMax,
 	hasNoDice,
 	type IncomingReactionEntry,
+	isRollEffectStep,
 	isViciousAttack,
 	type RerollDie,
 	type RerollKeep,
 	type RerollLeftOut,
 	type RerollSide,
 	type RerollTrigger,
+	type RollChangeKind,
 	type RollEffect,
 	type RollUse,
 	rerollTriggerMatches,
@@ -30,72 +33,47 @@ import { soleTarget } from '../tokens/soleTarget.js';
 import type { RerollChanges } from './rerollOptions.js';
 import type { RollToReroll, RollUseKind } from './rollToReroll.js';
 
-const REROLL_RULE_TYPE = 'reroll';
-const CHANGE_DIE_RULE_TYPE = 'changeDie';
-const MAKE_CRIT_RULE_TYPE = 'makeCrit';
-const CHANGE_RESULT_RULE_TYPE = 'changeResult';
-const ATTACK_OUTCOME_RULE_TYPE = 'attackOutcome';
-const CRIT_DICE_RULE_TYPE = 'critDice';
-const CRIT_DICE_SAVE_RULE_TYPE = 'critDiceSave';
-const OFFER_ATTACK_BONUS_RULE_TYPE = 'offerAttackBonus';
 const INCAPACITATED_TARGET_RULE_ID = 'incapacitatedTarget';
 
 /**
- * The rule types whose entries go on a card as `reroll` entries. With Feature
- * Effects off, an Attack Outcome rule that gives a crit is a Make It a Crit button.
+ * The rule types that give Change This Roll rows, and what a row of each does.
+ * No `use` is a reroll, or the rule's `rollEffect`. A `byHandOnly` type gives rows
+ * only with Feature Effects off: on, its feature changes the roll by itself.
  */
-function isRollUseRule(type: string | undefined): boolean {
-	if (type === ATTACK_OUTCOME_RULE_TYPE || type === CRIT_DICE_RULE_TYPE) {
-		return !isRuleAutomationEnabled();
-	}
-	if (
-		type === CRIT_DICE_SAVE_RULE_TYPE ||
-		type === OFFER_ATTACK_BONUS_RULE_TYPE ||
-		type === 'keepAmount' ||
-		type === 'optionWindow'
-	) {
-		return true;
-	}
-	return (
-		type === REROLL_RULE_TYPE ||
-		type === CHANGE_DIE_RULE_TYPE ||
-		type === MAKE_CRIT_RULE_TYPE ||
-		type === CHANGE_RESULT_RULE_TYPE
-	);
+const ROLL_USE_RULES: { readonly [T in RuleType]?: { use?: RollUse; byHandOnly?: true } } = {
+	reroll: {},
+	changeDie: { use: 'change' },
+	makeCrit: { use: 'crit' },
+	changeResult: { use: 'result' },
+	attackOutcome: { use: 'crit', byHandOnly: true },
+	critDice: { byHandOnly: true },
+	critDiceSave: {},
+	offerAttackBonus: {},
+	keepAmount: {},
+	optionWindow: {},
+};
+
+function rollUseRuleOf(type: string | undefined) {
+	return type && Object.hasOwn(ROLL_USE_RULES, type) ? ROLL_USE_RULES[type as RuleType] : undefined;
 }
 
-/** What an entry of a rule of this type does. Absent is a reroll. */
-function rollUseOf(type: string | undefined): RollUse | undefined {
-	if (type === CHANGE_DIE_RULE_TYPE) return 'change';
-	if (type === MAKE_CRIT_RULE_TYPE || type === ATTACK_OUTCOME_RULE_TYPE) return 'crit';
-	if (type === CHANGE_RESULT_RULE_TYPE) return 'result';
-	return undefined;
+/** Whether a rule of this type puts rows on a card. */
+function isRollUseRule(type: string | undefined): boolean {
+	const facts = rollUseRuleOf(type);
+	return !!facts && (!facts.byHandOnly || !isRuleAutomationEnabled());
 }
 
 /** What an entry of this rule does: a row with an effect, or what the rule type says. */
 function rollUseOfRule(rule: RerollRuleLike): RollUse | undefined {
-	return rule.rollEffect ? 'effect' : rollUseOf(rule.type);
+	return rule.rollEffect ? 'effect' : rollUseRuleOf(rule.type)?.use;
 }
 
 /** What using a Change This Roll row does. The GM runs the row by this kind alone. */
-function rollChangeKindOf(
-	rule: RerollRuleLike,
-):
-	| 'reroll'
-	| 'change'
-	| 'crit'
-	| 'result'
-	| 'effect'
-	| 'critDiceSave'
-	| 'keepAmount'
-	| 'optionWindow' {
+function rollChangeKindOf(rule: RerollRuleLike): RollChangeKind {
 	const use = rollUseOfRule(rule);
 	if (use !== 'effect') return use ?? 'reroll';
 	const effect = rule.rollEffect;
-	if (effect === 'critDiceSave' || effect === 'keepAmount' || effect === 'optionWindow') {
-		return effect;
-	}
-	return 'effect';
+	return effect && isRollEffectStep(effect) ? effect : 'effect';
 }
 
 /** A roll use as the outcome gate reads it. */
@@ -190,7 +168,7 @@ interface RerollingActor {
 function incapacitatedTargetRule(other: RerollingActor | null): RerollRuleLike {
 	const condition = incapacitatedConditionOf(other);
 	return {
-		type: MAKE_CRIT_RULE_TYPE,
+		type: 'makeCrit',
 		id: INCAPACITATED_TARGET_RULE_ID,
 		label: condition ? incapacitatedFeature(condition) : '',
 		outcome: 'hit',
@@ -596,18 +574,14 @@ function usableRerollEntry(
 }
 
 export {
-	CHANGE_DIE_RULE_TYPE,
 	collectRerollEntries,
 	findRerollRule,
 	isRollUseRule,
 	rollChangeKindOf,
 	rollUseOfRule,
-	MAKE_CRIT_RULE_TYPE,
 	nextAutomaticReroll,
 	offerStands,
-	REROLL_RULE_TYPE,
 	rerollRuleKey,
-	rollUseOf,
 	usableRerollEntry,
 	withNewRerollEntries,
 	type AutomaticReroll,
