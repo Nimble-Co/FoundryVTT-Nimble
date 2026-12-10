@@ -94,6 +94,24 @@ With **Before the card**, a cancel in either window spends nothing. The first it
 - A button step that comes after a Save step in the list shows after the saves on the card, as the last line.
 :::
 
+## Summon Creature
+
+Puts a creature on the map when the item is used. The step does not restate who controls the creature, what commanding it costs or what ends it: that lives on a [Summon](../reference/rules-grants.md) rule on the same item, so an author writes it once and the step just says *bring that in now*.
+
+| Field | What it does |
+| :--- | :--- |
+| **Summon rule** | The identifier of the Summon rule to use. Leave empty when the item has only one. |
+| **How many** | A number or formula, such as `@int`. Empty brings in one. |
+| **Text on the button** | What the card's button says. Empty uses "Summon Creature". |
+
+The card gets a **Place** button rather than dropping the creature somewhere on its own. Where a summon stands is a decision, and several published summons turn on it, so the user clicks each square. Right-click gives up; a cast that placed nothing is not recorded.
+
+Each use is tracked on its own, so casting the same spell twice gives two casts rather than one bigger one, and dismissing one leaves the other alone. If a cast would take you past the Summon rule's limit, the rule's **At the cap** setting decides: refuse it, replace your oldest cast, or ask you.
+
+::: details Why the step names a rule instead of holding the creature
+An item can have more than one Summon rule, and a step that named no rule on such an item would summon whichever happened to come first. It asks instead.
+:::
+
 ## Related pages
 
 - [On Use Steps: Rolls and Saves](activation-steps.md)

@@ -88,6 +88,8 @@ The Features tab has two lists: **Features** and **Companions**. The Companions 
 
 **Available to summon** lists what your features can bring into play, whether or not any of them are out. **Summon** on a feature that takes a square uses that feature. The beast companion is chosen as Small, Medium, or Large from its row, and it is not placed. Each entry shows the rules that feature states. A rule the feature leaves unsaid stays off the row.
 
+**Active summons** holds the creatures you have out now, one row per cast rather than one per creature, so three shadow minions from a single casting are one row reading **×3**. Each row selects that cast's tokens on the map or dismisses the whole cast. A cast left on a scene you have walked away from moves to **Other scenes**, where it keeps running on its own terms until something ends it.
+
 **Party companions** holds Adventuring Companions, which belong to the party rather than to one hero, so any hero can decide when one takes its action. **Pets and sidekicks** holds the creatures that are yours.
 
 **Create** makes a new companion actor and links it. **Link** chooses an actor already in the world. Dragging an actor onto the list does the same. Each row opens the creature's sheet, puts its token on the scene you are looking at or takes it off again, and can unlink it. **Unlinking only removes the link** — the creature stays in the world, so you can link it again later, or to someone else.
