@@ -9,6 +9,7 @@ import {
 	type OneDieRoll,
 	type PickableDie,
 	pickableDice,
+	primaryDiceRefs,
 	primaryDieRef,
 	rerollOneDie,
 	thrownTogether,
@@ -33,10 +34,20 @@ function diceToPick(found: RerollableRoll<unknown>): PickableDie[] {
 	return current ? pickableDice(current, pickOptions(found, current)) : [];
 }
 
-function chooseDice(all: PickableDie[], die: ChangeableDie, ref: DieRef | null): PickableDie[] {
+function chooseDice(
+	all: PickableDie[],
+	die: ChangeableDie,
+	refs: readonly DieRef[],
+): PickableDie[] {
 	if (die === 'pickedDie') return all;
 	if (die === 'critBonusDie') return all.filter((d) => d.dieRole === CRIT_BONUS_ROLE);
-	return all.filter((d) => d.term === ref?.term && d.result === ref.result);
+	return all.filter((d) => refs.some((ref) => d.term === ref.term && d.result === ref.result));
+}
+
+/** The Primary Dice of the card's roll a player picks from: more than one only in a minion pool. */
+function primaryDiceToPick(found: RerollableRoll<unknown>): PickableDie[] {
+	const current = found.current?.();
+	return current ? chooseDice(diceToPick(found), 'primaryDie', primaryDiceRefs(current)) : [];
 }
 
 /**
@@ -50,8 +61,8 @@ function diceForRule(
 ): PickableDie[] {
 	const all = diceToPick(found);
 	const current = found.current?.();
-	const ref = die === 'primaryDie' && current ? primaryDieRef(current) : null;
-	const dice = chooseDice(all, die, ref);
+	const refs = die === 'primaryDie' && current ? primaryDiceRefs(current) : [];
+	const dice = chooseDice(all, die, refs);
 	if (change.mode !== 'set' || change.addsBonus) return dice;
 	return dice.map(({ bonus: _bonus, ...rest }) => rest);
 }
@@ -67,8 +78,12 @@ function dieToUse(
 	die: ChangeableDie,
 	picked: DieRef | null,
 ): DieRef | null {
-	if (die === 'primaryDie') return primaryDieRef(current);
-	const dice = chooseDice(pickableDice(current, pickOptions(found, current)), die, null);
+	if (die === 'primaryDie') {
+		const refs = primaryDiceRefs(current);
+		if (refs.length <= 1) return refs[0] ?? null;
+		return refs.find((ref) => ref.term === picked?.term && ref.result === picked.result) ?? null;
+	}
+	const dice = chooseDice(pickableDice(current, pickOptions(found, current)), die, []);
 	const match = picked
 		? dice.find((d) => d.term === picked.term && d.result === picked.result)
 		: dice.length === 1
@@ -279,5 +294,6 @@ export {
 	diceForRule,
 	diceToPick,
 	effectFor,
+	primaryDiceToPick,
 	rerollableFor,
 };

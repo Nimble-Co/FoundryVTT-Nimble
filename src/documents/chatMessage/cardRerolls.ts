@@ -64,6 +64,7 @@ import {
 	diceToPick,
 	effectFor,
 	offerBonusFor,
+	primaryDiceToPick,
 	rerollableFor,
 	severalDiceFor,
 } from '#utils/reroll/rerollDieChoice.js';
@@ -218,6 +219,10 @@ function needsOf({ rule, actor }: UsableRule, found: RerollableRoll): RowNeeds {
 		return { kind: 'severalDice', dice, max, manaPerDie: cost?.manaCost ?? 0 };
 	}
 	if (rule.die === 'pickedDie') return { kind: 'oneDie', dice: diceToPick(found) };
+	if (rule.die === 'primaryDie') {
+		const dice = primaryDiceToPick(found);
+		if (dice.length > 1) return { kind: 'oneDie', dice };
+	}
 	return NEEDS_NOTHING;
 }
 

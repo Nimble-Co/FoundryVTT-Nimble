@@ -33,6 +33,8 @@ interface PickableDie extends DieRef {
 interface PrimaryDieBonusRoll {
 	primaryDie?: unknown;
 	modifierMode?: boolean;
+	/** Each Primary Die of a minion pool; none for another roll. */
+	minionPoolDieRefs?(): DieRef[];
 	options?: {
 		brutalPrimary?: boolean;
 		primaryDieModifier?: unknown;
@@ -60,18 +62,18 @@ function isDieTerm(term: unknown): term is DieTermLike {
  * included. Dropped dice only of the term `droppedFrom` names.
  */
 function pickableDice(roll: RollLike, options: { droppedFrom?: number } = {}): PickableDie[] {
-	const primary = primaryDieRef(roll);
+	const primaries = roll.primaryDie ? primaryDiceRefs(roll) : [];
 	const bonus = primaryDieBonus(roll);
 	const dice: PickableDie[] = [];
 	roll.terms.forEach((term, termIndex) => {
 		if (!isDieTerm(term)) return;
 		term.results.forEach((result, resultIndex) => {
-			const counts = isActive(result);
+			const primary = primaries.some((ref) => ref.term === termIndex && ref.result === resultIndex);
+			const counts = isActive(result) || primary;
 			if (!counts && options.droppedFrom !== termIndex) return;
 			let role: PickableRole = 'kept';
 			if (!counts) role = 'dropped';
-			else if (primary?.term === termIndex && primary.result === resultIndex && roll.primaryDie)
-				role = 'primary';
+			else if (primary) role = 'primary';
 			else if (resultIndex >= term.number) role = 'explosion';
 			dice.push({
 				term: termIndex,
@@ -104,9 +106,19 @@ function primaryDieRef(roll: RollLike): DieRef | null {
 	return best === -1 ? null : { term: termIndex, result: best };
 }
 
+/** Each Primary Die of the roll: every die of a minion pool, else the one Primary Die. */
+function primaryDiceRefs(roll: RollLike): DieRef[] {
+	const pool = roll.minionPoolDieRefs?.() ?? [];
+	if (pool.length > 0) return pool;
+	const primary = primaryDieRef(roll);
+	return primary ? [primary] : [];
+}
+
 interface OneDieRoll extends PrimaryDieBonusRoll {
 	terms: unknown[];
 	toJSON(): object;
+	/** A die of `term` is about to change. */
+	beforeDieChange?(term: unknown): void;
 	explosionStyleOf?(term: unknown): ExplosionStyle;
 	/** The lowest kept face of `term` that is a crit. */
 	critFaceOf?(term: unknown): number;
@@ -246,6 +258,7 @@ async function rerollOneDie<TRoll extends OneDieRoll>(
 	const copy = cloneRoll(roll);
 	const term = copy.terms[ref.term];
 	if (!isDieTerm(term)) throw new Error(`The roll has no dice term ${ref.term}.`);
+	copy.beforeDieChange?.(term);
 
 	const style = copy.explosionStyleOf?.(term) ?? modifierExplosionStyle(term.modifiers);
 	const draw = options.draw ?? rollOneDieFace;
@@ -314,6 +327,7 @@ async function changeOneDie<TRoll extends OneDieRoll>(
 	const copy = cloneRoll(roll);
 	const term = copy.terms[ref.term];
 	if (!isDieTerm(term)) throw new Error(`The roll has no dice term ${ref.term}.`);
+	copy.beforeDieChange?.(term);
 	const result = term.results[ref.result];
 	if (!result) throw new Error(`The dice term has no result ${ref.result}.`);
 
@@ -449,6 +463,7 @@ export {
 	modifierExplosionStyle,
 	pickableDice,
 	primaryDieBonus,
+	primaryDiceRefs,
 	primaryDieRef,
 	rerollOneDie,
 	thrownTogether,

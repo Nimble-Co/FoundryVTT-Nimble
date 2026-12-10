@@ -947,6 +947,7 @@
 				"primaryDie": "Primary Die: {sum} = {result}",
 				"primaryDieMax": "Primary Die: {sum} = {result}, the max",
 				"primaryDieLowest": "Primary Die: {sum} = {result}, the lowest",
+				"primaryDicePool": "Primary Dice: {faces}, each {sum} = {results}",
 				"primaryDieSet": "Primary Die: set to {value}",
 				"setTo": "set to {value},",
 				"primaryDieAdded": "Added to Primary Die: {sum}",
