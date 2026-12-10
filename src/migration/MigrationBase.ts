@@ -12,6 +12,8 @@ interface MigrationContext {
 	 * value at these paths, as after a GM edit.
 	 */
 	gmEdited?(source: any, paths: string[]): void;
+	/** A line for the report about this document, such as a change the GM should know about. */
+	note?(source: any, text: string): void;
 }
 
 abstract class MigrationBase {
@@ -37,6 +39,9 @@ abstract class MigrationBase {
 
 	/** The structure part of a content migration, for an effect on an actor or an item. */
 	alwaysUpdateEffect?(source: any, parent?: any, context?: MigrationContext): Promise<void>;
+
+	/** Runs once after the run wrote every document, for world data that is not a document. */
+	afterApply?(): Promise<void>;
 
 	protected getSourceId(source: any): string | undefined {
 		return source._stats?.compendiumSource ?? source.flags?.core?.sourceId;

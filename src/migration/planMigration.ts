@@ -61,11 +61,21 @@ interface PlanGmEdit {
 	holder: Holder;
 }
 
+/** A line a migration wrote for the report about one document. */
+interface PlanNote {
+	uuid: string;
+	name: string;
+	version: number;
+	text: string;
+	holder: Holder;
+}
+
 interface MigrationPlan {
 	roots: PlannedRoot[];
 	copies: PlannedCopy[];
 	errors: PlanError[];
 	gmEdited: PlanGmEdit[];
+	notes: PlanNote[];
 }
 
 interface PlanOptions {
@@ -113,6 +123,8 @@ class RootRun {
 
 	readonly gmEdited: PlanGmEdit[] = [];
 
+	readonly notes: PlanNote[] = [];
+
 	constructor(
 		readonly root: PlanRoot,
 		readonly excluded: ReadonlySet<string>,
@@ -125,6 +137,7 @@ class RootRun {
 		this.context = {
 			uuid: this.root.uuid,
 			gmEdited: (document, paths) => this.#noteGmEdit(migration, document, paths),
+			note: (document, text) => this.#note(migration, document, text),
 		};
 		const before = this.#snapshot();
 		await this.#alwaysHooks(migration);
@@ -182,6 +195,21 @@ class RootRun {
 			name: document.name ?? '',
 			version: migration.version,
 			paths,
+			holder: this.root.holder ?? { kind: 'sidebar' },
+		});
+	}
+
+	/** Not for what an unlinked token takes from its base actor: the base actor's note names it. */
+	#note(migration: MigrationBase, document: Json, text: string): void {
+		const uuid = this.#uuidOf(document);
+		const delta = this.root.delta;
+		if (delta && uuid !== this.root.uuid && !delta.itemIds.includes(document._id)) return;
+		if (this.notes.some((note) => note.uuid === uuid && note.text === text)) return;
+		this.notes.push({
+			uuid,
+			name: document.name ?? '',
+			version: migration.version,
+			text,
 			holder: this.root.holder ?? { kind: 'sidebar' },
 		});
 	}
@@ -361,7 +389,7 @@ async function planMigration(
 	options: PlanOptions = {},
 ): Promise<MigrationPlan> {
 	const excluded = options.excluded ?? new Set<string>();
-	const plan: MigrationPlan = { roots: [], copies: [], errors: [], gmEdited: [] };
+	const plan: MigrationPlan = { roots: [], copies: [], errors: [], gmEdited: [], notes: [] };
 	for (const root of roots) {
 		const run = new RootRun(root, excluded);
 		for (const migration of migrations) await run.step(migration);
@@ -375,6 +403,7 @@ async function planMigration(
 		plan.copies.push(...copiesOf(run));
 		plan.errors.push(...run.errors);
 		plan.gmEdited.push(...run.gmEdited);
+		plan.notes.push(...run.notes);
 	}
 	return plan;
 }
@@ -386,6 +415,7 @@ export type {
 	PlanError,
 	PlanGmEdit,
 	PlannedCopy,
+	PlanNote,
 	PlannedRoot,
 	PlanOptions,
 	PlanRoot,

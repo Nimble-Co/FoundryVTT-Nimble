@@ -78,6 +78,15 @@ const report = buildReport({
 			holder: parry.holder,
 		},
 	],
+	notes: [
+		{
+			uuid: 'Actor.gorm.Item.claw',
+			name: 'Claw',
+			version: 89,
+			text: 'claw -> claws',
+			holder: parry.holder,
+		},
+	],
 	written: 1184,
 	titles: new Map([
 		...TITLES,
@@ -158,6 +167,7 @@ describe('buildReport', () => {
 			shown: [],
 			errors: [],
 			gmEdited: [],
+			notes: [],
 			written: 3,
 			titles: TITLES,
 			systemVersion: '0.11.0',
@@ -200,6 +210,9 @@ describe('reportText', () => {
 				'gmEditedHeading',
 				'- Claw on Gorm (Timed effects content): system.rules, effects',
 				'gmEditedHint',
+				'',
+				'notesHeading',
+				'- Claw on Gorm (Timed effects content): claw -> claws',
 				'',
 				'errorsHeading',
 				'- Crush (Timed effects content): Bad rules',

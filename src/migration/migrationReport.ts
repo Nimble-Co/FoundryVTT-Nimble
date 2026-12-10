@@ -1,6 +1,6 @@
 import type { TitleIndex } from './copyList.js';
 import type { MigrationKind } from './MigrationBase.js';
-import type { Holder, PlanError, PlanGmEdit, PlannedCopy } from './planMigration.js';
+import type { Holder, PlanError, PlanGmEdit, PlanNote, PlannedCopy } from './planMigration.js';
 
 interface KeptOutCopy {
 	name: string;
@@ -15,6 +15,14 @@ interface GmEditedCopy {
 	holder: Holder;
 	title: string | null;
 	paths: string[];
+}
+
+/** A line a migration wrote about one document. */
+interface ReportNote {
+	name: string;
+	holder: Holder;
+	title: string | null;
+	text: string;
 }
 
 interface ReportError {
@@ -62,6 +70,8 @@ interface MigrationReport {
 	keptOut: KeptOutCopy[];
 	/** Missing in reports saved before this field. */
 	gmEdited?: GmEditedCopy[];
+	/** Missing in reports saved before this field. */
+	notes?: ReportNote[];
 	errors: ReportError[];
 	/** Missing in reports saved before this field. */
 	migrations?: ReportMigration[];
@@ -82,6 +92,7 @@ interface ReportInput {
 	shown: ShownMessage[];
 	errors: PlanError[];
 	gmEdited: PlanGmEdit[];
+	notes: PlanNote[];
 	written: number;
 	titles: TitleIndex;
 	systemVersion: string;
@@ -138,6 +149,12 @@ function buildReport(input: ReportInput): MigrationReport {
 			holder: copy.holder,
 			title: input.titles.get(copy.version)?.title ?? null,
 			paths: copy.paths,
+		})),
+		notes: input.notes.map((note) => ({
+			name: note.name,
+			holder: note.holder,
+			title: input.titles.get(note.version)?.title ?? null,
+			text: note.text,
 		})),
 		errors: input.errors.map((error) => ({
 			name: error.name,
@@ -218,6 +235,13 @@ function reportText(
 		}
 		lines.push(words('gmEditedHint'));
 	}
+	if ((report.notes ?? []).length > 0) {
+		lines.push('', words('notesHeading'));
+		for (const note of report.notes ?? []) {
+			const title = note.title ? ` (${note.title})` : '';
+			lines.push(`- ${note.name} ${where(note.holder)}${title}: ${note.text}`);
+		}
+	}
 	if (report.errors.length > 0) {
 		lines.push('', words('errorsHeading'));
 		for (const error of report.errors) {
@@ -237,6 +261,7 @@ export type {
 	KeptOutCopy,
 	MigrationReport,
 	ReportCopyGroup,
+	ReportNote,
 	ReportError,
 	ReportMigration,
 	ShownMessage,

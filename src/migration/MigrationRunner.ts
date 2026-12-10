@@ -224,6 +224,19 @@ class MigrationRunner extends MigrationRunnerBase {
 			}
 		}
 
+		for (const migration of this.migrations) {
+			try {
+				await migration.afterApply?.();
+			} catch (error) {
+				this.#errors.push({
+					uuid: '',
+					name: migration.title,
+					version: migration.version,
+					message: error instanceof Error ? error.message : String(error),
+				});
+			}
+		}
+
 		const last = this.migrations.at(-1);
 		if (last) {
 			await game.settings.set(
