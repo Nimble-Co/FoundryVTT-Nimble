@@ -7,6 +7,8 @@ import {
 	primeActorCombatManaSourceRules,
 } from '#utils/actor/combatManaRules.js';
 import type { MissingLevelSelection } from '#utils/classProgression/findMissingLevelSelections.ts';
+import { linkCompanion } from '#utils/companions/companionActions.js';
+import { droppedData } from '#utils/documents/droppedData.js';
 import { ActorSheetApplication } from '../shared/ActorSheetApplication.svelte.ts';
 import { rawDescriptionOf } from '../shared/itemFields.ts';
 import HeroSheetComponent from './HeroSheet.svelte';
@@ -110,6 +112,17 @@ export default class HeroSheet extends ActorSheetApplication<
 	/** Item drops on any tab go through the shared drop route. */
 	protected override dropItem(data: Record<string, unknown>): Promise<void> {
 		return this.#dropItemInto(data, null);
+	}
+
+	/** An Actor dropped while the Companions list is showing becomes one of this hero's companions. */
+	protected override async _onDrop(event: DragEvent): Promise<void> {
+		const dropped = droppedData(event.dataTransfer, 'Actor');
+		const uuid = typeof dropped?.uuid === 'string' ? dropped.uuid : '';
+		if (!this.ui.featuresCompanions || !uuid || uuid === this.sheetActor.uuid) {
+			await super._onDrop(event);
+			return;
+		}
+		await linkCompanion(this.sheetActor as unknown as Parameters<typeof linkCompanion>[0], uuid);
 	}
 
 	/** Places the drop, then shows the row on its tab and flashes it. */

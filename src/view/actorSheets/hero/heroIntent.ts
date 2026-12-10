@@ -86,6 +86,12 @@ export type HeroIntent =
 	| { kind: 'setField'; field: HeroSettingsField; value: number | string | boolean | null }
 	| { kind: 'setInspiration'; value: boolean }
 	| { kind: 'dropItem'; data: Record<string, unknown>; containerId: string | null }
+	| { kind: 'createCompanion' }
+	| { kind: 'linkCompanion'; uuid: string }
+	| { kind: 'unlinkCompanion'; uuid: string }
+	| { kind: 'openCompanion'; uuid: string }
+	| { kind: 'placeCompanion'; uuid: string }
+	| { kind: 'removeCompanionToken'; uuid: string }
 	| { kind: 'exportPdf' }
 	| { kind: 'exportJson' }
 	| { kind: 'setSpellsBy'; value: SpellsBy }

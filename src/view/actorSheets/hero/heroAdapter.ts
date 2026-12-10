@@ -17,6 +17,7 @@ import { getPools as getChargePools } from '#utils/chargePool/chargePoolSync.js'
 import { registerCombatStateHooks } from '#utils/combat/combatState.js';
 import { getActiveCombatant } from '#utils/combat/combatTurnSync.js';
 import { initiativeRollLock } from '#utils/combat/initiativeRollLock.js';
+import resolveCompanions from '#utils/companions/resolveCompanions.js';
 import { getUnarmedDamageFormula } from '#utils/damage/attackUtils.js';
 import { getPools as getDicePools } from '#utils/dicePool/dicePoolSync.js';
 import getLanguageName from '#utils/documents/getLanguageName.js';
@@ -153,6 +154,7 @@ function actorLike(actor: NimbleCharacter): HeroActorLike {
 			includeCurrencyBulk: flags?.includeCurrencyBulk !== false,
 			automaticallyExecuteAvailableMacros: flags?.automaticallyExecuteAvailableMacros !== false,
 		},
+		companions: resolveCompanions(source as Parameters<typeof resolveCompanions>[0]),
 		items: source.items.map((item) => itemLike(item)),
 		// item effects live on their item, so `actor.effects` alone would leave them out
 		effects: [...actor.allApplicableEffects()]

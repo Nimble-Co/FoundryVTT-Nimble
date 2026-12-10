@@ -244,7 +244,44 @@
 					"none": "No spells",
 					"noSchool": "No school"
 				},
+				"companions": {
+					"groups": {
+						"availableToSummon": "Available to summon",
+						"partyCompanions": "Party companions",
+						"petsAndSidekicks": "Pets and sidekicks"
+					},
+					"notes": {
+						"partyCompanions": "An Adventuring Companion belongs to the party. Any hero can decide when it takes its action."
+					},
+					"facts": {
+						"level": "Level",
+						"hp": "HP",
+						"wounds": "Wounds",
+						"missing": "Missing actor"
+					},
+					"kinds": {
+						"unknown": "Companion"
+					},
+					"subtitle": "{kind} · {where}",
+					"onScene": "on this scene",
+					"offScene": "not placed",
+					"open": "Open sheet",
+					"placeToken": "Place",
+					"removeToken": "Remove",
+					"unlink": "Unlink",
+					"create": "Create Companion",
+					"newCompanion": "New Companion",
+					"linkHint": "Drag an actor here to link it as a companion.",
+					"linked": "{name} is now one of {hero}'s companions.",
+					"missingSubtitle": "This actor is gone from the world. Unlinking clears the entry.",
+					"none": "No companions yet. Drag an actor here, or create one."
+				},
 				"features": {
+					"lists": {
+						"label": "Feature lists",
+						"features": "Features",
+						"companions": "Companions"
+					},
 					"create": "Create Feature",
 					"newFeature": "New Feature",
 					"none": "No features",

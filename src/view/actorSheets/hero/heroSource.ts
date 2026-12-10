@@ -1,8 +1,10 @@
 import type { AbilityKeyType } from '#types/abilityKey.js';
 import type { SaveKeyType } from '#types/saveKey.js';
 import type { SkillKeyType } from '#types/skillKey.js';
+import type { CompanionLike } from '#utils/companions/companionLike.js';
 import type { CannotUseEntry } from '#utils/heroicActions/cannotUse.js';
 import type { HeroicReactionKey } from '#utils/incomingReactions/heroicActions.js';
+import type { SummonDefinition } from '#utils/summons/summonRules.js';
 import type { MonsterArmorType } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import type { ActorTransformLike } from '../shared/actorTransformView.ts';
 import type { PoolRecovery } from '../shared/poolRecovery.ts';
@@ -69,7 +71,11 @@ export interface HeroActorLike {
 			containerCapacityUsage: Record<string, number>;
 		};
 		details: { age: string; height: string; weight: string; gender: string; notes: string };
+		/** what this hero's features can summon, published by their Summon rules */
+		summons?: SummonDefinition[];
 	};
+	/** the companion actors this hero has linked, resolved from the uuids on its flag */
+	companions: CompanionLike[];
 	flags: PortraitFlags & {
 		showPassiveSkillScores?: boolean;
 		/** the groups of the Spells tab; none = by tier */
