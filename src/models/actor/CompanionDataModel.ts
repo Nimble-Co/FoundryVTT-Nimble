@@ -126,8 +126,6 @@ const CompanionSchema = () => ({
 			choices: [...COMPANION_KINDS],
 		}),
 		level: new fields.StringField({ required: true, nullable: false, initial: '1' }),
-		/** The hero this companion belongs to. Empty for one that belongs to the party instead. */
-		boundTo: new fields.StringField({ required: true, nullable: false, initial: '' }),
 	}),
 });
 
