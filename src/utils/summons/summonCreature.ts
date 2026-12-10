@@ -56,7 +56,11 @@ export async function endSummon(summoner: SummonerActor, summonId: string): Prom
 }
 
 async function confirmOverCap(overBy: number): Promise<boolean> {
-	const DialogV2 = (foundry.applications?.api as { DialogV2?: { confirm?: Function } })?.DialogV2;
+	const DialogV2 = (
+		foundry.applications?.api as {
+			DialogV2?: { confirm?: (options: Record<string, unknown>) => Promise<unknown> };
+		}
+	)?.DialogV2;
 	if (!DialogV2?.confirm) return true;
 	return Boolean(
 		await DialogV2.confirm({
