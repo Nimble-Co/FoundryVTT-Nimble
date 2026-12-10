@@ -6,6 +6,7 @@
 		},
 		"Actor": {
 			"character": "Player Character",
+			"companion": "Companion",
 			"minion": "Minion",
 			"npc": "Standard",
 			"soloMonster": "Solo Monster",
@@ -514,6 +515,7 @@
 				"settings": {
 					"groups": {
 						"monster": "Monster",
+						"companion": "Companion",
 						"image": "Actor Image Settings",
 						"items": "Embedded Document Settings",
 						"coins": "Coins"
@@ -522,6 +524,14 @@
 					"level": "Level",
 					"size": "Size",
 					"creatureType": "Creature type",
+					"companionKind": "Joined as",
+					"hpPerLevel": "Hit points per level",
+					"woundsMax": "Wounds",
+					"kinds": {
+						"adventuringCompanion": "Adventuring Companion",
+						"sidekick": "Sidekick",
+						"pet": "Pet"
+					},
 					"imageX": "X-Offset (px)",
 					"imageY": "Y-Offset (px)",
 					"imageScale": "Scale (%)",
@@ -529,6 +539,9 @@
 					"coin": "{coin} coins",
 					"hints": {
 						"monster": "To change these, turn on Edit and click Monster near the name.",
+						"companion": "A companion plays from a stat block like a monster, with a hero's staying power. Its hit points are printed per level, and the length of its Wounds track is set per companion rather than worked out.",
+						"hpPerLevel": "Multiplied by the companion's level to give its maximum hit points. 0 leaves the maximum as typed.",
+						"woundsMax": "How many Wounds this companion can take before it dies for good.",
 						"imageX": "Moves the portrait left or right.",
 						"imageY": "Moves the portrait up or down.",
 						"imageScale": "Makes the portrait larger or smaller. 100 is the normal size.",

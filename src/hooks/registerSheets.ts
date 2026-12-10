@@ -104,7 +104,7 @@ export default function registerSheets(): void {
 		SYSTEM_ID,
 		MonsterSheet as unknown as ActorSheetConstructor,
 		{
-			types: ['npc', 'soloMonster', 'minion'],
+			types: ['npc', 'soloMonster', 'minion', 'companion'],
 			makeDefault: true,
 			label: 'NIMBLE.sheets.monster',
 		},
