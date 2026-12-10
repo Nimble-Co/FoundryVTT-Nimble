@@ -1,0 +1,193 @@
+import {
+	SUMMON_AT_CAP,
+	SUMMON_CONTROLLERS,
+	SUMMON_DISPOSITIONS,
+	SUMMON_PRESENCES,
+	SUMMON_SCENE_CHANGES,
+	SUMMON_TURN_TIMINGS,
+	SUMMON_UNCOMMANDED,
+	SUMMONS_PATH,
+	type SummonAtCap,
+	type SummonController,
+	type SummonDefinition,
+	type SummonDisposition,
+	type SummonPresence,
+	type SummonSceneChange,
+	type SummonTurnTiming,
+	type SummonUncommanded,
+} from '../../utils/summons/summonRules.js';
+import { momentSchema } from '../activeEffect/momentSchema.js';
+import { withWidget } from './_widgetOption.js';
+import { NimbleBaseRule } from './base.js';
+
+/** A select whose options read "Ask the GM" when the feature states no answer. */
+const unsetChoice = (choices: readonly string[], field: string) => {
+	const { fields } = foundry.data;
+
+	return new fields.StringField({
+		required: true,
+		nullable: true,
+		initial: null,
+		choices: () =>
+			Object.fromEntries(choices.map((key) => [key, `NIMBLE.rules.summon.${field}.${key}`])),
+		label: `NIMBLE.rules.summon.${field}.label`,
+		hint: `NIMBLE.rules.summon.${field}.hint`,
+	});
+};
+
+const unsetCount = (field: string, min: number) => {
+	const { fields } = foundry.data;
+
+	return new fields.NumberField({
+		required: true,
+		nullable: true,
+		initial: null,
+		integer: true,
+		min,
+		label: `NIMBLE.rules.summon.${field}.label`,
+		hint: `NIMBLE.rules.summon.${field}.hint`,
+	});
+};
+
+function schema() {
+	const { fields } = foundry.data;
+
+	return {
+		creatureUuid: new fields.StringField(
+			withWidget({
+				required: true,
+				nullable: false,
+				blank: true,
+				initial: '',
+				label: 'NIMBLE.rules.summon.creatureUuid.label',
+				hint: 'NIMBLE.rules.summon.creatureUuid.hint',
+				widget: 'documentUuid',
+				documentTypes: ['Actor'],
+			}),
+		),
+		presence: unsetChoice(SUMMON_PRESENCES, 'presence'),
+		controlInCombat: unsetChoice(SUMMON_CONTROLLERS, 'controlInCombat'),
+		controlOutOfCombat: unsetChoice(SUMMON_CONTROLLERS, 'controlOutOfCombat'),
+		turnTiming: unsetChoice(SUMMON_TURN_TIMINGS, 'turnTiming'),
+		commandCost: unsetCount('commandCost', 0),
+		commandsPerTurn: unsetCount('commandsPerTurn', 1),
+		actionsPerTurn: unsetCount('actionsPerTurn', 0),
+		disposition: unsetChoice(SUMMON_DISPOSITIONS, 'disposition'),
+		onSceneChange: unsetChoice(SUMMON_SCENE_CHANGES, 'onSceneChange'),
+		whenUncommanded: unsetChoice(SUMMON_UNCOMMANDED, 'whenUncommanded'),
+		maxActive: new fields.StringField(
+			withWidget({
+				required: true,
+				nullable: false,
+				blank: true,
+				initial: '',
+				label: 'NIMBLE.rules.summon.maxActive.label',
+				hint: 'NIMBLE.rules.summon.maxActive.hint',
+				widget: 'formula',
+			}),
+		),
+		atCap: new fields.StringField({
+			required: true,
+			nullable: false,
+			blank: false,
+			initial: 'ask' satisfies SummonAtCap,
+			choices: () =>
+				Object.fromEntries(SUMMON_AT_CAP.map((key) => [key, `NIMBLE.rules.summon.atCap.${key}`])),
+			label: 'NIMBLE.rules.summon.atCap.label',
+			hint: 'NIMBLE.rules.summon.atCap.hint',
+		}),
+		endConditions: new fields.ArrayField(momentSchema(), {
+			required: true,
+			nullable: false,
+			initial: () => [],
+			label: 'NIMBLE.rules.summon.endConditions.label',
+			hint: 'NIMBLE.rules.summon.endConditions.hint',
+		}),
+		type: new fields.StringField({ required: true, nullable: false, initial: 'summon' }),
+	};
+}
+
+declare namespace SummonRule {
+	type Schema = NimbleBaseRule.Schema & ReturnType<typeof schema>;
+}
+
+/**
+ * The rules one feature states about a creature it brings into play.
+ *
+ * Nimble publishes no general summoning rule, so this rule holds what the feature itself says and
+ * nothing more. Every field starts unset, and an unset field stays a question for the table rather
+ * than becoming a silent default.
+ */
+class SummonRule extends NimbleBaseRule<SummonRule.Schema> {
+	static override group = 'grants';
+	static override description = 'NIMBLE.rules.summon.description';
+	static override icon = 'fa-solid fa-ghost';
+
+	declare creatureUuid: string;
+	declare presence: SummonPresence | null;
+	declare controlInCombat: SummonController | null;
+	declare controlOutOfCombat: SummonController | null;
+	declare turnTiming: SummonTurnTiming | null;
+	declare commandCost: number | null;
+	declare commandsPerTurn: number | null;
+	declare actionsPerTurn: number | null;
+	declare disposition: SummonDisposition | null;
+	declare onSceneChange: SummonSceneChange | null;
+	declare whenUncommanded: SummonUncommanded | null;
+	declare maxActive: string;
+	declare atCap: SummonAtCap;
+
+	static override defineSchema(): SummonRule.Schema {
+		return {
+			...NimbleBaseRule.defineSchema(),
+			...schema(),
+		};
+	}
+
+	override tooltipInfo(): string {
+		return super.tooltipInfo(
+			new Map([
+				['creatureUuid', 'string'],
+				['maxActive', 'string'],
+				['atCap', 'string'],
+			]),
+		);
+	}
+
+	/** `maxActive` against this summoner, or null when the feature states no cap. */
+	#resolveMax(): number | null {
+		if (this.maxActive.trim() === '') return null;
+		const resolved = Number(this.resolveFormula(this.maxActive));
+		if (!Number.isFinite(resolved)) return null;
+		return Math.max(0, Math.trunc(resolved));
+	}
+
+	override afterPrepareData(): void {
+		if (!this.isOnActor) return;
+		if (!this.test()) return;
+
+		this.pushToActorSystemArray<SummonDefinition>(SUMMONS_PATH, {
+			identifier: this.identifier ?? this.id ?? '',
+			source: this.parentDocument.name ?? '',
+			creatureUuid: this.creatureUuid,
+			resolvedMax: this.#resolveMax(),
+			rules: {
+				presence: this.presence,
+				controlInCombat: this.controlInCombat,
+				controlOutOfCombat: this.controlOutOfCombat,
+				turnTiming: this.turnTiming,
+				commandCost: this.commandCost,
+				commandsPerTurn: this.commandsPerTurn,
+				actionsPerTurn: this.actionsPerTurn,
+				disposition: this.disposition,
+				onSceneChange: this.onSceneChange,
+				whenUncommanded: this.whenUncommanded,
+				maxActive: this.maxActive,
+				atCap: this.atCap,
+				endConditions: [...this.endConditions] as SummonDefinition['rules']['endConditions'],
+			},
+		});
+	}
+}
+
+export { SummonRule };

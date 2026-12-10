@@ -2,6 +2,7 @@ import { isEffectWithoutItsActorTransform } from '../../utils/actorTransformatio
 import { isReplacedActorTransform } from '../../utils/actorTransformation/isReplacedActorTransform.js';
 import type { UnusableReason } from '../../utils/actorTransformation/unusableReason.js';
 import { rules } from '../item/common.js';
+import { choice, momentSchema } from './momentSchema.js';
 import {
 	ACTOR_TRANSFORM_ABILITY_KINDS,
 	ACTOR_TRANSFORM_CREATURE_CHOICES,
@@ -10,28 +11,21 @@ import {
 	ACTOR_TRANSFORM_NAMES,
 	ACTOR_TRANSFORM_NUMBER_CHOICES,
 	ACTOR_TRANSFORM_PARTS,
-	CLOCKS,
 	DEFAULT_ACTOR_TRANSFORM_ABILITIES,
 	DEFAULT_ACTOR_TRANSFORM_HP,
 	DEFAULT_ACTOR_TRANSFORM_LOOK,
 	DEFAULT_NO_CREATURE_LOOK,
 	ESCAPE_SAVES,
 	ESCAPE_SKILLS,
-	EVENT_SUBJECTS,
 	KEEP_ALL,
 	KEEP_ALL_AT_END,
 	KEEP_GROUPS,
 	KEPT_AT_END,
-	LASTS_UNTIL_EVENTS,
-	LASTS_UNTIL_KINDS,
 	LOOK_ONLY_NUMBERS,
 	MONSTER_ARMOR_TYPES,
 	noFeaturesToChoose,
 	SAVE_KEYS,
 	SPEED_TYPES,
-	TIME_UNITS,
-	TURN_BOUNDARIES,
-	TURN_SPANS,
 } from './nimbleEffectChoices.js';
 
 const { fields } = foundry.data;
@@ -80,44 +74,6 @@ const changesSchema = () => ({
 		}),
 	),
 });
-
-const nullableChoice = (choices: readonly string[]) =>
-	new fields.StringField({ required: true, nullable: true, initial: null, choices: [...choices] });
-
-const choice = <Choice extends string>(choices: readonly Choice[], initial: Choice) =>
-	new fields.StringField({
-		required: true,
-		nullable: false,
-		blank: false,
-		initial,
-		choices: [...choices],
-	});
-
-/** One moment that ends the effect. Fields that belong to another kind stay null or blank. */
-const momentSchema = () =>
-	new fields.SchemaField({
-		kind: choice(LASTS_UNTIL_KINDS, 'turn'),
-		boundary: nullableChoice(TURN_BOUNDARIES),
-		clock: nullableChoice(CLOCKS),
-		span: nullableChoice(TURN_SPANS),
-		value: new fields.NumberField({
-			required: true,
-			nullable: true,
-			initial: null,
-			integer: true,
-			min: 1,
-		}),
-		units: nullableChoice(TIME_UNITS),
-		who: nullableChoice(EVENT_SUBJECTS),
-		event: nullableChoice(LASTS_UNTIL_EVENTS),
-		effectName: new fields.StringField({ required: true, nullable: false, initial: '' }),
-		damageTypes: new fields.ArrayField(
-			new fields.StringField({ required: true, nullable: false, blank: false }),
-			{ required: true, nullable: false, initial: () => [] },
-		),
-		/** The condition rows of "only if a condition is true". Empty: in every case. */
-		predicate: new fields.ObjectField({ required: true, nullable: false, initial: () => ({}) }),
-	});
 
 const KEEP_OR_ACTOR_TRANSFORM = ['keep', 'form'] as const;
 

@@ -2329,7 +2329,8 @@
 			"useItemFree": "Use an item for free",
 			"unarmedDamage": "Unarmed Damage",
 			"reroll": "Reroll",
-			"moreFeaturesToChoose": "More Features to Choose"
+			"moreFeaturesToChoose": "More Features to Choose",
+			"summon": "Summon"
 		},
 		"rules": {
 			"abilityBonus": {
@@ -4967,7 +4968,139 @@
 					"label": "Add to how many",
 					"hint": "Added to How many on the form. A number or a formula."
 				}
+			},
+			"summon": {
+				"description": "Describe a creature this feature brings into play: who drives it, what commanding it costs, when it acts, how many may be out at once and what ends it. Nimble has no general summoning rule, so every box left empty stays a question for the GM rather than becoming a default.",
+				"creatureUuid": {
+					"label": "Creature",
+					"hint": "The actor to bring into play. Drop an actor from the sidebar or a compendium."
+				},
+				"presence": {
+					"label": "On the map",
+					"hint": "Whether the creature gets a token of its own, rides the summoner's token, or has no map presence at all.",
+					"token": "Its own token",
+					"anchored": "Anchored to the summoner's token",
+					"abstracted": "Not on the map"
+				},
+				"controlInCombat": {
+					"label": "Controlled in combat by",
+					"hint": "Who drives the creature once combat starts.",
+					"summoner": "The summoner",
+					"anyHero": "Any hero",
+					"gm": "The GM"
+				},
+				"controlOutOfCombat": {
+					"label": "Controlled out of combat by",
+					"hint": "Who drives the creature outside combat. Sidekicks and Adventuring Companions hand back to the GM here.",
+					"summoner": "The summoner",
+					"anyHero": "Any hero",
+					"gm": "The GM"
+				},
+				"turnTiming": {
+					"label": "Acts on",
+					"hint": "When the creature takes its action in the round.",
+					"summonerTurn": "The summoner's turn",
+					"ownTurn": "A turn of its own",
+					"controllerChoice": "Whenever its controller chooses"
+				},
+				"commandCost": {
+					"label": "Commanding costs",
+					"hint": "Actions the controller spends to command it. Leave empty when the feature does not say; 0 means commanding is free, which is a different answer."
+				},
+				"commandsPerTurn": {
+					"label": "Commands per turn",
+					"hint": "How many times per turn it may be commanded. Leave empty for no stated limit."
+				},
+				"actionsPerTurn": {
+					"label": "Its own actions",
+					"hint": "Actions the creature itself gets each turn. Leave empty when the feature does not say; do not assume 1."
+				},
+				"disposition": {
+					"label": "Disposition",
+					"hint": "How the creature's token treats the party. Not every summon is friendly.",
+					"friendly": "Friendly",
+					"neutral": "Neutral",
+					"hostile": "Hostile"
+				},
+				"onSceneChange": {
+					"label": "When the scene changes",
+					"hint": "What happens to the creature when the summoner is no longer on its scene.",
+					"persist": "It stays where it is",
+					"end": "It ends"
+				},
+				"whenUncommanded": {
+					"label": "With no command",
+					"hint": "What the creature does on a turn nobody commands it.",
+					"doNothing": "Nothing",
+					"gmDecides": "The GM decides"
+				},
+				"maxActive": {
+					"label": "How many at once",
+					"hint": "A number or formula capping how many of this creature may be in play, such as min(@int, @level). Leave empty for no cap."
+				},
+				"atCap": {
+					"label": "At the cap",
+					"hint": "What a summon that would exceed the cap does.",
+					"ask": "Ask who is summoning",
+					"replaceOldest": "Replace the oldest",
+					"block": "Refuse the summon"
+				},
+				"endConditions": {
+					"label": "Ends when",
+					"hint": "Every condition that takes the creature out of play. Published summons share none of these, so list what this feature itself says."
+				}
 			}
+		},
+		"moments": {
+			"kind": {
+				"label": "Ends on",
+				"hint": "Whether this line ends on a turn boundary, after an amount of time, or when something happens."
+			},
+			"boundary": {
+				"label": "Start or end",
+				"hint": "Which edge of the turn this line lands on."
+			},
+			"clock": {
+				"label": "Whose turn",
+				"hint": "The creature whose turn is counted."
+			},
+			"span": {
+				"label": "Which turn",
+				"hint": "How far ahead the counted turn is."
+			},
+			"value": {
+				"label": "How many",
+				"hint": "The number of turns or units of time."
+			},
+			"units": {
+				"label": "Unit of time",
+				"hint": "The unit the number counts."
+			},
+			"who": {
+				"label": "Happens to",
+				"hint": "The creature the event has to happen to."
+			},
+			"event": {
+				"label": "Event",
+				"hint": "The thing that ends this when it happens."
+			},
+			"effectName": {
+				"label": "Named effect",
+				"hint": "The name of the other effect whose ending ends this one."
+			},
+			"damageTypes": {
+				"label": "Damage types",
+				"hint": "Only damage of these types counts. Empty counts any type."
+			},
+			"predicate": {
+				"label": "Only if",
+				"hint": "Conditions that have to be true for this line to end anything."
+			}
+		},
+		"summons": {
+			"askGm": "Ask the GM",
+			"noCap": "No limit",
+			"cap": "Up to {count}"
 		},
 		"useOptions": {
 			"none": "None",
