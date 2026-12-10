@@ -31,6 +31,8 @@ import { useChatReaction, useOpportunityAttack } from '#utils/heroicActions/reac
 import { strikeUnarmed } from '#utils/heroicActions/unarmedStrike.js';
 import localize from '#utils/localize.js';
 import { requestPartyCurrency } from '#utils/partyInventory/requestItemTransfer.ts';
+import selectSummonTokens from '#utils/summons/selectSummonTokens.js';
+import { endSummon } from '#utils/summons/summonCreature.js';
 import { openPdfExportDialog } from '#view/dialogs/openPdfExportDialog.ts';
 import { setPartyItemQuantity } from '../../../documents/actor/partyInventoryHolder.ts';
 import { AUTO_ADD_CHARACTER_TO_COMBAT_ON_INITIATIVE_ROLL_SETTING_KEY } from '../../../settings/initiativeSettings.js';
@@ -356,6 +358,12 @@ export function createHeroPerform(actor: NimbleCharacter, sheet: HeroPerformShee
 				return;
 			case 'removeCompanionToken':
 				await removeCompanionToken(intent.uuid);
+				return;
+			case 'dismissSummon':
+				await endSummon(actor as never, intent.summonId);
+				return;
+			case 'selectSummonTokens':
+				selectSummonTokens(actor as never, intent.summonId);
 				return;
 			case 'dropItem':
 				await sheet.dropItem(intent.data, intent.containerId);

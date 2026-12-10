@@ -88,6 +88,8 @@ The Features tab has two lists: **Features** and **Companions**. The Companions 
 
 **Available to summon** lists what your features can bring into play, whether or not any of them are out. Each entry shows the rules that feature states: who controls the creature, what commanding it costs, how many you may have at once, and what ends it. Nimble has no general summoning rule, so features often leave some of this unsaid, and anything unsaid reads **Ask the GM** rather than being guessed for you.
 
+**Active summons** holds the creatures you have out now, one row per cast rather than one per creature, so three shadow minions from a single casting are one row reading **×3**. Each row selects that cast's tokens on the map or dismisses the whole cast. A cast left on a scene you have walked away from moves to **Other scenes**, where it keeps running on its own terms until something ends it.
+
 **Party companions** holds Adventuring Companions, which belong to the party rather than to one hero, so any hero can decide when one takes its action. **Pets and sidekicks** holds the creatures that are yours.
 
 Drag an actor onto the list to link it, or turn on Edit and use **Create Companion** to make a new one. Each row opens the creature's sheet, puts its token on the scene you are looking at or takes it off again, and can unlink it. **Unlinking only removes the link** — the creature stays in the world, so you can link it again later, or to someone else.

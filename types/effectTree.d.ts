@@ -13,6 +13,7 @@ export type EffectNode =
 	| MoveNode
 	| PoolNode
 	| SavingThrowNode
+	| SummonCreatureNode
 	| TextNode
 	| UseItemNode
 	| WoundNode;
@@ -44,6 +45,25 @@ export type UseItemNode = {
 	noTempHp: boolean;
 	/** Leaves out the item that gave the actor's current Form. Steps from before it have none. */
 	notCurrentForm?: boolean;
+	parentContext: string | null;
+	parentNode: string | null;
+};
+
+/**
+ * Brings a creature into play when the card's use resolves.
+ *
+ * The step names a Summon rule on the same item rather than restating it: that rule is where the
+ * creature and its control, cost and ending already live, so an author writes them once.
+ */
+export type SummonCreatureNode = {
+	id: string;
+	type: 'summonCreature';
+	/** The identifier of the Summon rule to use. Empty uses the item's only one. */
+	summonIdentifier: string;
+	/** How many creatures this use brings in. A formula against the user's roll data. */
+	count: string;
+	/** Text on the card's button. */
+	text: string;
 	parentContext: string | null;
 	parentNode: string | null;
 };

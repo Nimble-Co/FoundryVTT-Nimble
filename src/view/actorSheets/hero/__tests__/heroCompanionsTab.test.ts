@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CompanionLike } from '#utils/companions/companionLike.js';
+import type { ActiveSummonLike } from '#utils/summons/activeSummonLike.js';
 import type { SummonDefinition } from '#utils/summons/summonRules.js';
 import { blankHero, heroContext } from '../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
 import { heroCompanionsTab } from '../heroCompanionsTab.ts';
@@ -39,6 +40,19 @@ const summon = (overrides: Partial<SummonDefinition> = {}): SummonDefinition => 
 		atCap: 'block',
 		endConditions: [],
 	},
+	...overrides,
+});
+
+const inPlay = (overrides: Partial<ActiveSummonLike> = {}): ActiveSummonLike => ({
+	id: 'cast1',
+	summonIdentifier: 'summon-shadow',
+	sourceName: 'Summon Shadow',
+	creatureName: 'Shadow Minion',
+	creatureImg: 'icons/svg/shadow.svg',
+	count: 3,
+	sceneId: 'scene1',
+	sceneName: 'Ruins of Vaskal',
+	onThisScene: true,
 	...overrides,
 });
 
@@ -124,5 +138,48 @@ describe('heroCompanionsTab', () => {
 		const unlink = groupOf(hero, 'partyCompanions')?.rows[0].actions.at(-1);
 
 		expect(unlink?.intent).toEqual({ kind: 'unlinkCompanion', uuid: 'Actor.grace' });
+	});
+});
+
+describe('heroCompanionsTab in play', () => {
+	it('groups a cast on this scene apart from one on another', () => {
+		const hero = heroWith({
+			activeSummons: [
+				inPlay(),
+				inPlay({ id: 'cast2', onThisScene: false, sceneName: 'Sunken Barrow' }),
+			],
+		});
+
+		expect(groupIds(hero)).toEqual(['activeSummons', 'otherScenes']);
+	});
+
+	it('counts the creatures of a cast on one row rather than one row each', () => {
+		const hero = heroWith({ activeSummons: [inPlay({ count: 3 })] });
+
+		const rows = groupOf(hero, 'activeSummons')?.rows ?? [];
+		expect(rows).toHaveLength(1);
+		expect(rows[0].count).toBe(3);
+	});
+
+	it('keeps two casts of the same summon as two rows', () => {
+		const hero = heroWith({
+			activeSummons: [inPlay({ id: 'a' }), inPlay({ id: 'b' })],
+		});
+
+		expect(groupOf(hero, 'activeSummons')?.rows).toHaveLength(2);
+	});
+
+	it('drops a cast whose creatures have all left', () => {
+		const hero = heroWith({ activeSummons: [inPlay({ count: 0 })] });
+
+		expect(groupIds(hero)).toEqual([]);
+	});
+
+	it('offers to select the tokens of a cast and to dismiss it', () => {
+		const hero = heroWith({ activeSummons: [inPlay()] });
+
+		const actions = groupOf(hero, 'activeSummons')?.rows[0].actions ?? [];
+		expect(actions.map((action) => action.id)).toEqual(['select', 'dismiss']);
+		expect(actions[1].intent).toEqual({ kind: 'dismissSummon', summonId: 'cast1' });
 	});
 });
