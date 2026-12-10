@@ -2354,7 +2354,9 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			const classHitDieSize = characterClass.system.hitDieSize;
 			const pool = this.system.attributes.hitDice[classHitDieSize.toString()];
 			if (lastHistory.hitDieAdded && pool) {
-				const remaining = (pool.origin ?? []).filter((id: string) => id !== characterClass.identifier);
+				const remaining = (pool.origin ?? []).filter(
+					(id: string) => id !== characterClass.identifier,
+				);
 				plan.actorUpdate[`system.attributes.hitDice.${classHitDieSize}`] =
 					remaining.length === 0
 						? new foundry.data.operators.ForcedDeletion()
