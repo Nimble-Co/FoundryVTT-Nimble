@@ -7639,6 +7639,8 @@
 				"keptOutHeading": "Kept out",
 				"gmEditedHeading": "Left as they were",
 				"notesHeading": "Notes",
+				"identifierChanged": "Identifier {from} is now {to}. Links in this world were changed too. Check macros and modules that use {from}.",
+				"identifierKept": "Kept the link to {identifier}: more than one item had this Identifier. Change it by hand.",
 				"gmEditedHint": "These copies do not hold the old compendium data. Possibly someone edited them. The migration did not change them, so it did not replace an edit. Change them by hand, or replace them with a new copy from the compendium.",
 				"errorsHeading": "Errors",
 				"structureStillRan": "Changes to the data structure still ran on these copies.",
