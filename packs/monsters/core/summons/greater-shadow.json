@@ -1,7 +1,7 @@
 {
 	"name": "Greater Shadow",
 	"type": "minion",
-	"folder": "a7664c2052fa54b0",
+	"folder": "e9dbe513f5ad32b9",
 	"img": "icons/magic/perception/shadow-stealth-eyes-purple.webp",
 	"system": {
 		"attributes": {
@@ -13,7 +13,7 @@
 		},
 		"description": "<p>Summoned by Greater Shadow. Follows the normal minion rules: 1 HP, no damage bonus, and does not crit. When it dies, it explodes into 5 shadow minions; place them anywhere within 8 spaces.</p>",
 		"details": {
-			"creatureType": "Shadows",
+			"creatureType": "Summons",
 			"level": "1"
 		},
 		"savingThrows": {
