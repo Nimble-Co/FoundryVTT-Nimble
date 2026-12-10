@@ -1,25 +1,8 @@
 <script>
-	import { setContext, untrack } from 'svelte';
 	import { SYSTEM_ID } from '#system';
-	import calculateHeaderTextColor from '../dataPreparationHelpers/calculateHeaderTextColor.js';
-
-	import ActionDeltaSummaryNode from './components/ActionDeltaSummaryNode.svelte';
-	import CardBodyHeader from './components/CardBodyHeader.svelte';
-	import FreeUseLine from './components/FreeUseLine.svelte';
-	import CardEvents from './components/CardEvents.svelte';
-	import CardHeader from './components/CardHeader.svelte';
-	import CostLines from './components/CostLines.svelte';
-	import ChaosButton from './components/ChaosButton.svelte';
-	import ChargeConsumptionNode from './components/ChargeConsumptionNode.svelte';
-	import GrantedActionOffers from './components/GrantedActionOffers.svelte';
-	import IncomingReactionPrompts from './components/IncomingReactionPrompts.svelte';
-	import ItemCardEffects from './components/ItemCardEffects.svelte';
-	import Targets from './components/Targets.svelte';
-	import TemplateSection from './components/TemplateSection.svelte';
-	import { cardPrimaryRoll } from './components/attackOutcomeTags.ts';
-	import { cardMeta } from './cardMeta.ts';
 	import { halfRangeTag } from '#utils/damage/weaponAttack.js';
-	import { setTargetsSectionShown } from './targetsSection.ts';
+	import ActivationCard from './ActivationCard.svelte';
+	import { cardMeta } from './cardMeta.ts';
 
 	function getAttackTypeLabel(attackType, distance) {
 		if (!attackType) return null;
@@ -30,81 +13,45 @@
 
 	const { messageDocument } = $props();
 
-	let { activation, name, description, featureType, image, attackType, attackDistance } = $derived(
-		messageDocument.reactive.system,
-	);
+	let {
+		activation,
+		name,
+		description: text,
+		featureType,
+		attackType,
+		attackDistance,
+	} = $derived(messageDocument.reactive.system);
 
 	let subheading = $derived(cardMeta(messageDocument.reactive));
 	let itemUuid = $derived(messageDocument.reactive.flags?.[SYSTEM_ID]?.itemUuid ?? null);
 	let attackTypeLabel = $derived(
 		halfRangeTag(activation) || getAttackTypeLabel(attackType, attackDistance),
 	);
-
-	const headerBackgroundColor = $derived(messageDocument.reactive.author.color);
-	const headerTextColor = $derived(calculateHeaderTextColor(headerBackgroundColor));
-
-	setContext(
-		'messageDocument',
-		untrack(() => messageDocument),
-	);
-
-	const showsTargets = untrack(() => featureType === 'feature' || featureType === 'monsterFeature');
-	setTargetsSectionShown(showsTargets);
 </script>
 
-<CardHeader {messageDocument} />
-
-<article
-	class="nimble-chat-card__body"
-	style="--nimble-user-background-color: {headerBackgroundColor}; --nimble-user-text-color: {headerTextColor};"
+<ActivationCard
+	{messageDocument}
+	heading={name}
+	headingUuid={itemUuid}
+	{subheading}
+	showsSteps={featureType === 'feature' || featureType === 'monsterFeature'}
 >
-	<CardBodyHeader
-		image={image || 'icons/svg/item-bag.svg'}
-		alt={name}
-		heading={name}
-		headingUuid={itemUuid}
-		{subheading}
-	/>
+	{#snippet tags()}
+		{#if attackTypeLabel}
+			<section class="nimble-card-section nimble-card-section--attack-type">
+				<span class="nimble-attack-type-tag">{attackTypeLabel}</span>
+			</section>
+		{/if}
+	{/snippet}
 
-	<CostLines />
-
-	<FreeUseLine />
-
-	{#if attackTypeLabel}
-		<section class="nimble-card-section nimble-card-section--attack-type">
-			<span class="nimble-attack-type-tag">{attackTypeLabel}</span>
-		</section>
-	{/if}
-
-	{#if showsTargets}
-		<Targets />
-	{/if}
-
-	<TemplateSection {messageDocument} {name} />
-
-	{#if description}
-		<section class="nimble-card-section nimble-card-section--description">
-			{@html description}
-		</section>
-	{/if}
-
-	{#if featureType === 'feature' || featureType === 'monsterFeature'}
-		<ItemCardEffects />
-	{/if}
-
-	<GrantedActionOffers />
-
-	{#if !cardPrimaryRoll(messageDocument.reactive.system)}
-		<ChaosButton />
-	{/if}
-	<IncomingReactionPrompts place="options" />
-
-	<ChargeConsumptionNode />
-
-	<ActionDeltaSummaryNode />
-
-	<CardEvents {messageDocument} />
-</article>
+	{#snippet description()}
+		{#if text}
+			<section class="nimble-card-section nimble-card-section--description">
+				{@html text}
+			</section>
+		{/if}
+	{/snippet}
+</ActivationCard>
 
 <style lang="scss">
 	.nimble-card-section--attack-type {

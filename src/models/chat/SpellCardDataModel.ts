@@ -1,23 +1,5 @@
-import { activation } from '../item/common.js';
-import {
-	appliedDamage,
-	appliedHealing,
-	attackResultChanges,
-	concentration,
-	costs,
-	damageBack,
-	defends,
-	grantedActionOffers,
-	incomingReactions,
-	keptAmount,
-	metadata,
-	migrateIncomingReactions,
-	movementOffers,
-	optionNotes,
-	primaryDieBonuses,
-	rerollHistory,
-	targets,
-} from './common.js';
+import { type ActivationCardSchema, activationCardFields } from './activationCard.js';
+import { concentration, migrateIncomingReactions, optionNotes } from './common.js';
 
 const { fields } = foundry.data;
 
@@ -27,8 +9,6 @@ const spellCardSchema = () => ({
 		higherLevelEffect: new fields.HTMLField({ required: false, initial: '', nullable: false }),
 		upcastEffect: new fields.HTMLField({ required: false, initial: '', nullable: false }),
 	}),
-	isCritical: new fields.BooleanField({ required: true, initial: false, nullable: false }),
-	isMiss: new fields.BooleanField({ required: true, initial: false, nullable: false }),
 	school: new fields.StringField({ required: true, initial: '', nullable: false }),
 	spellName: new fields.StringField({ required: true, initial: '', nullable: false }),
 	tier: new fields.NumberField({
@@ -54,24 +34,10 @@ const spellCardSchema = () => ({
 
 declare namespace NimbleSpellCardData {
 	type Schema = DataSchema &
-		ReturnType<typeof activation> &
-		ReturnType<typeof appliedDamage> &
-		ReturnType<typeof appliedHealing> &
+		ActivationCardSchema &
 		ReturnType<typeof concentration> &
-		ReturnType<typeof grantedActionOffers> &
-		ReturnType<typeof incomingReactions> &
-		ReturnType<typeof rerollHistory> &
-		ReturnType<typeof attackResultChanges> &
-		ReturnType<typeof costs> &
-		ReturnType<typeof defends> &
-		ReturnType<typeof keptAmount> &
-		ReturnType<typeof primaryDieBonuses> &
-		ReturnType<typeof damageBack> &
-		ReturnType<typeof movementOffers> &
 		ReturnType<typeof optionNotes> &
-		ReturnType<typeof metadata> &
-		ReturnType<typeof spellCardSchema> &
-		ReturnType<typeof targets>;
+		ReturnType<typeof spellCardSchema>;
 	interface BaseData extends Record<string, unknown> {}
 	interface DerivedData extends Record<string, unknown> {}
 }
@@ -84,24 +50,10 @@ class NimbleSpellCardData extends foundry.abstract.TypeDataModel<
 > {
 	static override defineSchema(): NimbleSpellCardData.Schema {
 		return {
-			...activation(),
-			...appliedDamage(),
-			...appliedHealing(),
+			...activationCardFields(),
 			...concentration(),
-			...grantedActionOffers(),
-			...incomingReactions(),
-			...rerollHistory(),
-			...attackResultChanges(),
-			...costs(),
-			...defends(),
-			...keptAmount(),
-			...primaryDieBonuses(),
-			...damageBack(),
-			...movementOffers(),
 			...optionNotes(),
 			...spellCardSchema(),
-			...metadata(),
-			...targets(),
 		};
 	}
 
