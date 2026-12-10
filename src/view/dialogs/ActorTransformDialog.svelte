@@ -1,9 +1,9 @@
 <!--
 @component
-The Transform window, built from the parts of the sheet. The rail shows the actor as the Form will have it, with
-Transform and Cancel. Beside it are the presets, and under Advanced a row for each part of the settings: the row
-says what the part does now and opens in place, one at a time. In a narrow window the rail is a band on top and the
-buttons go to the foot.
+The Transform window, built from the parts of the sheet. The rail shows the actor as the Form will have it, and
+Transform and Cancel sit under it. Beside it are the presets, and under Advanced a row for each part of the
+settings: the row says what the part does now and opens in place, one at a time. In a narrow window the rail is a
+band on top and the buttons go to the foot.
 -->
 <script lang="ts">
 	import type { ActorTransformDialogProps } from '#types/components/ActorTransformDialog.d.ts';
@@ -20,14 +20,12 @@ buttons go to the foot.
 
 	const TEXT = 'NIMBLE.transformation';
 	const view = createActorTransformDialogState(() => ({ actor, creature, dialog }));
-	const transformLabel = localize(ACTOR_TRANSFORM.label);
 	const uid = $props.id();
 
 	let root: HTMLDivElement | undefined = $state();
 
 	$effect(() => {
-		const buttons = root?.querySelectorAll<HTMLElement>('[data-autofocus]') ?? [];
-		[...buttons].find((button) => button.offsetParent !== null)?.focus();
+		root?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
 	});
 </script>
 
@@ -38,13 +36,8 @@ buttons go to the foot.
 			actor={view.actor}
 			creatureName={view.creature?.name ?? null}
 			note={view.parts.heroCreatureNote}
-			{transformLabel}
-			transformIcon={ACTOR_TRANSFORM.icon}
-			disabledReason={view.disabledReason}
 			ondrop={(event) => void view.drop(event)}
 			onclear={view.clear}
-			ontransform={view.transform}
-			oncancel={view.cancel}
 		/>
 		<div class="main">
 			<h1 class="title">{view.title}</h1>
@@ -80,22 +73,23 @@ buttons go to the foot.
 					</div>
 				{/if}
 			</div>
-			<div class="foot">
-				<Button
-					label={localize('NIMBLE.rollWindow.cancel')}
-					tooltip={localize('NIMBLE.rollWindow.cancelHint')}
-					onclick={view.cancel}
-				/>
-				<Button
-					variant="primary"
-					icon={ACTOR_TRANSFORM.icon}
-					label={transformLabel}
-					autofocus
-					disabled={!!view.disabledReason}
-					tooltip={view.disabledReason || undefined}
-					onclick={view.transform}
-				/>
-			</div>
+		</div>
+		<div class="acts nimble-chrome">
+			<Button
+				variant="primary"
+				icon={ACTOR_TRANSFORM.icon}
+				label={localize(ACTOR_TRANSFORM.label)}
+				autofocus
+				disabled={!!view.disabledReason}
+				tooltip={view.disabledReason || undefined}
+				onclick={view.transform}
+			/>
+			{#if view.disabledReason}<p class="reason">{view.disabledReason}</p>{/if}
+			<Button
+				label={localize('NIMBLE.rollWindow.cancel')}
+				tooltip={localize('NIMBLE.rollWindow.cancelHint')}
+				onclick={view.cancel}
+			/>
 		</div>
 	</div>
 </div>
@@ -109,12 +103,19 @@ buttons go to the foot.
 		color: var(--nimble-ui-ink);
 	}
 	.layout {
-		display: flex;
+		display: grid;
+		grid-template:
+			'rail main' minmax(0, 1fr)
+			'acts main' auto
+			/ 236px minmax(0, 1fr);
 		height: 100%;
 		min-height: 0;
 	}
+	.layout > :global(.rail) {
+		grid-area: rail;
+	}
 	.main {
-		flex: 1;
+		grid-area: main;
 		min-width: 0;
 		min-height: 0;
 		display: flex;
@@ -132,9 +133,9 @@ buttons go to the foot.
 		overflow: hidden;
 		font-family: var(--nimble-primary-font);
 		font-size: 1.062rem;
+		font-weight: 900;
 		letter-spacing: 0;
 		text-transform: none;
-		font-weight: 700;
 		white-space: nowrap;
 		text-overflow: ellipsis;
 		color: var(--nimble-ui-ink);
@@ -156,7 +157,7 @@ buttons go to the foot.
 		align-items: center;
 		gap: 8px;
 		width: calc(100% + 16px);
-		min-height: 40px;
+		min-height: 44px;
 		margin: 0 -8px;
 		padding: 3px 8px;
 		border-radius: 4px;
@@ -175,7 +176,7 @@ buttons go to the foot.
 		width: 14px;
 		font-size: 0.688rem;
 		color: var(--nimble-ui-ink-dim);
-		transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+		transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
 	.part i.open {
 		transform: rotate(180deg);
@@ -189,7 +190,7 @@ buttons go to the foot.
 	}
 	.text b {
 		font-size: 0.875rem;
-		font-weight: 700;
+		font-weight: 600;
 		line-height: 1.2;
 	}
 	.text small {
@@ -207,8 +208,28 @@ buttons go to the foot.
 		gap: 11px;
 		padding: 4px 0 12px 22px;
 	}
-	.foot {
-		display: none;
+	.acts {
+		grid-area: acts;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		padding: 0 12px 12px;
+		border-right: 1px solid var(--nimble-ui-line);
+	}
+	.acts :global(.btn) {
+		flex: none;
+		width: 100%;
+		height: 30px;
+	}
+	.acts :global(.btn.primary) {
+		height: 36px;
+	}
+	.reason {
+		margin: 0;
+		font-size: 0.75rem;
+		line-height: 1.35;
+		text-align: center;
+		color: var(--nimble-ui-ink-muted);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
@@ -219,7 +240,11 @@ buttons go to the foot.
 
 	@container transform-window (width < 560px) {
 		.layout {
-			flex-direction: column;
+			grid-template:
+				'rail' auto
+				'main' minmax(0, 1fr)
+				'acts' auto
+				/ minmax(0, 1fr);
 		}
 		.title {
 			display: none;
@@ -227,19 +252,24 @@ buttons go to the foot.
 		.scroll {
 			padding-top: 10px;
 		}
-		.foot {
-			flex: none;
-			display: flex;
-			gap: 6px;
+		.acts {
+			flex-flow: row wrap;
 			padding: 10px 12px;
 			border-top: 1px solid var(--nimble-ui-line);
+			border-right: 0;
 		}
-		.foot :global(.btn.secondary) {
+		.acts :global(.btn) {
+			order: 1;
+			width: auto;
 			height: 34px;
 			padding: 0 14px;
 		}
-		.foot :global(.btn.primary) {
+		.acts :global(.btn.primary) {
+			order: 2;
 			flex: 1;
+		}
+		.reason {
+			width: 100%;
 		}
 	}
 </style>

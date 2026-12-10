@@ -158,14 +158,8 @@ export interface ActorTransformRailProps {
 	creatureName: string | null;
 	/** Why some settings do nothing, as with a hero as the creature. Empty when there is no reason. */
 	note: string;
-	transformLabel: string;
-	transformIcon: string;
-	/** Empty when Transform can be used. */
-	disabledReason: string;
 	ondrop(event: DragEvent): void;
 	onclear(): void;
-	ontransform(): void;
-	oncancel(): void;
 }
 
 /** The short result of the settings, as the Form tab of an effect shows it. */

@@ -1,29 +1,16 @@
 <!--
 @component
 The rail of the Transform window: the actor as the Form will have it, as the sheet rail shows an actor. The creature's
-art with the name, HP and Armor plates, Speeds and size, saves, the abilities and the Unusable count, then Transform
-and Cancel. Before there is a creature, the art is the box to drag one into, and the rail shows the actor as it is.
+art with the name, HP and Armor plates, Speeds and size, saves, the abilities and the Unusable count. Before there
+is a creature, the art is the box to drag one into, and the rail shows the actor as it is.
 The rail stays dark in both themes (`nimble-chrome`).
 -->
 <script lang="ts">
 	import type { ActorTransformRailProps } from '#types/components/ActorTransformDialog.d.ts';
 	import localize from '#utils/localize.js';
-	import Button from '#view/actorSheets/parts/Button.svelte';
-	import RollModeMark from '#view/actorSheets/hero/sections/RollModeMark.svelte';
+	import RollModeMark from '#view/actorSheets/parts/RollModeMark.svelte';
 
-	let {
-		result,
-		actor,
-		creatureName,
-		note,
-		transformLabel,
-		transformIcon,
-		disabledReason,
-		ondrop,
-		onclear,
-		ontransform,
-		oncancel,
-	}: ActorTransformRailProps = $props();
+	let { result, actor, creatureName, note, ondrop, onclear }: ActorTransformRailProps = $props();
 
 	const TEXT = 'NIMBLE.transformation';
 	const NUMBERS = `${TEXT}.numbers`;
@@ -118,23 +105,6 @@ The rail stays dark in both themes (`nimble-chrome`).
 			</dl>
 		{/if}
 		{#if note}<p class="note">{note}</p>{/if}
-		<div class="acts">
-			<Button
-				variant="primary"
-				icon={transformIcon}
-				label={transformLabel}
-				autofocus
-				disabled={!!disabledReason}
-				tooltip={disabledReason || undefined}
-				onclick={ontransform}
-			/>
-			{#if disabledReason}<p class="reason">{disabledReason}</p>{/if}
-			<Button
-				label={localize('NIMBLE.rollWindow.cancel')}
-				tooltip={localize('NIMBLE.rollWindow.cancelHint')}
-				onclick={oncancel}
-			/>
-		</div>
 	</div>
 </aside>
 
@@ -179,7 +149,7 @@ The rail stays dark in both themes (`nimble-chrome`).
 		top: 10px;
 		z-index: 3;
 		background: var(--nimble-ui-scrim);
-		color: hsl(36, 58%, 90%);
+		color: var(--nimble-ui-ink);
 	}
 	.from {
 		left: 10px;
@@ -216,7 +186,7 @@ The rail stays dark in both themes (`nimble-chrome`).
 		font-size: 0.812rem;
 	}
 	.remove:hover {
-		color: #fff;
+		color: var(--nimble-ui-highlight);
 	}
 	.remove:focus-visible {
 		outline: 2px solid var(--nimble-ui-focus);
@@ -313,7 +283,7 @@ The rail stays dark in both themes (`nimble-chrome`).
 		letter-spacing: 0.06em;
 		line-height: 1;
 		text-transform: uppercase;
-		color: #181821;
+		color: var(--nimble-ui-tone-ink);
 	}
 	.stats {
 		display: flex;
@@ -354,23 +324,22 @@ The rail stays dark in both themes (`nimble-chrome`).
 		align-items: center;
 		gap: 2px;
 	}
-	/* The rail is dark in both themes, so the ability colours are lightened for it. */
 	.save i {
 		font-size: 0.625rem;
 		font-style: normal;
 		letter-spacing: 0.06em;
 	}
 	.strength i {
-		color: color-mix(in srgb, var(--nimble-ability-strength-color) 60%, #fff);
+		color: var(--nimble-ability-strength-color);
 	}
 	.dexterity i {
-		color: color-mix(in srgb, var(--nimble-ability-dexterity-color) 60%, #fff);
+		color: var(--nimble-ability-dexterity-color);
 	}
 	.intelligence i {
-		color: color-mix(in srgb, var(--nimble-ability-intelligence-color) 60%, #fff);
+		color: var(--nimble-ability-intelligence-color);
 	}
 	.will i {
-		color: color-mix(in srgb, var(--nimble-ability-will-color) 60%, #fff);
+		color: var(--nimble-ability-will-color);
 	}
 	.facts {
 		display: grid;
@@ -393,31 +362,12 @@ The rail stays dark in both themes (`nimble-chrome`).
 		color: var(--nimble-ui-ink);
 		overflow-wrap: anywhere;
 	}
-	.note,
-	.reason {
+	.note {
 		margin: 0;
 		font-size: 0.75rem;
 		line-height: 1.35;
 		color: var(--nimble-ui-ink-muted);
 	}
-	.reason {
-		text-align: center;
-	}
-	.acts {
-		margin-top: auto;
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-	}
-	.acts :global(.btn) {
-		flex: none;
-		width: 100%;
-		height: 30px;
-	}
-	.acts :global(.btn.primary) {
-		height: 36px;
-	}
-
 	/* A narrow window: the rail is a band over the presets, and the window foot has the buttons. */
 	@container transform-window (width < 560px) {
 		.rail {
@@ -440,8 +390,7 @@ The rail stays dark in both themes (`nimble-chrome`).
 		.from span,
 		.who,
 		.saves,
-		.facts,
-		.acts {
+		.facts {
 			display: none;
 		}
 		.body {

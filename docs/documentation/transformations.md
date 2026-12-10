@@ -14,7 +14,7 @@ You can transform an actor that you own. No GM needs to be online, and the creat
 - Right-click the actor's token, then click the paw.
 - Open the menu of the sheet, then click **Transform**.
 
-If the window has no creature yet, drag one onto its left side. Choose a preset, then click **Transform**. Every preset changes the art, portrait and size:
+If the window has no creature yet, drag one into the box that says **Drag a creature here**. Choose a preset, then click **Transform**. Every preset changes the art, portrait and size:
 
 | Preset | What else changes |
 |---|---|

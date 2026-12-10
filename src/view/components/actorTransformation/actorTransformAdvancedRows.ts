@@ -13,11 +13,11 @@ const list = (labels: string[]) => labels.join(', ');
 function numbersSummary(parts: ActorTransformSettingsLines, creature: string): string {
 	const kept = parts.numbers.filter(({ keep }) => keep).map(({ label }) => label);
 	const higher = parts.numbers.filter(({ higher }) => higher).map(({ label }) => label);
-	const said = [
+	const phrases = [
 		kept.length ? pair(localize(`${TEXT}.numbers.keep`), list(kept)) : '',
 		higher.length ? pair(localize(`${TEXT}.numbers.higher`), list(higher)) : '',
 	].filter(Boolean);
-	return said.length ? said.join('; ') : localize(`${ROWS}.allForm`, { creature });
+	return phrases.length ? phrases.join('; ') : localize(`${ROWS}.allForm`, { creature });
 }
 
 /**

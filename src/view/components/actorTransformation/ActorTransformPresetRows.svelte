@@ -8,11 +8,12 @@ Save as preset for a GM.
 	import type { ActorTransformPresetRowsProps } from '#types/components/ActorTransformDialog.d.ts';
 	import localize from '#utils/localize.js';
 	import Button from '#view/actorSheets/parts/Button.svelte';
+	import type { ShippedActorTransformPreset } from '../../../models/activeEffect/nimbleEffectChoices.js';
 
 	let { presets, onchoose, ondelete, onsave }: ActorTransformPresetRowsProps = $props();
 
 	const TEXT = 'NIMBLE.transformation';
-	const ICONS: Record<string, string> = {
+	const ICONS: Record<ShippedActorTransformPreset | 'custom', string> = {
 		lookOnly: 'fa-solid fa-eye',
 		extraAbilities: 'fa-solid fa-plus',
 		keepHpAndArmor: 'fa-solid fa-shield-halved',
@@ -35,7 +36,7 @@ Save as preset for a GM.
 					{checked}
 					onchange={() => onchoose(id)}
 				/>
-				<span class="tile"><i class={ICONS[id] ?? SAVED_ICON}></i></span>
+				<span class="tile"><i class={ICONS[id as keyof typeof ICONS] ?? SAVED_ICON}></i></span>
 				<span class="text"><b>{name}</b><small>{description}</small></span>
 			</label>
 			{#if id === 'custom' && onsave}
@@ -124,7 +125,7 @@ Save as preset for a GM.
 	}
 	b {
 		font-size: 0.875rem;
-		font-weight: 700;
+		font-weight: 600;
 		line-height: 1.2;
 		color: var(--nimble-ui-ink);
 	}

@@ -30,6 +30,7 @@ export async function openActorTransformWindow(
 		width: 680,
 		height: 540,
 		resizable: true,
+		classes: ['nimble-transform-window'],
 		data: { creature },
 	});
 	windows.set(actor.uuid, dialog);
