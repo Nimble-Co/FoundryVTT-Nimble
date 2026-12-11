@@ -66,6 +66,7 @@
 				{#each initiativeMana.dice as die, index (die)}
 					{#if canRerollInitiativeManaDie(initiativeMana, die)}
 						<button
+							class="nimble-button"
 							type="button"
 							disabled={busy}
 							onclick={() =>
@@ -78,6 +79,7 @@
 					{/if}
 				{/each}
 				<button
+					class="nimble-button"
 					type="button"
 					disabled={busy}
 					onclick={() =>

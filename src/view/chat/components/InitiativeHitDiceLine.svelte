@@ -38,7 +38,7 @@
 		</p>
 		{#if !onCard.given && canAct}
 			<div class="nimble-initiative-hit-dice-line__rows">
-				<button type="button" disabled={busy} onclick={give}>
+				<button class="nimble-button" type="button" disabled={busy} onclick={give}>
 					{localize('NIMBLE.chat.initiative.initiativeHitDiceGive')}
 				</button>
 			</div>
