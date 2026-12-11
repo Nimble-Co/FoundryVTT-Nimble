@@ -9,7 +9,6 @@ import {
 } from './copyList.js';
 import { MigrationList } from './MigrationList.js';
 import type { MigrationRunner, RunProgress } from './MigrationRunner.js';
-import { MigrationRunnerBase } from './MigrationRunnerBase.js';
 import { buildReport, type MigrationReport, type ShownMessage } from './migrationReport.js';
 import type { MigrationPlan, PlanError, PlannedRoot } from './planMigration.js';
 
@@ -46,7 +45,7 @@ function readReports(): MigrationReport[] {
 
 function readRun(): SavedRun | null {
 	const run = setting<Partial<SavedRun> | null>(RUN_SETTING);
-	if (!run || run.toSchema !== MigrationRunnerBase.LATEST_SCHEMA_VERSION) return null;
+	if (!run || run.toSchema !== MigrationList.latestVersion) return null;
 	return {
 		toSchema: run.toSchema,
 		excluded: Array.isArray(run.excluded) ? run.excluded : [],
@@ -216,7 +215,7 @@ class WorldMigration {
 
 	async #run(runner: MigrationRunner, excluded: Set<string>): Promise<MigrationReport> {
 		const startedAt = this.stoppedRun?.startedAt || new Date().toISOString();
-		const toSchema = MigrationRunnerBase.LATEST_SCHEMA_VERSION;
+		const toSchema = MigrationList.latestVersion;
 		await setSetting(RUN_SETTING, { toSchema, excluded: [...excluded], startedAt });
 
 		const plan = await runner.plan(excluded);

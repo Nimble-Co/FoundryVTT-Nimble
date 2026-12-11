@@ -143,19 +143,22 @@ jobs:
     steps:
       - name: checkout code
         uses: actions/checkout@v4
-      - name: Check migration count matches schema version
-        run: |
-          MIGRATION_COUNT=$(ls -1 src/migration/migrations/Migration*.ts 2>/dev/null | grep -v '\.test\.ts$' | wc -l | tr -d ' ')
-          SCHEMA_VERSION=$(grep -E 'static LATEST_SCHEMA_VERSION\s*=' src/migration/MigrationRunnerBase.ts | grep -oE '[0-9]+')
-
-          echo "Migration files found: $MIGRATION_COUNT"
-          echo "LATEST_SCHEMA_VERSION: $SCHEMA_VERSION"
-
-          if [ "$MIGRATION_COUNT" != "$SCHEMA_VERSION" ]; then
-            echo ""
-            echo "ERROR: Migration count ($MIGRATION_COUNT) does not match LATEST_SCHEMA_VERSION ($SCHEMA_VERSION)"
-            echo "Please update LATEST_SCHEMA_VERSION in src/migration/MigrationRunnerBase.ts to $MIGRATION_COUNT"
-            exit 1
-          fi
-
-          echo "Migration version check passed!"
+      - name: install node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.node_version }}
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+      - name: Find the pnpm store
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: pnpm-${{ github.head_ref }}-${{ github.event.pull_request.head.sha }}-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-${{ github.head_ref }}-
+            pnpm-main-
+      - run: pnpm install --frozen-lockfile
+      - name: Check the migration files against the migration list
+        run: pnpm test src/migration/__tests__/MigrationList.test.ts

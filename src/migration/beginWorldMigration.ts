@@ -1,13 +1,12 @@
 import localize from '../utils/localize.js';
 import { MigrationList } from './MigrationList.js';
 import { MigrationRunner } from './MigrationRunner.js';
-import { MigrationRunnerBase } from './MigrationRunnerBase.js';
 import { WorldMigration, worldSchemaVersion } from './worldMigration.svelte.js';
 
 /** Plans the pending migrations, or none when the world is up to date. */
 async function prepareWorldMigration(): Promise<WorldMigration> {
 	const fromSchema = worldSchemaVersion();
-	if (fromSchema >= MigrationRunnerBase.LATEST_SCHEMA_VERSION) {
+	if (fromSchema >= MigrationList.latestVersion) {
 		return new WorldMigration(null, null, fromSchema);
 	}
 	ui.notifications.info(
@@ -23,7 +22,7 @@ async function prepareWorldMigration(): Promise<WorldMigration> {
  * for the GM in the World Migration window.
  */
 async function beginWorldMigration(openWindow: (migration: WorldMigration) => void): Promise<void> {
-	if (worldSchemaVersion() >= MigrationRunnerBase.LATEST_SCHEMA_VERSION) return;
+	if (worldSchemaVersion() >= MigrationList.latestVersion) return;
 	const migration = await prepareWorldMigration();
 	if (migration.copyCount > 0 || migration.stoppedRun) {
 		openWindow(migration);
@@ -46,7 +45,7 @@ async function beginWorldMigration(openWindow: (migration: WorldMigration) => vo
 
 /** A player is told the world waits for the GM's migration. Nothing is blocked. */
 function warnPlayerOfPendingMigration(): void {
-	if (worldSchemaVersion() >= MigrationRunnerBase.LATEST_SCHEMA_VERSION) return;
+	if (worldSchemaVersion() >= MigrationList.latestVersion) return;
 	ui.notifications.info(
 		localize('NIMBLE.migration.playerWaiting', { version: game.system.version }),
 	);
