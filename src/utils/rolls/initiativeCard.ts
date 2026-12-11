@@ -1,11 +1,12 @@
 import type { AnyRoll } from '#types/anyRoll.d.ts';
 import type { ResultChange, ResultUse } from '#types/resultChange.d.ts';
+import { rollInitiativeHitDice } from '#utils/combat/initiativeHitDice.js';
 import { rollInitiativeMana } from '#utils/combat/initiativeManaRoll.js';
 import { getInitiativeStartingActions } from '#utils/combat/initiativeStartingActions.js';
 import { checkCardRerollData } from '#utils/reroll/checkCardRollTarget.js';
 import { keptD20 } from '#utils/reroll/checkRollOfCard.js';
 import type { RerollingActor } from '#utils/reroll/rerollEntries.js';
-import { resultTotal, standingResultChanges } from './resultChanges.js';
+import { resultChangesOf, resultTotal, standingResultChanges } from './resultChanges.js';
 
 interface CardRoll {
 	total?: number | null;
@@ -39,6 +40,15 @@ async function initiativeCardData(input: {
 	const rerolls = actor
 		? await checkCardRerollData(actor, input.roll, { kind: 'initiative', key: '' }, rollMode)
 		: null;
+	const initiativeHitDice = await rollInitiativeHitDice(
+		actor as never,
+		input.combatId,
+		startingActionsOfCard(
+			{ total: input.roll.total, terms: input.roll.terms as unknown[] },
+			resultChangesOf(rerolls?.system),
+		),
+	);
+	const actorUuid = (actor as { uuid?: string } | null | undefined)?.uuid ?? null;
 	return {
 		type: 'initiative',
 		system: {
@@ -50,12 +60,9 @@ async function initiativeCardData(input: {
 			combatId: input.combatId,
 			combatantId: input.combatantId,
 			foldedActionDelta: input.foldedActionDelta,
-			...(initiativeMana
-				? {
-						initiativeMana,
-						actorUuid: (actor as { uuid?: string } | null | undefined)?.uuid ?? null,
-					}
-				: {}),
+			...(initiativeMana ? { initiativeMana } : {}),
+			...(initiativeHitDice ? { initiativeHitDice } : {}),
+			...(initiativeMana || initiativeHitDice ? { actorUuid } : {}),
 		},
 	};
 }

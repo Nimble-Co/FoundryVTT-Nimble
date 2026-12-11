@@ -55,6 +55,7 @@ import { HitDiceAdvantageRule } from '../models/rules/hitDiceAdvantage.js';
 import { HoldOnTargetRule } from '../models/rules/holdOnTarget.js';
 import { IncrementHitDiceRule } from '../models/rules/incrementHitDice.js';
 import { InitiativeBonusRule } from '../models/rules/initiativeBonus.js';
+import { InitiativeHitDiceRule } from '../models/rules/initiativeHitDice.js';
 import { InitiativeManaRule } from '../models/rules/initiativeMana.js';
 import { InitiativeManaRerollOnesRule } from '../models/rules/initiativeManaRerollOnes.js';
 import { InitiativeMessageRule } from '../models/rules/initiativeMessage.js';
@@ -183,6 +184,7 @@ export const RULE_CLASSES = {
 	poolDieToMax: PoolDieToMaxRule,
 	tableRoll: TableRollRule,
 	tableRollOptions: TableRollOptionsRule,
+	initiativeHitDice: InitiativeHitDiceRule,
 	initiativeMana: InitiativeManaRule,
 	initiativeManaRerollOnes: InitiativeManaRerollOnesRule,
 	maxHitDice: MaxHitDiceRule,

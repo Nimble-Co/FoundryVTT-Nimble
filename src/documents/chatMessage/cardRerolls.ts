@@ -1,5 +1,6 @@
 import { SYSTEM_ID } from '#system';
 import type { DieChange } from '#types/dieChange.d.ts';
+import type { CardInitiativeHitDice } from '#types/initiativeHitDice.d.ts';
 import type { RerollPick } from '#types/rerollPick.d.ts';
 import type { ResultChange, ResultUse } from '#types/resultChange.d.ts';
 import type { StatChoice } from '#types/rollStat.d.ts';
@@ -25,6 +26,7 @@ import {
 	withUsed,
 } from '#utils/chat/reactionRun.js';
 import { followInitiativeCard } from '#utils/combat/followInitiativeCard.js';
+import { followInitiativeHitDice } from '#utils/combat/initiativeHitDice.js';
 import { giveBack, payCost } from '#utils/cost/costLedger.js';
 import { canPayUseCost, costForDice, keepsTurnCost } from '#utils/cost/useCost.js';
 import type { AttackDelivery } from '#utils/damage/attackDelivery.js';
@@ -94,6 +96,7 @@ import {
 import { applyGrants, grantsForUse } from '#utils/reroll/rerollUseGrants.js';
 import type { RollUseKind } from '#utils/reroll/rollToReroll.js';
 import { pendingKeepOf, resultRemovalRefusal } from '#utils/rolls/cardRollState.js';
+import { startingActionsOfCard } from '#utils/rolls/initiativeCard.js';
 import {
 	newResultChange,
 	resultChangesOf,
@@ -1297,6 +1300,25 @@ export class CardRerolls {
 		} catch (error) {
 			console.error('Nimble | A combatant could not follow its Initiative card.', error);
 		}
+		try {
+			await this.#followInitiativeHitDice(after);
+		} catch (error) {
+			console.error('Nimble | The Hit Dice could not follow their Initiative card.', error);
+		}
+	}
+
+	/** The Temporary Hit Dice of an Initiative card follow its starting actions while its combat lasts. */
+	async #followInitiativeHitDice(after: readonly ResultChange[]): Promise<void> {
+		const system = this.#host.system() as { initiativeHitDice?: CardInitiativeHitDice | null };
+		const onCard = system.initiativeHitDice;
+		const rollSource = this.#host.rollsSource()[0];
+		if (!onCard || !rollSource || !game.combats?.get(onCard.combatId)) return;
+		const roll = JSON.parse(rollSource) as { total?: number; terms?: unknown[] };
+		await followInitiativeHitDice(
+			{ system, update: (changes) => this.#host.update(changes) },
+			this.#host.attacker() as never,
+			startingActionsOfCard({ total: Number(roll.total) || 0, terms: roll.terms ?? [] }, after),
+		);
 	}
 
 	/**

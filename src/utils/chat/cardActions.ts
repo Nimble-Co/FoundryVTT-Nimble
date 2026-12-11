@@ -7,6 +7,7 @@ import {
 	invokeChaos,
 	keepChaosRoll,
 } from '#utils/chaos/invokeChaos.js';
+import { giveInitiativeHitDiceOnCard } from '#utils/combat/initiativeHitDice.js';
 import {
 	regainInitiativeManaOnCard,
 	rerollInitiativeManaDieOnCard,
@@ -25,6 +26,7 @@ export type CardAction =
 	| { name: 'demandControlUsed' }
 	| { name: 'initiativeManaReroll'; index: number }
 	| { name: 'initiativeManaRegain' }
+	| { name: 'initiativeHitDiceGive' }
 	| { name: 'saveRunStop'; nodeId: string; key: string }
 	| { name: 'step'; nodeId: string; undo?: boolean };
 
@@ -63,6 +65,8 @@ async function runHere(card: ActionCard, action: CardAction): Promise<void> {
 			return rerollInitiativeManaDieOnCard(card as never, action.index);
 		case 'initiativeManaRegain':
 			return regainInitiativeManaOnCard(card as never, actorOf(card));
+		case 'initiativeHitDiceGive':
+			return giveInitiativeHitDiceOnCard(card as never, actorOf(card));
 		case 'saveRunStop':
 			await card.setFlag?.(SYSTEM_ID, saveRunStopFlag(action.nodeId, action.key), true);
 			return;
