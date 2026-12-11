@@ -14,13 +14,16 @@ const enduringSoul = {
 };
 
 function zephyr(current: number, temporary = 0, rules: unknown[] = [enduringSoul]) {
+	const flags: Record<string, unknown> = {};
 	const actor = {
 		rules,
 		system: { attributes: { hitDice: { 8: { current, temporary } } as Record<string, any> } },
+		getFlag: (_scope: string, key: string) => flags[key],
 		update: vi.fn(async (changes: Record<string, unknown>) => {
 			for (const [path, value] of Object.entries(changes)) {
-				const [, , , size, key] = path.split('.');
-				actor.system.attributes.hitDice[size][key] = value;
+				const parts = path.split('.');
+				if (parts[0] === 'flags') flags[parts.at(-1) as string] = value;
+				else actor.system.attributes.hitDice[parts[3]][parts[4]] = value;
 			}
 		}),
 	};
@@ -77,12 +80,24 @@ describe('Hit Dice at Initiative', () => {
 		expect(await rollInitiativeHitDice(zephyr(5), null, 2)).toBeNull();
 	});
 
-	it('a second roll in the same combat adds to what is left', async () => {
-		const actor = zephyr(6, 1);
+	it('gives nothing again in the same combat, and again in the next combat', async () => {
+		const actor = zephyr(5);
 
-		await rollInitiativeHitDice(actor, 'combat', 3);
+		await rollInitiativeHitDice(actor, 'combat', 2);
+		expect(await rollInitiativeHitDice(actor, 'combat', 3)).toBeNull();
+		expect(hitDiceOf(actor)).toEqual({ current: 7, temporary: 2 });
 
-		expect(hitDiceOf(actor)).toEqual({ current: 9, temporary: 4 });
+		await rollInitiativeHitDice(actor, 'next combat', 1);
+		expect(hitDiceOf(actor)).toEqual({ current: 8, temporary: 3 });
+	});
+
+	it('with Feature Effects off, a second roll in the same combat shows no second button', async () => {
+		automation = false;
+		const actor = zephyr(5);
+
+		await rollInitiativeHitDice(actor, 'combat', 2);
+
+		expect(await rollInitiativeHitDice(actor, 'combat', 2)).toBeNull();
 	});
 
 	it('with Feature Effects off, the card button gives them once', async () => {
@@ -91,7 +106,7 @@ describe('Hit Dice at Initiative', () => {
 
 		const onCard = (await rollInitiativeHitDice(actor, 'combat', 2)) as CardInitiativeHitDice;
 		expect(onCard.given).toBe(false);
-		expect(actor.update).not.toHaveBeenCalled();
+		expect(hitDiceOf(actor)).toEqual({ current: 5, temporary: 0 });
 
 		const message = card(onCard);
 		await giveInitiativeHitDiceOnCard(message, actor);
