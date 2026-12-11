@@ -71,6 +71,43 @@ export function monsterSettingsTab(
 		value: text,
 	});
 
+	const companion = (): MonsterSettingsGroup[] => {
+		if (actor.type !== 'companion') return [];
+		const { attributes, details } = system;
+		return [
+			{
+				...helped('companion', [
+					value('companionKind', label(`kinds.${details.kind ?? 'adventuringCompanion'}`)),
+					{
+						kind: 'number',
+						id: 'hpPerLevel',
+						label: label('hpPerLevel'),
+						value: attributes.hpPerLevel ?? 0,
+						min: 0,
+						intent: (amount: number) => ({
+							kind: 'setCompanionField',
+							field: 'hpPerLevel',
+							value: amount,
+						}),
+					},
+					{
+						kind: 'number',
+						id: 'woundsMax',
+						label: label('woundsMax'),
+						value: attributes.wounds?.max ?? 0,
+						min: 1,
+						intent: (amount: number) => ({
+							kind: 'setCompanionField',
+							field: 'woundsMax',
+							value: amount,
+						}),
+					},
+				]),
+				hint: label('hints.companion'),
+			},
+		];
+	};
+
 	return {
 		groups: [
 			{
@@ -82,6 +119,7 @@ export function monsterSettingsTab(
 				]),
 				hint: label('hints.monster'),
 			},
+			...companion(),
 			helped('image', [
 				{
 					kind: 'number',

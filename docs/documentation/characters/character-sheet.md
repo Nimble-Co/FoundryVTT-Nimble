@@ -82,6 +82,20 @@ Your class features, subclass features, ancestry, background, and boons, grouped
 
 Everything a class gives you sits under that class. The features it hands you automatically come first, then your subclass and the features it brings, then each named set of choices the class offers under a heading of its own, taken from the name of the set. A Shadowmancer sees **Lesser Invocations** and **Greater Invocations** as separate headings under their class rather than one long list, and a class offering no such choices shows no extra headings at all. Ancestry and background keep their own sections below. In each group, the features are in the order of the level at which you got them.
 
+#### Companions
+
+The Features tab has two lists: **Features** and **Companions**. The Companions list holds the creatures that fight alongside you.
+
+**Available to summon** lists what your features can bring into play, whether or not any of them are out. Each entry shows the rules that feature states: who controls the creature, what commanding it costs, how many you may have at once, and what ends it. Nimble has no general summoning rule, so features often leave some of this unsaid, and anything unsaid reads **Ask the GM** rather than being guessed for you.
+
+**Party companions** holds Adventuring Companions, which belong to the party rather than to one hero, so any hero can decide when one takes its action. **Pets and sidekicks** holds the creatures that are yours.
+
+Drag an actor onto the list to link it, or turn on Edit and use **Create Companion** to make a new one. Each row opens the creature's sheet, puts its token on the scene you are looking at or takes it off again, and can unlink it. **Unlinking only removes the link** — the creature stays in the world, so you can link it again later, or to someone else.
+
+::: details A companion whose actor was deleted
+If the world actor behind a link is deleted, the row stays and says so, offering only **Unlink**. Hiding it would leave an entry nobody could see or clear.
+:::
+
 ### Spells
 
 Your known spells. The buttons at the top group them **By tier** or **By school**. Click a spell to cast it. Spells that can be upcast open a window asking how much mana to spend, with a preview of what the extra mana buys.

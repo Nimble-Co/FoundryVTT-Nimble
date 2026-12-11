@@ -347,8 +347,8 @@ class NimbleBaseActor<
 	}
 
 	/**
-	 * Convert this monster between the standard (`npc`), `minion`, and `soloMonster`
-	 * subtypes, preserving its name, items, and shared system data. Fields that don't
+	 * Convert this monster between the standard (`npc`), `minion`, `soloMonster` and
+	 * `companion` subtypes, preserving its name, items, and shared system data. Fields that don't
 	 * exist on the target subtype (e.g. an NPC's flunky flag) are dropped by the data
 	 * model when the type changes.
 	 */

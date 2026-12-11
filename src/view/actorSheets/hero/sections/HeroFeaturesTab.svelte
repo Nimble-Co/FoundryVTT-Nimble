@@ -8,6 +8,7 @@ While transformed, the Unusable features are in a closed group at the bottom. In
 	import ExpandAllButton from '../../parts/ExpandAllButton.svelte';
 	import { setOpenRows } from '../../shared/sheetUiState.ts';
 	import { tabRowIds } from '../../shared/tabRowIds.ts';
+	import FeaturesSubTabs from './FeaturesSubTabs.svelte';
 	import HeroRowGroupList from './HeroRowGroupList.svelte';
 	import HeroUnusableGroup from './HeroUnusableGroup.svelte';
 
@@ -16,6 +17,8 @@ While transformed, the Unusable features are in a closed group at the bottom. In
 	const rowIds = $derived(tabRowIds(view.groups, view.unusable));
 	const allOpen = $derived(rowIds.length > 0 && rowIds.every((id) => ui.openRows.includes(id)));
 </script>
+
+<FeaturesSubTabs {ui} />
 
 <div class="bar">
 	{#if ui.editing}

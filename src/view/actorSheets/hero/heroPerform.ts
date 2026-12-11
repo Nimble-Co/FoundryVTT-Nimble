@@ -12,6 +12,14 @@ import { rollChargeDie } from '#utils/chargePool/chargePoolRoll.js';
 import { requestAdvanceCombatTurn } from '#utils/combat/combatTurnActions.js';
 import { initiativeRollLock } from '#utils/combat/initiativeRollLock.js';
 import { queueCombatantMutationWithFreshDocument } from '#utils/combat/queueCombatantMutationWithFreshDocument.js';
+import {
+	createCompanion,
+	linkCompanion,
+	openCompanion,
+	placeCompanion,
+	removeCompanionToken,
+	unlinkCompanion,
+} from '#utils/companions/companionActions.js';
 import { getDicePoolConsumers } from '#utils/dicePool/dicePoolConsumers.js';
 import { rollDieIntoPool, setPoolFaces } from '#utils/dicePool/dicePoolRefill.js';
 import { getPools as getDicePools } from '#utils/dicePool/dicePoolSync.js';
@@ -330,6 +338,24 @@ export function createHeroPerform(actor: NimbleCharacter, sheet: HeroPerformShee
 					string,
 					unknown
 				>);
+				return;
+			case 'createCompanion':
+				await createCompanion(actor);
+				return;
+			case 'linkCompanion':
+				await linkCompanion(actor, intent.uuid);
+				return;
+			case 'unlinkCompanion':
+				await unlinkCompanion(actor, intent.uuid);
+				return;
+			case 'openCompanion':
+				await openCompanion(intent.uuid);
+				return;
+			case 'placeCompanion':
+				await placeCompanion(intent.uuid);
+				return;
+			case 'removeCompanionToken':
+				await removeCompanionToken(intent.uuid);
 				return;
 			case 'dropItem':
 				await sheet.dropItem(intent.data, intent.containerId);
