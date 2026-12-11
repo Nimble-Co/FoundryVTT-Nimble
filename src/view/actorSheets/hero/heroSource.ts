@@ -43,7 +43,7 @@ export interface HeroActorLike {
 			initiative: RolledValue & { bonuses: string };
 			movement: Record<string, number>;
 			sizeCategory: string;
-			hitDice: Record<string, { current: number; bonus?: number }>;
+			hitDice: Record<string, { current: number; temporary?: number; bonus?: number }>;
 			bonusHitDice: { size: number; value: number }[];
 			hitDiceSizeBonus: number;
 			damageResistances: string[];

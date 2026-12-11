@@ -33,6 +33,10 @@ export interface HitDiceMeterView {
 	sizes: string;
 	value: number;
 	max: number;
+	/** the highest number you can type: the maximum plus the temporary dice */
+	limit: number;
+	/** the temporary dice in `value`, in words; null with none */
+	temporary: string | null;
 	/** one die size: you type the current number; more sizes: the edit window */
 	typeable: boolean;
 	summary: string;
@@ -254,6 +258,7 @@ function hitDiceMeter(actor: HeroActorLike, context: HeroSheetContext): HitDiceM
 	const { localize } = context;
 	const value = bySize.reduce((sum, [, data]) => sum + data.current, 0);
 	const max = bySize.reduce((sum, [, data]) => sum + data.total, 0);
+	const temporary = bySize.reduce((sum, [, data]) => sum + data.temporary, 0);
 	return {
 		kind: 'hitDice',
 		id: 'hitDice',
@@ -261,6 +266,10 @@ function hitDiceMeter(actor: HeroActorLike, context: HeroSheetContext): HitDiceM
 		sizes: bySize.map(([size]) => `d${size}`).join(' + '),
 		value,
 		max,
+		limit: max + temporary,
+		temporary: temporary
+			? context.format(`${METER}.temporary`, { count: String(temporary) })
+			: null,
 		typeable: bySize.length <= 1,
 		summary: `${value}/${max}`,
 		currentLabel: localize('NIMBLE.hitDice.currentHitDice'),
