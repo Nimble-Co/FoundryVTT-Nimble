@@ -41,6 +41,7 @@ describe('HitDiceManager', () => {
 		expect(manager.bySize[8]).toEqual({
 			current: 2,
 			total: 2,
+			temporary: 0,
 		});
 	});
 
@@ -52,6 +53,7 @@ describe('HitDiceManager', () => {
 		expect(manager.bySize[8]).toEqual({
 			current: 0,
 			total: 0,
+			temporary: 0,
 		});
 	});
 });

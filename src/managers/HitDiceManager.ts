@@ -1,15 +1,4 @@
-import { clampHitDiceBySize } from '#utils/actor/clampHitDiceBySize.ts';
-
-// Die size progression: d4 -> d6 -> d8 -> d10 -> d12 -> d20
-const DIE_SIZES = [4, 6, 8, 10, 12, 20];
-
-function incrementDieSize(baseSize: number, steps: number): number {
-	const currentIndex = DIE_SIZES.indexOf(baseSize);
-	if (currentIndex === -1) return baseSize; // Unknown die size, return as-is
-
-	const newIndex = Math.min(currentIndex + steps, DIE_SIZES.length - 1);
-	return DIE_SIZES[newIndex];
-}
+import { type HitDiceOfSize, hitDiceBySize, incrementDieSize } from '#utils/actor/hitDiceBySize.js';
 
 class HitDiceManager {
 	#actor: NimbleCharacterInterface;
@@ -49,67 +38,17 @@ class HitDiceManager {
 		return this.dieSizes.size ? Math.max(...this.dieSizes) : 0;
 	}
 
-	get bySize(): Record<string, { current: number; total: number }> {
-		// Get hit dice size bonus from rules (e.g., Oozeling's Odd Constitution)
-		const hitDiceSizeBonus =
-			(this.#actor.system.attributes as { hitDiceSizeBonus?: number }).hitDiceSizeBonus ?? 0;
-
-		const hitDiceByClass = Object.values(this.#actor.classes ?? {}).reduce((acc, cls) => {
-			const { total } = cls.hitDice;
-			// Apply hit dice size bonus to get effective size
-			const size = incrementDieSize(cls.hitDice.size, hitDiceSizeBonus);
-			acc[size] ??= { current: 0, total: 0 };
-			acc[size].current += this.#actor.system.attributes.hitDice[size]?.current ?? 0;
-			acc[size].total += total;
-			return acc;
-		}, {});
-
-		// Get effective class sizes for later checks
-		const effectiveClassSizes = Object.values(this.#actor.classes ?? {}).map((cls) =>
-			incrementDieSize(cls.hitDice.size, hitDiceSizeBonus),
-		);
-
-		// Factor in bonus hit dice from the bonusHitDice array
-		// Apply hitDiceSizeBonus to increment these dice as well
-		for (const entry of this.#actor.system.attributes.bonusHitDice ?? []) {
-			const size = incrementDieSize(entry.size, hitDiceSizeBonus);
-			hitDiceByClass[size] ??= { current: 0, total: 0 };
-			hitDiceByClass[size].total += entry.value;
-
-			// If this size wasn't from a class (after applying bonus), get the current value from hitDice record
-			if (!effectiveClassSizes.includes(size)) {
-				hitDiceByClass[size].current = this.#actor.system.attributes.hitDice[size]?.current ?? 0;
-			}
-		}
-
-		// Get effective bonus array sizes (after increment) for later checks
-		const effectiveBonusArraySizes = (this.#actor.system.attributes.bonusHitDice ?? []).map(
-			(entry) => incrementDieSize(entry.size, hitDiceSizeBonus),
-		);
-
-		// Factor in bonus hit dice from rules (stored in hitDice[size].bonus)
-		// Rule bonuses add to total; current comes from stored value (restored on rest)
-		// Apply hitDiceSizeBonus to increment these dice as well
-		for (const [sizeStr, hitDieData] of Object.entries(
-			this.#actor.system.attributes.hitDice ?? {},
-		)) {
-			const baseSize = Number(sizeStr);
-			const size = incrementDieSize(baseSize, hitDiceSizeBonus);
-			const bonus = (hitDieData as { bonus?: number }).bonus ?? 0;
-			if (bonus !== 0) {
-				hitDiceByClass[size] ??= { current: 0, total: 0 };
-				hitDiceByClass[size].total += bonus;
-
-				// If this size wasn't from a class or bonusHitDice array (after applying bonus), get stored current
-				const fromClass = effectiveClassSizes.includes(size);
-				const fromBonusArray = effectiveBonusArraySizes.includes(size);
-				if (!fromClass && !fromBonusArray) {
-					hitDiceByClass[size].current = this.#actor.system.attributes.hitDice[size]?.current ?? 0;
-				}
-			}
-		}
-
-		return clampHitDiceBySize(hitDiceByClass);
+	get bySize(): Record<string, HitDiceOfSize> {
+		const attributes = this.#actor.system.attributes;
+		return hitDiceBySize({
+			classes: Object.values(this.#actor.classes ?? {}).map((cls) => ({
+				hitDieSize: cls.hitDice.size,
+				classLevel: cls.hitDice.total,
+			})),
+			hitDice: attributes.hitDice ?? {},
+			bonusHitDice: attributes.bonusHitDice ?? [],
+			hitDiceSizeBonus: (attributes as { hitDiceSizeBonus?: number }).hitDiceSizeBonus ?? 0,
+		});
 	}
 
 	getHitDieData(size: number) {

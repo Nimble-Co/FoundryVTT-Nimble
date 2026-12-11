@@ -1,4 +1,4 @@
-import { incrementDieSize } from '#managers/HitDiceManager.js';
+import { type HitDiceOfSize, hitDiceBySize } from '#utils/actor/hitDiceBySize.js';
 import { poolCountText } from '#utils/chargePool/poolHeading.js';
 import { getPendingActionsLocalizationKey } from '#utils/combat/pendingActionWording.js';
 import { signedNumber } from '#utils/signedNumber.ts';
@@ -232,48 +232,25 @@ function meta(actor: HeroActorLike, context: HeroSheetContext): string {
 		: line;
 }
 
-/** The current and total Hit Dice of each die size: class dice, bonus dice and the size bonus. */
-function hitDiceBySize(actor: HeroActorLike): Map<number, { current: number; total: number }> {
+/** The Hit Dice of each die size: class dice, bonus dice and the size bonus. */
+function hitDiceOfActor(actor: HeroActorLike): Map<number, HitDiceOfSize> {
 	const { hitDice, bonusHitDice, hitDiceSizeBonus } = actor.system.attributes;
-	const current = (size: number) => hitDice[size]?.current ?? 0;
-	const bySize = new Map<number, { current: number; total: number }>();
-	const entry = (size: number) => {
-		if (!bySize.has(size)) bySize.set(size, { current: 0, total: 0 });
-		return bySize.get(size)!;
-	};
-
-	const classSizes = actor.items
-		.filter((item) => item.type === 'class')
-		.map((item) => {
-			const size = incrementDieSize(Number(item.system.hitDieSize), hitDiceSizeBonus);
-			const sized = entry(size);
-			sized.total += Number(item.system.classLevel ?? 0);
-			sized.current = current(size);
-			return size;
-		});
-	const bonusSizes = bonusHitDice.map((bonus) => {
-		const size = incrementDieSize(bonus.size, hitDiceSizeBonus);
-		const sized = entry(size);
-		sized.total += bonus.value;
-		if (!classSizes.includes(size)) sized.current = current(size);
-		return size;
+	const bySize = hitDiceBySize({
+		classes: actor.items
+			.filter((item) => item.type === 'class')
+			.map((item) => ({
+				hitDieSize: Number(item.system.hitDieSize),
+				classLevel: Number(item.system.classLevel ?? 0),
+			})),
+		hitDice,
+		bonusHitDice,
+		hitDiceSizeBonus,
 	});
-	for (const [key, data] of Object.entries(hitDice)) {
-		if (!data.bonus) continue;
-		const size = incrementDieSize(Number(key), hitDiceSizeBonus);
-		const sized = entry(size);
-		sized.total += data.bonus;
-		if (!classSizes.includes(size) && !bonusSizes.includes(size)) sized.current = current(size);
-	}
-	for (const data of bySize.values()) {
-		data.total = Math.max(data.total, 0);
-		data.current = Math.min(Math.max(data.current, 0), data.total);
-	}
-	return bySize;
+	return new Map(Object.entries(bySize).map(([size, data]) => [Number(size), data]));
 }
 
 function hitDiceMeter(actor: HeroActorLike, context: HeroSheetContext): HitDiceMeterView {
-	const bySize = [...hitDiceBySize(actor).entries()].sort(([a], [b]) => b - a);
+	const bySize = [...hitDiceOfActor(actor).entries()].sort(([a], [b]) => b - a);
 	const { localize } = context;
 	const value = bySize.reduce((sum, [, data]) => sum + data.current, 0);
 	const max = bySize.reduce((sum, [, data]) => sum + data.total, 0);
