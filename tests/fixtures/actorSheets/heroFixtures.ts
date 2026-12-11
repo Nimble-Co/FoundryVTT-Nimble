@@ -111,6 +111,7 @@ export function blankHero(overrides?: DeepPartial<HeroActorLike>): HeroActorLike
 		},
 		flags: {},
 		companions: [],
+		activeSummons: [],
 		items: [
 			heroItem({
 				id: 'classBerserker01',

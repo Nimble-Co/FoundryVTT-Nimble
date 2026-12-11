@@ -1,4 +1,5 @@
 import type { CompanionLike } from '#utils/companions/companionLike.js';
+import type { ActiveSummonLike } from '#utils/summons/activeSummonLike.js';
 import describeSummonRules from '#utils/summons/describeSummonRules.js';
 import type { HeroIntent } from './heroIntent.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
@@ -44,6 +45,35 @@ export interface HeroCompanionsTabView {
 	/** how to link an actor the world already has */
 	linkHint: string;
 	empty: string | null;
+}
+
+function summonRow(summon: ActiveSummonLike, context: HeroSheetContext): CompanionRowView {
+	const { localize, format } = context;
+
+	return {
+		id: summon.id,
+		name: summon.creatureName,
+		img: summon.creatureImg,
+		subtitle: summon.onThisScene
+			? format(`${COMP}.summonedBy`, { source: summon.sourceName })
+			: format(`${COMP}.onScene`, { scene: summon.sceneName || summon.sceneId }),
+		count: summon.count,
+		facts: [],
+		actions: [
+			{
+				id: 'select',
+				label: localize(`${COMP}.selectTokens`),
+				icon: 'fa-solid fa-crosshairs',
+				intent: { kind: 'selectSummonTokens', summonId: summon.id },
+			},
+			{
+				id: 'dismiss',
+				label: localize(`${COMP}.dismiss`),
+				icon: 'fa-solid fa-x',
+				intent: { kind: 'dismissSummon', summonId: summon.id },
+			},
+		],
+	};
 }
 
 /** A linked companion that is an Adventuring Companion belongs to the party, not to one hero. */
@@ -136,6 +166,26 @@ export function heroCompanionsTab(
 ): HeroCompanionsTabView {
 	const { localize, format } = context;
 	const groups: CompanionGroupView[] = [];
+
+	const inPlay = actor.activeSummons.filter((summon) => summon.count > 0);
+	const here = inPlay.filter((summon) => summon.onThisScene);
+	if (here.length) {
+		groups.push({
+			id: 'activeSummons',
+			label: localize(`${COMP}.groups.activeSummons`),
+			rows: here.map((summon) => summonRow(summon, context)),
+		});
+	}
+
+	const elsewhere = inPlay.filter((summon) => !summon.onThisScene);
+	if (elsewhere.length) {
+		groups.push({
+			id: 'otherScenes',
+			label: localize(`${COMP}.groups.otherScenes`),
+			note: localize(`${COMP}.notes.otherScenes`),
+			rows: elsewhere.map((summon) => summonRow(summon, context)),
+		});
+	}
 
 	const summons = actor.system.summons ?? [];
 	if (summons.length) {

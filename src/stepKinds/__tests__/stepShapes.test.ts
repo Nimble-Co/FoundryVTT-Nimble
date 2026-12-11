@@ -18,6 +18,7 @@ describe('STEP_SHAPES', () => {
 			'note',
 			'pool',
 			'savingThrow',
+			'summonCreature',
 			'useItem',
 			'wound',
 		]);
@@ -75,6 +76,7 @@ describe('the add menu', () => {
 			'move',
 			'pool',
 			'savingThrow',
+			'summonCreature',
 			'useItem',
 			'wound',
 		]);

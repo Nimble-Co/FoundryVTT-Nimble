@@ -4,6 +4,7 @@ import type { SkillKeyType } from '#types/skillKey.js';
 import type { CompanionLike } from '#utils/companions/companionLike.js';
 import type { CannotUseEntry } from '#utils/heroicActions/cannotUse.js';
 import type { HeroicReactionKey } from '#utils/incomingReactions/heroicActions.js';
+import type { ActiveSummonLike } from '#utils/summons/activeSummonLike.js';
 import type { SummonDefinition } from '#utils/summons/summonRules.js';
 import type { MonsterArmorType } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import type { ActorTransformLike } from '../shared/actorTransformView.ts';
@@ -76,6 +77,8 @@ export interface HeroActorLike {
 	};
 	/** the companion actors this hero has linked, resolved from the uuids on its flag */
 	companions: CompanionLike[];
+	/** the casts this hero has in play, one entry per cast */
+	activeSummons: ActiveSummonLike[];
 	flags: PortraitFlags & {
 		showPassiveSkillScores?: boolean;
 		/** the groups of the Spells tab; none = by tier */

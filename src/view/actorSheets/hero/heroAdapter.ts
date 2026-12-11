@@ -28,6 +28,7 @@ import {
 } from '#utils/incomingReactions/heroicActions.js';
 import localize from '#utils/localize.js';
 import type { TransferItem } from '#utils/partyInventory/planItemTransfer.ts';
+import resolveActiveSummons from '#utils/summons/resolveActiveSummons.js';
 import { getTargetedTokens, getTargetName } from '#utils/tokens/targeting.js';
 import prepareActorConditions from '#view/dataPreparationHelpers/prepareActorConditions.js';
 import { readPartyInventory } from '../../../documents/actor/partyInventoryHolder.js';
@@ -155,6 +156,7 @@ function actorLike(actor: NimbleCharacter): HeroActorLike {
 			automaticallyExecuteAvailableMacros: flags?.automaticallyExecuteAvailableMacros !== false,
 		},
 		companions: resolveCompanions(source as Parameters<typeof resolveCompanions>[0]),
+		activeSummons: resolveActiveSummons(source as Parameters<typeof resolveActiveSummons>[0]),
 		items: source.items.map((item) => itemLike(item)),
 		// item effects live on their item, so `actor.effects` alone would leave them out
 		effects: [...actor.allApplicableEffects()]

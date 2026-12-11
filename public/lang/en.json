@@ -246,11 +246,14 @@
 				},
 				"companions": {
 					"groups": {
+						"activeSummons": "Active summons",
+						"otherScenes": "Other scenes",
 						"availableToSummon": "Available to summon",
 						"partyCompanions": "Party companions",
 						"petsAndSidekicks": "Pets and sidekicks"
 					},
 					"notes": {
+						"otherScenes": "Still in play, on a scene you are not looking at. They keep running on their own terms.",
 						"partyCompanions": "An Adventuring Companion belongs to the party. Any hero can decide when it takes its action."
 					},
 					"facts": {
@@ -265,6 +268,9 @@
 					"subtitle": "{kind} · {where}",
 					"onScene": "on this scene",
 					"offScene": "not placed",
+					"summonedBy": "Summoned by {source}",
+					"selectTokens": "Select tokens",
+					"dismiss": "Dismiss",
 					"open": "Open sheet",
 					"placeToken": "Place",
 					"removeToken": "Remove",
@@ -5148,6 +5154,15 @@
 			}
 		},
 		"summons": {
+			"place": "Place",
+			"noScene": "Open a scene before summoning a creature.",
+			"noCreature": "This summon has no creature set. Add one to its Summon rule.",
+			"noRule": "This step does not say which Summon rule to use, and the item has more than one.",
+			"atCap": {
+				"title": "Already at the limit",
+				"over": "This would put you {count} over the limit. Replace the oldest to make room?",
+				"blocked": "You are already at the limit for this summon, by {count}."
+			},
 			"askGm": "Ask the GM",
 			"noCap": "No limit",
 			"cap": "Up to {count}"
@@ -6752,6 +6767,15 @@
 					"actionClear": "Clear",
 					"actionMaximizeDie": "Maximize lowest die"
 				}
+			},
+			"summonCreature": "Summon Creature",
+			"summonCreatureNode": {
+				"delete": "Delete this Summon Creature step",
+				"summonIdentifier": "Summon rule",
+				"summonIdentifierHint": "The identifier of the Summon rule on this item. Leave empty when the item has only one.",
+				"count": "How many",
+				"countHint": "A number or formula, such as @int. Empty brings in one.",
+				"text": "Text on the button"
 			},
 			"useItem": "Use an Item",
 			"useItemNode": {

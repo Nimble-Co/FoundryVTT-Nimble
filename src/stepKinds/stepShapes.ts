@@ -9,6 +9,7 @@ import { moveShape } from './move/moveShape.js';
 import { noteShape } from './note/noteShape.js';
 import { poolShape } from './pool/poolShape.js';
 import { savingThrowShape } from './savingThrow/savingThrowShape.js';
+import { summonCreatureShape } from './summonCreature/summonCreatureShape.js';
 import { useItemShape } from './useItem/useItemShape.js';
 import { woundShape } from './wound/woundShape.js';
 
@@ -23,6 +24,7 @@ export const STEP_SHAPES: { readonly [T in StepType]: StepShape<StepOf<T>> } = {
 	note: noteShape,
 	pool: poolShape,
 	savingThrow: savingThrowShape,
+	summonCreature: summonCreatureShape,
 	useItem: useItemShape,
 	wound: woundShape,
 };

@@ -10,6 +10,7 @@ import { noteActions } from './note/noteActions.js';
 import { poolActions } from './pool/poolActions.js';
 import { savingThrowActions } from './savingThrow/savingThrowActions.js';
 import { stepShapeOf } from './stepShapes.js';
+import { summonCreatureActions } from './summonCreature/summonCreatureActions.js';
 import { useItemActions } from './useItem/useItemActions.js';
 import { woundActions } from './wound/woundActions.js';
 
@@ -24,6 +25,7 @@ export const STEP_ACTIONS: { readonly [T in StepType]: StepActions<StepOf<T>> } 
 	note: noteActions,
 	pool: poolActions,
 	savingThrow: savingThrowActions,
+	summonCreature: summonCreatureActions,
 	useItem: useItemActions,
 	wound: woundActions,
 };
