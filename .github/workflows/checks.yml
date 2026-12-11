@@ -136,3 +136,29 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build Storybook
         run: pnpm storybook:build
+
+  migration-version:
+    name: Migration Version Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout code
+        uses: actions/checkout@v4
+      - name: install node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.node_version }}
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+      - name: Find the pnpm store
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: pnpm-${{ github.head_ref }}-${{ github.event.pull_request.head.sha }}-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-${{ github.head_ref }}-
+            pnpm-main-
+      - run: pnpm install --frozen-lockfile
+      - name: Check the migration files against the migration list
+        run: pnpm test src/migration/__tests__/MigrationList.test.ts
