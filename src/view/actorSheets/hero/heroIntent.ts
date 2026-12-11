@@ -94,6 +94,7 @@ export type HeroIntent =
 	| { kind: 'removeCompanionToken'; uuid: string }
 	| { kind: 'dismissSummon'; summonId: string }
 	| { kind: 'selectSummonTokens'; summonId: string }
+	| { kind: 'useNearbyOffer'; offerId: string }
 	| { kind: 'exportPdf' }
 	| { kind: 'exportJson' }
 	| { kind: 'setSpellsBy'; value: SpellsBy }

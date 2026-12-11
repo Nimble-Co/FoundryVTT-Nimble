@@ -6,7 +6,31 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "summon",
+				"disabled": false,
+				"id": "Aq7ucpS54D2ZQQvQ",
+				"identifier": "greater-shadow",
+				"label": "Greater Shadow",
+				"predicate": {},
+				"priority": 1,
+				"creatureUuid": "Compendium.nimble.nimble-monsters.Actor.V9xwhVGBNtmd0BIX",
+				"presence": "token",
+				"controlInCombat": null,
+				"controlOutOfCombat": null,
+				"turnTiming": null,
+				"commandCost": null,
+				"commandsPerTurn": null,
+				"actionsPerTurn": null,
+				"disposition": "friendly",
+				"onSceneChange": null,
+				"whenUncommanded": null,
+				"maxActive": "1",
+				"atCap": "replaceOldest",
+				"endConditions": []
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
@@ -20,7 +44,17 @@
 				"quantity": 1,
 				"type": "none"
 			},
-			"effects": [],
+			"effects": [
+				{
+					"id": "cDz2Hp4fQGSdL7qM",
+					"type": "summonCreature",
+					"summonIdentifier": "greater-shadow",
+					"count": "",
+					"text": "Summon the Greater Shadow",
+					"parentContext": null,
+					"parentNode": null
+				}
+			],
 			"showDescription": true,
 			"targets": {
 				"count": 1,

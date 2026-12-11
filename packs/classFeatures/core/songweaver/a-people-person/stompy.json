@@ -42,6 +42,43 @@
 				"costMode": "fixed",
 				"cost": "1",
 				"maxCost": ""
+			},
+			{
+				"type": "summon",
+				"disabled": false,
+				"id": "1UC2El0RA02kVmaz",
+				"identifier": "stompy",
+				"label": "Stompy",
+				"predicate": {},
+				"priority": 1,
+				"creatureUuid": "Compendium.nimble.nimble-monsters.Actor.IgYU71pcSwJv7tP5",
+				"presence": "token",
+				"controlInCombat": null,
+				"controlOutOfCombat": null,
+				"turnTiming": null,
+				"commandCost": null,
+				"commandsPerTurn": null,
+				"actionsPerTurn": null,
+				"disposition": "friendly",
+				"onSceneChange": null,
+				"whenUncommanded": null,
+				"maxActive": "",
+				"atCap": "ask",
+				"endConditions": [
+					{
+						"kind": "time",
+						"boundary": null,
+						"clock": null,
+						"span": null,
+						"value": 1,
+						"units": "rounds",
+						"who": null,
+						"event": null,
+						"effectName": "",
+						"damageTypes": [],
+						"predicate": {}
+					}
+				]
 			}
 		],
 		"activation": {
@@ -57,7 +94,17 @@
 				"quantity": 1,
 				"type": "none"
 			},
-			"effects": [],
+			"effects": [
+				{
+					"id": "3pxfyiYb1A3LqXaW",
+					"type": "summonCreature",
+					"summonIdentifier": "stompy",
+					"count": "",
+					"text": "Summon Stompy",
+					"parentContext": null,
+					"parentNode": null
+				}
+			],
 			"showDescription": true,
 			"targets": {
 				"count": 1,
@@ -70,7 +117,7 @@
 				"width": 1
 			}
 		},
-		"description": "<p>3 actions: Summon a huge hill giant for 1 round. As he enters the battlefield adjacent to you, use</p><p><strong>Stompy's Stomp</strong>: Make a DC 10 Influence check. On a success, he moves 6 spaces in a direction you choose; on a failure, he moves towards YOU instead (\"YOU NOT FRIEND!\"). He deals everything in his path damage equal to LVL+Influence check. ANY creature within 6 spaces of Stompy can use this ability once instead of an attack.</p>",
+		"description": "<p>3 actions: Summon a huge hill giant for 1 round. As he enters the battlefield adjacent to you, use</p><p><strong>Stompy's Stomp</strong>: Make a DC 10 Influence check. On a success, he moves 6 spaces in a direction you choose; on a failure, he moves towards YOU instead (\"YOU NOT FRIEND!\"). The card deals damage equal to your level plus that check. Choose everyone in his path and apply it. ANY creature within 6 spaces of Stompy can use this ability once instead of an attack.</p>",
 		"featureType": "class",
 		"class": "songweaver",
 		"group": "a-people-person",

@@ -205,6 +205,7 @@
 						"weapons": "Weapons",
 						"features": "Features",
 						"spells": "Spells",
+						"nearby": "Nearby",
 						"heroic": "Heroic actions",
 						"reactions": "Reactions"
 					},
@@ -212,6 +213,13 @@
 						"outOfCombat": "1 action each, when it is not your turn",
 						"yourTurn": "when it is not your turn, 1 action each",
 						"notYourTurn": "it is not your turn now"
+					},
+					"nearbyNote": "Offered to you by a creature standing close enough.",
+					"nearbyFrom": "From {source}",
+					"replaces": {
+						"attack": "Instead of an attack",
+						"action": "1 action",
+						"free": "Free"
 					},
 					"equipHint": "Equip a weapon in the Inventory to attack with it.",
 					"cast": "Cast {name}",
@@ -2386,6 +2394,7 @@
 			"unarmedDamage": "Unarmed Damage",
 			"reroll": "Reroll",
 			"moreFeaturesToChoose": "More Features to Choose",
+			"offerToNearby": "Offer to Nearby",
 			"summon": "Summon"
 		},
 		"rules": {
@@ -5025,6 +5034,39 @@
 					"hint": "Added to How many on the form. A number or a formula."
 				}
 			},
+			"offerToNearby": {
+				"description": "Offer this item to the creatures standing near its holder. Nothing is copied onto anybody: who may use it is worked out from where the tokens are, so a creature that walks into range gets the offer and one that walks out loses it.",
+				"range": {
+					"label": "Within",
+					"hint": "How many spaces away a creature may be and still be offered this. A number or formula."
+				},
+				"whoMayUse": {
+					"label": "Offered to",
+					"hint": "Which creatures nearby are offered it. Any means any, enemies included.",
+					"any": "Any creature",
+					"allies": "Allies",
+					"heroes": "Heroes"
+				},
+				"checkSkill": {
+					"label": "Asks for a check",
+					"hint": "The skill the creature taking this offer rolls. Leave empty for no check."
+				},
+				"checkDc": {
+					"label": "Against DC",
+					"hint": "A number or formula. Empty rolls the check with no DC, for the table to judge."
+				},
+				"usesPerCreature": {
+					"label": "Uses each",
+					"hint": "How many times one creature may take this offer."
+				},
+				"replaces": {
+					"label": "Costs them",
+					"hint": "What taking the offer costs the creature that takes it.",
+					"attack": "An attack",
+					"action": "An action",
+					"free": "Nothing"
+				}
+			},
 			"summon": {
 				"description": "Describe a creature this feature brings into play: who drives it, what commanding it costs, when it acts, how many may be out at once and what ends it. Nimble has no general summoning rule, so every box left empty stays a question for the GM rather than becoming a default.",
 				"creatureUuid": {
@@ -5092,7 +5134,7 @@
 				},
 				"maxActive": {
 					"label": "How many at once",
-					"hint": "A number or formula capping how many of this creature may be in play, such as min(@int, @level). Leave empty for no cap."
+					"hint": "A number or formula capping how many of this creature may be in play, such as min(@intelligence, @level). Leave empty for no cap."
 				},
 				"atCap": {
 					"label": "At the cap",
@@ -5152,6 +5194,13 @@
 				"label": "Only if",
 				"hint": "Conditions that have to be true for this line to end anything."
 			}
+		},
+		"companions": {
+			"offerCheckHint": "{source} is offering you this. Roll to see how it goes.",
+			"missingSummoner": "{source} deals damage from the level of the hero who summoned it, and that hero could not be found.",
+			"judgedCheckTitle": "{source}: check total",
+			"judgedCheckLabel": "What did the check total?",
+			"judgedCheckOk": "Use this total"
 		},
 		"summons": {
 			"place": "Place",
@@ -6774,7 +6823,7 @@
 				"summonIdentifier": "Summon rule",
 				"summonIdentifierHint": "The identifier of the Summon rule on this item. Leave empty when the item has only one.",
 				"count": "How many",
-				"countHint": "A number or formula, such as @int. Empty brings in one.",
+				"countHint": "A number or formula, such as @intelligence. Empty brings in one.",
 				"text": "Text on the button"
 			},
 			"useItem": "Use an Item",

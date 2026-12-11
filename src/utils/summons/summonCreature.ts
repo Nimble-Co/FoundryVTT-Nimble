@@ -9,6 +9,7 @@ import {
 	decideAtCap,
 	withoutSummon,
 } from './activeSummons.js';
+import { startSummonLifetime } from './summonLifetime.js';
 import type { SummonDefinition } from './summonRules.js';
 
 interface SummonerActor {
@@ -45,6 +46,18 @@ async function removeCast(summon: ActiveSummon): Promise<void> {
 	if (present.length) await scene.deleteEmbeddedDocuments('Token', present);
 }
 
+/** Takes back the effect that was keeping the cast alive, when it still exists. */
+async function removeLifetimeEffect(
+	summoner: SummonerActor,
+	effectId: string | null,
+): Promise<void> {
+	if (!effectId) return;
+	const effects = (
+		summoner as { effects?: { get?(id: string): { delete?(): Promise<unknown> } | undefined } }
+	).effects;
+	await effects?.get?.(effectId)?.delete?.();
+}
+
 /** Ends one cast: its creatures leave, and it stops counting against the cap. */
 export async function endSummon(summoner: SummonerActor, summonId: string): Promise<void> {
 	const summons = activeSummonsOf(summoner);
@@ -52,6 +65,7 @@ export async function endSummon(summoner: SummonerActor, summonId: string): Prom
 	if (!ending) return;
 
 	await removeCast(ending);
+	await removeLifetimeEffect(summoner, ending.lifetimeEffectId);
 	await summoner.setFlag?.(SYSTEM_ID, ACTIVE_SUMMONS_FLAG, withoutSummon(summons, summonId));
 }
 
@@ -85,8 +99,13 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 		return null;
 	}
 
+	const { presence } = definition.rules;
+	// Anchored and abstracted summons take no square: the Shepherd's spirit rides its summoner's
+	// token and the Beastmaster's beast is never on the map at all.
+	const takesASquare = presence !== 'anchored' && presence !== 'abstracted';
+
 	const creature = (await fromUuid(definition.creatureUuid)) as SummonableActor | null;
-	if (!creature?.getTokenDocument) {
+	if (takesASquare && !creature?.getTokenDocument) {
 		ui.notifications?.warn('NIMBLE.summons.noCreature', { localize: true });
 		return null;
 	}
@@ -110,35 +129,28 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 
 	for (const old of decision.replace) await endSummon(summoner, old.id);
 
-	const width = Number(creature.prototypeToken?.width ?? 1);
-	const height = Number(creature.prototypeToken?.height ?? 1);
-	const tokenIds: string[] = [];
+	const tokenIds = takesASquare
+		? await placeTokens(scene, creature as SummonableActor, definition, count)
+		: [];
+	if (takesASquare && !tokenIds.length) return null;
 
-	for (let placed = 0; placed < count; placed += 1) {
-		const spot = await pickTokenSpot(width, height);
-		if (!spot) break;
-
-		const token = await creature.getTokenDocument({
-			...spot,
-			...(definition.rules.disposition
-				? { disposition: dispositionValue(definition.rules.disposition) }
-				: {}),
-		});
-		const [created] = await scene.createEmbeddedDocuments('Token', [token.toObject()]);
-		const id = (created as { id?: string } | undefined)?.id;
-		if (id) tokenIds.push(id);
-	}
-
-	if (!tokenIds.length) return null;
-
+	const castId = newId();
 	const cast: ActiveSummon = {
-		id: newId(),
+		id: castId,
 		summonIdentifier: definition.identifier,
 		sourceUuid,
 		sourceName,
 		creatureUuid: definition.creatureUuid,
+		presence: presence ?? null,
+		count: takesASquare ? tokenIds.length : count,
 		sceneId: scene.id ?? '',
 		tokenIds,
+		lifetimeEffectId: await startSummonLifetime(
+			summoner as never,
+			castId,
+			sourceName,
+			definition.rules.endConditions,
+		),
 		castAt: Number(game.time?.worldTime ?? 0),
 	};
 
@@ -146,6 +158,40 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 	await grantCompanionControl(definition.creatureUuid, summoner.id ?? '');
 
 	return cast;
+}
+
+/** Asks for a square per creature, and stops early when the user gives up. */
+async function placeTokens(
+	scene: {
+		id?: string | null;
+		createEmbeddedDocuments(type: string, data: object[]): Promise<unknown>;
+	},
+	creature: SummonableActor,
+	definition: SummonDefinition,
+	count: number,
+): Promise<string[]> {
+	const width = Number(creature.prototypeToken?.width ?? 1);
+	const height = Number(creature.prototypeToken?.height ?? 1);
+	const placed: string[] = [];
+
+	for (let index = 0; index < count; index += 1) {
+		const spot = await pickTokenSpot(width, height);
+		if (!spot) break;
+
+		const token = await creature.getTokenDocument?.({
+			...spot,
+			...(definition.rules.disposition
+				? { disposition: dispositionValue(definition.rules.disposition) }
+				: {}),
+		});
+		if (!token) break;
+		const [created] = (await scene.createEmbeddedDocuments('Token', [token.toObject()])) as {
+			id?: string;
+		}[];
+		if (created?.id) placed.push(created.id);
+	}
+
+	return placed;
 }
 
 /** Not every summon is friendly: the Chaos table's aetherlings are hostile to the caster. */

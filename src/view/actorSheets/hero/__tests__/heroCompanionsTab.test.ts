@@ -36,7 +36,7 @@ const summon = (overrides: Partial<SummonDefinition> = {}): SummonDefinition => 
 		disposition: 'friendly',
 		onSceneChange: null,
 		whenUncommanded: null,
-		maxActive: 'min(@int, @level)',
+		maxActive: 'min(@intelligence, @level)',
 		atCap: 'block',
 		endConditions: [],
 	},

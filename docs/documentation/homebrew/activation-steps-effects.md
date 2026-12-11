@@ -101,7 +101,7 @@ Puts a creature on the map when the item is used. The step does not restate who 
 | Field | What it does |
 | :--- | :--- |
 | **Summon rule** | The identifier of the Summon rule to use. Leave empty when the item has only one. |
-| **How many** | A number or formula, such as `@int`. Empty brings in one. |
+| **How many** | A number or formula, such as `@intelligence`. Empty brings in one. |
 | **Text on the button** | What the card's button says. Empty uses "Summon Creature". |
 
 The card gets a **Place** button rather than dropping the creature somewhere on its own. Where a summon stands is a decision, and several published summons turn on it, so the user clicks each square. Right-click gives up; a cast that placed nothing is not recorded.

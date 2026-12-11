@@ -82,7 +82,7 @@ The exception is the **Damage Bonus** rule. Its **Bonus** field recognizes dice 
 
 1. **Watch for the warnings.** "Invalid roll formula" pops up when the sheet recalculates a formula it can't read, such as one with an unclosed parenthesis. A reference the creature does not have, such as `@leve`, shows a warning with the item, the rule, the reference and the creature it read.
 2. **Test with a plain number first.** If `2` works but `@will` doesn't, the reference is the problem.
-3. **Mind who's carrying the item.** `@level` and stat references resolve on the actor the item sits on. On a monster, most shortcuts other than `@level` and the saves resolve to nothing.
+3. **Mind who's carrying the item.** `@level` and stat references resolve on the actor the item sits on. On a monster, most shortcuts other than `@level` and the saves resolve to nothing. An item offered to a nearby creature can also read `@checkTotal`, the check that creature just made, and `@summonerLevel`, the level of the hero who summoned the creature the item sits on. Both exist only for that use.
 4. **Dice doing nothing?** You've probably used dice in a field that needs a single number. Only Damage Bonus rolls dice; everywhere else, replace `1d4` with a flat value or a reference.
 
 ## Related pages

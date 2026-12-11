@@ -88,6 +88,8 @@ The Features tab has two lists: **Features** and **Companions**. The Companions 
 
 **Available to summon** lists what your features can bring into play, whether or not any of them are out. Each entry shows the rules that feature states: who controls the creature, what commanding it costs, how many you may have at once, and what ends it. Nimble has no general summoning rule, so features often leave some of this unsaid, and anything unsaid reads **Ask the GM** rather than being guessed for you.
 
+Not every companion stands on the map. Some ride your own token as a small badge at its corner, and some are not on the map at all — the rules abstract their position away, so there is nothing to place and nothing to collide with. Which of the three a creature is comes from the feature that brings it in, and you can tell at a glance: a companion that takes no square has no **Place** button.
+
 **Active summons** holds the creatures you have out now, one row per cast rather than one per creature, so three shadow minions from a single casting are one row reading **×3**. Each row selects that cast's tokens on the map or dismisses the whole cast. A cast left on a scene you have walked away from moves to **Other scenes**, where it keeps running on its own terms until something ends it.
 
 **Party companions** holds Adventuring Companions, which belong to the party rather than to one hero, so any hero can decide when one takes its action. **Pets and sidekicks** holds the creatures that are yours.
@@ -103,6 +105,12 @@ If the world actor behind a link is deleted, the row stays and says so, offering
 ::: details Control the GM set by hand
 The system only ever takes back the control it granted. If your GM gives someone access to a companion themselves, unlinking will not remove it. Both published rules also hand control back to the GM outside combat, which is a table convention rather than something the system enforces: a Foundry permission has no notion of "only during a fight".
 :::
+
+#### Nearby
+
+Some creatures offer their abilities to whoever is standing close enough. When one is in range, what it offers appears in a **Nearby** group on your Actions tab, naming the creature it comes from and what taking it costs you. Walk out of range and it goes again.
+
+The ability belongs to the creature offering it, so its numbers are that creature's, not yours. Taking one up is usually instead of an attack.
 
 ### Spells
 
