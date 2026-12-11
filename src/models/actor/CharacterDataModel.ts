@@ -406,6 +406,24 @@ const characterSchema = () => ({
 				{ required: false, nullable: true },
 			),
 			hpFollowingMax: new fields.NumberField({ required: false, nullable: false, integer: true }),
+			removedSpells: new fields.ArrayField(
+				new fields.SchemaField({
+					uuid: new fields.StringField({ required: true, nullable: false, initial: '' }),
+					name: new fields.StringField({ required: true, nullable: false, initial: '' }),
+					img: new fields.StringField({ required: true, nullable: false, initial: '' }),
+				}),
+				{ required: true, nullable: false, initial: () => [] },
+			),
+			// Spells retagged to a new school by a restrictSpellSchools exception, so a
+			// level-down can restore their original school and elemental damage type.
+			convertedSpells: new fields.ArrayField(
+				new fields.SchemaField({
+					uuid: new fields.StringField({ required: true, nullable: false, initial: '' }),
+					fromSchool: new fields.StringField({ required: true, nullable: false, initial: '' }),
+					toSchool: new fields.StringField({ required: true, nullable: false, initial: '' }),
+				}),
+				{ required: true, nullable: false, initial: () => [] },
+			),
 		}),
 		{ required: true, nullable: false, initial: () => [] },
 	),
