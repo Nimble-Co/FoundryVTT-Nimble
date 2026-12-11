@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HitDiceManager } from '../HitDiceManager.js';
 
 function createActor(hitDiceBonus: number, current = 3) {
@@ -33,6 +33,10 @@ function createActor(hitDiceBonus: number, current = 3) {
 }
 
 describe('HitDiceManager', () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
 	it('applies negative maxHitDice bonuses to the rollable pool', () => {
 		const manager = new HitDiceManager(createActor(-1));
 
@@ -55,5 +59,42 @@ describe('HitDiceManager', () => {
 			total: 0,
 			temporary: 0,
 		});
+	});
+
+	it('a roll spends temporary dice first', async () => {
+		const actor = createActor(0, 5);
+		Object.assign(actor.system.attributes.hitDice[8], { temporary: 2 });
+		const update = vi.fn();
+		Object.assign(actor, { update });
+		vi.stubGlobal(
+			'Roll',
+			class {
+				total = 4;
+				async roll() {
+					return this;
+				}
+			},
+		);
+		vi.stubGlobal('ChatMessage', { getSpeaker: () => ({}), create: vi.fn() });
+		vi.stubGlobal('CONFIG', { ...CONFIG, sounds: { dice: '' } });
+
+		await new HitDiceManager(actor).rollHitDice(8, 1, false, false, true);
+
+		expect(update).toHaveBeenCalledWith({
+			'system.attributes.hitDice.8.current': 4,
+			'system.attributes.hitDice.8.temporary': 1,
+		});
+	});
+
+	it('rest recovery counts only the permanent dice', () => {
+		const actor = createActor(0, 2);
+		Object.assign(actor.system.attributes.hitDice[8], { temporary: 1 });
+
+		const { updates, recoveredData } = new HitDiceManager(actor).getUpdateData({
+			upperLimit: 3,
+		});
+
+		expect(recoveredData).toEqual({ 8: 2 });
+		expect(updates).toEqual({ 'system.attributes.hitDice.8.current': 4 });
 	});
 });

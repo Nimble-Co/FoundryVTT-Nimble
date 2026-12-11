@@ -59,7 +59,10 @@ export interface LevelStepActor {
 	system: {
 		attributes: {
 			hp: { value: number };
-			hitDice: Record<string, { current?: number; origin?: string[] } | undefined>;
+			hitDice: Record<
+				string,
+				{ current?: number; temporary?: number; origin?: string[] } | undefined
+			>;
 		};
 		classData: { levels: string[] };
 		skills: Record<string, { points: number } | undefined>;
@@ -129,6 +132,7 @@ function hitDiceAt(actor: LevelStepActor, characterClass: LevelStepClass) {
 	return {
 		path: `system.attributes.hitDice.${size}`,
 		current: held?.current ?? 0,
+		temporary: Math.min(Math.max(0, Number(held?.temporary) || 0), held?.current ?? 0),
 		origin: held?.origin ?? [],
 	};
 }
@@ -296,7 +300,7 @@ export function undoLevel(
 		const hitDice = hitDiceAt(actor, characterClass);
 		actorUpdate[hitDice.path] = {
 			origin: hitDice.origin.slice(0, -1),
-			current: Math.max(0, hitDice.current - 1),
+			current: Math.max(hitDice.temporary, hitDice.current - 1),
 		};
 	}
 

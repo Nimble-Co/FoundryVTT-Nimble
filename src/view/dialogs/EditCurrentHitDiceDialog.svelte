@@ -32,10 +32,14 @@
 			.map(([size]) => size),
 	);
 
+	/** The highest current: the maximum plus the temporary dice. */
+	function ceiling(die: string): number {
+		return (hitDice[die]?.total ?? 0) + (hitDice[die]?.temporary ?? 0);
+	}
+
 	function increment(die: string) {
-		const max = hitDice[die]?.total ?? 0;
 		const current = currentValues[die] ?? 0;
-		if (current < max) {
+		if (current < ceiling(die)) {
 			currentValues[die] = current + 1;
 		}
 	}
@@ -48,8 +52,7 @@
 	}
 
 	function setToMax(die: string) {
-		const max = hitDice[die]?.total ?? 0;
-		currentValues[die] = max;
+		currentValues[die] = ceiling(die);
 	}
 
 	function submit() {
@@ -81,7 +84,7 @@
 				{@const max = hitDice[die]?.total ?? 0}
 				{@const current = currentValues[die] ?? 0}
 				{@const isEmpty = current === 0}
-				{@const isFull = current >= max}
+				{@const isFull = current >= ceiling(die)}
 
 				<div class="nimble-edit-current-hd-dialog__die-row">
 					<div class="nimble-edit-current-hd-dialog__die-label-group">

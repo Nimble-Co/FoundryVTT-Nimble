@@ -1,4 +1,5 @@
 import { type HitDiceOfSize, hitDiceBySize, incrementDieSize } from '#utils/actor/hitDiceBySize.js';
+import { spendHitDice } from '#utils/actor/temporaryHitDice.js';
 
 class HitDiceManager {
 	#actor: NimbleCharacterInterface;
@@ -105,8 +106,10 @@ class HitDiceManager {
 			maximizeDie,
 		);
 
+		const after = spendHitDice(this.getHitDieData(dSize) ?? {}, dQuantity);
 		this.#actor.update({
-			[`system.attributes.hitDice.${dSize}.current`]: Math.max(current - dQuantity, 0),
+			[`system.attributes.hitDice.${dSize}.current`]: after.current,
+			[`system.attributes.hitDice.${dSize}.temporary`]: after.temporary,
 		});
 
 		if (!skipChat) {
@@ -164,9 +167,9 @@ class HitDiceManager {
 			return Number.parseInt(a, 10) - Number.parseInt(b, 10);
 		});
 
-		data.forEach(([die, { current, total }]) => {
+		data.forEach(([die, { current, total, temporary }]) => {
 			current ??= 0;
-			const consumed = total - current;
+			const consumed = total - (current - temporary);
 			if (consumed === 0) return;
 			if (recovered >= upperLimit) return;
 

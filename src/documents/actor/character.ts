@@ -56,6 +56,11 @@ import { OBJECT_SIZE_TYPES_WITH_QUANTITY } from '../../models/item/objectQuantit
 import type { MaxHpBonusRule } from '../../models/rules/maxHpBonus.js';
 import { isActionTrackingAutomationEnabled } from '../../settings/automationSettings.js';
 import {
+	permanentHitDice,
+	setHitDiceCurrent,
+	spendHitDice,
+} from '../../utils/actor/temporaryHitDice.js';
+import {
 	type ActorTransformHolder,
 	currentActorTransform,
 } from '../../utils/actorTransformation/currentActorTransform.js';
@@ -1086,16 +1091,16 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			const bonusDelta = newBonus - oldBonus;
 			const newMax = Math.max(classTotal + newBonus, 0);
 
-			const currentValue = this.system.attributes.hitDice[size]?.current ?? 0;
+			const stored = this.system.attributes.hitDice[size] ?? {};
+			const currentValue = stored.current ?? 0;
+			const temporary = currentValue - permanentHitDice(stored);
 
 			// If bonus increased, add the new dice as available (increase current)
-			// If bonus decreased, clamp current to new max
+			// If bonus decreased, clamp the permanent dice to the new max
 			if (bonusDelta > 0) {
-				// Adding bonus dice - increase current by the amount added
 				updates[`system.attributes.hitDice.${size}.current`] = currentValue + bonusDelta;
-			} else if (currentValue > newMax) {
-				// Removing bonus dice and current exceeds new max - clamp down
-				updates[`system.attributes.hitDice.${size}.current`] = newMax;
+			} else if (currentValue - temporary > newMax) {
+				updates[`system.attributes.hitDice.${size}.current`] = newMax + temporary;
 			}
 		}
 
@@ -1171,10 +1176,12 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 
 		const { currentValues } = result;
 
-		// Build updates for each die size
+		const bySize = this.HitDiceManager.bySize;
 		const updates: Record<string, unknown> = {};
 		for (const [size, value] of Object.entries(currentValues)) {
-			updates[`system.attributes.hitDice.${size}.current`] = value;
+			const after = setHitDiceCurrent(bySize[size] ?? {}, value, bySize[size]?.total ?? 0);
+			updates[`system.attributes.hitDice.${size}.current`] = after.current;
+			updates[`system.attributes.hitDice.${size}.temporary`] = after.temporary;
 		}
 
 		await this.update(updates);
@@ -1231,8 +1238,9 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		const updates: Record<string, unknown> = {};
 		for (const [size, count] of Object.entries(selections)) {
 			if (count > 0) {
-				const currentDice = this.system.attributes.hitDice[size]?.current ?? 0;
-				updates[`system.attributes.hitDice.${size}.current`] = Math.max(0, currentDice - count);
+				const after = spendHitDice(this.system.attributes.hitDice[size] ?? {}, count);
+				updates[`system.attributes.hitDice.${size}.current`] = after.current;
+				updates[`system.attributes.hitDice.${size}.temporary`] = after.temporary;
 			}
 		}
 
@@ -1362,10 +1370,8 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 	async updateCurrentHitDice(newTotal: number) {
 		const bySize = this.HitDiceManager.bySize;
 		const currentTotal = this.HitDiceManager.value;
-		const maxTotal = this.HitDiceManager.max;
-
-		// Clamp the new value
-		const clampedTotal = Math.max(0, Math.min(newTotal, maxTotal));
+		const temporaryTotal = Object.values(bySize).reduce((sum, data) => sum + data.temporary, 0);
+		const clampedTotal = Math.max(0, Math.min(newTotal, this.HitDiceManager.max + temporaryTotal));
 		const delta = clampedTotal - currentTotal;
 
 		if (delta === 0) return;
@@ -1383,23 +1389,12 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			if (remaining <= 0) break;
 
 			const { current, total } = bySize[size];
-
-			if (delta > 0) {
-				// Restoring dice - add up to max for this size
-				const canAdd = total - current;
-				const toAdd = Math.min(canAdd, remaining);
-				if (toAdd > 0) {
-					updates[`system.attributes.hitDice.${size}.current`] = current + toAdd;
-					remaining -= toAdd;
-				}
-			} else {
-				// Spending dice - remove from current
-				const toRemove = Math.min(current, remaining);
-				if (toRemove > 0) {
-					updates[`system.attributes.hitDice.${size}.current`] = current - toRemove;
-					remaining -= toRemove;
-				}
-			}
+			const target = delta > 0 ? current + remaining : current - remaining;
+			const after = setHitDiceCurrent(bySize[size], target, total);
+			if (after.current === current) continue;
+			updates[`system.attributes.hitDice.${size}.current`] = after.current;
+			updates[`system.attributes.hitDice.${size}.temporary`] = after.temporary;
+			remaining -= Math.abs(after.current - current);
 		}
 
 		if (Object.keys(updates).length > 0) {
