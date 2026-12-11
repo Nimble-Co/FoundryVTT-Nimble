@@ -4077,7 +4077,7 @@
 				}
 			},
 			"initiativeHitDice": {
-				"description": "Rolling Initiative gives one Hit Die for each starting action, of the size of the feature's class. They are spent first and end with the combat. With Feature Effects off, a button on the card gives them."
+				"description": "Rolling Initiative gives one Hit Die for each starting action, one time for each combat. The dice have the size of the feature's class. They are spent first and end with the combat. With Feature Effects off, a button on the card gives them."
 			},
 			"initiativeMana": {
 				"description": "Rolling Initiative gives mana that ends with the combat. The dice show on the Initiative card. With Feature Effects off, a button on the card gives the mana.",
