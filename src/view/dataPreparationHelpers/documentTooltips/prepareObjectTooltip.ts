@@ -11,9 +11,14 @@ export default async function prepareObjectTooltip(item: NimbleObjectItem): Prom
 
 	if (item.system.objectType === 'weapon') components.push(prepareWeaponTooltipTags(item));
 
+	const description =
+		item.system?.identified === false && !game.user?.isGM
+			? item.system.description?.unidentified
+			: item.system?.description?.public;
+
 	components.push(
 		await prepareEmbeddedDocumentTooltipDescription(
-			item.system?.description?.public || 'No description available.',
+			description || 'No description available.',
 			'Item Description',
 			item,
 		),

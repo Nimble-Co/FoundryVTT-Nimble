@@ -8,8 +8,8 @@ import type { DragDescriptor } from '../shared/drag.ts';
 import {
 	activationCost,
 	activationOf,
-	rawDescriptionOf,
 	selectedProperties,
+	shownDescriptionOf,
 	spellTier,
 } from '../shared/itemFields.ts';
 import { placeOf } from '../shared/placeOf.ts';
@@ -436,7 +436,7 @@ export function itemRow(
 	const name = item.name;
 	const tier = spellTier(item);
 	const manaCost = spell && hasMana(actor, context) ? tier : 0;
-	const description = plainText(rawDescriptionOf(item));
+	const description = plainText(shownDescriptionOf(item, context.userIsGm));
 	const range = rangeWords(item, context);
 	const when = whenWords(item);
 	const formula = damageFormula(item, context);

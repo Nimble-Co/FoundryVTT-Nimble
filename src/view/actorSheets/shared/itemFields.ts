@@ -25,6 +25,16 @@ export function rawDescriptionOf(item: { system: object }): string {
 	return String(parts.baseEffect ?? parts.public ?? '');
 }
 
+/** What a row shows: a player reads an unidentified object's unidentified text, never its public text. */
+export function shownDescriptionOf(item: { system: object }, userIsGm: boolean): string {
+	const { identified, description } = item.system as {
+		identified?: unknown;
+		description?: unknown;
+	};
+	if (identified === false && !userIsGm) return String(record(description).unidentified ?? '');
+	return rawDescriptionOf(item);
+}
+
 export function activationOf(item: ItemLike): AnyRecord {
 	return record(item.system.activation);
 }

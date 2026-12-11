@@ -8,7 +8,7 @@ import {
 } from '#utils/actor/combatManaRules.js';
 import type { MissingLevelSelection } from '#utils/classProgression/findMissingLevelSelections.ts';
 import { ActorSheetApplication } from '../shared/ActorSheetApplication.svelte.ts';
-import { rawDescriptionOf } from '../shared/itemFields.ts';
+import { shownDescriptionOf } from '../shared/itemFields.ts';
 import HeroSheetComponent from './HeroSheet.svelte';
 import { createHeroSource } from './heroAdapter.ts';
 import { dropAction, tabOfItemType } from './heroDrop.ts';
@@ -101,8 +101,10 @@ export default class HeroSheet extends ActorSheetApplication<
 			const open = new Set(this.ui.openRows);
 			const wanted = actor.reactive.items
 				.filter((item) => open.has(item.id ?? ''))
-				.map((item) => [item.id ?? '', rawDescriptionOf(item)] as const)
-				.filter(([, raw]) => raw);
+				// An empty text still goes to the enricher, so it drops the html of the text before.
+				.map(
+					(item) => [item.id ?? '', shownDescriptionOf(item, game.user?.isGM === true)] as const,
+				);
 			untrack(() => this.descriptions.want(wanted));
 		});
 	}

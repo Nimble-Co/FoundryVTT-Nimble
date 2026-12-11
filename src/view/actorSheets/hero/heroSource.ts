@@ -193,6 +193,8 @@ export interface HeroSheetContext {
 	enrichedNotes: string;
 	/** by item id, the description as Foundry enriches it; only rows that are open have one */
 	enrichedDescriptions: Record<string, string>;
+	/** the current user is a GM (sees the real description of an unidentified object) */
+	userIsGm: boolean;
 	/** the party's shared inventory, and who this user may move objects for */
 	party: {
 		currency: Record<string, number>;

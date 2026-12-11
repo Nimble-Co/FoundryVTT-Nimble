@@ -319,6 +319,7 @@ export function createHeroSource(actor: NimbleCharacter, extras: HeroSourceExtra
 				getUnarmedDamageFormula(actor as unknown as Parameters<typeof getUnarmedDamageFormula>[0]),
 			),
 			formula,
+			userIsGm: game.user?.isGM === true,
 			party: partyOf(actor),
 		};
 		return { actor: hero, context };

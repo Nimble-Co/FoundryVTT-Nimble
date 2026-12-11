@@ -4,7 +4,7 @@
 	import Editor from '../components/Editor.svelte';
 	import SecondaryNavigation from '../../components/SecondaryNavigation.svelte';
 
-	const subNavigation = [
+	const descriptionTabs = [
 		{
 			component: DescriptionTab,
 			label: 'Base',
@@ -23,7 +23,20 @@
 	];
 
 	let item = getContext('document');
-	let currentTab = $state(subNavigation[0]);
+	const isGM = game.user?.isGM === true;
+
+	let subNavigation = $derived(
+		isGM
+			? descriptionTabs
+			: descriptionTabs.filter(
+					(tab) =>
+						tab.name ===
+						(item.reactive.system.identified === false
+							? 'unidentifiedDescription'
+							: 'baseDescription'),
+				),
+	);
+	let currentTab = $derived(subNavigation[0]);
 </script>
 
 {#snippet DescriptionTab()}
