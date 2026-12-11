@@ -2,6 +2,7 @@ import { type LevelUpHistoryEntry, subclassIdsUndone } from '#utils/actor/levelS
 
 /** Structural type for what the factory accesses on a class item */
 interface ClassItemShape {
+	name?: string;
 	system?: { classLevel?: number; hitDieSize?: number };
 }
 
@@ -38,6 +39,8 @@ export function createLevelDownState(
 
 	const currentLevel = $derived(characterClass?.system?.classLevel ?? 1);
 	const newLevel = $derived(currentLevel - 1);
+	const removesClass = $derived(Boolean(lastHistory) && currentLevel <= 1);
+	const removedClassName = $derived(characterClass?.name || lastHistory?.classIdentifier || '');
 
 	// Get skill names for display
 	const skillChanges = $derived(
@@ -101,6 +104,12 @@ export function createLevelDownState(
 		},
 		get newLevel() {
 			return newLevel;
+		},
+		get removesClass() {
+			return removesClass;
+		},
+		get removedClassName() {
+			return removedClassName;
 		},
 		get skillChanges() {
 			return skillChanges;
