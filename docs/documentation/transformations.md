@@ -14,7 +14,7 @@ You can transform an actor that you own. No GM needs to be online, and the creat
 - Right-click the actor's token, then click the paw.
 - Open the menu of the sheet, then click **Transform**.
 
-If the box in the window is empty, drag a creature into it. Choose a preset, then click **Transform**. Every preset changes the art, portrait and size:
+If the window has no creature yet, drag one into the box that says **Drag a creature here**. Choose a preset, then click **Transform**. Every preset changes the art, portrait and size:
 
 | Preset | What else changes |
 |---|---|
@@ -23,8 +23,10 @@ If the box in the window is empty, drag a creature into it. Choose a preset, the
 | Keep HP and armor | As Extra abilities, and the actor's features, spells and items are Unusable. The window opens with this one. |
 | Full creature | The actor uses the creature's HP, armor, saves, speeds, and resistances and immunities, and gets its abilities. Its features, spells and items are Unusable. The form ends at 0 HP. |
 
+![The Transform window: the actor as the form on the left, the presets and the Advanced rows on the right](/images/documentation/transform-window.png)
+
 ::: details More about forms
-- Under the presets, the window shows the HP, armor, Speeds, size and abilities that the actor gets, and how many of its items are Unusable.
+- The left side of the window shows the actor as the form will have it: HP, armor, Speeds, size, saves and abilities, and how many of its items are Unusable. You can resize the window. A narrow window puts this part on top.
 - The effect of a form, such as "Owl form", has a copy of the creature's look. If you change or delete the creature, the form stays the same.
 - A token that is not linked to its actor can transform alone. If you transform its actor from the Actors sidebar, all of that actor's unlinked tokens change, except a token that has its own form.
 - The disposition and the bars of a token never change, and neither does when its name shows. In edit mode, you still change the actor's own name and portrait.
@@ -37,9 +39,9 @@ If the box in the window is empty, drag a creature into it. Choose a preset, the
 
 ## Choose what changes
 
-Under **Advanced**, you choose whose name, art and portrait, vision and light the actor has. The name can also be both, such as "Tessa (Owl)". When the settings differ from every preset, the preset reads **Custom**. A GM can click **Save as preset** to keep the settings for the world, and every user can then choose that preset.
+Under **Advanced**, each part of the settings is a row with a line that tells what it does now. Click a row to open it. Under **Look**, you choose whose name, art and portrait, vision and light the actor has. The name can also be both, such as "Tessa (Owl)". When the settings differ from every preset, the preset reads **Custom**. A GM can click **Save as preset** to keep the settings for the world, and every user can then choose that preset.
 
-The **Keep** boxes under **Advanced** choose which numbers stay the actor's own: HP, armor, saves, speeds, size, and resistances and immunities. The others come from the creature.
+The **Keep** boxes under **Numbers** choose which numbers stay the actor's own: HP, armor, saves, speeds, size, and resistances and immunities. The others come from the creature.
 
 Under **Features, spells and items**, a group that you untick is **Unusable** while the actor is transformed. Under the creature's name, such as **From the Owl**, tick the abilities that the actor gets.
 

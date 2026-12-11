@@ -6,6 +6,12 @@
 	@include window-frame.surface;
 }
 
+// The narrow Transform window still needs room for the rail band, a few rows and the foot.
+.nimble-transform-window {
+	min-width: 340px;
+	min-height: 460px;
+}
+
 .nimble-roll-window:not(.minimized) > .window-header {
 	@include window-frame.floating-header;
 

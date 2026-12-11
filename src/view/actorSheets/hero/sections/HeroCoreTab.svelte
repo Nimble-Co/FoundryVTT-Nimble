@@ -7,7 +7,7 @@ A roll mode from rules shows its mark next to the number. In edit mode the rolls
 	import type { HeroCoreTabProps } from '#types/components/actorSheets/HeroCoreTab.d.ts';
 	import EditZone from '../../parts/EditZone.svelte';
 	import GroupHeading from '../../parts/GroupHeading.svelte';
-	import RollModeMark from './RollModeMark.svelte';
+	import RollModeMark from '#view/actorSheets/parts/RollModeMark.svelte';
 
 	let { view, editing, perform, columns }: HeroCoreTabProps = $props();
 

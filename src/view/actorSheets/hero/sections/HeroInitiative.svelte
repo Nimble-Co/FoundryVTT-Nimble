@@ -5,7 +5,7 @@ and rolls to chat out of combat. It waits while a roll is on its way.
 -->
 <script lang="ts">
 	import type { HeroInitiativeProps } from '#types/components/actorSheets/HeroInitiative.d.ts';
-	import RollModeMark from './RollModeMark.svelte';
+	import RollModeMark from '#view/actorSheets/parts/RollModeMark.svelte';
 
 	let { initiative, editing, perform }: HeroInitiativeProps = $props();
 </script>

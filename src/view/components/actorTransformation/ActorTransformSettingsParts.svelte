@@ -2,11 +2,14 @@
 @component
 The Advanced parts of the settings of a Form: Numbers, the HP of the Form, the features, spells and items that stay,
 the creature's abilities, the Look, and what stays at the end. The Transform window and the Form tab of an effect
-use it. The Form tab shows no result column and gives extra parts after the keep groups and the abilities. A Form
+use it. The Transform window shows one part at a time (`only`), with no heading, under its row. The Form tab shows no result column and gives extra parts after the keep groups and the abilities. A Form
 with no creature shows only the keep groups and the end.
 -->
 <script lang="ts">
-	import type { ActorTransformSettingsPartsProps } from '#types/components/ActorTransformDialog.d.ts';
+	import type {
+		ActorTransformSettingsPart,
+		ActorTransformSettingsPartsProps,
+	} from '#types/components/ActorTransformDialog.d.ts';
 	import localize from '#utils/localize.js';
 	import GroupHeading from '#view/actorSheets/parts/GroupHeading.svelte';
 	import SettingLine from '#view/actorSheets/parts/SettingLine.svelte';
@@ -20,16 +23,22 @@ with no creature shows only the keep groups and the end.
 		afterKeep,
 		afterAbilities,
 		hasCreature = true,
+		only,
 	}: ActorTransformSettingsPartsProps = $props();
 
 	const TEXT = 'NIMBLE.transformation';
 	const NUMBERS = `${TEXT}.numbers`;
 	const uid = $props.id();
+	const show = (part: ActorTransformSettingsPart) => !only || only === part;
 </script>
 
-{#if hasCreature}
+{#snippet heading(label: string)}
+	{#if !only}<GroupHeading {label} flush />{/if}
+{/snippet}
+
+{#if hasCreature && show('numbers')}
 	<div>
-		<GroupHeading label={localize(`${NUMBERS}.heading`)} flush />
+		{@render heading(localize(`${NUMBERS}.heading`))}
 		<p class="help">{parts.numbersHelp}</p>
 		<table class="numbers" class:no-results={!showResults} data-look="plain">
 			<thead>
@@ -78,9 +87,9 @@ with no creature shows only the keep groups and the end.
 		{/if}
 	</div>
 	{#if parts.hpPart}
-		{@const { heading, max, custom, endAtZero, extraDamage } = parts.hpPart}
+		{@const { heading: hpHeading, max, custom, endAtZero, extraDamage } = parts.hpPart}
 		<div class="settings">
-			<GroupHeading label={heading} flush />
+			<GroupHeading label={hpHeading} flush />
 			<SettingLine label={max.label}>
 				<ViewSwitch
 					label={max.label}
@@ -130,58 +139,60 @@ with no creature shows only the keep groups and the end.
 		</div>
 	{/if}
 {/if}
-<div>
-	<GroupHeading label={localize(`${TEXT}.keep.heading`)} flush />
-	<p class="help">{parts.keep.help}</p>
-	<div class="groups">
-		{#each parts.keep.groups as { group, label, count, kept, mixed, open, items } (group)}
-			<div class="group">
-				<label class="check">
-					<input
-						type="checkbox"
-						checked={kept}
-						indeterminate={mixed}
-						onchange={(event) => controls.keepGroup(group, event.currentTarget.checked)}
-					/>
-					{label}
-				</label>
-				{#if count !== null}
-					<button
-						type="button"
-						class="nimble-u-reset-button show-items"
-						aria-expanded={open}
-						aria-label={localize(`${TEXT}.keep.itemsOf`, { group: label })}
-						data-tooltip={localize(`${TEXT}.keep.itemsOf`, { group: label })}
-						onclick={() => controls.toggleGroup?.(group)}
-					>
-						{count}<i class="fa-solid fa-chevron-{open ? 'up' : 'down'}"></i>
-					</button>
-				{/if}
-			</div>
-			{#if open && items.length}
-				<div class="items" role="group" aria-label={label}>
-					{#each items as item (item.id)}
-						<label class="check">
-							<input
-								type="checkbox"
-								checked={item.kept}
-								onchange={(event) =>
-									controls.keepItem?.(group, item.id, event.currentTarget.checked)}
-							/>
-							{item.name}
-						</label>
-					{/each}
+{#if show('keep')}
+	<div>
+		{@render heading(localize(`${TEXT}.keep.heading`))}
+		<p class="help">{parts.keep.help}</p>
+		<div class="groups">
+			{#each parts.keep.groups as { group, label, count, kept, mixed, open, items } (group)}
+				<div class="group">
+					<label class="check">
+						<input
+							type="checkbox"
+							checked={kept}
+							indeterminate={mixed}
+							onchange={(event) => controls.keepGroup(group, event.currentTarget.checked)}
+						/>
+						{label}
+					</label>
+					{#if count !== null}
+						<button
+							type="button"
+							class="nimble-u-reset-button show-items"
+							aria-expanded={open}
+							aria-label={localize(`${TEXT}.keep.itemsOf`, { group: label })}
+							data-tooltip={localize(`${TEXT}.keep.itemsOf`, { group: label })}
+							onclick={() => controls.toggleGroup?.(group)}
+						>
+							{count}<i class="fa-solid fa-chevron-{open ? 'up' : 'down'}"></i>
+						</button>
+					{/if}
 				</div>
-			{/if}
-		{/each}
+				{#if open && items.length}
+					<div class="items" role="group" aria-label={label}>
+						{#each items as item (item.id)}
+							<label class="check">
+								<input
+									type="checkbox"
+									checked={item.kept}
+									onchange={(event) =>
+										controls.keepItem?.(group, item.id, event.currentTarget.checked)}
+								/>
+								{item.name}
+							</label>
+						{/each}
+					</div>
+				{/if}
+			{/each}
+		</div>
+		{@render afterKeep?.()}
 	</div>
-	{@render afterKeep?.()}
-</div>
+{/if}
 {#if hasCreature}
-	{#if parts.abilities}
-		{@const { heading, help, boxes, actionCost } = parts.abilities}
+	{#if parts.abilities && show('abilities')}
+		{@const { heading: abilitiesHeading, help, boxes, actionCost } = parts.abilities}
 		<div class="settings">
-			<GroupHeading label={heading} flush />
+			{@render heading(abilitiesHeading)}
 			{#if help}<p class="help">{help}</p>{/if}
 			<div class="kept abilities">
 				{#each boxes as { kind, label, on } (kind)}
@@ -212,33 +223,37 @@ with no creature shows only the keep groups and the end.
 			{/if}
 		</div>
 	{/if}
-	{@render afterAbilities?.()}
+	{#if show('abilities')}{@render afterAbilities?.()}{/if}
+	{#if show('look')}
+		<div>
+			{@render heading(localize(`${TEXT}.look.heading`))}
+			{#each parts.look as { part, label, value, options } (part)}
+				<div class="line">
+					<span>{label}</span>
+					<ViewSwitch {label} {value} {options} onchange={(next) => controls.choose(part, next)} />
+				</div>
+			{/each}
+		</div>
+	{/if}
+{/if}
+{#if show('atEnd')}
 	<div>
-		<GroupHeading label={localize(`${TEXT}.look.heading`)} flush />
-		{#each parts.look as { part, label, value, options } (part)}
-			<div class="line">
-				<span>{label}</span>
-				<ViewSwitch {label} {value} {options} onchange={(next) => controls.choose(part, next)} />
-			</div>
-		{/each}
+		{@render heading(localize(`${TEXT}.atEnd.heading`))}
+		<p class="help">{parts.atEnd.help}</p>
+		<div class="kept">
+			{#each parts.atEnd.boxes as { value, label, kept } (value)}
+				<label class="check">
+					<input
+						type="checkbox"
+						checked={kept}
+						onchange={(event) => controls.keepAtEnd(value, event.currentTarget.checked)}
+					/>
+					{label}
+				</label>
+			{/each}
+		</div>
 	</div>
 {/if}
-<div>
-	<GroupHeading label={localize(`${TEXT}.atEnd.heading`)} flush />
-	<p class="help">{parts.atEnd.help}</p>
-	<div class="kept">
-		{#each parts.atEnd.boxes as { value, label, kept } (value)}
-			<label class="check">
-				<input
-					type="checkbox"
-					checked={kept}
-					onchange={(event) => controls.keepAtEnd(value, event.currentTarget.checked)}
-				/>
-				{label}
-			</label>
-		{/each}
-	</div>
-</div>
 
 <style>
 	/* The check boxes of the roll window, also outside it. */

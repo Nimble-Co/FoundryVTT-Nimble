@@ -27,7 +27,10 @@ export async function openActorTransformWindow(
 		component: ActorTransformDialog,
 		icon: ACTOR_TRANSFORM.icon,
 		title: localize('NIMBLE.transformation.title', { name: actor.name }),
-		width: 375,
+		width: 680,
+		height: 540,
+		resizable: true,
+		classes: ['nimble-transform-window'],
 		data: { creature },
 	});
 	windows.set(actor.uuid, dialog);

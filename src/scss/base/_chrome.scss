@@ -21,6 +21,11 @@
 	--nimble-ui-tone-mix: 100%;
 	// lighter than the bronze of the page, for labels and plates on the light-theme chrome
 	--nimble-bronze: hsl(41, 26%, 66%);
+	// the ability colours of the dark theme, which read on the dark chrome in both themes
+	--nimble-ability-strength-color: hsl(0, 70%, 66%);
+	--nimble-ability-dexterity-color: hsl(140, 50%, 58%);
+	--nimble-ability-intelligence-color: hsl(270, 60%, 64%);
+	--nimble-ability-will-color: hsl(30, 85%, 60%);
 
 	background: var(--nimble-ui-chrome);
 	color: var(--nimble-ui-ink);
