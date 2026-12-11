@@ -7,6 +7,7 @@ import {
 } from '../initiativeHitDice.js';
 
 let automation = true;
+let combatIds = new Set<string>();
 
 const enduringSoul = {
 	type: 'initiativeHitDice',
@@ -48,10 +49,12 @@ const hitDiceOf = (actor: ReturnType<typeof zephyr>) => actor.system.attributes.
 describe('Hit Dice at Initiative', () => {
 	beforeEach(() => {
 		automation = true;
+		combatIds = new Set(['combat', 'next combat']);
 		vi.stubGlobal('game', {
 			settings: {
 				get: (_scope: string, key: string) => automation || key !== 'automation.applyRuleEffects',
 			},
+			combats: { get: (id: string) => (combatIds.has(id) ? { id } : undefined) },
 		});
 	});
 
@@ -70,6 +73,7 @@ describe('Hit Dice at Initiative', () => {
 			dieSize: 8,
 			count: 2,
 			given: true,
+			granted: 2,
 			combatId: 'combat',
 		});
 		expect(hitDiceOf(actor)).toEqual({ current: 7, temporary: 2 });
@@ -123,6 +127,7 @@ describe('Hit Dice at Initiative', () => {
 			dieSize: 8,
 			count: 2,
 			given: true,
+			granted: 2,
 			combatId: 'combat',
 		});
 
@@ -141,6 +146,7 @@ describe('Hit Dice at Initiative', () => {
 			dieSize: 8,
 			count: 2,
 			given: true,
+			granted: 2,
 			combatId: 'combat',
 		});
 
@@ -156,6 +162,7 @@ describe('Hit Dice at Initiative', () => {
 			dieSize: 8,
 			count: 2,
 			given: false,
+			granted: 0,
 			combatId: 'combat',
 		});
 
@@ -163,5 +170,41 @@ describe('Hit Dice at Initiative', () => {
 
 		expect(actor.update).not.toHaveBeenCalled();
 		expect(message.system.initiativeHitDice.count).toBe(3);
+	});
+
+	it('a change down and back up never gives more dice than the card says', async () => {
+		const actor = zephyr(1, 0);
+		const message = card({
+			feature: 'Enduring Soul',
+			dieSize: 8,
+			count: 2,
+			given: true,
+			granted: 2,
+			combatId: 'combat',
+		});
+
+		await followInitiativeHitDice(message, actor, 1);
+		await followInitiativeHitDice(message, actor, 2);
+
+		expect(hitDiceOf(actor)).toEqual({ current: 1, temporary: 0 });
+		expect(message.system.initiativeHitDice.count).toBe(2);
+	});
+
+	it('the card button gives nothing after its combat ends', async () => {
+		const actor = zephyr(5);
+		const message = card({
+			feature: 'Enduring Soul',
+			dieSize: 8,
+			count: 2,
+			given: false,
+			granted: 0,
+			combatId: 'combat',
+		});
+		combatIds.delete('combat');
+
+		await giveInitiativeHitDiceOnCard(message, actor);
+
+		expect(hitDiceOf(actor)).toEqual({ current: 5, temporary: 0 });
+		expect(actor.update).not.toHaveBeenCalled();
 	});
 });

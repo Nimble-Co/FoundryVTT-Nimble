@@ -1,5 +1,9 @@
-import { type HitDiceOfSize, hitDiceBySize, incrementDieSize } from '#utils/actor/hitDiceBySize.js';
-import { spendHitDice } from '#utils/actor/temporaryHitDice.js';
+import {
+	type HitDiceOfSize,
+	hitDiceOfCharacter,
+	incrementDieSize,
+} from '#utils/actor/hitDiceBySize.js';
+import { hitDiceUpdate, spendHitDice } from '#utils/actor/temporaryHitDice.js';
 
 class HitDiceManager {
 	#actor: NimbleCharacterInterface;
@@ -40,16 +44,10 @@ class HitDiceManager {
 	}
 
 	get bySize(): Record<string, HitDiceOfSize> {
-		const attributes = this.#actor.system.attributes;
-		return hitDiceBySize({
-			classes: Object.values(this.#actor.classes ?? {}).map((cls) => ({
-				hitDieSize: cls.hitDice.size,
-				classLevel: cls.hitDice.total,
-			})),
-			hitDice: attributes.hitDice ?? {},
-			bonusHitDice: attributes.bonusHitDice ?? [],
-			hitDiceSizeBonus: (attributes as { hitDiceSizeBonus?: number }).hitDiceSizeBonus ?? 0,
-		});
+		return hitDiceOfCharacter(
+			Object.values(this.#actor.classes ?? {}),
+			this.#actor.system.attributes as Parameters<typeof hitDiceOfCharacter>[1],
+		);
 	}
 
 	getHitDieData(size: number) {
@@ -106,11 +104,9 @@ class HitDiceManager {
 			maximizeDie,
 		);
 
-		const after = spendHitDice(this.getHitDieData(dSize) ?? {}, dQuantity);
-		this.#actor.update({
-			[`system.attributes.hitDice.${dSize}.current`]: after.current,
-			[`system.attributes.hitDice.${dSize}.temporary`]: after.temporary,
-		});
+		this.#actor.update(
+			hitDiceUpdate(dSize, spendHitDice(this.getHitDieData(dSize) ?? {}, dQuantity)),
+		);
 
 		if (!skipChat) {
 			await ChatMessage.create(chatData);

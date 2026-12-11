@@ -6,7 +6,7 @@ import {
 	getInitiativeCombatManaRules,
 	primeActorCombatManaSourceRules,
 } from '#utils/actor/combatManaRules.js';
-import { hitDiceBySize } from '#utils/actor/hitDiceBySize.js';
+import { hitDiceOfCharacter } from '#utils/actor/hitDiceBySize.js';
 import { adjustPool } from '#utils/chargePool/chargePoolRecover.js';
 import { getResourcePools } from '#utils/chargePool/chargePoolSync.js';
 import type { MissingLevelSelection } from '#utils/classProgression/findMissingLevelSelections.ts';
@@ -251,28 +251,19 @@ export function createPlayerCharacterSheetState(params: {
 	});
 
 	const hitDiceData = $derived.by(() => {
-		const hitDiceAttr = actor.reactive.system.attributes.hitDice;
-		const bonusHitDice = actor.reactive.system.attributes.bonusHitDice ?? [];
-		const classes = actor.reactive.items.filter((item: any) => item.type === 'class');
-		const hitDiceSizeBonus = actor.reactive.system.attributes.hitDiceSizeBonus ?? 0;
-		const clampedBySize = hitDiceBySize({
-			classes: classes.map((cls: any) => ({
-				hitDieSize: cls.system.hitDieSize,
-				classLevel: cls.system.classLevel,
-			})),
-			hitDice: hitDiceAttr ?? {},
-			bonusHitDice,
-			hitDiceSizeBonus,
-		});
+		const bySize = hitDiceOfCharacter(
+			actor.reactive.items.filter((item: any) => item.type === 'class'),
+			actor.reactive.system.attributes,
+		);
 
 		let value = 0;
 		let max = 0;
-		for (const data of Object.values(clampedBySize)) {
+		for (const data of Object.values(bySize)) {
 			value += data.current;
 			max += data.total;
 		}
 
-		return { bySize: clampedBySize, value, max };
+		return { bySize, value, max };
 	});
 
 	{

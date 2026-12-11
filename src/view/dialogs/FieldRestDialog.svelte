@@ -4,7 +4,7 @@
 	import type { NimbleCharacter } from '../../documents/actor/character.js';
 	import type GenericDialog from '../../documents/dialogs/GenericDialog.svelte.js';
 	import type { ResolvedOptionSwapOffer } from '#types/optionSwap.d.ts';
-	import { hitDiceBySize } from '#utils/actor/hitDiceBySize.js';
+	import { hitDiceOfCharacter } from '#utils/actor/hitDiceBySize.js';
 	import localize from '#utils/localize.ts';
 	import OptionSwapSection from './components/optionSwap/OptionSwapSection.svelte';
 
@@ -74,20 +74,10 @@
 
 	// Reactive hit dice computation (mirrors SafeRestDialog pattern)
 	let hitDice = $derived.by(() => {
-		const hitDiceAttr = actor.reactive.system.attributes.hitDice;
-		const bonusHitDice = actor.reactive.system.attributes.bonusHitDice ?? [];
-		const classes = actor.reactive.items.filter((i) => i.type === 'class');
-		const hitDiceSizeBonus = actor.reactive.system.attributes.hitDiceSizeBonus ?? 0;
-
-		return hitDiceBySize({
-			classes: classes.map((cls) => ({
-				hitDieSize: cls.system.hitDieSize,
-				classLevel: cls.system.classLevel,
-			})),
-			hitDice: hitDiceAttr ?? {},
-			bonusHitDice,
-			hitDiceSizeBonus,
-		});
+		return hitDiceOfCharacter(
+			actor.reactive.items.filter((item) => item.type === 'class'),
+			actor.reactive.system.attributes,
+		);
 	});
 
 	// Get hit dice advantage rules from the actor. Only rules that apply to

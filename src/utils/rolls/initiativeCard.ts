@@ -79,6 +79,12 @@ function startingActionsOfCard(roll: CardRoll, changes: readonly ResultChange[])
 	);
 }
 
+/** The first roll of a card, from its stored source. */
+function cardRollOf(rollSource: string): { total: number; terms: unknown[] } {
+	const roll = JSON.parse(rollSource) as { total?: number; terms?: unknown[] };
+	return { total: Number(roll.total) || 0, terms: roll.terms ?? [] };
+}
+
 /** The starting actions after one more use on the card. */
 function startingActionsAfterUse(
 	roll: CardRoll,
@@ -88,4 +94,4 @@ function startingActionsAfterUse(
 	return startingActionsOfCard(roll, [...changes, { ...use, retired: false } as ResultChange]);
 }
 
-export { initiativeCardData, startingActionsAfterUse, startingActionsOfCard };
+export { cardRollOf, initiativeCardData, startingActionsAfterUse, startingActionsOfCard };

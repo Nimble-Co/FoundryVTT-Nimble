@@ -96,7 +96,7 @@ import {
 import { applyGrants, grantsForUse } from '#utils/reroll/rerollUseGrants.js';
 import type { RollUseKind } from '#utils/reroll/rollToReroll.js';
 import { pendingKeepOf, resultRemovalRefusal } from '#utils/rolls/cardRollState.js';
-import { startingActionsOfCard } from '#utils/rolls/initiativeCard.js';
+import { cardRollOf, startingActionsOfCard } from '#utils/rolls/initiativeCard.js';
 import {
 	newResultChange,
 	resultChangesOf,
@@ -1313,11 +1313,10 @@ export class CardRerolls {
 		const onCard = system.initiativeHitDice;
 		const rollSource = this.#host.rollsSource()[0];
 		if (!onCard || !rollSource || !game.combats?.get(onCard.combatId)) return;
-		const roll = JSON.parse(rollSource) as { total?: number; terms?: unknown[] };
 		await followInitiativeHitDice(
 			{ system, update: (changes) => this.#host.update(changes) },
 			this.#host.attacker() as never,
-			startingActionsOfCard({ total: Number(roll.total) || 0, terms: roll.terms ?? [] }, after),
+			startingActionsOfCard(cardRollOf(rollSource), after),
 		);
 	}
 

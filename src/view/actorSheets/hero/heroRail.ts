@@ -1,4 +1,4 @@
-import { type HitDiceOfSize, hitDiceBySize } from '#utils/actor/hitDiceBySize.js';
+import { type HitDiceOfSize, hitDiceOfCharacter } from '#utils/actor/hitDiceBySize.js';
 import { poolCountText } from '#utils/chargePool/poolHeading.js';
 import { getPendingActionsLocalizationKey } from '#utils/combat/pendingActionWording.js';
 import { signedNumber } from '#utils/signedNumber.ts';
@@ -238,18 +238,10 @@ function meta(actor: HeroActorLike, context: HeroSheetContext): string {
 
 /** The Hit Dice of each die size: class dice, bonus dice and the size bonus. */
 function hitDiceOfActor(actor: HeroActorLike): Map<number, HitDiceOfSize> {
-	const { hitDice, bonusHitDice, hitDiceSizeBonus } = actor.system.attributes;
-	const bySize = hitDiceBySize({
-		classes: actor.items
-			.filter((item) => item.type === 'class')
-			.map((item) => ({
-				hitDieSize: Number(item.system.hitDieSize),
-				classLevel: Number(item.system.classLevel ?? 0),
-			})),
-		hitDice,
-		bonusHitDice,
-		hitDiceSizeBonus,
-	});
+	const bySize = hitDiceOfCharacter(
+		actor.items.filter((item) => item.type === 'class'),
+		actor.system.attributes,
+	);
 	return new Map(Object.entries(bySize).map(([size, data]) => [Number(size), data]));
 }
 

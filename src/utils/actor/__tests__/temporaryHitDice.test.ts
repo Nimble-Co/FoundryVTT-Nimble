@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
 	adjustTemporaryHitDice,
-	endTemporaryHitDice,
 	endTemporaryHitDiceUpdates,
 	setHitDiceCurrent,
 	spendHitDice,
@@ -53,16 +52,9 @@ describe('Temporary Hit Dice', () => {
 	});
 
 	it('the end of the encounter removes the unspent temporary dice', () => {
-		expect(endTemporaryHitDice({ current: 6, temporary: 2 })).toEqual({
-			current: 4,
-			temporary: 0,
-		});
-	});
-
-	it('the end of the encounter does not touch permanent dice when the temporary ones are spent', () => {
-		expect(endTemporaryHitDice({ current: 3, temporary: 0 })).toEqual({
-			current: 3,
-			temporary: 0,
+		expect(endTemporaryHitDiceUpdates({ 8: { current: 6, temporary: 2 } })).toEqual({
+			'system.attributes.hitDice.8.current': 4,
+			'system.attributes.hitDice.8.temporary': 0,
 		});
 	});
 

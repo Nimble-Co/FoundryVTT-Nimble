@@ -9,6 +9,7 @@ function createActor(hitDiceBonus: number, current = 3) {
 					size: 8,
 					total: 3,
 				},
+				system: { hitDieSize: 8, classLevel: 3 },
 			},
 		},
 		system: {

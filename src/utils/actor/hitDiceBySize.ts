@@ -73,5 +73,29 @@ function hitDiceBySize(source: HitDiceSource): Record<number, HitDiceOfSize> {
 	return bySize;
 }
 
-export type { HitDiceOfSize, HitDiceSource };
-export { hitDiceBySize, incrementDieSize };
+interface ClassItemLike {
+	system?: { hitDieSize?: number; classLevel?: number };
+}
+
+/** The Hit Dice of each die size of a hero: its class items and its Hit Dice attributes. */
+function hitDiceOfCharacter(
+	classItems: Iterable<ClassItemLike>,
+	attributes: {
+		hitDice?: HitDiceSource['hitDice'];
+		bonusHitDice?: HitDiceSource['bonusHitDice'];
+		hitDiceSizeBonus?: number;
+	},
+): Record<number, HitDiceOfSize> {
+	return hitDiceBySize({
+		classes: [...classItems].map((cls) => ({
+			hitDieSize: Number(cls.system?.hitDieSize) || 0,
+			classLevel: Number(cls.system?.classLevel) || 0,
+		})),
+		hitDice: attributes.hitDice ?? {},
+		bonusHitDice: attributes.bonusHitDice ?? [],
+		hitDiceSizeBonus: attributes.hitDiceSizeBonus ?? 0,
+	});
+}
+
+export type { HitDiceOfSize };
+export { hitDiceBySize, hitDiceOfCharacter, incrementDieSize };

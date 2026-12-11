@@ -56,6 +56,7 @@ import { OBJECT_SIZE_TYPES_WITH_QUANTITY } from '../../models/item/objectQuantit
 import type { MaxHpBonusRule } from '../../models/rules/maxHpBonus.js';
 import { isActionTrackingAutomationEnabled } from '../../settings/automationSettings.js';
 import {
+	hitDiceUpdate,
 	permanentHitDice,
 	setHitDiceCurrent,
 	spendHitDice,
@@ -1180,8 +1181,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		const updates: Record<string, unknown> = {};
 		for (const [size, value] of Object.entries(currentValues)) {
 			const after = setHitDiceCurrent(bySize[size] ?? {}, value, bySize[size]?.total ?? 0);
-			updates[`system.attributes.hitDice.${size}.current`] = after.current;
-			updates[`system.attributes.hitDice.${size}.temporary`] = after.temporary;
+			Object.assign(updates, hitDiceUpdate(size, after));
 		}
 
 		await this.update(updates);
@@ -1239,8 +1239,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		for (const [size, count] of Object.entries(selections)) {
 			if (count > 0) {
 				const after = spendHitDice(this.system.attributes.hitDice[size] ?? {}, count);
-				updates[`system.attributes.hitDice.${size}.current`] = after.current;
-				updates[`system.attributes.hitDice.${size}.temporary`] = after.temporary;
+				Object.assign(updates, hitDiceUpdate(size, after));
 			}
 		}
 
@@ -1392,8 +1391,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			const target = delta > 0 ? current + remaining : current - remaining;
 			const after = setHitDiceCurrent(bySize[size], target, total);
 			if (after.current === current) continue;
-			updates[`system.attributes.hitDice.${size}.current`] = after.current;
-			updates[`system.attributes.hitDice.${size}.temporary`] = after.temporary;
+			Object.assign(updates, hitDiceUpdate(size, after));
 			remaining -= Math.abs(after.current - current);
 		}
 

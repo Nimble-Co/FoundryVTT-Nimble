@@ -6,5 +6,7 @@ export interface CardInitiativeHitDice {
 	count: number;
 	/** The hero has the dice. False until the card button, with Feature Effects off. */
 	given: boolean;
+	/** The dice this card gave that the hero still counts: a change down takes back only unspent dice. */
+	granted: number;
 	combatId: string;
 }

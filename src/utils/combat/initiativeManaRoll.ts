@@ -130,13 +130,14 @@ export async function rerollInitiativeManaDieOnCard(
 	await card.update({ 'system.initiativeMana.dice': dice });
 }
 
-/** A button on the card: the mana. */
+/** A button on the card: the mana, while its combat lasts. */
 export async function regainInitiativeManaOnCard(
 	card: InitiativeManaCard,
 	actor: InitiativeManaActor | null | undefined,
 ): Promise<void> {
 	const initiativeMana = card.system.initiativeMana;
 	if (!initiativeMana || initiativeMana.manaGiven || !actor) return;
+	if (!game.combats?.get(initiativeMana.combatId)) return;
 	await giveInitiativeMana(actor, initiativeMana);
 	await card.update({ 'system.initiativeMana.manaGiven': true });
 }
