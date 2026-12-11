@@ -92,8 +92,14 @@ The Features tab has two lists: **Features** and **Companions**. The Companions 
 
 Drag an actor onto the list to link it, or turn on Edit and use **Create Companion** to make a new one. Each row opens the creature's sheet, puts its token on the scene you are looking at or takes it off again, and can unlink it. **Unlinking only removes the link** — the creature stays in the world, so you can link it again later, or to someone else.
 
+Linking a companion also hands you control of it, so you can select its token, open its sheet and use its actions without asking the GM each time. An **Adventuring Companion** goes to every player, because any hero may decide when it acts; a sidekick or a pet goes to its own hero. Unlinking takes that control back.
+
 ::: details A companion whose actor was deleted
 If the world actor behind a link is deleted, the row stays and says so, offering only **Unlink**. Hiding it would leave an entry nobody could see or clear.
+:::
+
+::: details Control the GM set by hand
+The system only ever takes back the control it granted. If your GM gives someone access to a companion themselves, unlinking will not remove it. Both published rules also hand control back to the GM outside combat, which is a table convention rather than something the system enforces: a Foundry permission has no notion of "only during a fight".
 :::
 
 ### Spells
