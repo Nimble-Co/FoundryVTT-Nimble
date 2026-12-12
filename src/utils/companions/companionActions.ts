@@ -8,6 +8,7 @@ import {
 } from './companionLinks.js';
 
 interface LinkingActor {
+	id?: string | null;
 	getFlag?(scope: string, key: string): unknown;
 	setFlag?(scope: string, key: string, value: unknown): Promise<unknown>;
 }
@@ -26,6 +27,54 @@ function dropPoint(): { x: number; y: number } {
 	const grid = canvas?.grid;
 	if (!grid || grid.isGridless) return point;
 	return grid.getSnappedPoint(point, { mode: CONST.GRID_SNAPPING_MODES.CENTER });
+}
+
+interface NamedActor {
+	id?: string | null;
+	uuid?: string;
+	name?: string | null;
+}
+
+function worldActors(): NamedActor[] {
+	const collection = game.actors as { contents?: NamedActor[] } | undefined;
+	return collection?.contents ?? [];
+}
+
+/** Asks which world actor to link, then links it. */
+export async function chooseCompanion(actor: LinkingActor): Promise<void> {
+	const heroId = actor.id ?? '';
+	const choices = worldActors().filter((candidate) => candidate.uuid && candidate.id !== heroId);
+	if (!choices.length) {
+		ui.notifications?.warn(localize('NIMBLE.actorSheet.hero.companions.noneToLink'));
+		return;
+	}
+
+	const options = choices
+		.map((candidate) => {
+			const uuid = foundry.utils.escapeHTML(candidate.uuid ?? '');
+			const name = foundry.utils.escapeHTML(candidate.name || candidate.uuid || '');
+			return `<option value="${uuid}">${name}</option>`;
+		})
+		.join('');
+	const chosen = (await foundry.applications.api.DialogV2.wait({
+		window: { title: localize('NIMBLE.actorSheet.hero.companions.link') },
+		content: `<select name="companion">${options}</select>`,
+		buttons: [
+			{
+				action: 'link',
+				label: localize('NIMBLE.actorSheet.hero.companions.link'),
+				default: true,
+				callback: (_event: Event, button: HTMLButtonElement) => {
+					const field = button.form?.elements.namedItem('companion') as { value?: string } | null;
+					return field?.value ?? '';
+				},
+			},
+		],
+		rejectClose: false,
+		modal: true,
+	} as never)) as unknown;
+	if (typeof chosen !== 'string' || !chosen) return;
+	await linkCompanion(actor, chosen);
 }
 
 export async function linkCompanion(actor: LinkingActor, uuid: string): Promise<void> {

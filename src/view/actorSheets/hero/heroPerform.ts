@@ -13,6 +13,7 @@ import { requestAdvanceCombatTurn } from '#utils/combat/combatTurnActions.js';
 import { initiativeRollLock } from '#utils/combat/initiativeRollLock.js';
 import { queueCombatantMutationWithFreshDocument } from '#utils/combat/queueCombatantMutationWithFreshDocument.js';
 import {
+	chooseCompanion,
 	createCompanion,
 	linkCompanion,
 	openCompanion,
@@ -31,6 +32,7 @@ import { useChatReaction, useOpportunityAttack } from '#utils/heroicActions/reac
 import { strikeUnarmed } from '#utils/heroicActions/unarmedStrike.js';
 import localize from '#utils/localize.js';
 import { requestPartyCurrency } from '#utils/partyInventory/requestItemTransfer.ts';
+import chooseBeastSize from '#utils/summons/chooseBeastSize.js';
 import { openPdfExportDialog } from '#view/dialogs/openPdfExportDialog.ts';
 import { setPartyItemQuantity } from '../../../documents/actor/partyInventoryHolder.ts';
 import { AUTO_ADD_CHARACTER_TO_COMBAT_ON_INITIATIVE_ROLL_SETTING_KEY } from '../../../settings/initiativeSettings.js';
@@ -341,6 +343,12 @@ export function createHeroPerform(actor: NimbleCharacter, sheet: HeroPerformShee
 				return;
 			case 'createCompanion':
 				await createCompanion(actor);
+				return;
+			case 'chooseCompanion':
+				await chooseCompanion(actor);
+				return;
+			case 'chooseBeastSize':
+				await chooseBeastSize(actor as never, intent.itemId);
 				return;
 			case 'linkCompanion':
 				await linkCompanion(actor, intent.uuid);

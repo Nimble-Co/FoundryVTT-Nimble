@@ -1,5 +1,7 @@
 import type { CompanionLike } from '#utils/companions/companionLike.js';
 import describeSummonRules from '#utils/summons/describeSummonRules.js';
+import type { SummonDefinition, SummonRules } from '#utils/summons/summonRules.js';
+import type { ItemLike } from '../shared/sheetSource.ts';
 import type { HeroIntent } from './heroIntent.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
 
@@ -39,11 +41,124 @@ export interface CompanionGroupView {
 
 export interface HeroCompanionsTabView {
 	groups: CompanionGroupView[];
-	/** shown in edit mode */
+	/** makes a new companion actor and links it */
 	create: { label: string; intent: HeroIntent };
-	/** how to link an actor the world already has */
+	/** chooses an actor the world already has and links it */
+	link: { label: string; intent: HeroIntent };
+	/** dragging an actor onto the list does the same as Link */
 	linkHint: string;
 	empty: string | null;
+}
+
+const PLAIN_SIZES = new Set(['small', 'medium', 'large']);
+const SIZE_IDS = new Set([...PLAIN_SIZES, 'small-swap', 'medium-swap', 'large-swap']);
+
+interface SizeOption {
+	id?: string;
+	label?: string;
+	releases?: unknown;
+	rules?: { type?: string; uuid?: string }[];
+}
+
+function sizeOptions(item: ItemLike | undefined): SizeOption[] {
+	const stored = item?.system.levelUpOptions;
+	if (!Array.isArray(stored)) return [];
+	return stored.filter((option): option is SizeOption => !!option && typeof option === 'object');
+}
+
+function grantUuid(rule: { type?: string; uuid?: string }): string | null {
+	return rule.type === 'grantItem' && rule.uuid ? rule.uuid : null;
+}
+
+/** The size already on the sheet, preferring the label that does not replace other choices. */
+function chosenBeastLabel(actor: HeroActorLike, item: ItemLike | undefined): string | null {
+	const options = sizeOptions(item).filter((option) => SIZE_IDS.has(option.id ?? ''));
+	const held = new Set(
+		actor.items.flatMap((heldItem) =>
+			heldItem.compendiumSource ? [heldItem.compendiumSource] : [],
+		),
+	);
+	const matched = options.filter((option) =>
+		(option.rules ?? []).some((rule) => {
+			const uuid = grantUuid(rule);
+			return uuid !== null && held.has(uuid);
+		}),
+	);
+	const plain = matched.find((option) => PLAIN_SIZES.has(option.id ?? '') && !option.releases);
+	const chosen = plain ?? matched.find((option) => PLAIN_SIZES.has(option.id ?? '')) ?? matched[0];
+	return chosen && typeof chosen.label === 'string' && chosen.label ? chosen.label : null;
+}
+
+function durationPhrase(rules: SummonRules, context: HeroSheetContext): string | null {
+	const time = rules.endConditions.find(
+		(moment) => moment.kind === 'time' && moment.value && moment.units,
+	);
+	if (time?.value && time.units) {
+		const count = time.value === 1 ? 'one' : 'many';
+		const key = `NIMBLE.lastsUntilText.units.${time.units}.${count}`;
+		return time.value === 1
+			? context.localize(key)
+			: context.format(key, { value: String(time.value) });
+	}
+	const endsWithCombat = rules.endConditions.some(
+		(moment) => moment.kind === 'event' && moment.event === 'combatEnd',
+	);
+	if (endsWithCombat) return context.localize('NIMBLE.lastsUntilText.combatEnds');
+	const stated = rules.statedEnd.trim();
+	return stated || null;
+}
+
+function availableSubtitle(
+	summon: SummonDefinition,
+	actor: HeroActorLike,
+	context: HeroSheetContext,
+): string {
+	const { localize, format } = context;
+	const parts: string[] = [];
+	if (summon.rules.presence === 'abstracted') {
+		const item = actor.items.find((entry) => entry.id === summon.sourceId);
+		const size = chosenBeastLabel(actor, item);
+		if (size) parts.push(size);
+	}
+	if (summon.rules.broughtIn) {
+		parts.push(localize(`NIMBLE.rules.summon.broughtIn.${summon.rules.broughtIn}`));
+	}
+	if (summon.rules.presence) {
+		parts.push(localize(`NIMBLE.rules.summon.presence.${summon.rules.presence}`));
+	}
+	const duration = durationPhrase(summon.rules, context);
+	if (duration) parts.push(duration);
+	if (summon.resolvedMax !== null) {
+		parts.push(format('NIMBLE.summons.cap', { count: String(summon.resolvedMax) }));
+	}
+	return parts.join(' · ');
+}
+
+function availableActions(
+	summon: SummonDefinition,
+	actor: HeroActorLike,
+	context: HeroSheetContext,
+): CompanionAction[] {
+	if (!summon.sourceId) return [];
+	const { localize } = context;
+	const summoning: CompanionAction = {
+		id: 'summon',
+		label: localize(`${COMP}.summon`),
+		icon: 'fa-solid fa-wand-sparkles',
+		intent: { kind: 'activate', itemId: summon.sourceId },
+	};
+	const presence = summon.rules.presence;
+	if (presence === 'abstracted') {
+		const item = actor.items.find((entry) => entry.id === summon.sourceId);
+		if (chosenBeastLabel(actor, item)) return [];
+		const canChoose = sizeOptions(item).some((option) => PLAIN_SIZES.has(option.id ?? ''));
+		if (!canChoose) return [];
+		return [{ ...summoning, intent: { kind: 'chooseBeastSize', itemId: summon.sourceId } }];
+	}
+	// Friends and optional placement start a cast without dropping a token. That runtime is not
+	// on this branch, so the row waits rather than using the feature as an action.
+	if (presence === 'none' || presence === 'optional') return [];
+	return [summoning];
 }
 
 /** A linked companion that is an Adventuring Companion belongs to the party, not to one hero. */
@@ -134,7 +249,7 @@ export function heroCompanionsTab(
 	actor: HeroActorLike,
 	context: HeroSheetContext,
 ): HeroCompanionsTabView {
-	const { localize, format } = context;
+	const { localize } = context;
 	const groups: CompanionGroupView[] = [];
 
 	const summons = actor.system.summons ?? [];
@@ -145,18 +260,17 @@ export function heroCompanionsTab(
 			rows: summons.map((summon) => ({
 				id: summon.identifier || summon.source,
 				name: summon.source,
-				img: '',
-				subtitle:
-					summon.resolvedMax === null
-						? localize('NIMBLE.summons.noCap')
-						: format('NIMBLE.summons.cap', { count: String(summon.resolvedMax) }),
+				img: summon.sourceImg,
+				subtitle: availableSubtitle(summon, actor, context),
 				count: null,
-				facts: describeSummonRules(summon.rules, summon.resolvedMax).map((line) => ({
-					label: line.label,
-					value: line.value,
-					asksGm: line.asksGm,
-				})),
-				actions: [],
+				facts: describeSummonRules(summon.rules, summon.resolvedMax)
+					.filter((line) => !line.asksGm)
+					.map((line) => ({
+						label: line.label,
+						value: line.value,
+						asksGm: line.asksGm,
+					})),
+				actions: availableActions(summon, actor, context),
 			})),
 		});
 	}
@@ -185,6 +299,10 @@ export function heroCompanionsTab(
 		create: {
 			label: localize(`${COMP}.create`),
 			intent: { kind: 'createCompanion' },
+		},
+		link: {
+			label: localize(`${COMP}.link`),
+			intent: { kind: 'chooseCompanion' },
 		},
 		linkHint: localize(`${COMP}.linkHint`),
 		empty: groups.length ? null : localize(`${COMP}.none`),

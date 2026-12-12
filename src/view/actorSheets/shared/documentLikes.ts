@@ -65,6 +65,8 @@ function rulesOf(document: unknown): RuleLike[] {
 }
 
 export function itemLike(item: Item): ItemLike {
+	const compendiumSource = (item as { _stats?: { compendiumSource?: string | null } })._stats
+		?.compendiumSource;
 	return {
 		id: item.id ?? '',
 		uuid: item.uuid ?? '',
@@ -75,6 +77,7 @@ export function itemLike(item: Item): ItemLike {
 		rules: rulesOf(item),
 		unusable: !!(item as UsableItem).unusable,
 		formId: actorTransformIdOf(item) ?? undefined,
+		compendiumSource: typeof compendiumSource === 'string' ? compendiumSource : undefined,
 	};
 }
 

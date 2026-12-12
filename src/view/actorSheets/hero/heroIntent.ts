@@ -87,6 +87,8 @@ export type HeroIntent =
 	| { kind: 'setInspiration'; value: boolean }
 	| { kind: 'dropItem'; data: Record<string, unknown>; containerId: string | null }
 	| { kind: 'createCompanion' }
+	| { kind: 'chooseCompanion' }
+	| { kind: 'chooseBeastSize'; itemId: string }
 	| { kind: 'linkCompanion'; uuid: string }
 	| { kind: 'unlinkCompanion'; uuid: string }
 	| { kind: 'openCompanion'; uuid: string }

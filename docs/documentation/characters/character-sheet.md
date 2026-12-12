@@ -86,11 +86,11 @@ Everything a class gives you sits under that class. The features it hands you au
 
 The Features tab has two lists: **Features** and **Companions**. The Companions list holds the creatures that fight alongside you.
 
-**Available to summon** lists what your features can bring into play, whether or not any of them are out. Each entry shows the rules that feature states: who controls the creature, what commanding it costs, how many you may have at once, and what ends it. Nimble has no general summoning rule, so features often leave some of this unsaid, and anything unsaid reads **Ask the GM** rather than being guessed for you.
+**Available to summon** lists what your features can bring into play, whether or not any of them are out. **Summon** on a feature that takes a square uses that feature. The beast companion is chosen as Small, Medium, or Large from its row, and it is not placed. Each entry shows the rules that feature states. A rule the feature leaves unsaid stays off the row.
 
 **Party companions** holds Adventuring Companions, which belong to the party rather than to one hero, so any hero can decide when one takes its action. **Pets and sidekicks** holds the creatures that are yours.
 
-Drag an actor onto the list to link it, or turn on Edit and use **Create Companion** to make a new one. Each row opens the creature's sheet, puts its token on the scene you are looking at or takes it off again, and can unlink it. **Unlinking only removes the link** — the creature stays in the world, so you can link it again later, or to someone else.
+**Create** makes a new companion actor and links it. **Link** chooses an actor already in the world. Dragging an actor onto the list does the same. Each row opens the creature's sheet, puts its token on the scene you are looking at or takes it off again, and can unlink it. **Unlinking only removes the link** — the creature stays in the world, so you can link it again later, or to someone else.
 
 ::: details A companion whose actor was deleted
 If the world actor behind a link is deleted, the row stays and says so, offering only **Unlink**. Hiding it would leave an entry nobody could see or clear.

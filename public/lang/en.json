@@ -269,12 +269,15 @@
 					"placeToken": "Place",
 					"removeToken": "Remove",
 					"unlink": "Unlink",
-					"create": "Create Companion",
+					"summon": "Summon",
+					"create": "Create",
+					"link": "Link",
 					"newCompanion": "New Companion",
-					"linkHint": "Drag an actor here to link it as a companion.",
+					"linkHint": "Or drag an actor onto this list.",
+					"noneToLink": "There is no other actor in this world to link.",
 					"linked": "{name} is now one of {hero}'s companions.",
 					"missingSubtitle": "This actor is gone from the world. Unlinking clears the entry.",
-					"none": "No companions yet. Drag an actor here, or create one."
+					"none": "Nothing to summon, and no companion is linked."
 				},
 				"features": {
 					"lists": {
