@@ -32,13 +32,19 @@ function make(
 
 describe('Initiative Hit Dice rule', () => {
 	it('gives Hit Dice of the size of the class that has the feature', () => {
-		const rule = make('zephyr', { classes: [classItem('mage', 6), classItem('zephyr', 8)] });
+		const rule = make('zephyr', { classes: [classItem('berserker', 12), classItem('zephyr', 8)] });
 
 		expect(rule.initiativeHitDiceSpec).toEqual({ feature: 'Enduring Soul', dieSize: 8 });
 	});
 
 	it('uses the size after a size bonus', () => {
 		expect(make('zephyr', { hitDiceSizeBonus: 1 }).initiativeHitDiceSpec?.dieSize).toBe(10);
+	});
+
+	it('never goes below a d4 with a negative size bonus', () => {
+		const rule = make('mage', { classes: [classItem('mage', 4)], hitDiceSizeBonus: -1 });
+
+		expect(rule.initiativeHitDiceSpec?.dieSize).toBe(4);
 	});
 
 	it('uses the largest class die when the feature names no class the hero has', () => {

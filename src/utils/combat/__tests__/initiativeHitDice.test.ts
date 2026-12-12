@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SYSTEM_ID } from '#system';
 import type { CardInitiativeHitDice } from '#types/initiativeHitDice.d.ts';
 import {
 	followInitiativeHitDice,
 	giveInitiativeHitDiceOnCard,
+	initiativeHitDiceHolders,
 	rollInitiativeHitDice,
 } from '../initiativeHitDice.js';
 
@@ -206,5 +208,35 @@ describe('Hit Dice at Initiative', () => {
 
 		expect(hitDiceOf(actor)).toEqual({ current: 5, temporary: 0 });
 		expect(actor.update).not.toHaveBeenCalled();
+	});
+});
+
+describe('Heroes whose Initiative Hit Dice end with a combat', () => {
+	const flagged = (combatId: string | undefined) => ({
+		getFlag: (_scope: string, key: string) =>
+			key === 'initiativeHitDiceCombat' ? combatId : undefined,
+	});
+	const unlinkedToken = (combatId: string | undefined) => ({
+		actorLink: false,
+		_source: { delta: { flags: { [SYSTEM_ID]: { initiativeHitDiceCombat: combatId } } } },
+		actor: flagged(combatId),
+	});
+
+	it('finds the world heroes and unlinked tokens that this combat gave dice, and no others', () => {
+		const inThisCombat = flagged('combat');
+		const inOtherCombat = flagged('next combat');
+		const tokenHere = unlinkedToken('combat');
+		const tokenElsewhere = unlinkedToken('next combat');
+		vi.stubGlobal('game', {
+			actors: { contents: [inThisCombat, inOtherCombat, flagged(undefined)] },
+			scenes: {
+				contents: [
+					{ tokens: { contents: [tokenHere, tokenElsewhere] } },
+					{ tokens: { contents: [{ actorLink: true, _source: {}, actor: inThisCombat }] } },
+				],
+			},
+		});
+
+		expect(initiativeHitDiceHolders('combat')).toEqual([inThisCombat, tokenHere.actor]);
 	});
 });

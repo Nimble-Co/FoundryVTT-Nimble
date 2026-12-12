@@ -107,3 +107,31 @@ export async function followInitiativeHitDice(
 	});
 	if (Object.keys(grant.update).length > 0) await actor.update?.(grant.update);
 }
+
+interface FlagHolder {
+	getFlag?(scope: string, key: string): unknown;
+}
+
+interface TokenLike {
+	actorLink?: boolean;
+	_source?: { delta?: { flags?: Record<string, Record<string, unknown> | undefined> } | null };
+	actor?: unknown;
+}
+
+/** The heroes this combat gave Initiative Hit Dice: world actors, and unlinked tokens on any scene. */
+export function initiativeHitDiceHolders(combatId: string): unknown[] {
+	const holders = new Set<unknown>();
+	for (const actor of (game.actors?.contents ?? []) as unknown as FlagHolder[]) {
+		if (actor.getFlag?.(SYSTEM_ID, INITIATIVE_HIT_DICE_COMBAT_FLAG) === combatId)
+			holders.add(actor);
+	}
+	for (const scene of game.scenes?.contents ?? []) {
+		for (const token of scene.tokens.contents as unknown as TokenLike[]) {
+			if (token.actorLink) continue;
+			const flags = token._source?.delta?.flags?.[SYSTEM_ID];
+			if (flags?.[INITIATIVE_HIT_DICE_COMBAT_FLAG] === combatId && token.actor)
+				holders.add(token.actor);
+		}
+	}
+	return [...holders];
+}

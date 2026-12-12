@@ -4,7 +4,7 @@ const DIE_SIZES = [4, 6, 8, 10, 12, 20];
 function incrementDieSize(baseSize: number, steps: number): number {
 	const currentIndex = DIE_SIZES.indexOf(baseSize);
 	if (currentIndex === -1) return baseSize;
-	return DIE_SIZES[Math.min(currentIndex + steps, DIE_SIZES.length - 1)];
+	return DIE_SIZES[Math.max(0, Math.min(currentIndex + steps, DIE_SIZES.length - 1))];
 }
 
 interface StoredHitDie {
