@@ -395,7 +395,7 @@ describe('transferObject', () => {
 	describe('an unidentified object', () => {
 		const user = game.user as unknown as { isGM?: boolean };
 		const ring = {
-			id: 'torch',
+			id: 'ring',
 			name: 'Ring of Flight',
 			type: 'object',
 			system: { quantity: 1, equipped: false, identified: false, unidentifiedName: 'Plain Ring' },
@@ -409,7 +409,7 @@ describe('transferObject', () => {
 			user.isGM = false;
 			dialog().confirm.mockResolvedValue(false);
 
-			await transferObject(actorWith(ring), move);
+			await transferObject(actorWith(ring), { ...move, itemId: 'ring' });
 
 			expect(dialog().confirm).toHaveBeenCalledWith(
 				expect.objectContaining({ window: { title: 'Move Plain Ring' } }),
@@ -433,7 +433,7 @@ describe('transferObject', () => {
 			user.isGM = true;
 			dialog().confirm.mockResolvedValue(false);
 
-			await transferObject(actorWith(ring), move);
+			await transferObject(actorWith(ring), { ...move, itemId: 'ring' });
 
 			expect(dialog().confirm).toHaveBeenCalledWith(
 				expect.objectContaining({ window: { title: 'Move Ring of Flight' } }),

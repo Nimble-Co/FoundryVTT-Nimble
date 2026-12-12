@@ -20,11 +20,20 @@ const faceMe = {
 	documentName: 'Item',
 	actor: boss,
 };
+const ring = {
+	uuid: 'Actor.hero.Item.ring',
+	name: 'Ring of Flight',
+	documentName: 'Item',
+	type: 'object',
+	system: { identified: false, unidentifiedName: 'Plain Ring' },
+};
 
 beforeEach(() => {
 	vi.stubGlobal(
 		'fromUuidSync',
-		vi.fn((uuid: string) => (uuid === faceMe.uuid ? faceMe : uuid === boss.uuid ? boss : null)),
+		vi.fn(
+			(uuid: string) => [faceMe, boss, ring].find((document) => document.uuid === uuid) ?? null,
+		),
 	);
 });
 
@@ -40,6 +49,27 @@ describe('effectLastsUntil', () => {
 			'Until Goblin Boss drops to 0 HP',
 		);
 		expect(originName(effect)).toBe('Face Me!');
+	});
+
+	describe('from an unidentified object', () => {
+		const user = game.user as unknown as { isGM?: boolean };
+		const effect = { origin: ring.uuid };
+
+		afterEach(() => {
+			delete user.isGM;
+		});
+
+		it('gives a player its unidentified name', () => {
+			user.isGM = false;
+
+			expect(originName(effect)).toBe('Plain Ring');
+		});
+
+		it('gives the GM its real name', () => {
+			user.isGM = true;
+
+			expect(originName(effect)).toBe('Ring of Flight');
+		});
 	});
 
 	it('reads "you" when the holder is the source', () => {

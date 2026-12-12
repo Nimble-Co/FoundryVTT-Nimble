@@ -1,4 +1,5 @@
 import { heldActorOf } from '#utils/actor/heldActor.js';
+import { shownItemName } from '#utils/documents/shownItemName.js';
 import {
 	type CoreDurationUnits,
 	describeLastsUntil,
@@ -20,6 +21,8 @@ export interface LastsUntilEffect {
 interface Creature {
 	uuid?: string | null;
 	name?: string | null;
+	type?: string;
+	system?: unknown;
 }
 
 /** The creature in the effect's origin: the actor, or the actor of the item. */
@@ -32,11 +35,11 @@ export function sourceCreature(effect: LastsUntilEffect): Creature | null {
 	return document.documentName === 'Actor' ? document : (document.actor ?? null);
 }
 
-/** The name of the document in the effect's origin: the item, or the creature. */
+/** The name of the document in the effect's origin: the item, or the creature. A player sees an unidentified object's unidentified name. */
 export function originName(effect: LastsUntilEffect): string {
 	if (!effect.origin) return '';
 	const document = fromUuidSync(effect.origin as never, { strict: false }) as Creature | null;
-	return document?.name ?? '';
+	return game.user?.isGM ? (document?.name ?? '') : shownItemName(document);
 }
 
 function coreDurationOf(

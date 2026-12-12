@@ -16,6 +16,12 @@ describe('PartyInventorySheet', () => {
 					name: 'Torch',
 					system: { objectSizeType: 'stackable', quantity: 3 },
 				},
+				{
+					_id: 'ring',
+					type: 'object',
+					name: 'Ring of Flight',
+					system: { identified: false, unidentifiedName: 'Plain Ring' },
+				},
 			],
 		};
 		world.actors = [
@@ -60,8 +66,13 @@ describe('PartyInventorySheet', () => {
 				}
 			)._prepareContext({});
 
-			expect(context.items.map((item) => item.name)).toEqual(['po: 2', 'pc: 4', 'Torch']);
-			expect(context.items.map((item) => item.quantity)).toEqual(['', '', 'x3']);
+			expect(context.items.map((item) => item.name)).toEqual([
+				'po: 2',
+				'pc: 4',
+				'Torch',
+				'Plain Ring',
+			]);
+			expect(context.items.map((item) => item.quantity)).toEqual(['', '', 'x3', 'x1']);
 		} finally {
 			i18n.localize = originalLocalize;
 			i18n.format = originalFormat;

@@ -4,6 +4,7 @@
  */
 
 import { SYSTEM_ID } from '#system';
+import { shownItemName } from '#utils/documents/shownItemName.js';
 import { mergesByName, quantityOf } from '../../models/item/objectQuantity.ts';
 import {
 	ACTOR_TRANSFORM_PART_FLAG,
@@ -140,7 +141,7 @@ export function planItemTransfer(
 		sourceQuantity: split ? { id: root._id, quantity: have - moved } : null,
 		add: folds ? [] : [addedRoot, ...addedChildren],
 		merge: folds ? { id: folds._id, add: moved } : null,
-		name: String(root.name ?? ''),
+		name: shownItemName(root),
 		moved,
 	};
 }
