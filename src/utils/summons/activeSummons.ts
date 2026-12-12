@@ -15,6 +15,8 @@ export interface ActiveSummon {
 	creatureUuid: string;
 	sceneId: string;
 	tokenIds: string[];
+	/** world actors created for this cast, so ending it can delete them with the tokens */
+	actorIds?: string[];
 	/** world time at the cast, so the oldest cast can be found again */
 	castAt: number;
 }
