@@ -21,7 +21,7 @@ class HitDiceManager {
 		for (const [size, { current, total }] of Object.entries(bySize)) {
 			this.#max += total;
 			this.#value += current;
-			if (total > 0) {
+			if (total > 0 || current > 0) {
 				this.dieSizes.add(Number(size));
 			}
 		}

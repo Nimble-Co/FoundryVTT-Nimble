@@ -10,11 +10,23 @@ const classItem = (identifier: string, hitDieSize: number) => ({
 
 function make(
 	featureClass: string,
-	{ classes = [classItem('zephyr', 8)], hitDiceSizeBonus = 0, ...data }: Record<string, any> = {},
+	{
+		classes = [classItem('zephyr', 8)],
+		hitDiceSizeBonus = 0,
+		tags = [],
+		isEmbedded = true,
+		...data
+	}: Record<string, any> = {},
 ) {
-	const actor = { type: 'character', items: classes, system: { attributes: { hitDiceSizeBonus } } };
+	const actor = {
+		type: 'character',
+		items: classes,
+		system: { attributes: { hitDiceSizeBonus } },
+		getDomain: () => new Set<string>(tags),
+	};
 	const parent = {
-		isEmbedded: true,
+		isEmbedded,
+		getDomain: () => new Set<string>(),
 		name: 'Enduring Soul',
 		uuid: 'Item.f',
 		system: { class: featureClass },
@@ -57,7 +69,14 @@ describe('Initiative Hit Dice rule', () => {
 		expect(make('zephyr', { classes: [] }).initiativeHitDiceSpec).toBeNull();
 	});
 
-	it('gives nothing when its condition does not hold', () => {
-		expect(make('zephyr', { test: () => false }).initiativeHitDiceSpec).toBeNull();
+	it('gives nothing while its condition fails, while disabled, or off an actor', () => {
+		const raging = new Predicate({ self: 'raging' });
+
+		expect(make('zephyr', { predicate: raging }).initiativeHitDiceSpec).toBeNull();
+		expect(
+			make('zephyr', { predicate: raging, tags: ['self:raging'] }).initiativeHitDiceSpec?.dieSize,
+		).toBe(8);
+		expect(make('zephyr', { disabled: true }).initiativeHitDiceSpec).toBeNull();
+		expect(make('zephyr', { isEmbedded: false }).initiativeHitDiceSpec).toBeNull();
 	});
 });

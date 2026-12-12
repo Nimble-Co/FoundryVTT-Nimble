@@ -62,6 +62,15 @@ describe('HitDiceManager', () => {
 		});
 	});
 
+	it('a size with only temporary dice can still be rolled', () => {
+		const actor = createActor(-5, 2);
+		(actor.system.attributes.hitDice[8] as { temporary?: number }).temporary = 2;
+		const manager = new HitDiceManager(actor);
+
+		expect(manager.bySize[8]).toEqual({ current: 2, total: 0, temporary: 2 });
+		expect([...manager.dieSizes]).toEqual([8]);
+	});
+
 	it('a roll spends temporary dice first', async () => {
 		const actor = createActor(0, 5);
 		Object.assign(actor.system.attributes.hitDice[8], { temporary: 2 });

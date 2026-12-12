@@ -120,6 +120,14 @@ describe('Hit Dice at Initiative', () => {
 		expect(message.system.initiativeHitDice.given).toBe(true);
 	});
 
+	it('two Initiative Hit Dice rules give one grant', async () => {
+		const actor = zephyr(5, 0, [enduringSoul, enduringSoul]);
+
+		await rollInitiativeHitDice(actor, 'combat', 2);
+
+		expect(hitDiceOf(actor)).toEqual({ current: 7, temporary: 2 });
+	});
+
 	it('a change of the starting actions on the card changes the grant to match', async () => {
 		const actor = zephyr(7, 2);
 		const message = card({
