@@ -39,6 +39,7 @@ export default function describeSummonRules(
 ): SummonRuleLine[] {
 	const lines = [
 		choiceLine('presence', rules.presence),
+		choiceLine('broughtIn', rules.broughtIn),
 		choiceLine('controlInCombat', rules.controlInCombat),
 		choiceLine('controlOutOfCombat', rules.controlOutOfCombat),
 		choiceLine('turnTiming', rules.turnTiming),
@@ -60,12 +61,14 @@ export default function describeSummonRules(
 		asksGm: false,
 	});
 
-	if (rules.endConditions.length === 0) {
+	const stated = rules.statedEnd.trim();
+	const stays = rules.broughtIn === 'permanent';
+	if (rules.endConditions.length === 0 && (stated || !stays)) {
 		lines.push({
 			field: 'endConditions',
 			label: localize('NIMBLE.rules.summon.endConditions.label'),
-			value: localize(ASK_GM),
-			asksGm: true,
+			value: stated || localize(ASK_GM),
+			asksGm: stated === '',
 		});
 	}
 

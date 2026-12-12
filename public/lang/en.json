@@ -4977,10 +4977,24 @@
 				},
 				"presence": {
 					"label": "On the map",
-					"hint": "Whether the creature gets a token of its own, rides the summoner's token, or has no map presence at all.",
+					"hint": "Whether the creature gets a token of its own, rides the summoner's token, stays off the map, is not placed, or may be placed later.",
 					"token": "Its own token",
 					"anchored": "Anchored to the summoner's token",
-					"abstracted": "Not on the map"
+					"abstracted": "Not on the map",
+					"none": "Not placed",
+					"optional": "The player may place it"
+				},
+				"broughtIn": {
+					"label": "Brought in",
+					"hint": "When the feature says the creature enters play. A use that costs actions can happen in combat. Resting happens while resting. Outside of combat is the player's moment, and using it during combat is the table's call. Stays with you is chosen once and does not end.",
+					"action": "Costs actions",
+					"rest": "When resting",
+					"narrative": "Outside of combat",
+					"permanent": "Stays with you"
+				},
+				"statedEnd": {
+					"label": "In the feature's words",
+					"hint": "A duration the clock cannot count, in the feature's own words, such as one night. Leave empty when an end condition already says when it ends, or when the feature states no duration."
 				},
 				"controlInCombat": {
 					"label": "Controlled in combat by",

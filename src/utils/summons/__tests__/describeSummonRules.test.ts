@@ -4,6 +4,8 @@ import type { SummonRules } from '../summonRules.js';
 
 const unstated: SummonRules = {
 	presence: null,
+	broughtIn: null,
+	statedEnd: '',
 	controlInCombat: null,
 	controlOutOfCombat: null,
 	turnTiming: null,
@@ -31,6 +33,7 @@ describe('describeSummonRules', () => {
 
 		expect(asking).toEqual([
 			'presence',
+			'broughtIn',
 			'controlInCombat',
 			'controlOutOfCombat',
 			'turnTiming',
@@ -49,6 +52,21 @@ describe('describeSummonRules', () => {
 
 		expect(free.asksGm).toBe(false);
 		expect(free.value).toBe('0');
+	});
+
+	it('reads a duration the clock cannot count as the feature wrote it', () => {
+		const night = lineFor({ ...unstated, statedEnd: '1 night' }, 'endConditions');
+
+		expect(night.asksGm).toBe(false);
+		expect(night.value).toBe('1 night');
+	});
+
+	it('does not ask when a companion that stays with you ends', () => {
+		const beast: SummonRules = { ...unstated, broughtIn: 'permanent', presence: 'abstracted' };
+
+		expect(describeSummonRules(beast, null).some((line) => line.field === 'endConditions')).toBe(
+			false,
+		);
 	});
 
 	it('stops asking about the end once the feature states one', () => {
