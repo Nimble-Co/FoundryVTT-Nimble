@@ -1,5 +1,6 @@
 import { endTemporaryHitDiceUpdates } from '#utils/actor/temporaryHitDice.js';
-import { initiativeHitDiceHolders } from '#utils/combat/initiativeHitDice.js';
+import { combatFlagHolders } from '#utils/combat/combatFlagHolders.js';
+import { INITIATIVE_HIT_DICE_COMBAT_FLAG } from '#utils/combat/initiativeHitDice.js';
 import { onRuleEvent } from './ruleEvents.js';
 
 let registered = false;
@@ -17,7 +18,10 @@ export function registerTemporaryHitDiceExpiryHooks(): void {
 
 	onRuleEvent('encounterEnd', ({ combat }) => {
 		if (!combat.id) return;
-		for (const hero of initiativeHitDiceHolders(combat.id) as HeroLike[]) {
+		for (const hero of combatFlagHolders(
+			INITIATIVE_HIT_DICE_COMBAT_FLAG,
+			combat.id,
+		) as HeroLike[]) {
 			if (hero.type !== 'character') continue;
 			const updates = endTemporaryHitDiceUpdates(hero.system?.attributes?.hitDice ?? {});
 			if (updates) void hero.update(updates);
