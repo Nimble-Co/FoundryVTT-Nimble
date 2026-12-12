@@ -139,9 +139,14 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 	}
 
 	const { presence } = definition.rules;
-	// Anchored and abstracted summons take no square: the Shepherd's spirit rides its summoner's
-	// token and the Beastmaster's beast is never on the map at all.
-	const takesASquare = presence !== 'anchored' && presence !== 'abstracted';
+	// A token takes a square. An anchored spirit rides its summoner, an abstracted beast is never
+	// on the map, and a narrative friend is not placed unless the player later chooses to.
+	// An unset presence still asks for a square, because "not stated" is not "not placed".
+	const takesASquare =
+		presence !== 'anchored' &&
+		presence !== 'abstracted' &&
+		presence !== 'none' &&
+		presence !== 'optional';
 
 	const creature = (await fromUuid(definition.creatureUuid)) as SummonableActor | null;
 	if (takesASquare && !creature?.getTokenDocument) {

@@ -8,6 +8,7 @@ import type { UsableItem } from '#utils/actorTransformation/unusableReason.js';
 import { poolsLostOnEnd } from '#utils/dicePool/poolsEmptiedAtEnd.js';
 import { deriveDurationDetails, expandDurationLabel, NO_END_LABEL } from '#utils/formatDuration.js';
 import localize from '#utils/localize.js';
+import { summonIdOfLifetime } from '#utils/summons/summonLifetime.js';
 import {
 	effectLastsUntil,
 	escapeOf,
@@ -127,6 +128,7 @@ export function effectLike(effect: EffectDocument): EffectLike {
 		poolsLost: poolsLostOnEnd(effect as never),
 		stacks: stacksOf(effect.system)?.count,
 		rules: rulesOf(effect),
+		bookkeeping: summonIdOfLifetime(effect) !== null,
 	};
 }
 

@@ -12,6 +12,8 @@ import type { SummonDefinition, SummonRules } from '../summonRules.js';
 
 const rules: SummonRules = {
 	presence: 'token',
+	broughtIn: null,
+	statedEnd: '',
 	controlInCombat: 'summoner',
 	controlOutOfCombat: null,
 	turnTiming: 'summonerTurn',
@@ -29,6 +31,8 @@ const rules: SummonRules = {
 const definition: SummonDefinition = {
 	identifier: 'stompy',
 	source: 'Stompy',
+	sourceId: 'stompy-item',
+	sourceImg: '',
 	creatureUuid: 'Compendium.nimble.nimble-monsters.Actor.stompy',
 	resolvedMax: null,
 	rules,
@@ -243,6 +247,30 @@ describe('summonCreature', () => {
 		});
 
 		expect(cast).toBeNull();
+		expect(create).not.toHaveBeenCalled();
+	});
+
+	it('records a friend that is not placed without creating an actor', async () => {
+		const { summonCreature } = await loadSummon();
+		const create = vi.fn();
+		(Actor as unknown as { create: typeof create }).create = create;
+		installScene();
+
+		const cast = await summonCreature({
+			summoner: summoner(),
+			definition: {
+				...definition,
+				creatureUuid: '',
+				rules: { ...rules, presence: 'none', broughtIn: 'rest' },
+			},
+			sourceUuid: 'Item.gran-gran',
+			sourceName: 'Gran Gran',
+			count: 1,
+		});
+
+		expect(cast?.tokenIds).toEqual([]);
+		expect(cast?.actorIds).toEqual([]);
+		expect(cast?.count).toBe(1);
 		expect(create).not.toHaveBeenCalled();
 	});
 });

@@ -255,13 +255,11 @@
 				"companions": {
 					"groups": {
 						"activeSummons": "Active summons",
-						"otherScenes": "Other scenes",
 						"availableToSummon": "Available to summon",
 						"partyCompanions": "Party companions",
 						"petsAndSidekicks": "Pets and sidekicks"
 					},
 					"notes": {
-						"otherScenes": "Still in play, on a scene you are not looking at. They keep running on their own terms.",
 						"partyCompanions": "An Adventuring Companion belongs to the party. Any hero can decide when it takes its action."
 					},
 					"facts": {

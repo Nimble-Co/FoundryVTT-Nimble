@@ -65,6 +65,11 @@ export interface EffectLike {
 	stacks?: number;
 	/** the rules of the effect, with the amounts that they applied */
 	rules: RuleLike[];
+	/**
+	 * The effect exists so a duration can end a summon. The companion row is the surface,
+	 * so the Effects tab leaves it out.
+	 */
+	bookkeeping?: boolean;
 }
 
 /** A condition of the system, on the actor or not. */

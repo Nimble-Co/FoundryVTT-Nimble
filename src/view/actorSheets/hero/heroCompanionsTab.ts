@@ -156,38 +156,45 @@ function availableActions(
 		if (!canChoose) return [];
 		return [{ ...summoning, intent: { kind: 'chooseBeastSize', itemId: summon.sourceId } }];
 	}
-	// Friends and optional placement start a cast without dropping a token. That runtime is not
-	// on this branch, so the row waits rather than using the feature as an action.
-	if (presence === 'none' || presence === 'optional') return [];
+	if (presence === 'none' || presence === 'optional') {
+		return [{ ...summoning, intent: { kind: 'beginSummon', itemId: summon.sourceId } }];
+	}
 	return [summoning];
 }
 
 function summonRow(summon: ActiveSummonLike, context: HeroSheetContext): CompanionRowView {
 	const { localize, format } = context;
+	const actions: CompanionAction[] = [];
+	if (summon.hasTokens) {
+		actions.push({
+			id: 'select',
+			label: localize(`${COMP}.selectTokens`),
+			icon: 'fa-solid fa-crosshairs',
+			intent: { kind: 'selectSummonTokens', summonId: summon.id },
+		});
+	} else if (summon.presence === 'optional') {
+		actions.push({
+			id: 'place',
+			label: localize(`${COMP}.placeToken`),
+			icon: 'fa-solid fa-map-pin',
+			intent: { kind: 'placeSummon', summonId: summon.id },
+		});
+	}
+	actions.push({
+		id: 'dismiss',
+		label: localize(`${COMP}.dismiss`),
+		icon: 'fa-solid fa-x',
+		intent: { kind: 'dismissSummon', summonId: summon.id },
+	});
 
 	return {
 		id: summon.id,
 		name: summon.creatureName,
 		img: summon.creatureImg,
-		subtitle: summon.onThisScene
-			? format(`${COMP}.summonedBy`, { source: summon.sourceName })
-			: format(`${COMP}.onScene`, { scene: summon.sceneName || summon.sceneId }),
+		subtitle: format(`${COMP}.summonedBy`, { source: summon.sourceName }),
 		count: summon.count,
 		facts: [],
-		actions: [
-			{
-				id: 'select',
-				label: localize(`${COMP}.selectTokens`),
-				icon: 'fa-solid fa-crosshairs',
-				intent: { kind: 'selectSummonTokens', summonId: summon.id },
-			},
-			{
-				id: 'dismiss',
-				label: localize(`${COMP}.dismiss`),
-				icon: 'fa-solid fa-x',
-				intent: { kind: 'dismissSummon', summonId: summon.id },
-			},
-		],
+		actions,
 	};
 }
 
@@ -282,23 +289,12 @@ export function heroCompanionsTab(
 	const { localize } = context;
 	const groups: CompanionGroupView[] = [];
 
-	const inPlay = actor.activeSummons.filter((summon) => summon.count > 0);
-	const here = inPlay.filter((summon) => summon.onThisScene);
+	const here = actor.activeSummons.filter((summon) => summon.count > 0 && summon.onThisScene);
 	if (here.length) {
 		groups.push({
 			id: 'activeSummons',
 			label: localize(`${COMP}.groups.activeSummons`),
 			rows: here.map((summon) => summonRow(summon, context)),
-		});
-	}
-
-	const elsewhere = inPlay.filter((summon) => !summon.onThisScene);
-	if (elsewhere.length) {
-		groups.push({
-			id: 'otherScenes',
-			label: localize(`${COMP}.groups.otherScenes`),
-			note: localize(`${COMP}.notes.otherScenes`),
-			rows: elsewhere.map((summon) => summonRow(summon, context)),
 		});
 	}
 
