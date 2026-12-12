@@ -53,11 +53,15 @@ Use the creator for this check. If you drag the class onto a character instead, 
 
 ## Names and Identifiers
 
-The **Identifier** comes from the name, in lowercase with dashes. For example, *The Cheat* becomes `the-cheat`. You can copy an Identifier from the **Config** tab, but you can't change it there. Subclasses and features use it to find their class.
+Subclasses and features use the **Identifier** to find their class. It is on the class's **Config** tab.
 
-**Do not rename a class that characters already use.** Each character keeps a copy with the old name. After you link the features to the new name, those characters no longer get them. If you rename their copies too, they can't level down from the levels they already have.
+If the field is blank, the Identifier comes from the name, in lowercase with dashes. For example, *The Cheat* becomes `the-cheat`. Other symbols also separate words, so *Fire/Ice* becomes `fire-ice`, but `+` and `&` become `plus` and `and`. The field shows this value in grey. You can also type your own Identifier. It stays the same when you rename the class.
 
-If you rename a class before any character uses it, its subclasses and features still use the old Identifier, so they no longer show. To link them again:
+**To rename a class safely,** type its current Identifier into the field first. Then rename it. Its subclasses, features and characters stay linked.
+
+If the field is blank, a new name gives a new Identifier. **Do not rename such a class when characters already use it.** Each character keeps a copy with the old name. After you link the features to the new name, those characters no longer get them. If you rename their copies too, they can't level down from the levels they already have.
+
+If you renamed a class with a blank field before any character used it, its subclasses and features still use the old Identifier, so they no longer show. To link them again:
 
 1. On the class's **Config** tab, copy its new **Identifier**.
 2. On the **Config** tab of each feature with the old Identifier, including subclass features, paste the new one into **Class Identifier**. On [shared features](#share-features-between-classes), leave it blank.
@@ -93,7 +97,7 @@ In each other world, turn on the module. The creator and the level up window fin
 
 Each character keeps their own copy of the class. If you change this tab later, make the same change on each character. On the character's **Features** tab, click the edit button next to the class to open their copy.
 
-- **Identifier** comes from the name. See [Names and Identifiers](#names-and-identifiers).
+- **Identifier** comes from the name, or you can type one. See [Names and Identifiers](#names-and-identifiers).
 - **Class Complexity** shows players how complex the class is, from 1 to 3.
 - **Key Stats** are the main stats of the class. In formulas, `@key` uses the highest one.
 - **Advantage Save** and **Disadvantage Save** set the saves that the class is good and bad at.

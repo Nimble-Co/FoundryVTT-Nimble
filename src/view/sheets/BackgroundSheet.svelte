@@ -59,7 +59,7 @@
 				<h3 class="nimble-heading" data-heading-variant="section">Identifier</h3>
 			</header>
 
-			<IdentifierField identifier={item.reactive.identifier} />
+			<IdentifierField {item} />
 		</label>
 	</section>
 {/snippet}

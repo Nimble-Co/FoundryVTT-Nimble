@@ -8,6 +8,7 @@
 	import WindowHead from '#view/actorSheets/parts/WindowHead.svelte';
 	import updateDocumentImage from '../handlers/updateDocumentImage.js';
 	import Editor from './components/Editor.svelte';
+	import IdentifierField from './components/IdentifierField.svelte';
 	import ItemHeader from './components/ItemHeader.svelte';
 	import SizeOptionsSelect from './components/SizeOptionsSelect.svelte';
 	import VariantOptionsInput from './components/VariantOptionsInput.svelte';
@@ -108,11 +109,7 @@
 				<h3 class="nimble-heading" data-heading-variant="section">Identifier</h3>
 			</header>
 
-			<input
-				type="text"
-				value={item.reactive.identifier || ''}
-				onchange={({ target }) => item.update({ 'system.identifier': target.value })}
-			/>
+			<IdentifierField {item} />
 		</div>
 
 		<div>

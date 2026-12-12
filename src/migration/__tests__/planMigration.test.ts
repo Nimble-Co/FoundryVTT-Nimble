@@ -256,6 +256,48 @@ describe('planMigration', () => {
 		expect(plan.roots[0].after.items[1].system.description).toBe('new');
 	});
 
+	describe('a note', () => {
+		const notesClaw = migration(113, 'structure', {
+			async updateItem(source: any, _parent, context) {
+				if (source.name === 'Claw') {
+					context?.note?.(source, 'claw -> claws');
+					context?.note?.(source, 'claw -> claws');
+				}
+			},
+		});
+
+		it('names the document and the migration, once per text', async () => {
+			const plan = await planMigration(
+				[actorRoot([packItem('parry', 'Parry'), packItem('claw', 'Claw')])],
+				[notesClaw],
+			);
+
+			expect(plan.notes).toEqual([
+				{
+					uuid: 'Actor.gorm.Item.claw',
+					name: 'Claw',
+					version: 113,
+					text: 'claw -> claws',
+					holder: { kind: 'actor', actorName: 'Gorm', actorUuid: 'Actor.gorm' },
+				},
+			]);
+		});
+
+		it('is written on an unlinked token only for what its delta holds', async () => {
+			const token: PlanRoot = {
+				...actorRoot([packItem('claw', 'Claw'), packItem('own', 'Claw')]),
+				uuid: 'Scene.temple.Token.t1.Actor.cobra',
+				holder: { kind: 'token', actorName: 'Cobra Captain', sceneName: 'Sunken Temple' },
+				delta: { itemIds: ['own'], effectIds: [] },
+			};
+			const plan = await planMigration([token], [notesClaw]);
+
+			expect(plan.notes.map((note) => note.uuid)).toEqual([
+				'Scene.temple.Token.t1.Actor.cobra.Item.own',
+			]);
+		});
+	});
+
 	describe('a copy the GM edited', () => {
 		const leavesParry = migration(113, 'content', {
 			async updateActor(source: any, context) {

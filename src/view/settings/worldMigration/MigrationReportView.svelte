@@ -11,6 +11,7 @@
 	let { migration, report }: MigrationReportViewProps = $props();
 
 	const gmEdited = $derived(report?.gmEdited ?? []);
+	const notes = $derived(report?.notes ?? []);
 </script>
 
 {#snippet reportPick(entry: MigrationReport)}
@@ -95,14 +96,28 @@
 						<span class="nimble-world-migration__name">{copy.name}</span>
 						<span class="nimble-world-migration__meta">{whereLabel(copy.holder)}</span>
 						<div class="nimble-world-migration__titles">
-							{#if copy.title}{copy.title}:
-							{/if}{copy.paths.join(', ')}
+							{#if copy.title}{`${copy.title}: `}{/if}{copy.paths.join(', ')}
 						</div>
 					</div>
 				{/each}
 				<p class="nimble-world-migration__meta nimble-world-migration__note">
 					{reportWord('gmEditedHint')}
 				</p>
+			</fieldset>
+		{/if}
+
+		{#if notes.length > 0}
+			<fieldset class="nimble-world-migration__section">
+				<legend class="nimble-world-migration__legend">{reportWord('notesHeading')}</legend>
+				{#each notes as note, index (index)}
+					<div class="nimble-world-migration__report-row">
+						<span class="nimble-world-migration__name">{note.name}</span>
+						<span class="nimble-world-migration__meta">{whereLabel(note.holder)}</span>
+						<div class="nimble-world-migration__titles">
+							{#if note.title}{`${note.title}: `}{/if}{note.text}
+						</div>
+					</div>
+				{/each}
 			</fieldset>
 		{/if}
 

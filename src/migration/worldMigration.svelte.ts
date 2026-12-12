@@ -237,6 +237,7 @@ class WorldMigration {
 			shown,
 			errors: result.errors,
 			gmEdited: plan.gmEdited,
+			notes: plan.notes,
 			written: result.written,
 			titles: this.titles,
 			systemVersion: game.system.version,

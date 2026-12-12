@@ -79,7 +79,7 @@
 				</h3>
 			</header>
 
-			<IdentifierField identifier={item.reactive.identifier} />
+			<IdentifierField {item} />
 		</div>
 	</section>
 {/snippet}

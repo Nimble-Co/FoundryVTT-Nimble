@@ -75,7 +75,7 @@
 		<label class="nimble-field nimble-field--full-width" data-field-variant="stacked">
 			<h3 class="nimble-heading" data-heading-variant="field">Identifier</h3>
 
-			<IdentifierField identifier={item.reactive.identifier} />
+			<IdentifierField {item} />
 		</label>
 
 		<div class="form-group">

@@ -173,6 +173,31 @@ describe('routeItemDrop', () => {
 
 			expect((await drop(actor, subclass())).kind).toBe('created');
 		});
+
+		it('refuses the same subclass again when its Identifier field is blank', async () => {
+			const actor = createActor('character', {
+				level: 3,
+				classes: { berserker: { identifier: 'berserker' } },
+				items: [
+					{
+						id: 'owned',
+						name: 'Path of the Mountainheart',
+						type: 'subclass',
+						system: { parentClass: 'berserker', identifier: 'path-of-the-mountainheart' },
+					},
+				],
+			});
+			const blank = droppedItem({
+				type: 'subclass',
+				name: 'Path of the Mountainheart',
+				system: { parentClass: 'berserker', identifier: '' },
+			});
+
+			expect(await drop(actor, blank)).toEqual({ kind: 'refused' });
+			expect(globals().ui.notifications.warn).toHaveBeenCalledWith(
+				'You already have the "Path of the Mountainheart" subclass.',
+			);
+		});
 	});
 
 	describe('spell scrolls', () => {

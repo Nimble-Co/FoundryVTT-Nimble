@@ -4,6 +4,7 @@ import {
 } from '../../managers/ClassResourceManager.js';
 import type { NimbleClassData } from '../../models/item/ClassDataModel.js';
 import enrichDocumentHTML from '../../utils/documents/enrichDocumentHTML.js';
+import { itemIdentifier } from '../../utils/documents/identifierFromName.js';
 import type { NimbleCharacter } from '../actor/character.js';
 import { NimbleBaseItem } from './base.svelte.js';
 
@@ -191,14 +192,19 @@ export class NimbleClassItem extends NimbleBaseItem<'class'> {
 
 		// Type the changed object for this method's usage
 		const changedData = changed as {
-			name?: string & { slugify: (options: { strict: boolean }) => string };
-			system?: { hitDieSize?: number };
+			name?: string;
+			system?: { hitDieSize?: number; identifier?: string };
 		};
 
-		if (changedData.name) {
+		const storedIdentifier =
+			changedData.system && 'identifier' in changedData.system
+				? changedData.system.identifier
+				: (this._source.system as { identifier?: string }).identifier;
+		const newIdentifier = itemIdentifier(storedIdentifier, changedData.name ?? this.name);
+
+		if (newIdentifier !== this.identifier) {
 			const existingLevels =
 				(foundry.utils.getProperty(actor, 'system.classData.levels') as string[] | undefined) ?? [];
-			const newIdentifier = changedData.name.slugify({ strict: true });
 
 			actorUpdates['system.classData.levels'] = existingLevels.reduce(
 				(ids: string[], id: string) => {
@@ -255,11 +261,7 @@ export class NimbleClassItem extends NimbleBaseItem<'class'> {
 					) as string[] | undefined) ?? [];
 
 				actorUpdates[`system.attributes.hitDice.${changedData.system.hitDieSize}.origin`] =
-					existingNewHitDice.concat(
-						Array(hitDiceCountDifference).fill(
-							changedData.name?.slugify({ strict: true }) ?? this.identifier,
-						),
-					);
+					existingNewHitDice.concat(Array(hitDiceCountDifference).fill(newIdentifier));
 
 				actorUpdates[`system.attributes.hitDice.${this.system.hitDieSize}.origin`] =
 					existingHitDiceSansCurrentClass;

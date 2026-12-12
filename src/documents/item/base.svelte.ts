@@ -27,6 +27,7 @@ import {
 import { inlineUseSource, throwInlineUseDice } from '#utils/chat/inlineUseSource.js';
 import { cardOf, hostOfInlineUse } from '#utils/chat/inlineUses.js';
 import { cardSchemaHas } from '#utils/documents/cardSchemaHas.js';
+import { itemIdentifier } from '#utils/documents/identifierFromName.js';
 import { reconcileMovementOffers } from '#utils/movement/movementOffers.js';
 import { causingCardTargets } from '#utils/useItemFree/causingCardTargets.js';
 import { placeAoEForMessage } from '../../canvas/placeAoEForMessage.js';
@@ -256,7 +257,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 	/** ------------------------------------------------------ */
 	get identifier(): string {
 		const systemData = this.system as unknown as BaseItemSystemData;
-		return systemData.identifier || this.name.slugify({ strict: true });
+		return itemIdentifier(systemData.identifier, this.name);
 	}
 
 	get hasMacro(): boolean {
@@ -304,7 +305,8 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		super.prepareBaseData();
 
 		const systemData = this.system as unknown as BaseItemSystemData;
-		systemData.identifier = this.name.slugify({ strict: true });
+		const sourceSystem = this._source.system as unknown as BaseItemSystemData;
+		systemData.identifier = itemIdentifier(sourceSystem.identifier, this.name);
 
 		// Resets
 		this.tags = new Set();

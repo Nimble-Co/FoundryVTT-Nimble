@@ -1,4 +1,5 @@
 import { SYSTEM_ID } from '#system';
+import { itemIdentifier } from '#utils/documents/identifierFromName.js';
 
 /** The save step of a card that asked for a save: on the save card it made. */
 export interface AskedBy {
@@ -16,7 +17,7 @@ interface FlaggedCard {
 const flagsOf = (card: FlaggedCard | null | undefined) =>
 	(card?.flags?.[SYSTEM_ID] ?? {}) as { itemUuid?: string; askedBy?: AskedBy };
 
-/** The item of the card as a tag: its identifier, or else its name as a slug. */
+/** The item of the card as a tag: its Identifier. */
 function itemTag(card: FlaggedCard): string {
 	const uuid = flagsOf(card).itemUuid;
 	const item = uuid
@@ -25,9 +26,7 @@ function itemTag(card: FlaggedCard): string {
 				system?: { identifier?: string };
 			} | null)
 		: null;
-	const identifier = item?.system?.identifier?.trim();
-	if (identifier) return identifier;
-	return (item?.name ?? '').slugify({ strict: true });
+	return itemIdentifier(item?.system?.identifier, item?.name ?? '');
 }
 
 /**

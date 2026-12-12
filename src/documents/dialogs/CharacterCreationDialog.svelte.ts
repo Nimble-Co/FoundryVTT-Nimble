@@ -4,6 +4,7 @@ import type { NimbleFeatureItem } from '#documents/item/feature.js';
 import type { NimbleObjectItem } from '#documents/item/object.js';
 import { SvelteApplicationMixin } from '#lib/SvelteApplicationMixin.svelte.js';
 import { canonicalVariant } from '#utils/classProgression/ancestryVariants.js';
+import { identifierFromName } from '#utils/documents/identifierFromName.js';
 import calculateSavingThrowRollModes, {
 	type SavingThrowRollModeRuleData,
 } from '#utils/rolls/calculateSavingThrowRollModes.js';
@@ -224,8 +225,8 @@ export default class CharacterCreationDialog extends SvelteApplicationMixin(Appl
 				);
 
 				if (source.name && variant && source.name !== variant) {
-					// Pin the pre-rename identifier; see `NimbleAncestryItem#prepareBaseData`.
-					systemWithVariants.identifier ||= source.name.slugify({ strict: true });
+					// Pin the pre-rename identifier, so the variant name does not change it.
+					systemWithVariants.identifier ||= identifierFromName(source.name);
 					source.name = variant;
 				}
 			}
