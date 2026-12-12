@@ -34,9 +34,10 @@ export default class ObjectSheet extends SvelteApplicationMixin(
 	/** A player reads an unidentified object's unidentified name in the window title too. */
 	override get title(): string {
 		const title = super.title;
-		const name = this.item.name;
+		const name = this.item.name ?? '';
 		const shown = userItemName(this.item);
-		return shown !== name && title.endsWith(name) ? title.slice(0, -name.length) + shown : title;
+		const at = name && shown !== name ? title.lastIndexOf(name) : -1;
+		return at < 0 ? title : title.slice(0, at) + shown + title.slice(at + name.length);
 	}
 
 	protected override async _prepareContext(

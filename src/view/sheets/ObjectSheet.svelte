@@ -101,6 +101,10 @@
 
 	let { item, sheet } = $props();
 	const isGM = game.user?.isGM === true;
+	const shownName = $derived.by(() => {
+		const shown = userItemName(item.reactive);
+		return shown === item.reactive.name ? null : shown;
+	});
 
 	const navigation = [
 		{
@@ -475,9 +479,7 @@
 		{#snippet name()}<ItemHeader
 				{item}
 				placeholder={localize('NIMBLE.itemNamePlaceholder.object')}
-				shownName={isGM || item.reactive.system.identified !== false
-					? null
-					: userItemName(item.reactive)}
+				{shownName}
 			/>{/snippet}
 	</WindowHead>
 </header>
