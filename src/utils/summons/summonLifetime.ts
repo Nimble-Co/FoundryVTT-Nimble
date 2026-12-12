@@ -39,7 +39,8 @@ export async function startSummonLifetime(
 		} as never,
 	);
 
-	return (applied as { effect?: { id?: string | null } } | null)?.effect?.id ?? null;
+	const id = applied?.effectUuid.split('.').pop() ?? '';
+	return id.length > 0 ? id : null;
 }
 
 /** The cast an ended effect was keeping alive, when it was keeping one. */

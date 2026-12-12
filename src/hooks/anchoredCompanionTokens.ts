@@ -13,7 +13,14 @@ interface TokenWithCompanion extends Token {
 
 type FlagReader = { getFlag?(scope: string, key: string): unknown } | null;
 
-/** The image of the first anchored summon this token's creature has in play, if any. */
+function imageOf(uuid: string): string | null {
+	if (!uuid) return null;
+	const document = fromUuidSync(uuid) as { img?: string | null } | null;
+	const img = document?.img ?? '';
+	return img.length > 0 ? img : null;
+}
+
+/** The badge for the first anchored summon in play: the creature's art, or the feature's. */
 function anchoredArtOf(token: TokenWithCompanion): string | null {
 	const actor = token.actor as FlagReader;
 	if (!actor) return null;
@@ -21,8 +28,7 @@ function anchoredArtOf(token: TokenWithCompanion): string | null {
 	const anchored = activeSummonsOf(actor).find((summon) => summon.presence === 'anchored');
 	if (!anchored) return null;
 
-	const creature = fromUuidSync(anchored.creatureUuid) as { img?: string | null } | null;
-	return creature?.img ?? null;
+	return imageOf(anchored.creatureUuid) ?? imageOf(anchored.sourceUuid);
 }
 
 function removeAnchoredCompanion(token: TokenWithCompanion): void {
