@@ -1,5 +1,5 @@
 <script>
-	let { item, placeholder } = $props();
+	let { item, placeholder, shownName = null } = $props();
 </script>
 
 <div class="nimble-name-wrapper">
@@ -8,7 +8,8 @@
 		data-heading-variant="document"
 		type="text"
 		onchange={({ target }) => item.update({ name: target.value })}
-		value={item.reactive.name}
+		value={shownName ?? item.reactive.name}
+		readonly={shownName !== null}
 		{placeholder}
 	/>
 </div>

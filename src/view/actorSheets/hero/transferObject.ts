@@ -1,6 +1,6 @@
 import type { NimbleCharacter } from '#documents/actor/character.js';
 import { readPartyInventory } from '#documents/actor/partyInventoryHolder.js';
-import { shownItemName } from '#utils/documents/shownItemName.js';
+import { userItemName } from '#utils/documents/userItemName.js';
 import localize from '#utils/localize.ts';
 import { requestItemTransfer, transferRefusal } from '#utils/partyInventory/requestItemTransfer.ts';
 import { quantityOf } from '../../../models/item/objectQuantity.ts';
@@ -21,16 +21,12 @@ function heldOf(
 	if (intent.source === 'actor') {
 		const item = actor.items.get(intent.itemId);
 		if (!item || item.type !== 'object') return null;
-		return {
-			name: game.user?.isGM ? item.name : shownItemName(item),
-			system: item.system as unknown as Record<string, unknown>,
-		};
+		return { name: userItemName(item), system: item.system as unknown as Record<string, unknown> };
 	}
 	const stored = readPartyInventory().items.find((item) => item._id === intent.itemId);
 	if (!stored) return null;
-	const name = typeof stored.name === 'string' ? stored.name : '';
 	return {
-		name: game.user?.isGM ? name : shownItemName({ name, type: 'object', system: stored.system }),
+		name: userItemName(stored),
 		system: stored.system ?? {},
 	};
 }

@@ -2,6 +2,7 @@ import {
 	SvelteApplicationMixin,
 	type SvelteApplicationRenderContext,
 } from '#lib/SvelteApplicationMixin.svelte.js';
+import { userItemName } from '#utils/documents/userItemName.js';
 import ObjectSheetComponent from '../../view/sheets/ObjectSheet.svelte';
 import { SHEET_DEFAULTS } from './sheetDefaults.js';
 
@@ -29,6 +30,14 @@ export default class ObjectSheet extends SvelteApplicationMixin(
 		position: SHEET_DEFAULTS.item,
 		actions: {},
 	};
+
+	/** A player reads an unidentified object's unidentified name in the window title too. */
+	override get title(): string {
+		const title = super.title;
+		const name = this.item.name;
+		const shown = userItemName(this.item);
+		return shown !== name && title.endsWith(name) ? title.slice(0, -name.length) + shown : title;
+	}
 
 	protected override async _prepareContext(
 		_options: Parameters<foundry.applications.sheets.ItemSheetV2['_prepareContext']>[0],

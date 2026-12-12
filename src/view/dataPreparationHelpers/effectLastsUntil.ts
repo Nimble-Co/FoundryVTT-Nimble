@@ -1,5 +1,5 @@
 import { heldActorOf } from '#utils/actor/heldActor.js';
-import { shownItemName } from '#utils/documents/shownItemName.js';
+import { userItemName } from '#utils/documents/userItemName.js';
 import {
 	type CoreDurationUnits,
 	describeLastsUntil,
@@ -39,7 +39,7 @@ export function sourceCreature(effect: LastsUntilEffect): Creature | null {
 export function originName(effect: LastsUntilEffect): string {
 	if (!effect.origin) return '';
 	const document = fromUuidSync(effect.origin as never, { strict: false }) as Creature | null;
-	return game.user?.isGM ? (document?.name ?? '') : shownItemName(document);
+	return userItemName(document);
 }
 
 function coreDurationOf(

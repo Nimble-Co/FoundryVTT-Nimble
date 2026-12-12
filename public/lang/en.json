@@ -1978,7 +1978,7 @@
 			"armorTypeHint": "A Defend in armor you are not proficient with costs 1 more action. With no type, this is not checked.",
 			"identification": "Identification",
 			"identified": "Identified",
-			"identifiedHint": "When off, players read the unidentified description in place of the real one, on this sheet and in their inventory, where they also see the unidentified name. Chat cards show everyone the unidentified name and description.",
+			"identifiedHint": "When off, players see the unidentified name and description in place of the real ones, on this sheet and in their inventory. Chat cards show everyone the unidentified name and description.",
 			"price": "Price",
 			"unidentifiedName": "Unidentified Name"
 		},

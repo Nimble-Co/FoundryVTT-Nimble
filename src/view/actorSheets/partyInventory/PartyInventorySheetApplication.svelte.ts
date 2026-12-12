@@ -11,7 +11,7 @@ import type {
 	PartyInventorySheetProps,
 } from '#types/components/actorSheets/PartyInventorySheet.d.ts';
 import { COIN_ABBREVIATION, COIN_DENOMINATIONS } from '#utils/coins.ts';
-import { shownItemName } from '#utils/documents/shownItemName.js';
+import { userItemName } from '#utils/documents/userItemName.js';
 import localize from '#utils/localize.js';
 import type { TransferItem } from '#utils/partyInventory/planItemTransfer.ts';
 import { quantityOf } from '../../../models/item/objectQuantity.ts';
@@ -41,9 +41,7 @@ function storedItems(inventory: ReturnType<typeof readPartyInventory>): PartyInv
 		return [
 			{
 				id: item._id,
-				name: game.user?.isGM
-					? name
-					: shownItemName({ name, type: item.type, system: item.system }),
+				name: userItemName(item),
 				img: item.img || 'icons/svg/item-bag.svg',
 				quantity: isContainer(item)
 					? ''

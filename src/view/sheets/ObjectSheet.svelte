@@ -1,6 +1,7 @@
 <script>
 	import { setContext, untrack } from 'svelte';
 	import localize from '../../utils/localize.js';
+	import { userItemName } from '../../utils/documents/userItemName.js';
 	import updateDocumentImage from '../handlers/updateDocumentImage.js';
 
 	import IdentifierField from './components/IdentifierField.svelte';
@@ -474,6 +475,9 @@
 		{#snippet name()}<ItemHeader
 				{item}
 				placeholder={localize('NIMBLE.itemNamePlaceholder.object')}
+				shownName={isGM || item.reactive.system.identified !== false
+					? null
+					: userItemName(item.reactive)}
 			/>{/snippet}
 	</WindowHead>
 </header>
