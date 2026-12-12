@@ -178,6 +178,13 @@ const characterSchema = () => ({
 					nullable: false,
 					initial: 0,
 				}),
+				temporary: new fields.NumberField({
+					required: false,
+					nullable: false,
+					initial: 0,
+					integer: true,
+					min: 0,
+				}),
 				origin: new fields.ArrayField(
 					new fields.StringField({
 						required: true,
@@ -469,6 +476,8 @@ interface SavingThrowData {
 /** Type definitions for hit dice record entry */
 interface HitDiceData {
 	current: number;
+	/** The part of `current` that a Temporary Grant gave: spent first, gone when the encounter ends. */
+	temporary: number;
 	origin: string[];
 	bonus?: number;
 }

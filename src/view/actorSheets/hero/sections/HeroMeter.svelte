@@ -65,6 +65,7 @@ In edit mode the numbers rest, and Mana and Hit Dice get an EditZone to their co
 			<span class="label">
 				<i class="fa-solid fa-heart-circle-plus"></i>
 				{meter.label} <small>{meter.sizes}</small>
+				{#if meter.temporary}<small>{meter.temporary}</small>{/if}
 			</span>
 			{#if meter.typeable}
 				<span class="count">
@@ -72,7 +73,7 @@ In edit mode the numbers rest, and Mana and Hit Dice get an EditZone to their co
 						value={meter.value}
 						label={meter.currentLabel}
 						min={0}
-						max={meter.max}
+						max={meter.limit}
 						width="34px"
 						variant="label"
 						rest={editing}
@@ -85,7 +86,7 @@ In edit mode the numbers rest, and Mana and Hit Dice get an EditZone to their co
 		</div>
 		<div class="line">
 			<div class="cells">
-				{#each { length: meter.max }, index}
+				{#each { length: Math.max(meter.max, meter.value) }, index}
 					<span class="pip" class:on={index < meter.value}></span>
 				{/each}
 			</div>

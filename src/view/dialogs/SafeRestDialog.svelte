@@ -3,10 +3,9 @@
 	import type { NimbleCharacter } from '#documents/actor/character.js';
 	import type GenericDialog from '#documents/dialogs/GenericDialog.svelte.js';
 	import type { ResolvedOptionSwapOffer } from '#types/optionSwap.d.ts';
-	import { incrementDieSize } from '#managers/HitDiceManager.js';
 	import { previewRecovery } from '#utils/chargePool/chargePoolPreview.js';
 	import { ChargeUiConfig } from '#utils/chargePool/chargeUiConfig.js';
-	import { clampHitDiceBySize } from '#utils/actor/clampHitDiceBySize.ts';
+	import { hitDiceOfCharacter } from '#utils/actor/hitDiceBySize.js';
 	import {
 		getManaRecoveryTypesFromClasses,
 		restoresManaOnRest,
@@ -85,66 +84,16 @@
 
 	// Reactive hit dice computation (mirrors PlayerCharacterSheet pattern)
 	let hitDice = $derived.by(() => {
-		const hitDiceAttr = actor.reactive.system.attributes.hitDice;
-		const bonusHitDice = actor.reactive.system.attributes.bonusHitDice ?? [];
-		const classes = actor.reactive.items.filter((i) => i.type === 'class');
-		const hitDiceSizeBonus = actor.reactive.system.attributes.hitDiceSizeBonus ?? 0;
-
-		const bySize: Record<number, { current: number; total: number }> = {};
-
-		// Add from classes (apply hitDiceSizeBonus to get effective size)
-		for (const cls of classes) {
-			const baseSize = cls.system.hitDieSize;
-			const size = incrementDieSize(baseSize, hitDiceSizeBonus);
-			bySize[size] ??= { current: 0, total: 0 };
-			bySize[size].total += cls.system.classLevel;
-			bySize[size].current = hitDiceAttr[size]?.current ?? 0;
-		}
-
-		// Get effective class sizes (after applying bonus) for later checks
-		const effectiveClassSizes = classes.map((cls) =>
-			incrementDieSize(cls.system.hitDieSize, hitDiceSizeBonus),
+		return hitDiceOfCharacter(
+			actor.reactive.items.filter((item) => item.type === 'class'),
+			actor.reactive.system.attributes,
 		);
-
-		// Add from bonusHitDice array (apply hitDiceSizeBonus to increment)
-		for (const entry of bonusHitDice) {
-			const size = incrementDieSize(entry.size, hitDiceSizeBonus);
-			bySize[size] ??= { current: hitDiceAttr[size]?.current ?? 0, total: 0 };
-			bySize[size].total += entry.value;
-			if (!effectiveClassSizes.includes(size)) {
-				bySize[size].current = hitDiceAttr[size]?.current ?? 0;
-			}
-		}
-
-		// Get effective bonus array sizes (after increment) for later checks
-		const effectiveBonusArraySizes = bonusHitDice.map((entry) =>
-			incrementDieSize(entry.size, hitDiceSizeBonus),
-		);
-
-		// Add from rule-based bonuses (hitDice[size].bonus)
-		for (const [sizeStr, hitDieData] of Object.entries(hitDiceAttr ?? {})) {
-			const baseSize = Number(sizeStr);
-			const size = incrementDieSize(baseSize, hitDiceSizeBonus);
-			const bonus = hitDieData?.bonus ?? 0;
-			if (bonus !== 0) {
-				bySize[size] ??= { current: 0, total: 0 };
-				bySize[size].total += bonus;
-
-				const fromClass = effectiveClassSizes.includes(size);
-				const fromBonusArray = effectiveBonusArraySizes.includes(size);
-				if (!fromClass && !fromBonusArray) {
-					bySize[size].current = hitDiceAttr[size]?.current ?? 0;
-				}
-			}
-		}
-
-		return clampHitDiceBySize(bySize);
 	});
 
 	let hitDiceRecovery = $derived(
 		Object.entries(hitDice).reduce(
-			(acc, [die, { current, total }]) => {
-				const consumed = total - current;
+			(acc, [die, { current, total, temporary }]) => {
+				const consumed = total - (current - temporary);
 				if (consumed > 0) {
 					acc[die] = consumed;
 				}

@@ -705,6 +705,8 @@
 				"initiativeManaRerolled": "{feature}: a {was} rolled again, now {value}",
 				"initiativeManaRerollOne": "Reroll a 1",
 				"initiativeManaRegain": "Regain mana",
+				"initiativeHitDice": "{feature}: +{count} Hit Dice (d{size}) until the end of combat",
+				"initiativeHitDiceGive": "Gain Hit Dice",
 				"startWithOneAction": "Start with 1 action",
 				"startWithActions": "Start with {count} actions"
 			},
@@ -2287,6 +2289,7 @@
 			"poolDieToMax": "Pool Die to Max",
 			"tableRoll": "Table Roll",
 			"tableRollOptions": "Table Roll Options",
+			"initiativeHitDice": "Initiative Hit Dice",
 			"initiativeMana": "Initiative Mana",
 			"initiativeManaRerollOnes": "Initiative Mana: Reroll Ones",
 			"damageBack": "Attacker Takes",
@@ -4072,6 +4075,9 @@
 					"label": "The attack is",
 					"hint": "Any result also includes a miss. An attack that is a crit cannot be made a crit."
 				}
+			},
+			"initiativeHitDice": {
+				"description": "Rolling Initiative gives one Hit Die for each starting action, one time for each combat. The dice have the size of the feature's class. They are spent first and end with the combat. With Feature Effects off, a button on the card gives them."
 			},
 			"initiativeMana": {
 				"description": "Rolling Initiative gives mana that ends with the combat. The dice show on the Initiative card. With Feature Effects off, a button on the card gives the mana.",

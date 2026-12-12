@@ -1,13 +1,12 @@
 import { setContext, untrack } from 'svelte';
 import { createSubscriber } from 'svelte/reactivity';
 import { readable } from 'svelte/store';
-import { incrementDieSize } from '#managers/HitDiceManager.js';
 import { SYSTEM_ID } from '#system';
-import { clampHitDiceBySize } from '#utils/actor/clampHitDiceBySize.ts';
 import {
 	getInitiativeCombatManaRules,
 	primeActorCombatManaSourceRules,
 } from '#utils/actor/combatManaRules.js';
+import { hitDiceOfCharacter } from '#utils/actor/hitDiceBySize.js';
 import { adjustPool } from '#utils/chargePool/chargePoolRecover.js';
 import { getResourcePools } from '#utils/chargePool/chargePoolSync.js';
 import type { MissingLevelSelection } from '#utils/classProgression/findMissingLevelSelections.ts';
@@ -252,64 +251,19 @@ export function createPlayerCharacterSheetState(params: {
 	});
 
 	const hitDiceData = $derived.by(() => {
-		const hitDiceAttr = actor.reactive.system.attributes.hitDice;
-		const bonusHitDice = actor.reactive.system.attributes.bonusHitDice ?? [];
-		const classes = actor.reactive.items.filter((item: any) => item.type === 'class');
-		const hitDiceSizeBonus = actor.reactive.system.attributes.hitDiceSizeBonus ?? 0;
-		const bySize: Record<number, { current: number; total: number }> = {};
-
-		for (const cls of classes) {
-			const baseSize = cls.system.hitDieSize;
-			const size = incrementDieSize(baseSize, hitDiceSizeBonus);
-			const classLevel = cls.system.classLevel;
-			bySize[size] ??= { current: 0, total: 0 };
-			bySize[size].total += classLevel;
-			bySize[size].current = hitDiceAttr[size]?.current ?? 0;
-		}
-
-		const effectiveClassSizes = classes.map((cls: any) =>
-			incrementDieSize(cls.system.hitDieSize, hitDiceSizeBonus),
+		const bySize = hitDiceOfCharacter(
+			actor.reactive.items.filter((item: any) => item.type === 'class'),
+			actor.reactive.system.attributes,
 		);
-
-		for (const entry of bonusHitDice) {
-			const size = incrementDieSize(entry.size, hitDiceSizeBonus);
-			bySize[size] ??= { current: hitDiceAttr[size]?.current ?? 0, total: 0 };
-			bySize[size].total += entry.value;
-			if (!effectiveClassSizes.includes(size)) {
-				bySize[size].current = hitDiceAttr[size]?.current ?? 0;
-			}
-		}
-
-		const effectiveBonusArraySizes = bonusHitDice.map((entry: any) =>
-			incrementDieSize(entry.size, hitDiceSizeBonus),
-		);
-
-		for (const [sizeStr, hitDieData] of Object.entries(hitDiceAttr ?? {})) {
-			const baseSize = Number(sizeStr);
-			const size = incrementDieSize(baseSize, hitDiceSizeBonus);
-			const bonus = (hitDieData as { bonus?: number })?.bonus ?? 0;
-			if (bonus !== 0) {
-				bySize[size] ??= { current: 0, total: 0 };
-				bySize[size].total += bonus;
-
-				const fromClass = effectiveClassSizes.includes(size);
-				const fromBonusArray = effectiveBonusArraySizes.includes(size);
-				if (!fromClass && !fromBonusArray) {
-					bySize[size].current = hitDiceAttr[size]?.current ?? 0;
-				}
-			}
-		}
-
-		const clampedBySize = clampHitDiceBySize(bySize);
 
 		let value = 0;
 		let max = 0;
-		for (const data of Object.values(clampedBySize)) {
+		for (const data of Object.values(bySize)) {
 			value += data.current;
 			max += data.total;
 		}
 
-		return { bySize: clampedBySize, value, max };
+		return { bySize, value, max };
 	});
 
 	{

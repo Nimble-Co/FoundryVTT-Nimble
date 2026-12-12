@@ -6,7 +6,17 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "initiativeHitDice",
+				"disabled": false,
+				"id": "enduring-soul-initiative-hit-dice",
+				"identifier": "",
+				"label": "Enduring Soul",
+				"predicate": {},
+				"priority": 1
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {

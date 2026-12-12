@@ -89,3 +89,5 @@ Items and features can change how resting works through their rules: advantage o
 ## Temporary uses
 
 Some features give uses of a feature that last only for the encounter, such as the Songweaver's Quick Wit when you roll Initiative. They count in the uses on the feature's row. When the pool shows as a meter in the rail, the meter also names them, for example **+2 temporary**. Temporary uses are spent first. When the encounter ends, the temporary uses you did not spend go away. A feature that gives uses when you roll Initiative gives them one time for each combat, also when you roll Initiative again. A character who joins a combat late gets them when they roll Initiative.
+
+Temporary Hit Dice work the same way. The Zephyr's Enduring Soul gives one Hit Die for each action you start the combat with, when you roll Initiative. These dice can take you above your maximum, and the Hit Dice meter names them, for example **+2 temporary**. When a change on the Initiative card changes your starting actions, the number of dice changes with it. With **Feature Effects** off, click **Gain Hit Dice** on the Initiative card to get them.
