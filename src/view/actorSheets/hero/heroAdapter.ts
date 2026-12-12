@@ -145,6 +145,8 @@ function actorLike(actor: NimbleCharacter): HeroActorLike {
 				gender: system.details.gender ?? '',
 				notes: system.details.notes ?? '',
 			},
+			// The Companions tab lists what the features can summon before anything is placed.
+			summons: [...(system.summons ?? [])],
 		},
 		flags: {
 			showPassiveSkillScores: flags?.showPassiveSkillScores === true,
