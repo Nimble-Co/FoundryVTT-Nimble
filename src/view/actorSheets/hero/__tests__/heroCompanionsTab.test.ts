@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { CompanionLike } from '#utils/companions/companionLike.js';
 import type { SummonDefinition } from '#utils/summons/summonRules.js';
-import { blankHero, heroContext } from '../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
+import {
+	blankHero,
+	heroContext,
+	heroItem,
+} from '../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
 import { heroCompanionsTab } from '../heroCompanionsTab.ts';
 import type { HeroActorLike } from '../heroSource.ts';
 
@@ -22,10 +26,14 @@ const companion = (overrides: Partial<CompanionLike> = {}): CompanionLike => ({
 const summon = (overrides: Partial<SummonDefinition> = {}): SummonDefinition => ({
 	identifier: 'summon-shadow',
 	source: 'Summon Shadow',
+	sourceId: 'shadow-spell',
+	sourceImg: 'icons/shadow.webp',
 	creatureUuid: 'Actor.shadowMinion',
 	resolvedMax: 3,
 	rules: {
 		presence: 'token',
+		broughtIn: null,
+		statedEnd: '',
 		controlInCombat: 'summoner',
 		controlOutOfCombat: null,
 		turnTiming: 'summonerTurn',
@@ -86,17 +94,104 @@ describe('heroCompanionsTab', () => {
 		const rows = groupOf(hero, 'availableToSummon')?.rows ?? [];
 		expect(rows).toHaveLength(1);
 		expect(rows[0].name).toBe('Summon Shadow');
+		expect(rows[0].img).toBe('icons/shadow.webp');
+		expect(rows[0].actions[0]).toMatchObject({
+			id: 'summon',
+			intent: { kind: 'activate', itemId: 'shadow-spell' },
+		});
 	});
 
-	it('marks the rules a summoning feature does not state, so the table can see them', () => {
+	it('shows the answers a summoning feature states and leaves the rest off the row', () => {
 		const hero = heroWith({
 			system: { ...blankHero().system, summons: [summon()] },
 		});
 
 		const facts = groupOf(hero, 'availableToSummon')?.rows[0].facts ?? [];
-		const asking = facts.filter((fact) => fact.asksGm).length;
 
-		expect(asking).toBeGreaterThan(0);
+		expect(facts.some((fact) => fact.asksGm)).toBe(false);
+		expect(facts.map((fact) => fact.value)).toContain('1');
+	});
+
+	it('leaves a friend that is not placed without a summon button', () => {
+		const friend = summon({
+			identifier: 'gran-gran',
+			source: 'Gran Gran',
+			sourceId: 'gran-gran',
+			sourceImg: 'icons/donut.webp',
+			creatureUuid: '',
+			resolvedMax: null,
+			rules: {
+				...summon().rules,
+				presence: 'none',
+				broughtIn: 'rest',
+				statedEnd: '',
+				endConditions: [
+					{
+						kind: 'time',
+						value: 1,
+						units: 'hours',
+						boundary: null,
+						clock: null,
+						span: null,
+						who: null,
+						event: null,
+						effectName: '',
+					},
+				],
+			},
+		});
+		const hero = heroWith({ system: { ...blankHero().system, summons: [friend] } });
+		const row = groupOf(hero, 'availableToSummon')?.rows[0];
+
+		expect(row?.actions).toEqual([]);
+		expect(row?.subtitle).toContain('NIMBLE.rules.summon.broughtIn.rest');
+		expect(row?.subtitle).toContain('NIMBLE.lastsUntilText.units.hours.one');
+	});
+
+	it('asks for a beast size until one is on the sheet', () => {
+		const beast = summon({
+			identifier: 'beast-companion',
+			source: 'Beastmaster',
+			sourceId: 'beast',
+			resolvedMax: null,
+			rules: { ...summon().rules, presence: 'abstracted', broughtIn: 'permanent' },
+		});
+		const feature = heroItem({
+			id: 'beast',
+			name: 'Beastmaster',
+			type: 'feature',
+			system: {
+				levelUpOptions: [
+					{
+						id: 'small',
+						label: 'Small companion',
+						rules: [{ type: 'grantItem', uuid: 'Item.small' }],
+					},
+					{
+						id: 'small-swap',
+						label: 'Small companion, and swap',
+						releases: { group: 'thrill-of-the-hunt', count: 2 },
+						rules: [{ type: 'grantItem', uuid: 'Item.small' }],
+					},
+				],
+			},
+		});
+		const choosing = heroWith({
+			system: { ...blankHero().system, summons: [beast] },
+			items: [feature],
+		});
+		const chosen = heroWith({
+			system: { ...blankHero().system, summons: [beast] },
+			items: [feature, heroItem({ id: 'keen', type: 'feature', compendiumSource: 'Item.small' })],
+		});
+
+		expect(groupOf(choosing, 'availableToSummon')?.rows[0].actions[0].intent).toEqual({
+			kind: 'chooseBeastSize',
+			itemId: 'beast',
+		});
+		const row = groupOf(chosen, 'availableToSummon')?.rows[0];
+		expect(row?.actions).toEqual([]);
+		expect(row?.subtitle.startsWith('Small companion')).toBe(true);
 	});
 
 	it('offers Place for a companion that is not out and Remove for one that is', () => {

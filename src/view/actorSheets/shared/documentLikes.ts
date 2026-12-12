@@ -70,6 +70,8 @@ function rulesOf(document: unknown): RuleLike[] {
 
 export function itemLike(item: Item): ItemLike {
 	const link = grantedSpellLinkOf(item);
+	const compendiumSource = (item as { _stats?: { compendiumSource?: string | null } })._stats
+		?.compendiumSource;
 	return {
 		id: item.id ?? '',
 		uuid: item.uuid ?? '',
@@ -89,6 +91,7 @@ export function itemLike(item: Item): ItemLike {
 						: castManaOf(item.parent as never, item as never),
 				}
 			: {}),
+		compendiumSource: typeof compendiumSource === 'string' ? compendiumSource : undefined,
 	};
 }
 

@@ -14,15 +14,20 @@ the scene or takes it off, and unlinks it without touching the world actor.
 <FeaturesSubTabs {ui} />
 
 <div class="bar">
-	{#if ui.editing}
-		<button
-			type="button"
-			class="nimble-u-reset-button create"
-			onclick={() => perform(view.create.intent)}
-		>
-			<i class="fa-solid fa-plus"></i>{view.create.label}
-		</button>
-	{/if}
+	<button
+		type="button"
+		class="nimble-u-reset-button create"
+		onclick={() => perform(view.create.intent)}
+	>
+		<i class="fa-solid fa-plus"></i>{view.create.label}
+	</button>
+	<button
+		type="button"
+		class="nimble-u-reset-button create"
+		onclick={() => perform(view.link.intent)}
+	>
+		<i class="fa-solid fa-link"></i>{view.link.label}
+	</button>
 	<p class="hint">{view.linkHint}</p>
 </div>
 
