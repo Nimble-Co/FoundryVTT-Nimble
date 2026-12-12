@@ -20,6 +20,7 @@ import { initiativeRollLock } from '#utils/combat/initiativeRollLock.js';
 import { getUnarmedDamageFormula } from '#utils/damage/attackUtils.js';
 import { getPools as getDicePools } from '#utils/dicePool/dicePoolSync.js';
 import getLanguageName from '#utils/documents/getLanguageName.js';
+import { shownItemName } from '#utils/documents/shownItemName.js';
 import type { CannotUseEntry } from '#utils/heroicActions/cannotUse.js';
 import {
 	getHeroicReactionAvailability,
@@ -216,11 +217,12 @@ export interface HeroSourceExtras {
 	enrichedDescriptions: () => Record<string, string>;
 }
 
-function storedItem(item: TransferItem): ItemLike {
+function storedItem(item: TransferItem, userIsGm: boolean): ItemLike {
+	const name = typeof item.name === 'string' ? item.name : '';
 	return {
 		id: item._id,
 		uuid: '',
-		name: typeof item.name === 'string' ? item.name : '',
+		name: userIsGm ? name : shownItemName({ name, type: 'object', system: item.system }),
 		img: typeof item.img === 'string' ? item.img : '',
 		type: 'object',
 		system: { ...(item.system ?? {}) },
@@ -269,7 +271,7 @@ function partyOf(actor: NimbleCharacter): HeroSheetContext['party'] {
 		.sort((left, right) => left.name.localeCompare(right.name));
 	return {
 		currency: { ...inventory.currency },
-		items: inventory.items.map(storedItem),
+		items: inventory.items.map((item) => storedItem(item, userIsGm)),
 		characters,
 		canGive: userIsGm || actor.isOwner === true,
 		canTake: userIsGm || actor.isOwner === true,

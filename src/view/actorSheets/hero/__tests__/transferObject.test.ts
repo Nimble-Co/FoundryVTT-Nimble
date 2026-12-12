@@ -391,4 +391,53 @@ describe('transferObject', () => {
 		);
 		restore();
 	});
+
+	describe('an unidentified object', () => {
+		const user = game.user as unknown as { isGM?: boolean };
+		const ring = {
+			id: 'torch',
+			name: 'Ring of Flight',
+			type: 'object',
+			system: { quantity: 1, equipped: false, identified: false, unidentifiedName: 'Plain Ring' },
+		};
+
+		afterEach(() => {
+			delete user.isGM;
+		});
+
+		it('names it to a player by its unidentified name', async () => {
+			user.isGM = false;
+			dialog().confirm.mockResolvedValue(false);
+
+			await transferObject(actorWith(ring), move);
+
+			expect(dialog().confirm).toHaveBeenCalledWith(
+				expect.objectContaining({ window: { title: 'Move Plain Ring' } }),
+			);
+		});
+
+		it('names it to a player by its unidentified name in the party inventory', async () => {
+			user.isGM = false;
+			dialog().confirm.mockResolvedValue(false);
+			const restore = holdParty([{ ...ring, _id: 'ring' }]);
+
+			await transferObject(actorWith(null), { ...move, itemId: 'ring', source: 'party' });
+
+			expect(dialog().confirm).toHaveBeenCalledWith(
+				expect.objectContaining({ window: { title: 'Move Plain Ring' } }),
+			);
+			restore();
+		});
+
+		it('names it to the GM by its real name', async () => {
+			user.isGM = true;
+			dialog().confirm.mockResolvedValue(false);
+
+			await transferObject(actorWith(ring), move);
+
+			expect(dialog().confirm).toHaveBeenCalledWith(
+				expect.objectContaining({ window: { title: 'Move Ring of Flight' } }),
+			);
+		});
+	});
 });

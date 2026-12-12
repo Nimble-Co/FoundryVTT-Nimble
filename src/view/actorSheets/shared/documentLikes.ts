@@ -6,6 +6,7 @@ import { stacksOf } from '#utils/actor/effectStacks.js';
 import { actorTransformIdOf } from '#utils/actorTransformation/actorTransformPart.js';
 import type { UsableItem } from '#utils/actorTransformation/unusableReason.js';
 import { poolsLostOnEnd } from '#utils/dicePool/poolsEmptiedAtEnd.js';
+import { shownItemName } from '#utils/documents/shownItemName.js';
 import { deriveDurationDetails, expandDurationLabel, NO_END_LABEL } from '#utils/formatDuration.js';
 import localize from '#utils/localize.js';
 import {
@@ -68,7 +69,7 @@ export function itemLike(item: Item): ItemLike {
 	return {
 		id: item.id ?? '',
 		uuid: item.uuid ?? '',
-		name: item.name ?? '',
+		name: game.user?.isGM ? (item.name ?? '') : shownItemName(item),
 		img: item.img ?? '',
 		type: item.type,
 		system: item.system as unknown as AnyRecord,
