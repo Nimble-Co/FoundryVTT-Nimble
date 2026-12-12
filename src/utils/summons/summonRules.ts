@@ -7,7 +7,17 @@ import type { Moment } from '../lastsUntil/momentReached.js';
  * familiar are published with no HP, no location and no commands, so a summon that has none of
  * those is still a summon this vocabulary has to describe.
  */
-export const SUMMON_PRESENCES = ['token', 'anchored', 'abstracted'] as const;
+export const SUMMON_PRESENCES = ['token', 'anchored', 'abstracted', 'none', 'optional'] as const;
+
+/**
+ * How the feature says the creature is brought in.
+ *
+ * `action` spends actions and can happen in combat. `rest` happens while resting.
+ * `narrative` is outside the action economy: the player picks the moment, and a use
+ * during combat is the table's call. `permanent` is with the hero once chosen.
+ * Null means the feature does not say.
+ */
+export const SUMMON_BROUGHT_IN = ['action', 'rest', 'narrative', 'permanent'] as const;
 
 /**
  * Who drives the creature. Published rules set this separately for in and out of combat:
@@ -31,6 +41,7 @@ export const SUMMON_SCENE_CHANGES = ['persist', 'end'] as const;
 export const SUMMON_UNCOMMANDED = ['doNothing', 'gmDecides'] as const;
 
 export type SummonPresence = (typeof SUMMON_PRESENCES)[number];
+export type SummonBroughtIn = (typeof SUMMON_BROUGHT_IN)[number];
 export type SummonController = (typeof SUMMON_CONTROLLERS)[number];
 export type SummonTurnTiming = (typeof SUMMON_TURN_TIMINGS)[number];
 export type SummonAtCap = (typeof SUMMON_AT_CAP)[number];
@@ -41,15 +52,23 @@ export type SummonUncommanded = (typeof SUMMON_UNCOMMANDED)[number];
 /**
  * The rules one summoning feature states about its creature.
  *
- * Every field but `atCap` is nullable and starts unset, because no published rule gives a default
- * for any of them: summoning has no general rule in Nimble, and the three rules that do cover
- * creatures fighting alongside heroes (Minions, Sidekicks, Adventuring Companions) disagree with
- * each other on all of it. An unset field is a question for the GM, not a zero. `commandCost` in
- * particular must stay unset rather than fall back to 1: an Adventuring Companion costs its party
- * nothing to act, and a cost of 0 is a deliberate answer that reads differently from no answer.
+ * Every choice but `atCap` starts unset, because no published rule gives a default for any of
+ * them: summoning has no general rule in Nimble, and the three rules that do cover creatures
+ * fighting alongside heroes (Minions, Sidekicks, Adventuring Companions) disagree with each other
+ * on all of it. An unset field is a question for the GM, not a zero. `commandCost` in particular
+ * must stay unset rather than fall back to 1: an Adventuring Companion costs its party nothing to
+ * act, and a cost of 0 is a deliberate answer that reads differently from no answer. `statedEnd`
+ * starts blank, because empty means the feature gave no duration the clock cannot count.
  */
 export interface SummonRules {
 	presence: SummonPresence | null;
+	/** When the feature says the creature enters play. Null when it does not say. */
+	broughtIn: SummonBroughtIn | null;
+	/**
+	 * A duration the clock cannot count, in the feature's own words ("1 night").
+	 * Empty when an end condition already says it, or when the feature states none.
+	 */
+	statedEnd: string;
 	controlInCombat: SummonController | null;
 	controlOutOfCombat: SummonController | null;
 	turnTiming: SummonTurnTiming | null;
@@ -70,6 +89,10 @@ export interface SummonDefinition {
 	identifier: string;
 	/** The name of the item or effect that carries the rule. */
 	source: string;
+	/** The embedded item that carries the rule, so the Companions row can use it. */
+	sourceId: string;
+	/** The portrait of that item. Empty when the item has none. */
+	sourceImg: string;
 	/** The uuid of the creature to summon. Empty until the feature names one. */
 	creatureUuid: string;
 	/** `maxActive` resolved against the summoner, or null when the feature sets no cap. */

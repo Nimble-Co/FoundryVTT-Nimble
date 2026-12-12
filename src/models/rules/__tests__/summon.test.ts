@@ -25,6 +25,8 @@ function createRule(fields: Record<string, unknown>, actor: MockActor, predicate
 		{
 			creatureUuid: '',
 			presence: null,
+			broughtIn: null,
+			statedEnd: '',
 			controlInCombat: null,
 			controlOutOfCombat: null,
 			turnTiming: null,
@@ -56,6 +58,8 @@ describe('SummonRule', () => {
 				'type',
 				'creatureUuid',
 				'presence',
+				'broughtIn',
+				'statedEnd',
 				'controlInCombat',
 				'controlOutOfCombat',
 				'turnTiming',
@@ -78,6 +82,7 @@ describe('SummonRule', () => {
 
 			for (const field of [
 				'presence',
+				'broughtIn',
 				'controlInCombat',
 				'controlOutOfCombat',
 				'turnTiming',
@@ -90,6 +95,7 @@ describe('SummonRule', () => {
 			]) {
 				expect(schema[field as keyof typeof schema].initial).toBeNull();
 			}
+			expect(schema.statedEnd.initial).toBe('');
 		});
 
 		it('separates control in combat from control out of combat', () => {
@@ -117,6 +123,7 @@ describe('SummonRule', () => {
 			const [definition] = publishedSummons(actor);
 			expect(definition.creatureUuid).toBe('Actor.shadow-minion');
 			expect(definition.source).toBe('Test Item');
+			expect(definition.sourceId).toBe('test-item');
 		});
 
 		it('publishes nothing when the predicate fails', () => {

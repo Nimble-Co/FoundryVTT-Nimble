@@ -1,5 +1,6 @@
 import {
 	SUMMON_AT_CAP,
+	SUMMON_BROUGHT_IN,
 	SUMMON_CONTROLLERS,
 	SUMMON_DISPOSITIONS,
 	SUMMON_PRESENCES,
@@ -8,6 +9,7 @@ import {
 	SUMMON_UNCOMMANDED,
 	SUMMONS_PATH,
 	type SummonAtCap,
+	type SummonBroughtIn,
 	type SummonController,
 	type SummonDefinition,
 	type SummonDisposition,
@@ -66,6 +68,15 @@ function schema() {
 			}),
 		),
 		presence: unsetChoice(SUMMON_PRESENCES, 'presence'),
+		broughtIn: unsetChoice(SUMMON_BROUGHT_IN, 'broughtIn'),
+		statedEnd: new fields.StringField({
+			required: true,
+			nullable: false,
+			blank: true,
+			initial: '',
+			label: 'NIMBLE.rules.summon.statedEnd.label',
+			hint: 'NIMBLE.rules.summon.statedEnd.hint',
+		}),
 		controlInCombat: unsetChoice(SUMMON_CONTROLLERS, 'controlInCombat'),
 		controlOutOfCombat: unsetChoice(SUMMON_CONTROLLERS, 'controlOutOfCombat'),
 		turnTiming: unsetChoice(SUMMON_TURN_TIMINGS, 'turnTiming'),
@@ -125,6 +136,8 @@ class SummonRule extends NimbleBaseRule<SummonRule.Schema> {
 
 	declare creatureUuid: string;
 	declare presence: SummonPresence | null;
+	declare broughtIn: SummonBroughtIn | null;
+	declare statedEnd: string;
 	declare controlInCombat: SummonController | null;
 	declare controlOutOfCombat: SummonController | null;
 	declare turnTiming: SummonTurnTiming | null;
@@ -166,13 +179,18 @@ class SummonRule extends NimbleBaseRule<SummonRule.Schema> {
 		if (!this.isOnActor) return;
 		if (!this.test()) return;
 
+		const item = this.parentDocument as { id?: string | null; img?: string | null };
 		this.pushToActorSystemArray<SummonDefinition>(SUMMONS_PATH, {
 			identifier: this.identifier ?? this.id ?? '',
 			source: this.parentDocument.name ?? '',
+			sourceId: typeof item.id === 'string' ? item.id : '',
+			sourceImg: typeof item.img === 'string' ? item.img : '',
 			creatureUuid: this.creatureUuid,
 			resolvedMax: this.#resolveMax(),
 			rules: {
 				presence: this.presence,
+				broughtIn: this.broughtIn,
+				statedEnd: this.statedEnd,
 				controlInCombat: this.controlInCombat,
 				controlOutOfCombat: this.controlOutOfCombat,
 				turnTiming: this.turnTiming,

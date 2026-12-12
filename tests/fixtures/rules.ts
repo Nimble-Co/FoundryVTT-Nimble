@@ -12,6 +12,8 @@ export interface RuleItemStub {
 	actor: unknown;
 	name: string;
 	uuid: string;
+	id: string;
+	img: string;
 	getDomain: () => unknown;
 }
 
@@ -19,7 +21,15 @@ export function createRuleItemStub(
 	actor: unknown,
 	{ isEmbedded = true, uuid = 'test-item-uuid' }: { isEmbedded?: boolean; uuid?: string } = {},
 ): RuleItemStub {
-	return { isEmbedded, actor, name: 'Test Item', uuid, getDomain: () => [] };
+	return {
+		isEmbedded,
+		actor,
+		name: 'Test Item',
+		uuid,
+		id: 'test-item',
+		img: '',
+		getDomain: () => [],
+	};
 }
 
 function ruleSource(type: string, fields: Record<string, unknown>, label: string) {
