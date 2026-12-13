@@ -1,3 +1,5 @@
+import { SYSTEM_ID } from '#system';
+import { combatFlagHolders } from '#utils/combat/combatFlagHolders.js';
 import { isResourceRecoveryAutomationEnabled } from '../../settings/automationSettings.js';
 import { emitForCharacter } from './chargePoolHooks.js';
 import {
@@ -97,6 +99,59 @@ function withoutTemporaryUses(pools: ChargePoolMap): ChargePoolMap {
 	return next;
 }
 
+/** The combat whose refill gave a hero temporary uses. */
+const TEMPORARY_USES_COMBAT_FLAG = 'temporaryUsesCombat';
+
+interface CombatLike {
+	id: string | null;
+	combatants: { contents: { actor?: { uuid?: string } | null }[] };
+}
+
+function combatOf(actor: CharacterActorLike): string | null {
+	const holds = (combat: CombatLike) =>
+		combat.combatants.contents.some((combatant) => combatant.actor?.uuid === actor.uuid);
+	const viewed = game.combat as unknown as CombatLike | null | undefined;
+	if (viewed && holds(viewed)) return viewed.id;
+	return ((game.combats?.contents ?? []) as unknown as CombatLike[]).find(holds)?.id ?? null;
+}
+
+/** A refill gave temporary uses: the hero remembers its combat, so they end with it. */
+async function rememberTemporaryUsesCombat(
+	actor: CharacterActorLike,
+	before: ChargePoolMap,
+	after: ChargePoolMap,
+): Promise<void> {
+	const gained = Object.entries(after).some(
+		([poolId, pool]) => (pool.temporary ?? 0) > (before[poolId]?.temporary ?? 0),
+	);
+	if (!gained) return;
+	const combatId = combatOf(actor);
+	if (!combatId || actor.getFlag?.(SYSTEM_ID, TEMPORARY_USES_COMBAT_FLAG) === combatId) return;
+	await actor.update(
+		{ [`flags.${SYSTEM_ID}.${TEMPORARY_USES_COMBAT_FLAG}`]: combatId },
+		{ [SYSTEM_ID]: { skipChargePoolSync: true } },
+	);
+}
+
+/**
+ * A hero who left the tracker loses the temporary uses this combat gave. A hero still
+ * in the tracker loses them with the other encounter end refills.
+ */
+async function endTemporaryUsesOfLeavers(combat: Combat): Promise<void> {
+	if (!combat.id) return;
+	const fighting = new Set(combat.combatants.contents.map((combatant) => combatant.actor?.uuid));
+	const leavers = combatFlagHolders(TEMPORARY_USES_COMBAT_FLAG, combat.id) as Actor[];
+	await Promise.all(
+		leavers.map(async (actor) => {
+			if (fighting.has(actor.uuid) || !isEligibleForAutomaticRecovery(actor)) return;
+			const currentPools = buildEffectiveChargePoolMap(actor);
+			const nextPools = withoutTemporaryUses(currentPools);
+			if (!areChargePoolMapsEqual(currentPools, nextPools))
+				await persistChargePoolMap(actor, nextPools);
+		}),
+	);
+}
+
 async function applyEncounterRecovery(
 	actor: Actor | null | undefined,
 	encounterTrigger: 'encounterStart' | 'encounterEnd',
@@ -112,6 +167,7 @@ async function applyEncounterRecovery(
 	if (areChargePoolMapsEqual(currentPools, nextPools)) return;
 
 	await persistChargePoolMap(actor, nextPools);
+	await rememberTemporaryUsesCombat(actor, currentPools, nextPools);
 
 	const recoveryEntries: Array<{
 		poolId: string;
@@ -223,6 +279,7 @@ async function applyRecoveryToActorIfEligible(
 	if (areChargePoolMapsEqual(currentPools, nextPools)) return;
 
 	await persistChargePoolMap(actor, nextPools);
+	await rememberTemporaryUsesCombat(actor, currentPools, nextPools);
 
 	const recoveryEntries: Array<{
 		poolId: string;
@@ -266,4 +323,11 @@ async function applyRecoveryToActorIfEligible(
 	}
 }
 
-export { applyRestRecovery, applyEncounterRecovery, adjustPool, applyRecoveryToActorIfEligible };
+export {
+	applyRestRecovery,
+	applyEncounterRecovery,
+	adjustPool,
+	applyRecoveryToActorIfEligible,
+	endTemporaryUsesOfLeavers,
+	TEMPORARY_USES_COMBAT_FLAG,
+};

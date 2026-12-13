@@ -74,7 +74,7 @@
 
 		<div class="nimble-roll-hit-dice-dialog__dice-list">
 			{#each Object.entries(hitDice) as [die, { current, total }]}
-				{#if total > 0}
+				{#if total > 0 || current > 0}
 					<div
 						class="nimble-roll-hit-dice-dialog__die-row"
 						class:nimble-roll-hit-dice-dialog__die-row--depleted={current === 0}

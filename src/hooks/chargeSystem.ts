@@ -1,5 +1,9 @@
 import { systemHookName } from '#system';
-import { applyEncounterRecovery, applyRestRecovery } from '#utils/chargePool/chargePoolRecover.js';
+import {
+	applyEncounterRecovery,
+	applyRestRecovery,
+	endTemporaryUsesOfLeavers,
+} from '#utils/chargePool/chargePoolRecover.js';
 import { ChargePoolRuleConfig } from '#utils/chargePool/chargePoolRuleConfig.js';
 import { isChargePoolFlagUpdate, syncActorPools } from '#utils/chargePool/chargePoolSync.js';
 import { isActiveGM } from '#utils/isActiveGM.js';
@@ -97,9 +101,10 @@ function registerEncounterHooks(): void {
 		applyEncounterRecoveryToCombatants(combat, 'encounterStart');
 	});
 
-	onRuleEvent('encounterEnd', ({ combat }) =>
-		applyEncounterRecoveryToCombatants(combat, 'encounterEnd'),
-	);
+	onRuleEvent('encounterEnd', ({ combat }) => {
+		applyEncounterRecoveryToCombatants(combat, 'encounterEnd');
+		void endTemporaryUsesOfLeavers(combat);
+	});
 }
 
 export default function registerChargeSystemHooks(): void {

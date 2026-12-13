@@ -1,0 +1,1 @@
+The dice can take the hero above the maximum Hit Dice, and the Hit Dice meter names them, for example **+2 temporary**. When a change on the Initiative card changes the starting actions, the number of dice changes with it while the combat lasts. A change down takes back only dice that are not spent.

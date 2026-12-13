@@ -3,7 +3,7 @@ import {
 	limitActionsWhileDying,
 } from '#documents/combat/combatantSystem.js';
 import type { ResultChange } from '#types/resultChange.d.ts';
-import { startingActionsOfCard } from '#utils/rolls/initiativeCard.js';
+import { cardRollOf, startingActionsOfCard } from '#utils/rolls/initiativeCard.js';
 import { resultTotal } from '#utils/rolls/resultChanges.js';
 import { queueCombatantMutationWithFreshDocument } from './queueCombatantMutationWithFreshDocument.js';
 
@@ -39,8 +39,7 @@ async function followInitiativeCard(input: {
 	const { system, rollSource, before, after } = input;
 	const combat = game.combats?.get(String(system.combatId ?? ''));
 	if (!combat || !rollSource) return;
-	const roll = JSON.parse(rollSource) as { total?: number; terms?: unknown[] };
-	const card = { total: Number(roll.total) || 0, terms: roll.terms ?? [] };
+	const card = cardRollOf(rollSource);
 
 	await queueCombatantMutationWithFreshDocument({
 		combat,

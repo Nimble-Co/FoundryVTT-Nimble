@@ -6,7 +6,30 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "modifyPool",
+				"disabled": false,
+				"id": "empowered-conduit-initiative-regain",
+				"identifier": "",
+				"label": "Empowered Conduit: regain 1 charge of Searing Light when you roll Initiative",
+				"predicate": {},
+				"priority": 1,
+				"poolType": "charge",
+				"poolIdentifier": "searing-light",
+				"dieSize": null,
+				"maxDelta": null,
+				"addRefills": [
+					{
+						"trigger": "onInitiativeRolled",
+						"mode": "add",
+						"value": "1",
+						"temporary": true,
+						"predicate": {}
+					}
+				]
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {

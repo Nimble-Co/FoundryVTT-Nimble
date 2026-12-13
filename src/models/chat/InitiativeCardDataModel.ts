@@ -16,6 +16,8 @@ const initiativeCardSchema = () => ({
 	combatantId: new fields.StringField({ required: false, nullable: true, initial: null }),
 	/** The initiativeMana dice and mana this roll gave. */
 	initiativeMana: new fields.ObjectField({ required: false, nullable: true, initial: null }),
+	/** The Temporary Hit Dice this roll gives. */
+	initiativeHitDice: new fields.ObjectField({ required: false, nullable: true, initial: null }),
 	/** The pending action adjustment the roll folded into the current actions. */
 	foldedActionDelta: new fields.NumberField({
 		required: true,

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { normalizeDamageRollFormula } from '../normalizeDamageRollFormula.js';
 
 /**
@@ -28,13 +28,19 @@ function realisticValidate(formula: string): boolean {
 	return true;
 }
 
+const MockRoll = (
+	globalThis as unknown as { foundry: { dice: { Roll: { validate: (f: string) => boolean } } } }
+).foundry.dice.Roll;
+
 describe('normalizeDamageRollFormula', () => {
+	const mockValidate = MockRoll.validate;
+
 	beforeEach(() => {
-		// Override Roll.validate with realistic behavior
-		const MockRoll = (
-			globalThis as unknown as { foundry: { dice: { Roll: { validate: (f: string) => boolean } } } }
-		).foundry.dice.Roll;
 		MockRoll.validate = realisticValidate;
+	});
+
+	afterEach(() => {
+		MockRoll.validate = mockValidate;
 	});
 
 	describe('basic formulas (should pass through unchanged)', () => {
