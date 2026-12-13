@@ -5,8 +5,7 @@ const BACKGROUND = 'Compendium.nimble.nimble-backgrounds.Item.';
 
 /**
  * Brings existing copies of Ear to the Ground, History Buff, Taste for the Finer Things and
- * Tradesman/Artisan up to the pack: each offers its advantage on skill checks as a tick in the
- * check roll dialog.
+ * Tradesman/Artisan up to the pack: each offers its advantage as a tick in the check roll dialog.
  */
 class Migration116BackgroundSituationalAdvantage extends CopyRefreshMigrationBase {
 	static override readonly version = 116;

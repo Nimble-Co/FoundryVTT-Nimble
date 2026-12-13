@@ -68,6 +68,9 @@
 			"rules": {
 				"eQ7AegVGI1AJunla": {
 					"label": "Gossip, recent events"
+				},
+				"jFBtjWv8ESKng06I": {
+					"label": "Gossip, recent events"
 				}
 			}
 		},
@@ -155,6 +158,9 @@
 			"name": "Tradesman/Artisan",
 			"rules": {
 				"lAa3EIvxUXxSAAEJ": {
+					"label": "Related to your profession"
+				},
+				"YK2D7vKzcgoe8Ikd": {
 					"label": "Related to your profession"
 				}
 			}
