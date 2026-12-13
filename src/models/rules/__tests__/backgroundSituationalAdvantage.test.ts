@@ -15,7 +15,7 @@ describe.each([
 		expect(await packRuleFailures(background)).toEqual([]);
 	});
 
-	it('offers advantage on its skill checks, for the player to tick', () => {
+	it('has one situational advantage rule for its skill checks', () => {
 		expect(rulesOfType(background.system.rules, 'situationalRollMode')).toEqual([
 			expect.objectContaining({ label, value: 1, checkType: 'skillCheck', skills }),
 		]);
