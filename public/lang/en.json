@@ -3713,6 +3713,10 @@
 					"label": "Items",
 					"hint": "The player can pick only the items that the creature has and can use."
 				},
+				"copyIfNotOwned": {
+					"label": "Cast a copy of a spell it does not have",
+					"hint": "A spell in the list that the creature does not have is cast from a copy of the compendium spell. The creature gets no new item. A spell that it has is cast as its own."
+				},
 				"how": {
 					"label": "How",
 					"hint": "At once: the item is used with no window. This is only for one item. With a button: the card of the event gets a button that opens the item's normal window. As normal: there is no button, and the normal use is free while the \"Only while\" condition is true.",
@@ -6665,6 +6669,7 @@
 				},
 				"noTempHp": "Gives no temp HP",
 				"notCurrentForm": "Not for the current form",
+				"copyIfNotOwned": "Cast a copy of a spell the creature does not have",
 				"text": "Text on the card",
 				"textHint": "For what the table checks."
 			}

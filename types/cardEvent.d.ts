@@ -240,6 +240,8 @@ export interface FreeUseAction extends HolderLine {
 	choice?: LineChoice;
 	/** The click leaves out the item that gave the holder's current Form. */
 	notCurrentForm?: boolean;
+	/** A spell in `items` that the holder does not have is cast from a copy. */
+	copyIfNotOwned?: boolean;
 	/** waiting: the button shows. using: a click is using it. used: done. */
 	state: 'waiting' | 'using' | 'used';
 }

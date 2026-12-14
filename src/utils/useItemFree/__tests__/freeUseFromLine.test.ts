@@ -495,6 +495,115 @@ describe('a spell the player chooses, by school', () => {
 	});
 });
 
+describe('a named spell the hero does not own', () => {
+	const MOCKERY_UUID = 'Compendium.nimble.spells.Item.mockery';
+	const MOCKERY = {
+		identifier: 'vicious-mockery',
+		name: 'Vicious Mockery',
+		img: 'mockery.webp',
+		uuid: MOCKERY_UUID,
+	};
+	const FLAME_SWORD_UUID = 'Compendium.nimble.items.Item.flame-sword';
+	const compendium: Record<string, { type: string; name: string }> = {
+		[MOCKERY_UUID]: { type: 'spell', name: 'Vicious Mockery' },
+		[FLAME_SWORD_UUID]: { type: 'weapon', name: 'Flame Sword' },
+	};
+
+	let config: unknown;
+	beforeEach(() => {
+		config = globals.CONFIG.Item.documentClass;
+		globals.CONFIG.Item.documentClass = class {
+			parent: unknown;
+			constructor(data: object, { parent }: { parent: unknown }) {
+				Object.assign(this, data);
+				this.parent = parent;
+			}
+		};
+		globals.fromUuid = vi.fn(async (uuid: string) => {
+			const entry = compendium[uuid];
+			return entry
+				? { ...entry, toObject: () => ({ _id: 'source-id', ...entry, system: { tier: 0 } }) }
+				: null;
+		});
+	});
+	afterEach(() => {
+		globals.CONFIG.Item.documentClass = config;
+		delete globals.fromUuid;
+	});
+
+	/** Grom, with no spell, and a `prepareCopyUse` that uses the copy. */
+	function bard() {
+		const { actor } = grom();
+		const prepareCopyUse = vi.fn(async (_copy: unknown, options: { onUsed?(): void }) => ({
+			finish: async () => {
+				options.onUsed?.();
+				return { id: 'mockery-card' };
+			},
+		}));
+		const owner = Object.assign(actor, { prepareCopyUse });
+		globals.fromUuidSync = (uuid: string) =>
+			uuid === owner.uuid ? owner : (compendium[uuid] ?? null);
+		return owner;
+	}
+
+	it('with Cast a copy, the button casts a copy of the spell, and the hero gets no item', async () => {
+		const actor = bard();
+		const line = freeUseLine(offer({ items: [MOCKERY], copyIfNotOwned: true }));
+		const card = cardWith([line]);
+
+		expect(freeUseBlockedReason(line.action as FreeUseAction)).toBeNull();
+		expect(await freeUseFromLine(card, line)).toBe(true);
+
+		const [copy, options] = actor.prepareCopyUse.mock.calls[0] ?? [];
+		expect(copy).toMatchObject({
+			name: 'Vicious Mockery',
+			type: 'spell',
+			parent: actor,
+			_stats: { compendiumSource: MOCKERY_UUID },
+		});
+		expect((copy as { _id: string })._id).not.toBe('source-id');
+		expect(options).toMatchObject({
+			free: { of: ['uses'], aimed: true, host: { cardId: 'turn-card' } },
+		});
+		expect(actor.prepareItemUse).not.toHaveBeenCalled();
+		expect(actor.items).toEqual([RAGE, HOWL]);
+		expect(stateOf(card, line.id)).toBe('used');
+	});
+
+	it("the hero's own spell of that name goes first", async () => {
+		const actor = bard();
+		const own = {
+			...RAGE,
+			id: 'own-mockery',
+			name: 'Vicious Mockery',
+			system: { identifier: 'vicious-mockery' },
+		};
+		actor.items = [own] as never;
+		const line = freeUseLine(offer({ items: [MOCKERY], copyIfNotOwned: true }));
+
+		await freeUseFromLine(cardWith([line]), line);
+
+		expect(actor.prepareItemUse).toHaveBeenCalledWith('own-mockery', expect.anything());
+		expect(actor.prepareCopyUse).not.toHaveBeenCalled();
+	});
+
+	it('without Cast a copy, or for an item that is not a spell, the hero needs the item', async () => {
+		const actor = bard();
+		const sword = {
+			identifier: 'flame-sword',
+			name: 'Flame Sword',
+			img: null,
+			uuid: FLAME_SWORD_UUID,
+		};
+		const plain = freeUseLine(offer({ items: [MOCKERY] }));
+		const weapon = freeUseLine(offer({ items: [sword], copyIfNotOwned: true }));
+
+		expect(await freeUseFromLine(cardWith([plain]), plain)).toBe(false);
+		expect(await freeUseFromLine(cardWith([weapon]), weapon)).toBe(false);
+		expect(actor.prepareCopyUse).not.toHaveBeenCalled();
+	});
+});
+
 describe('Choose one', () => {
 	const CHOICE: LineChoice = { name: 'swiftshift', holderUuid: 'Actor.grom' };
 

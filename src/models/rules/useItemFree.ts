@@ -148,6 +148,16 @@ function schema() {
 			hint: `${WORDS}.items.hint`,
 			showWhen: (data: Record<string, unknown>) => data.uses === 'items',
 		}),
+		copyIfNotOwned: new fields.BooleanField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: false,
+				label: `${WORDS}.copyIfNotOwned.label`,
+				hint: `${WORDS}.copyIfNotOwned.hint`,
+				showWhen: (data: Record<string, unknown>) => data.uses === 'items',
+			}),
+		),
 		spellTiers: new fields.SchemaField(
 			{ lowest: tierField('lowest'), highest: tierField('highest') },
 			withWidget({
@@ -351,6 +361,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	declare uses: (typeof USES)[number];
 	declare itemIdentifier: string;
 	declare items: UseItemRef[];
+	declare copyIfNotOwned: boolean;
 	declare spellTiers: SpellTierRange;
 	declare knownSchools: boolean;
 	declare schoolsNotCastThisTurn: boolean;
@@ -652,7 +663,10 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		const spellTiers = this.uses === 'spell' ? this.#tiers() : null;
 		const spellSchools = spellTiers ? this.#schools() : undefined;
 		const notCurrentForm = !spellTiers && !!this.notCurrentForm;
-		const items = spellTiers ? [] : usableItemsOf(actor, this.#refs(), { notCurrentForm });
+		const copyIfNotOwned = this.uses === 'items' && !!this.copyIfNotOwned;
+		const items = spellTiers
+			? []
+			: usableItemsOf(actor, this.#refs(), { notCurrentForm, copyIfNotOwned });
 		if (!spellTiers && items.length < 1) return;
 		const host = await this.#hostOf(use);
 		if (!host) return;
@@ -672,6 +686,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 				...(this.sameRollMode ? { sameRollMode: true } : {}),
 				...(choice ? { choice } : {}),
 				...(notCurrentForm ? { notCurrentForm: true } : {}),
+				...(copyIfNotOwned ? { copyIfNotOwned: true } : {}),
 				text: (this.cardText ?? '').trim(),
 				img: this.parentDocument.img ?? null,
 			},

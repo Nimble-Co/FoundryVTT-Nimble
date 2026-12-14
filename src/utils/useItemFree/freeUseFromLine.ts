@@ -8,6 +8,7 @@ import { isInlineUse } from '#utils/chat/inlineUses.js';
 import type { LineCard } from '#utils/chat/lineClick.js';
 import { cardAttackRollMode } from '#utils/rolls/cardAttackOutcome.js';
 import { pickStepItem } from '#utils/useItemStep/pickStepItem.js';
+import { prepareStepItemUse } from '#utils/useItemStep/spellCopy.js';
 import { closeChoice } from './closeChoice.js';
 import { noChargeText } from './noChargeText.js';
 import { spellsInTiers, spellTiersText } from './spellsInTiers.js';
@@ -86,11 +87,12 @@ export async function freeUseFromLine(card: LineCard, event: CardEvent): Promise
 	}
 	const source = { uuid: holder.uuid, name: action.holderName, actor: holder };
 	const items = itemsOf(action, holder);
-	const item = await pickStepItem(source, { items, notCurrentForm: action.notCurrentForm }, []);
+	const { notCurrentForm, copyIfNotOwned } = action;
+	const item = await pickStepItem(source, { items, notCurrentForm, copyIfNotOwned }, []);
 	if (!item) return false;
 
 	let used = false;
-	const use = await holder.prepareItemUse(item.id, {
+	const use = await prepareStepItemUse(holder, item, {
 		free: {
 			...action.free,
 			aimed: true,

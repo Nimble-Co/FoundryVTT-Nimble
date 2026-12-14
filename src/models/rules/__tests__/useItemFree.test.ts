@@ -788,6 +788,43 @@ describe('UseItemFreeRule', () => {
 			});
 		});
 
+		it('Cast a copy: a listed spell the actor does not have is on the line, and the line casts a copy', async () => {
+			const mockery = {
+				identifier: 'vicious-mockery',
+				name: 'Vicious Mockery',
+				img: 'mockery.webp',
+				uuid: 'Compendium.nimble.spells.Item.mockery',
+			};
+			const lookup = (globalThis as Record<string, unknown>).fromUuidSync;
+			(globalThis as Record<string, unknown>).fromUuidSync = (uuid: string) =>
+				uuid === mockery.uuid ? { type: 'spell' } : null;
+			const actor = holder([]);
+			const rule = (copyIfNotOwned: boolean) =>
+				withFields(freeRule(actor, { triggers: ['onHit'] }), {
+					uses: 'items',
+					how: 'button',
+					items: [mockery],
+					copyIfNotOwned,
+				});
+			const schema = UseItemFreeRule.defineSchema() as unknown as Record<
+				string,
+				{ initial?: unknown; options?: { showWhen?: (data: object) => boolean } }
+			>;
+
+			try {
+				await rule(false).onItemActivated(activated(actor, {}, 'plain-card'));
+				await rule(true).onItemActivated(activated(actor, {}, 'copy-card'));
+			} finally {
+				(globalThis as Record<string, unknown>).fromUuidSync = lookup;
+			}
+
+			expect(schema.copyIfNotOwned.initial).toBe(false);
+			expect(schema.copyIfNotOwned.options?.showWhen?.({ uses: 'items' })).toBe(true);
+			expect(schema.copyIfNotOwned.options?.showWhen?.({ uses: 'spell' })).toBe(false);
+			expect(offerFreeUse).toHaveBeenCalledTimes(1);
+			expect(offerOf()?.[0]).toMatchObject({ items: [mockery], copyIfNotOwned: true });
+		});
+
 		it('offers only the listed items that the actor has and can use, and no line for none', async () => {
 			const actor = holder([HOWL]);
 			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), {

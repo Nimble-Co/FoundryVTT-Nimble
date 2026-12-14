@@ -119,6 +119,18 @@
 				</h5>
 			</label>
 
+			<label class="nimble-field">
+				<input
+					type="checkbox"
+					checked={node.copyIfNotOwned ?? false}
+					onchange={({ currentTarget }) =>
+						updateEffectNode(document, effects, node, 'copyIfNotOwned', currentTarget.checked)}
+				/>
+				<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+					{localize('NIMBLE.activationEffects.useItemNode.copyIfNotOwned')}
+				</h5>
+			</label>
+
 			<label class="nimble-field" data-field-variant="stacked">
 				<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
 					{localize('NIMBLE.activationEffects.useItemNode.text')}

@@ -1112,7 +1112,21 @@ class NimbleBaseActor<
 			console.error(`Attempted to activate item with id ${item}, but the item could not be found.`);
 			return null;
 		}
+		return this._prepareUseOf(item, options);
+	}
 
+	/** Prepare a use of a copy of an item that the actor does not have, such as a spell it casts once. */
+	async prepareCopyUse(
+		copy: NimbleBaseItem,
+		options: Record<string, any> = {},
+	): Promise<PreparedUse | null> {
+		return this._prepareUseOf(copy, options);
+	}
+
+	protected async _prepareUseOf(
+		item: NimbleBaseItem,
+		options: Record<string, any>,
+	): Promise<PreparedUse | null> {
 		const autoExecMacros =
 			(this as Actor).getFlag(SYSTEM_ID, 'automaticallyExecuteAvailableMacros') ?? true;
 		if (autoExecMacros) {

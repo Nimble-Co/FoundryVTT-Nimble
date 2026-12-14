@@ -4,6 +4,7 @@ import type { StepSource } from '#types/useItemStep.d.ts';
 import { isInlineUse } from '#utils/chat/inlineUses.js';
 import localize from '#utils/localize.js';
 import { pickStepItem } from './pickStepItem.js';
+import { prepareStepItemUse } from './spellCopy.js';
 import { stepUseOptions } from './stepUseOptions.js';
 
 const USED_FLAG = 'usedItemSteps';
@@ -57,7 +58,7 @@ export async function useItemFromCard(card: StepCard, node: UseItemNode): Promis
 		...(onHost && card.id ? { host: { cardId: card.id } } : {}),
 		spendsAction: !freeOfAction,
 	});
-	const use = await source.actor.prepareItemUse(item.id, options);
+	const use = await prepareStepItemUse(source.actor, item, options);
 	if (!use || itemStepUsed(card, node.id)) return false;
 	await use.finish();
 	if (!used()) return false;

@@ -44,6 +44,8 @@ export type UseItemNode = {
 	noTempHp: boolean;
 	/** Leaves out the item that gave the actor's current Form. Steps from before it have none. */
 	notCurrentForm?: boolean;
+	/** A spell in `items` that the actor does not have is cast from a copy. */
+	copyIfNotOwned?: boolean;
 	parentContext: string | null;
 	parentNode: string | null;
 };

@@ -11,6 +11,8 @@ export interface StepItem {
 	type: string;
 	system?: { identifier?: string; tier?: number; school?: string };
 	unusable?: UnusableReason | null;
+	/** The compendium spell that the use casts from a copy, as the actor does not have it. */
+	copyOf?: string;
 }
 
 /** The creature whose item has a Use an Item step. */
@@ -18,6 +20,8 @@ export interface StepActor extends ActorTransformHolder {
 	items?: Iterable<StepItem>;
 	rules?: unknown[];
 	prepareItemUse?(id: string, options: object): Promise<PreparedUse | null>;
+	/** Prepare a use of a copy of an item that the actor does not have. */
+	prepareCopyUse?(copy: StepItem, options: object): Promise<PreparedUse | null>;
 }
 
 /** The item whose Use an Item step it is. */
