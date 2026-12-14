@@ -42,6 +42,7 @@ interface Hero extends CharacterActor {
 		resources: { mana: { current: number; max: number } };
 		proficiencies: { weapons: string[] };
 	};
+	deleteEmbeddedDocuments(type: 'Item', ids: string[]): Promise<unknown>;
 	sheet: {
 		element: HTMLElement;
 		rendered: boolean;
@@ -238,6 +239,31 @@ describe('a Mage with the Wands proficiency', () => {
 
 		expect(chargesOf(mage, wand)).toBe(1);
 	}, 60_000);
+});
+
+describe('a Mage with two Wands of Fly', () => {
+	test('each wand keeps and spends its own charges', async () => {
+		const mage = (await buildCharacter({
+			name: `${TEST_PREFIX} Two Wands`,
+			className: 'Mage',
+			level: 1,
+		})) as Hero;
+		const first = await giveWandOfFly(mage);
+		const second = await giveWandOfFly(mage);
+		expect(first.fly.id).not.toBe(second.fly.id);
+		expect(chargesOf(mage, first.wand)).toBe(2);
+		expect(chargesOf(mage, second.wand)).toBe(2);
+
+		const before = messageIds();
+		await clickSpellRow(mage, first.fly);
+		await answerWindow('Activate Fly');
+		await waitFor(() => !!castCardOf(before, first.fly), 'the Fly card', { timeout: 20_000 });
+		await settle(800);
+
+		expect(chargesOf(mage, first.wand)).toBe(1);
+		expect(chargesOf(mage, second.wand)).toBe(2);
+		await mage.sheet.close();
+	}, 90_000);
 });
 
 describe('a Berserker without the Wands proficiency', () => {
