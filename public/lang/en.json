@@ -396,8 +396,7 @@
 					"when": "When",
 					"range": "Range",
 					"damage": "Damage",
-					"uses": "Uses",
-					"source": "Source"
+					"uses": "Uses"
 				},
 				"effects": {
 					"active": "Active effects",

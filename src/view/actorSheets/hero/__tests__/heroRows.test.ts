@@ -59,7 +59,7 @@ describe('itemRow', () => {
 		expect(view.facts).toContainEqual([`${SHARED}.facts.damage`, '1d10']);
 	});
 
-	it('names the source item of a Granted Spell on its line and in its facts', () => {
+	it('names the source item of a Granted Spell once, on its line', () => {
 		const hero = manaCaster();
 		const light = spellItem('light', 'Light', { selected: ['range'] });
 		hero.items.push(
@@ -72,15 +72,15 @@ describe('itemRow', () => {
 		expect(view.summary).toBe(
 			`${SHARED}.range {"distance":"8"}, ${SHARED}.grantedBy {"source":"Shield of Light"}`,
 		);
-		expect(view.facts).toContainEqual([`${SHARED}.facts.source`, 'Shield of Light']);
+		expect(view.facts.flat()).not.toContain('Shield of Light');
 	});
 
-	it('a spell that no grant gave has no source', () => {
+	it('a spell that no grant gave names no source', () => {
 		const hero = manaCaster();
 
-		expect(
-			itemRow(hero, item(hero, 'flameDart'), heroContext()).facts.map(([key]) => key),
-		).not.toContain(`${SHARED}.facts.source`);
+		expect(itemRow(hero, item(hero, 'flameDart'), heroContext()).summary).not.toContain(
+			`${SHARED}.grantedBy`,
+		);
 	});
 
 	it('reads the action cost from the item when the system gives no item state', () => {

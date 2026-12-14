@@ -489,7 +489,6 @@ export function itemRow(
 	if (range) facts.push([localize(`${SHARED}.facts.range`), range]);
 	if (formula) facts.push([localize(`${SHARED}.facts.damage`), formula]);
 	facts.push(...usesFacts(state, context));
-	if (source) facts.push([localize(`${SHARED}.facts.source`), source]);
 
 	const mana =
 		context.combat || !context.manaFromInitiative ? actor.system.resources.mana.current : 0;
