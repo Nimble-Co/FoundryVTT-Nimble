@@ -45,6 +45,34 @@ afterEach(() => {
 });
 
 describe('the item type warning on a rule card', () => {
+	it('a Grant Spells rule on an object names the item types where it works', () => {
+		const warning = warningOf({ id: 'r1', type: 'grantSpells', mode: 'auto' }, itemOf('object'));
+
+		expect(warning).toBe(
+			'This rule does nothing on this item type (Object). It works only on these item types: Feature, Background, Class, Subclass.',
+		);
+	});
+
+	it.each(['feature', 'background', 'class', 'subclass'])(
+		'a Grant Spells rule on a %s has no warning',
+		(type) => {
+			expect(warningOf({ id: 'r1', type: 'grantSpells', mode: 'auto' }, itemOf(type))).toBeNull();
+		},
+	);
+
+	it('a Spend or Sacrifice rule on a boon names the item types a hero can use', () => {
+		expect(warningOf({ id: 'r1', type: 'resourceCost' }, itemOf('boon'))).toBe(
+			'This rule does nothing on this item type (Boon). It works only on these item types: Feature, Monster Feature, Object, Spell.',
+		);
+	});
+
+	it('a Charge Consumer on a boon warns, but not when it is offered on a card', () => {
+		const rule = { id: 'r1', type: 'chargeConsumer' };
+
+		expect(warningOf({ ...rule, cardOffer: null }, itemOf('boon'))).toMatch(/\(Boon\)/);
+		expect(warningOf({ ...rule, cardOffer: 'hit' }, itemOf('boon'))).toBeNull();
+	});
+
 	it('a rule type with no declaration works on every item type', () => {
 		expect(warningOf({ id: 'r1', type: 'note' }, itemOf('object'))).toBeNull();
 	});
@@ -61,7 +89,7 @@ describe('the item type warning on a rule card', () => {
 	it('a rule on an Active Effect gets no item type warning', () => {
 		expect(
 			warningOf(
-				{ id: 'r1', type: 'testModeRule', mode: 'pick' },
+				{ id: 'r1', type: 'grantSpells', mode: 'auto' },
 				{ documentName: 'ActiveEffect', type: 'nimble' },
 			),
 		).toBeNull();

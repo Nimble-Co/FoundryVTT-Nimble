@@ -102,6 +102,9 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 	static override description = 'NIMBLE.rules.grantSpells.description';
 	static override icon = 'fa-solid fa-wand-magic-sparkles';
 
+	/** Only the creation and level-up windows read this rule, and the unlocked tier reads it on a class or subclass. */
+	static override itemTypes = ['feature', 'background', 'class', 'subclass'];
+
 	declare schools: string[];
 
 	declare tiers: number[];

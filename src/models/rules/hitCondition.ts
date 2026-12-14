@@ -1,3 +1,4 @@
+import { USABLE_ITEM_TYPES } from './_itemTypes.js';
 import { choiceLabels } from './_rollUseRule.js';
 import { NimbleBaseRule } from './base.js';
 
@@ -49,6 +50,8 @@ class HitConditionRule extends NimbleBaseRule<HitConditionRule.Schema> {
 	static override group = 'triggers';
 	static override description = 'NIMBLE.rules.hitCondition.description';
 	static override icon = 'fa-solid fa-link';
+
+	static override itemTypes = USABLE_ITEM_TYPES;
 
 	static override defineSchema(): HitConditionRule.Schema {
 		return {

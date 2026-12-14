@@ -1,3 +1,4 @@
+import { USABLE_ITEM_TYPES } from './_itemTypes.js';
 import { NimbleBaseRule } from './base.js';
 
 function schema() {
@@ -33,6 +34,8 @@ class HalfDamageOnKillRule extends NimbleBaseRule<HalfDamageOnKillRule.Schema> {
 	static override group = 'triggers';
 	static override description = 'NIMBLE.rules.halfDamageOnKill.description';
 	static override icon = 'fa-solid fa-burst';
+
+	static override itemTypes = USABLE_ITEM_TYPES;
 
 	declare reach: number;
 

@@ -2,6 +2,7 @@ import { ChargePoolRuleConfig } from '#utils/chargePool/chargePoolRuleConfig.js'
 import { ATTACK_SOURCES, type AttackSourceFilter } from '#utils/damage/attackDelivery.js';
 import { DicePoolRuleConfig } from '#utils/dicePool/dicePoolRuleConfig.js';
 import type { CardOfferContext } from '#utils/incomingReactions/poolSpendCardOffers.js';
+import { USABLE_ITEM_TYPES } from './_itemTypes.js';
 import { withWidget } from './_widgetOption.js';
 import { NimbleBaseRule } from './base.js';
 
@@ -183,6 +184,10 @@ class ChargeConsumerRule extends NimbleBaseRule<ChargeConsumerRule.Schema> {
 	static override group = 'resource';
 	static override description = 'NIMBLE.rules.chargeConsumer.description';
 	static override icon = 'fa-solid fa-arrow-down-from-line';
+
+	static override itemTypesFor(data: Record<string, unknown>): readonly string[] | null {
+		return data.cardOffer ? null : USABLE_ITEM_TYPES;
+	}
 
 	declare poolIdentifier: string;
 
