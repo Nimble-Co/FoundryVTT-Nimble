@@ -161,10 +161,15 @@ async function shownCard(id: string) {
 }
 
 /** The token's actor attacks the target with its club and a fixed Primary Die (setup). */
-async function attack(attacker: TokenDocument, target: TokenDocument, primaryDieValue: number) {
+async function attack(
+	attacker: TokenDocument,
+	target: TokenDocument,
+	primaryDieValue: number,
+	options: Record<string, unknown> = {},
+) {
 	await targetToken(target);
 	const club = (attacker.actor as unknown as LiveActor).items.getName(`${TEST_PREFIX} Club`)!;
-	const card = await club.activate({ fastForward: true, primaryDieValue });
+	const card = await club.activate({ fastForward: true, primaryDieValue, ...options });
 	await clearTargets();
 	await settle(1500);
 	return card!.id;
@@ -363,6 +368,43 @@ describe('triggers that other creatures hear (live)', () => {
 				await clearTargets();
 
 				expect(damageNodeOf(card!.id)?.damageMultiplier ?? 1).toBe(1);
+			},
+			LONG,
+		);
+
+		test(
+			'an opportunity attack that misses gives a button too',
+			async () => {
+				const cardId = await attack(nearGoblin, fighterToken, 1, { opportunityAttack: true });
+
+				expect(game.messages.get(cardId)?.flags?.[game.system.id]).toMatchObject({
+					opportunityAttack: true,
+				});
+				await waitFor(
+					() => freeUseLinesFor(cardId, songweaver.name).length === 1,
+					'the Snark line on the opportunity attack card',
+				);
+			},
+			LONG,
+		);
+
+		test(
+			'the button keeps the enemy as its target while the GM views another scene',
+			async () => {
+				const cardId = await attack(nearGoblin, fighterToken, 1);
+				await waitFor(
+					() => freeUseLinesFor(cardId, songweaver.name).length === 1,
+					'the Snark line',
+				);
+				const elsewhere = (await Scene.create({ name: `${TEST_PREFIX} Elsewhere` }))!;
+				await elsewhere.view();
+				await waitFor(() => canvas.scene?.id === elsewhere.id, 'the other scene');
+
+				const cast = await useFreeLine(cardId, songweaver.name);
+
+				expect(cast.system.targets).toEqual([nearGoblin.uuid]);
+				await scene.view();
+				await waitFor(() => canvas.scene?.id === scene.id, 'the test scene again');
 			},
 			LONG,
 		);
