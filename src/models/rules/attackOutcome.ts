@@ -22,7 +22,7 @@ import type {
 } from '../../utils/incomingReactions/incomingReactionEntry.js';
 import { PredicateField } from '../fields/PredicateField.js';
 import type { RuleFormGroup } from './_formLayout.js';
-import { USABLE_ITEM_TYPES } from './_itemTypes.js';
+import { type RuleItemTypes, USABLE_ITEM_TYPES } from './_itemTypes.js';
 import { ruleOtherCreatureMatches } from './_otherCreatureMatches.js';
 import { choiceLabels, type RollUseContext } from './_rollUseRule.js';
 import { withWidget } from './_widgetOption.js';
@@ -203,7 +203,7 @@ class AttackOutcomeRule extends NimbleBaseRule<AttackOutcomeRule.Schema> {
 	static override group = 'bonuses';
 	static override description = 'NIMBLE.rules.attackOutcome.description';
 
-	static override itemTypesFor(data: Record<string, unknown>): readonly string[] | null {
+	static override itemTypesFor(data: Record<string, unknown>): RuleItemTypes {
 		const ownAttacks = (data.side ?? 'yourAttacks') === 'yourAttacks';
 		return data.thisItemOnly && ownAttacks ? USABLE_ITEM_TYPES : null;
 	}

@@ -57,7 +57,17 @@ describe('the item type warning on a rule card', () => {
 		},
 	);
 
-	it('a Spend or Sacrifice rule on a boon names the item types a hero can use', () => {
+	it.each(['selectSchool', 'selectSpell'])(
+		'a Grant Spells rule in %s mode on a class warns, as only a feature or background makes the pick',
+		(mode) => {
+			expect(warningOf({ id: 'r1', type: 'grantSpells', mode }, itemOf('class'))).toBe(
+				'This rule does nothing on this item type (Class). It works only on these item types: Feature, Background.',
+			);
+			expect(warningOf({ id: 'r1', type: 'grantSpells', mode }, itemOf('background'))).toBeNull();
+		},
+	);
+
+	it('a Spend or Sacrifice rule on a boon names the item types that can be used', () => {
 		expect(warningOf({ id: 'r1', type: 'resourceCost' }, itemOf('boon'))).toBe(
 			'This rule does nothing on this item type (Boon). It works only on these item types: Feature, Monster Feature, Object, Spell.',
 		);

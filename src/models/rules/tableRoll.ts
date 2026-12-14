@@ -1,6 +1,6 @@
 import type { RollTable, TableRollWhen } from '#types/chaos.d.ts';
 import { CHAOS_TABLE, ROLL_TABLES } from '../../utils/chaos/rollTables.js';
-import { USABLE_ITEM_TYPES } from './_itemTypes.js';
+import { type RuleItemTypes, USABLE_ITEM_TYPES } from './_itemTypes.js';
 import { choiceLabels } from './_rollUseRule.js';
 import { NimbleBaseRule } from './base.js';
 
@@ -46,7 +46,7 @@ class TableRollRule extends NimbleBaseRule<TableRollRule.Schema> {
 	static override description = 'NIMBLE.rules.tableRoll.description';
 	static override icon = 'fa-solid fa-hat-wizard';
 
-	static override itemTypesFor(data: Record<string, unknown>): readonly string[] | null {
+	static override itemTypesFor(data: Record<string, unknown>): RuleItemTypes {
 		return data.when === 'onUse' ? USABLE_ITEM_TYPES : null;
 	}
 

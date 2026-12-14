@@ -14,6 +14,7 @@ import { firesCritTriggers } from '../../utils/reroll/firesCritTriggers.js';
 import { checkFormulaReferences, ruleOwner } from '../../utils/rolls/formulaReferences.js';
 import { PredicateField } from '../fields/PredicateField.js';
 import type { RuleFormGroup } from './_formLayout.js';
+import type { RuleItemTypes } from './_itemTypes.js';
 import { type EffectParent, isEffectParent } from './_ruleParent.js';
 import { actorAccumulatorPaths } from './accumulatorRegistry.js';
 
@@ -351,10 +352,10 @@ abstract class NimbleBaseRule<
 	static worksOnItems: boolean = true;
 
 	/** The item types where this rule works. Null is every type. The Rules Builder warns on other types. */
-	static itemTypes: readonly string[] | null = null;
+	static itemTypes: RuleItemTypes = null;
 
 	/** The item types where a rule with this data works. A rule type whose types depend on its data overrides this. */
-	static itemTypesFor(_data: Record<string, unknown>): readonly string[] | null {
+	static itemTypesFor(_data: Record<string, unknown>): RuleItemTypes {
 		// biome-ignore lint/complexity/noThisInStatic: must resolve against the calling subclass, not the base class
 		return this.itemTypes;
 	}

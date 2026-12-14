@@ -1,4 +1,4 @@
-import { USABLE_ITEM_TYPES } from './_itemTypes.js';
+import { type RuleItemTypes, USABLE_ITEM_TYPES } from './_itemTypes.js';
 import { choiceLabels } from './_rollUseRule.js';
 import { withWidget } from './_widgetOption.js';
 import { NimbleBaseRule } from './base.js';
@@ -224,7 +224,7 @@ class GrantActivationRule extends NimbleBaseRule<GrantActivationRule.Schema> {
 	static override description = 'NIMBLE.rules.grantActivation.description';
 	static override icon = 'fa-solid fa-hand-point-right';
 
-	static override itemTypesFor(data: Record<string, unknown>): readonly string[] | null {
+	static override itemTypesFor(data: Record<string, unknown>): RuleItemTypes {
 		const trigger = data.trigger ?? 'onActivation';
 		return trigger === 'onActivation' || trigger === 'afterMove' ? USABLE_ITEM_TYPES : null;
 	}
