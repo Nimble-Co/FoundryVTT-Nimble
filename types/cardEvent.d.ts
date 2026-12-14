@@ -234,6 +234,12 @@ export interface FreeUseAction extends HolderLine {
 		noTempHp?: boolean;
 		/** No upcast above this tier, and free of mana, no tier up to it costs mana. */
 		highestTier?: number;
+		/** The use spends its actions, as a reaction. */
+		spendsAction?: boolean;
+		/** The damage of the use is multiplied by it. */
+		damageMultiplier?: number;
+		/** The tokens the use targets, by uuid, in place of the user's targets. */
+		targets?: string[];
 	};
 	/** The use starts with the roll mode that the attack on this card has when it is used. */
 	sameRollMode?: boolean;

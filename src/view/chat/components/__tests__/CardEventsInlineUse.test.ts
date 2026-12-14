@@ -47,10 +47,10 @@ afterEach(() => {
 });
 
 /** Show and Hide are kept per use on this client, so each test has a use of its own. */
-function renderHost(useId: string, applied: boolean) {
+function renderHost(useId: string, applied: boolean, head: CardEvent = line) {
 	game.user = { ...(savedUser as object), isGM: true };
 	vi.stubGlobal('fromUuidSync', () => null);
-	const events = [{ ...line, useId }];
+	const events = [{ ...head, useId }];
 	fixture = inlineUseFixture(damageUse(applied), {
 		useId,
 		host: { type: 'feature', system: {}, flags: { [SYSTEM_ID]: { events } } },
@@ -86,5 +86,24 @@ describe('a line that heads an Inline Use', () => {
 		expect(head).toHaveTextContent('Applied: 3 damage to Goblin');
 		expect(head).not.toHaveTextContent('left');
 		expect(head.querySelector('.fa-check')).not.toBeNull();
+	});
+
+	it('has a Reaction tag in place of Free when the use spent its actions', () => {
+		const reaction: CardEvent = {
+			...line,
+			action: {
+				kind: 'freeUse',
+				holderUuid: 'Actor.mig',
+				holderName: 'Mig',
+				items: [],
+				free: { of: [], reason: { key: 'reason' }, spendsAction: true },
+				state: 'used',
+			},
+		};
+		renderHost('reaction', false, reaction);
+
+		const head = screen.getByRole('button', { name: 'Show the steps of Primordial Force' });
+		expect(head).toHaveTextContent('Reaction');
+		expect(head).not.toHaveTextContent('Free');
 	});
 });

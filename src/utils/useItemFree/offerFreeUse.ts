@@ -38,12 +38,15 @@ export interface FreeUseOffer {
 	img: string | null;
 }
 
-function lineText({ text, items, spellTiers }: FreeUseOffer): CardEventText {
+function lineText({ text, items, spellTiers, free }: FreeUseOffer): CardEventText {
 	if (text) return { key: `${WORDS}.text`, data: { text } };
 	if (spellTiers?.highest === 0) return { key: `${WORDS}.cantrip` };
 	if (spellTiers) return { key: `${WORDS}.spell`, data: { tiers: spellTiersText(spellTiers) } };
-	if (items.length === 1) return { key: `${WORDS}.one`, data: { item: items[0].name } };
-	return { key: `${WORDS}.several`, data: { items: items.map((item) => item.name).join(', ') } };
+	const [one, several] = free.spendsAction
+		? ['reactionOne', 'reactionSeveral']
+		: ['one', 'several'];
+	if (items.length === 1) return { key: `${WORDS}.${one}`, data: { item: items[0].name } };
+	return { key: `${WORDS}.${several}`, data: { items: items.map((item) => item.name).join(', ') } };
 }
 
 /** The line of a free use, with its button. */

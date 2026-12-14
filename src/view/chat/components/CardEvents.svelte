@@ -105,6 +105,7 @@
 {#snippet useLine(event: CardEvent, inline: InlineUseLine)}
 	{@const stepsId = `${headingId}-${event.id}`}
 	{@const sub = inline.summary ?? event.cause}
+	{@const reaction = event.action?.kind === 'freeUse' && event.action.free.spendsAction === true}
 	<li class="nimble-card-events__line nimble-card-events__line--use" data-event-kind={event.kind}>
 		<button
 			class="nimble-card-events__use-head"
@@ -123,7 +124,12 @@
 			<span class="nimble-card-events__text">
 				<strong
 					><span class="nimble-card-events__use-name">{inline.name}</span><span
-						class="nimble-card-events__free">{localize('NIMBLE.chat.events.inlineUse.free')}</span
+						class="nimble-card-events__free"
+						>{localize(
+							reaction
+								? 'NIMBLE.chat.events.inlineUse.reaction'
+								: 'NIMBLE.chat.events.inlineUse.free',
+						)}</span
 					></strong
 				>
 				{#if sub}

@@ -1013,6 +1013,7 @@
 					"textPaid": "{name} uses {item}"
 				},
 				"inlineUse": {
+					"reaction": "Reaction",
 					"showLabel": "Show the steps of {item}",
 					"hideLabel": "Hide the steps of {item}",
 					"steps": "The steps of {item}",
@@ -1362,6 +1363,8 @@
 				"text": "{text}",
 				"one": "Use {item} for free",
 				"several": "Use one of {items} for free",
+				"reactionOne": "Use {item} as a reaction",
+				"reactionSeveral": "Use one of {items} as a reaction",
 				"use": "Use",
 				"useLabel": "{name}: {text}",
 				"used": "Used",
