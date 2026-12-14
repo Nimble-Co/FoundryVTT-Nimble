@@ -72,11 +72,13 @@ export async function postArcanaCastCheck(
 			dc,
 		}) === 'succeeded';
 
+	const outcome = succeeded ? passed : failed;
+	// A card with a roll shows the roll in place of its content, so the outcome is in the flavor too.
 	const chatData = {
 		speaker: ChatMessage.getSpeaker({ actor }),
-		flavor,
+		flavor: `${flavor}: ${outcome}`,
 		rolls: [roll as object as Roll],
-		content: succeeded ? passed : failed,
+		content: outcome,
 	} as ChatMessage.CreateData;
 
 	// A GM who hid the roll hid its outcome too, so the outcome line follows the roll's own mode.

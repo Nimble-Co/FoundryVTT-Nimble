@@ -126,8 +126,8 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 				const passed = await postArcanaCastCheck(actor, rolled, {
 					dc: check.dc,
 					flavor: this.name ?? '',
-					passed: localize('NIMBLE.wandCheck.passed'),
-					failed: localize('NIMBLE.wandCheck.failed'),
+					passed: localize('NIMBLE.wandCheck.passed', { dc: String(check.dc) }),
+					failed: localize('NIMBLE.wandCheck.failed', { dc: String(check.dc) }),
 				});
 				const cast = passed ? await super.prepareUse(options) : null;
 				if (cast) return cast.finish();

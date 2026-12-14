@@ -151,7 +151,7 @@ const castCardOf = (before: Set<string>, spell: TestItem) =>
 		(message) => (message.flags as Record<string, any>).nimble?.itemId === spell.id,
 	);
 const checkCard = (before: Set<string>, key: string) =>
-	newMessages(before).find((message) => String(message.content).includes(t(key)));
+	newMessages(before).find((message) => String(message.content).includes(t(key, { dc: '13' })));
 
 beforeAll(async () => {
 	await purgeTestDocuments(TEST_PREFIX);
