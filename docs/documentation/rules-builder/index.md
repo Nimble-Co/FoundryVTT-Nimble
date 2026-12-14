@@ -48,7 +48,12 @@ On each rule card you can:
 
 Rules are listed in the order they apply. To reorder a rule, change its **Priority** number. Dragging cards does not reorder them. Dragging a rule onto another item's rule list **copies** it there, which is handy when several items share the same effect.
 
-Some rule types work only on some item types. The picker still lists every rule type, but a rule on an item type where it does nothing shows a warning line under its header. The warning names the item types where the rule works, so move the rule to one of them. For example, a **Spells** rule (under **Grants**) works only on a feature, a background, a class or a subclass. A **Spend or Sacrifice** rule works only on an item that a hero can use: a feature, an object or a spell.
+Some rule types work only on some item types. The picker still lists every rule type, but a rule on an item type where it does nothing shows a warning line under its header. The warning names the item types where the rule works, so move the rule to one of them.
+
+::: details Examples of the warning
+- A **Spells** rule (under **Grants**) works on a feature, a background, a class or a subclass. With **Selection mode** set to pick schools or spells, it works only on a feature or a background, because only the character creation and level-up windows make that pick.
+- A **Spend or Sacrifice** rule works only on an item that a creature can use: a feature, a monster feature, an object or a spell.
+:::
 
 ## Fields every rule has
 
