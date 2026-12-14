@@ -81,6 +81,39 @@ function schema() {
 			label: 'NIMBLE.rules.grantSpells.count.label',
 			showWhen: (data) => data.mode === 'selectSchool' || data.mode === 'selectSpell',
 		} as unknown as never),
+		// Grant settings: read at cast time through the link of each Granted Spell.
+		castTier: new fields.NumberField({
+			required: false,
+			nullable: true,
+			initial: null,
+			integer: true,
+			min: 1,
+			max: 9,
+			label: 'NIMBLE.rules.grantSpells.castTier.label',
+			hint: 'NIMBLE.rules.grantSpells.castTier.hint',
+		}),
+		mana: new fields.StringField({
+			required: true,
+			nullable: false,
+			initial: 'normal',
+			label: 'NIMBLE.rules.grantSpells.mana.label',
+			hint: 'NIMBLE.rules.grantSpells.mana.hint',
+			choices: {
+				normal: 'NIMBLE.rules.grantSpells.mana.normal',
+				none: 'NIMBLE.rules.grantSpells.mana.none',
+			},
+		}),
+		unlockedTier: new fields.StringField({
+			required: true,
+			nullable: false,
+			initial: 'normal',
+			label: 'NIMBLE.rules.grantSpells.unlockedTier.label',
+			hint: 'NIMBLE.rules.grantSpells.unlockedTier.hint',
+			choices: {
+				normal: 'NIMBLE.rules.grantSpells.unlockedTier.normal',
+				ignore: 'NIMBLE.rules.grantSpells.unlockedTier.ignore',
+			},
+		}),
 		chosenSchools: new fields.ArrayField(
 			new fields.StringField({ choices: () => Object.keys(CONFIG.NIMBLE.spellSchools) }),
 			{
@@ -135,6 +168,12 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 
 	declare chosenSchools: string[];
 
+	declare castTier: number | null;
+
+	declare mana: 'normal' | 'none';
+
+	declare unlockedTier: 'normal' | 'ignore';
+
 	static override defineSchema(): GrantSpellsRule.Schema {
 		return {
 			...NimbleBaseRule.defineSchema(),
@@ -152,6 +191,9 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 				['mode', "'auto' | 'selectSchool' | 'selectSpell'"],
 				['count', 'number | null'],
 				['chosenSchools', 'string[]'],
+				['castTier', 'number | null'],
+				['mana', "'normal' | 'none'"],
+				['unlockedTier', "'normal' | 'ignore'"],
 			]),
 		);
 	}

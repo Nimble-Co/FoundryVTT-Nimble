@@ -69,6 +69,36 @@ describe('GrantSpellsRule', () => {
 		});
 	});
 
+	describe('grant settings', () => {
+		const fieldOf = (name: string) =>
+			GrantSpellsRule.defineSchema()[name as keyof GrantSpellsRule.Schema] as unknown as {
+				initial: unknown;
+				nullable?: boolean;
+				min?: number;
+				max?: number;
+				choices?: Record<string, string>;
+			};
+
+		it('casts at the normal tier unless a fixed tier from 1 to 9 is set', () => {
+			const castTier = fieldOf('castTier');
+			expect(castTier.initial).toBeNull();
+			expect(castTier.nullable).toBe(true);
+			expect([castTier.min, castTier.max]).toEqual([1, 9]);
+		});
+
+		it('costs the normal mana unless set to none', () => {
+			const mana = fieldOf('mana');
+			expect(mana.initial).toBe('normal');
+			expect(Object.keys(mana.choices ?? {})).toEqual(['normal', 'none']);
+		});
+
+		it('keeps the normal unlocked tier limit unless set to ignore', () => {
+			const unlockedTier = fieldOf('unlockedTier');
+			expect(unlockedTier.initial).toBe('normal');
+			expect(Object.keys(unlockedTier.choices ?? {})).toEqual(['normal', 'ignore']);
+		});
+	});
+
 	describe('class metadata', () => {
 		it('exposes the picker group and i18n description key', () => {
 			expect(GrantSpellsRule.group).toBe('grants');
