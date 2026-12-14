@@ -6,7 +6,6 @@ import type { ResolvedSpellCost, SpellCostFailure } from '#types/spellCost.d.ts'
 import { refuseUnusable } from '#utils/actorTransformation/refuseUnusable.js';
 import { CHAOS_INVOKED_FLAG, CHAOS_TICKED_FLAG, invokeChaos } from '#utils/chaos/invokeChaos.js';
 import { consumeOnResolvedItemUse } from '#utils/chargePool/chargePoolConsume.js';
-import { refuseChargeCosts } from '#utils/chargePool/refuseChargeCosts.js';
 import type { ItemActivationManager } from '../../managers/ItemActivationManager.js';
 import type { NimbleSpellData } from '../../models/item/SpellDataModel.js';
 import {
@@ -103,25 +102,27 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 
 	/**
 	 * A Granted Spell whose grant asks the wand check: a hero without the Wands proficiency rolls a
-	 * DC 10 + tier Arcana check first. An empty wand is refused before the check. Once the check is
-	 * rolled, the charge is spent: a failure casts nothing, and a success goes on to the normal cast.
+	 * DC 10 + tier Arcana check after the cast window and the cost checks, so an empty wand or a
+	 * refused cast never rolls. Once the check is rolled, the charge is spent: a failure casts
+	 * nothing, and a success finishes the cast.
 	 */
 	override async prepareUse(
 		options: ItemActivationManager.ActivationOptions = {},
 	): Promise<PreparedUse | null> {
 		const { actor } = this;
 		const check = actor && !options.executeMacro ? wandCheckOf(actor as never, this) : null;
-		if (!check) return super.prepareUse(options);
-		if (refuseUnusable(actor, this)) return null;
-		if (refuseChargeCosts(this as unknown as Item, {})) return null;
+		const cast = await super.prepareUse(options);
+		if (!cast || !check) return cast;
 
 		const rolled = await rollArcanaCastCheck(actor, {
 			checkHint: localize('NIMBLE.wandCheck.checkHint', { dc: String(check.dc) }),
 			use: 'a wand',
 		});
-		if (!rolled) return null;
+		// A Form can start while the window is open.
+		if (!rolled || refuseUnusable(actor, this)) return null;
 
 		return {
+			...cast,
 			finish: async () => {
 				const passed = await postArcanaCastCheck(actor, rolled, {
 					dc: check.dc,
@@ -129,8 +130,7 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 					passed: localize('NIMBLE.wandCheck.passed', { dc: String(check.dc) }),
 					failed: localize('NIMBLE.wandCheck.failed', { dc: String(check.dc) }),
 				});
-				const cast = passed ? await super.prepareUse(options) : null;
-				if (cast) return cast.finish();
+				if (passed) return cast.finish();
 				if (isResourceSpendingAutomationEnabled()) {
 					await consumeOnResolvedItemUse(this as unknown as Item);
 				}

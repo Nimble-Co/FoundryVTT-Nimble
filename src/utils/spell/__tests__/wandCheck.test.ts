@@ -46,18 +46,15 @@ describe('the wand check of a Granted Spell', () => {
 	});
 
 	it('asks a hero without the Wands proficiency for a DC 10 + tier Arcana check', () => {
-		expect(wandCheckOf(hero({ wandCheck: true }), wandSpell(3))).toEqual({ dc: 13, tier: 3 });
+		expect(wandCheckOf(hero({ wandCheck: true }), wandSpell(3))).toEqual({ dc: 13 });
 	});
 
 	it('asks DC 10 for a cantrip', () => {
-		expect(wandCheckOf(hero({ wandCheck: true }), wandSpell(0))).toEqual({ dc: 10, tier: 0 });
+		expect(wandCheckOf(hero({ wandCheck: true }), wandSpell(0))).toEqual({ dc: 10 });
 	});
 
 	it('reads the tier the grant always casts at', () => {
-		expect(wandCheckOf(hero({ wandCheck: true, castTier: 5 }), wandSpell(3))).toEqual({
-			dc: 15,
-			tier: 5,
-		});
+		expect(wandCheckOf(hero({ wandCheck: true, castTier: 5 }), wandSpell(3))).toEqual({ dc: 15 });
 	});
 
 	it('is not asked of a hero with the Wands proficiency', () => {

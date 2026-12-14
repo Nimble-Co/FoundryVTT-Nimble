@@ -7,7 +7,6 @@ const WANDS_PROFICIENCY = 'wands';
 
 export interface WandCheck {
 	dc: number;
-	tier: number;
 }
 
 type WandUser = SpellCostActorLike & {
@@ -26,6 +25,5 @@ function hasWandsProficiency(actor: WandUser): boolean {
 export function wandCheckOf(actor: WandUser, spell: SpellLike): WandCheck | null {
 	if (!grantSettingsOf(actor, spell).wandCheck) return null;
 	if (hasWandsProficiency(actor)) return null;
-	const tier = baseCastTier(actor, spell);
-	return { dc: WAND_CHECK_BASE_DC + tier, tier };
+	return { dc: WAND_CHECK_BASE_DC + baseCastTier(actor, spell) };
 }

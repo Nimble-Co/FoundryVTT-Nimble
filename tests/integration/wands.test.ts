@@ -288,9 +288,9 @@ describe('a Berserker without the Wands proficiency', () => {
 		await fixD20(20);
 
 		await clickSpellRow(berserker, fly);
+		await answerWindow('Activate Fly');
 		await answerWindow('Arcana');
 		await waitFor(() => !!checkCard(before, 'NIMBLE.wandCheck.passed'), 'the passed check card');
-		await answerWindow('Activate Fly');
 		await waitFor(() => !!castCardOf(before, fly), 'the Fly card', { timeout: 20_000 });
 		await settle(500);
 
@@ -304,6 +304,7 @@ describe('a Berserker without the Wands proficiency', () => {
 		await fixD20(1);
 
 		await clickSpellRow(berserker, fly);
+		await answerWindow('Activate Fly');
 		await answerWindow('Arcana');
 		await waitFor(() => !!checkCard(before, 'NIMBLE.wandCheck.failed'), 'the failed check card');
 		await waitFor(() => chargesOf(berserker, wand) === 1, 'the charge to be spent', {
@@ -311,7 +312,6 @@ describe('a Berserker without the Wands proficiency', () => {
 		});
 		await settle(1000);
 
-		expect(lastWindow('Activate Fly')).toBeNull();
 		expect(castCardOf(before, fly)).toBeUndefined();
 		expect(chargesOf(berserker, wand)).toBe(1);
 	}, 90_000);
