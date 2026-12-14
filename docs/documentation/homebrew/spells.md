@@ -129,17 +129,17 @@ On any item other than a class feature or a background, such as a class, an obje
 
 Three settings on the rule change how its Granted Spells are cast, with no edit to the spell. Each one starts at the normal spell limit:
 
-- **Always cast at tier**: every cast resolves at this tier. It wins over a class that casts at its highest tier.
+- **Always cast at tier**: every cast resolves at this tier. It has priority over a class that casts at its highest tier.
 - **Mana**: with **None**, the grant pays the mana of the cast, or the class's own spell cost. An upcast above that tier still costs mana. Other costs from rules, such as charges, still apply.
 - **Unlocked tier**: with **Ignore**, the hero can cast the spell above their unlocked tier. An upcast still stops at the unlocked tier.
 
-For example, a wand of Ignite (tier 1) with Mana **None** and Unlocked tier **Ignore** lets a Berserker with no mana cast Ignite at tier 1. A Mage who has unlocked tier 3 casts it for free at tier 1, or upcasts it and pays only the mana above tier 1.
-
 ::: details How the settings apply
+- Example: a wand of Ignite (tier 1) with Mana **None** and Unlocked tier **Ignore** lets a Berserker with no mana cast Ignite at tier 1. A Mage who has unlocked tier 3 casts it for free at tier 1, or upcasts it and pays only the mana above tier 1.
 - The cast reads the settings, so an edit of the rule changes the next cast of a Granted Spell that the hero has already.
 - A spell that the hero knows on their own keeps the normal limits, also when the grant gives the same spell.
 - A fixed tier above the hero's unlocked tier needs Unlocked tier **Ignore**, or the cast is refused.
-- A spell that does not scale casts at its own tier, as with a class that casts at its highest tier.
+- A fixed tier below the spell's own tier casts at the spell's tier. A spell that does not scale casts at its own tier, as with a class that casts at its highest tier.
+- With Mana **None**, a rule that adds mana to a cast adds nothing. A rule that takes mana off makes an upcast cheaper.
 :::
 
 ::: warning Check the school and tier

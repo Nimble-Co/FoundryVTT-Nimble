@@ -3220,7 +3220,7 @@
 				},
 				"castTier": {
 					"label": "Always cast at tier",
-					"hint": "Every cast of the granted spells resolves at this tier. Leave it empty to cast at the normal tier."
+					"hint": "Every cast of the granted spells resolves at this tier, and never below the spell's own tier. A tier above the unlocked tier also needs Unlocked tier Ignore. Leave it empty to cast at the normal tier."
 				},
 				"mana": {
 					"label": "Mana",
