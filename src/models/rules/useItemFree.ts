@@ -20,6 +20,7 @@ import { lineChoice } from '#utils/chat/lineChoice.js';
 import { shownItemName } from '#utils/documents/shownItemName.js';
 import { turnMoment } from '#utils/lastsUntil/turnMoment.js';
 import { findInitiativeCard } from '#utils/movement/findInitiativeCard.js';
+import { spacesBetween } from '#utils/movement/spacesBetween.js';
 import { cardAttackOutcome, cardAttackRollMode } from '#utils/rolls/cardAttackOutcome.js';
 import { isTieredSpell } from '#utils/spell/isTieredSpell.js';
 import { offerFreeUse } from '#utils/useItemFree/offerFreeUse.js';
@@ -31,6 +32,8 @@ import { choiceLabels } from './_rollUseRule.js';
 import {
 	attackOutcomeMatches,
 	isAttackOutcomeTrigger,
+	OTHER_CREATURE_TRIGGERS,
+	type OtherCreatureTrigger,
 	picksSpellCast,
 	RULE_TRIGGERS,
 	type RuleTrigger,
@@ -39,6 +42,7 @@ import {
 import { withWidget } from './_widgetOption.js';
 import {
 	type ActorTransformEventContext,
+	type CreatureMissedContext,
 	type FiredTrigger,
 	type ItemActivatedContext,
 	type ItemUsedContext,
@@ -48,8 +52,8 @@ import {
 
 const WORDS = 'NIMBLE.rules.useItemFree';
 
-const TRIGGERS = [...RULE_TRIGGERS, ...ACTOR_TRANSFORM_EVENTS] as const;
-type Trigger = RuleTrigger | ActorTransformEvent;
+const TRIGGERS = [...RULE_TRIGGERS, ...OTHER_CREATURE_TRIGGERS, ...ACTOR_TRANSFORM_EVENTS] as const;
+type Trigger = RuleTrigger | OtherCreatureTrigger | ActorTransformEvent;
 
 // A free use is always free of actions; the activation adds 'action'.
 const FREE_OF_CHOICES = [
@@ -71,6 +75,9 @@ function howOf(data: Record<string, unknown>): How {
 	const how = (data.how as How | undefined) ?? 'atOnce';
 	return how === 'atOnce' && isChoice(data) ? 'button' : how;
 }
+
+const picksTrigger = (trigger: Trigger) => (data: Record<string, unknown>) =>
+	Array.isArray(data.triggers) && data.triggers.includes(trigger);
 
 /** One of the triggers is an attack of the actor, by its outcome. */
 function picksAttack(data: Record<string, unknown>): boolean {
@@ -320,6 +327,43 @@ function schema() {
 				showWhen: (data: Record<string, unknown>) => howOf(data) === 'button',
 			}),
 		),
+		enemyWithin: new fields.NumberField(
+			withWidget({
+				required: true,
+				nullable: false,
+				integer: true,
+				min: 0,
+				initial: 0,
+				label: `${WORDS}.enemyWithin.label`,
+				hint: `${WORDS}.enemyWithin.hint`,
+				showWhen: picksTrigger('onEnemyMiss'),
+			}),
+		),
+		atEnemy: new fields.BooleanField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: false,
+				label: `${WORDS}.atEnemy.label`,
+				hint: `${WORDS}.atEnemy.hint`,
+				showWhen: picksTrigger('onEnemyMiss'),
+			}),
+		),
+		damageMultiplier: new fields.NumberField({
+			required: true,
+			nullable: false,
+			positive: true,
+			initial: 1,
+			label: `${WORDS}.damageMultiplier.label`,
+			hint: `${WORDS}.damageMultiplier.hint`,
+		}),
+		asReaction: new fields.BooleanField({
+			required: true,
+			nullable: false,
+			initial: false,
+			label: `${WORDS}.asReaction.label`,
+			hint: `${WORDS}.asReaction.hint`,
+		}),
 	};
 }
 
@@ -329,6 +373,17 @@ declare namespace UseItemFreeRule {
 
 // The card of an event that has none of its own, shared by the rules that the event reaches.
 const eventMoments = new WeakMap<object, CardEventMoment>();
+const eventIds = new WeakMap<object, string>();
+
+/** One id for each event, so two events of one kind at once each get their use. */
+function eventIdOf(event: object): string {
+	let id = eventIds.get(event);
+	if (!id) {
+		id = foundry.utils.randomID();
+		eventIds.set(event, id);
+	}
+	return id;
+}
 
 function eventMoment(context: object, actor: { name?: string | null }): CardEventMoment {
 	let moment = eventMoments.get(context);
@@ -382,6 +437,10 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	declare notCurrentForm: boolean;
 	declare chooseOne: string;
 	declare cardText: string;
+	declare enemyWithin: number;
+	declare atEnemy: boolean;
+	declare damageMultiplier: number;
+	declare asReaction: boolean;
 
 	static override defineSchema(): UseItemFreeRule.Schema {
 		return {
@@ -474,6 +533,20 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 				await this.#use('onInitiative', { event: context, eventCard });
 				return;
 			}
+			case 'onEnemyMiss': {
+				const { context } = fired;
+				if (!this.#isWithin(context)) return;
+				const attacker = (context.attackerToken as { uuid?: string } | null)?.uuid;
+				const targets = this.atEnemy && attacker ? [attacker] : undefined;
+				await this.#useOnce('onEnemyMiss', context.card, context, { targets });
+				return;
+			}
+			case 'onMinionDeath': {
+				const { context } = fired;
+				const host = context.cardId ? { host: { cardId: context.cardId } } : {};
+				await this.#use('onMinionDeath', { event: context.death, eventId: true, ...host });
+				return;
+			}
 			case 'onKill':
 			case 'onWound':
 			case 'onRest':
@@ -557,6 +630,19 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		return !!identifier && this.#refs().some((ref) => ref.identifier === identifier);
 	}
 
+	/** The enemy is within Enemy within spaces of the token that saw the miss; 0 is any distance. */
+	#isWithin(context: CreatureMissedContext): boolean {
+		const within = this.enemyWithin ?? 0;
+		if (within <= 0) return true;
+		const spaces = spacesBetween(
+			context.token as never,
+			context.attackerToken as never,
+			undefined,
+			within,
+		);
+		return spaces <= within;
+	}
+
 	/** With Not for the current form: the item gave the actor's current Form. */
 	#isCurrentActorTransform(item: IdentifiedItem): boolean {
 		if (!this.notCurrentForm) return false;
@@ -566,21 +652,23 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 
 	/** The card of the attack is the host of the use. */
 	async #useOnce(
-		trigger: RuleTrigger,
+		trigger: RuleTrigger | OtherCreatureTrigger,
 		card: ChatMessage | null,
 		event: ItemActivatedContext | ItemUsedContext,
+		{ targets }: Pick<TriggeredUse, 'targets'> = {},
 	): Promise<void> {
 		const causedBy = 'free' in event ? event.free?.causedBy : undefined;
+		const aimed = targets ? { targets } : {};
 		const cardId = card?.id;
 		if (!cardId) {
-			await this.#use(trigger, { event, causedBy });
+			await this.#use(trigger, { event, causedBy, ...aimed });
 			return;
 		}
 		const key = `${ruleKey(this)}:${trigger}:${cardId}`;
 		if (usedForCard.has(key) || !this.#fires(trigger)) return;
 		markUsedForCard(key);
 		const rollMode = this.sameRollMode ? cardAttackRollMode(card) : undefined;
-		await this.#use(trigger, { cardId, host: { cardId }, causedBy, rollMode });
+		await this.#use(trigger, { cardId, host: { cardId }, causedBy, rollMode, ...aimed });
 	}
 
 	#fires(trigger: Trigger, { tested = false } = {}): boolean {
@@ -589,9 +677,14 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		return this.isOnActor && (tested || this.test());
 	}
 
-	#reason(trigger: Trigger): { key: string; data?: { mana: string } } {
+	#reason(trigger: Trigger): { key: string; data?: Record<string, string> } {
 		if (trigger === 'onSpellCast' && this.manaAtLeast > 0) {
 			return { key: `${WORDS}.reasons.onSpellCastMana`, data: { mana: String(this.manaAtLeast) } };
+		}
+		if (trigger === 'onEnemyMiss') {
+			const within = this.enemyWithin ?? 0;
+			if (within <= 0) return { key: `${WORDS}.reasons.onEnemyMissAny` };
+			return { key: `${WORDS}.reasons.onEnemyMiss`, data: { spaces: String(within) } };
 		}
 		return { key: `${WORDS}.reasons.${trigger}` };
 	}
@@ -604,6 +697,8 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 			...(pool ? { chargePool: pool } : {}),
 			...(this.noTempHp ? { noTempHp: true } : {}),
 			...(this.uses === 'spell' ? { highestTier: this.#tiers().highest } : {}),
+			...((this.damageMultiplier ?? 1) !== 1 ? { damageMultiplier: this.damageMultiplier } : {}),
+			...(this.asReaction ? { spendsAction: true } : {}),
 		};
 	}
 
@@ -616,16 +711,22 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 			...this.#free(reason),
 			causedBy: [...(use.causedBy ?? []), ruleKey(this)],
 			...(use.sparesForm ? { sparesForm: use.sparesForm } : {}),
+			...(use.targets?.length ? { targets: [...use.targets] } : {}),
 		};
 	}
 
 	async #use(trigger: Trigger, use: TriggeredUse = {}): Promise<void> {
 		if (!this.#fires(trigger, { tested: use.tested })) return;
-		const key = [ruleKey(this), trigger, ...(use.cardId ? [use.cardId] : [])].join(':');
+		const key = [
+			ruleKey(this),
+			trigger,
+			...(use.cardId ? [use.cardId] : []),
+			...(use.eventId && use.event ? [eventIdOf(use.event)] : []),
+		].join(':');
 		if (inFlight.has(key)) return;
 		inFlight.add(key);
 		const reason = {
-			key: `${WORDS}.cardLine`,
+			key: this.asReaction ? `${WORDS}.reactionLine` : `${WORDS}.cardLine`,
 			data: { trigger: this.#reason(trigger), feature: ruleLabel(this) },
 		};
 		try {
@@ -712,6 +813,10 @@ interface TriggeredUse {
 	rollMode?: number;
 	/** The Form that a start or a change started. */
 	sparesForm?: string;
+	/** The tokens the use targets, by uuid. */
+	targets?: readonly string[];
+	/** Each event is its own use, though another of its kind is still in flight. */
+	eventId?: boolean;
 }
 
 export { UseItemFreeRule };

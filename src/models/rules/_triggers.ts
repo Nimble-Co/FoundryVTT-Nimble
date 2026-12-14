@@ -15,6 +15,11 @@ const SELF_TRIGGERS = [
 	'onSpellCast',
 ] as const;
 
+/** Things that other creatures do, heard by every creature on their scene. */
+const OTHER_CREATURE_TRIGGERS = ['onEnemyMiss', 'onMinionDeath'] as const;
+
+type OtherCreatureTrigger = (typeof OTHER_CREATURE_TRIGGERS)[number];
+
 /** The events a trigger rule can act on. */
 const RULE_TRIGGERS = [...ATTACK_OUTCOME_TRIGGERS, ...SELF_TRIGGERS] as const;
 
@@ -55,6 +60,8 @@ function spellCastMatches(
 export {
 	attackOutcomeMatches,
 	isAttackOutcomeTrigger,
+	OTHER_CREATURE_TRIGGERS,
+	type OtherCreatureTrigger,
 	picksSpellCast,
 	RULE_TRIGGERS,
 	type RuleTrigger,

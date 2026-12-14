@@ -211,6 +211,14 @@ const dependencies = {
 
 export const testDependencies = dependencies;
 
+/** The placed token of a token document uuid, or null. */
+function tokenOfUuid(uuid: string): Token.Implementation | null {
+	const document = fromUuidSync(uuid as never, { strict: false }) as {
+		object?: Token.Implementation | null;
+	} | null;
+	return document?.object ?? null;
+}
+
 /** What `choose` settles and the rolls need. */
 interface Choices {
 	dialogData: ItemActivationManager.DialogData;
@@ -327,6 +335,8 @@ class ItemActivationManager {
 			...(free.rollMode !== undefined ? { rollMode: free.rollMode } : {}),
 			...(free.causedBy?.length ? { causedBy: [...free.causedBy] } : {}),
 			...(free.sparesForm ? { sparesForm: free.sparesForm } : {}),
+			...(free.targets?.length ? { targets: [...free.targets] } : {}),
+			...(free.damageMultiplier ? { damageMultiplier: free.damageMultiplier } : {}),
 		};
 	}
 
@@ -335,6 +345,8 @@ class ItemActivationManager {
 	 * has none, unless the user aimed it; its card can still get targets.
 	 */
 	get #targets(): Token.Implementation[] {
+		const named = this.#free?.targets;
+		if (named?.length) return named.flatMap((uuid) => tokenOfUuid(uuid) ?? []);
 		if (this.#free && !this.#free.aimed) return [];
 		const targets = Array.from(game.user?.targets ?? []) as Token.Implementation[];
 		const divided = this.#diceShares;
@@ -899,10 +911,13 @@ class ItemActivationManager {
 		});
 		this.#keptAmount = keptAmount.kept;
 		this.#keptAmountToEnd = keptAmount.toEnd;
-		this.#damageMultiplier =
-			this.#keptAmount || dialogData.damageMultiplier !== true
+		const tickMultiplier =
+			dialogData.damageMultiplier !== true
 				? 1
 				: ((damageMultiplierOf(this.#item) ?? damageMultiplierOf(this.#weapon))?.multiplier ?? 1);
+		this.#damageMultiplier = this.#keptAmount
+			? 1
+			: tickMultiplier * (this.#free?.damageMultiplier ?? 1);
 		if (this.#keptAmount) {
 			dialogData.maxDamage = null;
 			dialogData.dualWield = undefined;
@@ -2342,6 +2357,10 @@ namespace ItemActivationManager {
 		highestTier?: number;
 		/** The roll mode the use starts with. */
 		rollMode?: number;
+		/** The tokens the use targets, by uuid, in place of the user's targets. */
+		targets?: string[];
+		/** The damage of this use is multiplied by it. */
+		damageMultiplier?: number;
 	}
 
 	/**
