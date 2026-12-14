@@ -143,8 +143,8 @@ function handleDamageApplied(payload: NimbleDamageAppliedPayload): void {
 }
 
 /**
- * The target's side only. The attacker's `onItemUsed` waits for Apply Damage, as on a hit: a
- * reroll can still turn the miss into a hit.
+ * The target and every other creature on the attacker's scene hear the miss. The attacker's
+ * `onItemUsed` waits for Apply Damage, as on a hit: a reroll can still turn the miss into a hit.
  */
 function handleAttackMissed(payload: AttackMissedPayload): void {
 	const context: ItemUsedContext = {
@@ -163,13 +163,13 @@ function handleAttackMissed(payload: AttackMissedPayload): void {
 		context.card as never,
 	) as SceneToken | null;
 	for (const { token, actor } of othersOnScene(attackerToken, payload.sourceActor)) {
-		const seen: CreatureMissedContext = {
+		const missed: CreatureMissedContext = {
 			...context,
 			actor: actor as unknown as CreatureMissedContext['actor'],
 			token: token as unknown as TokenDocument,
 			attackerToken: attackerToken as unknown as TokenDocument,
 		};
-		void dispatch(actor, 'onCreatureMissed', seen);
+		void dispatch(actor, 'onCreatureMissed', missed);
 	}
 }
 

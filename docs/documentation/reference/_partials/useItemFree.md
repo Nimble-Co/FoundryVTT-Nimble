@@ -10,7 +10,7 @@
 
 **One of these items** with **Cast a copy of a spell the creature does not have** lets the button cast a listed compendium spell that the creature does not have. The cast uses a copy of the spell, so the creature gets no new item. A spell that the creature has goes first.
 
-**An enemy near you misses an attack** and **A minion dies** are heard by every creature on the scene, not only the one the event is about. The miss can be against any target, by an enemy within **Enemy within** spaces of the creature. **At the enemy** aims the use at that enemy. The button goes on the miss card, or on the card of the damage that killed the minion. **Damage multiplier** and **As a reaction** fit these triggers: Opportunistic Snark casts Vicious Mockery at the enemy as a reaction, with double damage, and Vengeful Blast casts Shadow Blast when any minion dies.
+**An enemy near you misses an attack** and **A minion dies** are heard by every creature on the scene, not only the one the event is about. The miss can be against any target, by an enemy within **Enemy within** spaces of the creature. **At the enemy** aims the use at that enemy. The button goes on the miss card, or on the card of the damage that killed the minion. **Damage multiplier** multiplies the damage of that use only. Opportunistic Snark uses all of these fields.
 
 **Choose one** gives rules a shared name. A Use an item for free and a Move for Free can share one. When one of them is used, the others on that card go away. For example, a Use an item for free with a button and a Move for Free, both named `swiftshift` with the trigger **You roll Initiative**, let the player change form or move, not both.
 
@@ -18,4 +18,5 @@
 - A Charge pool is spent when the item is used, not when the button goes on the card. The click checks the pool again, so two open cards cannot use the same last charge. With no charge left, the line says why.
 - A button from an event with no card of its own, such as a rest, goes on a new card. A player who can use the button can read its card.
 - A Move for Free counts as used when the creature makes the move. A free use counts only when the item is used: a closed window does not count.
+- A miss counts only for the first target of an attack. A miss of an area, an opportunity attack or a minion group card does not count.
 :::

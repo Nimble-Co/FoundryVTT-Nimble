@@ -251,7 +251,7 @@ describe('triggers that other creatures hear (live)', () => {
 	let combat: Combat;
 	let originalSceneId: string | null = null;
 	let ruleAutomation = true;
-	let bard: LiveActor;
+	let songweaver: LiveActor;
 	let shadowmancer: LiveActor;
 	let fighterToken: TokenDocument;
 	let nearGoblin: TokenDocument;
@@ -266,7 +266,7 @@ describe('triggers that other creatures hear (live)', () => {
 		originalSceneId = canvas.scene?.id ?? null;
 		scene = await createViewedTestScene(`${TEST_PREFIX} Scene`);
 
-		bard = await hero('Songweaver', 'songweaver', [
+		songweaver = await hero('Songweaver', 'songweaver', [
 			await packItem('nimble-classes', PACK_IDS.songweaver),
 			await packItem('nimble-class-features', PACK_IDS.opportunisticSnark),
 			await packItem('nimble-spells', PACK_IDS.viciousMockery),
@@ -289,14 +289,14 @@ describe('triggers that other creatures hear (live)', () => {
 				disposition: side,
 				actorLink: actor.type === 'character',
 			});
-		await place('Songweaver', bard, 2, 2, FRIENDLY());
+		await place('Songweaver', songweaver, 2, 2, FRIENDLY());
 		await place('Shadowmancer', shadowmancer, 2, 6, FRIENDLY());
 		fighterToken = await place('Fighter', fighter, 3, 3, FRIENDLY());
 		nearGoblin = await place('Near Goblin', goblin, 4, 2, HOSTILE());
 		farGoblin = await place('Far Goblin', goblin, 15, 2, HOSTILE());
 		minionToken = await place('Skeleton', skeleton, 4, 3, HOSTILE());
 		combat = await createCombatWith([
-			{ actor: bard as unknown as { id: string; type: string } },
+			{ actor: songweaver as unknown as { id: string; type: string } },
 			{ actor: shadowmancer as unknown as { id: string; type: string } },
 		]);
 	}, LONG);
@@ -317,7 +317,7 @@ describe('triggers that other creatures hear (live)', () => {
 
 				expect((game.messages.get(nearMissCard)?.system as { isMiss?: boolean }).isMiss).toBe(true);
 				await waitFor(
-					() => freeUseLinesFor(nearMissCard, bard.name).length === 1,
+					() => freeUseLinesFor(nearMissCard, songweaver.name).length === 1,
 					'the Snark line on the miss card',
 				);
 				const card = await shownCard(nearMissCard);
@@ -334,7 +334,7 @@ describe('triggers that other creatures hear (live)', () => {
 
 				expect((game.messages.get(farMiss)?.system as { isMiss?: boolean }).isMiss).toBe(true);
 				await settle(1500);
-				expect(freeUseLinesFor(farMiss, bard.name)).toEqual([]);
+				expect(freeUseLinesFor(farMiss, songweaver.name)).toEqual([]);
 			},
 			LONG,
 		);
@@ -342,14 +342,14 @@ describe('triggers that other creatures hear (live)', () => {
 		test(
 			'the button casts Vicious Mockery at that enemy, as a reaction, with double damage',
 			async () => {
-				const actionsBefore = actionsOf(combat, bard);
+				const actionsBefore = actionsOf(combat, songweaver);
 
-				const cast = await useFreeLine(nearMissCard, bard.name);
+				const cast = await useFreeLine(nearMissCard, songweaver.name);
 
 				expect(cast.system.spellName).toBe('Vicious Mockery');
 				expect(cast.system.targets).toEqual([nearGoblin.uuid]);
 				expect(damageOf(cast)?.damageMultiplier).toBe(2);
-				expect(actionsOf(combat, bard)).toBe(actionsBefore - 1);
+				expect(actionsOf(combat, songweaver)).toBe(actionsBefore - 1);
 			},
 			LONG,
 		);
@@ -358,7 +358,7 @@ describe('triggers that other creatures hear (live)', () => {
 			'a normal Vicious Mockery cast does not deal double damage',
 			async () => {
 				await targetToken(nearGoblin);
-				const mockery = bard.items.getName('Vicious Mockery')!;
+				const mockery = songweaver.items.getName('Vicious Mockery')!;
 				const card = await mockery.activate({ fastForward: true });
 				await clearTargets();
 
@@ -391,7 +391,7 @@ describe('triggers that other creatures hear (live)', () => {
 					() => freeUseLinesFor(cardId, shadowmancer.name).length === 1,
 					'the Vengeful Blast line on the damage card',
 				);
-				expect(freeUseLinesFor(cardId, bard.name)).toEqual([]);
+				expect(freeUseLinesFor(cardId, songweaver.name)).toEqual([]);
 
 				const actionsBefore = actionsOf(combat, shadowmancer);
 				const cast = await useFreeLine(cardId, shadowmancer.name);

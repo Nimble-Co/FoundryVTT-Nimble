@@ -544,7 +544,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 			case 'onMinionDeath': {
 				const { context } = fired;
 				const host = context.cardId ? { host: { cardId: context.cardId } } : {};
-				await this.#use('onMinionDeath', { event: context.death, eventId: true, ...host });
+				await this.#use('onMinionDeath', { event: context.death, perEvent: true, ...host });
 				return;
 			}
 			case 'onKill':
@@ -721,7 +721,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 			ruleKey(this),
 			trigger,
 			...(use.cardId ? [use.cardId] : []),
-			...(use.eventId && use.event ? [eventIdOf(use.event)] : []),
+			...(use.perEvent && use.event ? [eventIdOf(use.event)] : []),
 		].join(':');
 		if (inFlight.has(key)) return;
 		inFlight.add(key);
@@ -816,7 +816,7 @@ interface TriggeredUse {
 	/** The tokens the use targets, by uuid. */
 	targets?: readonly string[];
 	/** Each event is its own use, though another of its kind is still in flight. */
-	eventId?: boolean;
+	perEvent?: boolean;
 }
 
 export { UseItemFreeRule };

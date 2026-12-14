@@ -28,7 +28,7 @@ function token(uuid: string, spacesAway: number, disposition: number) {
 
 const VICIOUS_MOCKERY = {
 	id: 'i-vm',
-	uuid: 'Actor.bard.Item.i-vm',
+	uuid: 'Actor.songweaver.Item.i-vm',
 	name: 'Vicious Mockery',
 	img: 'vm.webp',
 	type: 'spell',
@@ -58,7 +58,7 @@ function freeRule(actor: object, fields: Record<string, unknown>): UseItemFreeRu
 		isEmbedded: true,
 		name: 'Opportunistic Snark',
 		img: 'snark.webp',
-		uuid: `Actor.bard.Item.feature-${ruleCount}`,
+		uuid: `Actor.songweaver.Item.feature-${ruleCount}`,
 		getDomain: () => new Set(),
 	};
 	Object.defineProperty(rule, 'parent', { value: item, configurable: true });
@@ -95,7 +95,11 @@ describe('UseItemFreeRule: triggers that other creatures hear', () => {
 
 	describe('an enemy misses', () => {
 		function sawMiss(spacesAway: number, attackerSide = HOSTILE) {
-			const bard = creature('bard', 'character', token('Scene.s.Token.bard', 0, FRIENDLY));
+			const songweaver = creature(
+				'songweaver',
+				'character',
+				token('Scene.s.Token.songweaver', 0, FRIENDLY),
+			);
 			const goblinToken = token('Scene.s.Token.goblin', spacesAway, attackerSide);
 			const goblin = creature('goblin', 'npc', goblinToken);
 			const context = {
@@ -105,25 +109,25 @@ describe('UseItemFreeRule: triggers that other creatures hear', () => {
 				card: { id: 'miss-card' },
 				isCritical: false,
 				isMiss: true,
-				actor: bard,
-				token: bard.token,
+				actor: songweaver,
+				token: songweaver.token,
 				attackerToken: goblinToken,
 			} as unknown as Missed;
-			return { bard, context };
+			return { songweaver, context };
 		}
 
-		const snark = (bard: object, fields: Record<string, unknown> = {}) =>
-			freeRule(bard, { triggers: ['onEnemyMiss'], enemyWithin: 12, ...fields });
+		const snark = (songweaver: object, fields: Record<string, unknown> = {}) =>
+			freeRule(songweaver, { triggers: ['onEnemyMiss'], enemyWithin: 12, ...fields });
 
 		it('puts a button on the miss card when the enemy is within the range', async () => {
-			const { bard, context } = sawMiss(12);
+			const { songweaver, context } = sawMiss(12);
 
-			await snark(bard).onCreatureMissed(context);
+			await snark(songweaver).onCreatureMissed(context);
 
 			const [offer, host] = offerOf() ?? [];
 			expect(host).toEqual({ cardId: 'miss-card' });
 			expect(offer).toMatchObject({
-				holder: { uuid: 'Actor.bard', name: 'bard' },
+				holder: { uuid: 'Actor.songweaver', name: 'songweaver' },
 				items: [{ identifier: 'vicious-mockery', name: 'Vicious Mockery' }],
 				free: {
 					reason: {
@@ -140,49 +144,49 @@ describe('UseItemFreeRule: triggers that other creatures hear', () => {
 
 		it('gives no button for an enemy beyond the range, or for an ally', async () => {
 			const far = sawMiss(13);
-			await snark(far.bard).onCreatureMissed(far.context);
+			await snark(far.songweaver).onCreatureMissed(far.context);
 			const ally = sawMiss(2, FRIENDLY);
-			await snark(ally.bard).onCreatureMissed(ally.context);
+			await snark(ally.songweaver).onCreatureMissed(ally.context);
 
 			expect(offerFreeUse).not.toHaveBeenCalled();
 		});
 
 		it('with a range of 0, hears an enemy at any distance', async () => {
-			const { bard, context } = sawMiss(60);
+			const { songweaver, context } = sawMiss(60);
 
-			await snark(bard, { enemyWithin: 0 }).onCreatureMissed(context);
+			await snark(songweaver, { enemyWithin: 0 }).onCreatureMissed(context);
 
 			expect(offerFreeUse).toHaveBeenCalledTimes(1);
 		});
 
 		it('at the enemy: the use targets the token of the enemy that missed', async () => {
-			const { bard, context } = sawMiss(3);
+			const { songweaver, context } = sawMiss(3);
 
-			await snark(bard, { atEnemy: true }).onCreatureMissed(context);
+			await snark(songweaver, { atEnemy: true }).onCreatureMissed(context);
 			const plain = sawMiss(3);
-			await snark(plain.bard).onCreatureMissed(plain.context);
+			await snark(plain.songweaver).onCreatureMissed(plain.context);
 
 			expect(offerOf(0)?.[0].free).toMatchObject({ targets: ['Scene.s.Token.goblin'] });
 			expect(offerOf(1)?.[0].free).not.toHaveProperty('targets');
 		});
 
 		it('with a damage multiplier, the use deals that many times the damage; 1 adds nothing', async () => {
-			const { bard, context } = sawMiss(3);
+			const { songweaver, context } = sawMiss(3);
 
-			await snark(bard, { damageMultiplier: 2 }).onCreatureMissed(context);
+			await snark(songweaver, { damageMultiplier: 2 }).onCreatureMissed(context);
 			const plain = sawMiss(3);
-			await snark(plain.bard, { damageMultiplier: 1 }).onCreatureMissed(plain.context);
+			await snark(plain.songweaver, { damageMultiplier: 1 }).onCreatureMissed(plain.context);
 
 			expect(offerOf(0)?.[0].free).toMatchObject({ damageMultiplier: 2 });
 			expect(offerOf(1)?.[0].free).not.toHaveProperty('damageMultiplier');
 		});
 
 		it('as a reaction, the use spends its actions and its line says Reaction', async () => {
-			const { bard, context } = sawMiss(3);
+			const { songweaver, context } = sawMiss(3);
 
-			await snark(bard, { asReaction: true }).onCreatureMissed(context);
+			await snark(songweaver, { asReaction: true }).onCreatureMissed(context);
 			const plain = sawMiss(3);
-			await snark(plain.bard).onCreatureMissed(plain.context);
+			await snark(plain.songweaver).onCreatureMissed(plain.context);
 
 			expect(offerOf(0)?.[0].free).toMatchObject({
 				spendsAction: true,
@@ -195,8 +199,8 @@ describe('UseItemFreeRule: triggers that other creatures hear', () => {
 		});
 
 		it('at once, uses the item with the target, the multiplier and the action', async () => {
-			const { bard, context } = sawMiss(3);
-			const rule = snark(bard, {
+			const { songweaver, context } = sawMiss(3);
+			const rule = snark(songweaver, {
 				how: 'atOnce',
 				atEnemy: true,
 				damageMultiplier: 2,
