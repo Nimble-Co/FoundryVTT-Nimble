@@ -121,12 +121,13 @@ function itemPoolIdResolver(
 	};
 }
 
-/** The pool id a rule of the item reads, for either scope. */
+/** The pool id that a rule of the item reads, for either scope. */
 function poolIdOf(
-	resolve: ReturnType<typeof itemPoolIdResolver>,
+	actor: CharacterActorLike,
 	scope: ChargePoolScope,
 	identifier: string,
 	itemId: string,
+	resolve = itemPoolIdResolver(actor),
 ): string {
 	return scope === 'actor'
 		? buildChargePoolId('actor', identifier, itemId)
@@ -543,7 +544,7 @@ function getChargePoolDefinitions(actor: CharacterActorLike): ChargePoolDefiniti
 			const max =
 				resolveFormulaToInteger(actor, poolRule.max, ruleOwner(poolRule)) +
 				getPoolMaxBonusTotal(actor, identifier);
-			const id = poolIdOf(resolve, scope, identifier, sourceItemId);
+			const id = poolIdOf(actor, scope, identifier, sourceItemId, resolve);
 			const initial: ChargePoolInitialMode = poolRule.initial === 'zero' ? 'zero' : 'max';
 			const recoveries = normalizeRecoveries(poolRule.recoveries);
 			const dieSize = toChargePoolDieSize(poolRule.dieSize);
@@ -697,7 +698,13 @@ function getChargeConsumers(
 		const poolScope = toChargePoolScope(consumerRule.poolScope);
 		const cost = resolveFormulaToInteger(actor, consumerRule.cost, ruleOwner(consumerRule));
 		const maxCostFormula = typeof consumerRule.maxCost === 'string' ? consumerRule.maxCost : '';
-		const poolId = poolIdOf(resolve, poolScope, poolIdentifier, ownerOf.get(rule) ?? sourceItemId);
+		const poolId = poolIdOf(
+			actor,
+			poolScope,
+			poolIdentifier,
+			ownerOf.get(rule) ?? sourceItemId,
+			resolve,
+		);
 		consumers.push({
 			poolId,
 			poolIdentifier,
@@ -1126,7 +1133,7 @@ function findChargePoolByIdentifier(
 }
 
 export {
-	itemPoolIdResolver,
+	poolIdOf,
 	VALID_RECOVERY_TRIGGERS,
 	VALID_RECOVERY_MODES,
 	VALID_DIE_SIZES,

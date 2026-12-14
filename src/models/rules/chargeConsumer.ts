@@ -11,7 +11,6 @@ const CHARGE_CONSUMER_COST_MODES = [...ChargePoolRuleConfig.costModes];
 const CARD_OFFER_TRIGGERS = [...DicePoolRuleConfig.cardOfferTriggers];
 const SIZES = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'] as const;
 const WORDS = 'NIMBLE.rules.chargeConsumer';
-/** A use of the item itself, or a cast of a spell that the item grants (a wand). */
 const SPENT_ON = ['use', 'grantedSpells'] as const;
 
 const offeredOnCard = (data: Record<string, unknown>) => !!data.cardOffer;

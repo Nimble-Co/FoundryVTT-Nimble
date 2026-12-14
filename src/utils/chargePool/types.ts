@@ -113,7 +113,6 @@ type ChargeConsumerRuleLike = {
 	maxCost?: string;
 	allowFree?: boolean;
 	oncePerTurn?: boolean;
-	/** `grantedSpells`: a cast of a Granted Spell from the item spends it, not a use of the item. */
 	spentOn?: string;
 	/** Spent from a button on the owner's attack card, not when the item is used. */
 	cardOffer?: string | null;
