@@ -6,7 +6,66 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"id": "wand-charges",
+				"type": "chargePool",
+				"disabled": false,
+				"label": "",
+				"predicate": {},
+				"priority": 1,
+				"identifier": "wand-of-glacier-strike-charges",
+				"scope": "item",
+				"max": "1",
+				"dieSize": null,
+				"initial": "max",
+				"hidden": false,
+				"showAsResource": false,
+				"hideMax": false,
+				"spentByFeaturesOnly": false,
+				"recoveries": []
+			},
+			{
+				"id": "wand-charge-cost",
+				"type": "chargeConsumer",
+				"disabled": false,
+				"label": "",
+				"predicate": {},
+				"priority": 1,
+				"poolIdentifier": "wand-of-glacier-strike-charges",
+				"poolScope": "item",
+				"costMode": "fixed",
+				"cost": "1",
+				"maxCost": "",
+				"allowFree": false,
+				"spentOn": "grantedSpells",
+				"oncePerTurn": false,
+				"cardOffer": null
+			},
+			{
+				"id": "wand-spell",
+				"type": "grantSpells",
+				"disabled": false,
+				"label": "",
+				"predicate": {},
+				"priority": 1,
+				"mode": "auto",
+				"uuids": [
+					"Compendium.nimble.nimble-spells.Item.uxf7FdBdcfvY4de0"
+				],
+				"schools": [],
+				"tiers": [
+					0
+				],
+				"utilityOnly": false,
+				"count": null,
+				"chosenSchools": [],
+				"castTier": null,
+				"mana": "none",
+				"unlockedTier": "ignore",
+				"wandCheck": true
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
