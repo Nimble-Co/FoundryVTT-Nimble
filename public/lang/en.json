@@ -3749,6 +3749,14 @@
 					"lowest": "Lowest tier",
 					"highest": "Highest tier"
 				},
+				"knownSchools": {
+					"label": "Known schools only",
+					"hint": "The list shows only spells of a school that the creature's features give it."
+				},
+				"schoolsNotCastThisTurn": {
+					"label": "Schools not cast this turn",
+					"hint": "The list leaves out the schools that the creature cast a spell from this turn. Outside combat, all schools show."
+				},
 				"tieredSpellsOnly": {
 					"label": "Tiered spells only",
 					"hint": "For the attack triggers: only when the attack is a tiered spell. A cantrip or a weapon does not count."

@@ -5,6 +5,7 @@ import type { ResourceCost } from '#types/resourceCost.d.ts';
 import type { ResolvedSpellCost, SpellCostFailure } from '#types/spellCost.d.ts';
 import { refuseUnusable } from '#utils/actorTransformation/refuseUnusable.js';
 import { CHAOS_INVOKED_FLAG, CHAOS_TICKED_FLAG, invokeChaos } from '#utils/chaos/invokeChaos.js';
+import { markTurnUse, spellSchoolTurnKey } from '#utils/combat/perTurnUse.js';
 import { NOT_AN_ATTACK_FLAG } from '#utils/combat/rushedAttacks.js';
 import type { ItemActivationManager } from '../../managers/ItemActivationManager.js';
 import type { NimbleSpellData } from '../../models/item/SpellDataModel.js';
@@ -212,6 +213,9 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 	): Promise<void> {
 		if (card && chaosRollsNow(chosen) && this.actor) {
 			await invokeChaos(this.actor as never, card.id);
+		}
+		if (card && this.system.school) {
+			await markTurnUse(this.actor, spellSchoolTurnKey(this.system.school));
 		}
 		if (chosen.freeCopy) await castFreeCopy(this, chosen);
 	}

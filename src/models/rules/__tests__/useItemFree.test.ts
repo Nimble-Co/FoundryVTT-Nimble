@@ -1138,6 +1138,52 @@ describe('UseItemFreeRule', () => {
 			expect(offerOf()?.[0]).toMatchObject({ free: { causedBy: ['x:y', own] } });
 		});
 
+		it('the school filters are off for a rule from before, and show only for a spell', () => {
+			const schema = UseItemFreeRule.defineSchema() as unknown as Record<
+				string,
+				{ initial?: unknown; options?: { showWhen?: (data: object) => boolean } }
+			>;
+
+			for (const field of ['knownSchools', 'schoolsNotCastThisTurn']) {
+				expect(schema[field].initial).toBe(false);
+				expect(schema[field].options?.showWhen?.({ uses: 'spell' })).toBe(true);
+				expect(schema[field].options?.showWhen?.({ uses: 'items' })).toBe(false);
+			}
+		});
+
+		it('the line takes the school filters that are on, and none when both are off', async () => {
+			const actor = caster();
+
+			await spellRule(actor, { knownSchools: true }).onItemActivated(crit(actor, spell(1), 'a'));
+			await spellRule(actor, { knownSchools: true, schoolsNotCastThisTurn: true }).onItemActivated(
+				crit(actor, spell(1), 'b'),
+			);
+			await spellRule(actor).onItemActivated(crit(actor, spell(1), 'c'));
+
+			expect(offerOf(0)?.[0].spellSchools).toEqual({ known: true });
+			expect(offerOf(1)?.[0].spellSchools).toEqual({ known: true, notCastThisTurn: true });
+			expect(offerOf(2)?.[0]).not.toHaveProperty('spellSchools');
+		});
+
+		it('as normal: a spell of a school the filters leave out is not free', () => {
+			const actor = Object.assign(caster(), {
+				items: [
+					{
+						type: 'feature',
+						system: { rules: [{ type: 'grantSpells', mode: 'auto', schools: ['wind'] }] },
+					},
+				],
+			});
+			const rule = spellRule(actor, { how: 'asNormal', knownSchools: true });
+			const ofSchool = (school: string) => ({
+				...spell(0),
+				system: { identifier: 'c', tier: 0, school },
+			});
+
+			expect(rule.freeNormalUse(ofSchool('wind'))).not.toBeNull();
+			expect(rule.freeNormalUse(ofSchool('fire'))).toBeNull();
+		});
+
 		it('as normal: a spell in the tier range is free up to the highest tier, another is not', () => {
 			const actor = caster();
 			const rule = spellRule(actor, { how: 'asNormal', spellTiers: { lowest: 1, highest: 3 } });

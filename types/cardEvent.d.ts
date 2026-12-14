@@ -208,12 +208,22 @@ export interface SpellTierRange {
 	highest: number;
 }
 
+/** The schools a free spell can come from. */
+export interface SpellSchoolFilter {
+	/** A school that the hero's features give. */
+	known?: boolean;
+	/** A school that the hero did not cast a spell from this turn. */
+	notCastThisTurn?: boolean;
+}
+
 /** A free use that waits for a click: the button uses one of the items, in its normal window. */
 export interface FreeUseAction extends HolderLine {
 	kind: 'freeUse';
 	items: UseItemRef[];
 	/** In place of `items`: a spell the holder knows, can use and can cast now, in these tiers. */
 	spellTiers?: SpellTierRange;
+	/** With `spellTiers`: only spells of these schools. */
+	spellSchools?: SpellSchoolFilter;
 	free: FreeUseCause & {
 		of: FreeUseOf[];
 		reason: CardEventText;

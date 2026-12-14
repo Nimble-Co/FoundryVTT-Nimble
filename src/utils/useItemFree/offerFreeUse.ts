@@ -4,6 +4,7 @@ import type {
 	FreeUseAction,
 	FreeUseHost,
 	LineChoice,
+	SpellSchoolFilter,
 	SpellTierRange,
 } from '#types/cardEvent.d.ts';
 import type { UseItemRef } from '#types/effectTree.d.ts';
@@ -21,6 +22,8 @@ export interface FreeUseOffer {
 	items: UseItemRef[];
 	/** In place of `items`: a spell the player chooses in these tiers. */
 	spellTiers?: SpellTierRange;
+	/** With `spellTiers`: only spells of these schools. */
+	spellSchools?: SpellSchoolFilter;
 	free: FreeUseAction['free'];
 	/** The use starts with the roll mode of the attack on the card. */
 	sameRollMode?: boolean;
@@ -50,6 +53,7 @@ export function freeUseLine(offer: FreeUseOffer, at = Date.now()): CardEvent {
 		holderName: offer.holder.name,
 		items: offer.items,
 		...(offer.spellTiers ? { spellTiers: offer.spellTiers } : {}),
+		...(offer.spellSchools ? { spellSchools: offer.spellSchools } : {}),
 		free: offer.free,
 		...(offer.sameRollMode ? { sameRollMode: true } : {}),
 		...(offer.choice ? { choice: offer.choice } : {}),

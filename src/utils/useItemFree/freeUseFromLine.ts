@@ -35,14 +35,13 @@ function sourceItemUuid(action: FreeUseAction): string | null {
 function itemsOf(action: FreeUseAction, holder: Holder | null) {
 	if (!action.spellTiers) return action.items;
 	const ignoresUnlockedTier = action.free.of.includes('unlockedTier');
-	return spellsInTiers(holder, action.spellTiers, { ignoresUnlockedTier }).map(
-		({ system, name, img, uuid }) => ({
-			identifier: system?.identifier ?? '',
-			name,
-			img: img ?? null,
-			uuid,
-		}),
-	);
+	const options = { ignoresUnlockedTier, schools: action.spellSchools };
+	return spellsInTiers(holder, action.spellTiers, options).map(({ system, name, img, uuid }) => ({
+		identifier: system?.identifier ?? '',
+		name,
+		img: img ?? null,
+		uuid,
+	}));
 }
 
 /**

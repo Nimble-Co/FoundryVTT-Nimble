@@ -1,6 +1,7 @@
 import type {
 	CardEventMoment,
 	FreeUseHost,
+	SpellSchoolFilter,
 	SpellTierRange,
 	TurnMomentType,
 } from '#types/cardEvent.d.ts';
@@ -21,7 +22,7 @@ import { findInitiativeCard } from '#utils/movement/findInitiativeCard.js';
 import { cardAttackOutcome, cardAttackRollMode } from '#utils/rolls/cardAttackOutcome.js';
 import { isTieredSpell } from '#utils/spell/isTieredSpell.js';
 import { offerFreeUse } from '#utils/useItemFree/offerFreeUse.js';
-import { isSpellInTiers } from '#utils/useItemFree/spellsInTiers.js';
+import { isSpellInTiers, spellSchoolTest } from '#utils/useItemFree/spellsInTiers.js';
 import { usableItemsOf } from '#utils/useItemStep/pickStepItem.js';
 import type { ItemActivationManager } from '../../managers/ItemActivationManager.js';
 import { itemRefsField } from './_itemRefsField.js';
@@ -73,6 +74,20 @@ function howOf(data: Record<string, unknown>): How {
 /** One of the triggers is an attack of the actor, by its outcome. */
 function picksAttack(data: Record<string, unknown>): boolean {
 	return Array.isArray(data.triggers) && data.triggers.some(isAttackOutcomeTrigger);
+}
+
+/** A filter of the spells a player chooses from. */
+function spellFilterField(name: 'knownSchools' | 'schoolsNotCastThisTurn') {
+	return new foundry.data.fields.BooleanField(
+		withWidget({
+			required: true,
+			nullable: false,
+			initial: false,
+			label: `${WORDS}.${name}.label`,
+			hint: `${WORDS}.${name}.hint`,
+			showWhen: (data: Record<string, unknown>) => data.uses === 'spell',
+		}),
+	);
 }
 
 function tierField(name: 'lowest' | 'highest') {
@@ -144,6 +159,8 @@ function schema() {
 				showWhen: (data: Record<string, unknown>) => data.uses === 'spell',
 			}) as unknown as never,
 		),
+		knownSchools: spellFilterField('knownSchools'),
+		schoolsNotCastThisTurn: spellFilterField('schoolsNotCastThisTurn'),
 		triggers: new fields.ArrayField(
 			new fields.StringField({
 				required: true,
@@ -335,6 +352,8 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	declare itemIdentifier: string;
 	declare items: UseItemRef[];
 	declare spellTiers: SpellTierRange;
+	declare knownSchools: boolean;
+	declare schoolsNotCastThisTurn: boolean;
 	declare triggers: Trigger[];
 	declare how: How;
 
@@ -470,8 +489,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	 */
 	freeNormalUse(item: IdentifiedItem): ItemActivationManager.FreeUse | null {
 		if (this.#how() !== 'asNormal' || this.disabled || !this.isOnActor) return null;
-		const given =
-			this.uses === 'spell' ? isSpellInTiers(item as never, this.#tiers()) : this.#usesItem(item);
+		const given = this.uses === 'spell' ? this.#givesSpell(item) : this.#usesItem(item);
 		if (!given || this.#isCurrentActorTransform(item) || !this.test()) return null;
 		if (!hasRuleCharge(this.actor, this.#pool())) return null;
 		return {
@@ -493,6 +511,21 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	#tiers(): SpellTierRange {
 		const { lowest = 0, highest = 0 } = this.spellTiers ?? {};
 		return { lowest, highest: Math.max(lowest, highest) };
+	}
+
+	/** A spell in the tier range, of a school the filters let through. */
+	#givesSpell(item: IdentifiedItem): boolean {
+		if (!isSpellInTiers(item as never, this.#tiers())) return false;
+		return spellSchoolTest(this.actor as never, this.#schools())(item as never);
+	}
+
+	/** The school filters that are on. Undefined with none. */
+	#schools(): SpellSchoolFilter | undefined {
+		const filter: SpellSchoolFilter = {
+			...(this.knownSchools ? { known: true } : {}),
+			...(this.schoolsNotCastThisTurn ? { notCastThisTurn: true } : {}),
+		};
+		return Object.keys(filter).length ? filter : undefined;
 	}
 
 	/** The items the rule can use: its one item, or its list. */
@@ -617,6 +650,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	async #offer(reason: ItemActivationManager.FreeUse['reason'], use: TriggeredUse): Promise<void> {
 		const actor = this.actor as unknown as StepActor & { uuid: string; name: string | null };
 		const spellTiers = this.uses === 'spell' ? this.#tiers() : null;
+		const spellSchools = spellTiers ? this.#schools() : undefined;
 		const notCurrentForm = !spellTiers && !!this.notCurrentForm;
 		const items = spellTiers ? [] : usableItemsOf(actor, this.#refs(), { notCurrentForm });
 		if (!spellTiers && items.length < 1) return;
@@ -633,6 +667,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 					uuid,
 				})),
 				...(spellTiers ? { spellTiers } : {}),
+				...(spellSchools ? { spellSchools } : {}),
 				free: { ...this.#triggeredFree(reason, use), upcast: true },
 				...(this.sameRollMode ? { sameRollMode: true } : {}),
 				...(choice ? { choice } : {}),
