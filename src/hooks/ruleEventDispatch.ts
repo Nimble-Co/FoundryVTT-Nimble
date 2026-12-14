@@ -14,8 +14,9 @@ import {
 	isMovementTrackingAutomationEnabled,
 	isRuleAutomationEnabled,
 } from '../settings/automationSettings.js';
-import { attackerTokenOf, sideTokenOf } from '../utils/actor/isEnemyAttacker.js';
+import { sideTokenOf } from '../utils/actor/isEnemyAttacker.js';
 import { originOfCard, originOwnerRules } from '../utils/damage/attackOrigin.js';
+import { cardMisses } from '../utils/damage/cardMisses.js';
 import { isActiveGM } from '../utils/isActiveGM.js';
 import { keyedQueue } from '../utils/keyedQueue.js';
 import { type AttackMissedPayload, missReportedFor } from './attackMiss.js';
@@ -143,8 +144,8 @@ function handleDamageApplied(payload: NimbleDamageAppliedPayload): void {
 }
 
 /**
- * The target and every other creature on the attacker's scene hear the miss. The attacker's
- * `onItemUsed` waits for Apply Damage, as on a hit: a reroll can still turn the miss into a hit.
+ * The target's side only. The attacker's `onItemUsed` waits for Apply Damage, as on a hit: a
+ * reroll can still turn the miss into a hit.
  */
 function handleAttackMissed(payload: AttackMissedPayload): void {
 	const context: ItemUsedContext = {
@@ -157,20 +158,35 @@ function handleAttackMissed(payload: AttackMissedPayload): void {
 		discardedCritTriggers: false,
 	};
 	void dispatch(payload.targetActor as unknown as ActorWithRules, 'onAttackReceived', context);
+}
 
-	const attackerToken = attackerTokenOf(
-		payload.sourceActor,
-		context.card as never,
-	) as SceneToken | null;
-	for (const { token, actor } of othersOnScene(attackerToken, payload.sourceActor)) {
-		const missed: CreatureMissedContext = {
-			...context,
-			actor: actor as unknown as CreatureMissedContext['actor'],
-			token: token as unknown as TokenDocument,
-			attackerToken: attackerToken as unknown as TokenDocument,
-		};
-		void dispatch(actor, 'onCreatureMissed', missed);
+/** Each miss of a card, against each target, reaches every other creature on the attacker's scene. */
+function hearMisses(card: unknown): void {
+	if (!isActiveGM()) return;
+	for (const miss of cardMisses(card as never)) {
+		const attackerToken = miss.attackerToken as SceneToken | null;
+		for (const { token, actor } of othersOnScene(attackerToken, miss.attacker)) {
+			const missed: CreatureMissedContext = {
+				sourceItem: miss.sourceItem as CreatureMissedContext['sourceItem'],
+				sourceActor: miss.attacker as CreatureMissedContext['sourceActor'],
+				targetActor: miss.target as CreatureMissedContext['targetActor'],
+				card: card as ChatMessage,
+				isCritical: false,
+				isMiss: true,
+				discardedCritTriggers: false,
+				actor: actor as unknown as CreatureMissedContext['actor'],
+				token: token as unknown as TokenDocument,
+				attackerToken: attackerToken as unknown as TokenDocument,
+			};
+			void dispatch(actor, 'onCreatureMissed', missed);
+		}
 	}
+}
+
+/** A reroll can turn a hit into a miss, and a group attack can change its rows. */
+function hearChangedMisses(card: unknown, changes: unknown): void {
+	const system = (changes as { system?: Record<string, unknown> } | null)?.system;
+	if (system && ('isMiss' in system || 'rows' in system)) hearMisses(card);
 }
 
 /** Every other creature on the scene of a minion that died hears it. */
@@ -309,6 +325,8 @@ export default function registerRuleEventDispatch(): void {
 
 	onHook(systemHookName('damageApplied'), handleDamageApplied as HookFn);
 	onHook(systemHookName('attackMissed'), handleAttackMissed as HookFn);
+	onHook('createChatMessage', hearMisses as HookFn);
+	onHook('updateChatMessage', hearChangedMisses as HookFn);
 	onHook(systemHookName('discardedCritTriggered'), handleDiscardedCritTriggered as HookFn);
 	onHook(systemHookName('saveResolved'), handleSaveResolved as HookFn);
 	onHook(systemHookName('movementFinished'), handleMovementFinished as HookFn);

@@ -142,6 +142,22 @@ describe('UseItemFreeRule: triggers that other creatures hear', () => {
 			});
 		});
 
+		it('gives a button for each miss on one card, and one for a miss heard twice', async () => {
+			const { songweaver, context } = sawMiss(3);
+			const rule = snark(songweaver);
+			const otherGoblin = token('Scene.s.Token.goblin-2', 4, HOSTILE);
+			const secondMiss = {
+				...context,
+				sourceActor: creature('goblin-2', 'npc', otherGoblin),
+				attackerToken: otherGoblin,
+			} as unknown as Missed;
+
+			await Promise.all([rule.onCreatureMissed(context), rule.onCreatureMissed(secondMiss)]);
+			await rule.onCreatureMissed({ ...context } as Missed);
+
+			expect(offerFreeUse).toHaveBeenCalledTimes(2);
+		});
+
 		it('gives no button for an enemy beyond the range, or for an ally', async () => {
 			const far = sawMiss(13);
 			await snark(far.songweaver).onCreatureMissed(far.context);

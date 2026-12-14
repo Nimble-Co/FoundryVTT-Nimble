@@ -34,7 +34,7 @@ Object.assign((globalThis as unknown as { foundry: { utils: object } }).foundry.
 			) !== undefined,
 });
 
-import { SYSTEM_ID, systemHookName } from '#system';
+import { SYSTEM_ID } from '#system';
 import registerRuleEventDispatch from '../ruleEventDispatch.js';
 
 interface ObserverRule {
@@ -70,43 +70,74 @@ describe('events that other creatures hear', () => {
 
 	afterEach(() => {
 		vi.clearAllMocks();
+		vi.stubGlobal('fromUuidSync', () => null);
 	});
 
 	describe('a miss', () => {
-		const miss = (attacker: { actor: object }, target: object) => ({
-			sourceItem: { name: 'Club' },
-			sourceActor: attacker.actor,
-			targetActor: target,
-			card: { id: 'miss-card' },
-			isCritical: false,
-			isMiss: true,
+		interface StagedToken {
+			id: string;
+			uuid: string;
+			actor: object;
+			parent: object;
+		}
+
+		const gameStub = game as unknown as Record<string, unknown>;
+
+		/** Tokens on one scene, which the game and the uuids find. */
+		function stage(...placed: [string, object][]): StagedToken[] {
+			const tokens = [] as unknown as StagedToken[] & { get(id: string): StagedToken | undefined };
+			const scene = { id: 'scene', tokens };
+			tokens.get = (id) => tokens.find((token) => token.id === id);
+			for (const [id, actor] of placed) {
+				tokens.push({ id, uuid: `Scene.scene.Token.${id}`, actor, parent: scene });
+			}
+			gameStub.scenes = { get: (id: string) => (id === 'scene' ? scene : undefined) };
+			vi.stubGlobal('fromUuidSync', (uuid: string) => tokens.find((token) => token.uuid === uuid));
+			return tokens;
+		}
+
+		const itemCard = (attacker: string, targets: string[], system: object = {}, flags = {}) => ({
+			id: `card-${attacker}`,
+			type: 'feature',
+			speaker: { scene: 'scene', token: attacker },
+			flags: { [SYSTEM_ID]: flags },
+			system: {
+				isMiss: true,
+				isCritical: false,
+				targets: targets.map((id) => `Scene.scene.Token.${id}`),
+				activation: { effects: [] },
+				...system,
+			},
 		});
 
-		it('reaches every other creature on the scene of the attacker, once each, with both tokens', async () => {
-			const goblin = creature('npc');
-			const bard = creature();
-			const fighter = creature();
-			const [goblinToken, bardToken, fighterToken] = onScene(
-				goblin.actor,
-				bard.actor,
-				fighter.actor,
-				bard.actor,
-			);
-			Object.assign(goblin.actor, { token: goblinToken });
-
-			handlers.get(systemHookName('attackMissed'))?.(miss(goblin, fighter.actor));
+		const created = async (card: object) => {
+			handlers.get('createChatMessage')?.(card, {}, 'gm');
 			await settle();
+		};
+
+		it('of an item attack reaches every other creature on the attacker scene, once each, with both tokens', async () => {
+			const goblin = creature('npc');
+			const songweaver = creature();
+			const fighter = creature();
+			const [goblinToken, songweaverToken, fighterToken] = stage(
+				['goblin', goblin.actor],
+				['songweaver', songweaver.actor],
+				['fighter', fighter.actor],
+				['songweaver-2', songweaver.actor],
+			);
+
+			await created(itemCard('goblin', ['fighter']));
 
 			expect(goblin.rule.onCreatureMissed).not.toHaveBeenCalled();
-			expect(bard.rule.onCreatureMissed).toHaveBeenCalledTimes(1);
-			expect(bard.rule.onCreatureMissed).toHaveBeenCalledWith(
+			expect(songweaver.rule.onCreatureMissed).toHaveBeenCalledTimes(1);
+			expect(songweaver.rule.onCreatureMissed).toHaveBeenCalledWith(
 				expect.objectContaining({
-					actor: bard.actor,
-					token: bardToken,
+					actor: songweaver.actor,
+					token: songweaverToken,
 					attackerToken: goblinToken,
 					sourceActor: goblin.actor,
 					targetActor: fighter.actor,
-					card: { id: 'miss-card' },
+					isMiss: true,
 				}),
 			);
 			expect(fighter.rule.onCreatureMissed).toHaveBeenCalledWith(
@@ -114,15 +145,104 @@ describe('events that other creatures hear', () => {
 			);
 		});
 
-		it('reaches no one when the attacker has no token', async () => {
+		it('of an opportunity attack is heard too', async () => {
 			const goblin = creature('npc');
-			const bard = creature();
-			onScene(bard.actor);
+			const songweaver = creature();
+			stage(['goblin', goblin.actor], ['songweaver', songweaver.actor]);
 
-			handlers.get(systemHookName('attackMissed'))?.(miss(goblin, bard.actor));
+			await created(itemCard('goblin', ['songweaver'], {}, { opportunityAttack: true }));
+
+			expect(songweaver.rule.onCreatureMissed).toHaveBeenCalledTimes(1);
+		});
+
+		it('of a minion group is heard once for each member that missed, against each target', async () => {
+			const first = creature('minion');
+			const second = creature('minion');
+			const third = creature('minion');
+			const songweaver = creature();
+			const fighter = creature();
+			const [firstToken, secondToken, thirdToken] = stage(
+				['m1', first.actor],
+				['m2', second.actor],
+				['m3', third.actor],
+				['songweaver', songweaver.actor],
+				['fighter', fighter.actor],
+			);
+			const members = new Map([
+				['c1', { actor: first.actor, token: firstToken }],
+				['c2', { actor: second.actor, token: secondToken }],
+				['c3', { actor: third.actor, token: thirdToken }],
+			]);
+			gameStub.combats = [{ combatants: { get: (id: string) => members.get(id) } }];
+			Object.assign(first.actor, { uuid: 'Scene.scene.Token.m1.Actor.a' });
+			Object.assign(second.actor, { uuid: 'Scene.scene.Token.m2.Actor.a' });
+			Object.assign(third.actor, { uuid: 'Scene.scene.Token.m3.Actor.a' });
+
+			await created({
+				id: 'group-card',
+				type: 'minionGroupAttack',
+				speaker: { scene: 'scene', token: 'm1' },
+				flags: {},
+				system: {
+					targets: ['Scene.scene.Token.fighter'],
+					rows: [
+						{ memberCombatantId: 'c1', isMiss: true },
+						{ memberCombatantId: 'c2', isMiss: false },
+						{ memberCombatantId: 'c3', isMiss: true },
+					],
+				},
+			});
+
+			const heard = songweaver.rule.onCreatureMissed.mock.calls.map(([context]) => context);
+			expect(heard).toEqual([
+				expect.objectContaining({ sourceActor: first.actor, attackerToken: firstToken }),
+				expect.objectContaining({ sourceActor: third.actor, attackerToken: thirdToken }),
+			]);
+			expect(heard.every((context) => context.targetActor === fighter.actor)).toBe(true);
+		});
+
+		it('is not heard for a hit, a crit, or an area', async () => {
+			const goblin = creature('npc');
+			const songweaver = creature();
+			stage(['goblin', goblin.actor], ['songweaver', songweaver.actor]);
+			const area = {
+				isMiss: true,
+				activation: { acquireTargetsFromTemplate: true, template: { shape: 'circle' } },
+			};
+
+			await created(itemCard('goblin', ['songweaver'], { isMiss: false }));
+			await created(itemCard('goblin', ['songweaver'], { isCritical: true }));
+			await created(itemCard('goblin', ['songweaver'], area));
+
+			expect(songweaver.rule.onCreatureMissed).not.toHaveBeenCalled();
+		});
+
+		it('is heard when a reroll turns a hit into a miss', async () => {
+			const goblin = creature('npc');
+			const songweaver = creature();
+			stage(['goblin', goblin.actor], ['songweaver', songweaver.actor]);
+
+			handlers.get('updateChatMessage')?.(
+				itemCard('goblin', ['songweaver']),
+				{ system: { isMiss: true } },
+				{},
+				'gm',
+			);
 			await settle();
 
-			expect(bard.rule.onCreatureMissed).not.toHaveBeenCalled();
+			expect(songweaver.rule.onCreatureMissed).toHaveBeenCalledTimes(1);
+		});
+
+		it('is heard only on the active GM', async () => {
+			const goblin = creature('npc');
+			const songweaver = creature();
+			stage(['goblin', goblin.actor], ['songweaver', songweaver.actor]);
+			gameStub.users = { activeGM: { id: 'other-gm' } };
+
+			await created(itemCard('goblin', ['songweaver']));
+			gameStub.users = { activeGM: { id: 'gm' } };
+
+			expect(songweaver.rule.onCreatureMissed).not.toHaveBeenCalled();
 		});
 	});
 

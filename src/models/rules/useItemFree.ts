@@ -533,14 +533,9 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 				await this.#use('onInitiative', { event: context, eventCard });
 				return;
 			}
-			case 'onEnemyMiss': {
-				const { context } = fired;
-				if (!this.#isWithin(context)) return;
-				const attacker = (context.attackerToken as { uuid?: string } | null)?.uuid;
-				const targets = this.atEnemy && attacker ? [attacker] : undefined;
-				await this.#useOnce('onEnemyMiss', context.card, context, { targets });
+			case 'onEnemyMiss':
+				await this.#useOnMiss(fired.context);
 				return;
-			}
 			case 'onMinionDeath': {
 				const { context } = fired;
 				const host = context.cardId ? { host: { cardId: context.cardId } } : {};
@@ -652,23 +647,39 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 
 	/** The card of the attack is the host of the use. */
 	async #useOnce(
-		trigger: RuleTrigger | OtherCreatureTrigger,
+		trigger: RuleTrigger,
 		card: ChatMessage | null,
 		event: ItemActivatedContext | ItemUsedContext,
-		{ targets }: Pick<TriggeredUse, 'targets'> = {},
 	): Promise<void> {
 		const causedBy = 'free' in event ? event.free?.causedBy : undefined;
-		const aimed = targets ? { targets } : {};
 		const cardId = card?.id;
 		if (!cardId) {
-			await this.#use(trigger, { event, causedBy, ...aimed });
+			await this.#use(trigger, { event, causedBy });
 			return;
 		}
 		const key = `${ruleKey(this)}:${trigger}:${cardId}`;
 		if (usedForCard.has(key) || !this.#fires(trigger)) return;
 		markUsedForCard(key);
 		const rollMode = this.sameRollMode ? cardAttackRollMode(card) : undefined;
-		await this.#use(trigger, { cardId, host: { cardId }, causedBy, rollMode, ...aimed });
+		await this.#use(trigger, { cardId, host: { cardId }, causedBy, rollMode });
+	}
+
+	/** One use for each miss on the card: each attacker against each target, heard once. */
+	async #useOnMiss(context: CreatureMissedContext): Promise<void> {
+		const cardId = context.card?.id;
+		if (!cardId || !this.#isWithin(context)) return;
+		const attacker = (context.attackerToken as { uuid?: string } | null)?.uuid ?? '';
+		const target = (context.targetActor as { uuid?: string } | null)?.uuid ?? '';
+		const key = `${ruleKey(this)}:onEnemyMiss:${cardId}:${attacker}:${target}`;
+		if (usedForCard.has(key) || !this.#fires('onEnemyMiss')) return;
+		markUsedForCard(key);
+		await this.#use('onEnemyMiss', {
+			cardId,
+			host: { cardId },
+			event: context,
+			perEvent: true,
+			...(this.atEnemy && attacker ? { targets: [attacker] } : {}),
+		});
 	}
 
 	#fires(trigger: Trigger, { tested = false } = {}): boolean {

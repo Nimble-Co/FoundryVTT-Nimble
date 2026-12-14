@@ -18,5 +18,5 @@
 - A Charge pool is spent when the item is used, not when the button goes on the card. The click checks the pool again, so two open cards cannot use the same last charge. With no charge left, the line says why.
 - A button from an event with no card of its own, such as a rest, goes on a new card. A player who can use the button can read its card.
 - A Move for Free counts as used when the creature makes the move. A free use counts only when the item is used: a closed window does not count.
-- A miss counts only for the first target of an attack. A miss of an area, an opportunity attack or a minion group card does not count.
+- Each target that an attack misses counts, also for an opportunity attack. On a minion group card, each member that misses counts. An area attack and an attack with two or more targets never miss, so they never count.
 :::
