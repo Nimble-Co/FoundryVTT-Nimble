@@ -3246,6 +3246,10 @@
 					"hint": "Ignore: the hero can cast the granted spells above their unlocked tier. An upcast still stops at the unlocked tier.",
 					"normal": "Normal",
 					"ignore": "Ignore"
+				},
+				"wandCheck": {
+					"label": "Wand check",
+					"hint": "A hero without the Wands weapon proficiency makes a DC 10 + spell tier Arcana check before each cast. On a failure the spell is not cast, and its charge is still spent."
 				}
 			},
 			"healingPotionBonus": {

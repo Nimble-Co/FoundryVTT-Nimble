@@ -201,7 +201,7 @@ export function resolvePinnedCastTier(actor: SpellCostActorLike, spell: SpellLik
 }
 
 /** The tier a cast resolves at before an upcast: the pinned tier when it lifts the spell, else its own. */
-function baseCastTier(actor: SpellCostActorLike, spell: SpellLike): number {
+export function baseCastTier(actor: SpellCostActorLike, spell: SpellLike): number {
 	return (
 		resolveEffectiveCastTier(spell, resolvePinnedCastTier(actor, spell)) ?? spell?.system?.tier ?? 0
 	);

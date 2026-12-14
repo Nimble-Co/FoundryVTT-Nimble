@@ -110,6 +110,10 @@ describe('GrantSpellsRule', () => {
 			expect(unlockedTier.initial).toBe('normal');
 			expect(Object.keys(unlockedTier.choices ?? {})).toEqual(['normal', 'ignore']);
 		});
+
+		it('asks for no wand check unless it is turned on', () => {
+			expect(fieldOf('wandCheck').initial).toBe(false);
+		});
 	});
 
 	describe('class metadata', () => {

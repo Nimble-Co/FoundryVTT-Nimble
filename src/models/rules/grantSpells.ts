@@ -142,6 +142,8 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 
 	declare unlockedTier: GrantSettings['unlockedTier'];
 
+	declare wandCheck: GrantSettings['wandCheck'];
+
 	static override defineSchema(): GrantSpellsRule.Schema {
 		return {
 			...NimbleBaseRule.defineSchema(),
