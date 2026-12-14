@@ -1,13 +1,10 @@
 import { render } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import lang from '../../../../../public/lang/en.json';
+import { stubSchemaFieldRenderGlobals } from '../../../../../tests/fixtures/schemaFieldRender.js';
 import RuleCard from '../RuleCard.svelte';
 
-vi.stubGlobal('fromUuidSync', () => null);
-
-const proseMirrorMock = foundry.applications.elements.HTMLProseMirrorElement
-	.create as unknown as ReturnType<typeof vi.fn>;
-proseMirrorMock.mockImplementation(() => document.createElement('div'));
+stubSchemaFieldRenderGlobals();
 
 const manager = { updateRule: vi.fn().mockResolvedValue(undefined) };
 const ruleDataModels = CONFIG.NIMBLE.ruleDataModels as Record<string, unknown>;
