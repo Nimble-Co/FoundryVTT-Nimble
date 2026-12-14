@@ -1,0 +1,292 @@
+/**
+ * Live tests for the pack Wand of Fly. Each cast starts from the Fly row on the Spells tab, and the
+ * Arcana check and the cast window are answered with their own buttons. The charges are typed on the
+ * wand's Inventory row in edit mode. Document calls set up the heroes and the dice, and read the
+ * results.
+ */
+
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
+import { buildCharacter, type CharacterActor } from './builders/buildCharacter.ts';
+import {
+	getAutomationToggle,
+	importPackItem,
+	purgeTestDocuments,
+	setAutomationToggle,
+	settle,
+	waitFor,
+} from './liveHelpers.ts';
+
+const TEST_PREFIX = 'V14 Wands';
+const RESOURCE_SPENDING_SETTING = 'automation.resourceSpending';
+let resourceSpendingBefore: boolean | null = null;
+const randomUniformBefore = CONFIG.Dice.randomUniform;
+
+const t = (key: string, data?: Record<string, string>) =>
+	data ? game.i18n.format(key, data) : game.i18n.localize(key);
+
+interface TestItem {
+	id: string;
+	name: string;
+	type: string;
+	flags: Record<string, Record<string, unknown>> & {
+		nimble?: {
+			grantedSpell?: { item: string; rule: string };
+			chargePools?: Record<string, { current: number; max: number }>;
+		};
+	};
+}
+
+interface Hero extends CharacterActor {
+	items: { get(id: string): TestItem | undefined; contents: TestItem[] };
+	system: CharacterActor['system'] & {
+		resources: { mana: { current: number; max: number } };
+		proficiencies: { weapons: string[] };
+	};
+	sheet: {
+		element: HTMLElement;
+		rendered: boolean;
+		render(options: object): Promise<unknown>;
+		close(): Promise<unknown>;
+	};
+}
+
+const POOL = 'wand-of-fly-charges';
+
+async function giveWandOfFly(hero: Hero): Promise<{ wand: TestItem; fly: TestItem }> {
+	const wand = (await importPackItem(
+		hero as never,
+		'nimble-magic-items',
+		(entry) => entry.name === 'Wand of Fly',
+	)) as unknown as TestItem;
+	const flyOf = () =>
+		hero.items.contents.find(
+			(item) => item.type === 'spell' && item.flags.nimble?.grantedSpell?.item === wand.id,
+		);
+	await waitFor(() => !!flyOf(), 'the Granted Fly');
+	await settle(300);
+	return { wand, fly: flyOf()! };
+}
+
+const chargesOf = (hero: Hero, wand: TestItem) =>
+	hero.items.get(wand.id)?.flags.nimble?.chargePools?.[POOL]?.current;
+
+const rowOf = (sheet: HTMLElement, id: string) =>
+	sheet.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`);
+
+const buttonNamed = (root: ParentNode, name: string) =>
+	[...root.querySelectorAll<HTMLButtonElement>('button')].find(
+		(button) => button.getAttribute('aria-label') === name || button.textContent?.trim() === name,
+	);
+
+const lastWindow = (title = '') =>
+	[...document.querySelectorAll<HTMLElement>('.application.nimble-roll-window')]
+		.filter((each) => each.querySelector('.window-title')?.textContent?.includes(title))
+		.at(-1) ?? null;
+
+async function openTab(hero: Hero, key: string): Promise<HTMLElement> {
+	await hero.sheet.render({ force: true, position: { width: 760, height: 900 } });
+	await waitFor(() => hero.sheet.rendered && !!hero.sheet.element, 'the hero sheet');
+	await settle(300);
+	const sheet = hero.sheet.element;
+	const name = t(`NIMBLE.actorSheet.hero.tabs.${key}`);
+	[...sheet.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+		.find((each) =>
+			(each.getAttribute('aria-label') || each.textContent || '').trim().startsWith(name),
+		)!
+		.click();
+	await settle(300);
+	return sheet;
+}
+
+/** Clicks the use button of the spell's row on the Spells tab. */
+async function clickSpellRow(hero: Hero, spell: TestItem): Promise<void> {
+	const sheet = await openTab(hero, 'spells');
+	await waitFor(() => !!rowOf(sheet, spell.id), `the ${spell.name} row`);
+	rowOf(sheet, spell.id)!.querySelector<HTMLButtonElement>('button.use, button.main')!.click();
+}
+
+/** Clicks the main button of the foot of the window with this title: Roll, or Cast Spell. */
+async function answerWindow(title: string): Promise<void> {
+	await waitFor(() => !!lastWindow(title), `the ${title} window`, { timeout: 15_000 });
+	await settle(400);
+	lastWindow(title)!
+		.querySelector<HTMLButtonElement>('.foot button.primary, .foot button:last-of-type')!
+		.click();
+}
+
+/** Types the wand's charges on its Inventory row, in edit mode. */
+async function typeCharges(hero: Hero, wand: TestItem, value: number): Promise<void> {
+	const sheet = await openTab(hero, 'inventory');
+	const edit = t('NIMBLE.actorSheet.hero.rail.edit');
+	buttonNamed(sheet, edit)!.click();
+	await settle(300);
+	const label = t('NIMBLE.actorSheet.shared.usesOf', { pool: 'Charges', name: wand.name });
+	const field = rowOf(sheet, wand.id)!.querySelector<HTMLInputElement>(
+		`input[aria-label="${CSS.escape(label)}"]`,
+	)!;
+	field.focus();
+	field.value = String(value);
+	field.dispatchEvent(new Event('input', { bubbles: true }));
+	field.dispatchEvent(new FocusEvent('blur'));
+	await waitFor(() => chargesOf(hero, wand) === value, `${value} charges on the wand`);
+	buttonNamed(sheet, edit)!.click();
+	await settle(300);
+}
+
+/** The d20s roll this face until the test ends. */
+async function fixD20(face: number): Promise<void> {
+	for (const value of [(face - 0.5) / 20, (20.5 - face) / 20]) {
+		CONFIG.Dice.randomUniform = () => value;
+		if ((await new Roll('1d20').evaluate()).total === face) return;
+	}
+	throw new Error(`the d20 cannot be set to ${face}`);
+}
+
+const newMessages = (before: Set<string>) =>
+	game.messages.contents.filter((message) => !before.has(message.id!));
+const messageIds = () => new Set(game.messages.contents.map((message) => message.id!));
+const castCardOf = (before: Set<string>, spell: TestItem) =>
+	newMessages(before).find(
+		(message) => (message.flags as Record<string, any>).nimble?.itemId === spell.id,
+	);
+const checkCard = (before: Set<string>, key: string) =>
+	newMessages(before).find((message) => String(message.content).includes(t(key)));
+
+beforeAll(async () => {
+	await purgeTestDocuments(TEST_PREFIX);
+	resourceSpendingBefore = getAutomationToggle(RESOURCE_SPENDING_SETTING);
+	await setAutomationToggle(RESOURCE_SPENDING_SETTING, true);
+});
+
+afterEach(async () => {
+	CONFIG.Dice.randomUniform = randomUniformBefore;
+	for (const app of [...foundry.applications.instances.values()]) {
+		if ((app as { element?: HTMLElement }).element?.classList.contains('nimble-roll-window')) {
+			await (app as { close(): Promise<unknown> }).close();
+		}
+	}
+});
+
+afterAll(async () => {
+	await purgeTestDocuments(TEST_PREFIX);
+	if (resourceSpendingBefore !== null) {
+		await setAutomationToggle(RESOURCE_SPENDING_SETTING, resourceSpendingBefore);
+	}
+});
+
+describe('a Mage with the Wands proficiency', () => {
+	let mage: Hero;
+	let wand: TestItem;
+	let fly: TestItem;
+
+	beforeAll(async () => {
+		mage = (await buildCharacter({
+			name: `${TEST_PREFIX} Mage`,
+			className: 'Mage',
+			level: 1,
+		})) as Hero;
+		({ wand, fly } = await giveWandOfFly(mage));
+	}, 120_000);
+
+	afterAll(async () => {
+		await mage.sheet.close();
+	});
+
+	test('the wand shows its 2 charges, and the Fly row names the wand', async () => {
+		expect(mage.system.proficiencies.weapons).toContain('Wands');
+		expect(chargesOf(mage, wand)).toBe(2);
+		const sheet = await openTab(mage, 'spells');
+		expect(rowOf(sheet, fly.id)?.textContent).toContain('Wand of Fly');
+	}, 60_000);
+
+	test('casts Fly with no check and no mana, and spends 1 charge', async () => {
+		const mana = mage.system.resources.mana.current;
+		const before = messageIds();
+
+		await clickSpellRow(mage, fly);
+		await answerWindow('Activate Fly');
+		await waitFor(() => !!castCardOf(before, fly), 'the Fly card', { timeout: 20_000 });
+		await settle(500);
+
+		expect(checkCard(before, 'NIMBLE.wandCheck.passed')).toBeUndefined();
+		expect(checkCard(before, 'NIMBLE.wandCheck.failed')).toBeUndefined();
+		expect(mage.system.resources.mana.current).toBe(mana);
+		expect(chargesOf(mage, wand)).toBe(1);
+	}, 60_000);
+
+	test('at 0 charges the cast is refused, and the wand stays', async () => {
+		await typeCharges(mage, wand, 0);
+		const before = messageIds();
+
+		await clickSpellRow(mage, fly);
+		await settle(1500);
+
+		expect(lastWindow()).toBeNull();
+		expect(newMessages(before)).toHaveLength(0);
+		expect(mage.items.get(wand.id)).toBeTruthy();
+		expect(mage.items.get(fly.id)).toBeTruthy();
+	}, 60_000);
+
+	test('typed back to 2 charges by hand, the wand casts again', async () => {
+		await typeCharges(mage, wand, 2);
+		const before = messageIds();
+
+		await clickSpellRow(mage, fly);
+		await answerWindow('Activate Fly');
+		await waitFor(() => !!castCardOf(before, fly), 'the Fly card', { timeout: 20_000 });
+		await settle(500);
+
+		expect(chargesOf(mage, wand)).toBe(1);
+	}, 60_000);
+});
+
+describe('a Berserker without the Wands proficiency', () => {
+	let berserker: Hero;
+
+	beforeAll(async () => {
+		berserker = (await buildCharacter({
+			name: `${TEST_PREFIX} Berserker`,
+			className: 'Berserker',
+			level: 1,
+		})) as Hero;
+	}, 120_000);
+
+	afterAll(async () => {
+		await berserker.sheet.close();
+	});
+
+	test('a passed DC 13 Arcana check casts Fly, and spends 1 charge', async () => {
+		expect(berserker.system.proficiencies.weapons).not.toContain('Wands');
+		const { wand, fly } = await giveWandOfFly(berserker);
+		const before = messageIds();
+		await fixD20(20);
+
+		await clickSpellRow(berserker, fly);
+		await answerWindow('Arcana');
+		await waitFor(() => !!checkCard(before, 'NIMBLE.wandCheck.passed'), 'the passed check card');
+		await answerWindow('Activate Fly');
+		await waitFor(() => !!castCardOf(before, fly), 'the Fly card', { timeout: 20_000 });
+		await settle(500);
+
+		expect(chargesOf(berserker, wand)).toBe(1);
+		await berserker.deleteEmbeddedDocuments('Item', [wand.id]);
+	}, 90_000);
+
+	test('a failed Arcana check casts nothing, and still spends 1 charge', async () => {
+		const { wand, fly } = await giveWandOfFly(berserker);
+		const before = messageIds();
+		await fixD20(1);
+
+		await clickSpellRow(berserker, fly);
+		await answerWindow('Arcana');
+		await waitFor(() => !!checkCard(before, 'NIMBLE.wandCheck.failed'), 'the failed check card');
+		await waitFor(() => chargesOf(berserker, wand) === 1, 'the charge to be spent', {
+			timeout: 15_000,
+		});
+		await settle(1000);
+
+		expect(lastWindow('Activate Fly')).toBeNull();
+		expect(castCardOf(before, fly)).toBeUndefined();
+		expect(chargesOf(berserker, wand)).toBe(1);
+	}, 90_000);
+});
