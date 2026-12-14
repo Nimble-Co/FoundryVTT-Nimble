@@ -150,12 +150,12 @@ import {
 import { computeUpcastBounds } from '../utils/spell/computeUpcastBounds.js';
 import {
 	exceedsUnlockedSpellTier,
-	grantManaCostChange,
 	highestCastTier,
 	resolveEffectiveCastTier,
 	resolvePinnedCastTier,
 	resolveSpellCost,
 	synthesizePinnedUpcast,
+	withGrantManaCostChange,
 } from '../utils/spell/spellCost.js';
 import { spellManaCostChange } from '../utils/spell/spellManaCostChange.js';
 import {
@@ -730,10 +730,8 @@ class ItemActivationManager {
 				!castCostChange.replacesSpellCost;
 			const bounds = computeUpcastBounds({
 				spellTier: spellSystem.tier,
-				resources: {
-					...actorSystem.resources,
-					highestUnlockedSpellTier: highestCastTier(this.#actor!, this.#item as never),
-				},
+				resources: actorSystem.resources,
+				highestCastTier: highestCastTier(this.#actor!, this.#item as never),
 				enforceManaCost,
 				flatCost,
 				pinnedCastTier: this.#pinnedCastTier,
@@ -2073,7 +2071,7 @@ class ItemActivationManager {
 	#castManaCostChange(): number {
 		const ruled = spellManaCostChange(this.#actor as never, this.#item as never);
 		if (!this.#freeUpcastPaysAbove()) {
-			return ruled + grantManaCostChange(this.#actor as never, this.#item as never);
+			return withGrantManaCostChange(this.#actor as never, this.#item as never, ruled);
 		}
 		const spell = this.#item as unknown as SpellLike;
 		const freeTier =

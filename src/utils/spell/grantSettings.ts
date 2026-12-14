@@ -10,7 +10,7 @@ export interface GrantSettings {
 	ignoresUnlockedTier: boolean;
 }
 
-export const NORMAL_GRANT_SETTINGS: Readonly<GrantSettings> = Object.freeze({
+const NORMAL_GRANT_SETTINGS: Readonly<GrantSettings> = Object.freeze({
 	castTier: null,
 	noMana: false,
 	ignoresUnlockedTier: false,
@@ -19,8 +19,8 @@ export const NORMAL_GRANT_SETTINGS: Readonly<GrantSettings> = Object.freeze({
 interface GrantRuleLike {
 	type?: string;
 	castTier?: number | null;
-	mana?: string;
-	unlockedTier?: string;
+	mana?: 'normal' | 'none';
+	unlockedTier?: 'normal' | 'ignore';
 }
 
 interface GrantActor {

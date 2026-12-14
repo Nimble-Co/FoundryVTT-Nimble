@@ -242,6 +242,19 @@ export function grantManaCostChange(actor: SpellCostActorLike, spell: SpellLike)
 	return tier > 0 ? -tier : 0;
 }
 
+/**
+ * The change to the mana a cast costs, from the caster's rules and a grant with no
+ * mana. The grant pays the cast tier, so a rule that adds mana adds nothing to it.
+ */
+export function withGrantManaCostChange(
+	actor: SpellCostActorLike,
+	spell: SpellLike,
+	ruled: number,
+): number {
+	const grant = grantManaCostChange(actor, spell);
+	return grant === 0 ? ruled : Math.min(ruled, 0) + grant;
+}
+
 /** The mana a cast at the tier it casts at before an upcast costs, after a grant with no mana. */
 export function castManaOf(actor: SpellCostActorLike, spell: SpellLike): number {
 	return withManaCostChange(baseCastTier(actor, spell), grantManaCostChange(actor, spell));

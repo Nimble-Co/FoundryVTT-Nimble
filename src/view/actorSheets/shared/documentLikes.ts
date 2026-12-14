@@ -68,6 +68,7 @@ function rulesOf(document: unknown): RuleLike[] {
 }
 
 export function itemLike(item: Item): ItemLike {
+	const link = grantedSpellLinkOf(item);
 	return {
 		id: item.id ?? '',
 		uuid: item.uuid ?? '',
@@ -78,8 +79,8 @@ export function itemLike(item: Item): ItemLike {
 		rules: rulesOf(item),
 		unusable: !!(item as UsableItem).unusable,
 		formId: actorTransformIdOf(item) ?? undefined,
-		grantedBy: grantedSpellLinkOf(item)?.item,
-		...(item.type === 'spell' && grantedSpellLinkOf(item) && item.parent
+		grantedBy: link?.item,
+		...(item.type === 'spell' && link && item.parent
 			? { castMana: castManaOf(item.parent as never, item as never) }
 			: {}),
 	};

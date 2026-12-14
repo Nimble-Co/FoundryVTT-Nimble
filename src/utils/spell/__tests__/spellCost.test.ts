@@ -12,6 +12,7 @@ import {
 	resolvePinnedCastTier,
 	resolveSpellCost,
 	synthesizePinnedUpcast,
+	withGrantManaCostChange,
 } from '../spellCost.js';
 import { spendCastCosts } from '../spendCastCosts.js';
 import { spendSpellCost } from '../spendSpellCost.js';
@@ -984,6 +985,13 @@ describe('the grant settings of a Granted Spell', () => {
 		it('takes the mana of a fixed tier off the cost', () => {
 			const actor = hero({ mana: 'none', castTier: 2 });
 			expect(grantManaCostChange(actor, grantedSpell(1))).toBe(-2);
+		});
+
+		it('pays the cast tier, so a rule that adds mana adds nothing to it', () => {
+			const actor = hero({ mana: 'none' });
+			expect(withGrantManaCostChange(actor, grantedSpell(2), 1)).toBe(-2);
+			expect(withGrantManaCostChange(actor, grantedSpell(2), -1)).toBe(-3);
+			expect(withGrantManaCostChange(hero(), grantedSpell(2), 1)).toBe(1);
 		});
 
 		it('takes nothing off a cantrip', () => {

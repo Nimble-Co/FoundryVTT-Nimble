@@ -252,16 +252,10 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 	const baseMana = spell.tier;
 	// A pool cost is the same at every tier, so it buys no upcast steps unless
 	// the class pins the tier.
-	const actorResources = (actor as { system?: { resources?: object } } | null)?.system?.resources;
 	const { currentMana, maxTier, maxMana } = computeUpcastBounds({
 		spellTier: spell.tier,
-		resources: actorResources && {
-			...actorResources,
-			highestUnlockedSpellTier: highestCastTier(
-				actor as never,
-				(spellItem ?? activatedItem) as never,
-			),
-		},
+		resources: (actor as { system?: { resources?: never } } | null)?.system?.resources,
+		highestCastTier: highestCastTier(actor as never, (spellItem ?? activatedItem) as never),
 		enforceManaCost: enforceManaCost && !isPoolCost,
 		flatCost: isPoolCost,
 		pinnedCastTier,

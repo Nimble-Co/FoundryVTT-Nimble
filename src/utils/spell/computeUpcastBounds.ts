@@ -18,6 +18,8 @@ export interface UpcastBoundsInput {
 	manaCostChange?: number;
 	/** A free use that allows no upcast above this tier. */
 	highestTier?: number | null;
+	/** The highest tier the cast can reach, when a grant lets it pass the unlocked tier. */
+	highestCastTier?: number | null;
 }
 
 export interface UpcastBounds {
@@ -42,9 +44,10 @@ export function computeUpcastBounds({
 	pinnedCastTier = null,
 	manaCostChange = 0,
 	highestTier = null,
+	highestCastTier = null,
 }: UpcastBoundsInput): UpcastBounds {
 	const currentMana = resources?.mana?.current ?? 0;
-	const unlocked = resources?.highestUnlockedSpellTier ?? spellTier;
+	const unlocked = highestCastTier ?? resources?.highestUnlockedSpellTier ?? spellTier;
 	const freeTierLimits = highestTier !== null && highestTier < unlocked;
 	const ladderTier = freeTierLimits ? highestTier : unlocked;
 	const maxTier = flatCost && pinnedCastTier === null ? spellTier : ladderTier;
