@@ -68,3 +68,52 @@ describe('pickStepItem with Not for the current form', () => {
 		expect(warn).toHaveBeenCalledOnce();
 	});
 });
+
+describe('pickStepItem with a spell the player chooses', () => {
+	const spell = (id: string, tier: number, school: string) => ({
+		id,
+		uuid: `Item.${id}`,
+		name: id,
+		type: 'spell',
+		system: { identifier: id, tier, school },
+	});
+	const STORMS = {
+		id: 'storms',
+		uuid: 'Item.storms',
+		name: 'Master of Storms',
+		type: 'feature',
+		system: {
+			identifier: 'master-of-storms',
+			rules: [{ type: 'grantSpells', mode: 'auto', schools: ['lightning', 'wind'] }],
+		},
+	};
+	const caster = {
+		uuid: 'Actor.tessa',
+		name: 'Overcharge',
+		actor: {
+			items: [
+				STORMS,
+				spell('zap', 0, 'lightning'),
+				spell('gust', 0, 'wind'),
+				spell('ember', 0, 'fire'),
+				spell('bolt', 2, 'lightning'),
+			],
+			effects: [],
+			rules: [],
+			system: { resources: { highestUnlockedSpellTier: 3 } },
+		},
+	};
+
+	it('lists the known spells in its tiers and schools, not its items', async () => {
+		vi.spyOn(useItemStepDependencies, 'chooseStepItem').mockImplementation(choose as never);
+		const node = {
+			items: [],
+			spellTiers: { lowest: 0, highest: 0 },
+			spellSchools: { known: true },
+		};
+
+		await pickStepItem(caster as never, node, []);
+
+		expect(choose.mock.calls[0][1].map((item) => item.id)).toEqual(['gust', 'zap']);
+	});
+});

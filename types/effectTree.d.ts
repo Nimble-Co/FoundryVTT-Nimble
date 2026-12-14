@@ -1,3 +1,4 @@
+import type { SpellSchoolFilter, SpellTierRange } from './cardEvent.d.ts';
 import type { DamageNodeSource } from './damagePart.d.ts';
 import type { HeldUsedUp } from './heldChange.d.ts';
 import type { MomentRaise, RuleRaise } from './spellScaling.d.ts';
@@ -46,6 +47,10 @@ export type UseItemNode = {
 	notCurrentForm?: boolean;
 	/** A spell in `items` that the actor does not have is cast from a copy. */
 	copyIfNotOwned?: boolean;
+	/** In place of `items`: a spell the actor knows, in these tiers, that the player chooses. */
+	spellTiers?: SpellTierRange | null;
+	/** With `spellTiers`: only spells of these schools. */
+	spellSchools?: SpellSchoolFilter;
 	parentContext: string | null;
 	parentNode: string | null;
 };

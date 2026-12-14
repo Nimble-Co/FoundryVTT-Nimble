@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { UseItemNodeProps } from '#types/components/UseItemNode.d.ts';
+	import { cardEventText } from '#utils/chat/cardEvents.ts';
 	import localize from '#utils/localize.ts';
+	import { spellTiersText } from '#utils/useItemFree/spellsInTiers.ts';
 	import { itemStepUsed, useItemFromCard } from '#utils/useItemStep/useItemFromCard.ts';
 	import { createCardStep } from './cardStep.svelte.ts';
 	import EffectStepRow from './EffectStepRow.svelte';
@@ -11,9 +13,11 @@
 	const step = createCardStep(node.id, (card) => useItemFromCard(card, node));
 
 	const name = $derived(
-		node.items.length === 1
-			? node.items[0].name
-			: localize(`${WORDS}.oneOf`, { names: node.items.map((item) => item.name).join(', ') }),
+		node.spellTiers
+			? localize(`${WORDS}.spell`, { tiers: cardEventText(spellTiersText(node.spellTiers)) })
+			: node.items.length === 1
+				? node.items[0].name
+				: localize(`${WORDS}.oneOf`, { names: node.items.map((item) => item.name).join(', ') }),
 	);
 	const context = $derived(step.rowContext('self'));
 	const used = $derived(!!context && itemStepUsed(context.card, node.id));
@@ -26,9 +30,9 @@
 
 {#if context}
 	<EffectStepRow
-		img={node.items[0]?.img || 'icons/svg/item-bag.svg'}
+		img={(!node.spellTiers && node.items[0]?.img) || 'icons/svg/item-bag.svg'}
 		{name}
-		uuid={node.items.length === 1 ? node.items[0].uuid : null}
+		uuid={!node.spellTiers && node.items.length === 1 ? node.items[0].uuid : null}
 		appliedLines={used ? [localize(`${WORDS}.used`)] : []}
 		notes={node.text.trim() ? [node.text] : []}
 		{button}

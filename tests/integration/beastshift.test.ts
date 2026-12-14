@@ -1858,6 +1858,68 @@ describe('the free use additions of #953', () => {
 		},
 		LONG,
 	);
+	test(
+		'a Use an Item step with a spell the player chooses lists only known schools not cast this turn',
+		async () => {
+			await fresh();
+			await heroTurn();
+			await cast(hero, SPARK);
+			const [feature] = (await hero.createEmbeddedDocuments('Item', [
+				{
+					name: `${TEST_PREFIX} Cantrip Trick`,
+					type: 'feature',
+					img: 'icons/svg/wing.svg',
+					system: {
+						activation: {
+							cost: { type: 'action', quantity: 1 },
+							effects: [
+								{
+									id: 'pickcantrip',
+									type: 'useItem',
+									items: [],
+									spellTiers: { lowest: 0, highest: 0 },
+									spellSchools: { known: true, notCastThisTurn: true },
+									when: 'button',
+									text: '',
+									freeOf: ['action', 'mana'],
+									noTempHp: false,
+									notCurrentForm: false,
+									parentContext: null,
+									parentNode: null,
+								},
+							],
+						},
+					},
+				},
+			])) as Item[];
+			const before = messageIds();
+			await clickUse(hero, feature.name!);
+			await confirmUntil(() => newMessageIds(before).length > 0, 'the card of the feature');
+			await settle(1000);
+			await closeWindows();
+			const [featureCard] = newMessageIds(before);
+			const card = await cardOf(featureCard);
+			const opened = openWindows('ChoiceDialog');
+			await press(buttonIn(card, 'Use'), 'Use on the step');
+
+			const options = await choose(GUST, opened);
+			const stepUsed = () =>
+				(
+					game.messages.get(featureCard)?.flags?.[game.system.id] as {
+						usedItemSteps?: Record<string, boolean>;
+					}
+				)?.usedItemSteps?.pickcantrip === true;
+			await confirmUntil(stepUsed, `the cast of ${GUST}`);
+			await settle(1000);
+			await closeWindows();
+
+			expect(options).toEqual([expect.stringContaining(BREEZE), expect.stringContaining(GUST)]);
+			expect(
+				inlineUses(featureCard).map((use) => (use.system as { spellName?: string }).spellName),
+			).toEqual([GUST]);
+		},
+		LONG,
+	);
 });
 
 describe('Windborne Protector', () => {

@@ -2,8 +2,8 @@ import type { CardEventText, SpellSchoolFilter, SpellTierRange } from '#types/ca
 import type { CastTierOptions, SpellCostActorLike, SpellLike } from '#types/spellCost.d.ts';
 import type { StepActor, StepItem } from '#types/useItemStep.d.ts';
 import { spellSchoolTurnKey, usedThisTurn } from '#utils/combat/perTurnUse.js';
+import { collectKnownSchools } from '#utils/spell/collectKnownSchools.js';
 import { exceedsUnlockedSpellTier } from '#utils/spell/spellCost.js';
-import { collectKnownSchools, type RulesArray } from '#view/dialogs/spellGrantUtils.js';
 
 type Caster = StepActor & { system?: { resources?: { highestUnlockedSpellTier?: number | null } } };
 type Spell = StepItem & { system?: { identifier?: string; tier?: number; school?: string } };
@@ -29,7 +29,7 @@ function knownSpellSchools(caster: Caster): Set<string> {
 	for (const item of caster.items ?? []) {
 		const rules = (item as { system?: { rules?: unknown } }).system?.rules;
 		if (item.type === 'feature' && Array.isArray(rules)) {
-			collectKnownSchools(rules as RulesArray, schools);
+			collectKnownSchools(rules, schools);
 		}
 	}
 	return schools;

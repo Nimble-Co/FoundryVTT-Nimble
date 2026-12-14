@@ -17,6 +17,22 @@
 
 	const useItemWhen = getUseItemWhen();
 	const useItemFreeOf = getUseItemFreeOf();
+	const WORDS = 'NIMBLE.activationEffects.useItemNode';
+
+	const update = (key: string, value: unknown) =>
+		updateEffectNode(document, effects, node, key, value);
+
+	/** A tier from the field: a whole number from 0 to 9. */
+	const tierOf = (value: string) => Math.min(9, Math.max(0, Math.trunc(Number(value) || 0)));
+
+	function setTier(which: 'lowest' | 'highest', value: string) {
+		const tiers = { lowest: 0, highest: 0, ...node.spellTiers, [which]: tierOf(value) };
+		update('spellTiers', { ...tiers, highest: Math.max(tiers.lowest, tiers.highest) });
+	}
+
+	function setSchoolFilter(which: 'known' | 'notCastThisTurn', on: boolean) {
+		update('spellSchools', { ...node.spellSchools, [which]: on });
+	}
 </script>
 
 <li class="nimble-effect-tree__item" data-node-id={node.id}>
@@ -42,29 +58,89 @@
 		style="--nimble-card-width: 320px;"
 	>
 		<div class="nimble-config-block nimble-card">
-			<div style="width: 100%;">
-				<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
-					{localize('NIMBLE.activationEffects.useItemNode.items')}
-				</h5>
-				<DroppedItemList
-					label={localize('NIMBLE.activationEffects.useItemNode.items')}
-					items={node.items.map(({ identifier, name, img }) => ({ key: identifier, name, img }))}
-					zoneIcon="fa-solid fa-arrow-down-to-bracket"
-					zoneText={localize('NIMBLE.activationEffects.useItemNode.dragItems')}
-					onremove={(identifier) =>
-						updateEffectNode(
-							document,
-							effects,
-							node,
-							'items',
-							node.items.filter((item) => item.identifier !== identifier),
-						)}
-					ondrop={async (event) => {
-						const items = await itemsAfterDrop(node.items, event);
-						if (items) await updateEffectNode(document, effects, node, 'items', items);
-					}}
+			<label class="nimble-field">
+				<input
+					type="checkbox"
+					checked={!!node.spellTiers}
+					onchange={({ currentTarget }) =>
+						update('spellTiers', currentTarget.checked ? { lowest: 0, highest: 0 } : null)}
 				/>
-			</div>
+				<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+					{localize(`${WORDS}.spellChoice`)}
+				</h5>
+			</label>
+
+			{#if node.spellTiers}
+				<label class="nimble-field" data-field-variant="stacked">
+					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+						{localize(`${WORDS}.lowestTier`)}
+					</h5>
+					<input
+						type="number"
+						min="0"
+						max="9"
+						value={node.spellTiers.lowest}
+						onchange={({ currentTarget }) => setTier('lowest', currentTarget.value)}
+					/>
+				</label>
+				<label class="nimble-field" data-field-variant="stacked">
+					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+						{localize(`${WORDS}.highestTier`)}
+					</h5>
+					<input
+						type="number"
+						min="0"
+						max="9"
+						value={node.spellTiers.highest}
+						onchange={({ currentTarget }) => setTier('highest', currentTarget.value)}
+					/>
+				</label>
+				<label class="nimble-field">
+					<input
+						type="checkbox"
+						checked={node.spellSchools?.known ?? false}
+						onchange={({ currentTarget }) => setSchoolFilter('known', currentTarget.checked)}
+					/>
+					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+						{localize(`${WORDS}.knownSchools`)}
+					</h5>
+				</label>
+				<label class="nimble-field">
+					<input
+						type="checkbox"
+						checked={node.spellSchools?.notCastThisTurn ?? false}
+						onchange={({ currentTarget }) =>
+							setSchoolFilter('notCastThisTurn', currentTarget.checked)}
+					/>
+					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+						{localize(`${WORDS}.schoolsNotCastThisTurn`)}
+					</h5>
+				</label>
+			{:else}
+				<div style="width: 100%;">
+					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+						{localize('NIMBLE.activationEffects.useItemNode.items')}
+					</h5>
+					<DroppedItemList
+						label={localize('NIMBLE.activationEffects.useItemNode.items')}
+						items={node.items.map(({ identifier, name, img }) => ({ key: identifier, name, img }))}
+						zoneIcon="fa-solid fa-arrow-down-to-bracket"
+						zoneText={localize('NIMBLE.activationEffects.useItemNode.dragItems')}
+						onremove={(identifier) =>
+							updateEffectNode(
+								document,
+								effects,
+								node,
+								'items',
+								node.items.filter((item) => item.identifier !== identifier),
+							)}
+						ondrop={async (event) => {
+							const items = await itemsAfterDrop(node.items, event);
+							if (items) await updateEffectNode(document, effects, node, 'items', items);
+						}}
+					/>
+				</div>
+			{/if}
 
 			<div style="width: 100%;">
 				<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
@@ -119,17 +195,19 @@
 				</h5>
 			</label>
 
-			<label class="nimble-field">
-				<input
-					type="checkbox"
-					checked={node.copyIfNotOwned ?? false}
-					onchange={({ currentTarget }) =>
-						updateEffectNode(document, effects, node, 'copyIfNotOwned', currentTarget.checked)}
-				/>
-				<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
-					{localize('NIMBLE.activationEffects.useItemNode.copyIfNotOwned')}
-				</h5>
-			</label>
+			{#if !node.spellTiers}
+				<label class="nimble-field">
+					<input
+						type="checkbox"
+						checked={node.copyIfNotOwned ?? false}
+						onchange={({ currentTarget }) =>
+							updateEffectNode(document, effects, node, 'copyIfNotOwned', currentTarget.checked)}
+					/>
+					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+						{localize('NIMBLE.activationEffects.useItemNode.copyIfNotOwned')}
+					</h5>
+				</label>
+			{/if}
 
 			<label class="nimble-field" data-field-variant="stacked">
 				<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">

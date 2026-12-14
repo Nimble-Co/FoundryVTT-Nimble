@@ -12,7 +12,7 @@ interface StepUseExtras {
 /** The options of a use that a Use an Item step starts, and whether that use happened. */
 export function stepUseOptions(
 	source: StepSource,
-	node: Pick<UseItemNode, 'freeOf' | 'noTempHp'>,
+	node: Pick<UseItemNode, 'freeOf' | 'noTempHp'> & Partial<Pick<UseItemNode, 'spellTiers'>>,
 	chain: readonly string[],
 	{ host, spendsAction }: StepUseExtras = {},
 ) {
@@ -24,6 +24,7 @@ export function stepUseOptions(
 			...(host ? { host } : {}),
 			...(spendsAction ? { spendsAction: true } : {}),
 			...(node.noTempHp ? { noTempHp: true } : {}),
+			...(node.spellTiers ? { highestTier: node.spellTiers.highest } : {}),
 		},
 		useChain: [...chain],
 		onUsed: () => {

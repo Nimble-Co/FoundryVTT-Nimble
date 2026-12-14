@@ -2,6 +2,7 @@ import type { UseItemNode, UseItemRef } from '#types/effectTree.d.ts';
 import type { StepActor, StepItem, StepSource } from '#types/useItemStep.d.ts';
 import { givesCurrentActorTransform } from '#utils/actorTransformation/currentActorTransform.js';
 import localize from '#utils/localize.js';
+import { spellsInTiers } from '#utils/useItemFree/spellsInTiers.js';
 import { openStepItemWindow } from './openStepItemWindow.js';
 import { spellCopyOf, spellCopyRef } from './spellCopy.js';
 
@@ -50,13 +51,16 @@ export function usableItemsOf(
  */
 export async function pickStepItem(
 	source: StepSource,
-	node: Pick<UseItemNode, 'items' | 'notCurrentForm' | 'copyIfNotOwned'>,
+	node: Pick<UseItemNode, 'items' | 'notCurrentForm' | 'copyIfNotOwned'> &
+		Partial<Pick<UseItemNode, 'spellTiers' | 'spellSchools'>>,
 	chain: readonly string[],
 ): Promise<StepItem | null> {
-	const items = usableItemsOf(source.actor, node.items, {
-		notCurrentForm: !!node.notCurrentForm,
-		copyIfNotOwned: !!node.copyIfNotOwned,
-	});
+	const items = node.spellTiers
+		? spellsInTiers(source.actor as never, node.spellTiers, { schools: node.spellSchools })
+		: usableItemsOf(source.actor, node.items, {
+				notCurrentForm: !!node.notCurrentForm,
+				copyIfNotOwned: !!node.copyIfNotOwned,
+			});
 	if (items.length < 1) return warn('NIMBLE.useItemStep.noItems', { item: source.name });
 	const picked =
 		items.length === 1 ? items[0] : await useItemStepDependencies.chooseStepItem(source, items);

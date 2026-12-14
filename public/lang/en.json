@@ -6670,6 +6670,11 @@
 				"noTempHp": "Gives no temp HP",
 				"notCurrentForm": "Not for the current form",
 				"copyIfNotOwned": "Cast a copy of a spell the creature does not have",
+				"spellChoice": "A spell the player chooses",
+				"lowestTier": "Lowest tier",
+				"highestTier": "Highest tier",
+				"knownSchools": "Known schools only",
+				"schoolsNotCastThisTurn": "Schools not cast this turn",
 				"text": "Text on the card",
 				"textHint": "For what the table checks."
 			}
@@ -8339,6 +8344,7 @@
 				"use": "Use",
 				"used": "Used",
 				"oneOf": "One of {names}",
+				"spell": "A spell: {tiers}",
 				"usedAlready": "This was used already."
 			}
 		}
