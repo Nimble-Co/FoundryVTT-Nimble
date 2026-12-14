@@ -33,7 +33,11 @@ import { openRollModeTicks } from '#utils/rolls/rollModeTicks.js';
 import { computeUpcastBounds } from '#utils/spell/computeUpcastBounds.js';
 import { effectMomentNumbers } from '#utils/spell/effectMomentNumbers.js';
 import { effectRuleNumbers } from '#utils/spell/effectRuleNumbers.js';
-import { formatSpellCostLabel, resolveEffectiveCastTier } from '#utils/spell/spellCost.js';
+import {
+	formatSpellCostLabel,
+	highestCastTier,
+	resolveEffectiveCastTier,
+} from '#utils/spell/spellCost.js';
 import { spellManaWithOptions } from '#utils/spell/spellUseOptions.js';
 import { stepFormulaDieSize } from '#utils/spell/stepFormulaDieSize.js';
 import { soleTarget } from '#utils/tokens/soleTarget.js';
@@ -248,9 +252,16 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 	const baseMana = spell.tier;
 	// A pool cost is the same at every tier, so it buys no upcast steps unless
 	// the class pins the tier.
+	const actorResources = (actor as { system?: { resources?: object } } | null)?.system?.resources;
 	const { currentMana, maxTier, maxMana } = computeUpcastBounds({
 		spellTier: spell.tier,
-		resources: (actor as { system?: { resources?: never } } | null)?.system?.resources,
+		resources: actorResources && {
+			...actorResources,
+			highestUnlockedSpellTier: highestCastTier(
+				actor as never,
+				(spellItem ?? activatedItem) as never,
+			),
+		},
 		enforceManaCost: enforceManaCost && !isPoolCost,
 		flatCost: isPoolCost,
 		pinnedCastTier,

@@ -150,6 +150,8 @@ import {
 import { computeUpcastBounds } from '../utils/spell/computeUpcastBounds.js';
 import {
 	exceedsUnlockedSpellTier,
+	grantManaCostChange,
+	highestCastTier,
 	resolveEffectiveCastTier,
 	resolvePinnedCastTier,
 	resolveSpellCost,
@@ -728,7 +730,10 @@ class ItemActivationManager {
 				!castCostChange.replacesSpellCost;
 			const bounds = computeUpcastBounds({
 				spellTier: spellSystem.tier,
-				resources: actorSystem.resources,
+				resources: {
+					...actorSystem.resources,
+					highestUnlockedSpellTier: highestCastTier(this.#actor!, this.#item as never),
+				},
 				enforceManaCost,
 				flatCost,
 				pinnedCastTier: this.#pinnedCastTier,
@@ -2046,11 +2051,11 @@ class ItemActivationManager {
 		);
 	}
 
-	/** Whether the spell casts at a tier above the highest the caster has unlocked. */
+	/** Whether the spell casts at a tier above the highest the caster may cast it at. */
 	#castsAboveUnlockedTier(): boolean {
-		if (this.#item.type !== 'spell') return false;
-		const unlocked = this.#actor?.system?.resources?.highestUnlockedSpellTier;
-		if (unlocked === null || unlocked === undefined) return false;
+		if (this.#item.type !== 'spell' || !this.#actor) return false;
+		const unlocked = highestCastTier(this.#actor, this.#item as never);
+		if (unlocked === null) return false;
 		const tier = this.#upcast?.manaSpent ?? (this.#item.system as { tier?: number }).tier ?? 0;
 		return tier > 0 && tier > unlocked;
 	}
@@ -2067,7 +2072,9 @@ class ItemActivationManager {
 
 	#castManaCostChange(): number {
 		const ruled = spellManaCostChange(this.#actor as never, this.#item as never);
-		if (!this.#freeUpcastPaysAbove()) return ruled;
+		if (!this.#freeUpcastPaysAbove()) {
+			return ruled + grantManaCostChange(this.#actor as never, this.#item as never);
+		}
 		const spell = this.#item as unknown as SpellLike;
 		const freeTier =
 			this.#free?.highestTier ??
