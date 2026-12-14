@@ -103,8 +103,11 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 	static override description = 'NIMBLE.rules.grantSpells.description';
 	static override icon = 'fa-solid fa-wand-magic-sparkles';
 
-	/** The creation and level-up windows read it from a feature or background. The unlocked tier reads its tiers on a class or subclass in every mode. */
-	static override itemTypes: RuleItemTypes = ['feature', 'background', 'class', 'subclass'];
+	/** Named spells and the auto mode work on every item type. Only the creation and level-up windows make a pick, from a feature or background; the unlocked tier reads a pick rule on a class or subclass. */
+	static override itemTypesFor(data: Record<string, unknown>): RuleItemTypes {
+		const picks = data.mode === 'selectSchool' || data.mode === 'selectSpell';
+		return picks ? ['feature', 'background', 'class', 'subclass'] : null;
+	}
 
 	declare schools: string[];
 
