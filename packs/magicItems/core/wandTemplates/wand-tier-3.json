@@ -11,7 +11,7 @@
 				"id": "wand-charges",
 				"type": "chargePool",
 				"disabled": false,
-				"label": "",
+				"label": "Charges",
 				"predicate": {},
 				"priority": 1,
 				"identifier": "wand-tier-3-charges",

@@ -46,7 +46,13 @@ const TEMPLATES = [
 /** A wand: a charge pool with no recharge, one charge spent on each cast of its spell, and the wand grant. */
 function expectWand(item: Json, { charges, uuids }: { charges: string; uuids: string[] }) {
 	const [pool] = rulesOfType(item, 'chargePool');
-	expect(pool).toMatchObject({ scope: 'item', max: charges, initial: 'max', recoveries: [] });
+	expect(pool).toMatchObject({
+		label: 'Charges',
+		scope: 'item',
+		max: charges,
+		initial: 'max',
+		recoveries: [],
+	});
 	expect(pool.disabled).toBe(false);
 
 	expect(rulesOfType(item, 'chargeConsumer')).toEqual([
