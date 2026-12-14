@@ -211,12 +211,21 @@ const dependencies = {
 
 export const testDependencies = dependencies;
 
-/** The placed token of a token document uuid, or null. */
+/**
+ * The token of a token document uuid. A token on a scene that the user does not view has no
+ * placeable: then its document and actor stand in for it, which is all a use reads of a target.
+ */
 function tokenOfUuid(uuid: string): Token.Implementation | null {
 	const document = fromUuidSync(uuid as never, { strict: false }) as {
+		id?: string | null;
+		name?: string | null;
+		actor?: unknown;
 		object?: Token.Implementation | null;
 	} | null;
-	return document?.object ?? null;
+	if (!document) return null;
+	if (document.object) return document.object;
+	const { id, name, actor } = document;
+	return { id, name, actor, document } as unknown as Token.Implementation;
 }
 
 /** What `choose` settles and the rolls need. */

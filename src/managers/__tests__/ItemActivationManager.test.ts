@@ -2219,6 +2219,41 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			expect((await manager.choose())?.targets).toEqual([goblin]);
 		});
 
+		describe('named by a free use', () => {
+			const free = { of: ['uses'], reason: { key: 'Reaction' }, aimed: true };
+			const goblinActor = { name: 'Goblin' };
+
+			function useAt(token: object | null) {
+				const document = { uuid: 'Scene.far.Token.goblin', actor: goblinActor, object: token };
+				(globalThis as Record<string, unknown>).fromUuidSync = (uuid: string) =>
+					uuid === document.uuid ? document : null;
+				globals.game.user.targets = [{ document: { uuid: 'Token.ally' } }];
+				return new ItemActivationManager(
+					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+					{ free: { ...free, targets: ['Scene.far.Token.goblin'] } } as never,
+				);
+			}
+
+			const savedFromUuidSync = (globalThis as Record<string, unknown>).fromUuidSync;
+
+			afterEach(() => {
+				(globalThis as Record<string, unknown>).fromUuidSync = savedFromUuidSync;
+			});
+
+			it('are the named tokens, not the user targets', async () => {
+				const placed = { document: { uuid: 'Scene.far.Token.goblin' }, actor: goblinActor };
+
+				expect((await useAt(placed).choose())?.targets).toEqual([placed]);
+			});
+
+			it('are found also on a scene that the user does not view', async () => {
+				const [target] = (await useAt(null).choose())?.targets ?? [];
+
+				expect(target?.document.uuid).toBe('Scene.far.Token.goblin');
+				expect(target?.actor).toBe(goblinActor);
+			});
+		});
+
 		async function critWithTwoTargets(options: ItemActivationManager.ActivationOptions) {
 			globals.game.user.targets = [
 				{ document: { uuid: 'Token.goblin' } },
