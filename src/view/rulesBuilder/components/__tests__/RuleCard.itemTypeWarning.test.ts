@@ -1,0 +1,69 @@
+import { render } from '@testing-library/svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import lang from '../../../../../public/lang/en.json';
+import RuleCard from '../RuleCard.svelte';
+
+vi.stubGlobal('fromUuidSync', () => null);
+
+const proseMirrorMock = foundry.applications.elements.HTMLProseMirrorElement
+	.create as unknown as ReturnType<typeof vi.fn>;
+proseMirrorMock.mockImplementation(() => document.createElement('div'));
+
+const manager = { updateRule: vi.fn().mockResolvedValue(undefined) };
+const ruleDataModels = CONFIG.NIMBLE.ruleDataModels as Record<string, unknown>;
+const itemTypeLabels = lang.TYPES.Item as Record<string, string>;
+
+const modeRule = {
+	itemTypesFor: (data: Record<string, unknown>) =>
+		data.mode === 'pick' ? ['feature', 'background'] : null,
+	defineSchema: () => ({}),
+};
+
+const itemOf = (type: string) => ({ documentName: 'Item', type });
+
+function warningOf(rule: Record<string, unknown>, document: unknown) {
+	const { container } = render(RuleCard, {
+		rule,
+		manager,
+		document: document as never,
+	});
+	return container.querySelector('.nimble-rule-card__warning')?.textContent?.trim() ?? null;
+}
+
+beforeEach(() => {
+	const localize = game.i18n.localize.bind(game.i18n);
+	vi.spyOn(game.i18n, 'localize').mockImplementation((key: string) => {
+		const type = key.match(/^TYPES\.Item\.(\w+)$/)?.[1];
+		return type ? (itemTypeLabels[type] ?? key) : localize(key);
+	});
+	ruleDataModels.testModeRule = modeRule;
+});
+
+afterEach(() => {
+	vi.restoreAllMocks();
+	delete ruleDataModels.testModeRule;
+});
+
+describe('the item type warning on a rule card', () => {
+	it('a rule type with no declaration works on every item type', () => {
+		expect(warningOf({ id: 'r1', type: 'note' }, itemOf('object'))).toBeNull();
+	});
+
+	it('a rule type can make its item types depend on its data', () => {
+		const rule = { id: 'r1', type: 'testModeRule' };
+
+		expect(warningOf({ ...rule, mode: 'auto' }, itemOf('object'))).toBeNull();
+		expect(warningOf({ ...rule, mode: 'pick' }, itemOf('object'))).toBe(
+			'This rule does nothing on this item type (Object). It works only on these item types: Feature, Background.',
+		);
+	});
+
+	it('a rule on an Active Effect gets no item type warning', () => {
+		expect(
+			warningOf(
+				{ id: 'r1', type: 'testModeRule', mode: 'pick' },
+				{ documentName: 'ActiveEffect', type: 'nimble' },
+			),
+		).toBeNull();
+	});
+});

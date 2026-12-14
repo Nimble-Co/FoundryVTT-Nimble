@@ -2,6 +2,7 @@ import { untrack } from 'svelte';
 import localize from '#utils/localize.js';
 import type { RuleCardProps } from '#view/rulesBuilder/types.js';
 import type { RuleFormGroup } from '../../../models/rules/_formLayout.js';
+import { itemTypeWarning } from './itemTypeWarning.js';
 import { resolveFormGroups } from './ruleFormLayout.js';
 
 export const FIXED_FIELDS = new Set([
@@ -21,6 +22,7 @@ export function createRuleCardState(
 	getRule: () => Record<string, unknown>,
 	getManager: () => RuleCardProps['manager'],
 	getIsNew: () => boolean = () => false,
+	getDocument: () => RuleCardProps['document'] = () => undefined,
 ) {
 	const { ruleDataModels, ruleTypes } = CONFIG.NIMBLE;
 	const RuleClass = $derived(ruleDataModels[getRule().type as string]);
@@ -40,6 +42,7 @@ export function createRuleCardState(
 	// failures, is silently absent or force-disabled at runtime while its source
 	// still renders here. Surface the reason so the card explains itself.
 	const failure = $derived(getManager()?.failureFor?.(getRule().id as string));
+	const wrongItemType = $derived(itemTypeWarning(RuleClass, getRule(), getDocument()));
 	const ruleLabel = $derived(
 		(getRule().label as string) ||
 			localize(ruleTypes[getRule().type as string] ?? (getRule().type as string)),
@@ -175,6 +178,9 @@ export function createRuleCardState(
 		},
 		get failure() {
 			return failure;
+		},
+		get wrongItemType() {
+			return wrongItemType;
 		},
 		get ruleLabel() {
 			return ruleLabel;
