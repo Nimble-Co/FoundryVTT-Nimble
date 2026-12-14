@@ -122,6 +122,7 @@ On any other item, such as an object, a boon or an ancestry, the rule gives the 
 - Only the specific spells and the school-and-tier filter work on these items. **Known** adds no school here. A school or spell choice works only on a class feature, a background, a class or a subclass, where the creator and level-up windows use it.
 - Each item gives its own row. Two wands of Fly give two Fly rows, and a spell the hero already knows stays as a separate row that the grant never changes.
 - A player can delete a Granted Spell. It comes back only when its item is equipped again, or given back to the hero.
+- A change to the rule's spells changes the Granted Spells at once: the spells it no longer names leave, and new ones come. A spell that the player deleted stays deleted while the rule still names it.
 - While a transformation makes the item Unusable, its Granted Spells leave. They come back when the transformation ends.
 - A Granted Spell dragged to another character is a normal spell there.
 :::

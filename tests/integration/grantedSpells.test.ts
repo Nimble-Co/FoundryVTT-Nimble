@@ -48,6 +48,7 @@ const t = (key: string, data?: Record<string, string>) =>
 	data ? game.i18n.format(key, data) : game.i18n.localize(key);
 
 let lightUuid = '';
+let flyUuid = '';
 
 /** A Grant Spells rule with one named spell. */
 const grantRule = (uuid: string) => ({
@@ -185,6 +186,8 @@ describe('a Granted Spell from an item', () => {
 		const index = await pack.getIndex();
 		const light = index.contents.find((entry) => entry.name === 'Light')!;
 		lightUuid = `Compendium.${pack.collection}.Item.${light._id}`;
+		const fly = index.contents.find((entry) => entry.name === 'Fly')!;
+		flyUuid = `Compendium.${pack.collection}.Item.${fly._id}`;
 		// The Give to menu lists the heroes that a player holds.
 		player = (await User.create({ name: `${TEST_PREFIX} Player`, role: 1 } as never)) as
 			| User
@@ -314,6 +317,59 @@ describe('a Granted Spell from an item', () => {
 				'the Light row to come back',
 			);
 		}, 60_000);
+
+		test('an edit of the rule in the Rules Builder swaps Light for Fly at once', async () => {
+			const item = hero.items.get(shield.id) as unknown as Item & { sheet: TestSheet };
+			await item.sheet.render({ force: true });
+			await waitFor(() => !!item.sheet.rendered && !!item.sheet.element, 'the shield sheet');
+			const rulesTab = 'Rules';
+			const tab = [
+				...item.sheet.element.querySelectorAll<HTMLElement>('[data-tab], [role="tab"], a, button'),
+			].find(
+				(each) =>
+					(
+						each.getAttribute('aria-label') ??
+						each.dataset.tooltip ??
+						each.textContent ??
+						''
+					).trim() === rulesTab,
+			);
+			if (!tab) throw new Error(`no ${rulesTab} tab on the shield sheet`);
+			tab.click();
+			const open = t('NIMBLE.rulesBuilder.openRulesBuilder');
+			await waitFor(() => !!buttonNamed(item.sheet.element, open), open);
+			buttonNamed(item.sheet.element, open)!.click();
+
+			const builder = () =>
+				[...foundry.applications.instances.values()].find((app) =>
+					String((app as { title?: string }).title ?? '').startsWith(`${shield.name}: `),
+				) as unknown as TestSheet | undefined;
+			await waitFor(
+				() => !!builder()?.element?.querySelector('.nimble-rule-card'),
+				'the Rules Builder',
+			);
+			const card = builder()!.element.querySelector<HTMLElement>('.nimble-rule-card')!;
+			const toggle = card.querySelector<HTMLButtonElement>(
+				'.nimble-rule-card__header button[aria-expanded]',
+			);
+			if (toggle?.getAttribute('aria-expanded') === 'false') toggle.click();
+			const picker = () =>
+				[...card.querySelectorAll<HTMLElement>('.nimble-document-picker')].find((each) =>
+					each.textContent?.includes(lightUuid),
+				);
+			await waitFor(() => !!picker(), 'the Light picker');
+			dropOn(picker()!, { type: 'Item', uuid: flyUuid });
+
+			await waitFor(
+				() =>
+					grantedSpells(hero, shield.id)
+						.map(({ name }) => name)
+						.join() === 'Fly',
+				'Fly in place of Light',
+			);
+			await builder()!.close();
+			await item.sheet.close();
+		}, 30_000);
 
 		test('a delete of the shield removes its row', async () => {
 			await deleteRow(hero, shield, 'inventory');
