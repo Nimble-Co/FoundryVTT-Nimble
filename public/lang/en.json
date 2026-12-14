@@ -7933,6 +7933,11 @@
 				"character": "Character"
 			}
 		},
+		"wandCheck": {
+			"checkHint": "You are not proficient with wands, so this cast needs a DC {dc} Arcana check. Success or failure, the charge is spent.",
+			"passed": "Arcana check passed. The wand casts the spell.",
+			"failed": "Arcana check failed. The spell is not cast, and the charge is spent."
+		},
 		"spellScroll": {
 			"name": "Scroll of {spell}",
 			"unknownSpell": "Unknown Spell",

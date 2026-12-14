@@ -1,15 +1,23 @@
 import { SYSTEM_ID } from '#system';
 import type { UseCosts } from '#types/costReceipt.d.ts';
+import type { PreparedUse } from '#types/preparedUse.d.ts';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
 import type { ResolvedSpellCost, SpellCostFailure } from '#types/spellCost.d.ts';
+import { refuseUnusable } from '#utils/actorTransformation/refuseUnusable.js';
 import { CHAOS_INVOKED_FLAG, CHAOS_TICKED_FLAG, invokeChaos } from '#utils/chaos/invokeChaos.js';
+import { consumeOnResolvedItemUse } from '#utils/chargePool/chargePoolConsume.js';
+import { refuseChargeCosts } from '#utils/chargePool/refuseChargeCosts.js';
 import type { ItemActivationManager } from '../../managers/ItemActivationManager.js';
 import type { NimbleSpellData } from '../../models/item/SpellDataModel.js';
-import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
+import {
+	isResourceSpendingAutomationEnabled,
+	isRuleAutomationEnabled,
+} from '../../settings/automationSettings.js';
 import { askOnce } from '../../utils/cost/askOnce.js';
 import confirmUsingBeyond from '../../utils/cost/confirmUsingBeyond.js';
 import enrichDocumentHTML from '../../utils/documents/enrichDocumentHTML.js';
 import localize from '../../utils/localize.js';
+import { postArcanaCastCheck, rollArcanaCastCheck } from '../../utils/spell/arcanaCastCheck.js';
 import confirmSpellOverdraft from '../../utils/spell/confirmSpellOverdraft.js';
 import { previewOverdraftDamage } from '../../utils/spell/spellCost.js';
 import {
@@ -17,6 +25,7 @@ import {
 	type CastStop,
 	spendCastCosts,
 } from '../../utils/spell/spendCastCosts.js';
+import { wandCheckOf } from '../../utils/spell/wandCheck.js';
 import { NimbleBaseItem } from './base.svelte.js';
 
 interface Caster {
@@ -90,6 +99,44 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 
 	override _populateDerivedTags() {
 		super._populateDerivedTags();
+	}
+
+	/**
+	 * A Granted Spell whose grant asks the wand check: a hero without the Wands proficiency rolls a
+	 * DC 10 + tier Arcana check first. An empty wand is refused before the check. Once the check is
+	 * rolled, the charge is spent: a failure casts nothing, and a success goes on to the normal cast.
+	 */
+	override async prepareUse(
+		options: ItemActivationManager.ActivationOptions = {},
+	): Promise<PreparedUse | null> {
+		const { actor } = this;
+		const check = actor && !options.executeMacro ? wandCheckOf(actor as never, this) : null;
+		if (!check) return super.prepareUse(options);
+		if (refuseUnusable(actor, this)) return null;
+		if (refuseChargeCosts(this as unknown as Item, {})) return null;
+
+		const rolled = await rollArcanaCastCheck(actor, {
+			checkHint: localize('NIMBLE.wandCheck.checkHint', { dc: String(check.dc) }),
+			use: 'a wand',
+		});
+		if (!rolled) return null;
+
+		return {
+			finish: async () => {
+				const passed = await postArcanaCastCheck(actor, rolled, {
+					dc: check.dc,
+					flavor: this.name ?? '',
+					passed: localize('NIMBLE.wandCheck.passed'),
+					failed: localize('NIMBLE.wandCheck.failed'),
+				});
+				const cast = passed ? await super.prepareUse(options) : null;
+				if (cast) return cast.finish();
+				if (isResourceSpendingAutomationEnabled()) {
+					await consumeOnResolvedItemUse(this as unknown as Item);
+				}
+				return null;
+			},
+		};
 	}
 
 	/** `manaSpent`: the mana the cast spends on the spell. An option's mana is not in it. */
