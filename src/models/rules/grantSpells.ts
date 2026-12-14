@@ -2,6 +2,17 @@ import type { RuleItemTypes } from './_itemTypes.js';
 import { withWidget } from './_widgetOption.js';
 import { NimbleBaseRule } from './base.js';
 
+/** Only the creation and level-up windows grant from these item types. */
+const WINDOW_ITEM_TYPES = new Set(['feature', 'background', 'class', 'subclass']);
+
+/** Objects whose rules are on only while equipped. Any other object grants while held. */
+const WORN_OBJECT_TYPES = new Set(['weapon', 'armor', 'shield']);
+
+function isHeldObject(item: { type: string; system?: unknown }): boolean {
+	const objectType = (item.system as { objectType?: string } | undefined)?.objectType ?? '';
+	return item.type === 'object' && !WORN_OBJECT_TYPES.has(objectType);
+}
+
 function schema() {
 	const { fields } = foundry.data;
 
@@ -141,6 +152,22 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 				['count', 'number | null'],
 				['chosenSchools', 'string[]'],
 			]),
+		);
+	}
+
+	/**
+	 * The rule gives its Granted Spells to the hero now. Named spells and the auto mode, on an item
+	 * that the creation and level-up windows do not read. A weapon, armor or shield grants while
+	 * equipped (its rules are on); another object grants while the hero holds it. An Unusable item
+	 * is left out by the caller.
+	 */
+	get grantsNow(): boolean {
+		const { item } = this;
+		if (this.mode !== 'auto' || this.invalid || !item || !this.isOnActor) return false;
+		if (WINDOW_ITEM_TYPES.has(item.type)) return false;
+		if (this.disabled && !isHeldObject(item)) return false;
+		return (
+			this.predicate.size === 0 || this.predicate.test(this.domainWith([...this.parentDomain]))
 		);
 	}
 

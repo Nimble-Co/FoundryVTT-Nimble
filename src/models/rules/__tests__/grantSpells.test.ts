@@ -1,6 +1,46 @@
 import { describe, expect, it } from 'vitest';
 import { GrantSpellsRule } from '../grantSpells.js';
 
+interface RuleSetup {
+	itemType?: string;
+	objectType?: string;
+	mode?: string;
+	disabled?: boolean;
+	embedded?: boolean;
+	predicatePasses?: boolean;
+}
+
+function grantRule({
+	itemType = 'object',
+	objectType = 'shield',
+	mode = 'auto',
+	disabled = false,
+	embedded = true,
+	predicatePasses = true,
+}: RuleSetup = {}) {
+	const actor = { system: {}, getDomain: () => new Set<string>() };
+	const item = {
+		type: itemType,
+		system: { objectType },
+		isEmbedded: embedded,
+		actor,
+		name: 'Shield of Light',
+		uuid: 'Actor.hero.Item.shield',
+		getDomain: () => new Set<string>(),
+	};
+	const rule = new GrantSpellsRule({ type: 'grantSpells', id: 'grant' } as never, {
+		parent: item as never,
+		strict: false,
+	});
+	Object.assign(rule, { mode, disabled, uuids: ['Compendium.nimble.spells.Item.light'] });
+	Object.defineProperty(rule, 'parent', { get: () => item, configurable: true });
+	Object.defineProperty(rule, 'predicate', {
+		get: () => ({ size: 1, test: () => predicatePasses }),
+		configurable: true,
+	});
+	return rule;
+}
+
 describe('GrantSpellsRule', () => {
 	describe('schema', () => {
 		it('defines the expected fields', () => {
@@ -33,6 +73,47 @@ describe('GrantSpellsRule', () => {
 		it('exposes the picker group and i18n description key', () => {
 			expect(GrantSpellsRule.group).toBe('grants');
 			expect(GrantSpellsRule.description).toBe('NIMBLE.rules.grantSpells.description');
+		});
+	});
+
+	describe('the grant on the hero', () => {
+		it('an equipped shield grants its spells', () => {
+			expect(grantRule().grantsNow).toBe(true);
+		});
+
+		it('an unequipped shield, whose rules are off, grants nothing', () => {
+			expect(grantRule({ disabled: true }).grantsNow).toBe(false);
+		});
+
+		it.each(['weapon', 'armor'])('an unequipped %s grants nothing', (objectType) => {
+			expect(grantRule({ objectType, disabled: true }).grantsNow).toBe(false);
+		});
+
+		it('a misc object grants while the hero holds it, equipped or not', () => {
+			expect(grantRule({ objectType: 'misc', disabled: true }).grantsNow).toBe(true);
+		});
+
+		it('an item that is not on an actor grants nothing', () => {
+			expect(grantRule({ embedded: false }).grantsNow).toBe(false);
+		});
+
+		it('a grant whose condition fails grants nothing', () => {
+			expect(grantRule({ predicatePasses: false }).grantsNow).toBe(false);
+		});
+
+		it.each(['selectSchool', 'selectSpell'])('a %s pick on an object grants nothing', (mode) => {
+			expect(grantRule({ mode }).grantsNow).toBe(false);
+		});
+
+		it.each(['feature', 'background', 'class', 'subclass'])(
+			'a grant on a %s is left to the creation and level-up windows',
+			(itemType) => {
+				expect(grantRule({ itemType }).grantsNow).toBe(false);
+			},
+		);
+
+		it.each(['boon', 'ancestry', 'monsterFeature'])('a grant on a %s grants', (itemType) => {
+			expect(grantRule({ itemType }).grantsNow).toBe(true);
 		});
 	});
 });
