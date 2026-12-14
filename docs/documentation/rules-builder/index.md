@@ -48,6 +48,8 @@ On each rule card you can:
 
 Rules are listed in the order they apply. To reorder a rule, change its **Priority** number. Dragging cards does not reorder them. Dragging a rule onto another item's rule list **copies** it there, which is handy when several items share the same effect.
 
+Some rule types work only on some item types. The picker still lists every rule type, but a rule on an item type where it does nothing shows a warning line under its header. The warning names the item types where the rule works, so move the rule to one of them. For example, a **Spells** rule (under **Grants**) works only on a feature, a background, a class or a subclass. A **Spend or Sacrifice** rule works only on an item that a hero can use: a feature, an object or a spell.
+
 ## Fields every rule has
 
 Whatever the type, every rule shares a few fields:
