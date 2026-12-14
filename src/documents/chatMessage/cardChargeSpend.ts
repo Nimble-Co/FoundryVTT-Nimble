@@ -3,6 +3,7 @@ import type { OfferCard } from '#types/movement.js';
 import { runningRule } from '#utils/actor/actorRules.js';
 import {
 	buildChargePoolId,
+	itemPoolIdResolver,
 	resolveFormulaToInteger,
 	toChargePoolScope,
 } from '#utils/chargePool/helpers.js';
@@ -137,11 +138,12 @@ export class CardChargeSpend {
 			!host.spendsPoolAgain(entry);
 		if (!stillOffered) return reject('NIMBLE.chat.incomingReactions.poolSpendNoLongerOffered');
 
-		const identifier = buildChargePoolId(
-			toChargePoolScope(rule.poolScope),
-			String(rule.poolIdentifier ?? ''),
-			'',
-		);
+		const scope = toChargePoolScope(rule.poolScope);
+		const poolIdentifier = String(rule.poolIdentifier ?? '');
+		const identifier =
+			scope === 'actor'
+				? buildChargePoolId(scope, poolIdentifier, '')
+				: itemPoolIdResolver(actor as CharacterActorLike)(poolIdentifier, item.id ?? '');
 		const cost = Math.max(1, resolveFormulaToInteger(actor as CharacterActorLike, rule.cost));
 		const pool = rulePoolState(actor, identifier);
 		if (!pool) return reject('NIMBLE.chat.incomingReactions.poolSpendUnavailable');
