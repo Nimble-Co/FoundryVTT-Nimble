@@ -6,7 +6,28 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "useItemFree",
+				"disabled": false,
+				"id": "opportunistic-snark",
+				"identifier": "",
+				"label": "Opportunistic Snark",
+				"predicate": {},
+				"priority": 1,
+				"uses": "item",
+				"itemIdentifier": "vicious-mockery",
+				"triggers": [
+					"onEnemyMiss"
+				],
+				"how": "button",
+				"freeOf": [],
+				"enemyWithin": 12,
+				"atEnemy": true,
+				"damageMultiplier": 2,
+				"asReaction": true
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {

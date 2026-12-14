@@ -6,7 +6,27 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "useItemFree",
+				"disabled": false,
+				"id": "vengeful-blast",
+				"identifier": "",
+				"label": "Vengeful Blast",
+				"predicate": {},
+				"priority": 1,
+				"uses": "item",
+				"itemIdentifier": "shadow-blast",
+				"triggers": [
+					"onMinionDeath"
+				],
+				"how": "button",
+				"freeOf": [
+					"uses"
+				],
+				"asReaction": true
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
