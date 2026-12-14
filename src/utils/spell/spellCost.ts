@@ -18,6 +18,7 @@ import type { ChargePoolMap } from '../chargePool/types.js';
 import localize from '../localize.js';
 import { asChargePoolActor } from './asChargePoolActor.js';
 import { grantSettingsOf } from './grantSettings.js';
+import { withManaCostChange } from './spellManaCostChange.js';
 
 function declaresSpellcasting(spellcasting: ClassSpellcastingDeclaration | undefined): boolean {
 	if (!spellcasting) return false;
@@ -239,6 +240,11 @@ export function grantManaCostChange(actor: SpellCostActorLike, spell: SpellLike)
 	if (!grantSettingsOf(actor, spell).noMana) return 0;
 	const tier = baseCastTier(actor, spell);
 	return tier > 0 ? -tier : 0;
+}
+
+/** The mana a cast at the tier it casts at before an upcast costs, after a grant with no mana. */
+export function castManaOf(actor: SpellCostActorLike, spell: SpellLike): number {
+	return withManaCostChange(baseCastTier(actor, spell), grantManaCostChange(actor, spell));
 }
 
 /**

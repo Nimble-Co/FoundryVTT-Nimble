@@ -10,6 +10,7 @@ import { userItemName } from '#utils/documents/userItemName.js';
 import { deriveDurationDetails, expandDurationLabel, NO_END_LABEL } from '#utils/formatDuration.js';
 import localize from '#utils/localize.js';
 import { grantedSpellLinkOf } from '#utils/spell/grantedSpellLink.js';
+import { castManaOf } from '#utils/spell/spellCost.js';
 import {
 	effectLastsUntil,
 	escapeOf,
@@ -78,6 +79,9 @@ export function itemLike(item: Item): ItemLike {
 		unusable: !!(item as UsableItem).unusable,
 		formId: actorTransformIdOf(item) ?? undefined,
 		grantedBy: grantedSpellLinkOf(item)?.item,
+		...(item.type === 'spell' && grantedSpellLinkOf(item) && item.parent
+			? { castMana: castManaOf(item.parent as never, item as never) }
+			: {}),
 	};
 }
 

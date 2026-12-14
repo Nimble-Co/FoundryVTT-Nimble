@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CastCostPayer, SpellCostActorLike } from '#types/spellCost.d.ts';
 import {
 	applyOverdraftConsequence,
+	castManaOf,
 	createSpellCostResolver,
 	exceedsUnlockedSpellTier,
 	formatSpellCostLabel,
@@ -1019,6 +1020,20 @@ describe('the grant settings of a Granted Spell', () => {
 			const actor = hero({ unlockedTier: 'ignore' });
 			expect(exceedsUnlockedSpellTier(actor, ownSpell(5))).toBe(true);
 			expect(highestCastTier(actor, ownSpell(1))).toBe(2);
+		});
+	});
+
+	describe('the mana a sheet shows for the cast', () => {
+		it('is the spell tier with every setting at normal', () => {
+			expect(castManaOf(hero(), grantedSpell(2))).toBe(2);
+		});
+
+		it('is the fixed tier', () => {
+			expect(castManaOf(hero({ castTier: 2 }), grantedSpell(1))).toBe(2);
+		});
+
+		it('is 0 with no mana', () => {
+			expect(castManaOf(hero({ mana: 'none', castTier: 2 }), grantedSpell(1))).toBe(0);
 		});
 	});
 
