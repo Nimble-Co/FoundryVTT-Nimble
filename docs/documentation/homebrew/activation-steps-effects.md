@@ -85,7 +85,7 @@ Uses another item of the same creature, such as a feature that turns you into a 
 
 With **Before the card**, a cancel in either window spends nothing. The first item spends its costs first. Then the second item is used, and then the first item rolls, in the new Form. A **Button on the card** works once, for the card's owner or a GM.
 
-**Free of** sets what the second item does not spend. The action cost of both items is checked together, before anything is spent. **Gives no temp HP** takes out all temp HP of that use. **Not for the current form** leaves out the item that gave the creature's current form, so the step must start a different form. **Text on the card** is for what the table checks.
+**Free of** sets what the second item does not spend. The action cost of both items is checked together, before anything is spent. **Gives no temp HP** takes out all temp HP of that use. **Not for the current form** leaves out the item that gave the creature's current form, so the step must start a different form. **Cast a copy of a spell the creature does not have** casts a dragged compendium spell from a copy when the creature does not have it. The creature gets no new item, and its own spell goes first. **Text on the card** is for what the table checks.
 
 ::: details More about the Use an Item step
 - The step finds items by identifier. A chain that comes back to an item stops before anything is spent.
