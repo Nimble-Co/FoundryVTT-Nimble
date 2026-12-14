@@ -1,12 +1,10 @@
+import { WORN_OBJECT_TYPES } from '../../utils/wornObjectTypes.js';
 import type { RuleItemTypes } from './_itemTypes.js';
 import { withWidget } from './_widgetOption.js';
 import { NimbleBaseRule } from './base.js';
 
-/** Only the creation and level-up windows grant from these item types. */
-const WINDOW_ITEM_TYPES = new Set(['feature', 'background', 'class', 'subclass']);
-
-/** Objects whose rules are on only while equipped. Any other object grants while held. */
-const WORN_OBJECT_TYPES = new Set(['weapon', 'armor', 'shield']);
+/** Only the creation and level-up windows grant from these item types. The unlocked tier reads a class or subclass. */
+const WINDOW_ITEM_TYPES = ['feature', 'background', 'class', 'subclass'] as const;
 
 function isHeldObject(item: { type: string; system?: unknown }): boolean {
 	const objectType = (item.system as { objectType?: string } | undefined)?.objectType ?? '';
@@ -114,10 +112,10 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 	static override description = 'NIMBLE.rules.grantSpells.description';
 	static override icon = 'fa-solid fa-wand-magic-sparkles';
 
-	/** Named spells and the auto mode work on every item type. Only the creation and level-up windows make a pick, from a feature or background; the unlocked tier reads a pick rule on a class or subclass. */
+	/** A grant with no choice works on every item type. Only the creation and level-up windows make a pick. */
 	static override itemTypesFor(data: Record<string, unknown>): RuleItemTypes {
 		const picks = data.mode === 'selectSchool' || data.mode === 'selectSpell';
-		return picks ? ['feature', 'background', 'class', 'subclass'] : null;
+		return picks ? WINDOW_ITEM_TYPES : null;
 	}
 
 	declare schools: string[];
@@ -164,7 +162,7 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 	get grantsNow(): boolean {
 		const { item } = this;
 		if (this.mode !== 'auto' || this.invalid || !item || !this.isOnActor) return false;
-		if (WINDOW_ITEM_TYPES.has(item.type)) return false;
+		if ((WINDOW_ITEM_TYPES as readonly string[]).includes(item.type)) return false;
 		if (this.disabled && !isHeldObject(item)) return false;
 		return (
 			this.predicate.size === 0 || this.predicate.test(this.domainWith([...this.parentDomain]))

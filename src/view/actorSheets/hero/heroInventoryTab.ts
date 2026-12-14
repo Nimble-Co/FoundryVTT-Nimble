@@ -1,4 +1,5 @@
 import { COIN_ABBREVIATION, COIN_DENOMINATIONS } from '#utils/coins.ts';
+import { WORN_OBJECT_TYPES } from '#utils/wornObjectTypes.ts';
 import { quantityOf } from '../../../models/item/objectQuantity.ts';
 import { byName } from '../shared/rowOrder.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
@@ -15,7 +16,6 @@ const GROUPS: { id: string; types: string[] }[] = [
 	{ id: 'consumable', types: ['consumable'] },
 	{ id: 'misc', types: ['misc'] },
 ];
-const EQUIPPABLE = new Set(['weapon', 'armor', 'shield']);
 
 export interface HeroCoinView {
 	coin: string;
@@ -71,7 +71,7 @@ const storedIn = (item: ItemLike) => String(item.system.containerId ?? '');
  */
 function canEquip(item: ItemLike): boolean {
 	if (storedIn(item)) return false;
-	if (EQUIPPABLE.has(objectType(item)) || item.rules.length > 0) return true;
+	if (WORN_OBJECT_TYPES.has(objectType(item)) || item.rules.length > 0) return true;
 	return isContainer(item) && containerOf(item).requiresEquipped === true;
 }
 
