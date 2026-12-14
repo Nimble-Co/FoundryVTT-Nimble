@@ -441,6 +441,9 @@ export function itemRow(
 	const when = whenWords(item);
 	const formula = damageFormula(item, context);
 	const concentration = spell && selectedProperties(item).includes('concentration');
+	const source = item.grantedBy
+		? actor.items.find((entry) => entry.id === item.grantedBy)?.name
+		: undefined;
 
 	const lead = (
 		spell
@@ -454,6 +457,7 @@ export function itemRow(
 					range,
 					...damageWords(item, context),
 					concentration ? localize(`${SHARED}.concentration`) : '',
+					source ? format(`${SHARED}.grantedBy`, { source }) : '',
 				]
 			: [when, attack ? formula : '', range, ...(weapon ? weaponPropertyWords(item, context) : [])]
 	).filter(Boolean);
@@ -485,6 +489,7 @@ export function itemRow(
 	if (range) facts.push([localize(`${SHARED}.facts.range`), range]);
 	if (formula) facts.push([localize(`${SHARED}.facts.damage`), formula]);
 	facts.push(...usesFacts(state, context));
+	if (source) facts.push([localize(`${SHARED}.facts.source`), source]);
 
 	const mana =
 		context.combat || !context.manaFromInitiative ? actor.system.resources.mana.current : 0;
