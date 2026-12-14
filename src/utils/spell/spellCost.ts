@@ -17,6 +17,7 @@ import {
 import type { ChargePoolMap } from '../chargePool/types.js';
 import localize from '../localize.js';
 import { asChargePoolActor } from './asChargePoolActor.js';
+import { grantSettingsOf } from './grantSettings.js';
 
 function declaresSpellcasting(spellcasting: ClassSpellcastingDeclaration | undefined): boolean {
 	if (!spellcasting) return false;
@@ -151,7 +152,8 @@ export function createSpellCostResolver(
 			type: 'pool',
 			poolIdentifier,
 			poolLabel: poolEntry?.pool.label ?? poolIdentifier,
-			amount: poolCostIsFree(actor, poolIdentifier) ? 0 : amount,
+			amount:
+				poolCostIsFree(actor, poolIdentifier) || grantSettingsOf(actor, spell).noMana ? 0 : amount,
 			overdraftConsequence: spellcasting?.cost?.overdraftConsequence ?? '',
 			overdraftResolvedAtTable,
 		};
@@ -174,13 +176,17 @@ export function resolveSpellCost(
 }
 
 /**
- * Resolves the tier a spell is cast at when the actor's class declares that
+ * Resolves the tier a spell is cast at when it is pinned: by the grant of a
+ * Granted Spell that always casts at one tier, else by a class that declares
  * its spells always resolve at the highest unlocked tier. Returns null when
- * no class pins the tier, leaving the cast tier a player choice.
+ * nothing pins the tier, leaving the cast tier a player choice.
  */
 export function resolvePinnedCastTier(actor: SpellCostActorLike, spell: SpellLike): number | null {
 	const tier = spell?.system?.tier ?? 0;
 	if (tier <= 0) return null;
+
+	const grantTier = grantSettingsOf(actor, spell).castTier;
+	if (grantTier !== null) return Math.max(tier, grantTier);
 
 	if (!getDeclaringClass(actor, spell)?.spellcasting.castAtHighestTier) return null;
 
@@ -188,22 +194,51 @@ export function resolvePinnedCastTier(actor: SpellCostActorLike, spell: SpellLik
 	return Math.max(tier, unlockedTier);
 }
 
+/** The tier a cast resolves at before an upcast: the pinned tier when it lifts the spell, else its own. */
+function baseCastTier(actor: SpellCostActorLike, spell: SpellLike): number {
+	return (
+		resolveEffectiveCastTier(spell, resolvePinnedCastTier(actor, spell)) ?? spell?.system?.tier ?? 0
+	);
+}
+
 /**
- * Whether the spell's own tier sits above what the caster has unlocked.
+ * The highest tier a cast of this spell can reach, upcasts included: the tier
+ * the caster has unlocked. A grant that ignores the unlocked tier lifts it to
+ * the tier the grant casts at, and no higher. Null for an actor with no tier
+ * ladder, such as a monster.
+ */
+export function highestCastTier(actor: SpellCostActorLike, spell: SpellLike): number | null {
+	const unlockedTier = actor?.system?.resources?.highestUnlockedSpellTier;
+	if (unlockedTier === null || unlockedTier === undefined) return null;
+	if (!grantSettingsOf(actor, spell).ignoresUnlockedTier) return unlockedTier;
+	return Math.max(unlockedTier, baseCastTier(actor, spell));
+}
+
+/**
+ * Whether the tier a spell casts at sits above what the caster may cast.
  *
  * The tier control only exists for a spell that scales, so this is the bound
- * for every other cast: a spell that does not scale, a class that pins the
- * tier, or a macro. An actor with no tier ladder, such as a monster, casts at
- * the spell's own tier and is never bounded, matching computeUpcastBounds.
+ * for every other cast: a spell that does not scale, a pinned tier, or a
+ * macro. An actor with no tier ladder, such as a monster, casts at the spell's
+ * own tier and is never bounded, matching computeUpcastBounds.
  */
 export function exceedsUnlockedSpellTier(actor: SpellCostActorLike, spell: SpellLike): boolean {
-	const tier = spell?.system?.tier ?? 0;
-	if (tier <= 0) return false;
+	if ((spell?.system?.tier ?? 0) <= 0) return false;
 
-	const unlockedTier = actor?.system?.resources?.highestUnlockedSpellTier;
-	if (unlockedTier === null || unlockedTier === undefined) return false;
+	const highest = highestCastTier(actor, spell);
+	if (highest === null) return false;
 
-	return tier > unlockedTier;
+	return baseCastTier(actor, spell) > highest;
+}
+
+/**
+ * The change a grant with no mana makes to the mana a cast costs: it pays the
+ * tier the cast resolves at, so only an upcast above it costs mana.
+ */
+export function grantManaCostChange(actor: SpellCostActorLike, spell: SpellLike): number {
+	if (!grantSettingsOf(actor, spell).noMana) return 0;
+	const tier = baseCastTier(actor, spell);
+	return tier > 0 ? -tier : 0;
 }
 
 /**
