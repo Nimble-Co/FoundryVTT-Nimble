@@ -12,7 +12,7 @@ import {
 	grantKey,
 } from './grantedSpellLink.js';
 
-/** The actor flag that holds the grants that started: the key of each, item and rule. */
+/** The actor flag that holds the grants that started: their key, their spell fields, and the spells they gave. */
 const STARTED_FLAG = 'spellGrants';
 const STARTED_PATH = `flags.${SYSTEM_ID}.${STARTED_FLAG}`;
 
@@ -30,7 +30,16 @@ type GrantItem = UsableItem & {
 	id: string | null;
 	type: string;
 	rules?: Map<string, GrantRule>;
+	_stats?: { compendiumSource?: string | null } | null;
 };
+
+interface StartedGrant {
+	grant: string;
+	/** The spell fields of the rule when it gave its spells. */
+	source: string;
+	/** The compendium spells it gave. */
+	spells: string[];
+}
 
 interface GrantActor {
 	type: string;
@@ -47,9 +56,20 @@ interface SpellSource {
 	[key: string]: unknown;
 }
 
-function startedGrantsOf(actor: GrantActor): Set<string> {
+function startedGrantsOf(actor: GrantActor): Map<string, StartedGrant> {
 	const started = actor.flags?.[SYSTEM_ID]?.[STARTED_FLAG];
-	return new Set(Array.isArray(started) ? started.filter((key) => typeof key === 'string') : []);
+	const entries = (Array.isArray(started) ? started : []).filter(
+		(entry): entry is StartedGrant =>
+			typeof entry?.grant === 'string' &&
+			typeof entry.source === 'string' &&
+			Array.isArray(entry.spells),
+	);
+	return new Map(entries.map((entry) => [entry.grant, entry]));
+}
+
+/** What decides the spells of a grant. An edit that changes it changes the Granted Spells. */
+function spellFieldsOf({ uuids, schools, tiers, utilityOnly }: GrantRule): string {
+	return JSON.stringify({ uuids, schools, tiers, utilityOnly });
 }
 
 /** The grants that run on the actor now, by key. An Unusable item runs none. */
@@ -70,7 +90,7 @@ function grantsThatRun(
 
 /** The compendium spells of a grant: its named spells, else its schools and tiers. */
 async function spellUuidsOf(rule: GrantRule): Promise<string[]> {
-	const uuids = (rule.uuids ?? []).filter(Boolean);
+	const uuids = [...new Set((rule.uuids ?? []).filter(Boolean))];
 	if (uuids.length) return uuids;
 	const schools = (rule.schools ?? []).filter((school) => school !== 'known');
 	if (!schools.length) return [];
@@ -80,9 +100,9 @@ async function spellUuidsOf(rule: GrantRule): Promise<string[]> {
 	}).map(({ uuid }) => uuid);
 }
 
-async function grantedSpellSources(rule: GrantRule, link: GrantedSpellLink) {
+async function grantedSpellSources(uuids: readonly string[], link: GrantedSpellLink) {
 	const sources: SpellSource[] = [];
-	for (const uuid of await spellUuidsOf(rule)) {
+	for (const uuid of uuids) {
 		const spell = (await fromUuid(uuid)) as { type?: string; toObject(): SpellSource } | null;
 		if (spell?.type !== 'spell') continue;
 		const { _id, ...source } = spell.toObject();
@@ -93,11 +113,15 @@ async function grantedSpellSources(rule: GrantRule, link: GrantedSpellLink) {
 	return sources;
 }
 
+const uuidOf = (source: SpellSource) => String(source._stats?.compendiumSource ?? '');
+
 /**
  * Gives the hero the Granted Spells of each grant that starts, and deletes those of each grant that
  * ended or whose item left. A grant writes its spells once, when it starts: a Granted Spell deleted by
- * hand comes back only when its grant starts again. Only a spell linked to a grant is ever deleted.
- * A grant that found no spell to give does not count as started, so the next sync tries again.
+ * hand comes back only when its grant starts again. An edit of a running grant that names other
+ * spells deletes the ones it no longer names and gives the new ones. Only a spell linked to a grant
+ * is ever deleted. A grant that found no spell to give does not count as started, so the next sync
+ * tries again.
  */
 export async function syncGrantedSpells(actor: GrantActor): Promise<void> {
 	if (actor.type !== 'character') return;
@@ -105,29 +129,45 @@ export async function syncGrantedSpells(actor: GrantActor): Promise<void> {
 	const started = startedGrantsOf(actor);
 	const linked = [...actor.items].flatMap((item) => {
 		const link = item.type === 'spell' ? grantedSpellLinkOf(item) : null;
-		return link && item.id ? [{ id: item.id, key: grantKey(link) }] : [];
+		const uuid = item._stats?.compendiumSource ?? '';
+		return link && item.id ? [{ id: item.id, key: grantKey(link), uuid }] : [];
 	});
+	const linkedOf = (key: string) => linked.filter((spell) => spell.key === key);
 
-	const ended = linked.filter(({ key }) => !running.has(key)).map(({ id }) => id);
-	if (ended.length) await actor.deleteEmbeddedDocuments('Item', ended);
-
-	const linkedKeys = new Set(linked.map(({ key }) => key));
-	const startedKeys: string[] = [];
+	const deleted = linked.filter(({ key }) => !running.has(key)).map(({ id }) => id);
 	const sources: SpellSource[] = [];
+	const record: StartedGrant[] = [];
 	for (const [key, { link, rule }] of running) {
-		if (started.has(key) || linkedKeys.has(key)) {
-			startedKeys.push(key);
+		const fields = spellFieldsOf(rule);
+		const before =
+			started.get(key) ??
+			(linkedOf(key).length
+				? { grant: key, source: fields, spells: linkedOf(key).map(({ uuid }) => uuid) }
+				: null);
+		if (before?.source === fields) {
+			record.push(before);
 			continue;
 		}
-		const made = await grantedSpellSources(rule, link);
-		if (made.length) startedKeys.push(key);
+		const wanted = await spellUuidsOf(rule);
+		const kept = (before?.spells ?? []).filter((uuid) => wanted.includes(uuid));
+		const made = await grantedSpellSources(
+			wanted.filter((uuid) => !kept.includes(uuid)),
+			link,
+		);
+		for (const spell of linkedOf(key)) {
+			if (!wanted.includes(spell.uuid)) deleted.push(spell.id);
+		}
 		sources.push(...made);
+		const spells = [...kept, ...made.map(uuidOf)];
+		if (before || spells.length) record.push({ grant: key, source: fields, spells });
 	}
+	if (deleted.length) await actor.deleteEmbeddedDocuments('Item', deleted);
 	if (sources.length) await actor.createEmbeddedDocuments('Item', sources, GRANTED_SPELL_CREATE);
 
-	if (startedKeys.length !== started.size || startedKeys.some((key) => !started.has(key))) {
-		await actor.update({ [STARTED_PATH]: startedKeys });
-	}
+	const unchanged =
+		record.length === started.size &&
+		record.every((entry) => JSON.stringify(entry) === JSON.stringify(started.get(entry.grant)));
+	if (!unchanged) await actor.update({ [STARTED_PATH]: record });
 }
 
 const queue = keyedQueue();

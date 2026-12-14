@@ -26,7 +26,7 @@ function sourceItem(
 	return { id, name: `Shield ${id}`, type: 'object', unusable, rules: new Map([['grant', rule]]) };
 }
 
-function hero(items: FakeItem[], started: string[] = []) {
+function hero(items: FakeItem[], started: unknown[] = []) {
 	let nextId = 0;
 	const actor = {
 		type: 'character',
@@ -211,6 +211,63 @@ describe('syncGrantedSpells', () => {
 
 		expect(spells(actor).map(({ name }) => name)).toEqual(['Later']);
 		delete NAMES['Compendium.nimble.spells.Item.later'];
+	});
+
+	describe('an edit of a running grant', () => {
+		const ruleOf = (item: FakeItem) => item.rules!.get('grant')!;
+		const names = (actor: ReturnType<typeof hero>) => spells(actor).map(({ name }) => name);
+
+		it('that names another spell swaps the Granted Spell at once', async () => {
+			const shield = sourceItem('shield');
+			const actor = hero([shield]);
+			await sync(actor);
+
+			ruleOf(shield).uuids = [FLY];
+			await sync(actor);
+
+			expect(spells(actor)).toEqual([{ name: 'Fly', link: { item: 'shield', rule: 'grant' } }]);
+		});
+
+		it('that drops one of two spells deletes only that one', async () => {
+			const shield = sourceItem('shield', { uuids: [LIGHT, FLY] });
+			const actor = hero([shield]);
+			await sync(actor);
+
+			ruleOf(shield).uuids = [FLY];
+			await sync(actor);
+
+			expect(names(actor)).toEqual(['Fly']);
+		});
+
+		it('that adds a spell keeps a hand delete of a spell it still names', async () => {
+			const shield = sourceItem('shield');
+			const actor = hero([shield]);
+			await sync(actor);
+			actor.items.splice(
+				actor.items.findIndex((item) => item.type === 'spell'),
+				1,
+			);
+
+			ruleOf(shield).uuids = [LIGHT, FLY];
+			await sync(actor);
+
+			expect(names(actor)).toEqual(['Fly']);
+		});
+
+		it('that changes nothing about the spells adds nothing', async () => {
+			const shield = sourceItem('shield');
+			const actor = hero([shield]);
+			await sync(actor);
+			actor.items.splice(
+				actor.items.findIndex((item) => item.type === 'spell'),
+				1,
+			);
+
+			ruleOf(shield).label = 'Bright shield';
+			await sync(actor);
+
+			expect(names(actor)).toEqual([]);
+		});
 	});
 
 	it('a creature that is not a hero gets no Granted Spells', async () => {
