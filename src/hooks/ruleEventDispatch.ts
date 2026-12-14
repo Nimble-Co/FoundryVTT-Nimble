@@ -1,8 +1,10 @@
 import { systemHookName } from '#system';
 import type { MovementRecord } from '#types/movement.js';
 import type {
+	CreatureMissedContext,
 	EncounterEndContext,
 	ItemUsedContext,
+	MinionDiedContext,
 	MovementFinishedContext,
 	NimbleBaseRule,
 	RoundChangedContext,
@@ -12,6 +14,7 @@ import {
 	isMovementTrackingAutomationEnabled,
 	isRuleAutomationEnabled,
 } from '../settings/automationSettings.js';
+import { attackerTokenOf, sideTokenOf } from '../utils/actor/isEnemyAttacker.js';
 import { originOfCard, originOwnerRules } from '../utils/damage/attackOrigin.js';
 import { isActiveGM } from '../utils/isActiveGM.js';
 import { keyedQueue } from '../utils/keyedQueue.js';
@@ -21,6 +24,32 @@ import { onRuleEvent } from './ruleEvents.js';
 interface ActorWithRules {
 	rules?: NimbleBaseRule[];
 }
+
+interface SceneToken {
+	actor?: ActorWithRules | null;
+	parent?: { tokens?: Iterable<SceneToken> } | null;
+}
+
+/** Each creature with a token on the scene of `token`, once, with its first token there; not `except`. */
+function othersOnScene(
+	token: SceneToken | null | undefined,
+	except: unknown,
+): { token: SceneToken; actor: ActorWithRules }[] {
+	const seen = new Set<unknown>([except]);
+	const others: { token: SceneToken; actor: ActorWithRules }[] = [];
+	for (const each of token?.parent?.tokens ?? []) {
+		const actor = each.actor;
+		if (!actor || each === token || seen.has(actor)) continue;
+		seen.add(actor);
+		others.push({ token: each, actor });
+	}
+	return others;
+}
+
+const isMinion = (actor: unknown) => {
+	const minion = actor as { type?: string; tags?: Set<string> } | null;
+	return minion?.type === 'minion' || minion?.tags?.has('minion') === true;
+};
 
 interface NimbleDamageAppliedPayload {
 	sourceItem: unknown;
@@ -128,6 +157,35 @@ function handleAttackMissed(payload: AttackMissedPayload): void {
 		discardedCritTriggers: false,
 	};
 	void dispatch(payload.targetActor as unknown as ActorWithRules, 'onAttackReceived', context);
+
+	const attackerToken = attackerTokenOf(
+		payload.sourceActor,
+		context.card as never,
+	) as SceneToken | null;
+	for (const { token, actor } of othersOnScene(attackerToken, payload.sourceActor)) {
+		const seen: CreatureMissedContext = {
+			...context,
+			actor: actor as unknown as CreatureMissedContext['actor'],
+			token: token as unknown as TokenDocument,
+			attackerToken: attackerToken as unknown as TokenDocument,
+		};
+		void dispatch(actor, 'onCreatureMissed', seen);
+	}
+}
+
+/** Every other creature on the scene of a minion that died hears it. */
+function handleMinionKilled(death: { actor: unknown; cardId?: string }): void {
+	if (!isMinion(death.actor)) return;
+	const minionToken = sideTokenOf(death.actor as never) as SceneToken | null;
+	for (const { actor } of othersOnScene(minionToken, death.actor)) {
+		const heard: MinionDiedContext = {
+			actor: actor as unknown as MinionDiedContext['actor'],
+			minion: death.actor as MinionDiedContext['minion'],
+			...(death.cardId ? { cardId: death.cardId } : {}),
+			death,
+		};
+		void dispatch(actor, 'onMinionDied', heard);
+	}
 }
 
 function handleDiscardedCritTriggered(payload: NimbleDiscardedCritTriggeredPayload): void {
@@ -202,6 +260,7 @@ function registerEventDispatch(): void {
 	const toRules = (methodName: keyof NimbleBaseRule) => (context: { actor: unknown }) =>
 		void dispatch(context.actor as ActorWithRules, methodName, context);
 	onRuleEvent('killed', toRules('onActorKilled'));
+	onRuleEvent('killed', handleMinionKilled);
 	onRuleEvent('dying', toRules('onActorDying'));
 	onRuleEvent('healed', toRules('onActorHealed'));
 	onRuleEvent('wounded', toRules('onActorWounded'));
