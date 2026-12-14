@@ -4,10 +4,8 @@
  * granted item alongside its carrier (with dedupe via compendiumSource),
  * and maxHpBonus derives its contribution instead of writing to stored data.
  *
- * grantSpells and savingThrowRollMode are intentionally NOT covered here:
- * both are consumed exclusively by the character-creation / level-up
- * dialogs, so they have no runtime rule surface to exercise outside those
- * wizards.
+ * grantSpells is covered in grantedSpells.test.ts. savingThrowRollMode is
+ * read only by the creation and level-up windows, so it is not covered here.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
