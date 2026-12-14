@@ -1,4 +1,4 @@
-import { EQUIPPABLE_OBJECT_TYPES } from '../../utils/equippableObjectTypes.js';
+import { isNonEquippableObject } from '../../utils/equippableObjectTypes.js';
 import {
 	type GrantSettings,
 	grantSettingFields,
@@ -7,11 +7,6 @@ import {
 import { PICK_ITEM_TYPES, type RuleItemTypes, WINDOW_GRANT_ITEM_TYPES } from './_itemTypes.js';
 import { withWidget } from './_widgetOption.js';
 import { NimbleBaseRule } from './base.js';
-
-function isNonEquippableObject(item: { type: string; system?: unknown }): boolean {
-	const objectType = (item.system as { objectType?: string } | undefined)?.objectType ?? '';
-	return item.type === 'object' && !EQUIPPABLE_OBJECT_TYPES.has(objectType);
-}
 
 function schema() {
 	const { fields } = foundry.data;
@@ -111,6 +106,8 @@ declare namespace GrantSpellsRule {
  */
 class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 	static override worksOnEffects = false;
+
+	static override worksWhileHeld = true;
 
 	static override group = 'grants';
 	static override description = 'NIMBLE.rules.grantSpells.description';

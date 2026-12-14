@@ -786,10 +786,10 @@ describe('NimbleObjectItem container configuration', () => {
 describe('NimbleObjectItem.toggleEquipment', () => {
 	function makeEquippable(equipped: boolean) {
 		const update = vi.fn(async () => undefined);
-		const withAllRulesDisabled = vi.fn((disabled: boolean) => [
-			{ id: 'rule-1', type: 'armorClass', disabled },
+		const withEquipState = vi.fn((on: boolean) => [
+			{ id: 'rule-1', type: 'armorClass', disabled: !on },
 		]);
-		const item = { system: { equipped }, rules: { withAllRulesDisabled }, update };
+		const item = { system: { equipped }, rules: { withEquipState }, update };
 
 		return {
 			update,

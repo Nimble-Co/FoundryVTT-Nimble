@@ -700,7 +700,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			if (!container || !(await confirmUnequipToStore(object, container))) return false;
 
 			update['system.equipped'] = false;
-			update['system.rules'] = item.rules.withAllRulesDisabled(true);
+			update['system.rules'] = item.rules.withEquipState(false);
 		}
 
 		await this.updateItem(itemId, update);

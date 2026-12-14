@@ -1,11 +1,13 @@
 import type { ItemActivationManager } from '#managers/ItemActivationManager.js';
 import type { PreparedUse } from '#types/preparedUse.d.ts';
+import type { RuleSource } from '#types/ruleSource.d.ts';
 import { actorTransformIdOf } from '#utils/actorTransformation/actorTransformPart.js';
 import { isActorTransformPartCreate } from '#utils/actorTransformation/actorTransformPartCreate.js';
 import { refuseUnusable } from '#utils/actorTransformation/refuseUnusable.js';
 import enrichDocumentHTML from '#utils/documents/enrichDocumentHTML.js';
 import { shownItemName } from '#utils/documents/shownItemName.js';
 import { userItemName } from '#utils/documents/userItemName.js';
+import { equipToggleRules } from '#utils/equipToggleRules.js';
 import localize from '#utils/localize.js';
 import { keptD20 } from '#utils/reroll/checkRollOfCard.js';
 import { checkResult } from '#utils/rolls/checkResult.js';
@@ -70,27 +72,12 @@ async function confirmDeleteStockedContainer(name: string, storedCount: number):
 	);
 }
 
-type RuleSourceLike = {
-	disabled?: boolean;
-	[key: string]: unknown;
-};
-
-function getRuleSources(item: NimbleObjectItem): RuleSourceLike[] {
-	const rules = foundry.utils.getProperty(item, 'system.rules');
-	return Array.isArray(rules) ? (rules as RuleSourceLike[]) : [];
-}
-
 function syncRuleSourcesToEquippedState(item: NimbleObjectItem): void {
-	const rules = getRuleSources(item);
-	if (rules.length < 1) return;
-
-	const updatedRules = rules.map((rule) => ({
-		...rule,
-		disabled: !item.system.equipped,
-	}));
+	const rules = foundry.utils.getProperty(item, 'system.rules');
+	if (!Array.isArray(rules) || rules.length < 1) return;
 
 	item.updateSource({
-		'system.rules': updatedRules,
+		'system.rules': equipToggleRules(item, rules as RuleSource[], item.system.equipped),
 	} as Record<string, unknown>);
 }
 
@@ -493,7 +480,7 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 		const newEquippedState = !this.system.equipped;
 
 		await this.update({
-			'system.rules': this.rules.withAllRulesDisabled(!newEquippedState),
+			'system.rules': this.rules.withEquipState(newEquippedState),
 			'system.equipped': newEquippedState,
 		} as Record<string, unknown>);
 	}
