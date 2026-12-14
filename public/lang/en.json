@@ -3714,7 +3714,7 @@
 					"hint": "The player can pick only the items that the creature has and can use."
 				},
 				"copyIfNotOwned": {
-					"label": "Cast a copy of a spell it does not have",
+					"label": "Cast a copy of a spell the creature does not have",
 					"hint": "A spell in the list that the creature does not have is cast from a copy of the compendium spell. The creature gets no new item. A spell that it has is cast as its own."
 				},
 				"how": {

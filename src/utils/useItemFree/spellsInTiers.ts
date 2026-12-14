@@ -2,8 +2,8 @@ import type { CardEventText, SpellSchoolFilter, SpellTierRange } from '#types/ca
 import type { CastTierOptions, SpellCostActorLike, SpellLike } from '#types/spellCost.d.ts';
 import type { StepActor, StepItem } from '#types/useItemStep.d.ts';
 import { spellSchoolTurnKey, usedThisTurn } from '#utils/combat/perTurnUse.js';
-import { knownSpellSchools } from '#utils/spell/knownSpellSchools.js';
 import { exceedsUnlockedSpellTier } from '#utils/spell/spellCost.js';
+import { collectKnownSchools, type RulesArray } from '#view/dialogs/spellGrantUtils.js';
 
 type Caster = StepActor & { system?: { resources?: { highestUnlockedSpellTier?: number | null } } };
 type Spell = StepItem & { system?: { identifier?: string; tier?: number; school?: string } };
@@ -23,12 +23,24 @@ export function isSpellInTiers(
 	return tier >= lowest && tier <= highest;
 }
 
+/** The spell schools that the Grant Spells rules of the caster's features give it. */
+function knownSpellSchools(caster: Caster): Set<string> {
+	const schools = new Set<string>();
+	for (const item of caster.items ?? []) {
+		const rules = (item as { system?: { rules?: unknown } }).system?.rules;
+		if (item.type === 'feature' && Array.isArray(rules)) {
+			collectKnownSchools(rules as RulesArray, schools);
+		}
+	}
+	return schools;
+}
+
 /** A test of whether a spell's school passes the filter, for this caster. */
 export function spellSchoolTest(
 	caster: Caster,
 	{ known, notCastThisTurn }: SpellSchoolFilter = {},
 ) {
-	const knownSchools = known ? knownSpellSchools(caster as never) : null;
+	const knownSchools = known ? knownSpellSchools(caster) : null;
 	return (spell: Spell) => {
 		const school = spell.system?.school ?? '';
 		if (knownSchools && !knownSchools.has(school)) return false;

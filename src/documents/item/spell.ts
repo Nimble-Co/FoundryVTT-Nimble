@@ -214,7 +214,7 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 		if (card && chaosRollsNow(chosen) && this.actor) {
 			await invokeChaos(this.actor as never, card.id);
 		}
-		if (card && this.system.school) {
+		if (this.system.school) {
 			await markTurnUse(this.actor, spellSchoolTurnKey(this.system.school));
 		}
 		if (chosen.freeCopy) await castFreeCopy(this, chosen);
