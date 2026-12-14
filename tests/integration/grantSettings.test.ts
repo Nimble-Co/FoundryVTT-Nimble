@@ -33,7 +33,7 @@ interface TestItem {
 	id: string;
 	name: string;
 	type: string;
-	flags: Record<string, Record<string, unknown> | undefined> & {
+	flags: Record<string, Record<string, unknown>> & {
 		nimble?: { grantedSpell?: { item: string; rule: string } };
 	};
 	system: { rules?: object[] };
