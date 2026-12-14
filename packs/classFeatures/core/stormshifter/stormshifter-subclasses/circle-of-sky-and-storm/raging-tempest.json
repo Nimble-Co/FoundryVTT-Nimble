@@ -22,6 +22,8 @@
 					"lowest": 0,
 					"highest": 0
 				},
+				"knownSchools": true,
+				"schoolsNotCastThisTurn": true,
 				"triggers": [
 					"onCrit"
 				],
