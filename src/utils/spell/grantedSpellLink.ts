@@ -3,7 +3,6 @@ import { SYSTEM_ID } from '#system';
 /** The flag that links a Granted Spell to the item and the Grant Spells rule that gave it. */
 export const GRANTED_SPELL_FLAG = 'grantedSpell';
 
-/** The update path of that flag. */
 export const GRANTED_SPELL_PATH = `flags.${SYSTEM_ID}.${GRANTED_SPELL_FLAG}`;
 
 export interface GrantedSpellLink {
@@ -24,7 +23,6 @@ export function grantedSpellLinkOf({
 	return { item: link.item, rule: link.rule };
 }
 
-/** The key of one grant on an actor: its source item and rule. */
 export function grantKey({ item, rule }: GrantedSpellLink): string {
 	return `${item}.${rule}`;
 }

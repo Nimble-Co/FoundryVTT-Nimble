@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SYSTEM_ID } from '#system';
 import { UNUSABLE_REASON } from '../../actorTransformation/unusableReason.js';
 import { grantedSpellLinkOf, isGrantedSpellCreate } from '../grantedSpellLink.js';
 import { syncGrantedSpells } from '../syncGrantedSpells.js';
@@ -29,7 +30,7 @@ function hero(items: FakeItem[], started: string[] = []) {
 	let nextId = 0;
 	const actor = {
 		type: 'character',
-		flags: { nimble: { spellGrants: started } } as Record<string, Record<string, unknown>>,
+		flags: { [SYSTEM_ID]: { spellGrants: started } } as Record<string, Record<string, unknown>>,
 		effects: [],
 		items,
 		createEmbeddedDocuments: vi.fn(async (_type: string, data: FakeItem[], options: unknown) => {
@@ -46,7 +47,7 @@ function hero(items: FakeItem[], started: string[] = []) {
 				);
 		}),
 		update: vi.fn(async (data: Record<string, unknown>) => {
-			actor.flags.nimble.spellGrants = data['flags.nimble.spellGrants'];
+			actor.flags[SYSTEM_ID]!.spellGrants = data[`flags.${SYSTEM_ID}.spellGrants`];
 		}),
 	};
 	return actor;
@@ -198,6 +199,18 @@ describe('syncGrantedSpells', () => {
 		await sync(actor);
 
 		expect(spells(actor).map(({ name }) => name)).toEqual(['Light']);
+	});
+
+	it('a grant that found no spell tries again at the next sync', async () => {
+		const actor = hero([sourceItem('shield', { uuids: ['Compendium.nimble.spells.Item.later'] })]);
+		await sync(actor);
+		expect(spells(actor)).toEqual([]);
+
+		NAMES['Compendium.nimble.spells.Item.later'] = 'Later';
+		await sync(actor);
+
+		expect(spells(actor).map(({ name }) => name)).toEqual(['Later']);
+		delete NAMES['Compendium.nimble.spells.Item.later'];
 	});
 
 	it('a creature that is not a hero gets no Granted Spells', async () => {

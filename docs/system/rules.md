@@ -33,6 +33,10 @@ The actor collects all enabled rules from all items, sorts by `priority` (lower 
 
 Additional event hooks (combat, save, rest, item-used, etc.) are dispatched from the corresponding system events. See `NimbleBaseRule` for the full surface.
 
+### Granted Spells
+
+A Grant Spells rule on an item that the creation and level-up windows do not read (`grantsNow`) gives a spell at runtime. `src/hooks/grantedSpells.ts` runs `syncGrantedSpells` (`src/utils/spell/`) after each item, effect or actor change, on the active GM, else on the client of the user who acted. The sync reads the rules that run (`rulesThatRun`, so an Unusable item gives nothing), makes the spells of each grant that starts, flagged `flags.<id>.grantedSpell = { item, rule }`, and deletes the flagged spells of each grant that ended. The actor flag `spellGrants` keeps the grants that started, so a Granted Spell deleted by hand is not made again. Any other create of a flagged spell (a drop, a copy) drops the flag in `NimbleBaseItem#_preCreate`.
+
 ### Trigger table
 
 A rule with a trigger field does not override the event methods. It returns its triggers from `usedTriggers()` and gets one `onTrigger(fired)` call for each trigger that fires. `TRIGGER_EVENTS` in `base.ts` gives each trigger its event (for example `onKill` → `onActorKilled`, `onSaveFail` → `onSaveResolved`) and the check that the event is the rule's: its actor, the target of a crit, its item. `fired` holds the trigger and the context of its event, so a `switch` on `fired.trigger` gets the right context type. A trigger that is not in the table (an attack outcome, a Form event) does not go through it. `applyCondition`, `freeMove` and `useItemFree` use it.

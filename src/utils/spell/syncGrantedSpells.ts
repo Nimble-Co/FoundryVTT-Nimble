@@ -1,6 +1,7 @@
 import { SYSTEM_ID } from '#system';
 import { rulesThatRun } from '../actorTransformation/rulesThatRun.js';
 import type { UsableItem } from '../actorTransformation/unusableReason.js';
+import { keyedQueue } from '../keyedQueue.js';
 import { buildSpellIndex } from './getSpells.js';
 import { getSpellsFromIndex } from './getSpellsFromIndex.js';
 import {
@@ -96,6 +97,7 @@ async function grantedSpellSources(rule: GrantRule, link: GrantedSpellLink) {
  * Gives the hero the Granted Spells of each grant that starts, and deletes those of each grant that
  * ended or whose item left. A grant writes its spells once, when it starts: a Granted Spell deleted by
  * hand comes back only when its grant starts again. Only a spell linked to a grant is ever deleted.
+ * A grant that found no spell to give does not count as started, so the next sync tries again.
  */
 export async function syncGrantedSpells(actor: GrantActor): Promise<void> {
 	if (actor.type !== 'character') return;
@@ -109,27 +111,30 @@ export async function syncGrantedSpells(actor: GrantActor): Promise<void> {
 	const ended = linked.filter(({ key }) => !running.has(key)).map(({ id }) => id);
 	if (ended.length) await actor.deleteEmbeddedDocuments('Item', ended);
 
-	const holding = new Set(linked.map(({ key }) => key));
+	const linkedKeys = new Set(linked.map(({ key }) => key));
+	const startedKeys: string[] = [];
 	const sources: SpellSource[] = [];
 	for (const [key, { link, rule }] of running) {
-		if (started.has(key) || holding.has(key)) continue;
-		sources.push(...(await grantedSpellSources(rule, link)));
+		if (started.has(key) || linkedKeys.has(key)) {
+			startedKeys.push(key);
+			continue;
+		}
+		const made = await grantedSpellSources(rule, link);
+		if (made.length) startedKeys.push(key);
+		sources.push(...made);
 	}
 	if (sources.length) await actor.createEmbeddedDocuments('Item', sources, GRANTED_SPELL_CREATE);
 
-	const record = [...running.keys()];
-	if (record.length !== started.size || record.some((key) => !started.has(key))) {
-		await actor.update({ [STARTED_PATH]: record });
+	if (startedKeys.length !== started.size || startedKeys.some((key) => !started.has(key))) {
+		await actor.update({ [STARTED_PATH]: startedKeys });
 	}
 }
 
-const queues = new WeakMap<object, Promise<void>>();
+const queue = keyedQueue();
 
 /** Runs a sync for the actor after the ones that wait, so two never write at once. */
-export function queueGrantedSpellSync(actor: GrantActor): Promise<void> {
-	const next = (queues.get(actor) ?? Promise.resolve())
-		.then(() => syncGrantedSpells(actor))
+export function queueGrantedSpellSync(actor: GrantActor & { uuid: string }): Promise<void> {
+	return queue
+		.run(actor.uuid, () => syncGrantedSpells(actor))
 		.catch((error) => console.error('Nimble | Could not update the Granted Spells.', error));
-	queues.set(actor, next);
-	return next;
 }
