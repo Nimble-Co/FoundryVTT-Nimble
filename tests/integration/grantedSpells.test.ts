@@ -8,6 +8,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { buildCharacter } from './builders/buildCharacter.ts';
 import { createViewedTestScene, purgeTestDocuments, settle, waitFor } from './liveHelpers.ts';
 
 const TEST_PREFIX = 'V14 Granted Spells';
@@ -384,6 +385,59 @@ describe('a Granted Spell from an item', () => {
 			await waitFor(() => grantedSpells(hero).length === 0, 'the Granted Spells to go');
 			expect(hero.items.get(own.id)).toBeTruthy();
 			expect(hero.items.get(own.id)!.flags.nimble?.grantedSpell).toBeUndefined();
+		}, 30_000);
+	});
+
+	describe('a spell the hero knows from a school', () => {
+		let mage: TestActor;
+		let dartUuid = '';
+		let known: TestItem;
+		let focus: TestItem;
+
+		const darts = () =>
+			mage.items.contents.filter((item) => item.type === 'spell' && item.name === 'Flame Dart');
+
+		beforeAll(async () => {
+			mage = (await buildCharacter({
+				name: `${TEST_PREFIX} Mage`,
+				className: 'Mage',
+			})) as unknown as TestActor;
+			const pack = game.packs.get(`${game.system.id}.nimble-spells`)!;
+			const index = await pack.getIndex();
+			const entry = index.contents.find((each) => each.name === 'Flame Dart')!;
+			dartUuid = `Compendium.${pack.collection}.Item.${entry._id}`;
+			// Elemental Spellcasting gives the Fire cantrips; the creation window adds them as plain copies.
+			const dart = (await fromUuid(dartUuid)) as unknown as { toObject(): object };
+			if (!darts().length) {
+				await mage.createEmbeddedDocuments('Item', [
+					{ ...dart.toObject(), _stats: { compendiumSource: dartUuid } },
+				]);
+			}
+			[known] = darts();
+			[focus] = await mage.createEmbeddedDocuments('Item', [
+				{
+					...objectData('Ember Focus', 'misc'),
+					system: {
+						objectType: 'misc',
+						objectSizeType: 'slots',
+						slotsRequired: 1,
+						rules: [{ ...grantRule(dartUuid), id: 'grantDart' }],
+					},
+				},
+			]);
+		}, 60_000);
+
+		test('the grant adds its own row beside the spell from the school', async () => {
+			await waitFor(() => grantedSpells(mage, focus.id).length === 1, 'the Granted Flame Dart');
+			expect(darts()).toHaveLength(2);
+			expect(mage.items.get(known.id)!.flags.nimble?.grantedSpell).toBeUndefined();
+		}, 30_000);
+
+		test('the end of the grant leaves the spell from the school as it was', async () => {
+			await deleteRow(mage, focus, 'inventory');
+			await waitFor(() => grantedSpells(mage).length === 0, 'the Granted Flame Dart to go');
+			expect(darts().map(({ id }) => id)).toEqual([known.id]);
+			await mage.sheet.close();
 		}, 30_000);
 	});
 });

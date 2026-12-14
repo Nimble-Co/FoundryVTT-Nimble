@@ -116,10 +116,10 @@ Three routes, from manual to automatic:
 2. **The character creator and level-up.** School selections made during character creation and leveling pull in matching spells automatically, including your homebrew, provided its school and tier are set correctly.
 3. **A grant-spells rule.** Add a **Spells** grant rule to a class feature (or any rule-bearing item). It can grant by school-and-tier filter, grant specific spells you drop in, or present a school/spell choice to the player. See the [grants reference](../reference/rules-grants.md).
 
-On an object, a boon or an ancestry, the rule gives the hero a **Granted Spell** at once: a spell row on the Spells tab whose line names the item, such as "From Shield of Light". A weapon, armor or shield gives its spells while it is equipped. Any other object gives them while the hero has it. When the item leaves the hero or is unequipped, its Granted Spells leave too.
+On any other item, such as an object, a boon or an ancestry, the rule gives the hero a **Granted Spell** at once: a spell row on the Spells tab whose line names the item, such as "From Shield of Light". A weapon, armor or shield gives its spells while it is equipped. Any other object gives them while the hero has it. When the item leaves the hero or is unequipped, its Granted Spells leave too.
 
 ::: details How a Granted Spell behaves
-- Only the specific spells and the school-and-tier filter work on these items. A school or spell choice works only on a class feature or a background, where the creator and level-up windows ask for it.
+- Only the specific spells and the school-and-tier filter work on these items. **Known** adds no school here. A school or spell choice works only on a class feature, a background, a class or a subclass, where the creator and level-up windows use it.
 - Each item gives its own row. Two wands of Fly give two Fly rows, and a spell the hero already knows stays as a separate row that the grant never changes.
 - A player can delete a Granted Spell. It comes back only when its item is equipped again, or given back to the hero.
 - While a transformation makes the item Unusable, its Granted Spells leave. They come back when the transformation ends.
