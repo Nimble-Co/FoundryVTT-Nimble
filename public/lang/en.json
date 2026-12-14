@@ -3796,7 +3796,7 @@
 				},
 				"asReaction": {
 					"label": "As a reaction",
-					"hint": "The use is a Reaction: it spends its actions, and its card says Reaction. Off: the use spends no action."
+					"hint": "The use is a Reaction: it spends 1 action, whatever the item costs, and its card says Reaction. Off: the use spends no action."
 				}
 			},
 			"additionalMark": {

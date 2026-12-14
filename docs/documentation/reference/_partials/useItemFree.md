@@ -1,7 +1,7 @@
 **What it uses** is one item, a list of items that the player chooses from, or a spell that the player chooses. **How** sets when the use happens:
 
 - **At once** uses one item with no window.
-- **With a button on the card** puts a **Use** button on the card of the event. It opens the item's normal window with the player's targets, and spends no action unless **As a reaction** is on.
+- **With a button on the card** puts a **Use** button on the card of the event. It opens the item's normal window with the player's targets, and spends no action. With **As a reaction** on, it spends 1 action, whatever the item costs.
 - **When the player uses it as normal** adds no button. While the Condition box matches, the normal use is free.
 
 **Charge pool** spends 1 charge when the item is used. **Not for the current form** leaves out the item that gave the creature's current form, so going back into the same form is not free. **Free of** **Unlocked tier** lets this one use cast a spell above the creature's unlocked tier. Other casts of the spell keep the limit, and an upcast still stops at the unlocked tier. Firebrand uses it for Enchant Weapon on Initiative.

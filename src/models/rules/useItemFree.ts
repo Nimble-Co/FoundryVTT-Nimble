@@ -698,7 +698,8 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 			...(this.noTempHp ? { noTempHp: true } : {}),
 			...(this.uses === 'spell' ? { highestTier: this.#tiers().highest } : {}),
 			...((this.damageMultiplier ?? 1) !== 1 ? { damageMultiplier: this.damageMultiplier } : {}),
-			...(this.asReaction ? { spendsAction: true } : {}),
+			// A reaction costs 1 action (Core rules, Heroic Reactions).
+			...(this.asReaction ? { spendsAction: true, actionCost: 1 } : {}),
 		};
 	}
 

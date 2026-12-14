@@ -1362,6 +1362,18 @@ describe('a prepared use of a hero in combat', () => {
 		expect(combatant.system.actions.base.current).toBe(1);
 		expect(combatant.attacks.count).toBe(1);
 	});
+
+	it('as a reaction, spends 1 action, whatever the item costs', async () => {
+		const { combatant, prepare } = fighter();
+
+		const use = await prepare({
+			fastForward: true,
+			free: { of: ['mana'], reason: { key: 'Reaction' }, spendsAction: true, actionCost: 1 },
+		});
+		await use?.finish();
+
+		expect(combatant.system.actions.base.current).toBe(2);
+	});
 });
 
 describe('a prepared use of a copy that the hero does not have', () => {

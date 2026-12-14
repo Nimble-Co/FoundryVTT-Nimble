@@ -236,6 +236,8 @@ export interface FreeUseAction extends HolderLine {
 		highestTier?: number;
 		/** The use spends its actions, as a reaction. */
 		spendsAction?: boolean;
+		/** The actions the use spends, in place of the item's action cost. */
+		actionCost?: number;
 		/** The damage of the use is multiplied by it. */
 		damageMultiplier?: number;
 		/** The tokens the use targets, by uuid, in place of the user's targets. */

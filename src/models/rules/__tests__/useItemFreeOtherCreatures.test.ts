@@ -190,6 +190,7 @@ describe('UseItemFreeRule: triggers that other creatures hear', () => {
 
 			expect(offerOf(0)?.[0].free).toMatchObject({
 				spendsAction: true,
+				actionCost: 1,
 				reason: { key: 'NIMBLE.rules.useItemFree.reactionLine' },
 			});
 			expect(offerOf(1)?.[0].free).not.toHaveProperty('spendsAction');
