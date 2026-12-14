@@ -129,20 +129,19 @@ On a class feature, a background, a class or a subclass, a rule with specific sp
 - A Granted Spell dragged to another character is a normal spell there.
 :::
 
-Three settings on the rule change how its Granted Spells are cast, with no edit to the spell: **Always cast at tier**, **Mana** and **Unlocked tier**. Each one starts at the normal spell limit. The [Spells grant reference](../reference/rules-grants.md#spells) has an example.
+Four settings on the rule change how its Granted Spells are cast, with no edit to the spell: **Always cast at tier**, **Mana**, **Unlocked tier** and **Wand check**. Each one starts at the normal spell limit. The [Spells grant reference](../reference/rules-grants.md#spells) has an example.
+
+::: warning Check the school and tier
+Automatic granting filters on school and tier. A homebrew spell with the wrong tier, or left as a cantrip by accident, will silently be offered to the wrong characters, or to no one.
+:::
 
 ### Wands
 
 A wand is an object with three rules: a **Charge Pool** with the printed charges and no recovery, a **Charge Consumer** with **Spent on** set to a cast of a spell it grants, and a **Grant Spells** rule with Mana **None**, Unlocked tier **Ignore** and **Wand check** on. The compendium wands are built this way. On a wand template, drop the spell on the rule and set the charges.
 
-- Each cast of the wand's spell from the Spells tab spends one charge and no mana. Using the wand item itself spends nothing.
-- With **Wand check** on, a hero without the Wands weapon proficiency first rolls a DC 10 + spell tier Arcana check. On a failure the spell is not cast, and the charge is still spent.
-- At 0 charges the cast is refused, and the wand stays. Nothing refills it: type the charges on its row when your table recharges it.
+- Each cast spends one charge and no mana. A use of the wand item itself spends nothing.
+- At 0 charges the cast is refused, and the wand stays. To refill it, type the charges on its row.
 - A stowed wand keeps its spell and its charges.
-
-::: warning Check the school and tier
-Automatic granting filters on school and tier. A homebrew spell with the wrong tier, or left as a cantrip by accident, will silently be offered to the wrong characters, or to no one.
-:::
 
 ## Related pages
 
