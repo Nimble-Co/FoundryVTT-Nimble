@@ -8,6 +8,7 @@ import { Predicate, type RawPredicate } from '../../etc/Predicate.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
 import { withoutRefills } from '../actorTransformation/withoutRefills.js';
 import { checkFormulaReferences, poolOwner, ruleOwner } from '../rolls/formulaReferences.js';
+import { grantedSpellLinkOf } from '../spell/grantedSpellLink.js';
 import type {
 	CharacterActorLike,
 	ChargeConsumerRuleLike,
@@ -579,6 +580,14 @@ function buildEffectiveChargePoolMap(actor: CharacterActorLike): ChargePoolMap {
 	return nextPools;
 }
 
+/** The item whose grant gave this Granted Spell, on the same actor. Its "spent on a cast" consumers apply. */
+function grantSourceOf(actor: CharacterActorLike, item: RuleBackedItem): RuleBackedItem | null {
+	if (item.type !== 'spell') return null;
+	const link = grantedSpellLinkOf(item as never);
+	if (!link) return null;
+	return (actor.items.get(link.item) as RuleBackedItem | undefined) ?? null;
+}
+
 /**
  * The charge consumers declared on an item.
  *
@@ -596,13 +605,17 @@ function getChargeConsumers(
 		freeUse = false,
 	}: { includeVariable?: boolean; freeUse?: boolean } = {},
 ): ChargeConsumerState[] {
-	const rules = item.rules;
-	if (!rules) return [];
 	const sourceItemId = normalizeIdentifier(item.id);
 	if (sourceItemId.length < 1) return [];
+	const own = [...(item.rules?.values() ?? [])].filter(
+		(rule) => (rule as ChargeConsumerRuleLike).spentOn !== 'grantedSpells',
+	);
+	const fromGrant = [...(grantSourceOf(actor, item)?.rules?.values() ?? [])].filter(
+		(rule) => (rule as ChargeConsumerRuleLike).spentOn === 'grantedSpells',
+	);
 
 	const consumers: ChargeConsumerState[] = [];
-	for (const rule of rules.values()) {
+	for (const rule of [...own, ...fromGrant]) {
 		if (rule.type !== 'chargeConsumer' || rule.disabled) continue;
 		const consumerRule = rule as ChargeConsumerRuleLike;
 		// Respect the rule's predicate. A consumer that does not apply is skipped

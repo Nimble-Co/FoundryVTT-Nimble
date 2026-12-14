@@ -11,6 +11,8 @@ const CHARGE_CONSUMER_COST_MODES = [...ChargePoolRuleConfig.costModes];
 const CARD_OFFER_TRIGGERS = [...DicePoolRuleConfig.cardOfferTriggers];
 const SIZES = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'] as const;
 const WORDS = 'NIMBLE.rules.chargeConsumer';
+/** A use of the item itself, or a cast of a spell that the item grants (a wand). */
+const SPENT_ON = ['use', 'grantedSpells'] as const;
 
 const offeredOnCard = (data: Record<string, unknown>) => !!data.cardOffer;
 
@@ -107,6 +109,18 @@ function schema() {
 				label: 'NIMBLE.rules.chargeConsumer.allowFree.label',
 				hint: 'NIMBLE.rules.chargeConsumer.allowFree.hint',
 				showWhen: (data: Record<string, unknown>) => data.costMode !== 'variable',
+			}),
+		),
+		spentOn: new fields.StringField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: 'use',
+				label: `${WORDS}.spentOn.label`,
+				hint: `${WORDS}.spentOn.hint`,
+				choices: () =>
+					Object.fromEntries(SPENT_ON.map((on) => [on, `${WORDS}.spentOn.choices.${on}`])),
+				showWhen: (data: Record<string, unknown>) => !data.cardOffer,
 			}),
 		),
 		oncePerTurn: new fields.BooleanField({
@@ -210,6 +224,9 @@ class ChargeConsumerRule extends NimbleBaseRule<ChargeConsumerRule.Schema> {
 	/** The roll window has a tick to use the item with no charge. */
 	declare allowFree: boolean;
 
+	/** A use of this item spends it, or a cast of a Granted Spell from this item does. */
+	declare spentOn: (typeof SPENT_ON)[number];
+
 	/** A use with this charge is 1/turn, shared with the item's 1/turn options. */
 	declare oncePerTurn: boolean;
 
@@ -243,6 +260,7 @@ class ChargeConsumerRule extends NimbleBaseRule<ChargeConsumerRule.Schema> {
 				['cost', 'string'],
 				['maxCost', 'string'],
 				['allowFree', 'boolean'],
+				['spentOn', '"use" | "grantedSpells"'],
 				['oncePerTurn', 'boolean'],
 				['cardOffer', '"hit" | "criticalHit" | null'],
 				['cardOfferSource', '"any" | "weapon" | "spell"'],

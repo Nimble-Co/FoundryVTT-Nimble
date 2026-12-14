@@ -2483,6 +2483,14 @@
 					"label": "Use without a charge",
 					"hint": "The roll window gets a tick, off at first, to use the item and spend no charge, for a use that another feature makes free. The system changes nothing else of that use: what a free use does not give stays with the player."
 				},
+				"spentOn": {
+					"label": "Spent on",
+					"hint": "A use of this item, or a cast of a spell that this item grants with a Grant Spells rule (a wand). With the second, a use of the item itself spends no charge.",
+					"choices": {
+						"use": "A use of this item",
+						"grantedSpells": "A cast of a spell it grants"
+					}
+				},
 				"oncePerTurn": {
 					"label": "1/turn",
 					"hint": "One use each turn, of any creature. The 1/turn options on the same item, such as a Defend option, share it. Outside combat there is no limit."
