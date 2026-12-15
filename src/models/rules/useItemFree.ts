@@ -255,8 +255,7 @@ function schema() {
 				initial: false,
 				label: `${WORDS}.againstQuarry.label`,
 				hint: `${WORDS}.againstQuarry.hint`,
-				showWhen: (data: Record<string, unknown>) =>
-					Array.isArray(data.triggers) && data.triggers.includes('onCrit'),
+				showWhen: picksTrigger('onCrit'),
 			}),
 		),
 		tieredSpellsOnly: new fields.BooleanField(
