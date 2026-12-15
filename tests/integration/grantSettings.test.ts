@@ -318,6 +318,113 @@ describe('the grant settings on a Mage who has unlocked tier 2', () => {
 	}, 60_000);
 });
 
+describe('a free use that lets the player pick a spell', () => {
+	let mage: Hero;
+
+	beforeAll(async () => {
+		mage = (await buildCharacter({
+			name: `${TEST_PREFIX} Mage Spell Pick`,
+			className: 'Mage',
+			level: 4,
+		})) as Hero;
+		await mage.createEmbeddedDocuments('Item', [
+			{
+				name: `${TEST_PREFIX} Spell Pick`,
+				type: 'feature',
+				system: {
+					rules: [
+						{
+							type: 'useItemFree',
+							id: 'spellPick',
+							label: 'Spell pick',
+							uses: 'spell',
+							spellTiers: { lowest: 0, highest: 9 },
+							triggers: ['onSpellCast'],
+							how: 'button',
+							freeOf: ['uses', 'mana'],
+							predicate: {},
+							priority: 1,
+							disabled: false,
+						},
+					],
+				},
+			},
+		]);
+		await settle();
+	}, 120_000);
+
+	afterAll(async () => {
+		for (const app of [...foundry.applications.instances.values()] as Array<{
+			constructor: { name: string };
+			close(): Promise<unknown>;
+		}>) {
+			if (app.constructor.name === 'ChoiceDialog') await app.close();
+		}
+	});
+
+	test('lists a Granted Spell above the unlocked tier when its grant ignores the unlocked tier', async () => {
+		const fly = await spellUuid('Fly');
+		const ignite = await spellUuid('Ignite');
+		await giveWand(mage, 'Wand of Fly, kept tier', fly);
+		await giveWand(mage, 'Wand of Fly, any tier', fly, { unlockedTier: 'ignore' });
+		const [ownIgnite] = await mage.createEmbeddedDocuments('Item', [
+			{
+				...((await fromUuid(ignite)) as unknown as { toObject(): object }).toObject(),
+				_id: undefined,
+			},
+			{
+				...((await fromUuid(fly)) as unknown as { toObject(): object }).toObject(),
+				_id: undefined,
+			},
+		]);
+		await fillMana(mage);
+
+		const sidebar = ui.sidebar as unknown as {
+			expand(): void;
+			changeTab(tab: string, group: string): void;
+		};
+		sidebar.expand();
+		sidebar.changeTab('chat', 'primary');
+		await settle(300);
+		const card = await castFast(mage, ownIgnite!);
+		expect(card, 'the Ignite card').toBeTruthy();
+
+		const button = () =>
+			document.querySelector<HTMLButtonElement>(
+				`#sidebar [data-message-id="${card!.id}"] .nimble-card-events__line[data-event-kind="freeUse"] button.nimble-card-events__action`,
+			);
+		await waitFor(() => !!button(), 'the free use button on the Ignite card', { timeout: 15_000 });
+		button()!.click();
+
+		const chooser = () =>
+			(
+				[...foundry.applications.instances.values()] as Array<{
+					constructor: { name: string };
+					element?: HTMLElement;
+				}>
+			).find((app) => app.constructor.name === 'ChoiceDialog' && !!app.element?.isConnected);
+		await waitFor(() => !!chooser(), 'the spell list', { timeout: 15_000 });
+		await settle(300);
+		const root = chooser()!.element!;
+		const rowsOf = () =>
+			[...root.querySelectorAll<HTMLElement>('[role=radio]')].map(
+				(row) => row.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+			);
+		expect(rowsOf().some((row) => row.includes('Ignite'))).toBe(true);
+
+		const tier3 = [...root.querySelectorAll<HTMLButtonElement>('[role=tab]')].find((tab) =>
+			tab.textContent?.trim().startsWith(t('NIMBLE.spells.tiers.tier3')),
+		);
+		expect(tier3, 'a Tier 3 tab').toBeTruthy();
+		tier3!.click();
+		await settle(300);
+
+		const tier3Rows = rowsOf();
+		expect(tier3Rows, 'one Fly: the one whose grant ignores the unlocked tier').toHaveLength(1);
+		expect(tier3Rows[0]).toContain('Fly');
+	}, 120_000);
+});
+
 describe('the grant settings on a Shadowmancer', () => {
 	test('always tier 2 wins over the class cast at the highest tier', async () => {
 		const shadowmancer = (await buildCharacter({
