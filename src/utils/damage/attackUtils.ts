@@ -48,9 +48,9 @@ export function getUnarmedDamageFormula(actor: ProficiencyActor): string {
  */
 export function hasUnarmedProficiency(actor: ProficiencyActor): boolean {
 	const weapons = getCharacterSystem(actor).proficiencies?.weapons;
-	if (!weapons) return false;
-	if (weapons instanceof Set) return weapons.has(UNARMED_STRIKE_PROFICIENCY);
-	return Array.isArray(weapons) && weapons.includes(UNARMED_STRIKE_PROFICIENCY);
+	if (!(weapons instanceof Set) && !Array.isArray(weapons)) return false;
+	const unarmed = proficiencyKey(UNARMED_STRIKE_PROFICIENCY);
+	return [...weapons].some((entry) => proficiencyKey(entry) === unarmed);
 }
 
 /**
