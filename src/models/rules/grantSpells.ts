@@ -1,4 +1,3 @@
-import { isNonEquippableObject } from '../../utils/equippableObjectTypes.js';
 import {
 	type GrantSettings,
 	grantSettingFields,
@@ -175,7 +174,7 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 		const { item } = this;
 		if (this.mode !== 'auto' || this.invalid || !item || !this.isOnActor) return false;
 		if (WINDOW_GRANT_ITEM_TYPES.includes(item.type)) return false;
-		if (this.disabled && !isNonEquippableObject(item)) return false;
+		if (this.disabled) return false;
 		return (
 			this.predicate.size === 0 || this.predicate.test(this.domainWith([...this.parentDomain]))
 		);

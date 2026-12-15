@@ -143,8 +143,12 @@ describe('GrantSpellsRule', () => {
 			expect(grantRule({ objectType, disabled: true }).grantsNow).toBe(false);
 		});
 
-		it('a misc object grants while the hero holds it, equipped or not', () => {
-			expect(grantRule({ objectType: 'misc', disabled: true }).grantsNow).toBe(true);
+		it('a misc object grants while the hero has it', () => {
+			expect(grantRule({ objectType: 'misc' }).grantsNow).toBe(true);
+		});
+
+		it('a misc object whose grant the GM turns off grants nothing', () => {
+			expect(grantRule({ objectType: 'misc', disabled: true }).grantsNow).toBe(false);
 		});
 
 		it('an item that is not on an actor grants nothing', () => {
