@@ -33,7 +33,7 @@ Click **Add Rule** to open the rule picker. Rule types are organized into six gr
 - **Resources** give the item or character a pool to spend: charges, dice, or combat mana.
 - **Notes** add reminders and messages without changing any numbers.
 
-Each entry shows a short description of what it does. Pick one and a new rule card appears.
+Each entry says what the rule does. Pick one to add a rule card.
 
 ![The Add Rule picker open, showing the six groups](/images/documentation/rules-picker.png)
 
@@ -41,19 +41,14 @@ On each rule card you can:
 
 - **Expand or collapse** the card with the chevron button. The window header also has expand-all and collapse-all buttons.
 - **Enable or disable** the rule with the toggle button. A disabled rule is kept but does nothing. The header has enable-all and disable-all buttons too.
-- **Edit raw JSON** with the code button, a plain-text view of the rule for power users. You can switch back to the builder at any time.
+- **Edit raw JSON** with the code button. You can switch back to the builder at any time.
 - **Delete** the rule with the trash button.
 
 ![The Rules Builder window open on an item, with a rule card expanded for editing](/images/documentation/rules-builder-example-item.png)
 
-Rules are listed in the order they apply. To reorder a rule, change its **Priority** number. Dragging cards does not reorder them. Dragging a rule onto another item's rule list **copies** it there, which is handy when several items share the same effect.
+Rules are listed in the order they apply. To reorder a rule, change its **Priority** number. Dragging cards does not reorder them. Dragging a rule onto another item's rule list **copies** it there.
 
-Some rule types work only on some item types. The picker still lists every rule type, but a rule on an item type where it does nothing shows a warning line under its header. The warning names the item types where the rule works, so move the rule to one of them.
-
-::: details Examples of the warning
-- A **Spells** rule (under **Grants**) works on a feature, a background, a class or a subclass. With **Selection mode** set to pick schools or spells, it works only on a feature or a background, because only the character creation and level-up windows make that pick.
-- A **Spend or Sacrifice** rule works only on an item that a creature can use: a feature, a monster feature, an object or a spell.
-:::
+A rule on an item type where it does nothing shows a warning that names the item types where it works.
 
 ## Fields every rule has
 
