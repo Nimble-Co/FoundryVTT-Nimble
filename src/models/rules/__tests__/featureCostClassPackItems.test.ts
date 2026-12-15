@@ -226,16 +226,30 @@ describe('Stormshifter costs that wait on the Direbeast forms', () => {
 });
 
 describe('Shadowmancer costs', () => {
-	it('Enveloped by the Master sacrifices 1d4 Wounds, even past what the caster has', () => {
-		const item = readItem(`${SHADOWMANCER}/pact-of-the-red-dragon/enveloped-by-the-master.json`);
+	it('Enveloped by the Master sacrifices 1d4 Wounds in place of Pilfered Power, even past what the caster has, on Dragonform only', () => {
+		const option = optionOf(
+			readItem(`${SHADOWMANCER}/pact-of-the-red-dragon/enveloped-by-the-master.json`),
+		);
 
-		expect(costOf(item)).toMatchObject({
+		expect(option).toMatchObject({
+			target: 'spell',
 			kind: 'wounds',
 			spendMode: 'fixed',
 			amount: '1d4',
 			beyond: 'allowed',
+			replacesSpellCost: true,
+			chargePoolIdentifier: '',
+			manaSet: null,
 			disabled: false,
 		});
+		expect(option.appliesToSpell(spellAt('fire/dragonform.json'))).toBe(true);
+		expect(option.appliesToSpell(spellAt('fire/pyroclasm.json'))).toBe(false);
+	});
+
+	it('Enveloped by the Master has no Spend or Sacrifice rule of its own, as it has no activation', () => {
+		const item = readItem(`${SHADOWMANCER}/pact-of-the-red-dragon/enveloped-by-the-master.json`);
+
+		expect(rulesOfType(item, 'resourceCost')).toEqual([]);
 	});
 
 	it('Shadowfrost spends exactly 10 temp HP in place of Pilfered Power, on Cryosleep and Rimeblades', () => {
@@ -278,6 +292,38 @@ describe('Shadowmancer costs', () => {
 		expect(option.appliesToSpell(spellAt('ice/arctic-annihilation.json'))).toBe(true);
 		expect(option.appliesToSpell(spellAt('fire/enchant-weapon.json'))).toBe(false);
 	});
+
+	it.each([
+		[
+			'Enveloped by the Master',
+			'pact-of-the-red-dragon/enveloped-by-the-master.json',
+			['fire/dragonform.json'],
+		],
+		[
+			"Cryomancer's Reprisal",
+			'pact-of-the-abyssal-depths/cryomancers-reprisal.json',
+			['ice/glacier-strike.json', 'ice/arctic-annihilation.json'],
+		],
+	])(
+		'%s grants its spells above the unlocked tier, at their own tier and mana',
+		(_name, path, spells) => {
+			const [grant, ...more] = rulesOfType(readItem(`${SHADOWMANCER}/${path}`), 'grantSpells');
+			expect(more).toEqual([]);
+			expectKnownFields(grant);
+
+			expect(grant).toMatchObject({
+				mode: 'auto',
+				unlockedTier: 'ignore',
+				mana: 'normal',
+				castTier: null,
+				predicate: {},
+				disabled: false,
+			});
+			const uuidOf = (spell: string) =>
+				`Compendium.nimble.nimble-spells.Item.${spellAt(spell)._id}`;
+			expect(grant.uuids).toEqual(spells.map(uuidOf));
+		},
+	);
 
 	it("Cryomancer's Reprisal gives an aura after the cast: the next melee hitter takes cold damage of half the HP sacrificed", () => {
 		const item = readItem(`${SHADOWMANCER}/pact-of-the-abyssal-depths/cryomancers-reprisal.json`);
