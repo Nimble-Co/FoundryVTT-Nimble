@@ -10,7 +10,7 @@ import {
 	settleChosenUseOptions,
 	spellManaWithOptions,
 } from '../../utils/spell/spellUseOptions.js';
-import { withOnlyCostOfGrant } from '../../utils/useOption/onlyCostOfGrant.js';
+import { defaultSpendOption, withOnlyCostOfGrant } from '../../utils/useOption/onlyCostOfGrant.js';
 import { useOptionGroups } from '../../utils/useOption/useOptionGroups.js';
 import { applyUseOptionChanges } from './applyUseOptionChanges.js';
 import { pickRidersOf, withPickAmounts } from './useOptionPicks.js';
@@ -38,6 +38,22 @@ export function useOptionGroupsOfItem(
 		return useOptionGroups(actor, (rule) => rule.appliesToWeapon(target));
 	}
 	return [];
+}
+
+/**
+ * What a cast of this Granted Spell pays when an option of its source item is its only cost, or null
+ * when the spell's own cost applies.
+ */
+export function onlyCostOfSpell(
+	actor: Actor | null | undefined,
+	item: unknown,
+): UseOptionGroup['options'][number]['cost'] | null {
+	if (!grantedSpellLinkOf(item as never)) return null;
+	for (const group of useOptionGroupsOfItem(actor, item)) {
+		const option = defaultSpendOption(group);
+		if (option) return option.cost;
+	}
+	return null;
 }
 
 /** Whether an option the dialog of this spell offers can change the actions the use costs. */

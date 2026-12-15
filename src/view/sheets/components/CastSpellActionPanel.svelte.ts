@@ -1,7 +1,9 @@
 import type { SpellCostActorLike, SpellLike } from '#types/spellCost.d.ts';
 import type { NimbleCharacter } from '../../../documents/actor/character.js';
+import { onlyCostOfSpell } from '../../../managers/itemActivation/useOptionActivation.js';
 import { flattenActivationEffects } from '../../../utils/activationEffects.js';
 import formatActivationCostLabel from '../../../utils/combat/formatActivationCostLabel.js';
+import { resourceCostText } from '../../../utils/cost/resourceCostWords.js';
 import sortItems from '../../../utils/documents/sortItems.js';
 import localize from '../../../utils/localize.js';
 import { evaluateFormula as evalFormula } from '../../../utils/rolls/evaluateFormula.js';
@@ -105,6 +107,8 @@ export function createSpellPanelState(
 		return new Map<unknown, string | null>(
 			spells.map((spell) => {
 				const spellLike = spell as unknown as SpellLike;
+				const onlyCost = onlyCostOfSpell(actor as never, spell);
+				if (onlyCost) return [spell, resourceCostText(onlyCost.kind, onlyCost.amount)];
 				const cost = resolveCost(spellLike, {
 					castTier:
 						resolveEffectiveCastTier(spellLike, resolvePinnedCastTier(actor, spellLike)) ??
