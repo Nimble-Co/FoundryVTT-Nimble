@@ -129,21 +129,12 @@ On a class feature, a background, a class or a subclass, a rule with specific sp
 - A Granted Spell dragged to another character is a normal spell there.
 :::
 
-Five settings on the rule change how its Granted Spells are cast, with no edit to the spell: **Always cast at tier**, **Mana**, **Unlocked tier**, **Cast actions** and **Wand check**. Each one starts at the normal spell limit. The [Spells grant reference](../reference/rules-grants.md#spells) has an example.
+Five settings on the rule change how its Granted Spells are cast, with no edit to the spell: **Always cast at tier**, **Mana**, **Unlocked tier**, **Cast actions** and **Wand check**. Each one starts at the normal spell limit.
+
+A wand is an object with three rules: a **Charge Pool** with its printed charges, a **Charge Consumer** spent on a cast of a spell it grants, and a Spells grant with Mana **None**, Unlocked tier **Ignore** and **Wand check** on. Each cast spends one charge. To refill a wand, type the charges on its row. The [Spells grant reference](../reference/rules-grants.md#spells) has examples of the settings and of a wand.
 
 ::: warning Check the school and tier
 Automatic granting filters on school and tier. A homebrew spell with the wrong tier, or left as a cantrip by accident, will silently be offered to the wrong characters, or to no one.
-:::
-
-### Wands
-
-A wand is an object with a **Charge Pool** (the printed charges, no recovery), a **Charge Consumer** spent on a cast of a spell it grants, and a **Grant Spells** rule with Mana **None**, Unlocked tier **Ignore** and **Wand check** on. Each cast spends one charge and no mana. At 0 charges the cast is refused. To refill the wand, type the charges on its row.
-
-::: details Wand edge cases
-- A failed wand check casts nothing, but spends the cast's actions and the charge. It is no attack of the turn.
-- A use of the wand item itself spends no charge.
-- A stowed wand keeps its spell and its charges.
-- On a wand template, drop the spell on its rule and set the charges.
 :::
 
 ## Related pages
