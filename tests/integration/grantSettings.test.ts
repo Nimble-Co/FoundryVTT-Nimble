@@ -59,7 +59,11 @@ interface Hero extends CharacterActor {
 
 interface CastCard {
 	id: string;
-	system: { castManaSpent: number; upcast: { manaSpent?: number } | null };
+	system: {
+		castManaSpent: number;
+		upcast: { manaSpent?: number } | null;
+		costs?: Array<{ kind: string; amount: number }>;
+	};
 }
 
 const spellUuids = new Map<string, string>();
@@ -207,6 +211,7 @@ describe('the grant settings on a Mage who has unlocked tier 2', () => {
 		const card = await castFast(mage, spell);
 		expect(card, 'the cast goes ahead').toBeTruthy();
 		expect(card!.system.castManaSpent).toBe(0);
+		expect(card!.system.costs ?? [], 'the card names no mana cost').toEqual([]);
 		expect(manaOf(mage)).toBe(before);
 
 		const upcast = await castFast(mage, spell, { upcast: { manaToSpend: 2 } });
