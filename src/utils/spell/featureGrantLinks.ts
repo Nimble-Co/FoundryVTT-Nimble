@@ -34,14 +34,51 @@ function namesSpell(rule: NamedGrantRule, uuid: string): boolean {
 	);
 }
 
-/** The grant of a feature or background that names this compendium spell. */
-function namedGrantOf(holders: readonly GrantHolder[], uuid: string): GrantedSpellLink | null {
+/** The feature or background whose grant names this compendium spell, and that grant. */
+function namedGrantHolderOf<Holder extends GrantHolder>(
+	holders: readonly Holder[],
+	uuid: string,
+): { holder: Holder; rule: NamedGrantRule } | null {
 	for (const holder of holders) {
 		if (!WINDOW_GRANT_ITEM_TYPES.includes(holder.type)) continue;
 		const rule = rulesOf(holder).find((each) => namesSpell(each, uuid));
-		if (rule) return { item: holder.id, rule: rule.id as string, stays: true };
+		if (rule) return { holder, rule };
 	}
 	return null;
+}
+
+function namedGrantOf(holders: readonly GrantHolder[], uuid: string): GrantedSpellLink | null {
+	const named = namedGrantHolderOf(holders, uuid);
+	return named ? { item: named.holder.id, rule: named.rule.id as string, stays: true } : null;
+}
+
+interface OptionHolder extends GrantHolder {
+	rules?: { values(): Iterable<unknown> };
+}
+
+interface OnlyCostRule {
+	type?: string;
+	replacesSpellCost?: boolean;
+	onlyCostOfGrantedSpells?: boolean;
+}
+
+/**
+ * The Spend options of the item whose grant names this spell, that are the only cost of its Granted
+ * Spells. The level-up window reads them before the item is on the hero.
+ */
+export function onlyCostOptionsOfNamedGrant<Option = unknown>(
+	holders: readonly OptionHolder[],
+	uuid: string,
+): Option[] {
+	const holder = namedGrantHolderOf(holders, uuid)?.holder;
+	return [...(holder?.rules?.values() ?? [])].filter((rule) => {
+		const option = rule as OnlyCostRule;
+		return (
+			option.type === 'useOption' &&
+			option.replacesSpellCost === true &&
+			option.onlyCostOfGrantedSpells === true
+		);
+	}) as Option[];
 }
 
 /**
