@@ -7937,6 +7937,9 @@
 				"character": "Character"
 			}
 		},
+		"arcanaCastCheck": {
+			"flavor": "{item}: {outcome}"
+		},
 		"wandCheck": {
 			"checkHint": "You are not proficient with wands, so this cast needs a DC {dc} Arcana check. Success or failure, the cast's actions and the charge are spent.",
 			"passed": "DC {dc} Arcana check passed. The wand casts the spell.",

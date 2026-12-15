@@ -113,7 +113,6 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 
 		const rolled = await rollArcanaCastCheck(actor, {
 			checkHint: localize('NIMBLE.wandCheck.checkHint', { dc: String(check.dc) }),
-			use: 'a wand',
 		});
 		// A Form can start while the window is open.
 		if (!rolled || refuseUnusable(actor, this)) return null;
@@ -123,7 +122,7 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 			finish: async () => {
 				const { passed, card } = await postArcanaCastCheck(actor, rolled, {
 					dc: check.dc,
-					flavor: this.name ?? '',
+					itemName: this.name ?? '',
 					passed: localize('NIMBLE.wandCheck.passed', { dc: String(check.dc) }),
 					failed: localize('NIMBLE.wandCheck.failed', { dc: String(check.dc) }),
 					flags: {

@@ -180,6 +180,17 @@ describe('a failed wand check', () => {
 		expect(charges(actor, WAND_POOL)).toBe(2);
 	});
 
+	it('names the spell and the outcome on the check card', async () => {
+		await fly(hero()).activate({ fastForward: true });
+
+		expect(globals.ChatMessage.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				flavor:
+					'Fly: DC 12 Arcana check failed. The spell is not cast. Its actions and the charge are spent.',
+			}),
+		);
+	});
+
 	it('gives no recovery on a hit, as it is no attack', async () => {
 		const actor = hero();
 

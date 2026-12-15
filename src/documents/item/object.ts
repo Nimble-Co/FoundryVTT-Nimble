@@ -359,7 +359,6 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 			checkHint: localize('NIMBLE.spellScroll.arcanaCheckHint', {
 				school: getSpellSchoolLabel(school),
 			}),
-			use: 'a spell scroll',
 		});
 	}
 
@@ -367,7 +366,7 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 	async #postScrollArcanaCheck(check: ArcanaCastCheck): Promise<boolean> {
 		const { passed } = await postArcanaCastCheck(this.actor, check, {
 			dc: SPELL_SCROLL_ARCANA_DC,
-			flavor: shownItemName(this),
+			itemName: shownItemName(this),
 			passed: localize('NIMBLE.spellScroll.chat.arcanaSuccess'),
 			failed: localize('NIMBLE.spellScroll.chat.arcanaFailure'),
 		});

@@ -1,3 +1,4 @@
+import localize from '#utils/localize.js';
 import { keptD20 } from '#utils/reroll/checkRollOfCard.js';
 import { checkResult } from '#utils/rolls/checkResult.js';
 import toMessageMode from '#utils/rolls/toMessageMode.js';
@@ -45,12 +46,12 @@ async function waitForDiceAnimation(messageId: string | undefined): Promise<void
  */
 export async function rollArcanaCastCheck(
 	actor: Actor | null | undefined,
-	{ checkHint, use }: { checkHint: string; use: string },
+	{ checkHint }: { checkHint: string },
 ): Promise<ArcanaCastCheck | null> {
 	const roller = actor as SkillCheckRoller | null | undefined;
 	if (!roller?.rollSkillCheck) {
 		throw new Error(
-			`Nimble | ${roller?.type ?? 'An actor with no type'} cannot roll the Arcana check ${use} requires.`,
+			`Nimble | ${roller?.type ?? 'An actor with no type'} cannot roll the Arcana check of a cast from an item.`,
 		);
 	}
 
@@ -64,11 +65,11 @@ export async function postArcanaCastCheck(
 	{ roll, visibilityMode }: ArcanaCastCheck,
 	{
 		dc,
-		flavor,
+		itemName,
 		passed,
 		failed,
 		flags,
-	}: { dc: number; flavor: string; passed: string; failed: string; flags?: object },
+	}: { dc: number; itemName: string; passed: string; failed: string; flags?: object },
 ): Promise<{ passed: boolean; card: ChatMessage | null }> {
 	const succeeded =
 		checkResult({
@@ -82,7 +83,7 @@ export async function postArcanaCastCheck(
 	// A card with a roll shows the roll in place of its content, so the outcome is in the flavor too.
 	const chatData = {
 		speaker: ChatMessage.getSpeaker({ actor }),
-		flavor: `${flavor}: ${outcome}`,
+		flavor: localize('NIMBLE.arcanaCastCheck.flavor', { item: itemName, outcome }),
 		rolls: [roll as object as Roll],
 		content: outcome,
 		...(flags ? { flags } : {}),
