@@ -6,6 +6,7 @@ import type { ResolvedSpellCost, SpellCostFailure } from '#types/spellCost.d.ts'
 import { refuseUnusable } from '#utils/actorTransformation/refuseUnusable.js';
 import { CHAOS_INVOKED_FLAG, CHAOS_TICKED_FLAG, invokeChaos } from '#utils/chaos/invokeChaos.js';
 import { consumeOnResolvedItemUse } from '#utils/chargePool/chargePoolConsume.js';
+import { NOT_AN_ATTACK_FLAG } from '#utils/combat/rushedAttacks.js';
 import type { ItemActivationManager } from '../../managers/ItemActivationManager.js';
 import type { NimbleSpellData } from '../../models/item/SpellDataModel.js';
 import {
@@ -129,15 +130,20 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 					flavor: this.name ?? '',
 					passed: localize('NIMBLE.wandCheck.passed', { dc: String(check.dc) }),
 					failed: localize('NIMBLE.wandCheck.failed', { dc: String(check.dc) }),
-					...(cast.actionCostChanges?.length
-						? { flags: { [SYSTEM_ID]: { actionCostChanges: cast.actionCostChanges } } }
-						: {}),
+					flags: {
+						[SYSTEM_ID]: {
+							[NOT_AN_ATTACK_FLAG]: true,
+							...(cast.actionCostChanges?.length
+								? { actionCostChanges: cast.actionCostChanges }
+								: {}),
+						},
+					},
 				});
 				if (passed) return cast.finish();
 				if (isResourceSpendingAutomationEnabled()) {
 					await consumeOnResolvedItemUse(this as unknown as Item);
 				}
-				// The hero spent the cast's actions on the try: the check card is the use's card.
+				// The hero spent the cast's actions on the try, which is no attack: the check card is the use's card.
 				return card;
 			},
 		};

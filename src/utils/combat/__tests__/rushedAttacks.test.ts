@@ -49,6 +49,12 @@ describe('which items are attacks', () => {
 		expect(usesCountAsAttack(item('feature', ''), {})).toBe(false);
 	});
 
+	it('does not count a use whose card says it was no attack, such as a failed wand check', () => {
+		const failedTry = { flags: { nimble: { notAnAttack: true } } };
+		expect(usesCountAsAttack(damageSpell, {}, failedTry)).toBe(false);
+		expect(usesCountAsAttack(damageSpell, {}, { flags: {} })).toBe(true);
+	});
+
 	it('gives the disadvantage to a roll by the attacker, not to a spell with a save', () => {
 		expect(rollsWithRushedDisadvantage(item('object', 'reach'))).toBe(true);
 		expect(rollsWithRushedDisadvantage(damageSpell)).toBe(true);

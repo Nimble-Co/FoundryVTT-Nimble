@@ -2395,7 +2395,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			actionCostChanges: use.actionCostChanges,
 			finish: async () => {
 				const card = await use.finish();
-				if (card && usesCountAsAttack(item, options)) await recordAttack(this);
+				if (card && usesCountAsAttack(item, options, card as never)) await recordAttack(this);
 				if (card && item && paysActions) await this.#spendActions(item, card, itemActionCost);
 				return card;
 			},

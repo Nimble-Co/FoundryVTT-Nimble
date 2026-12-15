@@ -10,7 +10,7 @@ import localize from '#utils/localize.js';
 import type { ActorTransformHolder } from '../actorTransformation/currentActorTransform.js';
 import type { UnusableReason } from '../actorTransformation/unusableReason.js';
 import { currentRoundId } from '../combat/perTurnUse.js';
-import { countsAsAttack, recordAttack } from '../combat/rushedAttacks.js';
+import { recordAttack, usesCountAsAttack } from '../combat/rushedAttacks.js';
 import { OPTION_SET_OPTIONS } from './optionSets.js';
 
 export const AFFLICTIONS: readonly ControlAffliction[] = ['charged', 'smoldering', 'slowed'];
@@ -218,7 +218,8 @@ export async function applyControlChoice(
 				ignoreDisadvantage: true,
 				grantedCannotMiss: localize(`${TEXT}.options.iInsist.label`),
 			});
-			if (card && countsAsAttack(spell as never)) await recordAttack(actor as never);
+			if (card && usesCountAsAttack(spell as never, {}, card as never))
+				await recordAttack(actor as never);
 			return !!card;
 		}
 		case 'elementalAffliction': {
