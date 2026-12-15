@@ -1,5 +1,6 @@
 import { SYSTEM_ID } from '#system';
 import { WINDOW_GRANT_ITEM_TYPES } from '../../models/rules/_itemTypes.js';
+import type { GrantSpellsRule, GrantSpellsRuleData } from '../../models/rules/grantSpells.js';
 import { GRANTED_SPELL_FLAG, type GrantedSpellLink } from './grantedSpellLink.js';
 
 /** An item the creation or level-up window read, with the id it has on the hero. */
@@ -12,12 +13,7 @@ interface GrantHolder {
 type SpellSource = Record<string, unknown>;
 type Flags = Record<string, Record<string, unknown> | undefined>;
 
-interface NamedGrantRule {
-	type?: string;
-	id?: string;
-	mode?: string;
-	uuids?: unknown;
-}
+type NamedGrantRule = Partial<GrantSpellsRuleData & Pick<GrantSpellsRule, 'mode'>>;
 
 function rulesOf(holder: GrantHolder): NamedGrantRule[] {
 	const rules = (holder.system as { rules?: unknown } | undefined)?.rules;
