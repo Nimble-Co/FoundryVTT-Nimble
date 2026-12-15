@@ -1176,26 +1176,32 @@ describe('UseItemFreeRule', () => {
 		});
 
 		it('the school filters are off for a rule from before, and show only for a spell', () => {
-			const schema = UseItemFreeRule.defineSchema() as unknown as Record<
-				string,
-				{ initial?: unknown; options?: { showWhen?: (data: object) => boolean } }
-			>;
+			const field = (
+				UseItemFreeRule.defineSchema() as unknown as Record<
+					string,
+					{
+						fields: Record<string, { initial?: unknown }>;
+						options?: { showWhen?: (data: object) => boolean };
+					}
+				>
+			).spellSchools;
 
-			for (const field of ['knownSchools', 'schoolsNotCastThisTurn']) {
-				expect(schema[field].initial).toBe(false);
-				expect(schema[field].options?.showWhen?.({ uses: 'spell' })).toBe(true);
-				expect(schema[field].options?.showWhen?.({ uses: 'items' })).toBe(false);
-			}
+			expect(Object.keys(field.fields)).toEqual(['known', 'notCastThisTurn']);
+			for (const school of Object.values(field.fields)) expect(school.initial).toBe(false);
+			expect(field.options?.showWhen?.({ uses: 'spell' })).toBe(true);
+			expect(field.options?.showWhen?.({ uses: 'items' })).toBe(false);
 		});
 
 		it('the line takes the school filters that are on, and none when both are off', async () => {
 			const actor = caster();
 
-			await spellRule(actor, { knownSchools: true }).onItemActivated(crit(actor, spell(1), 'a'));
-			await spellRule(actor, { knownSchools: true, schoolsNotCastThisTurn: true }).onItemActivated(
-				crit(actor, spell(1), 'b'),
-			);
-			await spellRule(actor).onItemActivated(crit(actor, spell(1), 'c'));
+			const schools = (known: boolean, notCastThisTurn: boolean) => ({
+				spellSchools: { known, notCastThisTurn },
+			});
+
+			await spellRule(actor, schools(true, false)).onItemActivated(crit(actor, spell(1), 'a'));
+			await spellRule(actor, schools(true, true)).onItemActivated(crit(actor, spell(1), 'b'));
+			await spellRule(actor, schools(false, false)).onItemActivated(crit(actor, spell(1), 'c'));
 
 			expect(offerOf(0)?.[0].spellSchools).toEqual({ known: true });
 			expect(offerOf(1)?.[0].spellSchools).toEqual({ known: true, notCastThisTurn: true });
@@ -1211,7 +1217,10 @@ describe('UseItemFreeRule', () => {
 					},
 				],
 			});
-			const rule = spellRule(actor, { how: 'asNormal', knownSchools: true });
+			const rule = spellRule(actor, {
+				how: 'asNormal',
+				spellSchools: { known: true, notCastThisTurn: false },
+			});
 			const ofSchool = (school: string) => ({
 				...spell(0),
 				system: { identifier: 'c', tier: 0, school },

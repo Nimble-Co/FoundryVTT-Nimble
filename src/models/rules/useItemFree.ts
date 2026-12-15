@@ -76,20 +76,6 @@ function picksAttack(data: Record<string, unknown>): boolean {
 	return Array.isArray(data.triggers) && data.triggers.some(isAttackOutcomeTrigger);
 }
 
-/** An on/off field, off by default, that shows only for this kind of use. */
-function toggleFor(name: string, uses: (typeof USES)[number]) {
-	return new foundry.data.fields.BooleanField(
-		withWidget({
-			required: true,
-			nullable: false,
-			initial: false,
-			label: `${WORDS}.${name}.label`,
-			hint: `${WORDS}.${name}.hint`,
-			showWhen: (data: Record<string, unknown>) => data.uses === uses,
-		}),
-	);
-}
-
 function tierField(name: 'lowest' | 'highest') {
 	return new foundry.data.fields.NumberField({
 		required: true,
@@ -99,6 +85,16 @@ function tierField(name: 'lowest' | 'highest') {
 		max: HIGHEST_SPELL_TIER,
 		initial: 0,
 		label: `${WORDS}.spellTiers.${name}`,
+	});
+}
+
+function schoolField(name: keyof SpellSchoolFilter) {
+	return new foundry.data.fields.BooleanField({
+		required: true,
+		nullable: false,
+		initial: false,
+		label: `${WORDS}.spellSchools.${name}.label`,
+		hint: `${WORDS}.spellSchools.${name}.hint`,
 	});
 }
 
@@ -148,7 +144,16 @@ function schema() {
 			hint: `${WORDS}.items.hint`,
 			showWhen: (data: Record<string, unknown>) => data.uses === 'items',
 		}),
-		copyIfNotOwned: toggleFor('copyIfNotOwned', 'items'),
+		copyIfNotOwned: new fields.BooleanField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: false,
+				label: `${WORDS}.copyIfNotOwned.label`,
+				hint: `${WORDS}.copyIfNotOwned.hint`,
+				showWhen: (data: Record<string, unknown>) => data.uses === 'items',
+			}),
+		),
 		spellTiers: new fields.SchemaField(
 			{ lowest: tierField('lowest'), highest: tierField('highest') },
 			withWidget({
@@ -160,8 +165,15 @@ function schema() {
 				showWhen: (data: Record<string, unknown>) => data.uses === 'spell',
 			}) as unknown as never,
 		),
-		knownSchools: toggleFor('knownSchools', 'spell'),
-		schoolsNotCastThisTurn: toggleFor('schoolsNotCastThisTurn', 'spell'),
+		spellSchools: new fields.SchemaField(
+			{ known: schoolField('known'), notCastThisTurn: schoolField('notCastThisTurn') },
+			withWidget({
+				required: true,
+				nullable: false,
+				label: `${WORDS}.spellSchools.label`,
+				showWhen: (data: Record<string, unknown>) => data.uses === 'spell',
+			}) as unknown as never,
+		),
 		triggers: new fields.ArrayField(
 			new fields.StringField({
 				required: true,
@@ -354,8 +366,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	declare items: UseItemRef[];
 	declare copyIfNotOwned: boolean;
 	declare spellTiers: SpellTierRange;
-	declare knownSchools: boolean;
-	declare schoolsNotCastThisTurn: boolean;
+	declare spellSchools: Required<SpellSchoolFilter>;
 	declare triggers: Trigger[];
 	declare how: How;
 
@@ -523,9 +534,10 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 
 	/** The school filters that are on. Undefined with none. */
 	#schools(): SpellSchoolFilter | undefined {
+		const { known = false, notCastThisTurn = false } = this.spellSchools ?? {};
 		const filter: SpellSchoolFilter = {
-			...(this.knownSchools ? { known: true } : {}),
-			...(this.schoolsNotCastThisTurn ? { notCastThisTurn: true } : {}),
+			...(known ? { known } : {}),
+			...(notCastThisTurn ? { notCastThisTurn } : {}),
 		};
 		return Object.keys(filter).length ? filter : undefined;
 	}
