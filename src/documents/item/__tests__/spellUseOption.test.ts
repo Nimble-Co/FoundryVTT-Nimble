@@ -964,21 +964,25 @@ describe('a spend that is the only cost of the Granted Spells of its item', () =
 	const spendGroupOf = () =>
 		(dialog.opened[0]?.useOptionGroups as Array<Record<string, any>>).find((group) => group.spend);
 
-	it('offers only the option under Spend on a Granted Spell of its item, and not the spell cost', async () => {
+	it('puts the option first under Spend on a Granted Spell of its item, keeps the other spends, and drops the spell cost', async () => {
 		const actor = shadowmancer({ tempHp: 12 });
 		const pact = onlyCostOption(actor);
-		shadowfrost(actor);
+		const frost = shadowfrost(actor);
 		choose(pact.key);
 
 		await grantedBy(iceSpell(actor), 'Frost Pact').activate();
 
 		const group = spendGroupOf();
 		expect(group?.withoutOwnCost).toBe(true);
-		expect(group?.options.map((option: { key: string }) => option.key)).toEqual([pact.key]);
+		expect(group?.options.map((option: { key: string }) => option.key)).toEqual([
+			pact.key,
+			frost.key,
+		]);
 	});
 
-	it('pays the option on a Granted Spell of its item when no spend is chosen', async () => {
+	it('pays the option on a Granted Spell of its item when no spend is chosen, also beside another spend', async () => {
 		const actor = shadowmancer({ tempHp: 12 });
+		shadowfrost(actor);
 		onlyCostOption(actor);
 		const item = grantedBy(iceSpell(actor), 'Frost Pact');
 

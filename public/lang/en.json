@@ -2617,7 +2617,7 @@
 				},
 				"onlyCostOfGrantedSpells": {
 					"label": "Only cost of its Granted Spells",
-					"hint": "On a Granted Spell that a Grant Spells rule on this item gives, the cast window does not offer the spell's own cost, and this option pays. The hero's own copy of the spell keeps its own cost, with this option as a choice."
+					"hint": "On a Granted Spell that a Grant Spells rule on this item gives, the cast window does not offer the spell's own cost. This option is the first Spend button and pays when the player chooses no other Spend. The hero's own copy of the spell keeps its own cost, with this option as a choice."
 				},
 				"manaSet": {
 					"label": "Set the mana cost to",

@@ -99,8 +99,9 @@ export function useOptionGroups(
 }
 
 /**
- * On a Granted Spell, the Spend options that are the only cost of the Granted Spells of its source
- * item take the place of the spell's own cost and of the other Spend options.
+ * On a Granted Spell whose source item has an option that is the only cost of its Granted Spells,
+ * the spell's own cost is not a choice. That option comes first under Spend, and the other Spend
+ * options stay.
  */
 export function withOnlyCostOfGrant(
 	groups: UseOptionGroup[],
@@ -109,8 +110,11 @@ export function withOnlyCostOfGrant(
 	if (!link) return groups;
 	return groups.map((group) => {
 		if (!group.spend) return group;
-		const only = group.options.filter((option) => option.onlyCostOfGrantsFrom === link.item);
-		return only.length > 0 ? { ...group, options: only, withoutOwnCost: true } : group;
+		const fromGrant = (option: UseOption) => option.onlyCostOfGrantsFrom === link.item;
+		const first = group.options.filter(fromGrant);
+		if (first.length === 0) return group;
+		const others = group.options.filter((option) => !fromGrant(option));
+		return { ...group, options: [...first, ...others], withoutOwnCost: true };
 	});
 }
 

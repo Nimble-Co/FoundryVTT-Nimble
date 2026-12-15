@@ -16,7 +16,7 @@ For spells only:
 - **Mana cost change** and **Mana cost minimum**: more or less mana for the spell. A cut stops at the minimum.
 - **Set the mana cost to**: the spell costs that much mana at its own tier, with no upcast. A set mana is final: no mana cost change applies on top of it.
 - **Spend in place of the spell's cost**: the option cost replaces the cost of the spell. These options are buttons under **Spend**, after the cost of the spell.
-- **Only cost of its Granted Spells**: on a Granted Spell that a Grant Spells rule on the same item gives, the option is the only button under **Spend**, and it is chosen. The hero's own copy of the spell keeps its own cost, with the option as a choice.
+- **Only cost of its Granted Spells**: on a Granted Spell that a Grant Spells rule on the same item gives, **Spend** has no button for the spell's own cost. This option is the first button and is chosen. Spend options of other features stay. The hero's own copy of the spell keeps its own cost, with the option as a choice.
 - **Range for each mana**: more range for each mana that the option spends.
 - **Note on the card**: a line on the card. `{amount}` puts in the amount spent.
 - **Damage type pick**: the player picks one of the listed types for all damage of the spell.
