@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCompendiumId, toPackSourceId } from '../compendiumSourceId.js';
+import { compendiumDocumentId, isCompendiumId, toPackSourceId } from '../compendiumSourceId.js';
 
 describe('toPackSourceId', () => {
 	it('moves an old class feature pack id to the current pack', () => {
@@ -26,5 +26,14 @@ describe('isCompendiumId', () => {
 		expect(isCompendiumId('Item.local')).toBe(false);
 		expect(isCompendiumId('')).toBe(false);
 		expect(isCompendiumId(undefined)).toBe(false);
+	});
+});
+
+describe('compendiumDocumentId', () => {
+	it('is the document id of a compendium id, the same in every pack name and namespace', () => {
+		expect(compendiumDocumentId('Compendium.nimble.nimble-spells.Item.xyz')).toBe('xyz');
+		expect(compendiumDocumentId('Compendium.nimble-dev.spells.Item.xyz')).toBe('xyz');
+		expect(compendiumDocumentId('Item.local')).toBeUndefined();
+		expect(compendiumDocumentId(undefined)).toBeUndefined();
 	});
 });
