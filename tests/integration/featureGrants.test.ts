@@ -130,7 +130,10 @@ async function spellRow(hero: Hero, spell: TestItem): Promise<HTMLElement> {
 	return sheet.querySelector<HTMLElement>(selector)!;
 }
 
-/** Casts the spell from its row, picks the Spend of the feature in the cast window, and waits for the card. */
+/**
+ * Casts the spell from its row, picks the Spend of the feature in the cast window, and waits for the
+ * card. Returns the card and the Spend buttons as the window showed them.
+ */
 async function castWithSpend(hero: Hero, spell: TestItem, feature: string | null) {
 	(await spellRow(hero, spell))
 		.querySelector<HTMLButtonElement>('button.use, button.main')!
@@ -138,6 +141,12 @@ async function castWithSpend(hero: Hero, spell: TestItem, feature: string | null
 	await waitFor(() => !!rollWindowRoot(), 'the cast window', { timeout: 15_000 });
 	await settle(500);
 	const root = rollWindowRoot()!;
+	const spendButtons = [...root.querySelectorAll<HTMLButtonElement>('button.spend')].map(
+		(button) => ({
+			label: button.textContent?.trim() ?? '',
+			pressed: button.getAttribute('aria-pressed') === 'true',
+		}),
+	);
 	if (feature) {
 		const spend = [...root.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
 			(button.textContent ?? '').includes(feature),
@@ -154,7 +163,8 @@ async function castWithSpend(hero: Hero, spell: TestItem, feature: string | null
 		{ timeout: 20_000 },
 	);
 	await settle(1000);
-	return game.messages.contents.find((message) => !before.has(message.id!))!;
+	const card = game.messages.contents.find((message) => !before.has(message.id!))!;
+	return { card, spendButtons };
 }
 
 beforeAll(async () => {
@@ -218,16 +228,17 @@ describe('Enveloped by the Master', () => {
 		expect(linkOf(fireSpell)).toBeUndefined();
 	});
 
-	test('Dragonform casts above the unlocked tier for 1d4 Wounds, and no Pilfered Power', async () => {
+	test('Dragonform casts above the unlocked tier for 1d4 Wounds, its only Spend, and no Pilfered Power', async () => {
 		await hero.update({ 'system.attributes.wounds.value': 0 });
 		const powerBefore = pilferedPower(hero);
 		expect(hero.system.resources.highestUnlockedSpellTier).toBeLessThan(9);
 
-		const card = await castWithSpend(
-			hero,
-			itemNamed(hero, 'Dragonform')!,
-			'Enveloped by the Master',
-		);
+		const { card, spendButtons } = await castWithSpend(hero, itemNamed(hero, 'Dragonform')!, null);
+
+		expect(spendButtons).toEqual([
+			{ label: expect.stringContaining('(Enveloped by the Master)'), pressed: true },
+		]);
+		expect(spendButtons[0]!.label).toMatch(/Wounds/);
 
 		const wounds = hero.system.attributes.wounds.value;
 		expect(wounds).toBeGreaterThanOrEqual(1);
@@ -277,24 +288,35 @@ describe("Cryomancer's Reprisal", () => {
 		expect(linkOf(arcticBlast)).toBeUndefined();
 	});
 
-	test('Arctic Annihilation (tier 9) casts for half the max HP, and no Pilfered Power', async () => {
+	test('Arctic Annihilation (tier 9) casts for half the max HP, its only Spend, and no Pilfered Power', async () => {
 		await hero.update({ 'system.attributes.hp.value': hero.system.attributes.hp.max });
 		const powerBefore = pilferedPower(hero);
 		const { max } = hero.system.attributes.hp;
 
-		await castWithSpend(hero, itemNamed(hero, 'Arctic Annihilation')!, "Cryomancer's Reprisal");
+		const { spendButtons } = await castWithSpend(
+			hero,
+			itemNamed(hero, 'Arctic Annihilation')!,
+			null,
+		);
 
+		expect(spendButtons).toEqual([
+			{ label: expect.stringContaining("HP (Cryomancer's Reprisal)"), pressed: true },
+		]);
 		expect(hero.system.attributes.hp.value).toBe(max - Math.floor(max / 2));
 		expect(pilferedPower(hero)).toBe(powerBefore);
 	}, 120_000);
 
-	test('an Ice spell the hero already has keeps its normal cost', async () => {
+	test('an Ice spell the hero already has keeps its normal cost, with the HP as a choice', async () => {
 		await hero.update({ 'system.attributes.hp.value': hero.system.attributes.hp.max });
 		const powerBefore = pilferedPower(hero)!;
 		const hp = hero.system.attributes.hp.value;
 
-		await castWithSpend(hero, itemNamed(hero, 'Arctic Blast')!, null);
+		const { spendButtons } = await castWithSpend(hero, itemNamed(hero, 'Arctic Blast')!, null);
 
+		expect(spendButtons).toEqual([
+			{ label: expect.stringContaining('Pilfered Power'), pressed: true },
+			{ label: expect.stringContaining("HP (Cryomancer's Reprisal)"), pressed: false },
+		]);
 		expect(hero.system.attributes.hp.value).toBe(hp);
 		expect(pilferedPower(hero)).toBe(powerBefore - 1);
 	}, 120_000);
