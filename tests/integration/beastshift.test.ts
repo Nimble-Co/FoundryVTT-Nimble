@@ -877,6 +877,10 @@ async function dragActor(name: string, onto: Element) {
 		return [x + width / 2, y + height / 2];
 	};
 	const [fromX, fromY] = centre(row);
+	const top = document.elementFromPoint(fromX, fromY);
+	if (!top || !(row === top || row.contains(top))) {
+		throw new Error(`the sidebar row of ${name} is covered by ${top?.className ?? 'nothing'}`);
+	}
 	await input([
 		{ move: [fromX, fromY] },
 		{ down: true },
@@ -935,7 +939,10 @@ describe('a manual Form from the Token HUD', () => {
 			await openHud(token);
 			await press(hudButton('Transform'), 'Transform on the Token HUD');
 			const dialog = await nextWindow('ChoiceDialog', windows);
-			await dragActor(`${TEST_PREFIX} Owl`, dialog.element.querySelector('.box')!);
+			// The window is wide: keep it clear of the actors sidebar, where the drag starts.
+			dialog.setPosition({ left: 20, top: 40 });
+			await settle(400);
+			await dragActor(`${TEST_PREFIX} Owl`, dialog.element.querySelector('.rail')!);
 			await waitUntil(
 				() => clean(dialog.element.textContent ?? '').includes(`${TEST_PREFIX} Owl`),
 				'the Owl in the window',
