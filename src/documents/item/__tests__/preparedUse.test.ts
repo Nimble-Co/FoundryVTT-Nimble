@@ -1413,6 +1413,21 @@ describe('a prepared use of a copy that the hero does not have', () => {
 		expect(combatant.system.actions.base.current).toBe(1);
 	});
 
+	it('as a reaction, spends 1 action, though the copy costs 2', async () => {
+		const { actor, combatant } = fighter();
+		const free = {
+			of: ['mana'],
+			reason: { key: 'Reaction' },
+			spendsAction: true,
+			actionCost: 1,
+			reaction: true,
+		};
+
+		await (await prepareCopy(actor, copyOf(actor), { free, fastForward: true }))?.finish();
+
+		expect(combatant.system.actions.base.current).toBe(2);
+	});
+
 	it('is refused when it is Unusable', async () => {
 		const { actor, combatant } = fighter();
 		const copy = copyOf(actor);
