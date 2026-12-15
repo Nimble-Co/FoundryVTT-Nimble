@@ -301,7 +301,6 @@ describe('Enveloped by the Master', () => {
 describe("Cryomancer's Reprisal", () => {
 	let hero: Hero;
 	let windowCosts: Map<string, string>;
-	let maxHpInWindow: number;
 
 	beforeAll(async () => {
 		hero = (await buildCharacter({
@@ -317,7 +316,6 @@ describe("Cryomancer's Reprisal", () => {
 			(entry) => entry.name === 'Master of Nightfrost',
 		);
 		await settle();
-		maxHpInWindow = hero.system.attributes.hp.max;
 		windowCosts = await levelUpThroughSheet(hero);
 	}, 180_000);
 
@@ -325,8 +323,8 @@ describe("Cryomancer's Reprisal", () => {
 		await hero?.sheet.close();
 	});
 
-	test('the level up window shows half the max HP before the level up on the granted Ice spell cards', () => {
-		const half = `${Math.floor(maxHpInWindow / 2)} HP`;
+	test('after Take Average, the level up window shows half the max HP after the level up on the granted Ice spell cards', () => {
+		const half = `${Math.floor(hero.system.attributes.hp.max / 2)} HP`;
 
 		expect(windowCosts.get('Glacier Strike')).toBe(half);
 		expect(windowCosts.get('Arctic Annihilation')).toBe(half);
