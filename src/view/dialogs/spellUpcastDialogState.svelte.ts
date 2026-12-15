@@ -447,9 +447,10 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 		};
 	});
 
-	/** "10 temp HP (<option>)". */
+	/** "10 temp HP (<option>)", or the name alone for an option that costs nothing. */
 	function spendText(option: UseOption): string {
 		const cost = withCastMana(actor, option.cost, spellMana);
+		if (cost.spend.mode === 'fixed' && Number(cost.amount) === 0) return option.name;
 		return localize('NIMBLE.useOptions.spendEntry', {
 			name: option.name,
 			cost: resourceCostText(cost.kind, cost.amount),

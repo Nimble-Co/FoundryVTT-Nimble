@@ -821,6 +821,22 @@ describe('the upcast dialog Spend buttons', () => {
 		expect(state.spendLine).toBe('When you roll, it spends 1 Pilfered Power.');
 	});
 
+	it('name only the option when it costs nothing', () => {
+		const burn = option("We'll ALL Burn!", 0, {
+			chargePoolIdentifier: '',
+			replacesSpellCost: true,
+		});
+		const state = open(caster(), fireBolt(), {
+			spellCost: pilferedPower,
+			useOptionGroups: [{ ...spendGroup(burn), withoutOwnCost: true as const }],
+		});
+
+		expect(state.spendChoice?.buttons).toEqual([
+			{ key: burn.key, label: "We'll ALL Burn!", disabled: false },
+		]);
+		expect(state.spendLine).toBe('');
+	});
+
 	it('offer no button for the spell cost when an option is the only cost, and choose that option', () => {
 		const state = open(caster(), fireBolt(), {
 			spellCost: pilferedPower,
