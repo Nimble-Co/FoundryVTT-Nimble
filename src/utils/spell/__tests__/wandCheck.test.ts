@@ -61,6 +61,10 @@ describe('the wand check of a Granted Spell', () => {
 		expect(wandCheckOf(hero({ wandCheck: true }, ['Blades', 'Wands']), wandSpell(3))).toBeNull();
 	});
 
+	it('reads the Wands proficiency in any case, as an attack reads a weapon proficiency', () => {
+		expect(wandCheckOf(hero({ wandCheck: true }, ['wands ']), wandSpell(3))).toBeNull();
+	});
+
 	it('is not asked for a spell that no grant gave', () => {
 		expect(wandCheckOf(hero({ wandCheck: true }), { system: { tier: 3 } })).toBeNull();
 	});

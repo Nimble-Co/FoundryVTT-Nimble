@@ -64,7 +64,7 @@ export function hasUnarmedProficiency(actor: ProficiencyActor): boolean {
  *   weapons that have not opted in to a weaponType keep working unchanged.
  * - Otherwise, returns true only if the actor has
  *   `system.proficiencies.weapons` (as a Set or string array) containing the
- *   weapon's `weaponType`.
+ *   weapon's `weaponType`, in any case.
  * - Returns false for a null actor, an actor with no `proficiencies.weapons`
  *   field (including monsters/NPCs), or an actor whose proficiency list does
  *   not include the weapon's type.
@@ -73,13 +73,17 @@ export function hasWeaponProficiency(
 	actor: { system?: unknown } | null | undefined,
 	weapon: { system?: { weaponType?: string } } | null | undefined,
 ): boolean {
-	const weaponType = weapon?.system?.weaponType ?? '';
+	const weaponType = proficiencyKey(weapon?.system?.weaponType ?? '');
 	if (weaponType === '') return true; // permissive baseline
 	const system = actor?.system as CharacterSystemExtension | undefined;
 	const weapons = system?.proficiencies?.weapons;
-	if (!weapons) return false;
-	if (weapons instanceof Set) return weapons.has(weaponType);
-	return Array.isArray(weapons) && weapons.includes(weaponType);
+	if (!(weapons instanceof Set) && !Array.isArray(weapons)) return false;
+	return [...weapons].some((entry) => proficiencyKey(entry) === weaponType);
+}
+
+/** A weapon proficiency is typed text: its case and outer spaces do not matter. */
+function proficiencyKey(value: unknown): string {
+	return typeof value === 'string' ? value.trim().toLowerCase() : '';
 }
 
 /**
