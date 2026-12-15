@@ -8,6 +8,29 @@
 		"identifier": "",
 		"rules": [
 			{
+				"type": "grantSpells",
+				"disabled": false,
+				"id": "shadowfrost-rimeblades",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 1,
+				"schools": [],
+				"tiers": [
+					0
+				],
+				"utilityOnly": false,
+				"uuids": [
+					"Compendium.nimble.nimble-spells.Item.jtP6RWVS9waevGMX"
+				],
+				"mode": "auto",
+				"count": null,
+				"castTier": null,
+				"mana": "normal",
+				"unlockedTier": "ignore",
+				"chosenSchools": []
+			},
+			{
 				"type": "useOption",
 				"disabled": false,
 				"id": "shadowfrost-option",
@@ -39,9 +62,48 @@
 				"manaMinimum": 0,
 				"freeCopy": false,
 				"replacesSpellCost": true,
+				"onlyCostOfGrantedSpells": true,
 				"manaSet": null,
 				"effectId": "",
 				"picks": []
+			},
+			{
+				"type": "applyCondition",
+				"disabled": false,
+				"id": "shadowfrost-slowed-hit",
+				"identifier": "",
+				"label": "Shadowfrost: Slowed",
+				"predicate": {},
+				"priority": 1,
+				"condition": "slowed",
+				"trigger": "onHit",
+				"effectId": "",
+				"wounds": 0,
+				"attackSource": "any",
+				"attackOrigin": "shadow-blast",
+				"originAttacker": "self",
+				"attackDelivery": "any",
+				"largestSize": "any",
+				"manaAtLeast": 0
+			},
+			{
+				"type": "applyCondition",
+				"disabled": false,
+				"id": "shadowfrost-slowed-crit",
+				"identifier": "",
+				"label": "Shadowfrost: Slowed",
+				"predicate": {},
+				"priority": 1,
+				"condition": "slowed",
+				"trigger": "onCrit",
+				"effectId": "",
+				"wounds": 0,
+				"attackSource": "any",
+				"attackOrigin": "shadow-blast",
+				"originAttacker": "self",
+				"attackDelivery": "any",
+				"largestSize": "any",
+				"manaAtLeast": 0
 			}
 		],
 		"activation": {

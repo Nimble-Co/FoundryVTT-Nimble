@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RULE_CLASSES } from '../../../config/ruleClasses.js';
+import { ApplyConditionRule } from '../applyCondition.js';
 import { UseOptionRule } from '../useOption.js';
 
 type Json = Record<string, any>;
@@ -63,6 +64,7 @@ describe('pack text', () => {
 		`${SHADOWMANCER}/pact-of-the-abyssal-depths/shadowfrost.json`,
 		`${SHADOWMANCER}/pact-of-the-abyssal-depths/cryomancers-reprisal.json`,
 		`${SHADOWMANCER}/pact-of-the-red-dragon/enveloped-by-the-master.json`,
+		`${SHADOWMANCER}/pact-of-the-red-dragon/well-all-burn.json`,
 	])('%s has no em-dash or middle dot', (path) => {
 		expect(readFileSync(resolve(path), 'utf8')).not.toMatch(/[—·]/);
 	});
@@ -99,7 +101,7 @@ describe('Firebrand', () => {
 	const item = readItem(`${FEATURES}/commander/commander-subclasses/spellblade/firebrand.json`);
 	const enchantWeapon = spellAt('fire/enchant-weapon.json');
 
-	it('gives the Commander Enchant Weapon from the spells compendium', () => {
+	it('gives the Commander Enchant Weapon above the unlocked tier, with an upcast up to the unlocked tier', () => {
 		const [grant, ...more] = rulesOfType(item, 'grantSpells');
 		expect(more).toEqual([]);
 		expectKnownFields(grant);
@@ -108,6 +110,9 @@ describe('Firebrand', () => {
 			mode: 'auto',
 			disabled: false,
 			uuids: [`Compendium.nimble.nimble-spells.Item.${enchantWeapon._id}`],
+			unlockedTier: 'ignore',
+			mana: 'normal',
+			castTier: null,
 		});
 	});
 
@@ -253,6 +258,52 @@ describe('Shadowmancer costs', () => {
 		expect(rulesOfType(item, 'resourceCost')).toEqual([]);
 	});
 
+	it("We'll ALL Burn! casts Pyroclasm with no Pilfered Power, the caster in the damage with advantage on the save, and is the only cost of its Granted Pyroclasm", () => {
+		const option = optionOf(readItem(`${SHADOWMANCER}/pact-of-the-red-dragon/well-all-burn.json`));
+
+		expect(option).toMatchObject({
+			target: 'spell',
+			kind: 'mana',
+			spendMode: 'fixed',
+			amount: '0',
+			replacesSpellCost: true,
+			onlyCostOfGrantedSpells: true,
+			casterTarget: 'advantage',
+			chargePoolIdentifier: '',
+			manaSet: null,
+			disabled: false,
+		});
+		expect(option.appliesToSpell(spellAt('fire/pyroclasm.json'))).toBe(true);
+		expect(option.appliesToSpell(spellAt('fire/dragonform.json'))).toBe(false);
+	});
+
+	it("We'll ALL Burn! lets the player choose 1 Fire Utility Spell in the level-up window", () => {
+		const grants = rulesOfType(
+			readItem(`${SHADOWMANCER}/pact-of-the-red-dragon/well-all-burn.json`),
+			'grantSpells',
+		);
+		const pick = grants.find((grant) => grant.mode === 'selectSpell');
+		expectKnownFields(pick!);
+
+		expect(pick).toMatchObject({
+			schools: ['fire'],
+			tiers: [0],
+			utilityOnly: true,
+			count: 1,
+			uuids: [],
+			predicate: {},
+			disabled: false,
+		});
+	});
+
+	it('Shadowfrost is the only cost of its Granted Spells', () => {
+		const option = optionOf(
+			readItem(`${SHADOWMANCER}/pact-of-the-abyssal-depths/shadowfrost.json`),
+		);
+
+		expect(option.onlyCostOfGrantedSpells).toBe(true);
+	});
+
 	it('Shadowfrost spends exactly 10 temp HP in place of Pilfered Power, on Cryosleep and Rimeblades', () => {
 		const option = optionOf(
 			readItem(`${SHADOWMANCER}/pact-of-the-abyssal-depths/shadowfrost.json`),
@@ -301,6 +352,12 @@ describe('Shadowmancer costs', () => {
 			'pact-of-the-red-dragon/enveloped-by-the-master.json',
 			['fire/dragonform.json'],
 		],
+		["We'll ALL Burn!", 'pact-of-the-red-dragon/well-all-burn.json', ['fire/pyroclasm.json']],
+		[
+			'Shadowfrost, with Rimeblades only, as Cryosleep is at the unlocked tier of level 7',
+			'pact-of-the-abyssal-depths/shadowfrost.json',
+			['ice/rimeblades.json'],
+		],
 		[
 			"Cryomancer's Reprisal",
 			'pact-of-the-abyssal-depths/cryomancers-reprisal.json',
@@ -309,7 +366,10 @@ describe('Shadowmancer costs', () => {
 	])(
 		'%s grants its spells above the unlocked tier, at their own tier and mana',
 		(_name, path, spells) => {
-			const [grant, ...more] = rulesOfType(readItem(`${SHADOWMANCER}/${path}`), 'grantSpells');
+			const [grant, ...more] = rulesOfType(
+				readItem(`${SHADOWMANCER}/${path}`),
+				'grantSpells',
+			).filter((rule) => rule.mode === 'auto');
 			expect(more).toEqual([]);
 			expectKnownFields(grant);
 
@@ -358,5 +418,48 @@ describe('Shadowmancer costs', () => {
 		expect(aura?.system.lastsUntil).toEqual([
 			expect.objectContaining({ kind: 'event', event: 'combatEnd' }),
 		]);
+	});
+});
+
+describe('Shadowfrost Slowed', () => {
+	const item = readItem(`${SHADOWMANCER}/pact-of-the-abyssal-depths/shadowfrost.json`);
+
+	/** The Apply Condition rules of the item, as the engine reads them. */
+	function slowRules(): ApplyConditionRule[] {
+		return rulesOfType(item, 'applyCondition').map((data) => {
+			expectKnownFields(data);
+			const rule = new ApplyConditionRule({ type: 'applyCondition' } as never, { strict: false });
+			Object.assign(rule, data);
+			return rule;
+		});
+	}
+
+	const shadowBlast = { type: 'spell' };
+
+	it('Slows the target of a Shadow Blast hit or crit, and of no other attack', () => {
+		const rules = slowRules();
+		const nodesOf = (outcome: { isCritical: boolean; isMiss: boolean }, origin: string) =>
+			rules.flatMap((rule) =>
+				rule.getActivationCardNodes({ ...outcome, origin, sourceItem: shadowBlast } as never),
+			);
+		const hit = { isCritical: false, isMiss: false };
+		const crit = { isCritical: true, isMiss: false };
+
+		expect(nodesOf(hit, 'shadow-blast')).toEqual([
+			expect.objectContaining({ type: 'applyEffect', condition: 'slowed', recipient: 'targets' }),
+		]);
+		expect(nodesOf(crit, 'shadow-blast')).toEqual([
+			expect.objectContaining({ type: 'applyEffect', condition: 'slowed' }),
+		]);
+		expect(nodesOf({ isCritical: false, isMiss: true }, 'shadow-blast')).toEqual([]);
+		expect(nodesOf(hit, 'ice-lance')).toEqual([]);
+	});
+
+	it("Slows only on the Shadowmancer's own Shadow Blast", () => {
+		const rules = slowRules();
+		expect(rules.map((rule) => rule.trigger)).toEqual(['onHit', 'onCrit']);
+		for (const rule of rules) {
+			expect(rule).toMatchObject({ originAttacker: 'self', attackSource: 'any', wounds: 0 });
+		}
 	});
 });
