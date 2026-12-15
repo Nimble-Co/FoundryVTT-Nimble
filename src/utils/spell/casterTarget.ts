@@ -19,8 +19,10 @@ export function strongerCasterTarget(a: CasterTarget, b: CasterTarget): CasterTa
 /** The card flag for the caster's token, or null when the cast does not target the caster. */
 export function casterSaveOf(
 	casterTarget: CasterTarget,
-	tokenUuid: string | null | undefined,
+	tokenUuidOf: () => string | null | undefined,
 ): CasterSave | null {
-	if (casterTarget === 'none' || !tokenUuid) return null;
+	if (casterTarget === 'none') return null;
+	const tokenUuid = tokenUuidOf();
+	if (!tokenUuid) return null;
 	return { tokenUuid, rollMode: casterTarget === 'advantage' ? 1 : 0 };
 }

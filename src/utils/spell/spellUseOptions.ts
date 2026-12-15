@@ -138,10 +138,7 @@ export async function settleChosenUseOptions(
 		}
 		if (option.freeCopy) settled.freeCopy = option.name;
 		if (option.effect) settled.effects.push(option.effect);
-		settled.casterTarget = strongerCasterTarget(
-			settled.casterTarget,
-			option.casterTarget ?? 'none',
-		);
+		settled.casterTarget = strongerCasterTarget(settled.casterTarget, option.casterTarget);
 	}
 	return settled;
 }

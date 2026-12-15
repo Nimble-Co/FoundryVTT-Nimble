@@ -57,6 +57,7 @@ const zealot = {
 			freeCopy: false,
 			replacesSpellCost: false,
 			manaSet: null,
+			casterTarget: 'none' as const,
 			effect: null,
 			used: false,
 			picks: [

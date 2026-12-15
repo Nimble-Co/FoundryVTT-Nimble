@@ -51,7 +51,7 @@ export interface UseOption {
 	/** The effect the caster gains after a cast with the option. */
 	effect: UseOptionEffect | null;
 	/** A cast with the option puts the caster in the targets of the card. */
-	casterTarget?: CasterTarget;
+	casterTarget: CasterTarget;
 	/** The option's Charge Pool has no use left. */
 	used: boolean;
 	/** The picks the amount is split between. Absent for an option that is not split. */

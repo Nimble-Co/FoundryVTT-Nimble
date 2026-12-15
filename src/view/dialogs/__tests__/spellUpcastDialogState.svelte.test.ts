@@ -506,6 +506,7 @@ function option(name: string, amount: number, more: object = {}) {
 		freeCopy: false,
 		replacesSpellCost: false,
 		manaSet: null,
+		casterTarget: 'none' as const,
 		effect: null,
 		used: false,
 		...more,

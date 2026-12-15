@@ -634,11 +634,10 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 					targets = [actorTokens[0].document.uuid];
 				}
 			}
-			const casterTarget = chosen.casterTarget ?? 'none';
-			const casterSave =
-				casterTarget === 'none'
-					? null
-					: casterSaveOf(casterTarget, this.actor?.getActiveTokens()[0]?.document?.uuid);
+			const casterSave = casterSaveOf(
+				chosen.casterTarget,
+				() => this.actor?.getActiveTokens()[0]?.document?.uuid,
+			);
 			if (casterSave && !targets.includes(casterSave.tokenUuid)) {
 				targets = [...targets, casterSave.tokenUuid];
 			}
