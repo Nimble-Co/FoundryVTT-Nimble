@@ -55,23 +55,28 @@ interface Hero extends CharacterActor {
 
 const POOL = 'wand-of-fly-charges';
 
-async function giveWandOfFly(hero: Hero): Promise<{ wand: TestItem; fly: TestItem }> {
+async function giveWand(hero: Hero, name: string): Promise<{ wand: TestItem; spell: TestItem }> {
 	const wand = (await importPackItem(
 		hero as never,
 		'nimble-magic-items',
-		(entry) => entry.name === 'Wand of Fly',
+		(entry) => entry.name === name,
 	)) as unknown as TestItem;
-	const flyOf = () =>
+	const spellOf = () =>
 		hero.items.contents.find(
 			(item) => item.type === 'spell' && item.flags.nimble?.grantedSpell?.item === wand.id,
 		);
-	await waitFor(() => !!flyOf(), 'the Granted Fly');
+	await waitFor(() => !!spellOf(), `the spell of ${name}`);
 	await settle(300);
-	return { wand, fly: flyOf()! };
+	return { wand, spell: spellOf()! };
 }
 
-const chargesOf = (hero: Hero, wand: TestItem) =>
-	hero.items.get(wand.id)?.flags.nimble?.chargePools?.[POOL]?.current;
+async function giveWandOfFly(hero: Hero): Promise<{ wand: TestItem; fly: TestItem }> {
+	const { wand, spell } = await giveWand(hero, 'Wand of Fly');
+	return { wand, fly: spell };
+}
+
+const chargesOf = (hero: Hero, wand: TestItem, pool = POOL) =>
+	hero.items.get(wand.id)?.flags.nimble?.chargePools?.[pool]?.current;
 
 const rowOf = (sheet: HTMLElement, id: string) =>
 	sheet.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`);
@@ -154,6 +159,43 @@ const castCardOf = (before: Set<string>, spell: TestItem) =>
 	);
 const checkCard = (before: Set<string>, key: string) =>
 	newMessages(before).find((message) => String(message.content).includes(t(key, { dc: '13' })));
+
+/** Runs `run` while the hero is the only combatant of a started combat, with 3 actions. */
+async function inCombat(hero: Hero, run: (actionsLeft: () => unknown) => Promise<void>) {
+	const trackingBefore = getAutomationToggle('automation.actionTracking');
+	await setAutomationToggle('automation.actionTracking', true);
+	const scene = await createViewedTestScene(`${TEST_PREFIX} Scene`);
+	const token = await placeToken(scene, {
+		name: hero.name!,
+		actor: hero as never,
+		gx: 5,
+		gy: 5,
+		disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY,
+		actorLink: true,
+	});
+	const combat = (await Combat.create({
+		scene: scene.id,
+		active: true,
+	} as never)) as unknown as Combat;
+	const [combatant] = await combat.createEmbeddedDocuments('Combatant', [
+		{ tokenId: token.id, sceneId: scene.id, actorId: hero.id, initiative: 10 },
+	] as never);
+	await combat.startCombat();
+	await settle(1000);
+	await combatant!.update({ 'system.actions.base.current': 3 } as never);
+	try {
+		await run(() =>
+			foundry.utils.getProperty(
+				combat.combatants.get(combatant!.id!)!,
+				'system.actions.base.current',
+			),
+		);
+	} finally {
+		await combat.delete();
+		await scene.delete();
+		await setAutomationToggle('automation.actionTracking', trackingBefore);
+	}
+}
 
 beforeAll(async () => {
 	await purgeTestDocuments(TEST_PREFIX);
@@ -268,6 +310,30 @@ describe('a Mage with two Wands of Fly', () => {
 	}, 90_000);
 });
 
+describe('a Mage with a Wand of Firestep', () => {
+	test("casts Fire Step with the wand's 1 action, not the spell's 1 minute", async () => {
+		const mage = (await buildCharacter({
+			name: `${TEST_PREFIX} Firestep Mage`,
+			className: 'Mage',
+			level: 1,
+		})) as Hero;
+		await inCombat(mage, async (actionsLeft) => {
+			const { wand, spell } = await giveWand(mage, 'Wand of Firestep');
+			const before = messageIds();
+
+			await clickSpellRow(mage, spell);
+			await answerWindow('Fire Step');
+			await waitFor(() => !!castCardOf(before, spell), 'the Fire Step card', { timeout: 20_000 });
+			await waitFor(() => actionsLeft() === 2, 'the action to be spent', { timeout: 15_000 });
+			await settle(800);
+
+			expect(actionsLeft()).toBe(2);
+			expect(chargesOf(mage, wand, 'wand-of-firestep-charges')).toBe(2);
+		});
+		await mage.sheet.close();
+	}, 120_000);
+});
+
 describe('a Berserker without the Wands proficiency', () => {
 	let berserker: Hero;
 
@@ -301,34 +367,7 @@ describe('a Berserker without the Wands proficiency', () => {
 	}, 90_000);
 
 	test('a failed Arcana check in combat casts nothing, and spends the charge and the action', async () => {
-		const trackingBefore = getAutomationToggle('automation.actionTracking');
-		await setAutomationToggle('automation.actionTracking', true);
-		const scene = await createViewedTestScene(`${TEST_PREFIX} Scene`);
-		const token = await placeToken(scene, {
-			name: berserker.name!,
-			actor: berserker as never,
-			gx: 5,
-			gy: 5,
-			disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY,
-			actorLink: true,
-		});
-		const combat = (await Combat.create({
-			scene: scene.id,
-			active: true,
-		} as never)) as unknown as Combat;
-		const [combatant] = await combat.createEmbeddedDocuments('Combatant', [
-			{ tokenId: token.id, sceneId: scene.id, actorId: berserker.id, initiative: 10 },
-		] as never);
-		await combat.startCombat();
-		await settle(1000);
-		await combatant!.update({ 'system.actions.base.current': 3 } as never);
-		const actionsLeft = () =>
-			foundry.utils.getProperty(
-				combat.combatants.get(combatant!.id!)!,
-				'system.actions.base.current',
-			);
-
-		try {
+		await inCombat(berserker, async (actionsLeft) => {
 			const { wand, fly } = await giveWandOfFly(berserker);
 			const before = messageIds();
 			await fixD20(1);
@@ -346,11 +385,6 @@ describe('a Berserker without the Wands proficiency', () => {
 			expect(castCardOf(before, fly)).toBeUndefined();
 			expect(chargesOf(berserker, wand)).toBe(1);
 			expect(actionsLeft()).toBe(2);
-		} finally {
-			await combat.delete();
-			if (trackingBefore !== null) {
-				await setAutomationToggle('automation.actionTracking', trackingBefore);
-			}
-		}
+		});
 	}, 120_000);
 });
