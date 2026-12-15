@@ -31,6 +31,7 @@ const PACK_IDS = {
 	vengefulBlast: 'smUoANfxnZS95YVz',
 	viciousMockery: 'kTJSEElZSzeOMXBO',
 	shadowBlast: '9TNPdOXlCcGgxw6r',
+	flameDart: 'VEWU8TrhUO8uzW3g',
 	songweaver: 'bl92GuARoUMmKVdw',
 	shadowmancer: 'xfwQiIupABgyzq3o',
 } as const;
@@ -59,7 +60,7 @@ interface LiveActor {
 	uuid: string;
 	name: string;
 	type: string;
-	items: { getName(name: string): LiveItem | undefined };
+	items: { getName(name: string): LiveItem | undefined; contents: { name: string }[] };
 	system: { attributes: { hp: { value: number } } };
 	createEmbeddedDocuments(type: 'Item', data: object[]): Promise<unknown[]>;
 }
@@ -251,6 +252,35 @@ const actionsOf = (combat: Combat, actor: LiveActor) =>
 		}
 	).actions.base.current;
 
+/** Setup: a feature that casts a copy of Flame Dart (2 actions) as a reaction when an enemy misses. */
+async function copyReaction() {
+	const dart = (await game.packs
+		.get(`${game.system.id}.nimble-spells`)!
+		.getDocument(PACK_IDS.flameDart)) as Item;
+	return {
+		name: `${TEST_PREFIX} Copy Reaction`,
+		type: 'feature',
+		system: {
+			rules: [
+				{
+					type: 'useItemFree',
+					id: 'copy-reaction',
+					label: 'Copy Reaction',
+					uses: 'items',
+					items: [{ identifier: 'flame-dart', name: dart.name, img: dart.img, uuid: dart.uuid }],
+					copyIfNotOwned: true,
+					triggers: ['onEnemyMiss'],
+					how: 'button',
+					freeOf: [],
+					enemyWithin: 12,
+					atEnemy: true,
+					asReaction: true,
+				},
+			],
+		},
+	};
+}
+
 describe('triggers that other creatures hear (live)', () => {
 	let scene: Scene;
 	let combat: Combat;
@@ -258,6 +288,7 @@ describe('triggers that other creatures hear (live)', () => {
 	let ruleAutomation = true;
 	let songweaver: LiveActor;
 	let shadowmancer: LiveActor;
+	let copycat: LiveActor;
 	let fighterToken: TokenDocument;
 	let nearGoblin: TokenDocument;
 	let farGoblin: TokenDocument;
@@ -281,6 +312,10 @@ describe('triggers that other creatures hear (live)', () => {
 			await packItem('nimble-class-features', PACK_IDS.vengefulBlast),
 			await packItem('nimble-spells', PACK_IDS.shadowBlast),
 		]);
+		copycat = await hero('Copycat', 'songweaver', [
+			await packItem('nimble-classes', PACK_IDS.songweaver),
+			await copyReaction(),
+		]);
 		const fighter = await hero('Fighter', '', [clubData()]);
 		const goblin = await monster('Goblin', 'npc', 20);
 		const skeleton = await monster('Skeleton', 'minion', 1);
@@ -296,6 +331,7 @@ describe('triggers that other creatures hear (live)', () => {
 			});
 		await place('Songweaver', songweaver, 2, 2, FRIENDLY());
 		await place('Shadowmancer', shadowmancer, 2, 6, FRIENDLY());
+		await place('Copycat', copycat, 1, 2, FRIENDLY());
 		fighterToken = await place('Fighter', fighter, 3, 3, FRIENDLY());
 		nearGoblin = await place('Near Goblin', goblin, 4, 2, HOSTILE());
 		farGoblin = await place('Far Goblin', goblin, 15, 2, HOSTILE());
@@ -303,6 +339,7 @@ describe('triggers that other creatures hear (live)', () => {
 		combat = await createCombatWith([
 			{ actor: songweaver as unknown as { id: string; type: string } },
 			{ actor: shadowmancer as unknown as { id: string; type: string } },
+			{ actor: copycat as unknown as { id: string; type: string } },
 		]);
 	}, LONG);
 
@@ -405,6 +442,29 @@ describe('triggers that other creatures hear (live)', () => {
 				expect(cast.system.targets).toEqual([nearGoblin.uuid]);
 				await scene.view();
 				await waitFor(() => canvas.scene?.id === scene.id, 'the test scene again');
+			},
+			LONG,
+		);
+	});
+
+	describe('a reaction that casts a copy of a spell', () => {
+		test(
+			'spends 1 action, though the spell costs 2, and the hero gets no item',
+			async () => {
+				const cardId = await attack(nearGoblin, fighterToken, 1);
+				await waitFor(
+					() => freeUseLinesFor(cardId, copycat.name).length === 1,
+					'the copy reaction line',
+				);
+				const combatant = combat.combatants.find(({ actor }) => actor?.id === copycat.id)!;
+				await combatant.update({ 'system.actions.base.current': 3 } as never);
+				const items = copycat.items.contents.map(({ name }) => name).sort();
+
+				const cast = await useFreeLine(cardId, copycat.name);
+
+				expect(cast.system.spellName).toBe('Flame Dart');
+				expect(actionsOf(combat, copycat)).toBe(2);
+				expect(copycat.items.contents.map(({ name }) => name).sort()).toEqual(items);
 			},
 			LONG,
 		);
