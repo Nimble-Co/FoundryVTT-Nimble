@@ -11,7 +11,9 @@ import { buildCharacter, type CharacterActor } from './builders/buildCharacter.t
 import {
 	getAutomationToggle,
 	importPackItem,
+	oldSheetOf,
 	purgeTestDocuments,
+	realClick,
 	setAutomationToggle,
 	settle,
 	waitFor,
@@ -167,6 +169,30 @@ async function castWithSpend(hero: Hero, spell: TestItem, feature: string | null
 	return { card, spendButtons };
 }
 
+/** The cost line of the spell in the Cast Spell panel of the old sheet's Heroic Actions, opened with clicks. */
+async function panelCostOf(hero: Hero, spellName: string): Promise<string> {
+	const sheet = oldSheetOf(hero as never) as unknown as {
+		element: HTMLElement;
+		render(force: boolean): Promise<unknown>;
+		close(): Promise<unknown>;
+	};
+	await sheet.render(true);
+	await waitFor(() => !!sheet.element?.querySelector('nav button'), 'the old sheet tabs');
+	await settle(300);
+	await realClick(buttonNamed(sheet.element, t('Actions'))!);
+	const spellLabel = t('NIMBLE.ui.heroicActions.actions.spell.label');
+	await waitFor(() => !!buttonNamed(sheet.element, spellLabel), 'the Cast Spell action');
+	buttonNamed(sheet.element, spellLabel)!.click();
+	const card = () =>
+		[...sheet.element.querySelectorAll<HTMLElement>('li.spell-card')].find((each) =>
+			each.textContent?.includes(spellName),
+		);
+	await waitFor(() => !!card(), `the ${spellName} card in the Cast Spell panel`);
+	const cost = card()!.querySelector('.spell-card__mana')?.textContent?.trim() ?? '';
+	await sheet.close();
+	return cost;
+}
+
 beforeAll(async () => {
 	await purgeTestDocuments(TEST_PREFIX);
 	resourceSpendingBefore = getAutomationToggle(RESOURCE_SPENDING_SETTING);
@@ -239,6 +265,7 @@ describe('Enveloped by the Master', () => {
 			{ label: expect.stringContaining('(Enveloped by the Master)'), pressed: true },
 		]);
 		expect(spendButtons[0]!.label).toMatch(/Wounds/);
+		expect(await panelCostOf(hero, 'Dragonform')).toBe('1d4 Wounds');
 
 		const wounds = hero.system.attributes.wounds.value;
 		expect(wounds).toBeGreaterThanOrEqual(1);
@@ -304,6 +331,15 @@ describe("Cryomancer's Reprisal", () => {
 		]);
 		expect(hero.system.attributes.hp.value).toBe(max - Math.floor(max / 2));
 		expect(pilferedPower(hero)).toBe(powerBefore);
+	}, 120_000);
+
+	test('the Cast Spell panel shows the HP on the Granted Spells and Pilfered Power on a known Ice spell', async () => {
+		await hero.update({ 'system.attributes.hp.value': hero.system.attributes.hp.max });
+		const half = `${Math.floor(hero.system.attributes.hp.max / 2)} HP`;
+
+		expect(await panelCostOf(hero, 'Glacier Strike')).toBe(half);
+		expect(await panelCostOf(hero, 'Arctic Annihilation')).toBe(half);
+		expect(await panelCostOf(hero, 'Arctic Blast')).toMatch(/Pilfered Power|pilfered-power/);
 	}, 120_000);
 
 	test('an Ice spell the hero already has keeps its normal cost, with the HP as a choice', async () => {
