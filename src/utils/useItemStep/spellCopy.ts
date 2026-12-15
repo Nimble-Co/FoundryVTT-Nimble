@@ -42,6 +42,6 @@ export async function spellCopyOf(actor: StepActor, uuid: string): Promise<StepI
 
 /** Prepare the use of the item that a step or a free use picked: the actor's own item, or a copy. */
 export function prepareStepItemUse(actor: StepActor, item: StepItem, options: object) {
-	if (copies.has(item)) return actor.prepareCopyUse?.(item, options) ?? Promise.resolve(null);
+	if (copies.has(item)) return actor.prepareUseOf?.(item, options) ?? Promise.resolve(null);
 	return actor.prepareItemUse?.(item.id, options) ?? Promise.resolve(null);
 }

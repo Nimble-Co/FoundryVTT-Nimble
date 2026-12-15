@@ -20,8 +20,8 @@ export interface StepActor extends ActorTransformHolder {
 	items?: Iterable<StepItem>;
 	rules?: unknown[];
 	prepareItemUse?(id: string, options: object): Promise<PreparedUse | null>;
-	/** Prepare a use of a copy of an item that the actor does not have. */
-	prepareCopyUse?(copy: StepItem, options: object): Promise<PreparedUse | null>;
+	/** Prepare a use of this item, also of a copy that the actor does not have. */
+	prepareUseOf?(item: StepItem, options: object): Promise<PreparedUse | null>;
 }
 
 /** The item whose Use an Item step it is. */

@@ -531,16 +531,16 @@ describe('a named spell the hero does not own', () => {
 		delete globals.fromUuid;
 	});
 
-	/** Grom, with no spell, and a `prepareCopyUse` that uses the copy. */
+	/** Grom, with no spell, and a `prepareUseOf` that uses the copy. */
 	function bard() {
 		const { actor } = grom();
-		const prepareCopyUse = vi.fn(async (_copy: unknown, options: { onUsed?(): void }) => ({
+		const prepareUseOf = vi.fn(async (_copy: unknown, options: { onUsed?(): void }) => ({
 			finish: async () => {
 				options.onUsed?.();
 				return { id: 'mockery-card' };
 			},
 		}));
-		const owner = Object.assign(actor, { prepareCopyUse });
+		const owner = Object.assign(actor, { prepareUseOf });
 		globals.fromUuidSync = (uuid: string) =>
 			uuid === owner.uuid ? owner : (compendium[uuid] ?? null);
 		return owner;
@@ -554,7 +554,7 @@ describe('a named spell the hero does not own', () => {
 		expect(freeUseBlockedReason(line.action as FreeUseAction)).toBeNull();
 		expect(await freeUseFromLine(card, line)).toBe(true);
 
-		const [copy, options] = actor.prepareCopyUse.mock.calls[0] ?? [];
+		const [copy, options] = actor.prepareUseOf.mock.calls[0] ?? [];
 		expect(copy).toMatchObject({
 			name: 'Vicious Mockery',
 			type: 'spell',
@@ -584,7 +584,7 @@ describe('a named spell the hero does not own', () => {
 		await freeUseFromLine(cardWith([line]), line);
 
 		expect(actor.prepareItemUse).toHaveBeenCalledWith('own-mockery', expect.anything());
-		expect(actor.prepareCopyUse).not.toHaveBeenCalled();
+		expect(actor.prepareUseOf).not.toHaveBeenCalled();
 	});
 
 	it('without Cast a copy, or for an item that is not a spell, the hero needs the item', async () => {
@@ -600,7 +600,7 @@ describe('a named spell the hero does not own', () => {
 
 		expect(await freeUseFromLine(cardWith([plain]), plain)).toBe(false);
 		expect(await freeUseFromLine(cardWith([weapon]), weapon)).toBe(false);
-		expect(actor.prepareCopyUse).not.toHaveBeenCalled();
+		expect(actor.prepareUseOf).not.toHaveBeenCalled();
 	});
 });
 

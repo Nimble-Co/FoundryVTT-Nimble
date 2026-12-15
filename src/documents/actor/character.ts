@@ -2341,11 +2341,11 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		this.#dialogs.metaConfig.render(true);
 	}
 
-	override async prepareItemUse(
-		id: string,
+	override async prepareUseOf(
+		used: Item,
 		requested: Record<string, unknown> = {},
 	): Promise<PreparedUse | null> {
-		const item = this.items.get(id);
+		const item = used as Item.Implementation;
 		if (item && refuseUnusable(this, item)) return null;
 		const options = withFreeNormalUse(this, item, requested);
 		const free = options.free as { spendsAction?: boolean; rollMode?: number } | undefined;
@@ -2375,7 +2375,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		})
 			? attacksMadeThisTurn(this)
 			: 0;
-		const use = await super.prepareItemUse(id, {
+		const use = await super.prepareUseOf(used, {
 			...options,
 			// A free use with the roll mode of its attack keeps that mode.
 			...(rushed > 0 && options.rollMode === undefined && free?.rollMode === undefined
