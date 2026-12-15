@@ -187,4 +187,12 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 	}
 }
 
-export { GrantSpellsRule };
+/**
+ * The fields of a Grant Spells rule that code outside the rule reads. A prepared rule and plain rule
+ * data both fit it.
+ */
+type GrantSpellsRuleData = { id: string; type?: string } & Partial<
+	Pick<GrantSpellsRule, 'grantsNow' | 'uuids' | 'schools' | 'tiers' | 'utilityOnly'>
+>;
+
+export { GrantSpellsRule, type GrantSpellsRuleData };

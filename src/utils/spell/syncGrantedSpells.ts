@@ -1,4 +1,5 @@
 import { SYSTEM_ID } from '#system';
+import type { GrantSpellsRuleData } from '../../models/rules/grantSpells.js';
 import { rulesThatRun } from '../actorTransformation/rulesThatRun.js';
 import type { UsableItem } from '../actorTransformation/unusableReason.js';
 import { keyedQueue } from '../keyedQueue.js';
@@ -16,20 +17,10 @@ import {
 const STARTED_FLAG = 'spellGrants';
 const STARTED_PATH = `flags.${SYSTEM_ID}.${STARTED_FLAG}`;
 
-interface GrantRule {
-	type?: string;
-	id: string;
-	grantsNow?: boolean;
-	uuids?: string[];
-	schools?: string[];
-	tiers?: number[];
-	utilityOnly?: boolean;
-}
-
 type GrantItem = UsableItem & {
 	id: string | null;
 	type: string;
-	rules?: Map<string, GrantRule>;
+	rules?: Map<string, GrantSpellsRuleData>;
 	_stats?: { compendiumSource?: string | null } | null;
 };
 
@@ -41,7 +32,7 @@ interface StartedGrant {
 	spells: string[];
 }
 
-interface GrantActor {
+interface GrantedSpellHolder {
 	type: string;
 	flags?: Record<string, Record<string, unknown> | undefined>;
 	items: Iterable<GrantItem>;
@@ -56,7 +47,7 @@ interface SpellSource {
 	[key: string]: unknown;
 }
 
-function startedGrantsOf(actor: GrantActor): Map<string, StartedGrant> {
+function startedGrantsOf(actor: GrantedSpellHolder): Map<string, StartedGrant> {
 	const started = actor.flags?.[SYSTEM_ID]?.[STARTED_FLAG];
 	const entries = (Array.isArray(started) ? started : []).filter(
 		(entry): entry is StartedGrant =>
@@ -68,15 +59,15 @@ function startedGrantsOf(actor: GrantActor): Map<string, StartedGrant> {
 }
 
 /** What decides the spells of a grant. An edit that changes it changes the Granted Spells. */
-function spellFieldsOf({ uuids, schools, tiers, utilityOnly }: GrantRule): string {
+function spellFieldsOf({ uuids, schools, tiers, utilityOnly }: GrantSpellsRuleData): string {
 	return JSON.stringify({ uuids, schools, tiers, utilityOnly });
 }
 
 /** The grants that run on the actor now, by key. An Unusable item runs none. */
 function grantsThatRun(
-	actor: GrantActor,
-): Map<string, { link: GrantedSpellLink; rule: GrantRule }> {
-	const grants = new Map<string, { link: GrantedSpellLink; rule: GrantRule }>();
+	actor: GrantedSpellHolder,
+): Map<string, { link: GrantedSpellLink; rule: GrantSpellsRuleData }> {
+	const grants = new Map<string, { link: GrantedSpellLink; rule: GrantSpellsRuleData }>();
 	for (const item of actor.items) {
 		if (!item.id || !item.rules) continue;
 		for (const rule of rulesThatRun(actor as never, item, item.rules.values())) {
@@ -89,7 +80,7 @@ function grantsThatRun(
 }
 
 /** The compendium spells of a grant: its named spells, else its schools and tiers. */
-async function spellUuidsOf(rule: GrantRule): Promise<string[]> {
+async function spellUuidsOf(rule: GrantSpellsRuleData): Promise<string[]> {
 	const uuids = [...new Set((rule.uuids ?? []).filter(Boolean))];
 	if (uuids.length) return uuids;
 	const schools = (rule.schools ?? []).filter((school) => school !== 'known');
@@ -123,7 +114,7 @@ const uuidOf = (source: SpellSource) => String(source._stats?.compendiumSource ?
  * is ever deleted. A grant that found no spell to give does not count as started, so the next sync
  * tries again.
  */
-export async function syncGrantedSpells(actor: GrantActor): Promise<void> {
+export async function syncGrantedSpells(actor: GrantedSpellHolder): Promise<void> {
 	if (actor.type !== 'character') return;
 	const running = grantsThatRun(actor);
 	const started = startedGrantsOf(actor);
@@ -173,7 +164,7 @@ export async function syncGrantedSpells(actor: GrantActor): Promise<void> {
 const queue = keyedQueue();
 
 /** Runs a sync for the actor after the ones that wait, so two never write at once. */
-export function queueGrantedSpellSync(actor: GrantActor & { uuid: string }): Promise<void> {
+export function queueGrantedSpellSync(actor: GrantedSpellHolder & { uuid: string }): Promise<void> {
 	return queue
 		.run(actor.uuid, () => syncGrantedSpells(actor))
 		.catch((error) => console.error('Nimble | Could not update the Granted Spells.', error));
