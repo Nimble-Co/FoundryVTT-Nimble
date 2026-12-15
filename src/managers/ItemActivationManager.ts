@@ -169,7 +169,7 @@ import { flattenEffectsTree } from '../utils/treeManipulation/flattenEffectsTree
 import { reconstructEffectsTree } from '../utils/treeManipulation/reconstructEffectsTree.js';
 import { withoutTempHp } from '../utils/treeManipulation/withoutTempHp.js';
 import { withWeaponEffects } from '../utils/treeManipulation/withWeaponEffects.js';
-import { withRequiredSpend } from '../utils/useOption/useOptionGroups.js';
+import { withRequiredSpend } from '../utils/useOption/onlyCostOfGrant.js';
 import { answerActorTransformQuestions } from './itemActivation/answerActorTransformQuestions.js';
 import { rollConditionalDamage } from './itemActivation/conditionalDamage.js';
 import { type DiceDivision, diceDivisionOf, diceSharesOf } from './itemActivation/diceDivision.js';

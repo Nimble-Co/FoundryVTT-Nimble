@@ -10,7 +10,8 @@ import {
 	settleChosenUseOptions,
 	spellManaWithOptions,
 } from '../../utils/spell/spellUseOptions.js';
-import { useOptionGroups, withOnlyCostOfGrant } from '../../utils/useOption/useOptionGroups.js';
+import { withOnlyCostOfGrant } from '../../utils/useOption/onlyCostOfGrant.js';
+import { useOptionGroups } from '../../utils/useOption/useOptionGroups.js';
 import { applyUseOptionChanges } from './applyUseOptionChanges.js';
 import { pickRidersOf, withPickAmounts } from './useOptionPicks.js';
 
