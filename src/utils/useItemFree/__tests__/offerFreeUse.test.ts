@@ -37,4 +37,13 @@ describe('the line of a free use', () => {
 
 		expect(freeUseLine(offer(free)).text).toMatchObject({ key: 'NIMBLE.chat.freeUse.one' });
 	});
+
+	it('says "as a reaction" for a reaction cast of a spell the player chooses', () => {
+		const free = { of: [], reason: { key: 'reason' }, spendsAction: true, reaction: true };
+		const cantrip = { ...offer(free, []), spellTiers: { lowest: 0, highest: 0 } };
+		const spell = { ...offer(free, []), spellTiers: { lowest: 1, highest: 2 } };
+
+		expect(freeUseLine(cantrip).text).toEqual({ key: 'NIMBLE.chat.freeUse.reactionCantrip' });
+		expect(freeUseLine(spell).text).toMatchObject({ key: 'NIMBLE.chat.freeUse.reactionSpell' });
+	});
 });

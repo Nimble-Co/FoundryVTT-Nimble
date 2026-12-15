@@ -1371,6 +1371,8 @@
 				"noCharge": "No {pool} charges left",
 				"cantrip": "Cast a Cantrip for free",
 				"spell": "Cast a spell for free: {tiers}",
+				"reactionCantrip": "Cast a Cantrip as a reaction",
+				"reactionSpell": "Cast a spell as a reaction: {tiers}",
 				"tierRange": "{lowest} to {highest}",
 				"noSpell": "No spell to cast: {tiers}"
 			}

@@ -40,9 +40,11 @@ export interface FreeUseOffer {
 
 function lineText({ text, items, spellTiers, free }: FreeUseOffer): CardEventText {
 	if (text) return { key: `${WORDS}.text`, data: { text } };
-	if (spellTiers?.highest === 0) return { key: `${WORDS}.cantrip` };
-	if (spellTiers) return { key: `${WORDS}.spell`, data: { tiers: spellTiersText(spellTiers) } };
-	const [one, several] = free.reaction ? ['reactionOne', 'reactionSeveral'] : ['one', 'several'];
+	const [one, several, cantrip, spell] = free.reaction
+		? ['reactionOne', 'reactionSeveral', 'reactionCantrip', 'reactionSpell']
+		: ['one', 'several', 'cantrip', 'spell'];
+	if (spellTiers?.highest === 0) return { key: `${WORDS}.${cantrip}` };
+	if (spellTiers) return { key: `${WORDS}.${spell}`, data: { tiers: spellTiersText(spellTiers) } };
 	if (items.length === 1) return { key: `${WORDS}.${one}`, data: { item: items[0].name } };
 	return { key: `${WORDS}.${several}`, data: { items: items.map((item) => item.name).join(', ') } };
 }
