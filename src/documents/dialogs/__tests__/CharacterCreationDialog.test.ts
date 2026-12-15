@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { SYSTEM_ID } from '#system';
 
 import type { SpellIndex, SpellIndexEntry } from '#utils/spell/getSpells.js';
 import CharacterCreationDialog from '../CharacterCreationDialog.svelte.js';
@@ -55,11 +56,13 @@ function createItemDocument({
 	name,
 	system,
 	_stats = {},
+	type,
 }: {
 	uuid: string;
 	name: string;
 	system: Record<string, unknown>;
 	_stats?: Record<string, unknown>;
+	type?: string;
 }) {
 	return {
 		uuid,
@@ -68,6 +71,7 @@ function createItemDocument({
 		_stats,
 		toObject: () => ({
 			name,
+			...(type ? { type } : {}),
 			system: foundry.utils.deepClone(system),
 			_stats: { ..._stats },
 		}),
@@ -643,6 +647,7 @@ describe('CharacterCreationDialog.submitCharacterCreation spell grants', () => {
 
 	it('creates unique spells from auto grants, school selections, and direct selections using the stored selection options', async () => {
 		const actor = {
+			items: { contents: [] },
 			createEmbeddedDocuments: vi.fn().mockResolvedValue([]),
 			update: vi.fn().mockResolvedValue(undefined),
 		};
@@ -859,5 +864,87 @@ describe('CharacterCreationDialog.submitCharacterCreation spell grants', () => {
 			system: { rules: unknown[] };
 		}>;
 		expect(featureSources[0].system.rules).toEqual([{ ...choiceRule, chosenSchools: ['ice'] }]);
+	});
+
+	it('a spell that a feature names is a Granted Spell from that feature, and a school spell is not', async () => {
+		const items: Array<{ id: string; type: string; system: unknown }> = [];
+		const actor = {
+			items: { contents: items },
+			createEmbeddedDocuments: vi.fn(async (_type: string, sources: Array<Record<string, any>>) => {
+				for (const source of sources) {
+					if (source.type !== 'spell') {
+						items.push({ id: `made-${source.name}`, type: source.type, system: source.system });
+					}
+				}
+				return [];
+			}),
+			update: vi.fn().mockResolvedValue(undefined),
+		};
+		(Actor as unknown as { create: ReturnType<typeof vi.fn> }).create = vi
+			.fn()
+			.mockResolvedValue(actor);
+
+		const classDocument = createItemDocument({
+			uuid: 'Compendium.nimble.nimble-classes.Item.shadowmancer',
+			name: 'Shadowmancer',
+			system: { identifier: 'shadowmancer', savingThrows: {} },
+		});
+		const dragonform = createItemDocument({
+			uuid: 'Compendium.nimble.nimble-spells.Item.dragonform',
+			name: 'Dragonform',
+			type: 'spell',
+			system: { school: 'fire', tier: 9, classes: [] },
+		});
+		const ignite = createItemDocument({
+			uuid: 'Compendium.nimble.nimble-spells.Item.ignite',
+			name: 'Ignite',
+			type: 'spell',
+			system: { school: 'fire', tier: 0, classes: [] },
+		});
+		const feature = createItemDocument({
+			uuid: 'Compendium.nimble.nimble-class-features.Item.enveloped',
+			name: 'Enveloped by the Master',
+			type: 'feature',
+			system: {
+				rules: [{ type: 'grantSpells', id: 'grant', mode: 'auto', uuids: [dragonform.uuid] }],
+			},
+		});
+		const documentByUuid = new Map<string, Item>(
+			[classDocument, dragonform, ignite, feature].map((document) => [document.uuid, document]),
+		);
+		vi.stubGlobal(
+			'fromUuid',
+			vi.fn(async (uuid: string) => documentByUuid.get(uuid as string) ?? null),
+		);
+
+		const dialog = new CharacterCreationDialog();
+		dialog.spellIndex = Promise.resolve(createSpellIndex([]));
+
+		await dialog.submitCharacterCreation({
+			name: 'New Character',
+			origins: { characterClass: { uuid: classDocument.uuid } },
+			languages: ['common'],
+			classFeatures: { autoGrant: [feature.uuid], selected: new Map() },
+			spells: {
+				autoGrant: [dragonform.uuid, ignite.uuid],
+				selectedSchools: new Map(),
+				selectedSpells: new Map(),
+			},
+		});
+
+		const [, spellSources, options] = actor.createEmbeddedDocuments.mock.calls[2] as unknown as [
+			string,
+			Array<{ name: string; flags?: Record<string, Record<string, unknown>> }>,
+			Record<string, unknown>,
+		];
+		const linkOf = (name: string) =>
+			spellSources.find((source) => source.name === name)?.flags?.[SYSTEM_ID]?.grantedSpell;
+		expect(linkOf('Dragonform')).toEqual({
+			item: 'made-Enveloped by the Master',
+			rule: 'grant',
+			stays: true,
+		});
+		expect(linkOf('Ignite')).toBeUndefined();
+		expect(options).toEqual({ [SYSTEM_ID]: { grantedSpell: true } });
 	});
 });

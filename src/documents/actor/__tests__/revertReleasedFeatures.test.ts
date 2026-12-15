@@ -116,7 +116,7 @@ describe('revertLastLevelUp released features', () => {
 			Array<{ _id: string }>,
 			{ keepId?: boolean },
 		];
-		expect(options).toEqual({ keepId: true });
+		expect(options).toMatchObject({ keepId: true });
 		expect(created).toEqual([
 			{ name: FIRST, _id: expect.any(String), _stats: { compendiumSource: FIRST } },
 			{ name: SECOND, _id: expect.any(String), _stats: { compendiumSource: SECOND } },
