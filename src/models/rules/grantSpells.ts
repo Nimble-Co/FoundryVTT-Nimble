@@ -103,11 +103,8 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 	static override description = 'NIMBLE.rules.grantSpells.description';
 	static override icon = 'fa-solid fa-wand-magic-sparkles';
 
-	/** The creation and level-up windows read it from a feature or background. The unlocked tier reads it on a class or subclass too, but makes no pick. */
-	static override itemTypesFor(data: Record<string, unknown>): RuleItemTypes {
-		const picks = data.mode === 'selectSchool' || data.mode === 'selectSpell';
-		return picks ? ['feature', 'background'] : ['feature', 'background', 'class', 'subclass'];
-	}
+	/** The creation and level-up windows read it from a feature or background. The unlocked tier reads its tiers on a class or subclass in every mode. */
+	static override itemTypes: RuleItemTypes = ['feature', 'background', 'class', 'subclass'];
 
 	declare schools: string[];
 

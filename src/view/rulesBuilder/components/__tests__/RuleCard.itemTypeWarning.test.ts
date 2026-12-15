@@ -58,12 +58,13 @@ describe('the item type warning on a rule card', () => {
 	);
 
 	it.each(['selectSchool', 'selectSpell'])(
-		'a Grant Spells rule in %s mode on a class warns, as only a feature or background makes the pick',
+		'a Grant Spells rule in %s mode on a class or subclass has no warning, as its tiers unlock spell tiers',
 		(mode) => {
-			expect(warningOf({ id: 'r1', type: 'grantSpells', mode }, itemOf('class'))).toBe(
-				'This rule does nothing on this item type (Class). It works only on these item types: Feature, Background.',
+			expect(warningOf({ id: 'r1', type: 'grantSpells', mode }, itemOf('class'))).toBeNull();
+			expect(warningOf({ id: 'r1', type: 'grantSpells', mode }, itemOf('subclass'))).toBeNull();
+			expect(warningOf({ id: 'r1', type: 'grantSpells', mode }, itemOf('object'))).toBe(
+				'This rule does nothing on this item type (Object). It works only on these item types: Feature, Background, Class, Subclass.',
 			);
-			expect(warningOf({ id: 'r1', type: 'grantSpells', mode }, itemOf('background'))).toBeNull();
 		},
 	);
 
