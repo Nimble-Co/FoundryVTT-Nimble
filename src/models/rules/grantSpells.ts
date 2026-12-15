@@ -107,7 +107,7 @@ declare namespace GrantSpellsRule {
 class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 	static override worksOnEffects = false;
 
-	static override worksWhileHeld = true;
+	static override worksWhileNotEquipped = true;
 
 	static override group = 'grants';
 	static override description = 'NIMBLE.rules.grantSpells.description';

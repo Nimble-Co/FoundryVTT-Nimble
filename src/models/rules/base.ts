@@ -348,8 +348,8 @@ abstract class NimbleBaseRule<
 	/** False for a rule type that needs an item as its parent. The rules manager of an Active Effect refuses it. */
 	static worksOnEffects: boolean = true;
 
-	/** True for a rule type that stays on while its object is held, also stowed. The equip toggle does not switch it. */
-	static worksWhileHeld: boolean = false;
+	/** True for a rule type that stays on while its non-equippable object is not equipped, also stowed. The equip toggle does not switch it. */
+	static worksWhileNotEquipped: boolean = false;
 
 	/** False for a rule type that only an Active Effect can hold. The Rules Builder of an item does not offer it. */
 	static worksOnItems: boolean = true;
