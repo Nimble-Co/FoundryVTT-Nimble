@@ -7,7 +7,11 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { buildCharacter, type CharacterActor } from './builders/buildCharacter.ts';
+import {
+	buildCharacter,
+	type CharacterActor,
+	levelCharacterTo,
+} from './builders/buildCharacter.ts';
 import {
 	createViewedTestScene,
 	getAutomationToggle,
@@ -329,6 +333,7 @@ describe("We'll ALL Burn!", () => {
 
 describe('Shadowfrost', () => {
 	let hero: Hero;
+	let choices: Array<{ label: string; spells: string[] }>;
 
 	beforeAll(async () => {
 		hero = (await buildCharacter({
@@ -346,13 +351,24 @@ describe('Shadowfrost', () => {
 		await importPackItem(hero as never, 'nimble-spells', (entry) => entry.name === 'Shadow Blast');
 		await importPackItem(hero as never, 'nimble-spells', (entry) => entry.name === 'Ice Lance');
 		await settle();
-		await levelUpThroughSheet(hero);
+		choices = await levelUpThroughSheet(hero, [
+			t('NIMBLE.spellGrants.selectSpellAriaLabel', { spellName: 'Chillcraft' }),
+		]);
 		await placeHero(hero, 4, 8);
 		await settle(500);
 	}, 180_000);
 
 	afterAll(async () => {
 		await hero?.sheet.close();
+	});
+
+	test('the level-up window offers 1 Ice Utility Spell, and the pick is a plain spell', () => {
+		const pick = choices.find((choice) => choice.label.includes('Shadowfrost'));
+
+		expect(pick, 'the spell choice of the feature').toBeTruthy();
+		expect([...new Set(pick!.spells)].sort()).toEqual(['Chillcraft', 'Ice Disk', 'Wintry Scrying']);
+		expect(itemNamed(hero, 'Chillcraft'), 'the picked Ice Utility Spell').toBeTruthy();
+		expect(linkOf(itemNamed(hero, 'Chillcraft'))).toBeUndefined();
 	});
 
 	test('level 7 gives Rimeblades above the unlocked tier from the feature, and Cryosleep from the Ice school', () => {
@@ -423,44 +439,31 @@ describe('Shadowfrost', () => {
 
 describe('Firebrand', () => {
 	let hero: Hero;
+	let heroToken: TokenDocument;
 	let combat: Combat | undefined;
 
-	beforeAll(async () => {
-		hero = (await buildCharacter({
-			name: `${TEST_PREFIX} Spellblade`,
-			className: 'Commander',
-			level: 2,
-			abilities: { intelligence: 3 },
-		})) as Hero;
-		await settle();
-		await levelUpThroughSheet(hero, [
-			t('NIMBLE.subclassSelection.selectSubclassAriaLabel', { subclassName: 'Spellblade' }),
-		]);
-		// The Spellblade's chosen spells (Arcane Command, Deep Knowledge).
-		await importPackItem(hero as never, 'nimble-spells', (entry) => entry.name === 'Ignite');
-		await importPackItem(hero as never, 'nimble-spells', (entry) => entry.name === 'Cryosleep');
-		await settle(500);
-	}, 180_000);
+	const tierLabel = t('NIMBLE.rollWindow.castAtTier');
 
-	afterAll(async () => {
-		await hero?.sheet.close();
+	/** The Inline Uses of Enchant Weapon on the cards posted after `before`. */
+	const enchantWeaponUses = (before: Set<string>) =>
+		newMessages(before)
+			.flatMap((message) =>
+				Object.values(
+					(message.flags[game.system.id]?.inlineUses ?? {}) as Record<
+						string,
+						{ system?: { spellName?: string; upcast?: Record<string, unknown> } }
+					>,
+				),
+			)
+			.filter((use) => use.system?.spellName === 'Enchant Weapon');
+
+	/**
+	 * Starts a combat, rolls Initiative from the sheet rail, and waits for the free cast window of
+	 * Enchant Weapon. Returns the window and the tiers it offers.
+	 */
+	async function rollInitiative() {
 		await combat?.delete().catch(() => {});
-	});
-
-	test('level 3 gives Enchant Weapon from the feature, above the unlocked tier', () => {
-		const feature = itemNamed(hero, 'Firebrand', 'feature');
-
-		expect(hero.levels.character).toBe(3);
-		expect(hero.system.resources.highestUnlockedSpellTier).toBe(0);
-		expect(linkOf(itemNamed(hero, 'Enchant Weapon'))).toEqual({
-			item: feature!.id,
-			rule: 'firebrand-enchant-weapon',
-			stays: true,
-		});
-	});
-
-	test('Initiative casts Enchant Weapon for free, with an upcast up to the highest chosen spell tier and no higher', async () => {
-		const heroToken = await placeHero(hero, 4, 12);
+		await settle(500);
 		combat = (await Combat.create({ active: true, scene: scene.id } as Combat.CreateData))!;
 		await combat.createEmbeddedDocuments('Combatant', [
 			{ actorId: hero.id, tokenId: heroToken.id, sceneId: scene.id, type: 'character' },
@@ -474,6 +477,7 @@ describe('Firebrand', () => {
 			...hero.sheet.element.querySelectorAll<HTMLButtonElement>('aside.rail button'),
 		].find((button) => button.textContent?.trim().startsWith(t('NIMBLE.prompts.rollInitiative')));
 		expect(initiative, 'the Roll Initiative button on the rail').toBeTruthy();
+		const before = messageIds();
 		initiative!.click();
 		const initiativeWindow = () =>
 			[...foundry.applications.instances.values()].find(
@@ -492,38 +496,96 @@ describe('Firebrand', () => {
 		);
 		await settle(500);
 		const root = rollWindowRoot()!;
-		const tierGroup = root.querySelector<HTMLElement>(
-			`.tiers[aria-label="${CSS.escape(t('NIMBLE.rollWindow.castAtTier'))}"]`,
-		);
-		const tiers = [...(tierGroup?.querySelectorAll<HTMLButtonElement>('button') ?? [])].map(
-			(button) => button.textContent?.trim(),
-		);
-		expect(tiers).toEqual(['2', '3']);
+		const tierButtons = [
+			...root.querySelectorAll<HTMLButtonElement>(
+				`.tiers[aria-label="${CSS.escape(tierLabel)}"] button`,
+			),
+		];
+		return {
+			root,
+			before,
+			tierButtons,
+			tiers: tierButtons.map((button) => button.textContent?.trim()),
+		};
+	}
 
-		const tierThree = [...tierGroup!.querySelectorAll<HTMLButtonElement>('button')][1]!;
-		tierThree.click();
-		await waitFor(() => tierThree.getAttribute('aria-pressed') === 'true', 'tier 3 to be chosen');
+	/** Casts from the open free cast window and returns the Inline Use it puts on the Initiative card. */
+	async function castFree(root: HTMLElement, before: Set<string>) {
 		root.querySelector<HTMLButtonElement>('.foot button:last-of-type')!.click();
-		// The free use is an Inline Use on the Initiative card, with no card of its own.
-		const enchantWeapon = () =>
-			game.messages.contents
-				.flatMap((message) =>
-					Object.values(
-						(message.flags[game.system.id]?.inlineUses ?? {}) as Record<
-							string,
-							{ system?: { spellName?: string; upcast?: Record<string, unknown> } }
-						>,
-					),
-				)
-				.find((use) => use.system?.spellName === 'Enchant Weapon');
-		await waitFor(() => !!enchantWeapon(), 'the Enchant Weapon Inline Use', { timeout: 20_000 });
-		await settle(1000);
-
-		expect(enchantWeapon()!.system!.upcast).toMatchObject({
-			isUpcast: true,
-			manaSpent: 3,
-			upcastSteps: 1,
+		await waitFor(() => enchantWeaponUses(before).length > 0, 'the Enchant Weapon Inline Use', {
+			timeout: 20_000,
 		});
+		await settle(1000);
+		return enchantWeaponUses(before)[0]!;
+	}
+
+	beforeAll(async () => {
+		hero = (await buildCharacter({
+			name: `${TEST_PREFIX} Spellblade`,
+			className: 'Commander',
+			level: 2,
+			abilities: { intelligence: 3 },
+		})) as Hero;
+		await settle();
+		await levelUpThroughSheet(hero, [
+			t('NIMBLE.subclassSelection.selectSubclassAriaLabel', { subclassName: 'Spellblade' }),
+		]);
+		// The Spellblade's Deep Knowledge (1) pick: a tier 1 spell, added by hand.
+		await importPackItem(hero as never, 'nimble-spells', (entry) => entry.name === 'Ignite');
+		heroToken = await placeHero(hero, 4, 12);
+		await settle(500);
+	}, 180_000);
+
+	afterAll(async () => {
+		await hero?.sheet.close();
+		await combat?.delete().catch(() => {});
+	});
+
+	test('level 3 unlocks tier 1 from Deep Knowledge, and gives Enchant Weapon from Firebrand', () => {
+		const feature = itemNamed(hero, 'Firebrand', 'feature');
+
+		expect(hero.levels.character).toBe(3);
+		expect(hero.system.resources.highestUnlockedSpellTier).toBe(1);
+		expect(linkOf(itemNamed(hero, 'Enchant Weapon'))).toEqual({
+			item: feature!.id,
+			rule: 'firebrand-enchant-weapon',
+			stays: true,
+		});
+	});
+
+	test('at level 3, Initiative casts Enchant Weapon (tier 2) for free, with no upcast', async () => {
+		const { root, before, tiers } = await rollInitiative();
+
+		expect(tiers.filter((tier) => tier !== '2')).toEqual([]);
+		const use = await castFree(root, before);
+
+		expect(use.system?.upcast?.isUpcast ?? false).toBe(false);
+		expect(hero.system.resources.mana.current).toBe(3);
+	}, 120_000);
+
+	test('at level 3, the tier 1 spell the Spellblade picked casts with no GM override', async () => {
+		const { card } = await castFromRow(hero, itemNamed(hero, 'Ignite')!);
+
+		expect((card.system as unknown as { spellName: string }).spellName).toBe('Ignite');
 		expect(hero.system.resources.mana.current).toBe(2);
 	}, 120_000);
+
+	test('at level 11, Initiative casts Enchant Weapon with an upcast up to tier 3 and no higher', async () => {
+		await combat?.delete().catch(() => {});
+		combat = undefined;
+		await levelCharacterTo(hero, 11);
+		await settle(800);
+		expect(hero.system.resources.highestUnlockedSpellTier).toBe(3);
+
+		const { root, before, tiers, tierButtons } = await rollInitiative();
+
+		expect(tiers).toEqual(['2', '3']);
+		const tierThree = tierButtons[1]!;
+		tierThree.click();
+		await waitFor(() => tierThree.getAttribute('aria-pressed') === 'true', 'tier 3 to be chosen');
+		const use = await castFree(root, before);
+
+		expect(use.system?.upcast).toMatchObject({ isUpcast: true, manaSpent: 3, upcastSteps: 1 });
+		expect(hero.system.resources.mana.current).toBe(2);
+	}, 180_000);
 });
