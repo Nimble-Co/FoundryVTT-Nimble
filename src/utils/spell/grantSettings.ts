@@ -1,27 +1,96 @@
 import { grantedSpellLinkOf } from './grantedSpellLink.js';
 
+const LANG = 'NIMBLE.rules.grantSpells';
+
+const MANA_VALUES = ['normal', 'none'] as const;
+const UNLOCKED_TIER_VALUES = ['normal', 'ignore'] as const;
+
+/** Mana of a Granted Spell: `none`, the grant pays the cast tier. */
+export type GrantMana = (typeof MANA_VALUES)[number];
+/** Unlocked tier of a Granted Spell: `ignore`, it casts above the unlocked tier. */
+export type GrantUnlockedTier = (typeof UNLOCKED_TIER_VALUES)[number];
+
+interface GrantSetting<V> {
+	/** The normal spell limit, and the initial value of the field. */
+	normal: V;
+	/** The type that the rule tooltip names. */
+	type: string;
+	field(): foundry.data.fields.DataField.Any;
+}
+
+/** A setting with a closed list of values. The first value is the normal limit. Labels: `<key>.<value>`. */
+function choiceSetting<V extends string>(
+	key: string,
+	values: readonly [V, ...V[]],
+): GrantSetting<V> {
+	return {
+		normal: values[0],
+		type: values.map((value) => `'${value}'`).join(' | '),
+		field: () =>
+			new foundry.data.fields.StringField({
+				required: true,
+				nullable: false,
+				initial: values[0],
+				label: `${LANG}.${key}.label`,
+				hint: `${LANG}.${key}.hint`,
+				choices: Object.fromEntries(values.map((value) => [value, `${LANG}.${key}.${value}`])),
+			}),
+	};
+}
+
+/** A spell tier from 1 to 9, or null for the normal tier. */
+function tierSetting(key: string): GrantSetting<number | null> {
+	return {
+		normal: null,
+		type: 'number | null',
+		field: () =>
+			new foundry.data.fields.NumberField({
+				required: false,
+				nullable: true,
+				initial: null,
+				integer: true,
+				min: 1,
+				max: 9,
+				label: `${LANG}.${key}.label`,
+				hint: `${LANG}.${key}.hint`,
+			}),
+	};
+}
+
+/**
+ * Each grant setting, in one place: the rule schema, the rule type and `grantSettingsOf` read this
+ * table. A new setting is one entry here, its lang keys, and the code that reads it.
+ */
+const GRANT_SETTINGS = {
+	castTier: tierSetting('castTier'),
+	mana: choiceSetting('mana', MANA_VALUES),
+	unlockedTier: choiceSetting('unlockedTier', UNLOCKED_TIER_VALUES),
+};
+
+type GrantSettingKey = keyof typeof GRANT_SETTINGS;
+
 /** How the grant of a Granted Spell lets it be cast. Each setting defaults to the normal spell limit. */
-export interface GrantSettings {
-	/** The tier every cast resolves at, or null for the normal tier. */
-	castTier: number | null;
-	/** The grant pays the mana of the cast. An upcast above it still costs mana. */
-	noMana: boolean;
-	/** The spell casts above the unlocked tier. An upcast still stops at the unlocked tier. */
-	ignoresUnlockedTier: boolean;
+export type GrantSettings = { [K in GrantSettingKey]: (typeof GRANT_SETTINGS)[K]['normal'] };
+
+const SETTING_KEYS = Object.keys(GRANT_SETTINGS) as GrantSettingKey[];
+
+const NORMAL_GRANT_SETTINGS = Object.freeze(
+	Object.fromEntries(SETTING_KEYS.map((key) => [key, GRANT_SETTINGS[key].normal])) as GrantSettings,
+);
+
+/** The schema fields of the grant settings, for the Grant Spells rule. */
+export function grantSettingFields() {
+	return Object.fromEntries(SETTING_KEYS.map((key) => [key, GRANT_SETTINGS[key].field()])) as {
+		[K in GrantSettingKey]: foundry.data.fields.DataField.Any;
+	};
 }
 
-const NORMAL_GRANT_SETTINGS: Readonly<GrantSettings> = Object.freeze({
-	castTier: null,
-	noMana: false,
-	ignoresUnlockedTier: false,
-});
-
-interface GrantRuleLike {
-	type?: string;
-	castTier?: number | null;
-	mana?: 'normal' | 'none';
-	unlockedTier?: 'normal' | 'ignore';
+/** The types of the grant settings, for the rule tooltip. */
+export function grantSettingTypes(): [string, string][] {
+	return SETTING_KEYS.map((key) => [key, GRANT_SETTINGS[key].type]);
 }
+
+type GrantRuleLike = { type?: string } & Partial<Record<GrantSettingKey, unknown>>;
 
 interface GrantActor {
 	items?: { contents?: ReadonlyArray<{ id?: string | null; rules?: unknown }> };
@@ -44,9 +113,7 @@ export function grantSettingsOf(
 	const source = actor?.items?.contents?.find((item) => item.id === link.item);
 	const rule = (source?.rules as Map<string, GrantRuleLike> | undefined)?.get?.(link.rule);
 	if (rule?.type !== 'grantSpells') return NORMAL_GRANT_SETTINGS;
-	return {
-		castTier: rule.castTier ?? null,
-		noMana: rule.mana === 'none',
-		ignoresUnlockedTier: rule.unlockedTier === 'ignore',
-	};
+	return Object.fromEntries(
+		SETTING_KEYS.map((key) => [key, rule[key] ?? NORMAL_GRANT_SETTINGS[key]]),
+	) as GrantSettings;
 }

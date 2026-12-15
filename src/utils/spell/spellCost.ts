@@ -154,7 +154,9 @@ export function createSpellCostResolver(
 			poolIdentifier,
 			poolLabel: poolEntry?.pool.label ?? poolIdentifier,
 			amount:
-				poolCostIsFree(actor, poolIdentifier) || grantSettingsOf(actor, spell).noMana ? 0 : amount,
+				poolCostIsFree(actor, poolIdentifier) || grantSettingsOf(actor, spell).mana === 'none'
+					? 0
+					: amount,
 			overdraftConsequence: spellcasting?.cost?.overdraftConsequence ?? '',
 			overdraftResolvedAtTable,
 		};
@@ -211,7 +213,7 @@ function baseCastTier(actor: SpellCostActorLike, spell: SpellLike): number {
 export function highestCastTier(actor: SpellCostActorLike, spell: SpellLike): number | null {
 	const unlockedTier = actor?.system?.resources?.highestUnlockedSpellTier;
 	if (unlockedTier === null || unlockedTier === undefined) return null;
-	if (!grantSettingsOf(actor, spell).ignoresUnlockedTier) return unlockedTier;
+	if (grantSettingsOf(actor, spell).unlockedTier !== 'ignore') return unlockedTier;
 	return Math.max(unlockedTier, baseCastTier(actor, spell));
 }
 
@@ -237,7 +239,7 @@ export function exceedsUnlockedSpellTier(actor: SpellCostActorLike, spell: Spell
  * tier the cast resolves at, so only an upcast above it costs mana.
  */
 export function grantManaCostChange(actor: SpellCostActorLike, spell: SpellLike): number {
-	if (!grantSettingsOf(actor, spell).noMana) return 0;
+	if (grantSettingsOf(actor, spell).mana !== 'none') return 0;
 	const tier = baseCastTier(actor, spell);
 	return tier > 0 ? -tier : 0;
 }
