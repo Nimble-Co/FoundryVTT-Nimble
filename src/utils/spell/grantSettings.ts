@@ -10,8 +10,18 @@ export type GrantMana = (typeof MANA_VALUES)[number];
 /** Unlocked tier of a Granted Spell: `ignore`, it casts above the unlocked tier. */
 export type GrantUnlockedTier = (typeof UNLOCKED_TIER_VALUES)[number];
 
-/** Only the auto mode gives Granted Spells. The pick modes give plain spells. */
-const showWhen = (data: Record<string, unknown>) => data.mode === 'auto';
+/** On these item types the creation and level-up windows give plain spells, unless the rule names spells. */
+const PLAIN_SPELL_ITEM_TYPES = new Set(['feature', 'background']);
+
+/** The settings show where the rule gives Granted Spells: the auto mode, and not a plain-spell grant. */
+function showWhen(
+	data: Record<string, unknown>,
+	{ itemType }: { itemType?: string } = {},
+): boolean {
+	if (data.mode !== 'auto') return false;
+	const namesSpells = Array.isArray(data.uuids) && data.uuids.some(Boolean);
+	return namesSpells || !itemType || !PLAIN_SPELL_ITEM_TYPES.has(itemType);
+}
 
 interface GrantSetting<V> {
 	/** The normal spell limit, and the initial value of the field. */

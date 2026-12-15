@@ -201,7 +201,8 @@
 			</p>
 		{:else}
 			{@const editableEntries = Object.entries(state.schema).filter(
-				([fieldName, field]) => !FIXED_FIELDS.has(fieldName) && isFieldShown(field, rule),
+				([fieldName, field]) =>
+					!FIXED_FIELDS.has(fieldName) && isFieldShown(field, rule, state.fieldContext),
 			)}
 			<div class="nimble-rule-card__body">
 				{#if state.formGroups}

@@ -1,6 +1,6 @@
 import type { ResolvedFormGroup } from '#view/rulesBuilder/types.js';
 import type { RuleFormGroup } from '../../../models/rules/_formLayout.js';
-import { isFieldShown } from './isFieldShown.js';
+import { type FieldContext, isFieldShown } from './isFieldShown.js';
 
 type DataField = foundry.data.fields.DataField.Any;
 
@@ -16,6 +16,7 @@ export function resolveFormGroups(
 	schema: Record<string, DataField>,
 	data: Record<string, unknown>,
 	fixedFields: ReadonlySet<string>,
+	context: FieldContext = {},
 ): ResolvedFormGroup[] {
 	const { BooleanField } = foundry.data.fields;
 	const placed = new Set<string>();
@@ -34,7 +35,7 @@ export function resolveFormGroups(
 	return groups.flatMap(({ names, ...group }) => {
 		const fields = names
 			.map((name) => ({ name, field: schema[name] as DataField }))
-			.filter(({ field }) => isFieldShown(field, data))
+			.filter(({ field }) => isFieldShown(field, data, context))
 			.map(({ name, field }) => ({
 				name,
 				field,

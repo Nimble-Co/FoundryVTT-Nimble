@@ -2,6 +2,7 @@ import { untrack } from 'svelte';
 import localize from '#utils/localize.js';
 import type { RuleCardProps } from '#view/rulesBuilder/types.js';
 import type { RuleFormGroup } from '../../../models/rules/_formLayout.js';
+import { fieldContextOf } from './isFieldShown.js';
 import { itemTypeWarning } from './itemTypeWarning.js';
 import { resolveFormGroups } from './ruleFormLayout.js';
 
@@ -44,6 +45,7 @@ export function createRuleCardState(getInputs: () => RuleCardInputs) {
 	// still renders here. Surface the reason so the card explains itself.
 	const failure = $derived(getManager()?.failureFor?.(getRule().id as string));
 	const wrongItemType = $derived(itemTypeWarning(RuleClass, getRule(), getDocument()));
+	const fieldContext = $derived(fieldContextOf(getDocument()));
 	const ruleLabel = $derived(
 		(getRule().label as string) ||
 			localize(ruleTypes[getRule().type as string] ?? (getRule().type as string)),
@@ -77,7 +79,9 @@ export function createRuleCardState(getInputs: () => RuleCardInputs) {
 			?.formLayout ?? null,
 	);
 	const formGroups = $derived(
-		formLayout && schema ? resolveFormGroups(formLayout, schema, getRule(), FIXED_FIELDS) : null,
+		formLayout && schema
+			? resolveFormGroups(formLayout, schema, getRule(), FIXED_FIELDS, fieldContext)
+			: null,
 	);
 	const predicateInActorTransform = $derived(
 		Boolean(formLayout?.some((group) => group.fields.includes('predicate'))),
@@ -182,6 +186,9 @@ export function createRuleCardState(getInputs: () => RuleCardInputs) {
 		},
 		get wrongItemType() {
 			return wrongItemType;
+		},
+		get fieldContext() {
+			return fieldContext;
 		},
 		get ruleLabel() {
 			return ruleLabel;
