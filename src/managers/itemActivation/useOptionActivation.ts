@@ -2,6 +2,7 @@ import type { ConditionalDamage } from '#types/conditionalDamage.d.ts';
 import type { ResolvedSpellCost, SpellCostActorLike, SpellLike } from '#types/spellCost.d.ts';
 import type { ChosenUseOption, UseOptionGroup } from '#types/useOption.d.ts';
 import type { UseOptionRule } from '../../models/rules/useOption.js';
+import { grantedSpellLinkOf } from '../../utils/spell/grantedSpellLink.js';
 import { exceedsUnlockedSpellTier } from '../../utils/spell/spellCost.js';
 import {
 	type CastCostChange,
@@ -9,7 +10,7 @@ import {
 	settleChosenUseOptions,
 	spellManaWithOptions,
 } from '../../utils/spell/spellUseOptions.js';
-import { useOptionGroups } from '../../utils/useOption/useOptionGroups.js';
+import { useOptionGroups, withOnlyCostOfGrant } from '../../utils/useOption/useOptionGroups.js';
 import { applyUseOptionChanges } from './applyUseOptionChanges.js';
 import { pickRidersOf, withPickAmounts } from './useOptionPicks.js';
 
@@ -27,7 +28,10 @@ export function useOptionGroupsOfItem(
 	const target = item as OptionItem;
 	if (target?.type === 'spell') {
 		if (exceedsUnlockedSpellTier(actor as SpellCostActorLike, target as SpellLike)) return [];
-		return useOptionGroups(actor, (rule) => rule.appliesToSpell(target));
+		return withOnlyCostOfGrant(
+			useOptionGroups(actor, (rule) => rule.appliesToSpell(target)),
+			grantedSpellLinkOf(target as never),
+		);
 	}
 	if (target?.type === 'object') {
 		return useOptionGroups(actor, (rule) => rule.appliesToWeapon(target));

@@ -205,6 +205,17 @@ function schema() {
 				showWhen: forSpells,
 			}),
 		),
+		onlyCostOfGrantedSpells: new fields.BooleanField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: false,
+				label: `${WORDS}.onlyCostOfGrantedSpells.label`,
+				hint: `${WORDS}.onlyCostOfGrantedSpells.hint`,
+				showWhen: (data: Record<string, unknown>) =>
+					forSpells(data) && data.replacesSpellCost === true,
+			}),
+		),
 		manaSet: new fields.NumberField(
 			withWidget({
 				required: false,
@@ -349,6 +360,9 @@ class UseOptionRule extends ResourceCostRule<UseOptionRule.Schema> {
 	/** The option's cost takes the place of the spell's own cost. */
 	declare replacesSpellCost: boolean;
 
+	/** On a Granted Spell of a grant on the same item, the option is the only cost of the cast. */
+	declare onlyCostOfGrantedSpells: boolean;
+
 	/** The mana the spell costs at its own tier, with no upcast, or null for no change. */
 	declare manaSet: number | null;
 
@@ -450,6 +464,7 @@ class UseOptionRule extends ResourceCostRule<UseOptionRule.Schema> {
 				['manaMinimum', 'number'],
 				['freeCopy', 'boolean'],
 				['replacesSpellCost', 'boolean'],
+				['onlyCostOfGrantedSpells', 'boolean'],
 				['manaSet', 'number | null'],
 				['picks', '{ name, damage, damageType, lowerArmorSteps }[]'],
 			]),

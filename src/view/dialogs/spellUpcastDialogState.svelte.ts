@@ -293,7 +293,8 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 
 	function chosenOptionOf(group: UseOptionGroup): UseOption | null {
 		const key = optionChoices[group.key] ?? '';
-		return group.options.find((each) => each.key === key) ?? null;
+		const option = group.options.find((each) => each.key === key);
+		return option ?? (group.withoutOwnCost ? (group.options[0] ?? null) : null);
 	}
 
 	const pickedOptions = $derived(useOptionGroups.flatMap((group) => chosenOptionOf(group) ?? []));
@@ -434,7 +435,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 			chosen: option?.key ?? '',
 			...optionControlsOf(option),
 			buttons: [
-				{ key: '', label: ownCostText(), disabled: false },
+				...(group.withoutOwnCost ? [] : [{ key: '', label: ownCostText(), disabled: false }]),
 				...group.options.map((option) => ({
 					key: option.key,
 					label: spendText(option),

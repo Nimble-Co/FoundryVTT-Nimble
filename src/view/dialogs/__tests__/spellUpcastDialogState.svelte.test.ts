@@ -813,6 +813,24 @@ describe('the upcast dialog Spend buttons', () => {
 		expect(state.spendLine).toBe('When you roll, it spends 1 Pilfered Power.');
 	});
 
+	it('offer no button for the spell cost when an option is the only cost, and choose that option', () => {
+		const state = open(caster(), fireBolt(), {
+			spellCost: pilferedPower,
+			useOptionGroups: [{ ...spendGroup(shadowfrost), withoutOwnCost: true as const }],
+		});
+
+		expect(state.spendChoice?.buttons).toEqual([
+			{ key: shadowfrost.key, label: '10 temp HP (Shadowfrost)', disabled: false },
+		]);
+		expect(state.spendChoice?.chosen).toBe(shadowfrost.key);
+		expect(state.spendLine).toBe('When you roll, it spends 10 temp HP.');
+		expect(state.castData.useOptions).toEqual([{ key: shadowfrost.key }]);
+
+		state.chooseOption('spend', '');
+
+		expect(state.castData.useOptions).toEqual([{ key: shadowfrost.key }]);
+	});
+
 	it('give a chosen spend its amount and its damage type picks', () => {
 		const surge = option('Surge', 1, {
 			cost: { ...manaCost('Surge', 1, { min: 1, max: 3 }), kind: 'hp' as const },

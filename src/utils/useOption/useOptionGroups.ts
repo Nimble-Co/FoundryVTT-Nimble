@@ -1,4 +1,4 @@
-import type { UseOption, UseOptionGroup } from '#types/useOption.d.ts';
+import type { ChosenUseOption, UseOption, UseOptionGroup } from '#types/useOption.d.ts';
 import { rulesOfType } from '#utils/actor/actorRules.js';
 import { isEffectParent } from '../../models/rules/_ruleParent.js';
 import type { UseOptionRule } from '../../models/rules/useOption.js';
@@ -9,6 +9,7 @@ import {
 } from '../chargePool/helpers.js';
 import { hasRuleCharge } from '../chargePool/ruleChargeGate.js';
 import localize from '../localize.js';
+import type { GrantedSpellLink } from '../spell/grantedSpellLink.js';
 
 /** A set mana cost as a whole number of 0 or more, or null when the option does not set it. */
 function manaSetOf(value: unknown): number | null {
@@ -20,6 +21,8 @@ function useOptionOfRule(actor: Actor | null | undefined, rule: UseOptionRule): 
 	const key = rule.key;
 	const pool = String(rule.chargePoolIdentifier ?? '').trim();
 	const parent = rule.parentDocument;
+	const onlyCostOfGrants = rule.onlyCostOfGrantedSpells === true && rule.replacesSpellCost === true;
+	const itemId = isEffectParent(parent) ? null : (parent as { id?: string | null } | null)?.id;
 	return {
 		key,
 		name: rule.resourceCost.source ?? '',
@@ -33,6 +36,7 @@ function useOptionOfRule(actor: Actor | null | undefined, rule: UseOptionRule): 
 		manaChange: rule.manaChange ?? null,
 		freeCopy: rule.freeCopy === true,
 		replacesSpellCost: rule.replacesSpellCost === true,
+		...(onlyCostOfGrants && itemId ? { onlyCostOfGrantsFrom: itemId } : {}),
 		manaSet: manaSetOf(rule.manaSet),
 		effect: rule.effectAfterCast,
 		used: pool ? !hasRuleCharge(actor, pool) : false,
@@ -92,4 +96,33 @@ export function useOptionGroups(
 		groups.set(key, group);
 	}
 	return [...groups.values()];
+}
+
+/**
+ * On a Granted Spell, the Spend options that are the only cost of the Granted Spells of its source
+ * item take the place of the spell's own cost and of the other Spend options.
+ */
+export function withOnlyCostOfGrant(
+	groups: UseOptionGroup[],
+	link: GrantedSpellLink | null,
+): UseOptionGroup[] {
+	if (!link) return groups;
+	return groups.map((group) => {
+		if (!group.spend) return group;
+		const only = group.options.filter((option) => option.onlyCostOfGrantsFrom === link.item);
+		return only.length > 0 ? { ...group, options: only, withoutOwnCost: true } : group;
+	});
+}
+
+/** The chosen options, and the first option of each Spend group without its own cost when none of it is chosen. */
+export function withRequiredSpend(
+	groups: readonly UseOptionGroup[],
+	chosen: readonly ChosenUseOption[] = [],
+): ChosenUseOption[] {
+	const required = groups.flatMap((group) => {
+		if (!group.withoutOwnCost) return [];
+		const picked = chosen.some((each) => group.options.some((option) => option.key === each.key));
+		return picked || !group.options[0] ? [] : [{ key: group.options[0].key }];
+	});
+	return [...chosen, ...required];
 }

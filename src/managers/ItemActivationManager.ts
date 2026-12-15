@@ -169,6 +169,7 @@ import { flattenEffectsTree } from '../utils/treeManipulation/flattenEffectsTree
 import { reconstructEffectsTree } from '../utils/treeManipulation/reconstructEffectsTree.js';
 import { withoutTempHp } from '../utils/treeManipulation/withoutTempHp.js';
 import { withWeaponEffects } from '../utils/treeManipulation/withWeaponEffects.js';
+import { withRequiredSpend } from '../utils/useOption/useOptionGroups.js';
 import { answerActorTransformQuestions } from './itemActivation/answerActorTransformQuestions.js';
 import { rollConditionalDamage } from './itemActivation/conditionalDamage.js';
 import { type DiceDivision, diceDivisionOf, diceSharesOf } from './itemActivation/diceDivision.js';
@@ -677,6 +678,9 @@ class ItemActivationManager {
 		// If dialog is cancelled, don't roll
 		if (!dialogData) return null;
 		this.#pickWeapon(dialogData);
+		if (this.#useOptionGroups.some((group) => group.withoutOwnCost)) {
+			dialogData.useOptions = withRequiredSpend(this.#useOptionGroups, dialogData.useOptions);
+		}
 
 		this.#resourceCosts = await settleResourceCosts(
 			this.#actor,
