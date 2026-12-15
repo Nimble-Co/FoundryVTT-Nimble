@@ -2,7 +2,6 @@ import type { CardEventText, SpellSchoolFilter, SpellTierRange } from '#types/ca
 import type { CastTierOptions, SpellCostActorLike, SpellLike } from '#types/spellCost.d.ts';
 import type { StepActor, StepItem } from '#types/useItemStep.d.ts';
 import { spellSchoolTurnKey, usedThisTurn } from '#utils/combat/perTurnUse.js';
-import { collectKnownSchools } from '#utils/spell/collectKnownSchools.js';
 import { exceedsUnlockedSpellTier } from '#utils/spell/spellCost.js';
 
 type Caster = StepActor & { system?: { resources?: { highestUnlockedSpellTier?: number | null } } };
@@ -23,13 +22,28 @@ export function isSpellInTiers(
 	return tier >= lowest && tier <= highest;
 }
 
+interface GrantRule {
+	type?: string;
+	mode?: string;
+	schools?: unknown;
+	chosenSchools?: unknown;
+}
+
+/** The schools that a Grant Spells rule makes known: those it lists, or those the player picked. */
+function schoolsOfGrant({ type, mode = 'auto', schools, chosenSchools }: GrantRule): unknown[] {
+	if (type !== 'grantSpells') return [];
+	const listed = mode === 'auto' ? schools : mode === 'selectSchool' ? chosenSchools : null;
+	return Array.isArray(listed) ? listed : [];
+}
+
 /** The spell schools that the Grant Spells rules of the caster's features give it. */
 function knownSpellSchools(caster: Caster): Set<string> {
 	const schools = new Set<string>();
 	for (const item of caster.items ?? []) {
 		const rules = (item as { system?: { rules?: unknown } }).system?.rules;
-		if (item.type === 'feature' && Array.isArray(rules)) {
-			collectKnownSchools(rules, schools);
+		if (item.type !== 'feature' || !Array.isArray(rules)) continue;
+		for (const school of (rules as GrantRule[]).flatMap(schoolsOfGrant)) {
+			if (typeof school === 'string' && school !== 'known') schools.add(school);
 		}
 	}
 	return schools;

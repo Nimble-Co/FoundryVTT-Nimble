@@ -467,6 +467,28 @@ describe('a spell the player chooses, by school', () => {
 		expect(await listed(tessa(), { known: true })).toEqual(['gust', 'shock']);
 	});
 
+	it('Known schools: a school that the player picked on a feature counts too', async () => {
+		const actor = tessa();
+		const study = {
+			id: 'study',
+			type: 'feature',
+			system: {
+				rules: [
+					{
+						type: 'grantSpells',
+						mode: 'selectSchool',
+						schools: ['ice', 'radiant'],
+						chosenSchools: ['ice'],
+					},
+					{ type: 'grantSpells', mode: 'auto', schools: ['known'] },
+				],
+			},
+		};
+		actor.items = [...actor.items, study] as never;
+
+		expect(await listed(actor, { known: true })).toEqual(['frost', 'gust', 'shock']);
+	});
+
 	it('Not cast this turn: leaves out a school the hero cast from this turn', async () => {
 		expect(await listed(tessa(['lightning']), { notCastThisTurn: true })).toEqual([
 			'frost',
