@@ -125,9 +125,6 @@ class RootRun {
 
 	readonly notes: PlanNote[] = [];
 
-	/** The items the actor had when the current migration started. */
-	#stepItemIds = new Set<string>();
-
 	constructor(
 		readonly root: PlanRoot,
 		readonly excluded: ReadonlySet<string>,
@@ -144,7 +141,6 @@ class RootRun {
 			keeps: (document) => this.#keeps(document),
 		};
 		const before = this.#snapshot();
-		this.#stepItemIds = new Set(itemsOf(this.data).map((item) => item._id));
 		await this.#alwaysHooks(migration);
 		const kept = migration.kind === 'content' ? this.#keepOut() : null;
 		const known =
@@ -219,12 +215,13 @@ class RootRun {
 		});
 	}
 
-	/** An actor kept out keeps the changes to its items, but not the items a hook adds. */
+	/** An actor kept out keeps the changes to its items, but not an item a hook adds to it. */
 	#keeps(document: Json): boolean {
 		const uuid = this.#uuidOf(document);
 		if (this.excluded.has(uuid)) return false;
 		if (uuid === this.root.uuid) return true;
-		if (!this.#stepItemIds.has(document._id)) return !this.excluded.has(this.root.uuid);
+		const added = !itemsOf(this.data).some((item) => item._id === document._id);
+		if (added) return !this.excluded.has(this.root.uuid);
 		return !this.root.delta || this.root.delta.itemIds.includes(document._id);
 	}
 

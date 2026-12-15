@@ -16,7 +16,7 @@ interface MigrationContext {
 	note?(source: any, text: string): void;
 	/**
 	 * False when the run does not write a hook's change to this document: a copy the GM keeps out,
-	 * or an item that an unlinked token takes from its base actor.
+	 * or an item that an unlinked token takes from its base actor. Ask before a hook adds an item.
 	 */
 	keeps?(source: any): boolean;
 }
