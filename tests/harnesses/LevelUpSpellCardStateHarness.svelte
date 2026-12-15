@@ -9,16 +9,19 @@
 		spell,
 		actor = {},
 		onlyCostOptions = [],
+		actorAfterLevelUp,
 	}: {
 		spell: SpellIndexEntry;
 		actor?: SpellCostActorLike;
 		onlyCostOptions?: OnlyCostOption[];
+		actorAfterLevelUp?: unknown;
 	} = $props();
 
 	const state = createLevelUpSpellCardState(
 		() => spell,
 		() => actor,
 		() => onlyCostOptions,
+		() => actorAfterLevelUp,
 	);
 
 	const loaded = $derived(state.displayData !== null);

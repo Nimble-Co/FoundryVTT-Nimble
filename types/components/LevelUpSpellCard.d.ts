@@ -15,6 +15,8 @@ export interface LevelUpSpellCardProps {
 	actor: SpellCostActorLike;
 	/** The options that pay in place of the spell's own cost, when a feature grants the spell. */
 	onlyCostOptions?: OnlyCostOption[];
+	/** The hero as the cost of an only-cost option reads it after this level up. The actor by default. */
+	actorAfterLevelUp?: unknown;
 }
 
 /**

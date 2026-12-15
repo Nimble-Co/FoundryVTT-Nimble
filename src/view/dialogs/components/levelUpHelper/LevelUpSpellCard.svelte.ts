@@ -20,6 +20,7 @@ function extractDisplayData(
 	actor: SpellCostActorLike,
 	spell: SpellLike,
 	onlyCostOptions: readonly OnlyCostOption[],
+	actorAfterLevelUp: unknown,
 ): SpellDisplayData {
 	const { activationCostTypes } = CONFIG.NIMBLE;
 
@@ -77,7 +78,7 @@ function extractDisplayData(
 	// the flat pool cost their class declares.
 	const onlyCost = onlyCostOptions
 		.find((option) => option.appliesToSpell(spell))
-		?.costTextFor(actor);
+		?.costTextFor(actorAfterLevelUp);
 	const costLabel =
 		onlyCost ??
 		formatSpellCostLabel(
@@ -134,6 +135,7 @@ export function createLevelUpSpellCardState(
 	getSpell: () => SpellIndexEntry,
 	getActor: () => SpellCostActorLike,
 	getOnlyCostOptions: () => readonly OnlyCostOption[] = () => [],
+	getActorAfterLevelUp: () => unknown = () => undefined,
 ) {
 	let displayData = $state<SpellDisplayData | null>(null);
 	let isExpanded = $state(false);
@@ -141,15 +143,19 @@ export function createLevelUpSpellCardState(
 	$effect(() => {
 		const spell = getSpell();
 		const currentUuid = spell.uuid;
+		const actor = getActor();
+		const onlyCostOptions = getOnlyCostOptions();
+		const actorAfterLevelUp = getActorAfterLevelUp() ?? actor;
 		fromUuid(spell.uuid as `Item.${string}`)
 			.then((item) => {
 				if (!item || getSpell().uuid !== currentUuid) return;
 				const system = (item as Item).system as unknown as SpellSystemData;
 				displayData = extractDisplayData(
 					system,
-					getActor(),
+					actor,
 					item as unknown as SpellLike,
-					getOnlyCostOptions(),
+					onlyCostOptions,
+					actorAfterLevelUp,
 				);
 			})
 			.catch((err) => {

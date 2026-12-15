@@ -3,7 +3,9 @@ import type { ClassFeatureResult } from '#types/components/ClassFeatureSelection
 import type { ExpandableDocumentItem } from '#types/components/ExpandableDocumentList.d.ts';
 import type { EpicBoonChoice, SubclassChoice } from '#types/components/LevelUpChoices.d.ts';
 import type { OnlyCostOption } from '#types/components/LevelUpSpellCard.d.ts';
+import type { FormulaActor } from '#types/formulaReferences.d.ts';
 import generateBlankSkillSet from '#utils/actor/generateBlankSkillSet.ts';
+import { actorWithMaxHpGain, averageHpGainOf } from '#utils/actor/levelUpHpGain.ts';
 import buildSubclassFeatureIndex from '#utils/classProgression/buildSubclassFeatureIndex.ts';
 import getClassFeaturesFromIndex, {
 	buildClassFeatureIndex,
@@ -29,7 +31,7 @@ import { collectKnownSchools, collectSpellGrants, type RulesArray } from './spel
 
 /** Structural type for what the factory accesses on a class item */
 interface ClassItemShape {
-	system?: { classLevel?: number; groupIdentifiers?: string[] };
+	system?: { classLevel?: number; groupIdentifiers?: string[]; hitDieSize?: number };
 	identifier: string;
 }
 
@@ -45,11 +47,12 @@ interface LevelUpItem extends ChoiceFeature {
 }
 
 /** Structural type for what the factory accesses on the actor document */
-interface LevelUpDocument {
+interface LevelUpDocument extends FormulaActor {
 	classes: Record<string, ClassItemShape | undefined>;
 	items: Array<LevelUpItem>;
 	system?: {
 		levelUpHistory?: Array<{ level: number; grantedFeatureIds?: string[] }>;
+		attributes?: { hitDiceSizeBonus?: number };
 	};
 }
 
@@ -495,6 +498,11 @@ export function createLevelUpState(
 		});
 	}
 
+	// The HP roll comes only at submit, so a cost formula reads the max HP with the Take Average gain.
+	const actorAfterLevelUp: FormulaActor = $derived(
+		actorWithMaxHpGain(getDocument(), averageHpGainOf(getDocument())),
+	);
+
 	/** The options that pay in place of the spell's cost, from the new or owned feature that names the spell. */
 	function onlyCostOptionsOf(uuid: string): OnlyCostOption[] {
 		const holders = [...(classFeatures?.autoGrant ?? []), ...featureItems(getDocument())];
@@ -574,6 +582,9 @@ export function createLevelUpState(
 			return autoGrantedSpells;
 		},
 		onlyCostOptionsOf,
+		get actorAfterLevelUp() {
+			return actorAfterLevelUp;
+		},
 		get schoolSelections() {
 			return schoolSelections;
 		},

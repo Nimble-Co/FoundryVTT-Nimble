@@ -95,6 +95,31 @@ describe('createLevelUpSpellCardState', () => {
 		expect(getByTestId('cost-label').textContent).toBe('1d4 Wounds');
 	});
 
+	it('gives the only-cost option the hero after the level up, and shows the new cost when that hero changes', async () => {
+		stubSpellDocument('Item.test-spell', { tier: 9 });
+		const actor = { getRollData: () => ({ attributes: { hp: { max: 12 } } }) };
+		const halfMaxHp = (hero: unknown) =>
+			`${Math.floor((hero as typeof actor).getRollData().attributes.hp.max / 2)} HP`;
+		const onlyCostOptions = [{ appliesToSpell: () => true, costTextFor: halfMaxHp }];
+		const heroWithMaxHp = (max: number) => ({
+			getRollData: () => ({ attributes: { hp: { max } } }),
+		});
+		const { getByTestId, rerender } = render(LevelUpSpellCardStateHarness, {
+			props: {
+				spell: createIndexEntry(9),
+				actor,
+				onlyCostOptions,
+				actorAfterLevelUp: heroWithMaxHp(17),
+			},
+		});
+
+		await waitFor(() => expect(getByTestId('cost-label').textContent).toBe('8 HP'));
+
+		await rerender({ actorAfterLevelUp: heroWithMaxHp(21) });
+
+		await waitFor(() => expect(getByTestId('cost-label').textContent).toBe('10 HP'));
+	});
+
 	it('shows no cost for a cantrip', async () => {
 		stubSpellDocument('Item.test-spell', { tier: 0 });
 		const { getByTestId } = render(LevelUpSpellCardStateHarness, {

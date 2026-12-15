@@ -12,6 +12,7 @@
 		actor,
 		spells,
 		onlyCostOptionsOf,
+		actorAfterLevelUp,
 		schoolSelections,
 		spellSelections,
 		spellIndex,
@@ -68,6 +69,7 @@
 								{spell}
 								{actor}
 								onlyCostOptions={onlyCostOptionsOf?.(spell.uuid) ?? []}
+								{actorAfterLevelUp}
 							/>
 						{/each}
 					</ul>
