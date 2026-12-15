@@ -101,7 +101,7 @@ From Shadowmancer level 12 Greedy Pact replaces that fixed penalty with a saving
 :::
 
 ::: warning Hollow One and free casts are not automated
-The Reaver subclass's Hollow One cuts you off from your patron, so you can no longer cast tiered spells using Pilfered Power; the sheet still shows the pool and still lets you cast. We'll ALL Burn! (Pact of the Red Dragon) grants a cast of Pyroclasm without Pilfering Power when you include yourself in the damage, and the sheet spends a use for that cast anyway. Handle both at the table: a Reaver does not cast tiered spells from the pool, and after a free cast add the use back by hand. A feature that makes a cast free in the system, such as Hungering Shadows, spends no use.
+The Reaver subclass's Hollow One cuts you off from your patron, so you can no longer cast tiered spells using Pilfered Power; the sheet still shows the pool and still lets you cast. Handle this at the table: a Reaver does not cast tiered spells from the pool. A feature that makes a cast free in the system spends no use. Hungering Shadows is one. The Pyroclasm that We'll ALL Burn! (Pact of the Red Dragon) grants is another: it costs only the damage you take.
 :::
 
 ### Effects
