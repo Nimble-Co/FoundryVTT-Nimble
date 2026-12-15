@@ -1,5 +1,5 @@
 import { COIN_ABBREVIATION, COIN_DENOMINATIONS } from '#utils/coins.ts';
-import { WORN_OBJECT_TYPES } from '#utils/wornObjectTypes.ts';
+import { EQUIPPABLE_OBJECT_TYPES } from '#utils/equippableObjectTypes.ts';
 import { quantityOf } from '../../../models/item/objectQuantity.ts';
 import { byName } from '../shared/rowOrder.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
@@ -71,7 +71,7 @@ const storedIn = (item: ItemLike) => String(item.system.containerId ?? '');
  */
 function canEquip(item: ItemLike): boolean {
 	if (storedIn(item)) return false;
-	if (WORN_OBJECT_TYPES.has(objectType(item)) || item.rules.length > 0) return true;
+	if (EQUIPPABLE_OBJECT_TYPES.has(objectType(item)) || item.rules.length > 0) return true;
 	return isContainer(item) && containerOf(item).requiresEquipped === true;
 }
 

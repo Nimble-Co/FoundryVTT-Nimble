@@ -1,4 +1,4 @@
-import { WORN_OBJECT_TYPES } from '../../utils/wornObjectTypes.js';
+import { EQUIPPABLE_OBJECT_TYPES } from '../../utils/equippableObjectTypes.js';
 import type { RuleItemTypes } from './_itemTypes.js';
 import { withWidget } from './_widgetOption.js';
 import { NimbleBaseRule } from './base.js';
@@ -9,9 +9,9 @@ const WINDOW_GRANT_ITEM_TYPES: readonly string[] = ['feature', 'background'];
 /** A pick works here: the windows make it on a feature or background, and the unlocked tier reads it on a class or subclass. */
 const PICK_ITEM_TYPES = ['feature', 'background', 'class', 'subclass'] as const;
 
-function isHeldObject(item: { type: string; system?: unknown }): boolean {
+function isNonEquippableObject(item: { type: string; system?: unknown }): boolean {
 	const objectType = (item.system as { objectType?: string } | undefined)?.objectType ?? '';
-	return item.type === 'object' && !WORN_OBJECT_TYPES.has(objectType);
+	return item.type === 'object' && !EQUIPPABLE_OBJECT_TYPES.has(objectType);
 }
 
 function schema() {
@@ -159,14 +159,14 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 	/**
 	 * The rule gives its Granted Spells to the hero now. Named spells and the auto mode, on an item
 	 * that the creation and level-up windows do not read. A weapon, armor or shield grants while
-	 * equipped (its rules are on); another object grants while the hero holds it. An Unusable item
+	 * equipped (its rules are on); another object grants while it is on the hero. An Unusable item
 	 * is left out by the caller.
 	 */
 	get grantsNow(): boolean {
 		const { item } = this;
 		if (this.mode !== 'auto' || this.invalid || !item || !this.isOnActor) return false;
 		if (WINDOW_GRANT_ITEM_TYPES.includes(item.type)) return false;
-		if (this.disabled && !isHeldObject(item)) return false;
+		if (this.disabled && !isNonEquippableObject(item)) return false;
 		return (
 			this.predicate.size === 0 || this.predicate.test(this.domainWith([...this.parentDomain]))
 		);

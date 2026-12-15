@@ -1,5 +1,5 @@
 import type { ContainerConfig } from '#types/inventoryContainers.js';
-import { WORN_OBJECT_TYPES } from '#utils/wornObjectTypes.ts';
+import { EQUIPPABLE_OBJECT_TYPES } from '#utils/equippableObjectTypes.ts';
 
 /** The prepared view of an inventory row that the tab's grouping and drop rules read. */
 export type InventoryRowItem = {
@@ -45,7 +45,7 @@ export function getDropTargetContainerId(item: InventoryRowItem): string {
  */
 export function canToggleEquipment(item: InventoryRowItem): boolean {
 	if (item.reactive.system.containerId) return false;
-	if (WORN_OBJECT_TYPES.has(item.reactive.system.objectType)) return true;
+	if (EQUIPPABLE_OBJECT_TYPES.has(item.reactive.system.objectType)) return true;
 	if ((item.reactive.system.rules?.length ?? 0) > 0) return true;
 
 	return isContainer(item) && Boolean(item.reactive.system.container?.requiresEquipped);
