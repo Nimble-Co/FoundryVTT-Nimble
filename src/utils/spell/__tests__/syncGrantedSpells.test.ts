@@ -270,6 +270,25 @@ describe('syncGrantedSpells', () => {
 		});
 	});
 
+	it('a Granted Spell from a class feature stays, also when its feature is gone', async () => {
+		const dragonform: FakeItem = {
+			id: 'dragonform',
+			name: 'Dragonform',
+			type: 'spell',
+			flags: {
+				[SYSTEM_ID]: { grantedSpell: { item: 'enveloped', rule: 'grant', stays: true } },
+			},
+		};
+		const actor = hero([dragonform]);
+
+		await sync(actor);
+
+		expect(spells(actor)).toEqual([
+			{ name: 'Dragonform', link: { item: 'enveloped', rule: 'grant', stays: true } },
+		]);
+		expect(actor.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+	});
+
 	it('a creature that is not a hero gets no Granted Spells', async () => {
 		const actor = { ...hero([sourceItem('shield')]), type: 'npc' };
 

@@ -10,6 +10,8 @@ export interface GrantedSpellLink {
 	item: string;
 	/** The id of the Grant Spells rule on that item. */
 	rule: string;
+	/** A Granted Spell from a class feature stays: the system never deletes it. */
+	stays?: true;
 }
 
 /** The link of a Granted Spell, or null for a spell that no grant gave. */
@@ -20,7 +22,7 @@ export function grantedSpellLinkOf({
 }): GrantedSpellLink | null {
 	const link = flags?.[SYSTEM_ID]?.[GRANTED_SPELL_FLAG] as Partial<GrantedSpellLink> | undefined;
 	if (typeof link?.item !== 'string' || typeof link.rule !== 'string') return null;
-	return { item: link.item, rule: link.rule };
+	return { item: link.item, rule: link.rule, ...(link.stays === true ? { stays: true } : {}) };
 }
 
 export function grantKey({ item, rule }: GrantedSpellLink): string {
