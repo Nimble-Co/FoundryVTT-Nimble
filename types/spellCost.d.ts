@@ -107,3 +107,8 @@ export interface SpellCostOutcome {
 	/** What the spend took from Mana or the pool. Absent when nothing was taken. */
 	spent?: number;
 }
+
+/** The limit of one cast: a free use with Free of Unlocked tier ignores the unlocked tier. */
+export interface CastTierOptions {
+	ignoresUnlockedTier?: boolean;
+}

@@ -4,7 +4,7 @@
 - **With a button on the card** puts a **Use** button on the card of the event. It opens the item's normal window with the player's targets, and spends no action.
 - **When the player uses it as normal** adds no button. While the Condition box matches, the normal use is free.
 
-**Charge pool** spends 1 charge when the item is used. **Not for the current form** leaves out the item that gave the creature's current form, so going back into the same form is not free.
+**Charge pool** spends 1 charge when the item is used. **Not for the current form** leaves out the item that gave the creature's current form, so going back into the same form is not free. **Free of** **Unlocked tier** lets this one use cast a spell above the creature's unlocked tier. Other casts of the spell keep the limit, and an upcast still stops at the unlocked tier. Firebrand uses it for Enchant Weapon on Initiative.
 
 **A spell that the player chooses** has **Spell tiers**, from the lowest to the highest. 0 is a cantrip. The button lists the spells that the creature knows, can use and has unlocked in that range, with a tab for each tier. With **Mana** on, the spell and each upcast up to the highest tier cost no mana, and the window shows no higher tier. When no spell fits, the button says why. **Tiered spells only** limits the attack triggers to attacks with a tiered spell. **Same advantage or disadvantage** starts the free use with the advantage or disadvantage that the attack has when the player clicks, also after a reroll. Raging Tempest uses all three: a crit with a tiered spell puts a button for one free cantrip on the card.
 

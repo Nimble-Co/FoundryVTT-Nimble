@@ -92,6 +92,17 @@ describe('the upcast dialog tier buttons', () => {
 		expect(state.tiers.map((tier) => tier.tier)).toEqual([1, 2]);
 	});
 
+	it('on a free use free of the unlocked tier, offer the spell tier above it, and no upcast', () => {
+		const spell = fireBolt({ tier: 2 });
+
+		expect(open(caster({ mana: 9, unlocked: 1 }), spell).tiers).toEqual([]);
+		expect(
+			open(caster({ mana: 9, unlocked: 1 }), spell, { ignoresUnlockedTier: true }).tiers.map(
+				(tier) => tier.tier,
+			),
+		).toEqual([2]);
+	});
+
 	it('with Resource Spending off, run to the highest unlocked tier and mark the tiers short of mana', () => {
 		settings(['automation.resourceSpending']);
 

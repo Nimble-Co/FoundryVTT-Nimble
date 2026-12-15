@@ -92,6 +92,8 @@ export interface CreateSpellUpcastDialogStateOptions {
 	manaCostChange?: number;
 	/** A free use that allows no upcast above this tier. */
 	highestTier?: number;
+	/** A free use that casts the spell above the unlocked tier. */
+	ignoresUnlockedTier?: boolean;
 	/** The creature choices of the transformation effects of the cast. */
 	actorTransformQuestions?: readonly ActorTransformQuestion[];
 }
@@ -261,7 +263,9 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 	const { currentMana, maxTier, maxMana } = computeUpcastBounds({
 		spellTier: spell.tier,
 		resources: (actor as { system?: { resources?: never } } | null)?.system?.resources,
-		highestCastTier: highestCastTier(actor as never, activatedItem),
+		highestCastTier: highestCastTier(actor as never, activatedItem, {
+			ignoresUnlockedTier: options.ignoresUnlockedTier,
+		}),
 		enforceManaCost: enforceManaCost && !isPoolCost,
 		flatCost: isPoolCost,
 		pinnedCastTier,

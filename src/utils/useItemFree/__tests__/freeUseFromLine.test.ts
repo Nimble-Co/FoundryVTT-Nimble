@@ -330,6 +330,25 @@ describe('a spell the player chooses', () => {
 		});
 	});
 
+	it('free of the unlocked tier, also lists the known spells above it', async () => {
+		const { actor } = tessa([METEOR, FIREBALL, ZAP], 1);
+		live(actor as never);
+		dependencies.chooseStepItem = vi.fn(async (_source, items) => items[0]);
+		const line = freeUseLine(
+			spellOffer(1, 5, {
+				free: { of: ['mana', 'unlockedTier'], reason: REASON, upcast: true, highestTier: 5 },
+			}),
+		);
+
+		expect(await freeUseFromLine(cardWith([line]), line)).toBe(true);
+
+		expect(dependencies.chooseStepItem).toHaveBeenCalledWith(expect.anything(), [
+			ZAP,
+			FIREBALL,
+			METEOR,
+		]);
+	});
+
 	it('with no spell that fits, the button says why, and the click uses and spends nothing', async () => {
 		const { actor } = tessa([SPARK, FIREBALL]);
 		live(actor as never);

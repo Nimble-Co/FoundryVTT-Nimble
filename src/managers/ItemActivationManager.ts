@@ -6,7 +6,7 @@ import type {
 } from '#types/actorTransformation.d.ts';
 import type { AttackHeldPlan } from '#types/attackHeldPlan.d.ts';
 import type { OfferBonus } from '#types/attackOutcome.d.ts';
-import type { FreeUseCause, FreeUseHost } from '#types/cardEvent.d.ts';
+import type { FreeUseCause, FreeUseHost, FreeUseOf } from '#types/cardEvent.d.ts';
 import type { ConditionalDamage } from '#types/conditionalDamage.d.ts';
 import type { ConditionRollMode } from '#types/conditionRollMode.d.ts';
 import type { DamagePart } from '#types/damagePart.d.ts';
@@ -16,7 +16,7 @@ import type { HeldChange } from '#types/heldChange.d.ts';
 import type { ActiveMaxDamage, MaxDamageChoice } from '#types/maxDamage.d.ts';
 import type { OtherCreature } from '#types/otherCreature.d.ts';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
-import type { ResolvedSpellCost, SpellLike } from '#types/spellCost.d.ts';
+import type { CastTierOptions, ResolvedSpellCost, SpellLike } from '#types/spellCost.d.ts';
 import type { UpcastResult } from '#types/spellScaling.js';
 import type {
 	ActionCostChange,
@@ -615,7 +615,7 @@ class ItemActivationManager {
 
 			// Checked on every activation path, not just the dialog, so a macro or
 			// a spell without a tier control cannot cast above the caster's ladder.
-			if (exceedsUnlockedSpellTier(this.#actor, this.#item)) {
+			if (exceedsUnlockedSpellTier(this.#actor, this.#item, this.#castTierOptions)) {
 				this.#warnAboveUnlockedTier();
 				return null;
 			}
@@ -738,7 +738,7 @@ class ItemActivationManager {
 			const bounds = computeUpcastBounds({
 				spellTier: spellSystem.tier,
 				resources: actorSystem.resources,
-				highestCastTier: highestCastTier(this.#actor!, this.#item as never),
+				highestCastTier: highestCastTier(this.#actor!, this.#item as never, this.#castTierOptions),
 				enforceManaCost,
 				flatCost,
 				pinnedCastTier: this.#pinnedCastTier,
@@ -1987,6 +1987,7 @@ class ItemActivationManager {
 				useOptionGroups: this.#useOptionGroups,
 				manaCostChange: this.#tierManaCostChange,
 				highestTier: this.#free?.highestTier,
+				...this.#castTierOptions,
 				actorTransformQuestions,
 				...(this.#free?.of.includes('uses') ? { freeOfUses: true } : {}),
 			},
@@ -2059,10 +2060,15 @@ class ItemActivationManager {
 	/** Whether the spell casts at a tier above the highest the caster may cast it at. */
 	#castsAboveUnlockedTier(): boolean {
 		if (this.#item.type !== 'spell' || !this.#actor) return false;
-		const unlocked = highestCastTier(this.#actor, this.#item as never);
+		const unlocked = highestCastTier(this.#actor, this.#item as never, this.#castTierOptions);
 		if (unlocked === null) return false;
 		const tier = this.#upcast?.manaSpent ?? (this.#item.system as { tier?: number }).tier ?? 0;
 		return tier > 0 && tier > unlocked;
+	}
+
+	/** A free use free of the unlocked tier casts the spell above it. Its upcast still stops there. */
+	get #castTierOptions(): CastTierOptions {
+		return this.#free?.of.includes('unlockedTier') ? { ignoresUnlockedTier: true } : {};
 	}
 
 	/** A use free of mana that opens the cast window: only its upcast above the base tier costs mana. */
@@ -2312,7 +2318,7 @@ namespace ItemActivationManager {
 	}
 
 	/** What a free use does not spend or check. `action` is part of it unless `spendsAction`. */
-	export type FreeOf = 'action' | 'uses' | 'mana';
+	export type FreeOf = FreeUseOf;
 
 	export interface FreeUse extends FreeUseCause {
 		of: FreeOf[];

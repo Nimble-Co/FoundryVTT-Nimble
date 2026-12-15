@@ -1,5 +1,5 @@
 import type { CardEventText, SpellTierRange } from '#types/cardEvent.d.ts';
-import type { SpellCostActorLike, SpellLike } from '#types/spellCost.d.ts';
+import type { CastTierOptions, SpellCostActorLike, SpellLike } from '#types/spellCost.d.ts';
 import type { StepActor, StepItem } from '#types/useItemStep.d.ts';
 import { exceedsUnlockedSpellTier } from '#utils/spell/spellCost.js';
 
@@ -25,7 +25,11 @@ export function isSpellInTiers(
  * The spells the caster knows, can use and can cast now, in the tier range: no spell that the
  * cast path refuses above the unlocked tier. In tier order, then by name.
  */
-export function spellsInTiers(caster: Caster | null | undefined, range: SpellTierRange): Spell[] {
+export function spellsInTiers(
+	caster: Caster | null | undefined,
+	range: SpellTierRange,
+	options: CastTierOptions = {},
+): Spell[] {
 	if (!caster) return [];
 	const items = [...(caster.items ?? [])];
 	const costActor = { system: caster.system, items: { contents: items } } as SpellCostActorLike;
@@ -33,7 +37,7 @@ export function spellsInTiers(caster: Caster | null | undefined, range: SpellTie
 		(item): item is Spell =>
 			isSpellInTiers(item as Spell, range) &&
 			!item.unusable &&
-			!exceedsUnlockedSpellTier(costActor, item as SpellLike),
+			!exceedsUnlockedSpellTier(costActor, item as SpellLike, options),
 	);
 	return spells.sort((a, b) => tierOf(a) - tierOf(b) || a.name.localeCompare(b.name));
 }
