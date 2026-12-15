@@ -76,8 +76,11 @@ const buttonNamed = (root: ParentNode, name: string) =>
 const rollWindowRoot = () =>
 	[...document.querySelectorAll<HTMLElement>('.application.nimble-roll-window')].at(-1) ?? null;
 
-/** Opens the sheet and presses Level Up, then takes average HP and spends what the window still asks for. */
-async function levelUpThroughSheet(hero: Hero): Promise<void> {
+/**
+ * Opens the sheet and presses Level Up, then takes average HP and spends what the window still asks
+ * for. Returns the cost line of each spell card the window shows, by spell name.
+ */
+async function levelUpThroughSheet(hero: Hero): Promise<Map<string, string>> {
 	const levelBefore = hero.levels.character;
 	await hero.sheet.render({ force: true });
 	await waitFor(() => !!hero.sheet.element?.querySelector('aside.rail'), 'the sheet rail');
@@ -93,6 +96,17 @@ async function levelUpThroughSheet(hero: Hero): Promise<void> {
 		.closest('.application') as HTMLElement;
 	root.querySelector<HTMLInputElement>('input[type="radio"][value="average"]')!.click();
 	await settle(500);
+	await waitFor(
+		() => root.querySelectorAll('.spell-card .spell-card__meta').length > 0,
+		'the spell cards of the level up window',
+	);
+	await settle(500);
+	const spellCosts = new Map(
+		[...root.querySelectorAll<HTMLElement>('.spell-card')].map((card) => [
+			card.querySelector('.spell-card__name')?.textContent?.replace(/,$/, '').trim() ?? '',
+			card.querySelector('.spell-card__mana')?.textContent?.trim() ?? '',
+		]),
+	);
 
 	const submit = () =>
 		[...root.querySelectorAll<HTMLButtonElement>('.nimble-sheet__footer button')][0]!;
@@ -112,6 +126,7 @@ async function levelUpThroughSheet(hero: Hero): Promise<void> {
 		timeout: 20_000,
 	});
 	await settle(1500);
+	return spellCosts;
 }
 
 /** Opens the Spells tab and returns the row of the spell. */
@@ -208,6 +223,7 @@ afterAll(async () => {
 
 describe('Enveloped by the Master', () => {
 	let hero: Hero;
+	let windowCosts: Map<string, string>;
 
 	beforeAll(async () => {
 		hero = (await buildCharacter({
@@ -217,7 +233,7 @@ describe('Enveloped by the Master', () => {
 			level: 14,
 		})) as Hero;
 		await settle();
-		await levelUpThroughSheet(hero);
+		windowCosts = await levelUpThroughSheet(hero);
 	}, 180_000);
 
 	afterAll(async () => {
@@ -244,6 +260,13 @@ describe('Enveloped by the Master', () => {
 		await settle(800);
 		expect(itemNamed(hero, 'Dragonform'), 'an update does not take the spell away').toBeTruthy();
 	}, 60_000);
+
+	test('the level up window shows the 1d4 Wounds on the Dragonform card, and Pilfered Power on a school spell', () => {
+		expect(windowCosts.get('Dragonform')).toBe('1d4 Wounds');
+		const schoolCosts = [...windowCosts].filter(([name, cost]) => name !== 'Dragonform' && cost);
+		expect(schoolCosts.length, 'the window shows a tiered school spell').toBeGreaterThan(0);
+		for (const [, cost] of schoolCosts) expect(cost).toMatch(/Pilfered Power|pilfered-power/);
+	});
 
 	test('a spell from a school has no link', () => {
 		const fireSpell = hero.items.contents.find(
@@ -277,6 +300,8 @@ describe('Enveloped by the Master', () => {
 
 describe("Cryomancer's Reprisal", () => {
 	let hero: Hero;
+	let windowCosts: Map<string, string>;
+	let maxHpInWindow: number;
 
 	beforeAll(async () => {
 		hero = (await buildCharacter({
@@ -292,11 +317,19 @@ describe("Cryomancer's Reprisal", () => {
 			(entry) => entry.name === 'Master of Nightfrost',
 		);
 		await settle();
-		await levelUpThroughSheet(hero);
+		maxHpInWindow = hero.system.attributes.hp.max;
+		windowCosts = await levelUpThroughSheet(hero);
 	}, 180_000);
 
 	afterAll(async () => {
 		await hero?.sheet.close();
+	});
+
+	test('the level up window shows half the max HP before the level up on the granted Ice spell cards', () => {
+		const half = `${Math.floor(maxHpInWindow / 2)} HP`;
+
+		expect(windowCosts.get('Glacier Strike')).toBe(half);
+		expect(windowCosts.get('Arctic Annihilation')).toBe(half);
 	});
 
 	test('level 15 gives the Ice spells above the unlocked tier as Granted Spells from the feature', () => {
