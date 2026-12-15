@@ -124,7 +124,7 @@ On a class feature, a background, a class or a subclass, a rule with specific sp
 - Only the specific spells and the school-and-tier filter work on these items. **Known** adds no school here. Only the creator and level-up windows ask for a school or spell choice, from a class feature or a background. On a class or a subclass, a choice rule with a level condition only unlocks spell tiers.
 - Each item gives its own row. Two wands of Fly give two Fly rows, and a spell the hero already knows stays as a separate row that the grant never changes.
 - A player can delete a Granted Spell. It comes back only when its item is equipped again, or given back to the hero.
-- A change to the rule's spells changes the Granted Spells at once: the spells it no longer names leave, and new ones come. A spell that the player deleted stays deleted while the rule still names it.
+- An edit of the rule's spells changes its Granted Spells at once: removed spells leave, added ones come. A spell that the player deleted stays deleted while the rule still names it.
 - While a transformation makes the item Unusable, its Granted Spells leave. They come back when the transformation ends.
 - A Granted Spell dragged to another character is a normal spell there.
 :::
@@ -137,11 +137,14 @@ Automatic granting filters on school and tier. A homebrew spell with the wrong t
 
 ### Wands
 
-A wand is an object with three rules: a **Charge Pool** with the printed charges and no recovery, a **Charge Consumer** with **Spent on** set to a cast of a spell it grants, and a **Grant Spells** rule with Mana **None**, Unlocked tier **Ignore** and **Wand check** on. On a wand template, drop the spell on the rule and set the charges.
+A wand is an object with a **Charge Pool** (the printed charges, no recovery), a **Charge Consumer** spent on a cast of a spell it grants, and a **Grant Spells** rule with Mana **None**, Unlocked tier **Ignore** and **Wand check** on. Each cast spends one charge and no mana. At 0 charges the cast is refused. To refill the wand, type the charges on its row.
 
-- Each cast spends one charge and no mana. A use of the wand item spends nothing.
-- At 0 charges the cast is refused, and the wand stays. To refill it, type the charges on its row.
+::: details Wand edge cases
+- A failed wand check casts nothing, but spends the cast's actions and the charge. It is no attack of the turn.
+- A use of the wand item itself spends no charge.
 - A stowed wand keeps its spell and its charges.
+- On a wand template, drop the spell on its rule and set the charges.
+:::
 
 ## Related pages
 
