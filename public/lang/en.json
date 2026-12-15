@@ -3257,7 +3257,7 @@
 				},
 				"wandCheck": {
 					"label": "Wand check",
-					"hint": "A hero without the Wands weapon proficiency makes a DC 10 + spell tier Arcana check before each cast. On a failure the spell is not cast, and its charge is still spent."
+					"hint": "A hero without the Wands weapon proficiency makes a DC 10 + spell tier Arcana check after the cast window. On a failure the spell is not cast, but its actions and its charge are spent."
 				},
 				"castActions": {
 					"label": "Cast actions",
@@ -7938,7 +7938,7 @@
 			}
 		},
 		"wandCheck": {
-			"checkHint": "You are not proficient with wands, so this cast needs a DC {dc} Arcana check. Success or failure, the charge is spent.",
+			"checkHint": "You are not proficient with wands, so this cast needs a DC {dc} Arcana check. Success or failure, the cast's actions and the charge are spent.",
 			"passed": "DC {dc} Arcana check passed. The wand casts the spell.",
 			"failed": "DC {dc} Arcana check failed. The spell is not cast. Its actions and the charge are spent."
 		},
