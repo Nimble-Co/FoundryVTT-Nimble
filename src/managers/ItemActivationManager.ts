@@ -337,6 +337,7 @@ class ItemActivationManager {
 			...(free.lineId ? { lineId: free.lineId } : {}),
 			...(free.upcast ? { upcast: true } : {}),
 			...(free.spendsAction ? { spendsAction: true } : {}),
+			...(free.reaction ? { reaction: true } : {}),
 			...(free.actionCost !== undefined ? { actionCost: free.actionCost } : {}),
 			...(free.aimed ? { aimed: true } : {}),
 			...(free.chargePool ? { chargePool: free.chargePool } : {}),
@@ -2357,6 +2358,8 @@ namespace ItemActivationManager {
 		upcast?: boolean;
 		/** The use still spends its actions. */
 		spendsAction?: boolean;
+		/** The use is a reaction: its line and tag say Reaction. */
+		reaction?: boolean;
 		/** The actions the use spends, in place of the item's action cost. */
 		actionCost?: number;
 		/** The use keeps the targets of the user, as a use from a button does. */

@@ -105,7 +105,7 @@
 {#snippet useLine(event: CardEvent, inline: InlineUseLine)}
 	{@const stepsId = `${headingId}-${event.id}`}
 	{@const sub = inline.summary ?? event.cause}
-	{@const reaction = event.action?.kind === 'freeUse' && event.action.free.spendsAction === true}
+	{@const reaction = event.action?.kind === 'freeUse' && event.action.free.reaction === true}
 	<li class="nimble-card-events__line nimble-card-events__line--use" data-event-kind={event.kind}>
 		<button
 			class="nimble-card-events__use-head"

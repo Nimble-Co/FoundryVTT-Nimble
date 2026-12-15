@@ -42,9 +42,7 @@ function lineText({ text, items, spellTiers, free }: FreeUseOffer): CardEventTex
 	if (text) return { key: `${WORDS}.text`, data: { text } };
 	if (spellTiers?.highest === 0) return { key: `${WORDS}.cantrip` };
 	if (spellTiers) return { key: `${WORDS}.spell`, data: { tiers: spellTiersText(spellTiers) } };
-	const [one, several] = free.spendsAction
-		? ['reactionOne', 'reactionSeveral']
-		: ['one', 'several'];
+	const [one, several] = free.reaction ? ['reactionOne', 'reactionSeveral'] : ['one', 'several'];
 	if (items.length === 1) return { key: `${WORDS}.${one}`, data: { item: items[0].name } };
 	return { key: `${WORDS}.${several}`, data: { items: items.map((item) => item.name).join(', ') } };
 }

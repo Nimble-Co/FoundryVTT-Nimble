@@ -207,9 +207,11 @@ describe('UseItemFreeRule: triggers that other creatures hear', () => {
 			expect(offerOf(0)?.[0].free).toMatchObject({
 				spendsAction: true,
 				actionCost: 1,
+				reaction: true,
 				reason: { key: 'NIMBLE.rules.useItemFree.reactionLine' },
 			});
 			expect(offerOf(1)?.[0].free).not.toHaveProperty('spendsAction');
+			expect(offerOf(1)?.[0].free).not.toHaveProperty('reaction');
 			expect(offerOf(1)?.[0].free).toMatchObject({
 				reason: { key: 'NIMBLE.rules.useItemFree.cardLine' },
 			});
@@ -230,6 +232,7 @@ describe('UseItemFreeRule: triggers that other creatures hear', () => {
 				targets: ['Scene.s.Token.goblin'],
 				damageMultiplier: 2,
 				spendsAction: true,
+				reaction: true,
 			});
 		});
 

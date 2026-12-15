@@ -234,8 +234,10 @@ export interface FreeUseAction extends HolderLine {
 		noTempHp?: boolean;
 		/** No upcast above this tier, and free of mana, no tier up to it costs mana. */
 		highestTier?: number;
-		/** The use spends its actions, as a reaction. */
+		/** The use spends its actions. */
 		spendsAction?: boolean;
+		/** The use is a reaction: its line and tag say Reaction. */
+		reaction?: boolean;
 		/** The actions the use spends, in place of the item's action cost. */
 		actionCost?: number;
 		/** The damage of the use is multiplied by it. */

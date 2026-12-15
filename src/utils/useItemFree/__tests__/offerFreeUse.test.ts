@@ -19,8 +19,8 @@ describe('the line of a free use', () => {
 		});
 	});
 
-	it('says "as a reaction" for a use that spends its actions', () => {
-		const free = { of: [], reason: { key: 'reason' }, spendsAction: true };
+	it('says "as a reaction" for a reaction use', () => {
+		const free = { of: [], reason: { key: 'reason' }, spendsAction: true, reaction: true };
 
 		expect(freeUseLine(offer(free)).text).toEqual({
 			key: 'NIMBLE.chat.freeUse.reactionOne',
@@ -30,5 +30,11 @@ describe('the line of a free use', () => {
 			key: 'NIMBLE.chat.freeUse.reactionSeveral',
 			data: { items: 'Rage, Howl' },
 		});
+	});
+
+	it('says "for free" for a use that spends its actions but is not a reaction', () => {
+		const free = { of: [], reason: { key: 'reason' }, spendsAction: true };
+
+		expect(freeUseLine(offer(free)).text).toMatchObject({ key: 'NIMBLE.chat.freeUse.one' });
 	});
 });
