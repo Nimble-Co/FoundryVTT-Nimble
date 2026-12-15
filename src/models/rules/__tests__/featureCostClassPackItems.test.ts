@@ -102,7 +102,7 @@ describe('Firebrand', () => {
 	const item = readItem(`${FEATURES}/commander/commander-subclasses/spellblade/firebrand.json`);
 	const enchantWeapon = spellAt('fire/enchant-weapon.json');
 
-	it('gives the Commander Enchant Weapon above the unlocked tier, with an upcast up to the unlocked tier', () => {
+	it('gives the Commander Enchant Weapon with the normal unlocked tier, so a cast for mana needs tier 2 unlocked', () => {
 		const [grant, ...more] = rulesOfType(item, 'grantSpells');
 		expect(more).toEqual([]);
 		expectKnownFields(grant);
@@ -111,13 +111,13 @@ describe('Firebrand', () => {
 			mode: 'auto',
 			disabled: false,
 			uuids: [`Compendium.nimble.nimble-spells.Item.${enchantWeapon._id}`],
-			unlockedTier: 'ignore',
+			unlockedTier: 'normal',
 			mana: 'normal',
 			castTier: null,
 		});
 	});
 
-	it('casts Enchant Weapon for free when Initiative is rolled, with an upcast for the mana above its tier', () => {
+	it('casts Enchant Weapon for free when Initiative is rolled, above the unlocked tier, with an upcast for the mana above its tier', () => {
 		const [free, ...more] = rulesOfType(item, 'useItemFree');
 		expect(more).toEqual([]);
 		expectKnownFields(free);
@@ -125,7 +125,7 @@ describe('Firebrand', () => {
 		expect(free).toMatchObject({
 			itemIdentifier: enchantWeapon.identifier,
 			triggers: ['onInitiative'],
-			freeOf: ['uses', 'mana'],
+			freeOf: ['uses', 'mana', 'unlockedTier'],
 			upcast: true,
 			disabled: false,
 		});

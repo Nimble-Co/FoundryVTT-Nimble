@@ -27,7 +27,7 @@
 				"count": null,
 				"castTier": null,
 				"mana": "normal",
-				"unlockedTier": "ignore",
+				"unlockedTier": "normal",
 				"chosenSchools": []
 			},
 			{
@@ -45,7 +45,8 @@
 				"manaAtLeast": 0,
 				"freeOf": [
 					"uses",
-					"mana"
+					"mana",
+					"unlockedTier"
 				],
 				"upcast": true
 			}
