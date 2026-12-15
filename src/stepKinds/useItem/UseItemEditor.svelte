@@ -44,8 +44,8 @@
 		<button
 			class="nimble-button nimble-effect-tree__button"
 			data-button-variant="icon"
-			aria-label={localize('NIMBLE.activationEffects.useItemNode.delete')}
-			data-tooltip={localize('NIMBLE.activationEffects.useItemNode.delete')}
+			aria-label={localize(`${WORDS}.delete`)}
+			data-tooltip={localize(`${WORDS}.delete`)}
 			type="button"
 			onclick={() => deleteEffectNode(document, effects, node.id)}
 		>
@@ -119,24 +119,21 @@
 			{:else}
 				<div style="width: 100%;">
 					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
-						{localize('NIMBLE.activationEffects.useItemNode.items')}
+						{localize(`${WORDS}.items`)}
 					</h5>
 					<DroppedItemList
-						label={localize('NIMBLE.activationEffects.useItemNode.items')}
+						label={localize(`${WORDS}.items`)}
 						items={node.items.map(({ identifier, name, img }) => ({ key: identifier, name, img }))}
 						zoneIcon="fa-solid fa-arrow-down-to-bracket"
-						zoneText={localize('NIMBLE.activationEffects.useItemNode.dragItems')}
+						zoneText={localize(`${WORDS}.dragItems`)}
 						onremove={(identifier) =>
-							updateEffectNode(
-								document,
-								effects,
-								node,
+							update(
 								'items',
 								node.items.filter((item) => item.identifier !== identifier),
 							)}
 						ondrop={async (event) => {
 							const items = await itemsAfterDrop(node.items, event);
-							if (items) await updateEffectNode(document, effects, node, 'items', items);
+							if (items) await update('items', items);
 						}}
 					/>
 				</div>
@@ -144,30 +141,24 @@
 
 			<div style="width: 100%;">
 				<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
-					{localize('NIMBLE.activationEffects.useItemNode.when.label')}
+					{localize(`${WORDS}.when.label`)}
 				</h5>
 				<TagGroup
 					options={useItemWhen}
 					selectedOptions={[node.when]}
-					toggleOption={(value) => updateEffectNode(document, effects, node, 'when', value)}
+					toggleOption={(value) => update('when', value)}
 				/>
 			</div>
 
 			<div style="width: 100%;">
 				<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
-					{localize('NIMBLE.activationEffects.useItemNode.freeOf.label')}
+					{localize(`${WORDS}.freeOf.label`)}
 				</h5>
 				<TagGroup
 					options={useItemFreeOf}
 					selectedOptions={node.freeOf}
 					toggleOption={(value) =>
-						updateEffectNode(
-							document,
-							effects,
-							node,
-							'freeOf',
-							toggleInList(node.freeOf, value as UseItemFreeOf),
-						)}
+						update('freeOf', toggleInList(node.freeOf, value as UseItemFreeOf))}
 				/>
 			</div>
 
@@ -175,11 +166,10 @@
 				<input
 					type="checkbox"
 					checked={node.noTempHp}
-					onchange={({ currentTarget }) =>
-						updateEffectNode(document, effects, node, 'noTempHp', currentTarget.checked)}
+					onchange={({ currentTarget }) => update('noTempHp', currentTarget.checked)}
 				/>
 				<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
-					{localize('NIMBLE.activationEffects.useItemNode.noTempHp')}
+					{localize(`${WORDS}.noTempHp`)}
 				</h5>
 			</label>
 
@@ -187,11 +177,10 @@
 				<input
 					type="checkbox"
 					checked={node.notCurrentForm ?? false}
-					onchange={({ currentTarget }) =>
-						updateEffectNode(document, effects, node, 'notCurrentForm', currentTarget.checked)}
+					onchange={({ currentTarget }) => update('notCurrentForm', currentTarget.checked)}
 				/>
 				<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
-					{localize('NIMBLE.activationEffects.useItemNode.notCurrentForm')}
+					{localize(`${WORDS}.notCurrentForm`)}
 				</h5>
 			</label>
 
@@ -200,27 +189,25 @@
 					<input
 						type="checkbox"
 						checked={node.copyIfNotOwned ?? false}
-						onchange={({ currentTarget }) =>
-							updateEffectNode(document, effects, node, 'copyIfNotOwned', currentTarget.checked)}
+						onchange={({ currentTarget }) => update('copyIfNotOwned', currentTarget.checked)}
 					/>
 					<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
-						{localize('NIMBLE.activationEffects.useItemNode.copyIfNotOwned')}
+						{localize(`${WORDS}.copyIfNotOwned`)}
 					</h5>
 				</label>
 			{/if}
 
 			<label class="nimble-field" data-field-variant="stacked">
 				<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
-					{localize('NIMBLE.activationEffects.useItemNode.text')}
+					{localize(`${WORDS}.text`)}
 				</h5>
 				<input
 					type="text"
 					value={node.text}
-					onchange={({ currentTarget }) =>
-						updateEffectNode(document, effects, node, 'text', currentTarget.value)}
+					onchange={({ currentTarget }) => update('text', currentTarget.value)}
 				/>
 				<small class="nimble-hint">
-					{localize('NIMBLE.activationEffects.useItemNode.textHint')}
+					{localize(`${WORDS}.textHint`)}
 				</small>
 			</label>
 		</div>
