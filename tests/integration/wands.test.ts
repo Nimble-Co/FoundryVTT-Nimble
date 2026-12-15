@@ -8,8 +8,10 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { buildCharacter, type CharacterActor } from './builders/buildCharacter.ts';
 import {
+	createViewedTestScene,
 	getAutomationToggle,
 	importPackItem,
+	placeToken,
 	purgeTestDocuments,
 	setAutomationToggle,
 	settle,
@@ -298,21 +300,57 @@ describe('a Berserker without the Wands proficiency', () => {
 		await berserker.deleteEmbeddedDocuments('Item', [wand.id]);
 	}, 90_000);
 
-	test('a failed Arcana check casts nothing, and still spends 1 charge', async () => {
-		const { wand, fly } = await giveWandOfFly(berserker);
-		const before = messageIds();
-		await fixD20(1);
-
-		await clickSpellRow(berserker, fly);
-		await answerWindow('Activate Fly');
-		await answerWindow('Arcana');
-		await waitFor(() => !!checkCard(before, 'NIMBLE.wandCheck.failed'), 'the failed check card');
-		await waitFor(() => chargesOf(berserker, wand) === 1, 'the charge to be spent', {
-			timeout: 15_000,
+	test('a failed Arcana check in combat casts nothing, and spends the charge and the action', async () => {
+		const trackingBefore = getAutomationToggle('automation.actionTracking');
+		await setAutomationToggle('automation.actionTracking', true);
+		const scene = await createViewedTestScene(`${TEST_PREFIX} Scene`);
+		const token = await placeToken(scene, {
+			name: berserker.name!,
+			actor: berserker as never,
+			gx: 5,
+			gy: 5,
+			disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY,
+			actorLink: true,
 		});
+		const combat = (await Combat.create({
+			scene: scene.id,
+			active: true,
+		} as never)) as unknown as Combat;
+		const [combatant] = await combat.createEmbeddedDocuments('Combatant', [
+			{ tokenId: token.id, sceneId: scene.id, actorId: berserker.id, initiative: 10 },
+		] as never);
+		await combat.startCombat();
 		await settle(1000);
+		await combatant!.update({ 'system.actions.base.current': 3 } as never);
+		const actionsLeft = () =>
+			foundry.utils.getProperty(
+				combat.combatants.get(combatant!.id!)!,
+				'system.actions.base.current',
+			);
 
-		expect(castCardOf(before, fly)).toBeUndefined();
-		expect(chargesOf(berserker, wand)).toBe(1);
-	}, 90_000);
+		try {
+			const { wand, fly } = await giveWandOfFly(berserker);
+			const before = messageIds();
+			await fixD20(1);
+
+			await clickSpellRow(berserker, fly);
+			await answerWindow('Activate Fly');
+			await answerWindow('Arcana');
+			await waitFor(() => !!checkCard(before, 'NIMBLE.wandCheck.failed'), 'the failed check card');
+			await waitFor(() => chargesOf(berserker, wand) === 1, 'the charge to be spent', {
+				timeout: 15_000,
+			});
+			await waitFor(() => actionsLeft() === 2, 'the action to be spent', { timeout: 15_000 });
+			await settle(1000);
+
+			expect(castCardOf(before, fly)).toBeUndefined();
+			expect(chargesOf(berserker, wand)).toBe(1);
+			expect(actionsLeft()).toBe(2);
+		} finally {
+			await combat.delete();
+			if (trackingBefore !== null) {
+				await setAutomationToggle('automation.actionTracking', trackingBefore);
+			}
+		}
+	}, 120_000);
 });

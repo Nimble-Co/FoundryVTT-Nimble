@@ -58,12 +58,18 @@ export async function rollArcanaCastCheck(
 	return roll ? { roll, visibilityMode: rollData?.visibilityMode } : null;
 }
 
-/** Posts the Arcana check with its outcome line. Gives whether it passed. */
+/** Posts the Arcana check with its outcome line. Gives whether it passed, and the card. */
 export async function postArcanaCastCheck(
 	actor: Actor | null | undefined,
 	{ roll, visibilityMode }: ArcanaCastCheck,
-	{ dc, flavor, passed, failed }: { dc: number; flavor: string; passed: string; failed: string },
-): Promise<boolean> {
+	{
+		dc,
+		flavor,
+		passed,
+		failed,
+		flags,
+	}: { dc: number; flavor: string; passed: string; failed: string; flags?: object },
+): Promise<{ passed: boolean; card: ChatMessage | null }> {
 	const succeeded =
 		checkResult({
 			kind: 'skillCheck',
@@ -79,14 +85,15 @@ export async function postArcanaCastCheck(
 		flavor: `${flavor}: ${outcome}`,
 		rolls: [roll as object as Roll],
 		content: outcome,
+		...(flags ? { flags } : {}),
 	} as ChatMessage.CreateData;
 
 	// A GM who hid the roll hid its outcome too, so the outcome line follows the roll's own mode.
 	ChatMessage.applyMode(chatData, toMessageMode(visibilityMode));
 
-	const message = await ChatMessage.create(chatData);
+	const card = (await ChatMessage.create(chatData)) ?? null;
 
-	await waitForDiceAnimation(message?.id ?? undefined);
+	await waitForDiceAnimation(card?.id ?? undefined);
 
-	return succeeded;
+	return { passed: succeeded, card };
 }

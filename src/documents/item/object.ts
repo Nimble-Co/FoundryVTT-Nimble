@@ -364,13 +364,14 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 	}
 
 	/** Posts the Arcana check. Gives whether the wielder can read the scroll. */
-	#postScrollArcanaCheck(check: ArcanaCastCheck): Promise<boolean> {
-		return postArcanaCastCheck(this.actor, check, {
+	async #postScrollArcanaCheck(check: ArcanaCastCheck): Promise<boolean> {
+		const { passed } = await postArcanaCastCheck(this.actor, check, {
 			dc: SPELL_SCROLL_ARCANA_DC,
 			flavor: shownItemName(this),
 			passed: localize('NIMBLE.spellScroll.chat.arcanaSuccess'),
 			failed: localize('NIMBLE.spellScroll.chat.arcanaFailure'),
 		});
+		return passed;
 	}
 
 	async #consumeScroll(): Promise<void> {

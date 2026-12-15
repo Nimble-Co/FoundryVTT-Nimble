@@ -104,7 +104,7 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 	 * A Granted Spell whose grant asks the wand check: a hero without the Wands proficiency rolls a
 	 * DC 10 + tier Arcana check after the cast window and the cost checks, so an empty wand or a
 	 * refused cast never rolls. Once the check is rolled, the charge is spent: a failure casts
-	 * nothing, and a success finishes the cast.
+	 * nothing but spends the actions, and a success finishes the cast.
 	 */
 	override async prepareUse(
 		options: ItemActivationManager.ActivationOptions = {},
@@ -124,17 +124,21 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 		return {
 			...cast,
 			finish: async () => {
-				const passed = await postArcanaCastCheck(actor, rolled, {
+				const { passed, card } = await postArcanaCastCheck(actor, rolled, {
 					dc: check.dc,
 					flavor: this.name ?? '',
 					passed: localize('NIMBLE.wandCheck.passed', { dc: String(check.dc) }),
 					failed: localize('NIMBLE.wandCheck.failed', { dc: String(check.dc) }),
+					...(cast.actionCostChanges?.length
+						? { flags: { [SYSTEM_ID]: { actionCostChanges: cast.actionCostChanges } } }
+						: {}),
 				});
 				if (passed) return cast.finish();
 				if (isResourceSpendingAutomationEnabled()) {
 					await consumeOnResolvedItemUse(this as unknown as Item);
 				}
-				return null;
+				// The hero spent the cast's actions on the try: the check card is the use's card.
+				return card;
 			},
 		};
 	}
