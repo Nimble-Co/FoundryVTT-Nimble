@@ -81,6 +81,17 @@ function buildChargePoolId(
 	return identifier;
 }
 
+/** The id of one item's copy of an item pool that two items hold, such as two copies of one wand. */
+type ItemPoolCopyId = `${string}@${string}`;
+
+function itemPoolCopyId(identifier: string, itemId: string): ItemPoolCopyId {
+	return `${identifier}@${itemId}`;
+}
+
+function isItemPoolCopyOf(poolId: string, identifier: string): boolean {
+	return poolId.startsWith(itemPoolCopyId(identifier, ''));
+}
+
 /** The items that hold an item pool, by identifier: from the stored pools and the pool rules. */
 function itemPoolHolders(actor: CharacterActorLike): Map<string, string[]> {
 	const holders = new Map<string, string[]>();
@@ -117,7 +128,7 @@ function itemPoolIdResolver(
 	return (identifier, itemId) => {
 		const ids = holders.get(identifier) ?? [];
 		if (ids.length < 2) return identifier;
-		return `${identifier}@${ids.includes(itemId) ? itemId : ids[0]}`;
+		return itemPoolCopyId(identifier, ids.includes(itemId) ? itemId : ids[0]);
 	};
 }
 
@@ -1127,7 +1138,7 @@ function findChargePoolByIdentifier(
 
 	const [key, pool] =
 		Object.entries(pools).find(
-			([poolId, each]) => each.scope === 'item' && poolId.startsWith(`${identifier}@`),
+			([poolId, each]) => each.scope === 'item' && isItemPoolCopyOf(poolId, identifier),
 		) ?? [];
 	return key && pool ? { key, pool } : null;
 }
