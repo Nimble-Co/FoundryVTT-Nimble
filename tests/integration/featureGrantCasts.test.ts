@@ -570,6 +570,50 @@ describe('Firebrand', () => {
 		expect(hero.system.resources.mana.current).toBe(2);
 	}, 120_000);
 
+	test('at level 3, a cast of Enchant Weapon for mana from its row is refused', async () => {
+		const warnings: string[] = [];
+		const notifications = ui.notifications as unknown as { warn(text: string): unknown };
+		const warn = notifications.warn;
+		notifications.warn = (text: string) => {
+			warnings.push(text);
+			return warn.call(notifications, text);
+		};
+		const before = messageIds();
+		try {
+			(await spellRow(hero, itemNamed(hero, 'Enchant Weapon')!))
+				.querySelector<HTMLButtonElement>('button.use, button.main')!
+				.click();
+			await waitFor(() => warnings.length > 0, 'the warning of the refused cast');
+		} finally {
+			notifications.warn = warn;
+		}
+		await settle(500);
+
+		expect(warnings).toEqual([
+			t('NIMBLE.spells.spellUpcastDialog.warnings.aboveUnlockedTier', { maxTier: '1' }),
+		]);
+		expect(rollWindowRoot()).toBeFalsy();
+		expect(newMessages(before)).toEqual([]);
+		expect(hero.system.resources.mana.current).toBe(2);
+	}, 60_000);
+
+	test('at level 7, with tier 2 unlocked, Enchant Weapon casts for mana from its row', async () => {
+		await combat?.delete().catch(() => {});
+		combat = undefined;
+		await levelCharacterTo(hero, 7);
+		await settle(800);
+		expect(hero.system.resources.highestUnlockedSpellTier).toBe(2);
+		const { root } = await rollInitiative();
+		root.querySelector<HTMLButtonElement>('.foot button:first-of-type')!.click();
+		await waitFor(() => !rollWindowRoot(), 'the free cast window to close');
+		await settle(500);
+
+		const { card } = await castFromRow(hero, itemNamed(hero, 'Enchant Weapon')!);
+
+		expect((card.system as unknown as { spellName: string }).spellName).toBe('Enchant Weapon');
+		expect(hero.system.resources.mana.current).toBe(1);
+	}, 180_000);
+
 	test('at level 11, Initiative casts Enchant Weapon with an upcast up to tier 3 and no higher', async () => {
 		await combat?.delete().catch(() => {});
 		combat = undefined;
