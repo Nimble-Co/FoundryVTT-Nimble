@@ -246,6 +246,14 @@ describe('the upcast dialog less mana tick', () => {
 	it('does not show for a caster who cannot invoke Chaos', () => {
 		expect(open().offersLessMana).toBe(false);
 	});
+
+	it("does not show when an option pays in place of the spell's own cost, which is not a choice", () => {
+		const state = open(caster({ rules: [chaos] }), fireBolt(), {
+			useOptionGroups: [{ ...spendGroup(shadowfrost), withoutOwnCost: true as const }],
+		});
+
+		expect(state.offersLessMana).toBe(false);
+	});
 });
 
 describe('the upcast dialog Max Damage tick', () => {

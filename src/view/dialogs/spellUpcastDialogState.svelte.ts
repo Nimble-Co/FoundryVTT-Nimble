@@ -224,7 +224,9 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 		} as never,
 	);
 	let maxDamageChoice = $state<MaxDamageChoice | null>(null);
-	const offersLessMana = offersLessManaFor(actor as never, activatedItem);
+	const offersLessMana =
+		offersLessManaFor(actor as never, activatedItem) &&
+		!useOptionGroups.some((group) => group.withoutOwnCost);
 	let lessMana = $state(false);
 	const held = heldChangeChoice(actor as never, activatedItem, options.ignoresDisadvantage, {
 		get: () => selectedRollMode,
