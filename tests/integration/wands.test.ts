@@ -283,6 +283,44 @@ describe('a Mage with the Wands proficiency', () => {
 
 		expect(chargesOf(mage, wand)).toBe(1);
 	}, 60_000);
+
+	test("the GM's off toggle on the wand's grant takes the Fly row away, and on gives it back", async () => {
+		const item = mage.items.get(wand.id) as unknown as Item & { sheet: Hero['sheet'] };
+		await item.sheet.render({ force: true });
+		await waitFor(() => item.sheet.rendered && !!item.sheet.element, 'the wand sheet');
+		[...item.sheet.element.querySelectorAll<HTMLElement>('[data-tab], [role="tab"], a, button')]
+			.find(
+				(each) => (each.getAttribute('aria-label') ?? each.textContent ?? '').trim() === 'Rules',
+			)!
+			.click();
+		const open = t('NIMBLE.rulesBuilder.openRulesBuilder');
+		await waitFor(() => !!buttonNamed(item.sheet.element, open), open);
+		buttonNamed(item.sheet.element, open)!.click();
+		const builder = () =>
+			[...foundry.applications.instances.values()].find((app) =>
+				String((app as { title?: string }).title ?? '').startsWith(`${wand.name}: `),
+			) as unknown as Hero['sheet'] | undefined;
+		const grantCard = () =>
+			[...(builder()?.element?.querySelectorAll<HTMLElement>('.nimble-rule-card') ?? [])].find(
+				(card) =>
+					card.querySelector('.nimble-rule-card__type')?.textContent?.trim() ===
+					t('NIMBLE.ruleTypes.grantSpells'),
+			);
+		await waitFor(() => !!grantCard(), 'the Grant Spells rule card');
+		const flyRows = () =>
+			mage.items.contents.filter(
+				(each) => each.type === 'spell' && each.flags.nimble?.grantedSpell?.item === wand.id,
+			);
+
+		buttonNamed(grantCard()!, t('NIMBLE.rulesBuilder.disableRule'))!.click();
+		await waitFor(() => flyRows().length === 0, 'the Fly row to leave');
+		buttonNamed(grantCard()!, t('NIMBLE.rulesBuilder.enableRule'))!.click();
+		await waitFor(() => flyRows().length === 1, 'the Fly row to come back');
+		fly = flyRows()[0]!;
+
+		await builder()!.close();
+		await item.sheet.close();
+	}, 60_000);
 });
 
 describe('a Mage with two Wands of Fly', () => {
