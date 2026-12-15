@@ -157,8 +157,8 @@ const castCardOf = (before: Set<string>, spell: TestItem) =>
 	newMessages(before).find(
 		(message) => (message.flags as Record<string, any>).nimble?.itemId === spell.id,
 	);
-const checkCard = (before: Set<string>, key: string) =>
-	newMessages(before).find((message) => String(message.content).includes(t(key, { dc: '13' })));
+const checkCard = (before: Set<string>, key: string, dc = '13') =>
+	newMessages(before).find((message) => String(message.content).includes(t(key, { dc })));
 
 /** Runs `run` while the hero is the only combatant of a started combat, with 3 actions. */
 async function inCombat(hero: Hero, run: (actionsLeft: () => unknown) => Promise<void>) {
@@ -385,6 +385,34 @@ describe('a Berserker without the Wands proficiency', () => {
 			expect(castCardOf(before, fly)).toBeUndefined();
 			expect(chargesOf(berserker, wand)).toBe(1);
 			expect(actionsLeft()).toBe(2);
+		});
+	}, 120_000);
+
+	test('a failed Arcana check of a damage spell is no attack of the turn', async () => {
+		await inCombat(berserker, async (actionsLeft) => {
+			const { wand, spell } = await giveWand(berserker, 'Wand of Glacier Strike');
+			const attacks = () =>
+				(
+					game.combat?.combatant?.getFlag(game.system.id as never, 'attacksThisTurn' as never) as
+						| { count?: number }
+						| undefined
+				)?.count ?? 0;
+			const before = messageIds();
+			await fixD20(1);
+
+			await clickSpellRow(berserker, spell);
+			await answerWindow('Activate Glacier Strike');
+			await answerWindow('Arcana');
+			await waitFor(
+				() => !!checkCard(before, 'NIMBLE.wandCheck.failed', '18'),
+				'the failed check card',
+			);
+			await waitFor(() => actionsLeft() === 0, 'the 3 actions to be spent', { timeout: 15_000 });
+			await settle(1000);
+
+			expect(castCardOf(before, spell)).toBeUndefined();
+			expect(chargesOf(berserker, wand, 'wand-of-glacier-strike-charges')).toBe(0);
+			expect(attacks()).toBe(0);
 		});
 	}, 120_000);
 });
