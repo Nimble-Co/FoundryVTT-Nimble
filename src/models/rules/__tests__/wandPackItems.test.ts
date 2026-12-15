@@ -21,7 +21,7 @@ const WANDS = [
 	{ file: 'wands/wand-of-barrier-of-wind.json', charges: '3', spell: 'TFGQ4Ulp8JoT4HpL' },
 	{ file: 'wands/wand-of-ride-the-lightning.json', charges: '2', spell: 'OXPmekuZjcR10E7i' },
 	{ file: 'wands/wand-of-fly.json', charges: '2', spell: 'DHEl4NDcNMu2ZAj0' },
-	{ file: 'wands/wand-of-firestep.json', charges: '3', spell: 'qDWGffncCQ2zMMxJ' },
+	{ file: 'wands/wand-of-firestep.json', charges: '3', spell: 'qDWGffncCQ2zMMxJ', actions: 1 },
 	{ file: 'wands/elderwyrms-majesty.json', charges: '1', spell: 'Iz0S3otichUrGSfH' },
 	{
 		file: 'wands/heartwood-splinter-of-the-tree-of-life.json',
@@ -44,7 +44,10 @@ const TEMPLATES = [
 ].map((tier) => `wandTemplates/wand-${tier}.json`);
 
 /** A wand: a charge pool with no recharge, one charge spent on each cast of its spell, and the wand grant. */
-function expectWand(item: Json, { charges, uuids }: { charges: string; uuids: string[] }) {
+function expectWand(
+	item: Json,
+	{ charges, uuids, actions = null }: { charges: string; uuids: string[]; actions?: number | null },
+) {
 	const [pool] = rulesOfType(item, 'chargePool');
 	expect(pool).toMatchObject({
 		label: 'Charges',
@@ -77,11 +80,14 @@ function expectWand(item: Json, { charges, uuids }: { charges: string; uuids: st
 			disabled: false,
 		}),
 	]);
+	expect(rulesOfType(item, 'grantSpells')[0].castActions ?? null).toBe(actions);
 }
 
 describe('the wand pack items', () => {
-	it.each(WANDS)('$file grants its spell, with its printed charges', ({ file, charges, spell }) => {
-		expectWand(packItem(file), { charges, uuids: [spellUuid(spell)] });
+	it.each(WANDS)('$file grants its spell, with its printed charges and actions', (wand) => {
+		const { file, charges, spell } = wand;
+		const actions = 'actions' in wand ? wand.actions : null;
+		expectWand(packItem(file), { charges, uuids: [spellUuid(spell)], actions });
 	});
 
 	it('each wand has a pool of its own', () => {

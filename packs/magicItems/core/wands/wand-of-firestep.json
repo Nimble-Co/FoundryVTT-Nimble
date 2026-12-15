@@ -63,7 +63,8 @@
 				"castTier": null,
 				"mana": "none",
 				"unlockedTier": "ignore",
-				"wandCheck": true
+				"wandCheck": true,
+				"castActions": 1
 			}
 		],
 		"activation": {
