@@ -1,0 +1,303 @@
+/**
+ * Live tests for the Granted Spells that a class feature names. A level 14 Shadowmancer goes to
+ * level 15 through the sheet's Level Up button and the level-up window, as a player does. Enveloped
+ * by the Master then gives Dragonform, and Cryomancer's Reprisal gives the Ice spells above the
+ * unlocked tier. Each cast goes through the Spells tab row and the real cast window. Document calls
+ * set up the heroes and read the results.
+ */
+
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { buildCharacter, type CharacterActor } from './builders/buildCharacter.ts';
+import {
+	getAutomationToggle,
+	importPackItem,
+	purgeTestDocuments,
+	setAutomationToggle,
+	settle,
+	waitFor,
+} from './liveHelpers.ts';
+
+const TEST_PREFIX = 'V14 Feature Grants';
+const RESOURCE_SPENDING_SETTING = 'automation.resourceSpending';
+let resourceSpendingBefore: boolean | null = null;
+
+const t = (key: string, data?: Record<string, string>) =>
+	data ? game.i18n.format(key, data) : game.i18n.localize(key);
+
+interface TestItem {
+	id: string;
+	name: string;
+	type: string;
+	flags: Record<string, Record<string, unknown>> & {
+		nimble?: { grantedSpell?: { item: string; rule: string; stays?: boolean } };
+	};
+	system: { rules?: object[] };
+}
+
+interface Hero extends CharacterActor {
+	items: { get(id: string): TestItem | undefined; contents: TestItem[] };
+	levels: { character: number };
+	system: CharacterActor['system'] & {
+		levelUpHistory: unknown[];
+		resources: { highestUnlockedSpellTier: number };
+		attributes: {
+			hp: { value: number; max: number; temp: number };
+			wounds: { value: number; max: number };
+		};
+	};
+	sheet: {
+		element: HTMLElement;
+		render(options: object): Promise<unknown>;
+		setPosition(position: object): unknown;
+		close(): Promise<unknown>;
+	};
+	createEmbeddedDocuments(type: 'Item', data: object[]): Promise<TestItem[]>;
+	update(changes: Record<string, unknown>): Promise<unknown>;
+}
+
+const itemNamed = (hero: Hero, name: string, type = 'spell') =>
+	hero.items.contents.find((item) => item.type === type && item.name === name);
+
+const linkOf = (item: TestItem | undefined) => item?.flags[game.system.id]?.grantedSpell;
+
+const pilferedPower = (hero: Hero) => {
+	const item = itemNamed(hero, 'Pilfered Power', 'feature')!;
+	const pools = item.flags[game.system.id]?.chargePools as
+		| Record<string, { current: number }>
+		| undefined;
+	return pools?.['pilfered-power']?.current;
+};
+
+const buttonNamed = (root: ParentNode, name: string) =>
+	[...root.querySelectorAll<HTMLButtonElement>('button')].find(
+		(button) => button.getAttribute('aria-label') === name || button.textContent?.trim() === name,
+	);
+
+const rollWindowRoot = () =>
+	[...document.querySelectorAll<HTMLElement>('.application.nimble-roll-window')].at(-1) ?? null;
+
+/** Opens the sheet and presses Level Up, then takes average HP and spends what the window still asks for. */
+async function levelUpThroughSheet(hero: Hero): Promise<void> {
+	const levelBefore = hero.levels.character;
+	await hero.sheet.render({ force: true });
+	await waitFor(() => !!hero.sheet.element?.querySelector('aside.rail'), 'the sheet rail');
+	await settle(300);
+	buttonNamed(hero.sheet.element, t('NIMBLE.prompts.levelUp'))!.click();
+
+	await waitFor(
+		() => !!document.querySelector('.nimble-hit-point-selection'),
+		'the level up window',
+	);
+	const root = document
+		.querySelector('.nimble-hit-point-selection')!
+		.closest('.application') as HTMLElement;
+	root.querySelector<HTMLInputElement>('input[type="radio"][value="average"]')!.click();
+	await settle(500);
+
+	const submit = () =>
+		[...root.querySelectorAll<HTMLButtonElement>('.nimble-sheet__footer button')][0]!;
+	for (let i = 0; i < 20 && submit().disabled; i += 1) {
+		const increment = [...root.querySelectorAll<HTMLButtonElement>('button')].find(
+			(button) =>
+				!button.disabled && button.getAttribute('aria-label') === 'Increment Skill Points',
+		);
+		if (!increment) break;
+		increment.click();
+		await settle(150);
+	}
+	expect(submit().disabled, 'the level up window can be submitted').toBe(false);
+	submit().click();
+
+	await waitFor(() => hero.levels.character > levelBefore, 'the level up to be applied', {
+		timeout: 20_000,
+	});
+	await settle(1500);
+}
+
+/** Opens the Spells tab and returns the row of the spell. */
+async function spellRow(hero: Hero, spell: TestItem): Promise<HTMLElement> {
+	await hero.sheet.render({ force: true });
+	await waitFor(() => !!hero.sheet.element?.querySelector('[role="tab"]'), 'the sheet tabs');
+	hero.sheet.setPosition({ left: 40, top: 40, width: 760, height: 900 });
+	await settle(300);
+	const sheet = hero.sheet.element;
+	const tabName = t('NIMBLE.actorSheet.hero.tabs.spells');
+	[...sheet.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+		.find((each) =>
+			(each.getAttribute('aria-label') || each.textContent || '').trim().startsWith(tabName),
+		)!
+		.click();
+	const selector = `[data-row-id="${CSS.escape(spell.id)}"]`;
+	await waitFor(() => !!sheet.querySelector(selector), `the ${spell.name} row`);
+	return sheet.querySelector<HTMLElement>(selector)!;
+}
+
+/** Casts the spell from its row, picks the Spend of the feature in the cast window, and waits for the card. */
+async function castWithSpend(hero: Hero, spell: TestItem, feature: string | null) {
+	(await spellRow(hero, spell))
+		.querySelector<HTMLButtonElement>('button.use, button.main')!
+		.click();
+	await waitFor(() => !!rollWindowRoot(), 'the cast window', { timeout: 15_000 });
+	await settle(500);
+	const root = rollWindowRoot()!;
+	if (feature) {
+		const spend = [...root.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
+			(button.textContent ?? '').includes(feature),
+		);
+		expect(spend, `a Spend button of ${feature}`).toBeTruthy();
+		spend!.click();
+		await settle(300);
+	}
+	const before = new Set(game.messages.contents.map((message) => message.id!));
+	root.querySelector<HTMLButtonElement>('.foot button:last-of-type')!.click();
+	await waitFor(
+		() => game.messages.contents.some((message) => !before.has(message.id!)),
+		`the ${spell.name} card`,
+		{ timeout: 20_000 },
+	);
+	await settle(1000);
+	return game.messages.contents.find((message) => !before.has(message.id!))!;
+}
+
+beforeAll(async () => {
+	await purgeTestDocuments(TEST_PREFIX);
+	resourceSpendingBefore = getAutomationToggle(RESOURCE_SPENDING_SETTING);
+	await setAutomationToggle(RESOURCE_SPENDING_SETTING, true);
+});
+
+afterAll(async () => {
+	if (resourceSpendingBefore !== null) {
+		await setAutomationToggle(RESOURCE_SPENDING_SETTING, resourceSpendingBefore);
+	}
+	await purgeTestDocuments(TEST_PREFIX);
+});
+
+describe('Enveloped by the Master', () => {
+	let hero: Hero;
+
+	beforeAll(async () => {
+		hero = (await buildCharacter({
+			name: `${TEST_PREFIX} Red Dragon`,
+			className: 'Shadowmancer',
+			subclassName: 'Pact of the Red Dragon',
+			level: 14,
+		})) as Hero;
+		await settle();
+		await levelUpThroughSheet(hero);
+	}, 180_000);
+
+	afterAll(async () => {
+		await hero?.sheet.close();
+	});
+
+	test('level 15 gives Dragonform as a Granted Spell from the feature, which stays', async () => {
+		const feature = itemNamed(hero, 'Enveloped by the Master', 'feature');
+		const dragonform = itemNamed(hero, 'Dragonform');
+
+		expect(hero.levels.character).toBe(15);
+		expect(feature, 'the level up gave the feature').toBeTruthy();
+		expect(linkOf(dragonform)).toEqual({
+			item: feature!.id,
+			rule: 'enveloped-by-the-master-dragonform',
+			stays: true,
+		});
+		const row = await spellRow(hero, dragonform!);
+		expect(row.textContent).toContain(
+			t('NIMBLE.actorSheet.shared.grantedBy', { source: 'Enveloped by the Master' }),
+		);
+
+		await hero.update({ 'system.attributes.hp.temp': 1 });
+		await settle(800);
+		expect(itemNamed(hero, 'Dragonform'), 'an update does not take the spell away').toBeTruthy();
+	}, 60_000);
+
+	test('a spell from a school has no link', () => {
+		const fireSpell = hero.items.contents.find(
+			(item) => item.type === 'spell' && item.name !== 'Dragonform',
+		);
+
+		expect(fireSpell, 'the level up gave the school spells too').toBeTruthy();
+		expect(linkOf(fireSpell)).toBeUndefined();
+	});
+
+	test('Dragonform casts above the unlocked tier for 1d4 Wounds, and no Pilfered Power', async () => {
+		await hero.update({ 'system.attributes.wounds.value': 0 });
+		const powerBefore = pilferedPower(hero);
+		expect(hero.system.resources.highestUnlockedSpellTier).toBeLessThan(9);
+
+		const card = await castWithSpend(
+			hero,
+			itemNamed(hero, 'Dragonform')!,
+			'Enveloped by the Master',
+		);
+
+		const wounds = hero.system.attributes.wounds.value;
+		expect(wounds).toBeGreaterThanOrEqual(1);
+		expect(wounds).toBeLessThanOrEqual(4);
+		expect(pilferedPower(hero)).toBe(powerBefore);
+		expect(card.speaker.actor).toBe(hero.id);
+	}, 120_000);
+});
+
+describe("Cryomancer's Reprisal", () => {
+	let hero: Hero;
+
+	beforeAll(async () => {
+		hero = (await buildCharacter({
+			name: `${TEST_PREFIX} Abyssal Depths`,
+			className: 'Shadowmancer',
+			subclassName: 'Pact of the Abyssal Depths',
+			level: 14,
+		})) as Hero;
+		// The builder leaves out the subclass features below 15. The level up gives their Ice spells.
+		await importPackItem(
+			hero as never,
+			'nimble-class-features',
+			(entry) => entry.name === 'Master of Nightfrost',
+		);
+		await settle();
+		await levelUpThroughSheet(hero);
+	}, 180_000);
+
+	afterAll(async () => {
+		await hero?.sheet.close();
+	});
+
+	test('level 15 gives the Ice spells above the unlocked tier as Granted Spells from the feature', () => {
+		const feature = itemNamed(hero, "Cryomancer's Reprisal", 'feature');
+
+		expect(feature, 'the level up gave the feature').toBeTruthy();
+		for (const name of ['Glacier Strike', 'Arctic Annihilation']) {
+			expect(linkOf(itemNamed(hero, name)), name).toEqual({
+				item: feature!.id,
+				rule: 'cryomancers-reprisal-ice-spells',
+				stays: true,
+			});
+		}
+		const arcticBlast = itemNamed(hero, 'Arctic Blast');
+		expect(arcticBlast, 'the level up gave the Ice school spells').toBeTruthy();
+		expect(linkOf(arcticBlast)).toBeUndefined();
+	});
+
+	test('Arctic Annihilation (tier 9) casts for half the max HP, and no Pilfered Power', async () => {
+		await hero.update({ 'system.attributes.hp.value': hero.system.attributes.hp.max });
+		const powerBefore = pilferedPower(hero);
+		const { max } = hero.system.attributes.hp;
+
+		await castWithSpend(hero, itemNamed(hero, 'Arctic Annihilation')!, "Cryomancer's Reprisal");
+
+		expect(hero.system.attributes.hp.value).toBe(max - Math.floor(max / 2));
+		expect(pilferedPower(hero)).toBe(powerBefore);
+	}, 120_000);
+
+	test('an Ice spell the hero already has keeps its normal cost', async () => {
+		await hero.update({ 'system.attributes.hp.value': hero.system.attributes.hp.max });
+		const powerBefore = pilferedPower(hero)!;
+		const hp = hero.system.attributes.hp.value;
+
+		await castWithSpend(hero, itemNamed(hero, 'Arctic Blast')!, null);
+
+		expect(hero.system.attributes.hp.value).toBe(hp);
+		expect(pilferedPower(hero)).toBe(powerBefore - 1);
+	}, 120_000);
+});
