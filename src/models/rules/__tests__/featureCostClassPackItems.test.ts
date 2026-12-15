@@ -226,7 +226,7 @@ describe('Stormshifter costs that wait on the Direbeast forms', () => {
 });
 
 describe('Shadowmancer costs', () => {
-	it('Enveloped by the Master sacrifices 1d4 Wounds in place of Pilfered Power, even past what the caster has, on Dragonform only', () => {
+	it('Enveloped by the Master sacrifices 1d4 Wounds in place of Pilfered Power, even past what the caster has, on Dragonform only, and is the only cost of its Granted Dragonform', () => {
 		const option = optionOf(
 			readItem(`${SHADOWMANCER}/pact-of-the-red-dragon/enveloped-by-the-master.json`),
 		);
@@ -238,6 +238,7 @@ describe('Shadowmancer costs', () => {
 			amount: '1d4',
 			beyond: 'allowed',
 			replacesSpellCost: true,
+			onlyCostOfGrantedSpells: true,
 			chargePoolIdentifier: '',
 			manaSet: null,
 			disabled: false,
@@ -273,7 +274,7 @@ describe('Shadowmancer costs', () => {
 		expect(option.appliesToSpell(spellAt('ice/ice-lance.json'))).toBe(false);
 	});
 
-	it("Cryomancer's Reprisal sacrifices half the max HP in place of the cost of any Ice spell", () => {
+	it("Cryomancer's Reprisal sacrifices half the max HP in place of the cost of any Ice spell, and is the only cost of its Granted Spells", () => {
 		const option = optionOf(
 			readItem(`${SHADOWMANCER}/pact-of-the-abyssal-depths/cryomancers-reprisal.json`),
 		);
@@ -285,6 +286,7 @@ describe('Shadowmancer costs', () => {
 			amount: 'floor(@attributes.hp.max / 2)',
 			beyond: 'notAllowed',
 			replacesSpellCost: true,
+			onlyCostOfGrantedSpells: true,
 			chargePoolIdentifier: '',
 			disabled: false,
 		});

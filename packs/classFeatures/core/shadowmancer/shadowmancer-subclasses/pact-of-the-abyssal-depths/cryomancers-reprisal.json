@@ -62,6 +62,7 @@
 				"manaMinimum": 0,
 				"freeCopy": false,
 				"replacesSpellCost": true,
+				"onlyCostOfGrantedSpells": true,
 				"manaSet": null,
 				"effectId": "v9X2IhmFjekoLd6Q",
 				"picks": []
