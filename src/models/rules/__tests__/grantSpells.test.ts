@@ -93,7 +93,7 @@ describe('GrantSpellsRule', () => {
 			expect(Object.keys(mana.choices ?? {})).toEqual(['normal', 'none']);
 		});
 
-		it.each(['castTier', 'mana', 'unlockedTier'])(
+		it.each(['castTier', 'mana', 'unlockedTier', 'castActions', 'wandCheck'])(
 			'shows %s only in the auto mode, where a grant gives Granted Spells',
 			(name) => {
 				const field = GrantSpellsRule.defineSchema()[
