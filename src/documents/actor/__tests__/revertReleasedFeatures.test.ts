@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SYSTEM_ID } from '#system';
 
 import { NimbleCharacter } from '../character.js';
 
@@ -116,7 +117,7 @@ describe('revertLastLevelUp released features', () => {
 			Array<{ _id: string }>,
 			{ keepId?: boolean },
 		];
-		expect(options).toMatchObject({ keepId: true });
+		expect(options).toEqual({ keepId: true, [SYSTEM_ID]: { grantedSpell: true } });
 		expect(created).toEqual([
 			{ name: FIRST, _id: expect.any(String), _stats: { compendiumSource: FIRST } },
 			{ name: SECOND, _id: expect.any(String), _stats: { compendiumSource: SECOND } },

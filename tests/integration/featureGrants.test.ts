@@ -28,9 +28,7 @@ interface TestItem {
 	id: string;
 	name: string;
 	type: string;
-	flags: Record<string, Record<string, unknown>> & {
-		nimble?: { grantedSpell?: { item: string; rule: string; stays?: boolean } };
-	};
+	flags: Record<string, Record<string, unknown>>;
 	system: { rules?: object[] };
 }
 

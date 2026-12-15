@@ -10,7 +10,7 @@ export interface GrantedSpellLink {
 	item: string;
 	/** The id of the Grant Spells rule on that item. */
 	rule: string;
-	/** A Granted Spell from a class feature stays: the system never deletes it. */
+	/** A Granted Spell that the creation or level-up window gave stays: the system never deletes it. */
 	stays?: true;
 }
 

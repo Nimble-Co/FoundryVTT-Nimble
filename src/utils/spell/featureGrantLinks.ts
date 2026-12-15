@@ -3,7 +3,7 @@ import { WINDOW_GRANT_ITEM_TYPES } from '../../models/rules/_itemTypes.js';
 import { GRANTED_SPELL_FLAG, type GrantedSpellLink } from './grantedSpellLink.js';
 
 /** An item the creation or level-up window read, with the id it has on the hero. */
-export interface GrantHolder {
+interface GrantHolder {
 	id: string;
 	type: string;
 	system?: unknown;
@@ -16,7 +16,6 @@ interface NamedGrantRule {
 	type?: string;
 	id?: string;
 	mode?: string;
-	disabled?: boolean;
 	uuids?: unknown;
 }
 
@@ -29,7 +28,6 @@ function namesSpell(rule: NamedGrantRule, uuid: string): boolean {
 	return (
 		rule.type === 'grantSpells' &&
 		(rule.mode ?? 'auto') === 'auto' &&
-		!rule.disabled &&
 		typeof rule.id === 'string' &&
 		Array.isArray(rule.uuids) &&
 		rule.uuids.includes(uuid)
