@@ -6,7 +6,7 @@ import {
 	createSpellCostResolver,
 	exceedsUnlockedSpellTier,
 	formatSpellCostLabel,
-	grantManaCostChange,
+	grantPaidTier,
 	highestCastTier,
 	resolveEffectiveCastTier,
 	resolvePinnedCastTier,
@@ -924,7 +924,7 @@ describe('the grant settings of a Granted Spell', () => {
 		it('costs its tier in mana, as a known spell does', () => {
 			const actor = hero();
 			expect(resolveSpellCost(actor, grantedSpell(2))).toEqual({ type: 'mana', amount: 2 });
-			expect(grantManaCostChange(actor, grantedSpell(2))).toBe(0);
+			expect(grantPaidTier(actor, grantedSpell(2))).toBe(0);
 		});
 
 		it('is refused above the unlocked tier, as a known spell is', () => {
@@ -977,25 +977,42 @@ describe('the grant settings of a Granted Spell', () => {
 	});
 
 	describe('no mana', () => {
-		it('takes the mana of the cast tier off the cost', () => {
+		it('pays the cast tier', () => {
 			const actor = hero({ mana: 'none' });
-			expect(grantManaCostChange(actor, grantedSpell(2))).toBe(-2);
+			expect(grantPaidTier(actor, grantedSpell(2))).toBe(2);
 		});
 
-		it('takes the mana of a fixed tier off the cost', () => {
+		it('pays a fixed tier', () => {
 			const actor = hero({ mana: 'none', castTier: 2 });
-			expect(grantManaCostChange(actor, grantedSpell(1))).toBe(-2);
+			expect(grantPaidTier(actor, grantedSpell(1))).toBe(2);
 		});
 
 		it('pays the cast tier, so a rule that adds mana adds nothing to it', () => {
 			const actor = hero({ mana: 'none' });
-			expect(withGrantManaCostChange(actor, grantedSpell(2), 1)).toBe(-2);
-			expect(withGrantManaCostChange(actor, grantedSpell(2), -1)).toBe(-3);
+			expect(withGrantManaCostChange(actor, grantedSpell(2), 1)).toBe(0);
+			expect(withGrantManaCostChange(actor, grantedSpell(2), -1)).toBe(-1);
 			expect(withGrantManaCostChange(hero(), grantedSpell(2), 1)).toBe(1);
 		});
 
+		it('costs no mana at the cast tier, and the mana above it on an upcast', () => {
+			const actor = hero({ mana: 'none' });
+			expect(resolveSpellCost(actor, grantedSpell(2))).toEqual({ type: 'mana', amount: 0 });
+			expect(resolveSpellCost(actor, grantedSpell(2), { castTier: 3 })).toEqual({
+				type: 'mana',
+				amount: 1,
+			});
+		});
+
+		it('costs no mana at a fixed tier', () => {
+			const actor = hero({ mana: 'none', castTier: 2 });
+			expect(resolveSpellCost(actor, grantedSpell(1), { castTier: 2 })).toEqual({
+				type: 'mana',
+				amount: 0,
+			});
+		});
+
 		it('takes nothing off a cantrip', () => {
-			expect(grantManaCostChange(hero({ mana: 'none' }), grantedSpell(0))).toBe(0);
+			expect(grantPaidTier(hero({ mana: 'none' }), grantedSpell(0))).toBe(0);
 		});
 
 		it('pays a class pool cost too', () => {
@@ -1005,7 +1022,7 @@ describe('the grant settings of a Granted Spell', () => {
 
 		it("leaves the cost of the hero's own copy as it is", () => {
 			const actor = hero({ mana: 'none' }, [createPoolClass({})]);
-			expect(grantManaCostChange(actor, ownSpell(2))).toBe(0);
+			expect(grantPaidTier(actor, ownSpell(2))).toBe(0);
 			expect(resolveSpellCost(actor, ownSpell(2))).toMatchObject({ type: 'pool', amount: 1 });
 		});
 	});
@@ -1056,7 +1073,7 @@ describe('the grant settings of a Granted Spell', () => {
 	it('casts normally when the grant it links to is gone', () => {
 		const actor = createMockActor({ mana: { current: 10, max: 10 }, unlockedTier: 2 });
 		expect(exceedsUnlockedSpellTier(actor, grantedSpell(5))).toBe(true);
-		expect(grantManaCostChange(actor, grantedSpell(2))).toBe(0);
+		expect(grantPaidTier(actor, grantedSpell(2))).toBe(0);
 	});
 
 	it('has no upcast bound for an actor with no tier ladder', () => {

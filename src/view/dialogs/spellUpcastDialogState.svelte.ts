@@ -191,7 +191,10 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 	const actor = options.actor();
 	const spell = options.spell();
 	const spellItem = spell.parent ?? options.item?.() ?? null;
-	const activatedItem = { system: spell } as never;
+	const activatedItem = {
+		system: spell,
+		flags: (spellItem as { flags?: unknown } | null)?.flags,
+	} as never;
 	const rollData = () => actor.getRollData() as NimbleRoll.Data;
 	const rollsNow = rollsDiceNow('spell', spell.activation?.effects);
 
@@ -255,7 +258,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 	const { currentMana, maxTier, maxMana } = computeUpcastBounds({
 		spellTier: spell.tier,
 		resources: (actor as { system?: { resources?: never } } | null)?.system?.resources,
-		highestCastTier: highestCastTier(actor as never, (spellItem ?? activatedItem) as never),
+		highestCastTier: highestCastTier(actor as never, activatedItem),
 		enforceManaCost: enforceManaCost && !isPoolCost,
 		flatCost: isPoolCost,
 		pinnedCastTier,

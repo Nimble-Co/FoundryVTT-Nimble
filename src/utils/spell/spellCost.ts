@@ -124,7 +124,12 @@ export function createSpellCostResolver(
 		const declaring = getDeclaringClass(actor, spell);
 		const spellcasting = declaring?.spellcasting;
 		const poolIdentifier = spellcasting?.cost?.poolIdentifier?.trim() ?? '';
-		if (poolIdentifier.length === 0) return { type: 'mana', amount: castTier ?? tier };
+		if (poolIdentifier.length === 0) {
+			return {
+				type: 'mana',
+				amount: withManaCostChange(castTier ?? tier, -grantPaidTier(actor, spell)),
+			};
+		}
 
 		const formula = spellcasting?.cost?.amount ?? '1';
 		let amount = amountsByFormula.get(formula);
@@ -153,10 +158,7 @@ export function createSpellCostResolver(
 			type: 'pool',
 			poolIdentifier,
 			poolLabel: poolEntry?.pool.label ?? poolIdentifier,
-			amount:
-				poolCostIsFree(actor, poolIdentifier) || grantSettingsOf(actor, spell).mana === 'none'
-					? 0
-					: amount,
+			amount: poolCostIsFree(actor, poolIdentifier) || grantPaidTier(actor, spell) > 0 ? 0 : amount,
 			overdraftConsequence: spellcasting?.cost?.overdraftConsequence ?? '',
 			overdraftResolvedAtTable,
 		};
@@ -235,31 +237,29 @@ export function exceedsUnlockedSpellTier(actor: SpellCostActorLike, spell: Spell
 }
 
 /**
- * The change a grant with no mana makes to the mana a cast costs: it pays the
- * tier the cast resolves at, so only an upcast above it costs mana.
+ * The tier that a grant with no mana pays: the tier the cast resolves at before
+ * an upcast, so only an upcast above it costs mana. 0 when the grant pays nothing.
  */
-export function grantManaCostChange(actor: SpellCostActorLike, spell: SpellLike): number {
+export function grantPaidTier(actor: SpellCostActorLike, spell: SpellLike): number {
 	if (grantSettingsOf(actor, spell).mana !== 'none') return 0;
-	const tier = baseCastTier(actor, spell);
-	return tier > 0 ? -tier : 0;
+	return Math.max(0, baseCastTier(actor, spell));
 }
 
 /**
- * The change to the mana a cast costs, from the caster's rules and a grant with no
- * mana. The grant pays the cast tier, so a rule that adds mana adds nothing to it.
+ * The change that the caster's rules make to the mana a cast costs. A grant
+ * that pays the cast tier takes a rule that adds mana out of it.
  */
 export function withGrantManaCostChange(
 	actor: SpellCostActorLike,
 	spell: SpellLike,
 	ruled: number,
 ): number {
-	const grant = grantManaCostChange(actor, spell);
-	return grant === 0 ? ruled : Math.min(ruled, 0) + grant;
+	return grantPaidTier(actor, spell) > 0 ? Math.min(ruled, 0) : ruled;
 }
 
 /** The mana a cast at the tier it casts at before an upcast costs, after a grant with no mana. */
 export function castManaOf(actor: SpellCostActorLike, spell: SpellLike): number {
-	return withManaCostChange(baseCastTier(actor, spell), grantManaCostChange(actor, spell));
+	return withManaCostChange(baseCastTier(actor, spell), -grantPaidTier(actor, spell));
 }
 
 /**

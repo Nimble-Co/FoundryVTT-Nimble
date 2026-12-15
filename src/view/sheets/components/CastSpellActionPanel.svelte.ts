@@ -6,7 +6,6 @@ import sortItems from '../../../utils/documents/sortItems.js';
 import localize from '../../../utils/localize.js';
 import { evaluateFormula as evalFormula } from '../../../utils/rolls/evaluateFormula.js';
 import {
-	castManaOf,
 	createSpellCostResolver,
 	formatSpellCostLabel,
 	resolveEffectiveCastTier,
@@ -111,9 +110,7 @@ export function createSpellPanelState(
 						resolveEffectiveCastTier(spellLike, resolvePinnedCastTier(actor, spellLike)) ??
 						undefined,
 				});
-				const shown =
-					cost.type === 'mana' ? { ...cost, amount: castManaOf(actor, spellLike) } : cost;
-				return [spell, formatSpellCostLabel(shown)];
+				return [spell, formatSpellCostLabel(cost)];
 			}),
 		);
 	});

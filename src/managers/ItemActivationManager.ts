@@ -150,6 +150,7 @@ import {
 import { computeUpcastBounds } from '../utils/spell/computeUpcastBounds.js';
 import {
 	exceedsUnlockedSpellTier,
+	grantPaidTier,
 	highestCastTier,
 	resolveEffectiveCastTier,
 	resolvePinnedCastTier,
@@ -735,7 +736,7 @@ class ItemActivationManager {
 				enforceManaCost,
 				flatCost,
 				pinnedCastTier: this.#pinnedCastTier,
-				manaCostChange: this.#manaCostChange,
+				manaCostChange: this.#tierManaCostChange,
 				highestTier: this.#free?.highestTier,
 			});
 			const context = {
@@ -753,7 +754,7 @@ class ItemActivationManager {
 				manaToSpend: dialogData.upcast.manaToSpend,
 				choiceIndex: dialogData.upcast.choiceIndex,
 				// A changed cost is checked when it is spent, against the mana it really costs.
-				enforceManaCost: enforceManaCost && this.#manaCostChange === 0,
+				enforceManaCost: enforceManaCost && this.#tierManaCostChange === 0,
 			};
 
 			try {
@@ -1978,7 +1979,7 @@ class ItemActivationManager {
 				spellCost: this.#spellCost,
 				resourceCosts: this.#resourceCosts,
 				useOptionGroups: this.#useOptionGroups,
-				manaCostChange: this.#manaCostChange,
+				manaCostChange: this.#tierManaCostChange,
 				highestTier: this.#free?.highestTier,
 				actorTransformQuestions,
 				...(this.#free?.of.includes('uses') ? { freeOfUses: true } : {}),
@@ -2068,18 +2069,30 @@ class ItemActivationManager {
 		return !!this.#free?.of.includes('mana') && this.#free.upcast !== true;
 	}
 
+	/** The change to the mana of the resolved cost, which already leaves out the tier a grant pays. */
 	#castManaCostChange(): number {
-		const ruled = spellManaCostChange(this.#actor as never, this.#item as never);
-		if (!this.#freeUpcastPaysAbove()) {
-			return withGrantManaCostChange(this.#actor as never, this.#item as never, ruled);
-		}
+		const ruled = withGrantManaCostChange(
+			this.#actor as never,
+			this.#item as never,
+			spellManaCostChange(this.#actor as never, this.#item as never),
+		);
+		if (!this.#freeUpcastPaysAbove()) return ruled;
 		const spell = this.#item as unknown as SpellLike;
 		const freeTier =
 			this.#free?.highestTier ??
 			resolveEffectiveCastTier(spell, this.#pinnedCastTier) ??
 			spell.system?.tier ??
 			0;
-		return ruled - freeTier;
+		return ruled - Math.max(0, freeTier - this.#grantPaidTier);
+	}
+
+	get #grantPaidTier(): number {
+		return this.#actor ? grantPaidTier(this.#actor, this.#item as never) : 0;
+	}
+
+	/** The change to the mana each tier costs, as the cast window and the upcast bound count it. */
+	get #tierManaCostChange(): number {
+		return this.#manaCostChange - this.#grantPaidTier;
 	}
 
 	/** Whether a pinned cast tier would pick an upcast enhancement on the player's behalf. */
