@@ -23,12 +23,7 @@
 		document,
 	}: RuleCardProps = $props();
 
-	const state = createRuleCardState(
-		() => rule,
-		() => manager,
-		() => isNew,
-		() => document,
-	);
+	const state = createRuleCardState(() => ({ rule, manager, isNew, document }));
 
 	state.setupJsonSyncEffect();
 </script>

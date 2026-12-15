@@ -18,12 +18,13 @@ export const FIXED_FIELDS = new Set([
 
 const POOL_RULE_TYPES = new Set(['chargePool', 'dicePool']);
 
-export function createRuleCardState(
-	getRule: () => Record<string, unknown>,
-	getManager: () => RuleCardProps['manager'],
-	getIsNew: () => boolean = () => false,
-	getDocument: () => RuleCardProps['document'] = () => undefined,
-) {
+type RuleCardInputs = Pick<RuleCardProps, 'rule' | 'manager' | 'isNew' | 'document'>;
+
+export function createRuleCardState(getInputs: () => RuleCardInputs) {
+	const getRule = () => getInputs().rule;
+	const getManager = () => getInputs().manager;
+	const getIsNew = () => getInputs().isNew ?? false;
+	const getDocument = () => getInputs().document;
 	const { ruleDataModels, ruleTypes } = CONFIG.NIMBLE;
 	const RuleClass = $derived(ruleDataModels[getRule().type as string]);
 	// Data-aware: dual-phase rules (e.g. speedBonus with a formula value) only
