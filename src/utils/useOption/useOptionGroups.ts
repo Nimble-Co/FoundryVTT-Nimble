@@ -38,6 +38,9 @@ function useOptionOfRule(actor: Actor | null | undefined, rule: UseOptionRule): 
 		...(onlyCostOfGrants && itemId ? { onlyCostOfGrantsFrom: itemId } : {}),
 		manaSet: manaSetOf(rule.manaSet),
 		effect: rule.effectAfterCast,
+		...(rule.target === 'spell' && rule.casterTarget && rule.casterTarget !== 'none'
+			? { casterTarget: rule.casterTarget }
+			: {}),
 		used: pool ? !hasRuleCharge(actor, pool) : false,
 		...(rule.pickList.length > 0 ? { picks: rule.pickList } : {}),
 	};

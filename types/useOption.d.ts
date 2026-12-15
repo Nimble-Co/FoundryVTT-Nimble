@@ -1,3 +1,4 @@
+import type { CasterTarget } from '#utils/spell/casterTarget.js';
 import type { ResourceCost } from './resourceCost.d.ts';
 
 /** How an option changes a cost of a use: add `delta`; a cut stops at `minimum`. */
@@ -49,6 +50,8 @@ export interface UseOption {
 	manaSet: number | null;
 	/** The effect the caster gains after a cast with the option. */
 	effect: UseOptionEffect | null;
+	/** A cast with the option puts the caster in the targets of the card. */
+	casterTarget?: CasterTarget;
 	/** The option's Charge Pool has no use left. */
 	used: boolean;
 	/** The picks the amount is split between. Absent for an option that is not split. */

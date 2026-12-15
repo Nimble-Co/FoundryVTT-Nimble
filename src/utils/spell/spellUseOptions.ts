@@ -12,6 +12,7 @@ import { withCostChange } from '../combat/withCostChange.js';
 import { castManaCostOf } from '../cost/castManaCost.js';
 import { settleResourceCost } from '../cost/resourceCost.js';
 import localize from '../localize.js';
+import { type CasterTarget, strongerCasterTarget } from './casterTarget.js';
 import { withManaCostChange } from './spellManaCostChange.js';
 
 /** What the options the player turned on cost and change, with their amounts settled. */
@@ -30,6 +31,8 @@ export interface ChosenUseOptions {
 	freeCopy: string;
 	/** The effects the caster gains after the cast. */
 	effects: UseOptionEffect[];
+	/** The cast puts the caster in the targets of the card. */
+	casterTarget: CasterTarget;
 }
 
 /** What a use with no option turned on costs and changes: nothing. */
@@ -43,6 +46,7 @@ export function noChosenUseOptions(): ChosenUseOptions {
 		damageType: '',
 		freeCopy: '',
 		effects: [],
+		casterTarget: 'none',
 	};
 }
 
@@ -134,6 +138,10 @@ export async function settleChosenUseOptions(
 		}
 		if (option.freeCopy) settled.freeCopy = option.name;
 		if (option.effect) settled.effects.push(option.effect);
+		settled.casterTarget = strongerCasterTarget(
+			settled.casterTarget,
+			option.casterTarget ?? 'none',
+		);
 	}
 	return settled;
 }

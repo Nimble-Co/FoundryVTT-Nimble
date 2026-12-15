@@ -2619,6 +2619,15 @@
 					"label": "Only cost of its Granted Spells",
 					"hint": "On a Granted Spell that a Grant Spells rule on this item gives, the cast window does not offer the spell's own cost. This option is the first Spend button and pays when the player chooses no other Spend. The hero's own copy of the spell keeps its own cost, with this option as a choice."
 				},
+				"casterTarget": {
+					"label": "The caster is a target",
+					"hint": "A cast with this option puts the caster's token in the targets of the card. With advantage, the caster's save from that card has advantage.",
+					"choices": {
+						"none": "No",
+						"target": "Yes",
+						"advantage": "Yes, with advantage on their save"
+					}
+				},
 				"manaSet": {
 					"label": "Set the mana cost to",
 					"hint": "The spell costs this much mana, at its own tier, with no upcast. Empty is no change."
