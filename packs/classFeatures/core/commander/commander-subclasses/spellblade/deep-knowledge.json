@@ -6,7 +6,108 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "grantSpells",
+				"disabled": false,
+				"id": "deep-knowledge-tier-1",
+				"identifier": "",
+				"label": "Deep Knowledge (1): tier 1 spells",
+				"predicate": {
+					"level": {
+						"min": 3
+					}
+				},
+				"priority": 1,
+				"schools": [],
+				"tiers": [
+					1
+				],
+				"utilityOnly": false,
+				"uuids": [],
+				"mode": "auto",
+				"count": null,
+				"castTier": null,
+				"mana": "normal",
+				"unlockedTier": "normal",
+				"chosenSchools": []
+			},
+			{
+				"type": "grantSpells",
+				"disabled": false,
+				"id": "deep-knowledge-tier-2",
+				"identifier": "",
+				"label": "Deep Knowledge (2): tier 2 spells",
+				"predicate": {
+					"level": {
+						"min": 7
+					}
+				},
+				"priority": 1,
+				"schools": [],
+				"tiers": [
+					2
+				],
+				"utilityOnly": false,
+				"uuids": [],
+				"mode": "auto",
+				"count": null,
+				"castTier": null,
+				"mana": "normal",
+				"unlockedTier": "normal",
+				"chosenSchools": []
+			},
+			{
+				"type": "grantSpells",
+				"disabled": false,
+				"id": "deep-knowledge-tier-3",
+				"identifier": "",
+				"label": "Deep Knowledge (3): tier 3 spells",
+				"predicate": {
+					"level": {
+						"min": 11
+					}
+				},
+				"priority": 1,
+				"schools": [],
+				"tiers": [
+					3
+				],
+				"utilityOnly": false,
+				"uuids": [],
+				"mode": "auto",
+				"count": null,
+				"castTier": null,
+				"mana": "normal",
+				"unlockedTier": "normal",
+				"chosenSchools": []
+			},
+			{
+				"type": "grantSpells",
+				"disabled": false,
+				"id": "deep-knowledge-tier-4",
+				"identifier": "",
+				"label": "Deep Knowledge (4): tier 4 spells",
+				"predicate": {
+					"level": {
+						"min": 15
+					}
+				},
+				"priority": 1,
+				"schools": [],
+				"tiers": [
+					4
+				],
+				"utilityOnly": false,
+				"uuids": [],
+				"mode": "auto",
+				"count": null,
+				"castTier": null,
+				"mana": "normal",
+				"unlockedTier": "normal",
+				"chosenSchools": []
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {

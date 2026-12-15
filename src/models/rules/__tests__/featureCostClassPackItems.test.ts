@@ -56,6 +56,7 @@ describe('pack text', () => {
 	it.each([
 		`${FEATURES}/oathsworn/oathsworn-progression/zealot.json`,
 		`${FEATURES}/commander/commander-subclasses/spellblade/firebrand.json`,
+		`${FEATURES}/commander/commander-subclasses/spellblade/deep-knowledge.json`,
 		`${STORMSHIFTER}/stormshifter-subclasses/circle-of-sky-and-storm/master-of-storm.json`,
 		`${STORMSHIFTER}/stormshifter-subclasses/circle-of-fang-and-claw/storm-wake.json`,
 		`${STORMSHIFTER}/stormshifter-subclasses/circle-of-fang-and-claw/venomous-gaze.json`,
@@ -128,6 +129,41 @@ describe('Firebrand', () => {
 			upcast: true,
 			disabled: false,
 		});
+	});
+});
+
+describe('Deep Knowledge', () => {
+	it('unlocks tier 1, 2, 3 and 4 at levels 3, 7, 11 and 15, and grants no spell, as the player chooses them', () => {
+		const grants = rulesOfType(
+			readItem(`${FEATURES}/commander/commander-subclasses/spellblade/deep-knowledge.json`),
+			'grantSpells',
+		);
+		for (const grant of grants) expectKnownFields(grant);
+
+		expect(
+			grants.map(({ tiers, predicate, mode, schools, uuids, disabled }) => ({
+				tiers,
+				predicate,
+				mode,
+				schools,
+				uuids,
+				disabled,
+			})),
+		).toEqual(
+			[
+				[1, 3],
+				[2, 7],
+				[3, 11],
+				[4, 15],
+			].map(([tier, level]) => ({
+				tiers: [tier],
+				predicate: { level: { min: level } },
+				mode: 'auto',
+				schools: [],
+				uuids: [],
+				disabled: false,
+			})),
+		);
 	});
 });
 
