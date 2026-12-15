@@ -76,8 +76,8 @@ function picksAttack(data: Record<string, unknown>): boolean {
 	return Array.isArray(data.triggers) && data.triggers.some(isAttackOutcomeTrigger);
 }
 
-/** A filter of the spells a player chooses from. */
-function spellFilterField(name: 'knownSchools' | 'schoolsNotCastThisTurn') {
+/** An on/off field, off by default, that shows only for this kind of use. */
+function toggleFor(name: string, uses: (typeof USES)[number]) {
 	return new foundry.data.fields.BooleanField(
 		withWidget({
 			required: true,
@@ -85,7 +85,7 @@ function spellFilterField(name: 'knownSchools' | 'schoolsNotCastThisTurn') {
 			initial: false,
 			label: `${WORDS}.${name}.label`,
 			hint: `${WORDS}.${name}.hint`,
-			showWhen: (data: Record<string, unknown>) => data.uses === 'spell',
+			showWhen: (data: Record<string, unknown>) => data.uses === uses,
 		}),
 	);
 }
@@ -148,16 +148,7 @@ function schema() {
 			hint: `${WORDS}.items.hint`,
 			showWhen: (data: Record<string, unknown>) => data.uses === 'items',
 		}),
-		copyIfNotOwned: new fields.BooleanField(
-			withWidget({
-				required: true,
-				nullable: false,
-				initial: false,
-				label: `${WORDS}.copyIfNotOwned.label`,
-				hint: `${WORDS}.copyIfNotOwned.hint`,
-				showWhen: (data: Record<string, unknown>) => data.uses === 'items',
-			}),
-		),
+		copyIfNotOwned: toggleFor('copyIfNotOwned', 'items'),
 		spellTiers: new fields.SchemaField(
 			{ lowest: tierField('lowest'), highest: tierField('highest') },
 			withWidget({
@@ -169,8 +160,8 @@ function schema() {
 				showWhen: (data: Record<string, unknown>) => data.uses === 'spell',
 			}) as unknown as never,
 		),
-		knownSchools: spellFilterField('knownSchools'),
-		schoolsNotCastThisTurn: spellFilterField('schoolsNotCastThisTurn'),
+		knownSchools: toggleFor('knownSchools', 'spell'),
+		schoolsNotCastThisTurn: toggleFor('schoolsNotCastThisTurn', 'spell'),
 		triggers: new fields.ArrayField(
 			new fields.StringField({
 				required: true,
