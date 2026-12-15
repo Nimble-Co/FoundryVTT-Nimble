@@ -211,10 +211,15 @@ interface MovementFinishedContext {
 }
 
 /** An attack missed. `actor` and `token` are a creature on the scene of the attacker that saw it. */
-interface CreatureMissedContext extends ItemUsedContext {
+interface CreatureMissedContext {
 	actor: NimbleBaseActor;
 	token: TokenDocument;
+	sourceActor: NimbleBaseActor;
 	attackerToken: TokenDocument;
+	targetActor: NimbleBaseActor;
+	/** Null for a member of a minion group. */
+	sourceItem: NimbleBaseItem | null;
+	card: ChatMessage;
 }
 
 /** A minion died. `actor` is a creature on its scene that heard it. */

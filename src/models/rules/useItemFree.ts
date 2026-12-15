@@ -666,7 +666,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 
 	/** One use for each miss on the card: each attacker against each target, heard once. */
 	async #useOnMiss(context: CreatureMissedContext): Promise<void> {
-		const cardId = context.card?.id;
+		const cardId = context.card.id;
 		if (!cardId || !this.#isWithin(context)) return;
 		const attacker = (context.attackerToken as { uuid?: string } | null)?.uuid ?? '';
 		const target = (context.targetActor as { uuid?: string } | null)?.uuid ?? '';

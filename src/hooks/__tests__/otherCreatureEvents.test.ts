@@ -1,5 +1,6 @@
 import type { Mock } from 'vitest';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import type { CreatureMissedContext } from '../../models/rules/base.js';
 
 const handlers = new Map<string, (...args: unknown[]) => void>();
 
@@ -137,7 +138,6 @@ describe('events that other creatures hear', () => {
 					attackerToken: goblinToken,
 					sourceActor: goblin.actor,
 					targetActor: fighter.actor,
-					isMiss: true,
 				}),
 			);
 			expect(fighter.rule.onCreatureMissed).toHaveBeenCalledWith(
@@ -199,6 +199,9 @@ describe('events that other creatures hear', () => {
 				expect.objectContaining({ sourceActor: third.actor, attackerToken: thirdToken }),
 			]);
 			expect(heard.every((context) => context.targetActor === fighter.actor)).toBe(true);
+			expect(heard.every((context) => context.sourceItem === null)).toBe(true);
+			expect(heard[0]).not.toHaveProperty('isCritical');
+			expectTypeOf<CreatureMissedContext['sourceItem']>().toBeNullable();
 		});
 
 		it('is not heard for a hit, a crit, or an area', async () => {

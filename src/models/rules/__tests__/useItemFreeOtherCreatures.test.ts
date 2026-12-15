@@ -107,8 +107,6 @@ describe('UseItemFreeRule: triggers that other creatures hear', () => {
 				sourceActor: goblin,
 				targetActor: {},
 				card: { id: 'miss-card' },
-				isCritical: false,
-				isMiss: true,
 				actor: songweaver,
 				token: songweaver.token,
 				attackerToken: goblinToken,
