@@ -377,6 +377,22 @@ describe('a Granted Spell from an item', () => {
 		}, 30_000);
 	});
 
+	describe('a subclass gives its named spell', () => {
+		test('the hero with the subclass has the row, and loses it with the subclass', async () => {
+			const [subclass] = await hero.createEmbeddedDocuments('Item', [
+				{
+					name: `${TEST_PREFIX} Order of Light`,
+					type: 'subclass',
+					system: { rules: [grantRule(lightUuid)] },
+				},
+			]);
+			await waitFor(() => grantedSpells(hero, subclass!.id).length === 1, 'the Granted Spell');
+
+			await (hero as unknown as Actor).deleteEmbeddedDocuments('Item', [subclass!.id]);
+			await waitFor(() => grantedSpells(hero, subclass!.id).length === 0, 'the row to go');
+		}, 30_000);
+	});
+
 	describe('a misc object gives its spell while the hero has it', () => {
 		let wand: TestItem;
 

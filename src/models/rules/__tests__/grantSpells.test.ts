@@ -105,15 +105,18 @@ describe('GrantSpellsRule', () => {
 			expect(grantRule({ mode }).grantsNow).toBe(false);
 		});
 
-		it.each(['feature', 'background', 'class', 'subclass'])(
+		it.each(['feature', 'background'])(
 			'a grant on a %s is left to the creation and level-up windows',
 			(itemType) => {
 				expect(grantRule({ itemType }).grantsNow).toBe(false);
 			},
 		);
 
-		it.each(['boon', 'ancestry', 'monsterFeature'])('a grant on a %s grants', (itemType) => {
-			expect(grantRule({ itemType }).grantsNow).toBe(true);
-		});
+		it.each(['class', 'subclass', 'boon', 'ancestry', 'monsterFeature'])(
+			'a grant on a %s grants',
+			(itemType) => {
+				expect(grantRule({ itemType }).grantsNow).toBe(true);
+			},
+		);
 	});
 });

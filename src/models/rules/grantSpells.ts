@@ -3,8 +3,11 @@ import type { RuleItemTypes } from './_itemTypes.js';
 import { withWidget } from './_widgetOption.js';
 import { NimbleBaseRule } from './base.js';
 
-/** Only the creation and level-up windows grant from these item types. The unlocked tier reads a class or subclass. */
-const WINDOW_ITEM_TYPES = ['feature', 'background', 'class', 'subclass'] as const;
+/** The creation and level-up windows grant from these item types, so the runtime grant skips them. */
+const WINDOW_GRANT_ITEM_TYPES: readonly string[] = ['feature', 'background'];
+
+/** A pick works here: the windows make it on a feature or background, and the unlocked tier reads it on a class or subclass. */
+const PICK_ITEM_TYPES = ['feature', 'background', 'class', 'subclass'] as const;
 
 function isHeldObject(item: { type: string; system?: unknown }): boolean {
 	const objectType = (item.system as { objectType?: string } | undefined)?.objectType ?? '';
@@ -115,7 +118,7 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 	/** A grant with no choice works on every item type. Only the creation and level-up windows make a pick. */
 	static override itemTypesFor(data: Record<string, unknown>): RuleItemTypes {
 		const picks = data.mode === 'selectSchool' || data.mode === 'selectSpell';
-		return picks ? WINDOW_ITEM_TYPES : null;
+		return picks ? PICK_ITEM_TYPES : null;
 	}
 
 	declare schools: string[];
@@ -162,7 +165,7 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 	get grantsNow(): boolean {
 		const { item } = this;
 		if (this.mode !== 'auto' || this.invalid || !item || !this.isOnActor) return false;
-		if ((WINDOW_ITEM_TYPES as readonly string[]).includes(item.type)) return false;
+		if (WINDOW_GRANT_ITEM_TYPES.includes(item.type)) return false;
 		if (this.disabled && !isHeldObject(item)) return false;
 		return (
 			this.predicate.size === 0 || this.predicate.test(this.domainWith([...this.parentDomain]))

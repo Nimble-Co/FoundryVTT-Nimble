@@ -116,7 +116,7 @@ Three routes, from manual to automatic:
 2. **The character creator and level-up.** School selections made during character creation and leveling pull in matching spells automatically, including your homebrew, provided its school and tier are set correctly.
 3. **A grant-spells rule.** Add a **Spells** grant rule to a class feature (or any rule-bearing item). It can grant by school-and-tier filter, grant specific spells you drop in, or present a school/spell choice to the player. See the [grants reference](../reference/rules-grants.md).
 
-On any other item, such as an object, a boon or an ancestry, the rule gives the hero a **Granted Spell** at once: a spell row on the Spells tab whose line names the item, such as "From Shield of Light". A weapon, armor or shield gives its spells while it is equipped. Any other object gives them while the hero has it. When the item leaves the hero or is unequipped, its Granted Spells leave too.
+On any item other than a class feature or a background, such as a class, an object or a boon, the rule gives the hero a **Granted Spell** at once: a spell row on the Spells tab whose line names the item, such as "From Shield of Light". A weapon, armor or shield gives its spells while it is equipped. Any other object gives them while the hero has it. When the item leaves the hero or is unequipped, its Granted Spells leave too.
 
 ::: details How a Granted Spell behaves
 - Only the specific spells and the school-and-tier filter work on these items. **Known** adds no school here. A school or spell choice works only on a class feature, a background, a class or a subclass, where the creator and level-up windows use it.
