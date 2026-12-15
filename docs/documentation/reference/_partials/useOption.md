@@ -17,6 +17,7 @@ For spells only:
 - **Set the mana cost to**: the spell costs that much mana at its own tier, with no upcast. A set mana is final: no mana cost change applies on top of it.
 - **Spend in place of the spell's cost**: the option cost replaces the cost of the spell. These options are buttons under **Spend**, after the cost of the spell.
 - **Only cost of its Granted Spells**: on a Granted Spell that a Grant Spells rule on the same item gives, **Spend** has no button for the spell's own cost. This option is the first button and is chosen. Spend options of other features stay. The hero's own copy of the spell keeps its own cost, with the option as a choice.
+- **The caster is a target**: a cast with the option puts the caster's token in the targets of the card. With **Yes, with advantage on their save**, the caster's save from that card has advantage.
 - **Range for each mana**: more range for each mana that the option spends.
 - **Note on the card**: a line on the card. `{amount}` puts in the amount spent.
 - **Damage type pick**: the player picks one of the listed types for all damage of the spell.
@@ -30,6 +31,7 @@ For spells only:
 
 ::: details More examples
 - **Only cost of its Granted Spells**: Enveloped by the Master grants Dragonform above the unlocked tier, and its option of `1d4` **Wounds** is the only cost of that Dragonform.
+- **The caster is a target**: We'll ALL Burn! has **Amount** `0` in place of the spell's cost, on Pyroclasm only, with advantage on the caster's save. An option with no cost shows only its name under **Spend**.
 - **Free copy**: Echo Casting has **Amount** `max(1, 2 * @castManaSpent)`.
 - **Mana cost change**: Methodical Spellweaver has `-2` mana, minimum `1`, and **Action cost change** `1`.
 - **Set the mana cost to**: Master of Storm sets `0` on Ride the Lightning, with a pool of 1 charge that refills on a Safe Rest.
