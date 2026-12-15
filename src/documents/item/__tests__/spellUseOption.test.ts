@@ -1020,7 +1020,6 @@ describe('a spend that is the only cost of the Granted Spells of its item', () =
 	});
 });
 
-/** Cryomancer's Reprisal: half the max HP in place of the cost of any Ice spell. */
 describe('a spend that puts the caster in the targets', () => {
 	/** We'll ALL Burn!: Pyroclasm with no Pilfered Power, the caster in the damage, with advantage on the save. */
 	function wellAllBurn(actor: Hero) {
@@ -1077,6 +1076,7 @@ describe('a spend that puts the caster in the targets', () => {
 	});
 });
 
+/** Cryomancer's Reprisal: half the max HP in place of the cost of any Ice spell. */
 function cryomancersReprisal(actor: Hero, more: Record<string, unknown> = {}) {
 	return giveOption(actor, "Cryomancer's Reprisal", {
 		amount: 'floor(@attributes.hp.max / 2)',

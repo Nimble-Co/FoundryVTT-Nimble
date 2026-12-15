@@ -1,5 +1,5 @@
 /**
- * Live tests for the three class lines of #953 ticket 05, each cast on a real hero. The heroes level
+ * Live tests for Firebrand, We'll ALL Burn! and Shadowfrost, each cast on a real hero. The heroes level
  * up through the sheet's Level Up button and the level-up window, as a player does, and cast from
  * the Spells tab row and the real cast window. Firebrand casts from a real Initiative roll on the
  * sheet rail. Saves and damage go through the card buttons. Document calls set up the heroes, the

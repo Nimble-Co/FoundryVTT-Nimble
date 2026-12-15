@@ -3812,7 +3812,7 @@
 			},
 			"attackOrigin": {
 				"label": "Only attacks made through",
-				"hint": "The identifier of the feature, such as coordinated-strike. Leave blank for every attack."
+				"hint": "The identifier of the feature that causes the attack, such as coordinated-strike, or of the item that attacks, such as shadow-blast. Leave blank for every attack."
 			},
 			"originAttacker": {
 				"label": "Attacks by",
