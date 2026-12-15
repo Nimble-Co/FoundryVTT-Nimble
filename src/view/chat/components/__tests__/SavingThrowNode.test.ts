@@ -61,6 +61,36 @@ describe('SavingThrowNode', () => {
 			cardFlags: { askedBy: { cardId: 'card1', nodeId: 'save1' } },
 		});
 	});
+
+	it('rolls the save of the caster that the card put in its targets with advantage, and the others as normal', async () => {
+		const hero = { rollSavingThrowToChat: vi.fn() };
+		const goblin = { rollSavingThrowToChat: vi.fn() };
+		g.canvas = {
+			tokens: {
+				controlled: [
+					{ document: { actor: hero, uuid: 'Scene.s.Token.hero' } },
+					{ document: { actor: goblin, uuid: 'Scene.s.Token.goblin' } },
+				],
+			},
+		};
+		const card = {
+			id: 'card1',
+			flags: { [SYSTEM_ID]: { casterSave: { tokenUuid: 'Scene.s.Token.hero', rollMode: 1 } } },
+			effectNodes: [[saveNode]],
+			system: { activation: { effects: [saveNode] } },
+		};
+		render(ItemCardEffectsTestHarness, {
+			props: { messageDocument: card, effects: [saveNode] },
+		});
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Roll Save' }));
+
+		expect(hero.rollSavingThrowToChat).toHaveBeenCalledWith(
+			'will',
+			expect.objectContaining({ rollModeModifier: 1 }),
+		);
+		expect(goblin.rollSavingThrowToChat.mock.calls[0]?.[1]).not.toHaveProperty('rollModeModifier');
+	});
 });
 
 describe('a save step that repeats', () => {

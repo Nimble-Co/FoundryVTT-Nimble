@@ -62,6 +62,7 @@ import { cardCostsOf } from '../../utils/cost/resourceCostWords.js';
 import { UseReceipt } from '../../utils/cost/useReceipt.js';
 import { canHideRoll } from '../../utils/rolls/canHideRoll.js';
 import { NO_DICE_SO_NICE_FLAGS } from '../../utils/rolls/showDiceAnimation.js';
+import { CASTER_SAVE_FLAG, casterSaveOf } from '../../utils/spell/casterTarget.js';
 import {
 	GRANTED_SPELL_PATH,
 	grantedSpellLinkOf,
@@ -633,6 +634,14 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 					targets = [actorTokens[0].document.uuid];
 				}
 			}
+			const casterTarget = chosen.casterTarget ?? 'none';
+			const casterSave =
+				casterTarget === 'none'
+					? null
+					: casterSaveOf(casterTarget, this.actor?.getActiveTokens()[0]?.document?.uuid);
+			if (casterSave && !targets.includes(casterSave.tokenUuid)) {
+				targets = [...targets, casterSave.tokenUuid];
+			}
 
 			const chatData = foundry.utils.mergeObject(
 				{
@@ -660,6 +669,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 							...(options.answersCardId ? { [ANSWERS_CARD_FLAG]: options.answersCardId } : {}),
 							...(options.opportunityAttack ? { opportunityAttack: true } : {}),
 							...(options.grantedFree ? { grantedFree: true } : {}),
+							...(casterSave ? { [CASTER_SAVE_FLAG]: casterSave } : {}),
 						},
 					},
 					system: {

@@ -147,6 +147,7 @@ import {
 	UpcastError,
 	type UpcastErrorCode,
 } from '../utils/spell/applyUpcastDeltas.js';
+import type { CasterTarget } from '../utils/spell/casterTarget.js';
 import { computeUpcastBounds } from '../utils/spell/computeUpcastBounds.js';
 import {
 	exceedsUnlockedSpellTier,
@@ -596,6 +597,7 @@ class ItemActivationManager {
 			actionCostChanges: options.actionCostChanges,
 			optionNotes: options.notes,
 			freeCopy: options.freeCopy,
+			casterTarget: options.casterTarget,
 			upcast: this.#upcast,
 			castManaSpent: this.#castManaSpent,
 			invokesChaos: this.#invokesChaos,
@@ -2300,6 +2302,8 @@ namespace ItemActivationManager {
 		optionNotes: string[];
 		/** The name of the option that posts a free copy of the cast, or ''. */
 		freeCopy: string;
+		/** An option puts the caster in the targets of the card. */
+		casterTarget: CasterTarget;
 		upcast: UpcastResult | null;
 		/** The mana the cast spends on the spell, after free casts, less mana and mana cuts. */
 		castManaSpent: number;
