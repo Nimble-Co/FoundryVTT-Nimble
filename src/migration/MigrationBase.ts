@@ -14,6 +14,11 @@ interface MigrationContext {
 	gmEdited?(source: any, paths: string[]): void;
 	/** A line for the report about this document, such as a change the GM should know about. */
 	note?(source: any, text: string): void;
+	/**
+	 * False when the run does not write a hook's change to this document: a copy the GM keeps out,
+	 * or an item that an unlinked token takes from its base actor.
+	 */
+	keeps?(source: any): boolean;
 }
 
 abstract class MigrationBase {
