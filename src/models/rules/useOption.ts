@@ -2,6 +2,7 @@ import type { ActionCostChange, CostChange, UseOptionPick } from '#types/useOpti
 import { ruleKey } from '#utils/actor/actorRules.js';
 import { itemEffectOf } from '#utils/actor/itemEffectOf.js';
 import { readsCastMana } from '#utils/cost/castManaCost.js';
+import { resourceCostText } from '#utils/cost/resourceCostWords.js';
 import { deliveryOfAttack } from '#utils/damage/attackDelivery.js';
 import localize from '#utils/localize.js';
 import { isTieredSpell } from '#utils/spell/isTieredSpell.js';
@@ -389,6 +390,21 @@ class UseOptionRule extends ResourceCostRule<UseOptionRule.Schema> {
 	/** An amount that reads the mana the cast spends is worked out when the spell is cast. */
 	protected override keepsAmountAsText(text: string): boolean {
 		return super.keepsAmountAsText(text) || readsCastMana(text);
+	}
+
+	/**
+	 * The cost words for a creature that does not own the option yet, such as a hero in the
+	 * level-up window. Null for a cost whose amount the player chooses.
+	 */
+	costTextFor(actor: Parameters<NimbleBaseRule['resolveFormulaFor']>[1]): string | null {
+		if (this.spendMode === 'variable') return null;
+		const text = String(this.amount ?? '').trim();
+		if (this.keepsAmountAsText(text)) return resourceCostText(this.kind, text);
+		const amount = Number(this.resolveFormulaFor(text, actor) ?? 0);
+		return resourceCostText(
+			this.kind,
+			Number.isFinite(amount) ? Math.max(0, Math.floor(amount)) : 0,
+		);
 	}
 
 	/** The key of the option on the actor. */
