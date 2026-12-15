@@ -10,6 +10,9 @@ export type GrantMana = (typeof MANA_VALUES)[number];
 /** Unlocked tier of a Granted Spell: `ignore`, it casts above the unlocked tier. */
 export type GrantUnlockedTier = (typeof UNLOCKED_TIER_VALUES)[number];
 
+/** Only the auto mode gives Granted Spells. The pick modes give plain spells. */
+const showWhen = (data: Record<string, unknown>) => data.mode === 'auto';
+
 interface GrantSetting<V> {
 	/** The normal spell limit, and the initial value of the field. */
 	normal: V;
@@ -34,7 +37,8 @@ function choiceSetting<V extends string>(
 				label: `${LANG}.${key}.label`,
 				hint: `${LANG}.${key}.hint`,
 				choices: Object.fromEntries(values.map((value) => [value, `${LANG}.${key}.${value}`])),
-			}),
+				showWhen,
+			} as foundry.data.fields.StringField.Options),
 	};
 }
 
@@ -53,7 +57,8 @@ function tierSetting(key: string): GrantSetting<number | null> {
 				max: 9,
 				label: `${LANG}.${key}.label`,
 				hint: `${LANG}.${key}.hint`,
-			}),
+				showWhen,
+			} as foundry.data.fields.NumberField.Options),
 	};
 }
 

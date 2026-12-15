@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isFieldShown } from '../../../view/rulesBuilder/components/isFieldShown.js';
 import { GrantSpellsRule } from '../grantSpells.js';
 
 interface RuleSetup {
@@ -91,6 +92,18 @@ describe('GrantSpellsRule', () => {
 			expect(mana.initial).toBe('normal');
 			expect(Object.keys(mana.choices ?? {})).toEqual(['normal', 'none']);
 		});
+
+		it.each(['castTier', 'mana', 'unlockedTier'])(
+			'shows %s only in the auto mode, where a grant gives Granted Spells',
+			(name) => {
+				const field = GrantSpellsRule.defineSchema()[
+					name as keyof GrantSpellsRule.Schema
+				] as unknown as foundry.data.fields.DataField.Any;
+				expect(isFieldShown(field, { mode: 'auto' })).toBe(true);
+				expect(isFieldShown(field, { mode: 'selectSchool' })).toBe(false);
+				expect(isFieldShown(field, { mode: 'selectSpell' })).toBe(false);
+			},
+		);
 
 		it('keeps the normal unlocked tier limit unless set to ignore', () => {
 			const unlockedTier = fieldOf('unlockedTier');
