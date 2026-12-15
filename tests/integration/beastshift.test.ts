@@ -1797,74 +1797,97 @@ describe('the free use additions of #953', () => {
 		LONG,
 	);
 
+	/** Setup: a feature with a step button that casts a copy of Flame Dart, which the hero does not have. */
+	async function dartTrick(name: string, freeOf: string[]) {
+		const pack = game.packs.get(`${game.system.id}.nimble-spells`)!;
+		const dart = (await pack.getDocument('VEWU8TrhUO8uzW3g')) as Item;
+		const [feature] = (await hero.createEmbeddedDocuments('Item', [
+			{
+				name: `${TEST_PREFIX} ${name}`,
+				type: 'feature',
+				img: 'icons/svg/fire.svg',
+				system: {
+					activation: {
+						cost: { type: 'action', quantity: 1 },
+						effects: [
+							{
+								id: 'castdart',
+								type: 'useItem',
+								items: [
+									{ identifier: 'flame-dart', name: dart.name, img: dart.img, uuid: dart.uuid },
+								],
+								when: 'button',
+								text: '',
+								freeOf,
+								noTempHp: false,
+								notCurrentForm: false,
+								copyIfNotOwned: true,
+								parentContext: null,
+								parentNode: null,
+							},
+						],
+					},
+				},
+			},
+		])) as Item[];
+		return feature;
+	}
+
+	/** Uses the feature, clicks Use on its step, and gives the casts of Flame Dart. */
+	async function castDartFromStep(feature: Item) {
+		const before = messageIds();
+		await clickUse(hero, feature.name!);
+		await confirmUntil(() => newMessageIds(before).length > 0, 'the card of the feature');
+		await settle(1000);
+		await closeWindows();
+		const [featureCard] = newMessageIds(before);
+		const card = await cardOf(featureCard);
+		const spells = messageIds();
+		await press(buttonIn(card, 'Use'), 'Use on the step');
+		await confirmUntil(
+			() => !!spellCard(spells, 'Flame Dart') || inlineUses(featureCard).length > 0,
+			'the cast of the copy',
+		);
+		await settle(1500);
+		await closeWindows();
+		return [
+			...newMessageIds(spells).map((id) => game.messages.get(id)!),
+			...inlineUses(featureCard),
+		].filter((message) => (message.system as { spellName?: string }).spellName === 'Flame Dart');
+	}
+
 	test(
 		'a Use an Item step casts a copy of a compendium spell the hero does not have; the sheet does not change',
 		async () => {
 			await fresh();
-			const pack = game.packs.get(`${game.system.id}.nimble-spells`)!;
-			const dart = (await pack.getDocument('VEWU8TrhUO8uzW3g')) as Item;
-			const [feature] = (await hero.createEmbeddedDocuments('Item', [
-				{
-					name: `${TEST_PREFIX} Dart Trick`,
-					type: 'feature',
-					img: 'icons/svg/fire.svg',
-					system: {
-						activation: {
-							cost: { type: 'action', quantity: 1 },
-							effects: [
-								{
-									id: 'castdart',
-									type: 'useItem',
-									items: [
-										{
-											identifier: 'flame-dart',
-											name: dart.name,
-											img: dart.img,
-											uuid: dart.uuid,
-										},
-									],
-									when: 'button',
-									text: '',
-									freeOf: ['action', 'mana'],
-									noTempHp: false,
-									notCurrentForm: false,
-									copyIfNotOwned: true,
-									parentContext: null,
-									parentNode: null,
-								},
-							],
-						},
-					},
-				},
-			])) as Item[];
+			const feature = await dartTrick('Free Dart Trick', ['action', 'mana']);
 			const items = hero.items.contents.map(({ name }) => name).sort();
-			const before = messageIds();
 
-			await clickUse(hero, feature.name!);
-			await confirmUntil(() => newMessageIds(before).length > 0, 'the card of the feature');
-			await settle(1000);
-			await closeWindows();
-			const [featureCard] = newMessageIds(before);
-			const card = await cardOf(featureCard);
-			const spells = messageIds();
-			await press(buttonIn(card, 'Use'), 'Use on the step');
-			await confirmUntil(
-				() => !!spellCard(spells, 'Flame Dart') || inlineUses(featureCard).length > 0,
-				'the cast of the copy',
-			);
-			await settle(1500);
-			await closeWindows();
-
-			const casts = [
-				...newMessageIds(spells).map((id) => game.messages.get(id)!),
-				...inlineUses(featureCard),
-			].filter((message) => (message.system as { spellName?: string }).spellName === 'Flame Dart');
-			expect(casts).toHaveLength(1);
+			expect(await castDartFromStep(feature)).toHaveLength(1);
 			expect(hero.items.contents.map(({ name }) => name).sort()).toEqual(items);
 			expect(hero.system.resources.mana.current).toBe(12);
 		},
 		LONG,
 	);
+
+	test(
+		'in combat, the cast of a copy that is not free of the action spends the action of the spell',
+		async () => {
+			await fresh();
+			await heroTurn();
+			const combatant = game.combat!.combatants.find(({ actorId }) => actorId === hero.id)!;
+			await combatant.update({ 'system.actions.base.current': 3 } as never);
+			const actions = () =>
+				(combatant.system as unknown as { actions: { base: { current: number } } }).actions.base
+					.current;
+			const feature = await dartTrick('Dart Trick', ['mana']);
+
+			expect(await castDartFromStep(feature)).toHaveLength(1);
+			expect(actions()).toBe(1);
+		},
+		LONG,
+	);
+
 	test(
 		'a Use an Item step with a spell the player chooses lists only known schools not cast this turn',
 		async () => {
