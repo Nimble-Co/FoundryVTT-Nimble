@@ -5,14 +5,10 @@ import type { ResourceCost } from '#types/resourceCost.d.ts';
 import type { ResolvedSpellCost, SpellCostFailure } from '#types/spellCost.d.ts';
 import { refuseUnusable } from '#utils/actorTransformation/refuseUnusable.js';
 import { CHAOS_INVOKED_FLAG, CHAOS_TICKED_FLAG, invokeChaos } from '#utils/chaos/invokeChaos.js';
-import { consumeOnResolvedItemUse } from '#utils/chargePool/chargePoolConsume.js';
 import { NOT_AN_ATTACK_FLAG } from '#utils/combat/rushedAttacks.js';
 import type { ItemActivationManager } from '../../managers/ItemActivationManager.js';
 import type { NimbleSpellData } from '../../models/item/SpellDataModel.js';
-import {
-	isResourceSpendingAutomationEnabled,
-	isRuleAutomationEnabled,
-} from '../../settings/automationSettings.js';
+import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
 import { askOnce } from '../../utils/cost/askOnce.js';
 import confirmUsingBeyond from '../../utils/cost/confirmUsingBeyond.js';
 import enrichDocumentHTML from '../../utils/documents/enrichDocumentHTML.js';
@@ -140,9 +136,7 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 					},
 				});
 				if (passed) return cast.finish();
-				if (isResourceSpendingAutomationEnabled()) {
-					await consumeOnResolvedItemUse(this as unknown as Item);
-				}
+				await cast.spendChargesOnly?.();
 				// The hero spent the cast's actions on the try, which is no attack: the check card is the use's card.
 				return card;
 			},
