@@ -31,6 +31,29 @@
 				"chosenSchools": []
 			},
 			{
+				"type": "grantSpells",
+				"disabled": false,
+				"id": "shadowfrost-ice-utility",
+				"identifier": "",
+				"label": "Shadowfrost: Choose 1 Ice Utility Spell",
+				"predicate": {},
+				"priority": 1,
+				"schools": [
+					"ice"
+				],
+				"tiers": [
+					0
+				],
+				"utilityOnly": true,
+				"uuids": [],
+				"mode": "selectSpell",
+				"count": 1,
+				"castTier": null,
+				"mana": "normal",
+				"unlockedTier": "normal",
+				"chosenSchools": []
+			},
+			{
 				"type": "useOption",
 				"disabled": false,
 				"id": "shadowfrost-option",

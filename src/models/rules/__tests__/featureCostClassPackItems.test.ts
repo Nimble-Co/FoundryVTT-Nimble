@@ -313,24 +313,28 @@ describe('Shadowmancer costs', () => {
 		expect(option.appliesToSpell(spellAt('fire/dragonform.json'))).toBe(false);
 	});
 
-	it("We'll ALL Burn! lets the player choose 1 Fire Utility Spell in the level-up window", () => {
-		const grants = rulesOfType(
-			readItem(`${SHADOWMANCER}/pact-of-the-red-dragon/well-all-burn.json`),
-			'grantSpells',
-		);
-		const pick = grants.find((grant) => grant.mode === 'selectSpell');
-		expectKnownFields(pick!);
+	it.each([
+		["We'll ALL Burn!", 'pact-of-the-red-dragon/well-all-burn.json', 'fire'],
+		['Shadowfrost', 'pact-of-the-abyssal-depths/shadowfrost.json', 'ice'],
+	])(
+		'%s lets the player choose 1 Utility Spell of its school in the level-up window',
+		(_name, path, school) => {
+			const grants = rulesOfType(readItem(`${SHADOWMANCER}/${path}`), 'grantSpells');
+			const picks = grants.filter((grant) => grant.mode === 'selectSpell');
+			expect(picks).toHaveLength(1);
+			expectKnownFields(picks[0]);
 
-		expect(pick).toMatchObject({
-			schools: ['fire'],
-			tiers: [0],
-			utilityOnly: true,
-			count: 1,
-			uuids: [],
-			predicate: {},
-			disabled: false,
-		});
-	});
+			expect(picks[0]).toMatchObject({
+				schools: [school],
+				tiers: [0],
+				utilityOnly: true,
+				count: 1,
+				uuids: [],
+				predicate: {},
+				disabled: false,
+			});
+		},
+	);
 
 	it('Shadowfrost is the only cost of its Granted Spells', () => {
 		const option = optionOf(
