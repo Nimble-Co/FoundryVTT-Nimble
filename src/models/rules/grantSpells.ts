@@ -141,6 +141,8 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 
 	declare wandCheck: GrantSettings['wandCheck'];
 
+	declare castActions: GrantSettings['castActions'];
+
 	static override defineSchema(): GrantSpellsRule.Schema {
 		return {
 			...NimbleBaseRule.defineSchema(),

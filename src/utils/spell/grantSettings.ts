@@ -72,6 +72,25 @@ function tierSetting(key: string): GrantSetting<number | null> {
 	};
 }
 
+/** A count of 0 or more, or null for the normal count. */
+function countSetting(key: string): GrantSetting<number | null> {
+	return {
+		normal: null,
+		type: 'number | null',
+		field: () =>
+			new foundry.data.fields.NumberField({
+				required: false,
+				nullable: true,
+				initial: null,
+				integer: true,
+				min: 0,
+				label: `${LANG}.${key}.label`,
+				hint: `${LANG}.${key}.hint`,
+				showWhen,
+			} as foundry.data.fields.NumberField.Options),
+	};
+}
+
 /** An on or off setting. Off is the normal limit. */
 function booleanSetting(key: string): GrantSetting<boolean> {
 	return {
@@ -97,6 +116,7 @@ const GRANT_SETTINGS = {
 	castTier: tierSetting('castTier'),
 	mana: choiceSetting('mana', MANA_VALUES),
 	unlockedTier: choiceSetting('unlockedTier', UNLOCKED_TIER_VALUES),
+	castActions: countSetting('castActions'),
 	wandCheck: booleanSetting('wandCheck'),
 };
 

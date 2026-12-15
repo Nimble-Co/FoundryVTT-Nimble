@@ -3258,6 +3258,10 @@
 				"wandCheck": {
 					"label": "Wand check",
 					"hint": "A hero without the Wands weapon proficiency makes a DC 10 + spell tier Arcana check before each cast. On a failure the spell is not cast, and its charge is still spent."
+				},
+				"castActions": {
+					"label": "Cast actions",
+					"hint": "The actions each cast of the granted spells takes, in place of the spell's casting time. Leave it empty to use the spell's own casting time."
 				}
 			},
 			"healingPotionBonus": {

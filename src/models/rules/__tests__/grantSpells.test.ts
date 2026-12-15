@@ -114,6 +114,13 @@ describe('GrantSpellsRule', () => {
 		it('asks for no wand check unless it is turned on', () => {
 			expect(fieldOf('wandCheck').initial).toBe(false);
 		});
+
+		it("casts with the spell's own actions unless a number of actions is set", () => {
+			const castActions = fieldOf('castActions');
+			expect(castActions.initial).toBeNull();
+			expect(castActions.nullable).toBe(true);
+			expect(castActions.min).toBe(0);
+		});
 	});
 
 	describe('class metadata', () => {
