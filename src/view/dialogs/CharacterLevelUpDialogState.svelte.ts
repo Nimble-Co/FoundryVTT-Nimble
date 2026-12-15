@@ -2,6 +2,7 @@ import type { NimbleFeatureItem } from '#documents/item/feature.js';
 import type { ClassFeatureResult } from '#types/components/ClassFeatureSelection.d.ts';
 import type { ExpandableDocumentItem } from '#types/components/ExpandableDocumentList.d.ts';
 import type { EpicBoonChoice, SubclassChoice } from '#types/components/LevelUpChoices.d.ts';
+import type { OnlyCostOption } from '#types/components/LevelUpSpellCard.d.ts';
 import generateBlankSkillSet from '#utils/actor/generateBlankSkillSet.ts';
 import buildSubclassFeatureIndex from '#utils/classProgression/buildSubclassFeatureIndex.ts';
 import getClassFeaturesFromIndex, {
@@ -18,10 +19,10 @@ import planSubclassOptions, {
 import subclassFeatureGroup from '#utils/classProgression/subclassFeatureGroup.ts';
 import getChoicesFromCompendium from '#utils/documents/getChoicesFromCompendium.ts';
 import isLevelUpOptionApplicable from '#utils/optionSwap/isLevelUpOptionApplicable.ts';
+import { onlyCostOptionsOfNamedGrant } from '#utils/spell/featureGrantLinks.ts';
 import type { SpellIndex, SpellIndexEntry } from '#utils/spell/getSpells.js';
 import { buildSpellIndex } from '#utils/spell/getSpells.ts';
 import { getSpellsFromIndex } from '#utils/spell/getSpellsFromIndex.ts';
-
 import type { SchoolSelectionGroup, SpellSelectionGroup } from './characterCreation/types.js';
 import { EPIC_BOON_LEVEL, SUBCLASS_LEVEL } from './const/levelUpConstants.ts';
 import { collectKnownSchools, collectSpellGrants, type RulesArray } from './spellGrantUtils.ts';
@@ -494,6 +495,12 @@ export function createLevelUpState(
 		});
 	}
 
+	/** The options that pay in place of the spell's cost, from the new or owned feature that names the spell. */
+	function onlyCostOptionsOf(uuid: string): OnlyCostOption[] {
+		const holders = [...(classFeatures?.autoGrant ?? []), ...featureItems(getDocument())];
+		return onlyCostOptionsOfNamedGrant<OnlyCostOption>(holders as never, uuid);
+	}
+
 	function featureItems(document: LevelUpDocument): LevelUpItem[] {
 		return (document.items ?? []).filter((item) => item.type === 'feature');
 	}
@@ -566,6 +573,7 @@ export function createLevelUpState(
 		get autoGrantedSpells() {
 			return autoGrantedSpells;
 		},
+		onlyCostOptionsOf,
 		get schoolSelections() {
 			return schoolSelections;
 		},

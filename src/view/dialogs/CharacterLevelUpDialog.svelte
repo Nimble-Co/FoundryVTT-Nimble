@@ -78,6 +78,7 @@
 	<LevelUpSpellGrants
 		actor={document}
 		spells={autoGrantedSpells}
+		onlyCostOptionsOf={state.onlyCostOptionsOf}
 		schoolSelections={state.schoolSelections}
 		spellSelections={state.spellSelections}
 		spellIndex={state.resolvedSpellIndex}

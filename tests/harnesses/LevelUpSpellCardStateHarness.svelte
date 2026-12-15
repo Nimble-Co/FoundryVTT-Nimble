@@ -1,14 +1,24 @@
 <script lang="ts">
 	import type { SpellCostActorLike } from '#types/spellCost.d.ts';
 	import type { SpellIndexEntry } from '#utils/spell/getSpells.js';
+	import type { OnlyCostOption } from '#types/components/LevelUpSpellCard.d.ts';
 
 	import { createLevelUpSpellCardState } from '../../src/view/dialogs/components/levelUpHelper/LevelUpSpellCard.svelte.ts';
 
-	let { spell, actor = {} }: { spell: SpellIndexEntry; actor?: SpellCostActorLike } = $props();
+	let {
+		spell,
+		actor = {},
+		onlyCostOptions = [],
+	}: {
+		spell: SpellIndexEntry;
+		actor?: SpellCostActorLike;
+		onlyCostOptions?: OnlyCostOption[];
+	} = $props();
 
 	const state = createLevelUpSpellCardState(
 		() => spell,
 		() => actor,
+		() => onlyCostOptions,
 	);
 
 	const loaded = $derived(state.displayData !== null);

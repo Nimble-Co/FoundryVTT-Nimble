@@ -70,6 +70,31 @@ describe('createLevelUpSpellCardState', () => {
 		expect(getByTestId('cost-label').textContent).toBe('1 Mana');
 	});
 
+	it("labels a spell that a new feature grants with the cost of that feature's only-cost option", async () => {
+		stubSpellDocument('Item.test-spell', { tier: 9 });
+		const actor = {
+			items: {
+				contents: [
+					{
+						type: 'class',
+						system: { spellcasting: { cost: { poolIdentifier: 'pilfered-power', amount: '1' } } },
+					},
+				],
+			},
+			getRollData: () => ({}),
+		};
+		const onlyCostOptions = [
+			{ appliesToSpell: () => false, costTextFor: () => '10 temp HP' },
+			{ appliesToSpell: () => true, costTextFor: () => '1d4 Wounds' },
+		];
+		const { getByTestId } = render(LevelUpSpellCardStateHarness, {
+			props: { spell: createIndexEntry(9), actor, onlyCostOptions },
+		});
+
+		await waitFor(() => expect(getByTestId('loaded').textContent).toBe('true'));
+		expect(getByTestId('cost-label').textContent).toBe('1d4 Wounds');
+	});
+
 	it('shows no cost for a cantrip', async () => {
 		stubSpellDocument('Item.test-spell', { tier: 0 });
 		const { getByTestId } = render(LevelUpSpellCardStateHarness, {

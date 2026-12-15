@@ -3,11 +3,12 @@
 	import localize from '#utils/localize.js';
 	import { createLevelUpSpellCardState } from './LevelUpSpellCard.svelte.ts';
 
-	let { spell, actor }: LevelUpSpellCardProps = $props();
+	let { spell, actor, onlyCostOptions = [] }: LevelUpSpellCardProps = $props();
 
 	const state = createLevelUpSpellCardState(
 		() => spell,
 		() => actor,
+		() => onlyCostOptions,
 	);
 	const { toggleExpanded, handleKeydown } = state;
 	const displayData = $derived(state.displayData);

@@ -11,6 +11,7 @@
 	let {
 		actor,
 		spells,
+		onlyCostOptionsOf,
 		schoolSelections,
 		spellSelections,
 		spellIndex,
@@ -63,7 +64,11 @@
 					</h4>
 					<ul class="level-up-spell-grants__spell-list">
 						{#each schoolSpells as spell (spell.uuid)}
-							<LevelUpSpellCard {spell} {actor} />
+							<LevelUpSpellCard
+								{spell}
+								{actor}
+								onlyCostOptions={onlyCostOptionsOf?.(spell.uuid) ?? []}
+							/>
 						{/each}
 					</ul>
 				</div>
