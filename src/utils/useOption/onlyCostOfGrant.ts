@@ -21,15 +21,20 @@ export function withOnlyCostOfGrant(
 	});
 }
 
-/** The chosen options, and the first option of each Spend group without its own cost when none of it is chosen. */
+/** The option that pays when the player chooses none of the group: only a Spend group without the spell's own cost has one. */
+export function defaultSpendOption(group: UseOptionGroup): UseOption | null {
+	return group.withoutOwnCost ? (group.options[0] ?? null) : null;
+}
+
+/** The chosen options, and the default option of each group when none of it is chosen. */
 export function withRequiredSpend(
 	groups: readonly UseOptionGroup[],
 	chosen: readonly ChosenUseOption[] = [],
 ): ChosenUseOption[] {
 	const required = groups.flatMap((group) => {
-		if (!group.withoutOwnCost) return [];
+		const fallback = defaultSpendOption(group);
 		const picked = chosen.some((each) => group.options.some((option) => option.key === each.key));
-		return picked || !group.options[0] ? [] : [{ key: group.options[0].key }];
+		return fallback && !picked ? [{ key: fallback.key }] : [];
 	});
 	return [...chosen, ...required];
 }

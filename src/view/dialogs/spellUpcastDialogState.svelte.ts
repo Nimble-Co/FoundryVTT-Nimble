@@ -42,6 +42,7 @@ import { spellManaWithOptions } from '#utils/spell/spellUseOptions.js';
 import { stepFormulaDieSize } from '#utils/spell/stepFormulaDieSize.js';
 import { soleTarget } from '#utils/tokens/soleTarget.js';
 import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.js';
+import { defaultSpendOption } from '#utils/useOption/onlyCostOfGrant.js';
 import { NimbleRoll } from '../../dice/NimbleRoll.js';
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 import { conditionRollModeOptions } from './components/conditionRollModeOptions.ts';
@@ -293,8 +294,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 
 	function chosenOptionOf(group: UseOptionGroup): UseOption | null {
 		const key = optionChoices[group.key] ?? '';
-		const option = group.options.find((each) => each.key === key);
-		return option ?? (group.withoutOwnCost ? (group.options[0] ?? null) : null);
+		return group.options.find((each) => each.key === key) ?? defaultSpendOption(group);
 	}
 
 	const pickedOptions = $derived(useOptionGroups.flatMap((group) => chosenOptionOf(group) ?? []));
