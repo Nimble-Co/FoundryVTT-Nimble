@@ -114,3 +114,4 @@ export { Migration113TransformationsContent } from './Migration113Transformation
 export { Migration114EditableIdentifier } from './Migration114EditableIdentifier.js';
 export { Migration115TemporaryGrants } from './Migration115TemporaryGrants.js';
 export { Migration116BackgroundSituationalAdvantage } from './Migration116BackgroundSituationalAdvantage.js';
+export { Migration117SpellGrantsContent } from './Migration117SpellGrantsContent.js';
