@@ -1,6 +1,7 @@
 import { SvelteSet } from 'svelte/reactivity';
 
 import GenericDialog from '#documents/dialogs/GenericDialog.svelte.js';
+import { userItemName } from '#utils/documents/userItemName.js';
 import localize from '#utils/localize.js';
 import type { RuleHolder, RuleSource } from '#view/rulesBuilder/types.js';
 
@@ -72,7 +73,7 @@ export function createItemRulesTabState(
 	function openBuilder() {
 		const item = getItem();
 		const dialog = GenericDialog.getOrCreate(
-			`${item.name}: ${localize('NIMBLE.rulesBuilder.windowTitle')}`,
+			`${userItemName(item)}: ${localize('NIMBLE.rulesBuilder.windowTitle')}`,
 			getRulesBuilderComponent(),
 			{ document: item },
 			{

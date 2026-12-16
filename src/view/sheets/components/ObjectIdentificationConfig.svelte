@@ -1,13 +1,15 @@
-<script>
-	import localize from '../../../utils/localize.js';
+<script lang="ts">
+	import type { ObjectIdentificationConfigProps } from '#types/components/ObjectIdentificationConfig.d.ts';
 
-	let { item } = $props();
+	import localize from '#utils/localize.js';
+
+	let { item }: ObjectIdentificationConfigProps = $props();
 
 	/** A blank name would leave the chat card with no heading, so it goes back to the default. */
-	function updateUnidentifiedName(input) {
+	function updateUnidentifiedName(input: HTMLInputElement) {
 		const name = input.value.trim() || item.system.schema.fields.unidentifiedName.initial;
-		input.value = name;
-		item.update({ 'system.unidentifiedName': name });
+		input.value = name as string;
+		item.update({ 'system.unidentifiedName': name } as never);
 	}
 </script>
 
@@ -22,7 +24,8 @@
 		<input
 			type="checkbox"
 			checked={item.reactive.system.identified}
-			onchange={({ target }) => item.update({ 'system.identified': target.checked })}
+			onchange={({ currentTarget }) =>
+				item.update({ 'system.identified': currentTarget.checked } as never)}
 		/>
 
 		<span class="nimble-heading nimble-field__label" data-heading-variant="field">
@@ -44,7 +47,7 @@
 		<input
 			type="text"
 			value={item.reactive.system.unidentifiedName}
-			onchange={({ target }) => updateUnidentifiedName(target)}
+			onchange={({ currentTarget }) => updateUnidentifiedName(currentTarget)}
 		/>
 	</label>
 </div>
