@@ -28,6 +28,7 @@ import { inlineUseSource, throwInlineUseDice } from '#utils/chat/inlineUseSource
 import { cardOf, hostOfInlineUse } from '#utils/chat/inlineUses.js';
 import { cardSchemaHas } from '#utils/documents/cardSchemaHas.js';
 import { itemIdentifier } from '#utils/documents/identifierFromName.js';
+import { shownItemName } from '#utils/documents/shownItemName.js';
 import { reconcileMovementOffers } from '#utils/movement/movementOffers.js';
 import { causingCardTargets } from '#utils/useItemFree/causingCardTargets.js';
 import { placeAoEForMessage } from '../../canvas/placeAoEForMessage.js';
@@ -629,7 +630,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			const chatData = foundry.utils.mergeObject(
 				{
 					author: game.user?.id,
-					flavor: `${this.actor?.name}: ${this.name}`,
+					flavor: `${this.actor?.name}: ${shownItemName(this)}`,
 					speaker: ChatMessage.getSpeaker({ actor: this.actor }),
 					style: CONST.CHAT_MESSAGE_STYLES.OTHER,
 					// Roll-less activations (descriptive features) post a card without dice audio
