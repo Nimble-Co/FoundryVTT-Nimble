@@ -96,6 +96,7 @@
 	let { item, sheet } = $props();
 	const isGM = game.user?.isGM === true;
 	const shownName = $derived(userItemName(item.reactive));
+	const nameHidden = $derived(shownName !== item.reactive.name);
 
 	const navigation = [
 		{
@@ -165,13 +166,16 @@
 
 {#snippet configTab()}
 	<section class="nimble-sheet__body nimble-sheet__body--item">
-		<div>
-			<header class="nimble-section-header">
-				<h3 class="nimble-heading" data-heading-variant="section">Identifier</h3>
-			</header>
+		{#if !nameHidden}
+			<!-- The identifier is made from the real name. -->
+			<div>
+				<header class="nimble-section-header">
+					<h3 class="nimble-heading" data-heading-variant="section">Identifier</h3>
+				</header>
 
-			<IdentifierField {item} />
-		</div>
+				<IdentifierField {item} />
+			</div>
+		{/if}
 
 		{#if isGM}
 			<ObjectIdentificationConfig {item} />
@@ -435,7 +439,7 @@
 				{item}
 				placeholder={localize('NIMBLE.itemNamePlaceholder.object')}
 				{shownName}
-				readonly={shownName !== item.reactive.name}
+				readonly={nameHidden}
 			/>{/snippet}
 	</WindowHead>
 </header>

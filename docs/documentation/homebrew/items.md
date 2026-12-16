@@ -235,7 +235,7 @@ The **Description** tab holds three separate texts:
 - **Unidentified**: what players read, on the item's sheet and in their inventory, while the item is unidentified. Its chat card then shows everyone this text and the unidentified name.
 - **Secret**: notes for the GM. Only the GM sees this tab.
 
-Items start identified, and players see the Base tab. To keep an item's description from players, write its Unidentified text, then turn off **Identified** under **Config → Identification**, where the unidentified name is set too. Until the GM turns **Identified** back on, players see only the Unidentified tab, and the item's sheet, the Hero sheet, the party inventory, the move dialogs and the PDF export show its unidentified name. This changes only what the sheets and cards show. The item's data still holds the real text, and any player can read it with a macro.
+Items start identified, and players see the Base tab. To keep an item's description from players, write its Unidentified text, then turn off **Identified** under **Config → Identification**, where the unidentified name is set too. Until the GM turns **Identified** back on, players see only the Unidentified tab, and the item's sheet, the Hero sheet, the party inventory, the move dialogs and the PDF export show its unidentified name. This changes only what is shown. The item's data still holds the real text, and any player can read it with a macro.
 
 Whether the description is printed on the chat card at all is controlled by the "Output item description on activation" switch on the **Activation → Core** tab.
 
