@@ -1976,11 +1976,21 @@
 		"objectSheet": {
 			"armorType": "Armor Type",
 			"armorTypeHint": "A Defend in armor you are not proficient with costs 1 more action. With no type, this is not checked.",
+			"baseTab": "Base",
+			"description": "Description",
 			"identification": "Identification",
 			"identified": "Identified",
 			"identifiedHint": "When off, players see the unidentified name and description in place of the real ones, on this sheet and in their inventory. Chat cards show everyone the unidentified name and description.",
 			"price": "Price",
-			"unidentifiedName": "Unidentified Name"
+			"secretNotes": "Secret Notes",
+			"secretTab": "Secret",
+			"unidentifiedDescription": "Unidentified Description",
+			"unidentifiedName": "Unidentified Name",
+			"unidentifiedTab": "Unidentified"
+		},
+		"objectTooltip": {
+			"description": "Item Description",
+			"noDescription": "No description available."
 		},
 		"prompts": {
 			"changeActorImage": "Change Actor Image",

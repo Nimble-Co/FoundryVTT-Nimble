@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { unidentifiedRing } from '../../../../../tests/fixtures/unidentifiedObject.ts';
 import PartyInventorySheet from '../PartyInventorySheetApplication.svelte.ts';
 
 const world = game as unknown as { actors: unknown };
@@ -16,12 +17,7 @@ describe('PartyInventorySheet', () => {
 					name: 'Torch',
 					system: { objectSizeType: 'stackable', quantity: 3 },
 				},
-				{
-					_id: 'ring',
-					type: 'object',
-					name: 'Ring of Flight',
-					system: { identified: false, unidentifiedName: 'Plain Ring' },
-				},
+				{ ...unidentifiedRing(), _id: 'ring' },
 			],
 		};
 		world.actors = [

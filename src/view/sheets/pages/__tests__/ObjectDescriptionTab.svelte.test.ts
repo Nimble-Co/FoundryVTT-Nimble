@@ -1,15 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setUserIsGm } from '../../../../../tests/fixtures/unidentifiedObject.ts';
 import ObjectDescriptionTab from '../ObjectDescriptionTab.svelte';
 
 // The ProseMirror editor needs Foundry's custom element, which happy-dom lacks.
 vi.mock('../../components/Editor.svelte', () => ({ default: () => {} }));
 
 const { game } = globalThis as unknown as {
-	game: { user: { isGM?: boolean }; i18n: { localize(key: string): string } };
+	game: { i18n: { localize(key: string): string } };
 };
-const { user } = game;
 
 function makeItem(identified: boolean) {
 	const system = $state({
@@ -45,19 +45,18 @@ describe('ObjectDescriptionTab', () => {
 	});
 
 	afterEach(() => {
-		delete user.isGM;
 		localizeSpy.mockRestore();
 	});
 
 	it('shows the GM every tab, identified or not', () => {
-		user.isGM = true;
+		setUserIsGm(true);
 		show(makeItem(false).item);
 
 		expect(tabNames()).toEqual(['Base', 'Unidentified', 'Secret']);
 	});
 
 	it('shows a player only the Base tab of an identified object', () => {
-		user.isGM = false;
+		setUserIsGm(false);
 		show(makeItem(true).item);
 
 		expect(tabNames()).toEqual(['Base']);
@@ -65,7 +64,7 @@ describe('ObjectDescriptionTab', () => {
 	});
 
 	it('shows a player only the Unidentified tab of an unidentified object', () => {
-		user.isGM = false;
+		setUserIsGm(false);
 		show(makeItem(false).item);
 
 		expect(tabNames()).toEqual(['Unidentified']);
@@ -74,7 +73,7 @@ describe('ObjectDescriptionTab', () => {
 	});
 
 	it('moves an open player sheet to the Base tab when the GM identifies the object', () => {
-		user.isGM = false;
+		setUserIsGm(false);
 		const { item, system } = makeItem(false);
 		show(item);
 
@@ -86,7 +85,7 @@ describe('ObjectDescriptionTab', () => {
 	});
 
 	it('keeps the GM on the tab they picked when the object changes', () => {
-		user.isGM = true;
+		setUserIsGm(true);
 		const { item, system } = makeItem(true);
 		show(item);
 
@@ -99,7 +98,7 @@ describe('ObjectDescriptionTab', () => {
 	});
 
 	it('moves an open player sheet to the Unidentified tab when the GM unidentifies the object', () => {
-		user.isGM = false;
+		setUserIsGm(false);
 		const { item, system } = makeItem(true);
 		show(item);
 

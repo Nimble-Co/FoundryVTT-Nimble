@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NimbleCharacter } from '#documents/actor/character.js';
 import { SYSTEM_ID } from '#system';
 import * as transferApi from '#utils/partyInventory/requestItemTransfer.ts';
+import { setUserIsGm, unidentifiedRing } from '../../../../../tests/fixtures/unidentifiedObject.ts';
 import { transferObject } from '../transferObject.ts';
 
 const request = vi.spyOn(transferApi, 'requestItemTransfer').mockResolvedValue(true);
@@ -393,23 +394,13 @@ describe('transferObject', () => {
 	});
 
 	describe('an unidentified object', () => {
-		const user = game.user as unknown as { isGM?: boolean };
-		const ring = {
-			id: 'ring',
-			name: 'Ring of Flight',
-			type: 'object',
-			system: { quantity: 1, equipped: false, identified: false, unidentifiedName: 'Plain Ring' },
-		};
-
-		afterEach(() => {
-			delete user.isGM;
-		});
+		const ring = () => ({ ...unidentifiedRing(), id: 'ring' });
 
 		it('names it to a player by its unidentified name', async () => {
-			user.isGM = false;
+			setUserIsGm(false);
 			dialog().confirm.mockResolvedValue(false);
 
-			await transferObject(actorWith(ring), { ...move, itemId: 'ring' });
+			await transferObject(actorWith(ring()), { ...move, itemId: 'ring' });
 
 			expect(dialog().confirm).toHaveBeenCalledWith(
 				expect.objectContaining({ window: { title: 'Move Plain Ring' } }),
@@ -417,9 +408,9 @@ describe('transferObject', () => {
 		});
 
 		it('names it to a player by its unidentified name in the party inventory', async () => {
-			user.isGM = false;
+			setUserIsGm(false);
 			dialog().confirm.mockResolvedValue(false);
-			const restore = holdParty([{ ...ring, _id: 'ring' }]);
+			const restore = holdParty([{ ...ring(), _id: 'ring' }]);
 
 			await transferObject(actorWith(null), { ...move, itemId: 'ring', source: 'party' });
 
@@ -427,17 +418,6 @@ describe('transferObject', () => {
 				expect.objectContaining({ window: { title: 'Move Plain Ring' } }),
 			);
 			restore();
-		});
-
-		it('names it to the GM by its real name', async () => {
-			user.isGM = true;
-			dialog().confirm.mockResolvedValue(false);
-
-			await transferObject(actorWith(ring), { ...move, itemId: 'ring' });
-
-			expect(dialog().confirm).toHaveBeenCalledWith(
-				expect.objectContaining({ window: { title: 'Move Ring of Flight' } }),
-			);
 		});
 	});
 });

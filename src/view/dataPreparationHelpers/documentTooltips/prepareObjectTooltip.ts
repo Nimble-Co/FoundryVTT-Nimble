@@ -1,3 +1,5 @@
+import { userItemDescription } from '#utils/documents/userItemDescription.js';
+import localize from '#utils/localize.js';
 import type { NimbleObjectItem } from '../../../documents/item/object.js';
 import prepareObjectMetadata from '../metaData/prepareObjectMetadata.js';
 import prepareEmbeddedDocumentTooltipDescription from './prepareEmbeddedDocumentTooltipDescription.js';
@@ -11,15 +13,10 @@ export default async function prepareObjectTooltip(item: NimbleObjectItem): Prom
 
 	if (item.system.objectType === 'weapon') components.push(prepareWeaponTooltipTags(item));
 
-	const description =
-		item.system?.identified === false && !game.user?.isGM
-			? item.system.description?.unidentified
-			: item.system?.description?.public;
-
 	components.push(
 		await prepareEmbeddedDocumentTooltipDescription(
-			description || 'No description available.',
-			'Item Description',
+			userItemDescription(item) || localize('NIMBLE.objectTooltip.noDescription'),
+			localize('NIMBLE.objectTooltip.description'),
 			item,
 		),
 	);

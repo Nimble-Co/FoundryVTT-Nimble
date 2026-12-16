@@ -23,9 +23,9 @@ describe('ItemHeader', () => {
 		expect(field).not.toHaveAttribute('readonly');
 	});
 
-	it('shows a shown name in place of the real one, and does not let it be edited', () => {
+	it('shows a read-only shown name in place of the real one', () => {
 		render(ItemHeader, {
-			props: { item: fakeItem('Ring of Flight') as never, shownName: 'Plain Ring' },
+			props: { item: fakeItem('Ring of Flight') as never, shownName: 'Plain Ring', readonly: true },
 		});
 
 		const field = screen.getByRole('textbox');

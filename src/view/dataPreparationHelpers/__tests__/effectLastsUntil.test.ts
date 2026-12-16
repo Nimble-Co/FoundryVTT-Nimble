@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setUserIsGm, unidentifiedRing } from '../../../../tests/fixtures/unidentifiedObject.ts';
 import { effectLastsUntil, escapeOf, originName } from '../effectLastsUntil.js';
 
 const zeroHp = {
@@ -21,11 +22,9 @@ const faceMe = {
 	actor: boss,
 };
 const ring = {
+	...unidentifiedRing(),
 	uuid: 'Actor.hero.Item.ring',
-	name: 'Ring of Flight',
 	documentName: 'Item',
-	type: 'object',
-	system: { identified: false, unidentifiedName: 'Plain Ring' },
 };
 
 beforeEach(() => {
@@ -51,25 +50,10 @@ describe('effectLastsUntil', () => {
 		expect(originName(effect)).toBe('Face Me!');
 	});
 
-	describe('from an unidentified object', () => {
-		const user = game.user as unknown as { isGM?: boolean };
-		const effect = { origin: ring.uuid };
+	it('gives a player the unidentified name of an unidentified object', () => {
+		setUserIsGm(false);
 
-		afterEach(() => {
-			delete user.isGM;
-		});
-
-		it('gives a player its unidentified name', () => {
-			user.isGM = false;
-
-			expect(originName(effect)).toBe('Plain Ring');
-		});
-
-		it('gives the GM its real name', () => {
-			user.isGM = true;
-
-			expect(originName(effect)).toBe('Ring of Flight');
-		});
+		expect(originName({ origin: ring.uuid })).toBe('Plain Ring');
 	});
 
 	it('reads "you" when the holder is the source', () => {

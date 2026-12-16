@@ -13,6 +13,7 @@
 	import ItemTabs from './components/ItemTabs.svelte';
 	import WindowHead from '#view/actorSheets/parts/WindowHead.svelte';
 	import ObjectContainerConfig from './components/ObjectContainerConfig.svelte';
+	import ObjectIdentificationConfig from './components/ObjectIdentificationConfig.svelte';
 	import ObjectDescriptionTab from './pages/ObjectDescriptionTab.svelte';
 	import RangeConfig from './components/RangeConfig.svelte';
 	import ReachConfig from './components/ReachConfig.svelte';
@@ -66,13 +67,6 @@
 		});
 	}
 
-	/** A blank name would leave the chat card with no heading, so it goes back to the default. */
-	function updateUnidentifiedName(input) {
-		const name = input.value.trim() || item.system.schema.fields.unidentifiedName.initial;
-		input.value = name;
-		item.update({ 'system.unidentifiedName': name });
-	}
-
 	function updateObjectSizeType(newSelection) {
 		item.update({
 			'system.objectSizeType': newSelection,
@@ -101,10 +95,7 @@
 
 	let { item, sheet } = $props();
 	const isGM = game.user?.isGM === true;
-	const shownName = $derived.by(() => {
-		const shown = userItemName(item.reactive);
-		return shown === item.reactive.name ? null : shown;
-	});
+	const shownName = $derived(userItemName(item.reactive));
 
 	const navigation = [
 		{
@@ -183,43 +174,7 @@
 		</div>
 
 		{#if isGM}
-			<div>
-				<header class="nimble-section-header">
-					<h3 class="nimble-heading" data-heading-variant="section">
-						{localize('NIMBLE.objectSheet.identification')}
-					</h3>
-				</header>
-
-				<label class="nimble-field">
-					<input
-						type="checkbox"
-						checked={item.reactive.system.identified}
-						onchange={({ target }) => item.update({ 'system.identified': target.checked })}
-					/>
-
-					<span class="nimble-heading nimble-field__label" data-heading-variant="field">
-						{localize('NIMBLE.objectSheet.identified')}
-
-						<i
-							class="nimble-field__hint-icon fa-solid fa-circle-info"
-							data-tooltip={localize('NIMBLE.objectSheet.identifiedHint')}
-							data-tooltip-direction="UP"
-						></i>
-					</span>
-				</label>
-
-				<label class="nimble-field nimble-field--column">
-					<span class="nimble-heading" data-heading-variant="field">
-						{localize('NIMBLE.objectSheet.unidentifiedName')}
-					</span>
-
-					<input
-						type="text"
-						value={item.reactive.system.unidentifiedName}
-						onchange={({ target }) => updateUnidentifiedName(target)}
-					/>
-				</label>
-			</div>
+			<ObjectIdentificationConfig {item} />
 		{/if}
 
 		<div>
@@ -480,6 +435,7 @@
 				{item}
 				placeholder={localize('NIMBLE.itemNamePlaceholder.object')}
 				{shownName}
+				readonly={shownName !== item.reactive.name}
 			/>{/snippet}
 	</WindowHead>
 </header>

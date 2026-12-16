@@ -1,27 +1,17 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { setUserIsGm, unidentifiedRing } from '../../../../tests/fixtures/unidentifiedObject.ts';
 import { userItemName } from '../userItemName.ts';
-
-const user = game.user as unknown as { isGM?: boolean };
-const ring = {
-	name: 'Ring of Flight',
-	type: 'object',
-	system: { identified: false, unidentifiedName: 'Plain Ring' },
-};
-
-afterEach(() => {
-	delete user.isGM;
-});
 
 describe('userItemName', () => {
 	it('gives a player the unidentified name of an unidentified object', () => {
-		user.isGM = false;
+		setUserIsGm(false);
 
-		expect(userItemName(ring)).toBe('Plain Ring');
+		expect(userItemName(unidentifiedRing())).toBe('Plain Ring');
 	});
 
 	it('gives the GM the real name', () => {
-		user.isGM = true;
+		setUserIsGm(true);
 
-		expect(userItemName(ring)).toBe('Ring of Flight');
+		expect(userItemName(unidentifiedRing())).toBe('Ring of Flight');
 	});
 });

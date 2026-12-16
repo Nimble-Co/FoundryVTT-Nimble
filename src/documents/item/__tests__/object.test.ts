@@ -215,6 +215,15 @@ describe('NimbleObjectItem.activate', () => {
 			expect(scroll.delete).toHaveBeenCalled();
 		});
 
+		it('names an unidentified scroll by its unidentified name in chat', async () => {
+			const scroll = createScroll();
+			Object.assign(scroll.system, { identified: false, unidentifiedName: 'Old Scroll' });
+
+			await scroll.activate();
+
+			expect(chat.create).toHaveBeenCalledWith(expect.objectContaining({ flavor: 'Old Scroll' }));
+		});
+
 		// "on a failure, it is wasted": the scroll is spent, the spell never happens.
 		it('wastes the scroll without casting on a failing roll', async () => {
 			const scroll = createScroll({
