@@ -6,7 +6,24 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "situationalRollMode",
+				"disabled": false,
+				"id": "xrczpMQzoDIrd7qU",
+				"identifier": "",
+				"label": "Over 100 years ago",
+				"predicate": {},
+				"priority": 1,
+				"value": 1,
+				"checkType": "skillCheck",
+				"saves": [],
+				"abilities": [],
+				"skills": [
+					"lore"
+				]
+			}
+		],
 		"description": "<p>Advantage on all Lore checks related to knowledge about items, facts, or events that happened more than 100 years ago.</p>"
 	},
 	"effects": [],

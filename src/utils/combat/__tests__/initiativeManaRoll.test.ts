@@ -13,6 +13,7 @@ import {
 } from '../initiativeManaRoll.js';
 
 let automation = true;
+let combatIds = new Set<string>();
 
 function diceRolls(...faces: number[]) {
 	const queue = [...faces];
@@ -48,10 +49,12 @@ const steelWill = { type: 'initiativeManaRerollOnes', rerollFeature: 'Steel Will
 describe('a initiativeMana at Initiative', () => {
 	beforeEach(() => {
 		automation = true;
+		combatIds = new Set(['combat']);
 		vi.stubGlobal('game', {
 			settings: {
 				get: (_scope: string, key: string) => automation || key !== 'automation.applyRuleEffects',
 			},
+			combats: { get: (id: string) => (combatIds.has(id) ? { id } : undefined) },
 		});
 	});
 
@@ -163,6 +166,25 @@ describe('a initiativeMana at Initiative', () => {
 
 			expect(actor.system.resources.mana.current).toBe(6);
 			expect(card.update).toHaveBeenCalledWith({ 'system.initiativeMana.manaGiven': true });
+		});
+
+		it('the button gives nothing after its combat ends', async () => {
+			const initiativeMana: CardInitiativeMana = {
+				feature: 'Elemental Surge',
+				flat: 2,
+				dice: [],
+				rerollFeature: '',
+				manaGiven: false,
+				combatId: 'combat',
+			};
+			const card = { system: { initiativeMana }, update: vi.fn(async () => {}) };
+			const actor = mage(1, []);
+			combatIds.delete('combat');
+
+			await regainInitiativeManaOnCard(card, actor);
+
+			expect(actor.system.resources.mana.current).toBe(1);
+			expect(card.update).not.toHaveBeenCalled();
 		});
 	});
 

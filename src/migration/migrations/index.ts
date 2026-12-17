@@ -112,3 +112,5 @@ export { Migration111ShepherdInitiativeRefills } from './Migration111ShepherdIni
 export { Migration112SavageArsenal } from './Migration112SavageArsenal.js';
 export { Migration113TransformationsContent } from './Migration113TransformationsContent.js';
 export { Migration114EditableIdentifier } from './Migration114EditableIdentifier.js';
+export { Migration115TemporaryGrants } from './Migration115TemporaryGrants.js';
+export { Migration116BackgroundSituationalAdvantage } from './Migration116BackgroundSituationalAdvantage.js';

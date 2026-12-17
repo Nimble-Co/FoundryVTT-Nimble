@@ -146,6 +146,27 @@ describe('heroRail', () => {
 			});
 		});
 
+		it('shows temporary Hit Dice above the maximum, and lets you type up to them', () => {
+			const hero = blankHero({
+				system: { attributes: { hitDice: { '12': { current: 3, temporary: 2 } } } },
+			});
+			const hitDice = heroRail(hero, heroContext()).meters.find((m) => m.kind === 'hitDice');
+
+			expect(hitDice).toMatchObject({
+				value: 3,
+				max: 1,
+				limit: 3,
+				summary: '3/1',
+				temporary: 'NIMBLE.actorSheet.hero.meter.temporary {"count":"2"}',
+			});
+		});
+
+		it('shows no temporary text with no temporary Hit Dice', () => {
+			const hitDice = heroRail(blankHero(), heroContext()).meters.find((m) => m.kind === 'hitDice');
+
+			expect(hitDice).toMatchObject({ limit: 1, temporary: null });
+		});
+
 		it('gives Hit Dice of two sizes the edit window in place of the number', () => {
 			const hero = blankHero({
 				system: {

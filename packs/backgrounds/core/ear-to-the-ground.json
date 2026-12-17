@@ -6,7 +6,40 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "situationalRollMode",
+				"disabled": false,
+				"id": "eQ7AegVGI1AJunla",
+				"identifier": "",
+				"label": "Gossip, recent events",
+				"predicate": {},
+				"priority": 1,
+				"value": 1,
+				"checkType": "skillCheck",
+				"saves": [],
+				"abilities": [],
+				"skills": [
+					"all"
+				]
+			},
+			{
+				"type": "situationalRollMode",
+				"disabled": false,
+				"id": "jFBtjWv8ESKng06I",
+				"identifier": "",
+				"label": "Gossip, recent events",
+				"predicate": {},
+				"priority": 1,
+				"value": 1,
+				"checkType": "abilityCheck",
+				"saves": [],
+				"abilities": [
+					"all"
+				],
+				"skills": []
+			}
+		],
 		"description": "<p>Advantage on checks to know or obtain gossip for events that will soon happen or have happened less than 1 year ago.</p>"
 	},
 	"effects": [],

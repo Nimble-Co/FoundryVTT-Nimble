@@ -64,7 +64,15 @@
 		},
 		"Ear to the Ground": {
 			"description": "<p>Advantage on checks to know or obtain gossip for events that will soon happen or have happened less than 1 year ago.</p>",
-			"name": "Ear to the Ground"
+			"name": "Ear to the Ground",
+			"rules": {
+				"eQ7AegVGI1AJunla": {
+					"label": "Gossip, recent events"
+				},
+				"jFBtjWv8ESKng06I": {
+					"label": "Gossip, recent events"
+				}
+			}
 		},
 		"Fearless": {
 			"description": "<p>You are immune to the Frightened condition. +1 Initiative. –1 Armor.</p><hr><p>+1 Initiative [A]</p><p>-1 Armor [A]</p>",
@@ -90,7 +98,12 @@
 		},
 		"History Buff": {
 			"description": "<p>Advantage on all Lore checks related to knowledge about items, facts, or events that happened more than 100 years ago.</p>",
-			"name": "History Buff"
+			"name": "History Buff",
+			"rules": {
+				"xrczpMQzoDIrd7qU": {
+					"label": "Over 100 years ago"
+				}
+			}
 		},
 		"Home at Sea": {
 			"description": "<p>Recover twice as many Wounds and HP while resting on a ship or near water. You can fill in for a first mate or captain in a pinch. Advantage on water-related skill checks.</p>",
@@ -133,11 +146,24 @@
 		},
 		"Taste for the Finer Things": {
 			"description": "<p>You always have up-to-date knowledge of the customs and dress of the upper classes and may even know many of their secrets. Advantage on Influence checks with the upper class.</p>",
-			"name": "Taste for the Finer Things"
+			"name": "Taste for the Finer Things",
+			"rules": {
+				"SI7CiQsQiYUCzCYh": {
+					"label": "With the upper class"
+				}
+			}
 		},
 		"Tradesman/Artisan": {
 			"description": "<p>Choose a profession (Baker/Cook, Smith, Stonemason, Weaver, Leatherworker, etc.). Checks you make related to that profession are made with advantage. You also retain special knowledge related to your profession.</p>",
-			"name": "Tradesman/Artisan"
+			"name": "Tradesman/Artisan",
+			"rules": {
+				"lAa3EIvxUXxSAAEJ": {
+					"label": "Related to your profession"
+				},
+				"YK2D7vKzcgoe8Ikd": {
+					"label": "Related to your profession"
+				}
+			}
 		},
 		"What? I've Been Around": {
 			"description": "<p>1/per location (or at the GM's discretion). You happen to know JUST the person who has the information you're looking for, or could get you out of a jam, and… Roll [[/r 1d20]]:</p><ul><li><p>1–5. They want you DEAD.</p></li><li><p>6–12. You owe them money.</p></li><li><p>13–19. They can be convinced to help you..</p></li><li><p>20. They are your biggest fan/are madly in love with you.</p></li></ul>",

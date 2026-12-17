@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SYSTEM_ID } from '#system';
 import { type Json, readItem } from '../../../../tests/fixtures/packContent.js';
 import { consumeOnResolvedItemUse } from '../chargePoolConsume.js';
 import {
@@ -6,6 +7,8 @@ import {
 	applyEncounterRecovery,
 	applyRecoveryToActorIfEligible,
 	applyRestRecovery,
+	endTemporaryUsesOfLeavers,
+	TEMPORARY_USES_COMBAT_FLAG,
 } from '../chargePoolRecover.js';
 import { ChargePoolRuleConfig } from '../chargePoolRuleConfig.js';
 
@@ -33,16 +36,20 @@ function mergePools(existing: Pools, payload: unknown): Pools {
 
 function shepherd(files: string[], stored: { actor?: Pools; item?: Record<string, Pools> } = {}) {
 	const actor: Json = {
+		uuid: 'Actor.shepherd',
 		type: 'character',
 		system: { levelUpHistory: [] },
 		flags: { nimble: { chargePools: stored.actor ?? {} } },
 		getDomain: () => new Set<string>(),
 		getRollData: () => ({ will: 3 }),
-		getFlag: (scope: string, key: string) =>
-			scope === ChargePoolRuleConfig.flagScope && key === ChargePoolRuleConfig.flagKey
-				? actor.flags.nimble.chargePools
-				: undefined,
+		getFlag: (scope: string, key: string) => {
+			if (scope !== ChargePoolRuleConfig.flagScope) return undefined;
+			if (key === ChargePoolRuleConfig.flagKey) return actor.flags.nimble.chargePools;
+			return key === TEMPORARY_USES_COMBAT_FLAG ? actor.flags.nimble.combat : undefined;
+		},
 		update: async (changes: Json) => {
+			const combatId = changes[`flags.${SYSTEM_ID}.${TEMPORARY_USES_COMBAT_FLAG}`];
+			if (combatId !== undefined) actor.flags.nimble.combat = combatId;
 			const payload =
 				foundry.utils.getProperty(changes, ChargePoolRuleConfig.flagPath) ??
 				changes[ChargePoolRuleConfig.flagPath];
@@ -214,5 +221,71 @@ describe('Conduit of Death', () => {
 
 		expect(veilwalker(actor).current).toBe(1);
 		expect(veilwalker(actor).temporary ?? 0).toBe(0);
+	});
+});
+
+describe('Temporary uses of a hero who leaves the tracker', () => {
+	const files = [FILES.searingLight, FILES.lightBearer];
+	const realGame = game;
+	const combatOf = (...actors: Actor.Implementation[]) => ({
+		id: 'combat',
+		combatants: { contents: actors.map((actor) => ({ actor })) },
+	});
+	const world = (combat: unknown, ...actors: Actor.Implementation[]) =>
+		vi.stubGlobal('game', {
+			...realGame,
+			combat,
+			combats: { contents: [combat] },
+			actors: { contents: actors },
+			scenes: { contents: [] },
+		});
+	const flagged = (combatId: string) => {
+		const { actor } = shepherd(files, withSearingLight(3));
+		Object.assign((actor as unknown as Json).flags.nimble.chargePools['actor:searing-light'], {
+			temporary: 1,
+		});
+		(actor as unknown as Json).flags.nimble.combat = combatId;
+		return actor;
+	};
+
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('remembers the combat that gave the temporary use', async () => {
+		const { actor } = shepherd(files, withSearingLight(2));
+		world(combatOf(actor), actor);
+
+		await applyRecoveryToActorIfEligible(actor, 'onInitiativeRolled');
+
+		expect(actor.getFlag(SYSTEM_ID as never, TEMPORARY_USES_COMBAT_FLAG as never)).toBe('combat');
+	});
+
+	it('takes the unspent use away when that combat ends', async () => {
+		const actor = flagged('combat');
+		const combat = combatOf();
+		world(combat, actor);
+
+		await endTemporaryUsesOfLeavers(combat as unknown as Combat);
+
+		expect(searingLight(actor)).toMatchObject({ current: 2, temporary: 0 });
+	});
+
+	it('keeps the uses another combat gave', async () => {
+		const actor = flagged('other combat');
+		const combat = combatOf();
+		world(combat, actor);
+
+		await endTemporaryUsesOfLeavers(combat as unknown as Combat);
+
+		expect(searingLight(actor)).toMatchObject({ current: 3, temporary: 1 });
+	});
+
+	it('leaves a hero still in the tracker to the encounter end refills', async () => {
+		const actor = flagged('combat');
+		const combat = combatOf(actor);
+		world(combat, actor);
+
+		await endTemporaryUsesOfLeavers(combat as unknown as Combat);
+
+		expect(searingLight(actor)).toMatchObject({ current: 3, temporary: 1 });
 	});
 });
