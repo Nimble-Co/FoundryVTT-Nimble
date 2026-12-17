@@ -7,6 +7,7 @@ import HealingNode from '#view/chat/components/HealingNode.svelte';
 import MoveNode from '#view/chat/components/MoveNode.svelte';
 import PoolNode from '#view/chat/components/PoolNode.svelte';
 import SavingThrowNode from '#view/chat/components/SavingThrowNode.svelte';
+import SummonCreatureNode from '#view/chat/components/SummonCreatureNode.svelte';
 import TextNode from '#view/chat/components/TextNode.svelte';
 import UseItemNode from '#view/chat/components/UseItemNode.svelte';
 import WoundNode from '#view/chat/components/WoundNode.svelte';
@@ -23,6 +24,7 @@ export const STEP_CARDS: { readonly [T in StepType]: StepComponent } = {
 	note: TextNode,
 	pool: PoolNode,
 	savingThrow: SavingThrowNode,
+	summonCreature: SummonCreatureNode,
 	useItem: UseItemNode,
 	wound: WoundNode,
 };

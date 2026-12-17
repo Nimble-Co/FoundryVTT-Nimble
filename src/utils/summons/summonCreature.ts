@@ -1,0 +1,239 @@
+import { SYSTEM_ID } from '#system';
+import localize from '#utils/localize.js';
+import pickTokenSpot from '../../canvas/pickTokenSpot.js';
+import { grantCompanionControl } from '../companions/applyCompanionControl.js';
+import {
+	ACTIVE_SUMMONS_FLAG,
+	type ActiveSummon,
+	activeSummonsOf,
+	decideAtCap,
+	withoutSummon,
+} from './activeSummons.js';
+import type { SummonDefinition } from './summonRules.js';
+
+interface SummonerActor {
+	id?: string | null;
+	getFlag?(scope: string, key: string): unknown;
+	setFlag?(scope: string, key: string, value: unknown): Promise<unknown>;
+}
+
+interface SummonableActor {
+	id?: string | null;
+	uuid?: string;
+	prototypeToken?: { width?: number; height?: number };
+	toObject?(): Record<string, unknown>;
+	delete?(): Promise<unknown>;
+	getTokenDocument?(data?: Record<string, unknown>): Promise<{ toObject(): object }>;
+}
+
+export interface SummonRequest {
+	summoner: SummonerActor;
+	definition: SummonDefinition;
+	sourceUuid: string;
+	sourceName: string;
+	/** how many creatures this cast brings in */
+	count: number;
+}
+
+function newId(): string {
+	const randomID = (foundry.utils as { randomID?: () => string }).randomID;
+	return randomID ? randomID() : crypto.randomUUID().replaceAll('-', '');
+}
+
+/** Drops this cast's tokens from every combat they were added to. */
+async function removeFromInitiative(tokenIds: readonly string[]): Promise<void> {
+	const combats =
+		(game.combats as unknown as { contents?: Iterable<CombatLike> } | undefined)?.contents ?? [];
+	for (const combat of combats) {
+		const going = [...(combat.combatants ?? [])]
+			.filter((combatant) => {
+				const tokenId = combatant.tokenId ?? combatant.token?.id ?? '';
+				return tokenId.length > 0 && tokenIds.includes(tokenId);
+			})
+			.map((combatant) => combatant.id)
+			.filter((id): id is string => typeof id === 'string' && id.length > 0);
+		if (going.length) await combat.deleteEmbeddedDocuments?.('Combatant', going);
+	}
+}
+
+/** Deletes the world actors this cast created. The compendium creature stays. */
+async function removeSummonedActors(actorIds: readonly string[]): Promise<void> {
+	const actors = game.actors as unknown as { get?: (id: string) => SummonableActor | null };
+	for (const id of actorIds) {
+		const actor = actors?.get?.(id);
+		if (actor) await actor.delete?.();
+	}
+}
+
+/**
+ * Takes a cast off the map, out of initiative, and deletes the actors created for it.
+ * Initiative goes first: deleting the token can drop the combatant before we can name it.
+ */
+async function removeCast(summon: ActiveSummon): Promise<void> {
+	await removeFromInitiative(summon.tokenIds);
+	const scene = (game.scenes as unknown as { get?: (id: string) => any })?.get?.(summon.sceneId);
+	if (scene) {
+		const present = summon.tokenIds.filter((id: string) => scene.tokens?.get?.(id));
+		if (present.length) await scene.deleteEmbeddedDocuments('Token', present);
+	}
+	await removeSummonedActors(summon.actorIds ?? []);
+}
+
+interface CombatLike {
+	combatants?: Iterable<{ id?: string | null; tokenId?: string | null; token?: { id?: string } }>;
+	deleteEmbeddedDocuments?(type: string, ids: string[]): Promise<unknown>;
+}
+
+/** Ends one cast: its creatures leave, and it stops counting against the cap. */
+export async function endSummon(summoner: SummonerActor, summonId: string): Promise<void> {
+	const summons = activeSummonsOf(summoner);
+	const ending = summons.find((summon) => summon.id === summonId);
+	if (!ending) return;
+
+	await removeCast(ending);
+	await summoner.setFlag?.(SYSTEM_ID, ACTIVE_SUMMONS_FLAG, withoutSummon(summons, summonId));
+}
+
+async function confirmOverCap(overBy: number): Promise<boolean> {
+	const DialogV2 = (
+		foundry.applications?.api as {
+			DialogV2?: { confirm?: (options: Record<string, unknown>) => Promise<unknown> };
+		}
+	)?.DialogV2;
+	if (!DialogV2?.confirm) return true;
+	return Boolean(
+		await DialogV2.confirm({
+			window: { title: localize('NIMBLE.summons.atCap.title') },
+			content: `<p>${localize('NIMBLE.summons.atCap.over', { count: String(overBy) })}</p>`,
+		}),
+	);
+}
+
+/**
+ * Brings a cast's creatures into play.
+ *
+ * Each creature is placed where the user puts it rather than dropped somewhere chosen for them:
+ * where a summon stands is a decision, and several published summons turn on it. Returns the cast
+ * that was recorded, or null when the user gave up partway or the cap refused it.
+ */
+export default async function summonCreature(request: SummonRequest): Promise<ActiveSummon | null> {
+	const { summoner, definition, sourceUuid, sourceName, count } = request;
+	const scene = canvas?.scene;
+	if (!scene) {
+		ui.notifications?.warn('NIMBLE.summons.noScene', { localize: true });
+		return null;
+	}
+
+	const creature = (await fromUuid(definition.creatureUuid)) as SummonableActor | null;
+	if (!creature?.getTokenDocument) {
+		ui.notifications?.warn('NIMBLE.summons.noCreature', { localize: true });
+		return null;
+	}
+
+	const summons = activeSummonsOf(summoner);
+	const decision = decideAtCap(
+		summons,
+		definition.identifier,
+		count,
+		definition.resolvedMax,
+		definition.rules.atCap,
+	);
+
+	if (decision.kind === 'blocked') {
+		ui.notifications?.warn(
+			localize('NIMBLE.summons.atCap.blocked', { count: String(decision.overBy) }),
+		);
+		return null;
+	}
+	if (decision.kind === 'ask' && !(await confirmOverCap(decision.overBy))) return null;
+
+	for (const old of decision.replace) await endSummon(summoner, old.id);
+
+	const width = Number(creature.prototypeToken?.width ?? 1);
+	const height = Number(creature.prototypeToken?.height ?? 1);
+	const tokenIds: string[] = [];
+	const actorIds: string[] = [];
+	const granted: string[] = [];
+
+	for (let placed = 0; placed < count; placed += 1) {
+		const spot = await pickTokenSpot(width, height);
+		if (!spot) break;
+
+		const summoned = await createSummonedActor(creature);
+		if (!summoned?.id || !summoned.getTokenDocument) {
+			await summoned?.delete?.();
+			ui.notifications?.warn('NIMBLE.summons.noCreature', { localize: true });
+			break;
+		}
+
+		const token = await summoned.getTokenDocument({
+			...spot,
+			actorLink: true,
+			...(definition.rules.disposition
+				? { disposition: dispositionValue(definition.rules.disposition) }
+				: {}),
+		});
+		if (!token) {
+			await summoned.delete?.();
+			break;
+		}
+
+		const [created] = await scene.createEmbeddedDocuments('Token', [token.toObject()]);
+		const id = (created as { id?: string } | undefined)?.id;
+		if (!id) {
+			await summoned.delete?.();
+			break;
+		}
+
+		tokenIds.push(id);
+		actorIds.push(summoned.id);
+		if (summoned.uuid) granted.push(summoned.uuid);
+	}
+
+	if (!tokenIds.length) return null;
+
+	const cast: ActiveSummon = {
+		id: newId(),
+		summonIdentifier: definition.identifier,
+		sourceUuid,
+		sourceName,
+		creatureUuid: definition.creatureUuid,
+		sceneId: scene.id ?? '',
+		tokenIds,
+		actorIds,
+		castAt: Number(game.time?.worldTime ?? 0),
+	};
+
+	await summoner.setFlag?.(SYSTEM_ID, ACTIVE_SUMMONS_FLAG, [...activeSummonsOf(summoner), cast]);
+	for (const uuid of granted) await grantCompanionControl(uuid, summoner.id ?? '');
+
+	return cast;
+}
+
+/**
+ * Copies the compendium creature into the world.
+ *
+ * A token made from the compendium document has no actor a player can open or be given. One world
+ * actor per token keeps each creature's hit points its own.
+ */
+async function createSummonedActor(creature: SummonableActor): Promise<SummonableActor | null> {
+	const source = creature.toObject?.();
+	if (!source) return null;
+
+	const data = foundry.utils.deepClone(source) as Record<string, unknown>;
+	delete data._id;
+	delete data.folder;
+	const prototype = (data.prototypeToken ?? {}) as Record<string, unknown>;
+	data.prototypeToken = { ...prototype, actorLink: true };
+
+	const created = await Actor.create(data as unknown as Actor.CreateData);
+	return (created ?? null) as SummonableActor | null;
+}
+
+/** Not every summon is friendly: the Chaos table's aetherlings are hostile to the caster. */
+function dispositionValue(disposition: string): number {
+	const levels = CONST.TOKEN_DISPOSITIONS;
+	if (disposition === 'hostile') return levels.HOSTILE;
+	if (disposition === 'neutral') return levels.NEUTRAL;
+	return levels.FRIENDLY;
+}
