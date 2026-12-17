@@ -5,10 +5,14 @@ import { countForStep, definitionForStep } from '../summonFromCard.js';
 const definition = (identifier: string): SummonDefinition => ({
 	identifier,
 	source: identifier,
+	sourceId: identifier,
+	sourceImg: '',
 	creatureUuid: `Actor.${identifier}`,
 	resolvedMax: null,
 	rules: {
 		presence: null,
+		broughtIn: null,
+		statedEnd: '',
 		controlInCombat: null,
 		controlOutOfCombat: null,
 		turnTiming: null,
@@ -61,7 +65,7 @@ describe('countForStep', () => {
 
 	it('resolves a formula against the summoner', () => {
 		// Greater Shadow explodes into 5 shadow minions, +1 per upcast step.
-		expect(countForStep('@int', { int: 3 })).toBe(3);
+		expect(countForStep('@intelligence', { intelligence: 3 })).toBe(3);
 	});
 
 	it('never brings in less than one', () => {

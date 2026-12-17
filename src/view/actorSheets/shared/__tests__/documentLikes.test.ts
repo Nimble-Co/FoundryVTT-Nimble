@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SYSTEM_ID } from '#system';
 import { UNUSABLE_REASON } from '#utils/actorTransformation/unusableReason.js';
+import { SUMMON_LIFETIME_FLAG } from '#utils/summons/summonLifetime.js';
 import { effectLike, itemLike } from '../documentLikes.ts';
 
 function itemWith(rules: Record<string, unknown>[]) {
@@ -97,5 +99,16 @@ describe('effectLike', () => {
 
 		expect(kept.temporary).toBe(false);
 		expect(kept.itemId).toBe('frost');
+	});
+
+	it('marks the effect that keeps a summon alive as bookkeeping', () => {
+		const lifetime = Object.assign(effectOn({ documentName: 'Actor', id: 'hero' }, null), {
+			flags: { [SYSTEM_ID]: { [SUMMON_LIFETIME_FLAG]: 'cast-1' } },
+		});
+
+		expect(effectLike(lifetime).bookkeeping).toBe(true);
+		expect(effectLike(effectOn({ documentName: 'Actor', id: 'hero' }, null)).bookkeeping).toBe(
+			false,
+		);
 	});
 });

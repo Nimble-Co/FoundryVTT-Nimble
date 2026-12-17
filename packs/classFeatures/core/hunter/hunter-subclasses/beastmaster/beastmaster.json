@@ -6,7 +6,33 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "summon",
+				"disabled": false,
+				"id": "CdXj8TorWJC9MGu9",
+				"identifier": "beast-companion",
+				"label": "Animal Companion",
+				"predicate": {},
+				"priority": 1,
+				"creatureUuid": "",
+				"presence": "abstracted",
+				"broughtIn": "permanent",
+				"statedEnd": "",
+				"controlInCombat": null,
+				"controlOutOfCombat": null,
+				"turnTiming": null,
+				"commandCost": 1,
+				"commandsPerTurn": null,
+				"actionsPerTurn": null,
+				"disposition": "friendly",
+				"onSceneChange": null,
+				"whenUncommanded": null,
+				"maxActive": "",
+				"atCap": "ask",
+				"endConditions": []
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
@@ -46,7 +72,9 @@
 			{
 				"id": "small",
 				"label": "Small companion",
-				"applyAtLevels": [3],
+				"applyAtLevels": [
+					3
+				],
 				"rules": [
 					{
 						"id": "bmSmallKeen",
@@ -72,7 +100,9 @@
 					"group": "thrill-of-the-hunt",
 					"count": 2
 				},
-				"applyAtLevels": [3],
+				"applyAtLevels": [
+					3
+				],
 				"rules": [
 					{
 						"id": "bmSmallKeenSwap",
@@ -120,7 +150,9 @@
 			{
 				"id": "medium",
 				"label": "Medium companion",
-				"applyAtLevels": [3],
+				"applyAtLevels": [
+					3
+				],
 				"rules": [
 					{
 						"id": "bmMediumFerocious",
@@ -146,7 +178,9 @@
 					"group": "thrill-of-the-hunt",
 					"count": 2
 				},
-				"applyAtLevels": [3],
+				"applyAtLevels": [
+					3
+				],
 				"rules": [
 					{
 						"id": "bmMediumFerociousSwap",
@@ -194,7 +228,9 @@
 			{
 				"id": "large",
 				"label": "Large companion",
-				"applyAtLevels": [3],
+				"applyAtLevels": [
+					3
+				],
 				"rules": [
 					{
 						"id": "bmLargeAlpha",
@@ -220,7 +256,9 @@
 					"group": "thrill-of-the-hunt",
 					"count": 2
 				},
-				"applyAtLevels": [3],
+				"applyAtLevels": [
+					3
+				],
 				"rules": [
 					{
 						"id": "bmLargeAlphaSwap",

@@ -1,3 +1,4 @@
+import type { NearbyOffer } from '#utils/companions/nearbyOffers.js';
 import { type EndActorTransformView, endActorTransformView } from '../shared/actorTransformView.ts';
 import { placeOf } from '../shared/placeOf.ts';
 import { byName } from '../shared/rowOrder.ts';
@@ -23,6 +24,23 @@ export interface HeroActionsTabView {
 }
 
 const isReactionSpell = (spell: ItemLike) => placeOf(spell) === 'reaction';
+
+/**
+ * A row for something a nearby creature is offering. It is not one of this hero's items, so it
+ * carries the creature's name rather than pretending the hero owns it.
+ */
+function nearbyOfferRow(offer: NearbyOffer, context: HeroSheetContext): HeroRowView {
+	const { localize, format } = context;
+
+	return {
+		id: offer.offerId,
+		name: offer.name,
+		img: offer.img,
+		note: format(`${ACTIONS}.nearbyFrom`, { source: offer.sourceName }),
+		cost: { text: localize(`${ACTIONS}.replaces.${offer.replaces}`) },
+		use: { kind: 'intent', intent: { kind: 'useNearbyOffer', offerId: offer.offerId } },
+	} as unknown as HeroRowView;
+}
 
 function reactionsNote(context: HeroSheetContext): string {
 	const { combat, localize } = context;
@@ -111,6 +129,12 @@ export function heroActionsTab(
 			id: 'spells',
 			label: localize(`${ACTIONS}.groups.spells`),
 			rows: byName(spells.filter((spell) => !isReactionSpell(spell)).map(row)),
+		},
+		{
+			id: 'nearby',
+			label: localize(`${ACTIONS}.groups.nearby`),
+			note: actor.nearbyOffers.length ? localize(`${ACTIONS}.nearbyNote`) : undefined,
+			rows: actor.nearbyOffers.map((offer) => nearbyOfferRow(offer, context)),
 		},
 		{
 			id: 'heroic',
