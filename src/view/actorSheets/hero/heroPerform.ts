@@ -12,6 +12,15 @@ import { rollChargeDie } from '#utils/chargePool/chargePoolRoll.js';
 import { requestAdvanceCombatTurn } from '#utils/combat/combatTurnActions.js';
 import { initiativeRollLock } from '#utils/combat/initiativeRollLock.js';
 import { queueCombatantMutationWithFreshDocument } from '#utils/combat/queueCombatantMutationWithFreshDocument.js';
+import {
+	chooseCompanion,
+	createCompanion,
+	linkCompanion,
+	openCompanion,
+	placeCompanion,
+	removeCompanionToken,
+	unlinkCompanion,
+} from '#utils/companions/companionActions.js';
 import { getDicePoolConsumers } from '#utils/dicePool/dicePoolConsumers.js';
 import { rollDieIntoPool, setPoolFaces } from '#utils/dicePool/dicePoolRefill.js';
 import { getPools as getDicePools } from '#utils/dicePool/dicePoolSync.js';
@@ -23,6 +32,7 @@ import { useChatReaction, useOpportunityAttack } from '#utils/heroicActions/reac
 import { strikeUnarmed } from '#utils/heroicActions/unarmedStrike.js';
 import localize from '#utils/localize.js';
 import { requestPartyCurrency } from '#utils/partyInventory/requestItemTransfer.ts';
+import chooseBeastSize from '#utils/summons/chooseBeastSize.js';
 import { openPdfExportDialog } from '#view/dialogs/openPdfExportDialog.ts';
 import { setPartyItemQuantity } from '../../../documents/actor/partyInventoryHolder.ts';
 import { AUTO_ADD_CHARACTER_TO_COMBAT_ON_INITIATIVE_ROLL_SETTING_KEY } from '../../../settings/initiativeSettings.js';
@@ -330,6 +340,30 @@ export function createHeroPerform(actor: NimbleCharacter, sheet: HeroPerformShee
 					string,
 					unknown
 				>);
+				return;
+			case 'createCompanion':
+				await createCompanion(actor);
+				return;
+			case 'chooseCompanion':
+				await chooseCompanion(actor);
+				return;
+			case 'chooseBeastSize':
+				await chooseBeastSize(actor as never, intent.itemId);
+				return;
+			case 'linkCompanion':
+				await linkCompanion(actor, intent.uuid);
+				return;
+			case 'unlinkCompanion':
+				await unlinkCompanion(actor, intent.uuid);
+				return;
+			case 'openCompanion':
+				await openCompanion(intent.uuid);
+				return;
+			case 'placeCompanion':
+				await placeCompanion(intent.uuid);
+				return;
+			case 'removeCompanionToken':
+				await removeCompanionToken(intent.uuid);
 				return;
 			case 'dropItem':
 				await sheet.dropItem(intent.data, intent.containerId);

@@ -7,6 +7,9 @@ export type MonsterSettingsFlag =
 	| 'actorImageScale'
 	| 'automaticallyExecuteAvailableMacros';
 
+/** The numbers of a companion that the Settings tab edits. */
+export type CompanionField = 'hpPerLevel' | 'woundsMax';
+
 /** The armor of a monster: none, medium or heavy. */
 export type MonsterArmor = 'none' | 'medium' | 'heavy';
 
@@ -28,6 +31,7 @@ export interface MonsterSortUpdate {
 export type MonsterIntent =
 	| SheetIntent<MonsterSettingsFlag>
 	| { kind: 'setMaxHp'; value: number }
+	| { kind: 'setCompanionField'; field: CompanionField; value: number }
 	| { kind: 'setArmor'; armor: MonsterArmor }
 	| { kind: 'configure'; target: MonsterConfigureTarget }
 	| { kind: 'createFeature' }

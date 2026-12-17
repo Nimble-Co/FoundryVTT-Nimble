@@ -15,6 +15,7 @@ In Foundry the Application gives the adapter, its `$state` and the Foundry dispa
 	import { heroBioTab } from './heroBioTab.ts';
 	import { heroCoreTab } from './heroCoreTab.ts';
 	import { heroEffectsTab } from './heroEffectsTab.ts';
+	import { heroCompanionsTab } from './heroCompanionsTab.ts';
 	import { heroFeaturesTab } from './heroFeaturesTab.ts';
 	import { heroFrame } from './heroFrame.ts';
 	import { heroInventoryTab } from './heroInventoryTab.ts';
@@ -25,6 +26,7 @@ In Foundry the Application gives the adapter, its `$state` and the Foundry dispa
 	import HeroBioTab from './sections/HeroBioTab.svelte';
 	import HeroCoreTab from './sections/HeroCoreTab.svelte';
 	import HeroEffectsTab from './sections/HeroEffectsTab.svelte';
+	import HeroCompanionsTab from './sections/HeroCompanionsTab.svelte';
 	import HeroFeaturesTab from './sections/HeroFeaturesTab.svelte';
 	import HeroHeader from './sections/HeroHeader.svelte';
 	import HeroInventoryTab from './sections/HeroInventoryTab.svelte';
@@ -56,7 +58,14 @@ In Foundry the Application gives the adapter, its `$state` and the Foundry dispa
 		ui.tab === 'actions' ? heroActionsTab(current.actor, current.context) : null,
 	);
 	const features = $derived(
-		ui.tab === 'features' ? heroFeaturesTab(current.actor, current.context) : null,
+		ui.tab === 'features' && !ui.featuresCompanions
+			? heroFeaturesTab(current.actor, current.context)
+			: null,
+	);
+	const companions = $derived(
+		ui.tab === 'features' && ui.featuresCompanions
+			? heroCompanionsTab(current.actor, current.context)
+			: null,
 	);
 	const inventory = $derived(
 		ui.tab === 'inventory'
@@ -104,6 +113,8 @@ In Foundry the Application gives the adapter, its `$state` and the Foundry dispa
 				<HeroActionsTab view={actions} {ui} {perform} columns={wideMain ? 2 : 1} />
 			{:else if features}
 				<HeroFeaturesTab view={features} {ui} {perform} />
+			{:else if companions}
+				<HeroCompanionsTab view={companions} {ui} {perform} />
 			{:else if inventory}
 				<HeroInventoryTab view={inventory} {ui} {perform} />
 			{:else if spells}

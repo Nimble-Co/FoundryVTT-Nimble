@@ -27,6 +27,16 @@ describe('placeOf', () => {
 		expect(placeOf(feature({ type: 'action', quantity: 2 }))).toBe('action');
 	});
 
+	it('keeps a summon you do not spend an action on off Actions', () => {
+		expect(placeOf(feature({}, [rule('summon'), rule('chargeConsumer')]))).toBe('passive');
+	});
+
+	it('keeps a summon that costs actions on Actions', () => {
+		expect(
+			placeOf(feature({ type: 'action', quantity: 3 }, [rule('summon'), rule('chargeConsumer')])),
+		).toBe('action');
+	});
+
 	it('puts a feature that spends charges or dice by hand on Actions', () => {
 		expect(placeOf(feature({}, [rule('chargeConsumer')]))).toBe('action');
 		expect(placeOf(feature({}, [rule('diceConsumer', { mode: 'manual' })]))).toBe('action');

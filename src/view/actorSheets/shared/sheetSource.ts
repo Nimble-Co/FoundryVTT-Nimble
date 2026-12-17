@@ -32,6 +32,8 @@ export interface ItemLike {
 	unusable?: boolean;
 	/** the id of the effect of the Form that the item is a part of; absent = not a part of a Form */
 	formId?: string;
+	/** the compendium document this item was granted from, when level-up recorded one */
+	compendiumSource?: string;
 }
 
 export interface EffectLike {

@@ -1,6 +1,7 @@
 // Actors
 import { NimbleBaseActor } from '../documents/actor/base.svelte.js';
 import { NimbleCharacter } from '../documents/actor/character.js';
+import { NimbleCompanion } from '../documents/actor/companion.js';
 import { NimbleMinion } from '../documents/actor/minion.js';
 import { NimbleNPC } from '../documents/actor/npc.js';
 import { NimblePartyInventory } from '../documents/actor/partyInventory.js';
@@ -37,6 +38,7 @@ export default function registerDocumentConfig() {
 				character: NimbleCharacter,
 				soloMonster: NimbleSoloMonster,
 				npc: NimbleNPC,
+				companion: NimbleCompanion,
 				minion: NimbleMinion,
 				partyInventory: NimblePartyInventory,
 			},

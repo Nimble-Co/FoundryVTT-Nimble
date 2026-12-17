@@ -3,6 +3,7 @@ import { isSheetIntent } from '../shared/sheetIntent.ts';
 import { performSheetIntent } from '../shared/sheetPerform.ts';
 import type { MonsterDocument } from './monsterAdapter.ts';
 import type {
+	CompanionField,
 	MonsterConfigureTarget,
 	MonsterIntent,
 	MonsterPerform,
@@ -24,6 +25,11 @@ function configure(actor: MonsterDocument, target: MonsterConfigureTarget): Prom
 	}
 }
 
+const COMPANION_PATHS: Record<CompanionField, string> = {
+	hpPerLevel: 'system.attributes.hpPerLevel',
+	woundsMax: 'system.attributes.wounds.max',
+};
+
 function sortUpdate(update: MonsterSortUpdate): Record<string, unknown> {
 	const data: Record<string, unknown> = { _id: update.itemId, sort: update.sort };
 	if (update.parentItemId !== undefined) data['system.parentItemId'] = update.parentItemId;
@@ -40,6 +46,12 @@ export function createMonsterPerform(actor: MonsterDocument): MonsterPerform {
 		switch (intent.kind) {
 			case 'setMaxHp':
 				await actor.setMaxHP(intent.value);
+				return;
+			case 'setCompanionField':
+				await actor.update({ [COMPANION_PATHS[intent.field]]: intent.value } as Record<
+					string,
+					unknown
+				>);
 				return;
 			case 'setArmor':
 				await actor.update({ 'system.attributes.armor': intent.armor } as Record<string, unknown>);
