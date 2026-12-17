@@ -1,5 +1,6 @@
 import { SYSTEM_ID } from '#system';
 import localize from '#utils/localize.js';
+import { grantCompanionControl, revokeCompanionControl } from './applyCompanionControl.js';
 import {
 	COMPANION_LINKS_FLAG,
 	companionLinksOf,
@@ -81,13 +82,15 @@ export async function linkCompanion(actor: LinkingActor, uuid: string): Promise<
 	const links = companionLinksOf(actor);
 	if (links.includes(uuid)) return;
 	await actor.setFlag?.(SYSTEM_ID, COMPANION_LINKS_FLAG, withCompanionLink(links, uuid));
+	await grantCompanionControl(uuid, actor.id ?? '');
 }
 
 export async function unlinkCompanion(actor: LinkingActor, uuid: string): Promise<void> {
 	const links = companionLinksOf(actor);
 	if (!links.includes(uuid)) return;
-	// Only the link goes. The world actor is left exactly as it was.
+	// Only the link and the control this system gave go. The world actor is left as it was.
 	await actor.setFlag?.(SYSTEM_ID, COMPANION_LINKS_FLAG, withoutCompanionLink(links, uuid));
+	await revokeCompanionControl(uuid);
 }
 
 /** A fresh companion actor, linked to the hero that made it. */

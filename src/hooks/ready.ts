@@ -20,6 +20,7 @@ import { registerCardSocketListener } from '../utils/chat/cardOperations.js';
 import { registerCombatTurnSocketListener } from '../utils/combat/combatTurnActions.js';
 import { registerGrantedActionOfferSocketListener } from '../utils/combat/grantedActionOffers.js';
 import { registerCombatantActionDeltaSocketListener } from '../utils/combat/requestCombatantActionDelta.js';
+import { registerCompanionControlSocketListener } from '../utils/companions/applyCompanionControl.js';
 import { isActiveGM } from '../utils/isActiveGM.js';
 import { registerPartyInventorySocketListener } from '../utils/partyInventory/requestItemTransfer.js';
 import { giveOwnDeltas } from '../utils/tokens/ownDelta.js';
@@ -71,6 +72,7 @@ export default async function ready() {
 	registerMarkTargetSocketListener();
 	registerCombatantActionDeltaSocketListener();
 	registerPartyInventorySocketListener();
+	registerCompanionControlSocketListener();
 	void ensurePartyInventoryHolder();
 	if (isActiveGM()) void giveOwnDeltas(game.scenes as never);
 
