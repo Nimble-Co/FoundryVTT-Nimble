@@ -1,36 +1,47 @@
 <script>
 	import { getContext } from 'svelte';
 
+	import localize from '#utils/localize.js';
 	import Editor from '../components/Editor.svelte';
 	import SecondaryNavigation from '../../components/SecondaryNavigation.svelte';
 
-	const subNavigation = [
+	const descriptionTabs = [
 		{
 			component: DescriptionTab,
-			label: 'Base',
+			label: 'NIMBLE.objectSheet.baseTab',
 			name: 'baseDescription',
 		},
 		{
 			component: UnidentifiedDescription,
-			label: 'Unidentified',
+			label: 'NIMBLE.objectSheet.unidentifiedTab',
 			name: 'unidentifiedDescription',
 		},
 		{
 			component: SecretDescriptionTab,
-			label: 'Secret',
+			label: 'NIMBLE.objectSheet.secretTab',
 			name: 'secretDescription',
 		},
 	];
 
 	let item = getContext('document');
-	let currentTab = $state(subNavigation[0]);
+	const isGM = game.user?.isGM === true;
+
+	const playerTab = $derived(
+		item.reactive.system.identified === false ? 'unidentifiedDescription' : 'baseDescription',
+	);
+	let subNavigation = $derived(
+		isGM ? descriptionTabs : descriptionTabs.filter((tab) => tab.name === playerTab),
+	);
+	let currentTab = $derived(subNavigation[0]);
 </script>
 
 {#snippet DescriptionTab()}
 	{#key item.reactive.system.description.public}
 		<div class="nimble-description-tab-content">
 			<header class="nimble-sheet-section-header">
-				<h3 class="nimble-heading" data-heading-variant="section">Description</h3>
+				<h3 class="nimble-heading" data-heading-variant="section">
+					{localize('NIMBLE.objectSheet.description')}
+				</h3>
 			</header>
 
 			<Editor
@@ -46,7 +57,9 @@
 	{#key item.reactive.system.description.secret}
 		<div class="nimble-description-tab-content">
 			<header class="nimble-sheet-section-header">
-				<h3 class="nimble-heading" data-heading-variant="section">Secret Notes</h3>
+				<h3 class="nimble-heading" data-heading-variant="section">
+					{localize('NIMBLE.objectSheet.secretNotes')}
+				</h3>
 			</header>
 
 			<Editor
@@ -62,7 +75,9 @@
 	{#key item.reactive.system.description.unidentified}
 		<div class="nimble-description-tab-content">
 			<header class="nimble-sheet-section-header">
-				<h3 class="nimble-heading" data-heading-variant="section">Unidentified Description</h3>
+				<h3 class="nimble-heading" data-heading-variant="section">
+					{localize('NIMBLE.objectSheet.unidentifiedDescription')}
+				</h3>
 			</header>
 
 			<Editor

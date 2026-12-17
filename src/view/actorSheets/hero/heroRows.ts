@@ -2,13 +2,13 @@ import type { RowCostProps } from '#types/components/actorSheets/RowCost.d.ts';
 import type { EffectNode } from '#types/effectTree.js';
 import { deliveryOfAttack } from '#utils/damage/attackDelivery.js';
 import { stepsThatThrowDice, withDiceCountsWorkedOut } from '#utils/damage/firstDiceOf.js';
+import { userItemDescription } from '#utils/documents/userItemDescription.js';
 import { childListsOf } from '#utils/treeManipulation/stepChildren.js';
 import type { RowUses, ViewOption } from '../parts/types.ts';
 import type { DragDescriptor } from '../shared/drag.ts';
 import {
 	activationCost,
 	activationOf,
-	rawDescriptionOf,
 	selectedProperties,
 	spellTier,
 } from '../shared/itemFields.ts';
@@ -436,7 +436,7 @@ export function itemRow(
 	const name = item.name;
 	const tier = spellTier(item);
 	const manaCost = spell && hasMana(actor, context) ? tier : 0;
-	const description = plainText(rawDescriptionOf(item));
+	const description = plainText(userItemDescription(item, context.userIsGm));
 	const range = rangeWords(item, context);
 	const when = whenWords(item);
 	const formula = damageFormula(item, context);

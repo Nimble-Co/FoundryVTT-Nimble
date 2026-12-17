@@ -4,6 +4,8 @@ import { actorTransformIdOf } from '#utils/actorTransformation/actorTransformPar
 import { isActorTransformPartCreate } from '#utils/actorTransformation/actorTransformPartCreate.js';
 import { refuseUnusable } from '#utils/actorTransformation/refuseUnusable.js';
 import enrichDocumentHTML from '#utils/documents/enrichDocumentHTML.js';
+import { shownItemName } from '#utils/documents/shownItemName.js';
+import { userItemName } from '#utils/documents/userItemName.js';
 import localize from '#utils/localize.js';
 import { keptD20 } from '#utils/reroll/checkRollOfCard.js';
 import { checkResult } from '#utils/rolls/checkResult.js';
@@ -374,10 +376,11 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 	}
 
 	async #confirmScrollUse(): Promise<boolean> {
+		const name = userItemName(this);
 		return Boolean(
 			await foundry.applications.api.DialogV2.confirm({
-				window: { title: this.name ?? '' },
-				content: `<p>${localize('NIMBLE.spellScroll.confirmUse', { scroll: this.name ?? '' })}</p>`,
+				window: { title: name },
+				content: `<p>${localize('NIMBLE.spellScroll.confirmUse', { scroll: name })}</p>`,
 				rejectClose: false,
 				modal: true,
 			}),
@@ -441,7 +444,7 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 
 		const chatData = {
 			speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-			flavor: this.name ?? '',
+			flavor: shownItemName(this),
 			rolls: [roll as object as Roll],
 			content: localize(
 				succeeded

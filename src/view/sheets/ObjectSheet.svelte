@@ -1,6 +1,7 @@
 <script>
 	import { setContext, untrack } from 'svelte';
 	import localize from '../../utils/localize.js';
+	import { userItemName } from '../../utils/documents/userItemName.js';
 	import updateDocumentImage from '../handlers/updateDocumentImage.js';
 
 	import IdentifierField from './components/IdentifierField.svelte';
@@ -12,6 +13,7 @@
 	import ItemTabs from './components/ItemTabs.svelte';
 	import WindowHead from '#view/actorSheets/parts/WindowHead.svelte';
 	import ObjectContainerConfig from './components/ObjectContainerConfig.svelte';
+	import ObjectIdentificationConfig from './components/ObjectIdentificationConfig.svelte';
 	import ObjectDescriptionTab from './pages/ObjectDescriptionTab.svelte';
 	import RangeConfig from './components/RangeConfig.svelte';
 	import ReachConfig from './components/ReachConfig.svelte';
@@ -92,6 +94,9 @@
 	const { objectTypes, objectSizeTypes, weaponProperties } = CONFIG.NIMBLE;
 
 	let { item, sheet } = $props();
+	const isGM = game.user?.isGM === true;
+	const shownName = $derived(userItemName(item.reactive));
+	const nameHidden = $derived(shownName !== item.reactive.name);
 
 	const navigation = [
 		{
@@ -161,13 +166,20 @@
 
 {#snippet configTab()}
 	<section class="nimble-sheet__body nimble-sheet__body--item">
-		<div>
-			<header class="nimble-section-header">
-				<h3 class="nimble-heading" data-heading-variant="section">Identifier</h3>
-			</header>
+		{#if !nameHidden}
+			<!-- The identifier is made from the real name. -->
+			<div>
+				<header class="nimble-section-header">
+					<h3 class="nimble-heading" data-heading-variant="section">Identifier</h3>
+				</header>
 
-			<IdentifierField {item} />
-		</div>
+				<IdentifierField {item} />
+			</div>
+		{/if}
+
+		{#if isGM}
+			<ObjectIdentificationConfig {item} />
+		{/if}
 
 		<div>
 			<header class="nimble-section-header">
@@ -426,6 +438,8 @@
 		{#snippet name()}<ItemHeader
 				{item}
 				placeholder={localize('NIMBLE.itemNamePlaceholder.object')}
+				{shownName}
+				readonly={nameHidden}
 			/>{/snippet}
 	</WindowHead>
 </header>

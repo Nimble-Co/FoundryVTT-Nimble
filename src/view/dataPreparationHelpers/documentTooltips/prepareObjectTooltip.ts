@@ -1,3 +1,5 @@
+import { userItemDescription } from '#utils/documents/userItemDescription.js';
+import localize from '#utils/localize.js';
 import type { NimbleObjectItem } from '../../../documents/item/object.js';
 import prepareObjectMetadata from '../metaData/prepareObjectMetadata.js';
 import prepareEmbeddedDocumentTooltipDescription from './prepareEmbeddedDocumentTooltipDescription.js';
@@ -13,8 +15,8 @@ export default async function prepareObjectTooltip(item: NimbleObjectItem): Prom
 
 	components.push(
 		await prepareEmbeddedDocumentTooltipDescription(
-			item.system?.description?.public || 'No description available.',
-			'Item Description',
+			userItemDescription(item) || localize('NIMBLE.objectTooltip.noDescription'),
+			localize('NIMBLE.objectTooltip.description'),
 			item,
 		),
 	);
