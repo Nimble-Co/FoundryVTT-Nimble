@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { wolfForm } from '../../../../tests/fixtures/actorTransformation.js';
+import { setUserIsGm } from '../../../../tests/fixtures/unidentifiedObject.ts';
 import { UNUSABLE_REASON, type UnusableReason } from '../../actorTransformation/unusableReason.js';
 import { UNARMED_STRIKE } from '../unarmedStrikeId.js';
 import {
@@ -51,6 +52,15 @@ describe('weaponOptionsFor', () => {
 			true,
 			false,
 		]);
+	});
+
+	it('names an unidentified weapon by its unidentified name for a player', () => {
+		setUserIsGm(false);
+		const hidden = { identified: false, unidentifiedName: 'Old Bow' };
+
+		expect(
+			weaponOptionsFor({ items: [weapon('Oathbow', 'range', hidden)] }, 'ranged')[0].name,
+		).toBe('Old Bow');
 	});
 
 	it('lists nothing for an ability with its own damage', () => {

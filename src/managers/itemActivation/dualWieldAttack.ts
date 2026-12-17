@@ -15,6 +15,7 @@ import {
 	rollModeOfWeapon,
 } from '../../utils/damage/dualWield.js';
 import { normalizeDamageRollFormula } from '../../utils/damage/normalizeDamageRollFormula.js';
+import { shownItemName } from '../../utils/documents/shownItemName.js';
 import type { IncomingReactionEntry } from '../../utils/incomingReactions/incomingReactionEntry.js';
 import localize from '../../utils/localize.js';
 import { canShowDiceAnimation, showDiceAnimation } from '../../utils/rolls/showDiceAnimation.js';
@@ -35,7 +36,7 @@ export function activatedWeaponRollMode(
  */
 export async function rollOtherWeapon(input: {
 	actor: Parameters<typeof getDamageBonusTotal>[0];
-	item: { uuid?: string | null; name: string };
+	item: { uuid?: string | null; name: string; type?: string; system?: unknown };
 	DamageRollClass: typeof DamageRoll;
 	first: DamageRoll;
 	firstFormula: string;
@@ -54,6 +55,7 @@ export async function rollOtherWeapon(input: {
 	const item = fromUuidSync(choice.otherItemUuid as `Item.${string}`) as {
 		uuid: string;
 		name: string;
+		type?: string;
 		identifier: string;
 		system: {
 			activation?: {
@@ -115,10 +117,10 @@ export async function rollOtherWeapon(input: {
 		: undefined;
 	const self = {
 		itemUuid: input.item.uuid ?? '',
-		label: input.item.name,
+		label: shownItemName(input.item),
 		damageType: context.damageType,
 	};
-	const otherSelf = { itemUuid: item.uuid, label: item.name, damageType };
+	const otherSelf = { itemUuid: item.uuid, label: shownItemName(item), damageType };
 	const { damageParts: _firstParts, ...sharedOptions } = firstOptions;
 	const otherOptions = {
 		...sharedOptions,
