@@ -248,7 +248,9 @@ describe('NimbleObjectItem.activate', () => {
 
 			await scroll.activate();
 
-			expect(chat.create).toHaveBeenCalledWith(expect.objectContaining({ flavor: 'Old Scroll' }));
+			expect(chat.create).toHaveBeenCalledWith(
+				expect.objectContaining({ flavor: expect.stringMatching(/^Old Scroll: /) }),
+			);
 		});
 
 		// "on a failure, it is wasted": the scroll is spent, the spell never happens.
