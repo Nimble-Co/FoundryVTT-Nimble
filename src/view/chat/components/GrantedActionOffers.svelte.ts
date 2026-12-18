@@ -184,7 +184,7 @@ function usedWithOf(
 	if (!found) return null;
 	if (choice === UNARMED_STRIKE) return { name: found.name, uuid: '' };
 	const item = [...(actor.items ?? [])].find((each) => each.uuid === choice);
-	return { name: shownItemName(item), uuid: choice };
+	return { name: shownItemName(item) || found.name, uuid: choice };
 }
 
 /** The attack lines of a chat card: per section the lines the user can use, and the used ones. */
