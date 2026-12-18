@@ -5,7 +5,7 @@ import type {
 } from '#types/resourceCost.d.ts';
 import { RESOURCE_COST_KINDS } from '../../utils/cost/resourceCost.js';
 import { shownItemName } from '../../utils/documents/shownItemName.js';
-import { USABLE_ITEM_TYPES } from './_itemTypes.js';
+import { type RuleItemTypes, USABLE_ITEM_TYPES } from './_itemTypes.js';
 import { withWidget } from './_widgetOption.js';
 import { NimbleBaseRule } from './base.js';
 
@@ -129,7 +129,7 @@ class ResourceCostRule<
 	static override description = 'NIMBLE.rules.resourceCost.description';
 	static override icon = 'fa-solid fa-hand-holding-droplet';
 
-	static override itemTypes = USABLE_ITEM_TYPES;
+	static override itemTypes: RuleItemTypes = USABLE_ITEM_TYPES;
 
 	declare kind: ResourceCostKind;
 

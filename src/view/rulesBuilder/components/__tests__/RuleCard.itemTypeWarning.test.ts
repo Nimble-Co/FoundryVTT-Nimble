@@ -74,6 +74,13 @@ describe('the item type warning on a rule card', () => {
 		);
 	});
 
+	it.each(['boon', 'class', 'background', 'ancestry'])(
+		'a Spell or Attack Option on a %s item has no warning, as the roll window reads it from the whole actor',
+		(type) => {
+			expect(warningOf({ id: 'r1', type: 'useOption' }, itemOf(type))).toBeNull();
+		},
+	);
+
 	it('a Charge Consumer on a boon warns, but not when it is offered on a card', () => {
 		const rule = { id: 'r1', type: 'chargeConsumer' };
 
