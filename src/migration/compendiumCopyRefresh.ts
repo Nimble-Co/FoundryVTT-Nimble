@@ -131,15 +131,8 @@ class CompendiumCopyRefresh {
 		);
 	}
 
-	/**
-	 * Gives a matched copy the pack value at each path, while every path holds the old value or the
-	 * pack value already. A copy that holds neither at a path stays as it is, and the context names
-	 * it. A field the copy never stored counts as the old value when that is an empty default.
-	 */
-	async refresh(source: Json, context?: MigrationContext): Promise<void> {
-		const row = this.#match(source);
-		if (!row) return;
-		const pack = await this.#packDocument(row);
+	/** The paths a copy holds the old value at, and the paths it holds neither value at. */
+	#compare(source: Json, row: CopyRefreshRow, pack: Json): { stale: string[]; gmEdited: string[] } {
 		const paths = Object.keys(row.old);
 		const packValue = (path: string) => foundry.utils.getProperty(pack, path);
 		const missing = paths.find((path) => packValue(path) === undefined);
@@ -151,36 +144,66 @@ class CompendiumCopyRefresh {
 		};
 		const isNew = (path: string) => sameContent(path, held(path), packValue(path));
 		const isOld = (path: string) => sameContent(path, held(path), row.old[path]);
-		const gmEdited = paths.filter((path) => !isNew(path) && !isOld(path));
+		return {
+			stale: paths.filter((path) => !isNew(path)),
+			gmEdited: paths.filter((path) => !isNew(path) && !isOld(path)),
+		};
+	}
+
+	/**
+	 * Gives a matched copy the pack value at each path, while every path holds the old value or the
+	 * pack value already. A copy that holds neither at a path stays as it is, and the context names
+	 * it. A field the copy never stored counts as the old value when that is an empty default.
+	 */
+	async refresh(source: Json, context?: MigrationContext): Promise<void> {
+		const row = this.#match(source);
+		if (!row) return;
+		const pack = await this.#packDocument(row);
+		const { stale, gmEdited } = this.#compare(source, row, pack);
 		if (gmEdited.length > 0) {
 			context?.gmEdited?.(source, gmEdited);
 			return;
 		}
-		const stale = paths.filter((path) => !isNew(path));
 		if (stale.length === 0) return;
 		for (const path of stale) {
-			foundry.utils.setProperty(source, path, foundry.utils.deepClone(packValue(path)));
+			const value = foundry.utils.getProperty(pack, path);
+			foundry.utils.setProperty(source, path, foundry.utils.deepClone(value));
 		}
 		console.log(`Nimble Migration | ${String(source.name)}: new pack ${stale.join(', ')}`);
 	}
 
-	/** The pack document's data, read once. Throws when it cannot be read or is of another type. */
-	#packDocument(row: CopyRefreshRow): Promise<Json> {
-		let found = this.#packDocuments.get(row.snapshotId);
+	/**
+	 * The pack document of a copy that holds its values after the refresh, read and changed by
+	 * nothing. Null for a copy that no row matches, or that the GM edited.
+	 */
+	async refreshedPack(source: Json): Promise<Json | null> {
+		const row = this.#match(source);
+		if (!row) return null;
+		const pack = await this.#packDocument(row);
+		return this.#compare(source, row, pack).gmEdited.length > 0 ? null : pack;
+	}
+
+	/** A pack document by its snapshot id, read once. Throws when it cannot be read or is of another type. */
+	async packDocument(snapshotId: string, type: string): Promise<Json> {
+		let found = this.#packDocuments.get(snapshotId);
 		if (!found) {
 			found = (async () => {
-				const data = await this.#read(row.snapshotId);
-				if (!isRecord(data)) throw new Error(`could not read ${row.snapshotId}`);
-				if (data.type !== row.type) {
-					throw new Error(`${row.snapshotId} is a ${String(data.type)}, not a ${row.type}`);
-				}
+				const data = await this.#read(snapshotId);
+				if (!isRecord(data)) throw new Error(`could not read ${snapshotId}`);
 				return data;
 			})();
-			this.#packDocuments.set(row.snapshotId, found);
+			this.#packDocuments.set(snapshotId, found);
 		}
-		return found;
+		const data = await found;
+		if (data.type !== type)
+			throw new Error(`${snapshotId} is a ${String(data.type)}, not a ${type}`);
+		return data;
+	}
+
+	#packDocument(row: CopyRefreshRow): Promise<Json> {
+		return this.packDocument(row.snapshotId, row.type);
 	}
 }
 
-export { CompendiumCopyRefresh };
+export { CompendiumCopyRefresh, sourceIdOf };
 export type { CopyRefreshRow };

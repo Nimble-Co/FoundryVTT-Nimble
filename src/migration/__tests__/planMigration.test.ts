@@ -233,6 +233,51 @@ describe('planMigration', () => {
 		]);
 	});
 
+	describe('which documents keep the changes of a hook', () => {
+		async function keptBy(root: PlanRoot, excluded: string[], ids: string[]) {
+			const kept: Record<string, boolean | undefined> = {};
+			const probe = migration(98, 'content', {
+				async updateActor(source: any, context) {
+					kept.actor = context?.keeps?.(source);
+					for (const id of ids) kept[id] = context?.keeps?.({ _id: id });
+				},
+			});
+			await planMigration([root], [probe], { excluded: new Set(excluded) });
+			return kept;
+		}
+
+		it('a copy the GM keeps out does not, nor an item added to an actor kept out', async () => {
+			const root = actorRoot([packItem('parry', 'Parry'), packItem('claw', 'Claw')]);
+
+			expect(await keptBy(root, ['Actor.gorm.Item.parry'], ['parry', 'claw', 'new'])).toEqual({
+				actor: true,
+				parry: false,
+				claw: true,
+				new: true,
+			});
+			expect(await keptBy(root, ['Actor.gorm'], ['claw', 'new'])).toEqual({
+				actor: false,
+				claw: true,
+				new: false,
+			});
+		});
+
+		it('an unlinked token does not keep a change to an item of its base actor', async () => {
+			const token: PlanRoot = {
+				...actorRoot([packItem('parry', 'Parry'), packItem('own', 'Parry')]),
+				uuid: 'Scene.temple.Token.t1.Actor.gorm',
+				delta: { itemIds: ['own'], effectIds: [] },
+			};
+
+			expect(await keptBy(token, [], ['parry', 'own', 'new'])).toEqual({
+				actor: true,
+				parry: false,
+				own: true,
+				new: true,
+			});
+		});
+	});
+
 	it('records an error with the migration that threw, and goes on', async () => {
 		const broken = migration(97, 'content', {
 			async updateItem(source: any) {

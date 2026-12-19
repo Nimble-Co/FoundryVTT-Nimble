@@ -138,6 +138,7 @@ class RootRun {
 			uuid: this.root.uuid,
 			gmEdited: (document, paths) => this.#noteGmEdit(migration, document, paths),
 			note: (document, text) => this.#note(migration, document, text),
+			keeps: (document) => this.#keeps(document),
 		};
 		const before = this.#snapshot();
 		await this.#alwaysHooks(migration);
@@ -212,6 +213,16 @@ class RootRun {
 			text,
 			holder: this.root.holder ?? { kind: 'sidebar' },
 		});
+	}
+
+	/** An actor kept out keeps the changes to its items, but not an item a hook adds to it. */
+	#keeps(document: Json): boolean {
+		const uuid = this.#uuidOf(document);
+		if (this.excluded.has(uuid)) return false;
+		if (uuid === this.root.uuid) return true;
+		const added = !itemsOf(this.data).some((item) => item._id === document._id);
+		if (added) return !this.excluded.has(this.root.uuid);
+		return !this.root.delta || this.root.delta.itemIds.includes(document._id);
 	}
 
 	#uuidOf(document: Json): string {
