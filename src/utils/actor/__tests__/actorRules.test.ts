@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { unidentifiedRing } from '../../../../tests/fixtures/unidentifiedObject.js';
 import { UNUSABLE_REASON, type UnusableReason } from '../../actorTransformation/unusableReason.js';
 import { ruleKey, ruleLabel, rulesOfType, runningRule } from '../actorRules.js';
 
@@ -10,6 +11,11 @@ describe('ruleLabel', () => {
 
 	it('gives the item name when the label is empty', () => {
 		expect(ruleLabel({ label: '', parentDocument: { name: 'Feature' } })).toBe('Feature');
+	});
+
+	it('gives the unidentified name of an unidentified object', () => {
+		expect(ruleLabel({ label: '', parentDocument: unidentifiedRing() })).toBe('Plain Ring');
+		expect(ruleLabel({ label: 'Fly', parentDocument: unidentifiedRing() })).toBe('Fly');
 	});
 
 	it('gives an empty string with no label and no item name', () => {

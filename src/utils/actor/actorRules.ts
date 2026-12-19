@@ -1,5 +1,6 @@
 import type { RuleOf, RuleType } from '#types/ruleTypes.d.ts';
 import { type DocLink, docLink } from '#utils/documents/docLink.ts';
+import { shownItemName } from '#utils/documents/shownItemName.js';
 import { isEffectParent } from '../../models/rules/_ruleParent.js';
 import type { ActorTransformHolder } from '../actorTransformation/currentActorTransform.js';
 import type { UsableItem } from '../actorTransformation/unusableReason.js';
@@ -22,9 +23,9 @@ export function rulesOfType<T extends RuleType>(
 /** What a card or a window calls a rule: its label, or the name of its item. */
 export function ruleLabel(rule: {
 	label?: string;
-	parentDocument?: { name?: string | null } | null;
+	parentDocument?: Parameters<typeof shownItemName>[0];
 }): string {
-	return rule.label || rule.parentDocument?.name || '';
+	return rule.label || shownItemName(rule.parentDocument);
 }
 
 /** What a card calls a rule, with the uuid of its item or effect, so the name can open it. */

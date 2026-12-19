@@ -1,9 +1,11 @@
 import { SYSTEM_ID } from '#system';
-import type { UseItemNode } from '#types/effectTree.d.ts';
+import type { UseItemNode, UseItemRef } from '#types/effectTree.d.ts';
 import type { StepSource } from '#types/useItemStep.d.ts';
 import { isInlineUse } from '#utils/chat/inlineUses.js';
+import { shownItemName } from '#utils/documents/shownItemName.js';
 import localize from '#utils/localize.js';
 import { pickStepItem } from './pickStepItem.js';
+import { prepareStepItemUse } from './spellCopy.js';
 import { stepUseOptions } from './stepUseOptions.js';
 
 const USED_FLAG = 'usedItemSteps';
@@ -21,17 +23,36 @@ interface CardFlags {
 	[USED_FLAG]?: Record<string, boolean>;
 }
 
-const flagsOf = (card: StepCard) => (card.flags?.[SYSTEM_ID] ?? {}) as CardFlags;
+const flagsOf = (card: StepCard | null | undefined) =>
+	(card?.flags?.[SYSTEM_ID] ?? {}) as CardFlags;
 
 /** Whether the button of the step on this card was used. */
 export function itemStepUsed(card: StepCard, nodeId: string): boolean {
 	return flagsOf(card)[USED_FLAG]?.[nodeId] === true;
 }
 
-function cardSource(card: StepCard): StepSource | null {
+function cardSource(card: StepCard | null | undefined): StepSource | null {
 	const uuid = flagsOf(card).itemUuid;
 	const item = uuid ? (fromUuidSync(uuid as never, { strict: false }) as StepSource | null) : null;
-	return item ? { uuid: item.uuid, name: item.name, actor: item.actor } : null;
+	if (!item) return null;
+	const { uuid: itemUuid, name, type, system, actor } = item;
+	return { uuid: itemUuid, name, type, system, actor };
+}
+
+/**
+ * The items of the step as its card shows them. One that is unidentified on the actor has its
+ * unidentified name, and no link to the real item.
+ */
+export function shownStepItems(
+	card: unknown,
+	node: Pick<UseItemNode, 'items'>,
+): Pick<UseItemRef, 'name' | 'uuid'>[] {
+	const own = [...(cardSource(card as StepCard | null | undefined)?.actor?.items ?? [])];
+	return node.items.map(({ identifier, name, uuid }) => {
+		const item = own.find((each) => each.system?.identifier === identifier);
+		const shown = shownItemName(item);
+		return item && shown !== item.name ? { name: shown, uuid: null } : { name, uuid };
+	});
 }
 
 /**
@@ -57,7 +78,7 @@ export async function useItemFromCard(card: StepCard, node: UseItemNode): Promis
 		...(onHost && card.id ? { host: { cardId: card.id } } : {}),
 		spendsAction: !freeOfAction,
 	});
-	const use = await source.actor.prepareItemUse(item.id, options);
+	const use = await prepareStepItemUse(source.actor, item, options);
 	if (!use || itemStepUsed(card, node.id)) return false;
 	await use.finish();
 	if (!used()) return false;

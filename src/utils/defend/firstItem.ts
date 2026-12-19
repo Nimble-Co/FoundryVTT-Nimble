@@ -1,5 +1,6 @@
 import type { UseItemRef } from '#types/effectTree.d.ts';
 import type { StepActor, StepItem } from '#types/useItemStep.d.ts';
+import { userItemName } from '../documents/userItemName.js';
 import localize from '../localize.js';
 import { usableItemsOf } from '../useItemStep/pickStepItem.js';
 
@@ -28,11 +29,13 @@ export function givesActorTransform(item: FirstItem): boolean {
 /** The line that tells what the row uses before the Interpose and the Defend. */
 export function firstItemNote(items: readonly FirstItem[]): string {
 	if (items.length > 1) {
-		return localize(`${TEXT}.firstItems`, { items: items.map((item) => item.name).join(', ') });
+		return localize(`${TEXT}.firstItems`, {
+			items: items.map((item) => userItemName(item)).join(', '),
+		});
 	}
 	const [item] = items;
 	if (!item) return '';
 	return localize(givesActorTransform(item) ? `${TEXT}.firstForm` : `${TEXT}.firstItem`, {
-		item: item.name,
+		item: userItemName(item),
 	});
 }

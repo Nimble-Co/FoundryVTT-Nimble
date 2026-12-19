@@ -3713,6 +3713,10 @@
 					"label": "Items",
 					"hint": "The player can pick only the items that the creature has and can use."
 				},
+				"copyIfNotOwned": {
+					"label": "Cast a copy of a spell the creature does not have",
+					"hint": "A spell in the list that the creature does not have is cast from a copy of the compendium spell. The creature gets no new item. A spell that it has is cast as its own."
+				},
 				"how": {
 					"label": "How",
 					"hint": "At once: the item is used with no window. This is only for one item. With a button: the card of the event gets a button that opens the item's normal window. As normal: there is no button, and the normal use is free while the \"Only while\" condition is true.",
@@ -3748,6 +3752,17 @@
 					"hint": "From the lowest to the highest. 0 is a cantrip. Only the spells that the creature knows, can use and has unlocked show in the list. An upcast can go up to the highest tier, and no higher.",
 					"lowest": "Lowest tier",
 					"highest": "Highest tier"
+				},
+				"spellSchools": {
+					"label": "Spell schools",
+					"known": {
+						"label": "Known schools only",
+						"hint": "The list shows only spells of a school that the creature's features give it."
+					},
+					"notCastThisTurn": {
+						"label": "Schools not cast this turn",
+						"hint": "The list leaves out the schools that the creature cast a spell from this turn. Outside combat, all schools show."
+					}
 				},
 				"tieredSpellsOnly": {
 					"label": "Tiered spells only",
@@ -6657,6 +6672,12 @@
 				},
 				"noTempHp": "Gives no temp HP",
 				"notCurrentForm": "Not for the current form",
+				"copyIfNotOwned": "Cast a copy of a spell the creature does not have",
+				"spellChoice": "A spell the player chooses",
+				"lowestTier": "Lowest tier",
+				"highestTier": "Highest tier",
+				"knownSchools": "Known schools only",
+				"schoolsNotCastThisTurn": "Schools not cast this turn",
 				"text": "Text on the card",
 				"textHint": "For what the table checks."
 			}
@@ -8326,6 +8347,7 @@
 				"use": "Use",
 				"used": "Used",
 				"oneOf": "One of {names}",
+				"spell": "A spell: {tiers}",
 				"usedAlready": "This was used already."
 			}
 		}

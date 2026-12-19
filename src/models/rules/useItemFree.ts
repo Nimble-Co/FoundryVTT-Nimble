@@ -1,6 +1,7 @@
 import type {
 	CardEventMoment,
 	FreeUseHost,
+	SpellSchoolFilter,
 	SpellTierRange,
 	TurnMomentType,
 } from '#types/cardEvent.d.ts';
@@ -16,12 +17,13 @@ import {
 import { givesCurrentActorTransform } from '#utils/actorTransformation/currentActorTransform.js';
 import { hasRuleCharge } from '#utils/chargePool/ruleChargeGate.js';
 import { lineChoice } from '#utils/chat/lineChoice.js';
+import { shownItemName } from '#utils/documents/shownItemName.js';
 import { turnMoment } from '#utils/lastsUntil/turnMoment.js';
 import { findInitiativeCard } from '#utils/movement/findInitiativeCard.js';
 import { cardAttackOutcome, cardAttackRollMode } from '#utils/rolls/cardAttackOutcome.js';
 import { isTieredSpell } from '#utils/spell/isTieredSpell.js';
 import { offerFreeUse } from '#utils/useItemFree/offerFreeUse.js';
-import { isSpellInTiers } from '#utils/useItemFree/spellsInTiers.js';
+import { isSpellInTiers, spellSchoolTest } from '#utils/useItemFree/spellsInTiers.js';
 import { usableItemsOf } from '#utils/useItemStep/pickStepItem.js';
 import type { ItemActivationManager } from '../../managers/ItemActivationManager.js';
 import { itemRefsField } from './_itemRefsField.js';
@@ -87,6 +89,16 @@ function tierField(name: 'lowest' | 'highest') {
 	});
 }
 
+function schoolField(name: keyof SpellSchoolFilter) {
+	return new foundry.data.fields.BooleanField({
+		required: true,
+		nullable: false,
+		initial: false,
+		label: `${WORDS}.spellSchools.${name}.label`,
+		hint: `${WORDS}.spellSchools.${name}.hint`,
+	});
+}
+
 // One free use for each card, though a card can reach the rule once for each target. Only the
 // newest keys are kept: a card reaches the rule soon after it is made.
 const usedForCard = new Set<string>();
@@ -133,6 +145,16 @@ function schema() {
 			hint: `${WORDS}.items.hint`,
 			showWhen: (data: Record<string, unknown>) => data.uses === 'items',
 		}),
+		copyIfNotOwned: new fields.BooleanField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: false,
+				label: `${WORDS}.copyIfNotOwned.label`,
+				hint: `${WORDS}.copyIfNotOwned.hint`,
+				showWhen: (data: Record<string, unknown>) => data.uses === 'items',
+			}),
+		),
 		spellTiers: new fields.SchemaField(
 			{ lowest: tierField('lowest'), highest: tierField('highest') },
 			withWidget({
@@ -141,6 +163,15 @@ function schema() {
 				label: `${WORDS}.spellTiers.label`,
 				hint: `${WORDS}.spellTiers.hint`,
 				widget: 'inlineFields',
+				showWhen: (data: Record<string, unknown>) => data.uses === 'spell',
+			}) as unknown as never,
+		),
+		spellSchools: new fields.SchemaField(
+			{ known: schoolField('known'), notCastThisTurn: schoolField('notCastThisTurn') },
+			withWidget({
+				required: true,
+				nullable: false,
+				label: `${WORDS}.spellSchools.label`,
 				showWhen: (data: Record<string, unknown>) => data.uses === 'spell',
 			}) as unknown as never,
 		),
@@ -334,7 +365,9 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	declare uses: (typeof USES)[number];
 	declare itemIdentifier: string;
 	declare items: UseItemRef[];
+	declare copyIfNotOwned: boolean;
 	declare spellTiers: SpellTierRange;
+	declare spellSchools: Required<SpellSchoolFilter>;
 	declare triggers: Trigger[];
 	declare how: How;
 
@@ -470,8 +503,7 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	 */
 	freeNormalUse(item: IdentifiedItem): ItemActivationManager.FreeUse | null {
 		if (this.#how() !== 'asNormal' || this.disabled || !this.isOnActor) return null;
-		const given =
-			this.uses === 'spell' ? isSpellInTiers(item as never, this.#tiers()) : this.#usesItem(item);
+		const given = this.uses === 'spell' ? this.#givesSpell(item) : this.#usesItem(item);
 		if (!given || this.#isCurrentActorTransform(item) || !this.test()) return null;
 		if (!hasRuleCharge(this.actor, this.#pool())) return null;
 		return {
@@ -493,6 +525,22 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	#tiers(): SpellTierRange {
 		const { lowest = 0, highest = 0 } = this.spellTiers ?? {};
 		return { lowest, highest: Math.max(lowest, highest) };
+	}
+
+	/** A spell in the tier range, of a school the filters let through. */
+	#givesSpell(item: IdentifiedItem): boolean {
+		if (!isSpellInTiers(item as never, this.#tiers())) return false;
+		return spellSchoolTest(this.actor as never, this.#schools())(item as never);
+	}
+
+	/** The school filters that are on. Undefined with none. */
+	#schools(): SpellSchoolFilter | undefined {
+		const { known = false, notCastThisTurn = false } = this.spellSchools ?? {};
+		const filter: SpellSchoolFilter = {
+			...(known ? { known } : {}),
+			...(notCastThisTurn ? { notCastThisTurn } : {}),
+		};
+		return Object.keys(filter).length ? filter : undefined;
 	}
 
 	/** The items the rule can use: its one item, or its list. */
@@ -617,8 +665,12 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 	async #offer(reason: ItemActivationManager.FreeUse['reason'], use: TriggeredUse): Promise<void> {
 		const actor = this.actor as unknown as StepActor & { uuid: string; name: string | null };
 		const spellTiers = this.uses === 'spell' ? this.#tiers() : null;
+		const spellSchools = spellTiers ? this.#schools() : undefined;
 		const notCurrentForm = !spellTiers && !!this.notCurrentForm;
-		const items = spellTiers ? [] : usableItemsOf(actor, this.#refs(), { notCurrentForm });
+		const copyIfNotOwned = this.uses === 'items' && !!this.copyIfNotOwned;
+		const items = spellTiers
+			? []
+			: usableItemsOf(actor, this.#refs(), { notCurrentForm, copyIfNotOwned });
 		if (!spellTiers && items.length < 1) return;
 		const host = await this.#hostOf(use);
 		if (!host) return;
@@ -626,17 +678,19 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		await offerFreeUse(
 			{
 				holder: { uuid: actor.uuid, name: actor.name ?? '' },
-				items: items.map(({ system, name, img, uuid }) => ({
-					identifier: system?.identifier ?? '',
-					name,
-					img: img ?? null,
-					uuid,
+				items: items.map((item) => ({
+					identifier: item.system?.identifier ?? '',
+					name: shownItemName(item),
+					img: item.img ?? null,
+					uuid: item.uuid,
 				})),
 				...(spellTiers ? { spellTiers } : {}),
+				...(spellSchools ? { spellSchools } : {}),
 				free: { ...this.#triggeredFree(reason, use), upcast: true },
 				...(this.sameRollMode ? { sameRollMode: true } : {}),
 				...(choice ? { choice } : {}),
 				...(notCurrentForm ? { notCurrentForm: true } : {}),
+				...(copyIfNotOwned ? { copyIfNotOwned: true } : {}),
 				text: (this.cardText ?? '').trim(),
 				img: this.parentDocument.img ?? null,
 			},

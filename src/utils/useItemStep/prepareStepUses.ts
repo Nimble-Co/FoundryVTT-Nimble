@@ -4,6 +4,7 @@ import type { StepSource } from '#types/useItemStep.d.ts';
 import { withCostChange } from '#utils/combat/withCostChange.js';
 import { beforeCardSteps } from './beforeCardSteps.js';
 import { pickStepItem } from './pickStepItem.js';
+import { prepareStepItemUse } from './spellCopy.js';
 import { stepUseOptions } from './stepUseOptions.js';
 
 /** The uses that the Use an Item steps before the card start, prepared. */
@@ -45,7 +46,7 @@ export async function prepareStepUses(
 		const item = await pickStepItem(source, node, chain);
 		if (!item) return null;
 		const { options, used } = stepUseOptions(source, node, chain, { host: stepHost(free?.host) });
-		const use = await actor.prepareItemUse(item.id, options);
+		const use = await prepareStepItemUse(actor, item, options);
 		if (!use) return null;
 		if (!node.freeOf.includes('action')) {
 			const base = resolveCharacterItemActionCost(actor, item as never);

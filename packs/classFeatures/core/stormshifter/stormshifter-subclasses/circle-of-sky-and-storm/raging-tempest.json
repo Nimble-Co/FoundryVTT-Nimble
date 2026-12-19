@@ -22,6 +22,10 @@
 					"lowest": 0,
 					"highest": 0
 				},
+				"spellSchools": {
+					"known": true,
+					"notCastThisTurn": true
+				},
 				"triggers": [
 					"onCrit"
 				],

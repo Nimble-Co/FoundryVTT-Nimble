@@ -1364,6 +1364,53 @@ describe('a prepared use of a hero in combat', () => {
 	});
 });
 
+describe('a prepared use of a copy that the hero does not have', () => {
+	/** A copy of the spell, made for the hero, but not in its items. */
+	function copyOf(actor: Hero) {
+		const copy = spell(actor, { cost: { type: 'action', quantity: 2 } });
+		actor.items.get = () => undefined;
+		return copy;
+	}
+
+	const prepareCopy = (actor: Hero, copy: unknown, options = {}) =>
+		NimbleCharacter.prototype.prepareUseOf.call(actor as never, copy as never, options);
+
+	it('spends its actions and counts one attack, as a use of an own item does', async () => {
+		const { actor, combatant } = fighter();
+
+		await (await prepareCopy(actor, copyOf(actor)))?.finish();
+
+		expect(combatant.system.actions.base.current).toBe(1);
+		expect(combatant.attacks.count).toBe(1);
+	});
+
+	it('has the Rushed Attack disadvantage', async () => {
+		const { actor } = fighter({ attacks: 1 });
+
+		await prepareCopy(actor, copyOf(actor));
+
+		expect(dialog.opened[0]).toMatchObject({ rollMode: -1, rushedAttack: 2, spendsActions: 2 });
+	});
+
+	it('that a step does not free of its action spends the actions', async () => {
+		const { actor, combatant } = fighter();
+		const free = { of: ['mana'], reason: { key: 'Part of' }, spendsAction: true };
+
+		await (await prepareCopy(actor, copyOf(actor), { free }))?.finish();
+
+		expect(combatant.system.actions.base.current).toBe(1);
+	});
+
+	it('is refused when it is Unusable', async () => {
+		const { actor, combatant } = fighter();
+		const copy = copyOf(actor);
+		copy.unusable = UNUSABLE_REASON;
+
+		expect(await prepareCopy(actor, copy)).toBeNull();
+		expect(combatant.system.actions.base.current).toBe(3);
+	});
+});
+
 describe('a use with a Use an Item step before the card', () => {
 	const BEAST = { identifier: 'beast', name: 'Beast of the Pack', img: null, uuid: null };
 

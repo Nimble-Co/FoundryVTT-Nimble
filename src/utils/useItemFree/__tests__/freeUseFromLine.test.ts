@@ -395,6 +395,237 @@ describe('a spell the player chooses', () => {
 	});
 });
 
+describe('a spell the player chooses, by school', () => {
+	const cantrip = (id: string, school: string) => ({
+		id,
+		uuid: `Actor.tessa.Item.${id}`,
+		name: id,
+		img: `${id}.webp`,
+		type: 'spell',
+		flags: {},
+		system: { identifier: id, tier: 0, school },
+	});
+	const SHOCK = cantrip('shock', 'lightning');
+	const GUST = cantrip('gust', 'wind');
+	const FROST = cantrip('frost', 'ice');
+	const MASTER_OF_STORMS = {
+		id: 'mos',
+		uuid: 'Actor.tessa.Item.mos',
+		name: 'Master of Storms',
+		type: 'feature',
+		flags: {},
+		system: {
+			identifier: 'master-of-storms',
+			rules: [{ type: 'grantSpells', mode: 'auto', schools: ['lightning', 'wind'], tiers: [0] }],
+		},
+	};
+
+	/** A hero who cast from these schools this turn of the started combat. */
+	function tessa(castThisTurn: string[] = []) {
+		const { actor } = grom();
+		const turnUses = Object.fromEntries(
+			castThisTurn.map((school) => [`spellSchool:${school}`, 'fight:2:1']),
+		);
+		return Object.assign(actor, {
+			items: [MASTER_OF_STORMS, SHOCK, GUST, FROST],
+			system: { resources: { highestUnlockedSpellTier: 3 } },
+			getFlag: (_scope: string, key: string) => (key === 'turnUses' ? turnUses : undefined),
+		});
+	}
+
+	const schoolOffer = (spellSchools: FreeUseOffer['spellSchools']) =>
+		offer({
+			items: [],
+			spellTiers: { lowest: 0, highest: 0 },
+			spellSchools,
+			free: { of: ['mana'], reason: REASON, upcast: true, highestTier: 0 },
+		});
+
+	let combat: unknown;
+	beforeEach(() => {
+		combat = globals.game.combat;
+		globals.game.combat = { started: true, id: 'fight', round: 2, turn: 1 };
+	});
+	afterEach(() => {
+		globals.game.combat = combat;
+	});
+
+	async function listed(
+		actor: ReturnType<typeof tessa>,
+		spellSchools: FreeUseOffer['spellSchools'],
+	) {
+		live(actor as never);
+		dependencies.chooseStepItem = vi.fn(async (_source, items) => items[0]);
+		const line = freeUseLine(schoolOffer(spellSchools));
+		await freeUseFromLine(cardWith([line]), line);
+		const chosen = vi.mocked(dependencies.chooseStepItem).mock.calls[0]?.[1];
+		const used = actor.prepareItemUse.mock.calls[0]?.[0];
+		return chosen ? chosen.map((item) => item.id) : used ? [used] : [];
+	}
+
+	it("Known schools: only spells of the schools that the hero's features give", async () => {
+		expect(await listed(tessa(), { known: true })).toEqual(['gust', 'shock']);
+	});
+
+	it('Known schools: a school that the player picked on a feature counts too', async () => {
+		const actor = tessa();
+		const study = {
+			id: 'study',
+			type: 'feature',
+			system: {
+				rules: [
+					{
+						type: 'grantSpells',
+						mode: 'selectSchool',
+						schools: ['ice', 'radiant'],
+						chosenSchools: ['ice'],
+					},
+					{ type: 'grantSpells', mode: 'auto', schools: ['known'] },
+				],
+			},
+		};
+		actor.items = [...actor.items, study] as never;
+
+		expect(await listed(actor, { known: true })).toEqual(['frost', 'gust', 'shock']);
+	});
+
+	it('Not cast this turn: leaves out a school the hero cast from this turn', async () => {
+		expect(await listed(tessa(['lightning']), { notCastThisTurn: true })).toEqual([
+			'frost',
+			'gust',
+		]);
+	});
+
+	it('both: a known school not cast from this turn', async () => {
+		expect(await listed(tessa(['lightning']), { known: true, notCastThisTurn: true })).toEqual([
+			'gust',
+		]);
+	});
+
+	it('outside combat, no school counts as cast this turn', async () => {
+		globals.game.combat = null;
+
+		expect(await listed(tessa(['lightning']), { notCastThisTurn: true })).toHaveLength(3);
+	});
+
+	it('with no school left, the button says why and casts nothing', () => {
+		const actor = tessa(['lightning', 'wind']);
+		live(actor as never);
+		const line = freeUseLine(schoolOffer({ known: true, notCastThisTurn: true }));
+
+		expect(freeUseBlockedReason(line.action as FreeUseAction)).toBe('No spell to cast: Cantrip');
+	});
+});
+
+describe('a named spell the hero does not own', () => {
+	const MOCKERY_UUID = 'Compendium.nimble.spells.Item.mockery';
+	const MOCKERY = {
+		identifier: 'vicious-mockery',
+		name: 'Vicious Mockery',
+		img: 'mockery.webp',
+		uuid: MOCKERY_UUID,
+	};
+	const FLAME_SWORD_UUID = 'Compendium.nimble.items.Item.flame-sword';
+	const compendium: Record<string, { type: string; name: string }> = {
+		[MOCKERY_UUID]: { type: 'spell', name: 'Vicious Mockery' },
+		[FLAME_SWORD_UUID]: { type: 'weapon', name: 'Flame Sword' },
+	};
+
+	let config: unknown;
+	beforeEach(() => {
+		config = globals.CONFIG.Item.documentClass;
+		globals.CONFIG.Item.documentClass = class {
+			parent: unknown;
+			constructor(data: object, { parent }: { parent: unknown }) {
+				Object.assign(this, data);
+				this.parent = parent;
+			}
+		};
+		globals.fromUuid = vi.fn(async (uuid: string) => {
+			const entry = compendium[uuid];
+			return entry
+				? { ...entry, toObject: () => ({ _id: 'source-id', ...entry, system: { tier: 0 } }) }
+				: null;
+		});
+	});
+	afterEach(() => {
+		globals.CONFIG.Item.documentClass = config;
+		delete globals.fromUuid;
+	});
+
+	/** Grom, with no spell, and a `prepareUseOf` that uses the copy. */
+	function bard() {
+		const { actor } = grom();
+		const prepareUseOf = vi.fn(async (_copy: unknown, options: { onUsed?(): void }) => ({
+			finish: async () => {
+				options.onUsed?.();
+				return { id: 'mockery-card' };
+			},
+		}));
+		const owner = Object.assign(actor, { prepareUseOf });
+		globals.fromUuidSync = (uuid: string) =>
+			uuid === owner.uuid ? owner : (compendium[uuid] ?? null);
+		return owner;
+	}
+
+	it('with Cast a copy, the button casts a copy of the spell, and the hero gets no item', async () => {
+		const actor = bard();
+		const line = freeUseLine(offer({ items: [MOCKERY], copyIfNotOwned: true }));
+		const card = cardWith([line]);
+
+		expect(freeUseBlockedReason(line.action as FreeUseAction)).toBeNull();
+		expect(await freeUseFromLine(card, line)).toBe(true);
+
+		const [copy, options] = actor.prepareUseOf.mock.calls[0] ?? [];
+		expect(copy).toMatchObject({
+			name: 'Vicious Mockery',
+			type: 'spell',
+			parent: actor,
+			_stats: { compendiumSource: MOCKERY_UUID },
+		});
+		expect((copy as { _id: string })._id).not.toBe('source-id');
+		expect(options).toMatchObject({
+			free: { of: ['uses'], aimed: true, host: { cardId: 'turn-card' } },
+		});
+		expect(actor.prepareItemUse).not.toHaveBeenCalled();
+		expect(actor.items).toEqual([RAGE, HOWL]);
+		expect(stateOf(card, line.id)).toBe('used');
+	});
+
+	it("the hero's own spell of that name goes first", async () => {
+		const actor = bard();
+		const own = {
+			...RAGE,
+			id: 'own-mockery',
+			name: 'Vicious Mockery',
+			system: { identifier: 'vicious-mockery' },
+		};
+		actor.items = [own] as never;
+		const line = freeUseLine(offer({ items: [MOCKERY], copyIfNotOwned: true }));
+
+		await freeUseFromLine(cardWith([line]), line);
+
+		expect(actor.prepareItemUse).toHaveBeenCalledWith('own-mockery', expect.anything());
+		expect(actor.prepareUseOf).not.toHaveBeenCalled();
+	});
+
+	it('without Cast a copy, or for an item that is not a spell, the hero needs the item', async () => {
+		const actor = bard();
+		const sword = {
+			identifier: 'flame-sword',
+			name: 'Flame Sword',
+			img: null,
+			uuid: FLAME_SWORD_UUID,
+		};
+		const plain = freeUseLine(offer({ items: [MOCKERY] }));
+		const weapon = freeUseLine(offer({ items: [sword], copyIfNotOwned: true }));
+
+		expect(await freeUseFromLine(cardWith([plain]), plain)).toBe(false);
+		expect(await freeUseFromLine(cardWith([weapon]), weapon)).toBe(false);
+		expect(actor.prepareUseOf).not.toHaveBeenCalled();
+	});
+});
+
 describe('Choose one', () => {
 	const CHOICE: LineChoice = { name: 'swiftshift', holderUuid: 'Actor.grom' };
 
