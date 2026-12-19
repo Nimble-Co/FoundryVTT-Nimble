@@ -4,15 +4,9 @@ import {
 	grantSettingFields,
 	grantSettingTypes,
 } from '../../utils/spell/grantSettings.js';
-import type { RuleItemTypes } from './_itemTypes.js';
+import { PICK_ITEM_TYPES, type RuleItemTypes, WINDOW_GRANT_ITEM_TYPES } from './_itemTypes.js';
 import { withWidget } from './_widgetOption.js';
 import { NimbleBaseRule } from './base.js';
-
-/** The creation and level-up windows grant from these item types, so the runtime grant skips them. */
-const WINDOW_GRANT_ITEM_TYPES: readonly string[] = ['feature', 'background'];
-
-/** A pick works here: the windows make it on a feature or background, and the unlocked tier reads it on a class or subclass. */
-const PICK_ITEM_TYPES = ['feature', 'background', 'class', 'subclass'] as const;
 
 function isNonEquippableObject(item: { type: string; system?: unknown }): boolean {
 	const objectType = (item.system as { objectType?: string } | undefined)?.objectType ?? '';

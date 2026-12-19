@@ -8,6 +8,30 @@
 		"identifier": "",
 		"rules": [
 			{
+				"type": "grantSpells",
+				"disabled": false,
+				"id": "cryomancers-reprisal-ice-spells",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 1,
+				"schools": [],
+				"tiers": [
+					0
+				],
+				"utilityOnly": false,
+				"uuids": [
+					"Compendium.nimble.nimble-spells.Item.uxf7FdBdcfvY4de0",
+					"Compendium.nimble.nimble-spells.Item.VLIazApgexmgcL6o"
+				],
+				"mode": "auto",
+				"count": null,
+				"castTier": null,
+				"mana": "normal",
+				"unlockedTier": "ignore",
+				"chosenSchools": []
+			},
+			{
 				"type": "useOption",
 				"disabled": false,
 				"id": "cryomancers-reprisal-option",
@@ -38,6 +62,7 @@
 				"manaMinimum": 0,
 				"freeCopy": false,
 				"replacesSpellCost": true,
+				"onlyCostOfGrantedSpells": true,
 				"manaSet": null,
 				"effectId": "v9X2IhmFjekoLd6Q",
 				"picks": []

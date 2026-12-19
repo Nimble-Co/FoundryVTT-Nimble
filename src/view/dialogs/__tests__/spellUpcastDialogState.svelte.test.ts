@@ -246,6 +246,14 @@ describe('the upcast dialog less mana tick', () => {
 	it('does not show for a caster who cannot invoke Chaos', () => {
 		expect(open().offersLessMana).toBe(false);
 	});
+
+	it("does not show when an option pays in place of the spell's own cost, which is not a choice", () => {
+		const state = open(caster({ rules: [chaos] }), fireBolt(), {
+			useOptionGroups: [{ ...spendGroup(shadowfrost), withoutOwnCost: true as const }],
+		});
+
+		expect(state.offersLessMana).toBe(false);
+	});
 });
 
 describe('the upcast dialog Max Damage tick', () => {
@@ -811,6 +819,24 @@ describe('the upcast dialog Spend buttons', () => {
 		});
 		expect(state.optionGroups).toEqual([]);
 		expect(state.spendLine).toBe('When you roll, it spends 1 Pilfered Power.');
+	});
+
+	it('offer no button for the spell cost when an option is the only cost, and choose that option', () => {
+		const state = open(caster(), fireBolt(), {
+			spellCost: pilferedPower,
+			useOptionGroups: [{ ...spendGroup(shadowfrost), withoutOwnCost: true as const }],
+		});
+
+		expect(state.spendChoice?.buttons).toEqual([
+			{ key: shadowfrost.key, label: '10 temp HP (Shadowfrost)', disabled: false },
+		]);
+		expect(state.spendChoice?.chosen).toBe(shadowfrost.key);
+		expect(state.spendLine).toBe('When you roll, it spends 10 temp HP.');
+		expect(state.castData.useOptions).toEqual([{ key: shadowfrost.key }]);
+
+		state.chooseOption('spend', '');
+
+		expect(state.castData.useOptions).toEqual([{ key: shadowfrost.key }]);
 	});
 
 	it('give a chosen spend its amount and its damage type picks', () => {

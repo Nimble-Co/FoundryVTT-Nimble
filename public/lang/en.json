@@ -2615,6 +2615,10 @@
 					"label": "Spend in place of the spell's cost",
 					"hint": "The option's cost takes the place of what the spell costs, mana or a class pool. The option is a button under Spend in the cast window, next to the spell's own cost. The spell casts at its own tier."
 				},
+				"onlyCostOfGrantedSpells": {
+					"label": "Only cost of its Granted Spells",
+					"hint": "On a Granted Spell that a Grant Spells rule on this item gives, the cast window does not offer the spell's own cost. This option is the first Spend button and pays when the player chooses no other Spend. The hero's own copy of the spell keeps its own cost, with this option as a choice."
+				},
 				"manaSet": {
 					"label": "Set the mana cost to",
 					"hint": "The spell costs this much mana, at its own tier, with no upcast. Empty is no change."

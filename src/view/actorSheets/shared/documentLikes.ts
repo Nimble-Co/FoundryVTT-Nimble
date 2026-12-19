@@ -17,6 +17,7 @@ import {
 	originName,
 } from '#view/dataPreparationHelpers/effectLastsUntil.js';
 import type { ActorCondition } from '#view/dataPreparationHelpers/prepareActorConditions.js';
+import { onlyCostOfSpell } from '../../../managers/itemActivation/useOptionActivation.js';
 import { CONDITIONS_CHANGED_HOOK } from '../../../settings/customConditionSettings.js';
 import { plainText } from './plainText.ts';
 import type { ConditionLike, EffectLike, ItemLike, RuleLike } from './sheetSource.ts';
@@ -81,7 +82,11 @@ export function itemLike(item: Item): ItemLike {
 		formId: actorTransformIdOf(item) ?? undefined,
 		grantedBy: link?.item,
 		...(item.type === 'spell' && link && item.parent
-			? { castMana: castManaOf(item.parent as never, item as never) }
+			? {
+					castMana: onlyCostOfSpell(item.parent as never, item)
+						? 0
+						: castManaOf(item.parent as never, item as never),
+				}
 			: {}),
 	};
 }

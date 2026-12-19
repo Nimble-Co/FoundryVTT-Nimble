@@ -42,6 +42,7 @@ import { spellManaWithOptions } from '#utils/spell/spellUseOptions.js';
 import { stepFormulaDieSize } from '#utils/spell/stepFormulaDieSize.js';
 import { soleTarget } from '#utils/tokens/soleTarget.js';
 import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.js';
+import { defaultSpendOption } from '#utils/useOption/onlyCostOfGrant.js';
 import { NimbleRoll } from '../../dice/NimbleRoll.js';
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 import { conditionRollModeOptions } from './components/conditionRollModeOptions.ts';
@@ -223,7 +224,9 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 		} as never,
 	);
 	let maxDamageChoice = $state<MaxDamageChoice | null>(null);
-	const offersLessMana = offersLessManaFor(actor as never, activatedItem);
+	const offersLessMana =
+		offersLessManaFor(actor as never, activatedItem) &&
+		!useOptionGroups.some((group) => group.withoutOwnCost);
 	let lessMana = $state(false);
 	const held = heldChangeChoice(actor as never, activatedItem, options.ignoresDisadvantage, {
 		get: () => selectedRollMode,
@@ -293,7 +296,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 
 	function chosenOptionOf(group: UseOptionGroup): UseOption | null {
 		const key = optionChoices[group.key] ?? '';
-		return group.options.find((each) => each.key === key) ?? null;
+		return group.options.find((each) => each.key === key) ?? defaultSpendOption(group);
 	}
 
 	const pickedOptions = $derived(useOptionGroups.flatMap((group) => chosenOptionOf(group) ?? []));
@@ -434,7 +437,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 			chosen: option?.key ?? '',
 			...optionControlsOf(option),
 			buttons: [
-				{ key: '', label: ownCostText(), disabled: false },
+				...(group.withoutOwnCost ? [] : [{ key: '', label: ownCostText(), disabled: false }]),
 				...group.options.map((option) => ({
 					key: option.key,
 					label: spendText(option),

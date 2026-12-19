@@ -45,6 +45,7 @@ import planOptionSwap, { type OptionSwapPlan } from '#utils/optionSwap/planOptio
 import resolveOptionSwapOffer from '#utils/optionSwap/resolveOptionSwapOffer.ts';
 import summarizeOptionSwap from '#utils/optionSwap/summarizeOptionSwap.ts';
 import { getHighestSpellTier } from '#utils/spell/getHighestSpellTier.ts';
+import { GRANTED_SPELL_CREATE } from '#utils/spell/grantedSpellLink.ts';
 import CharacterMetaConfigDialog from '#view/dialogs/CharacterMetaConfigDialog.svelte';
 import getDeterministicBonus from '../../dice/getDeterministicBonus.ts';
 import { NimbleRoll } from '../../dice/NimbleRoll.js';
@@ -279,9 +280,14 @@ async function writeLevelStep(
 	plan: LevelStepPlan,
 ): Promise<void> {
 	if (plan.createItems.length > 0) {
-		await actor.createEmbeddedDocuments('Item', plan.createItems as unknown as Item.CreateData[], {
-			keepId: true,
-		});
+		await actor.createEmbeddedDocuments(
+			'Item',
+			plan.createItems as unknown as Item.CreateData[],
+			{
+				keepId: true,
+				...GRANTED_SPELL_CREATE,
+			} as Item.Database.CreateOperation,
+		);
 	}
 	if (plan.deleteItemIds.length > 0) {
 		await actor.deleteEmbeddedDocuments('Item', plan.deleteItemIds);
