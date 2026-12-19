@@ -153,21 +153,40 @@ describe('changeOneDie', () => {
 		});
 	});
 
-	it('sets the die to the face, works the outcome out again, and rolls nothing', async () => {
-		const roll = fakeRoll([{ result: 3, active: true }]);
+	describe('setting a die', () => {
+		const setToSix = (roll: FakeRoll, options: Parameters<typeof changeOneDie>[3] = {}) =>
+			changeOneDie(roll, { term: 0, result: 0 }, { mode: 'set', value: 6 }, options);
 
-		const changed = await changeOneDie(roll, { term: 0, result: 0 }, { mode: 'set', value: 6 });
+		it('sets the die of a copy to the face and leaves the original roll alone', async () => {
+			const roll = fakeRoll([{ result: 3, active: true }]);
 
-		expect(changed).toMatchObject({
-			faces: 8,
-			previous: 3,
-			next: 6,
-			thrown: null,
+			const changed = await setToSix(roll);
+
+			expect(changed).toMatchObject({ faces: 8, previous: 3, next: 6 });
+			expect(changed.roll.terms[0]).toMatchObject({ results: [{ result: 6, active: true }] });
+			expect(roll.terms[0].results[0].result).toBe(3);
 		});
-		expect(changed.roll.terms[0]).toMatchObject({ results: [{ result: 6, active: true }] });
-		expect(copies[0].refreshOutcome).toHaveBeenCalled();
-		expect(copies[0].primaryDieChanged).toHaveBeenCalledWith(copies[0].terms[0], 6, false);
-		expect(roll.terms[0].results[0].result).toBe(3);
+
+		it('works the outcome out again', async () => {
+			await setToSix(fakeRoll([{ result: 3, active: true }]));
+
+			expect(copies[0].refreshOutcome).toHaveBeenCalled();
+		});
+
+		it('gives the Primary Die its new face, with no bonus', async () => {
+			await setToSix(fakeRoll([{ result: 3, active: true }]));
+
+			expect(copies[0].primaryDieChanged).toHaveBeenCalledWith(copies[0].terms[0], 6, false);
+		});
+
+		it('rolls nothing', async () => {
+			const draw = vi.fn(async () => 1);
+
+			const changed = await setToSix(fakeRoll([{ result: 3, active: true }]), { draw });
+
+			expect(draw).not.toHaveBeenCalled();
+			expect(changed.thrown).toBeNull();
+		});
 	});
 
 	it('keeps a set value between 1 and the max', async () => {

@@ -65,24 +65,31 @@ describe('PrimaryDieBonusRule', () => {
 		).toBe(0);
 	});
 
-	it('resolves a formula against the owner, as a whole number, and may be negative', () => {
-		expect(makeRule({ value: '@level' }).bonusFor({ delivery: 'melee', other: null })).toBe(3);
-		expect(makeRule({ value: '-1' }).bonusFor({ delivery: 'melee', other: null })).toBe(-1);
-		expect(makeRule({ value: '3 / 2' }).bonusFor({ delivery: 'melee', other: null })).toBe(1);
+	it.each([
+		['resolves a formula against the owner', '@level', 3],
+		['may be negative', '-1', -1],
+		['drops the fraction', '3 / 2', 1],
+		['drops the fraction toward zero', '-3 / 2', -1],
+	])('%s', (_name, value, bonus) => {
+		expect(makeRule({ value }).bonusFor({ delivery: 'melee', other: null })).toBe(bonus);
 	});
 
-	it('gives nothing while its predicate fails, while disabled, or off an actor', () => {
-		const rule = makeRule({ predicate: new Predicate({ self: 'pool:judgment' }) });
-		expect(rule.bonusFor({ delivery: 'melee', other: null })).toBe(0);
-		const withDice = makeRule(
-			{ predicate: new Predicate({ self: 'pool:judgment' }) },
-			{ tags: ['self:pool:judgment'] },
-		);
+	it('gives its value only while its predicate passes', () => {
+		const predicate = new Predicate({ self: 'pool:judgment' });
+		const without = makeRule({ predicate });
+		const withDice = makeRule({ predicate }, { tags: ['self:pool:judgment'] });
+
+		expect(without.bonusFor({ delivery: 'melee', other: null })).toBe(0);
 		expect(withDice.bonusFor({ delivery: 'melee', other: null })).toBe(1);
+	});
+
+	it('gives nothing while disabled', () => {
 		expect(makeRule({ disabled: true }).bonusFor({ delivery: 'melee', other: null })).toBe(0);
-		expect(makeRule({}, { isEmbedded: false }).bonusFor({ delivery: 'melee', other: null })).toBe(
-			0,
-		);
+	});
+
+	it('gives nothing off an actor', () => {
+		const rule = makeRule({}, { isEmbedded: false });
+		expect(rule.bonusFor({ delivery: 'melee', other: null })).toBe(0);
 	});
 
 	it('tests the other creature', () => {
