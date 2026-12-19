@@ -1,6 +1,7 @@
 import { isMonsterActorType } from '#documents/actor/monsterActorTypes.js';
 import type { FormulaOwner } from '#types/formulaReferences.d.ts';
 import type {
+	CastTierOptions,
 	ClassSpellcastingDeclaration,
 	ResolvedSpellCost,
 	SpellCostActorLike,
@@ -208,14 +209,20 @@ function baseCastTier(actor: SpellCostActorLike, spell: SpellLike): number {
 
 /**
  * The highest tier a cast of this spell can reach, upcasts included: the tier
- * the caster has unlocked. A grant that ignores the unlocked tier lifts it to
- * the tier the grant casts at, and no higher. Null for an actor with no tier
- * ladder, such as a monster.
+ * the caster has unlocked. A grant or a use that ignores the unlocked tier
+ * lifts it to the tier the spell casts at, and no higher. Null for an actor
+ * with no tier ladder, such as a monster.
  */
-export function highestCastTier(actor: SpellCostActorLike, spell: SpellLike): number | null {
+export function highestCastTier(
+	actor: SpellCostActorLike,
+	spell: SpellLike,
+	{ ignoresUnlockedTier = false }: CastTierOptions = {},
+): number | null {
 	const unlockedTier = actor?.system?.resources?.highestUnlockedSpellTier;
 	if (unlockedTier === null || unlockedTier === undefined) return null;
-	if (grantSettingsOf(actor, spell).unlockedTier !== 'ignore') return unlockedTier;
+	if (!ignoresUnlockedTier && grantSettingsOf(actor, spell).unlockedTier !== 'ignore') {
+		return unlockedTier;
+	}
 	return Math.max(unlockedTier, baseCastTier(actor, spell));
 }
 
@@ -227,10 +234,14 @@ export function highestCastTier(actor: SpellCostActorLike, spell: SpellLike): nu
  * macro. An actor with no tier ladder, such as a monster, casts at the spell's
  * own tier and is never bounded, matching computeUpcastBounds.
  */
-export function exceedsUnlockedSpellTier(actor: SpellCostActorLike, spell: SpellLike): boolean {
+export function exceedsUnlockedSpellTier(
+	actor: SpellCostActorLike,
+	spell: SpellLike,
+	options: CastTierOptions = {},
+): boolean {
 	if ((spell?.system?.tier ?? 0) <= 0) return false;
 
-	const highest = highestCastTier(actor, spell);
+	const highest = highestCastTier(actor, spell, options);
 	if (highest === null) return false;
 
 	return baseCastTier(actor, spell) > highest;

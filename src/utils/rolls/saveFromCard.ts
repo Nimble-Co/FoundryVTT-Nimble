@@ -1,5 +1,6 @@
 import { SYSTEM_ID } from '#system';
 import { itemIdentifier } from '#utils/documents/identifierFromName.js';
+import { CASTER_SAVE_FLAG, type CasterSave } from '#utils/spell/casterTarget.js';
 
 /** The save step of a card that asked for a save: on the save card it made. */
 export interface AskedBy {
@@ -15,7 +16,11 @@ interface FlaggedCard {
 }
 
 const flagsOf = (card: FlaggedCard | null | undefined) =>
-	(card?.flags?.[SYSTEM_ID] ?? {}) as { itemUuid?: string; askedBy?: AskedBy };
+	(card?.flags?.[SYSTEM_ID] ?? {}) as {
+		itemUuid?: string;
+		askedBy?: AskedBy;
+		[CASTER_SAVE_FLAG]?: CasterSave;
+	};
 
 /** The item of the card as a tag: its Identifier. */
 function itemTag(card: FlaggedCard): string {
@@ -29,22 +34,31 @@ function itemTag(card: FlaggedCard): string {
 	return itemIdentifier(item?.system?.identifier, item?.name ?? '');
 }
 
+/** The roll mode of the caster's save from their own cast, when the card put them in its targets. */
+function casterRollMode(card: FlaggedCard, tokenUuid: string | null | undefined): number {
+	const caster = flagsOf(card)[CASTER_SAVE_FLAG];
+	return tokenUuid && caster?.tokenUuid === tokenUuid ? caster.rollMode : 0;
+}
+
 /**
  * The roll options of a save from a card's save step: the card, the step it answers and the token
- * that saves, and the tags `save:from` and `save:from:<item>`.
+ * that saves, the tags `save:from` and `save:from:<item>`, and the roll mode of a caster that the
+ * card put in its targets.
  */
 export function saveFromCardOptions(
 	card: FlaggedCard,
 	nodeId: string,
 	tokenUuid?: string | null,
-): { cardFlags?: { askedBy: AskedBy }; rollTags: string[] } {
+): { cardFlags?: { askedBy: AskedBy }; rollTags: string[]; rollModeModifier?: number } {
 	const tag = itemTag(card);
 	const asked: AskedBy | null = card.id
 		? { cardId: card.id, nodeId, ...(tokenUuid ? { tokenUuid } : {}) }
 		: null;
+	const rollMode = casterRollMode(card, tokenUuid);
 	return {
 		...(asked ? { cardFlags: { askedBy: asked } } : {}),
 		rollTags: ['save:from', ...(tag ? [`save:from:${tag}`] : [])],
+		...(rollMode ? { rollModeModifier: rollMode } : {}),
 	};
 }
 

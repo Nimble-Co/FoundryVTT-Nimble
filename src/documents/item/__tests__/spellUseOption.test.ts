@@ -1020,6 +1020,62 @@ describe('a spend that is the only cost of the Granted Spells of its item', () =
 	});
 });
 
+describe('a spend that puts the caster in the targets', () => {
+	/** We'll ALL Burn!: Pyroclasm with no Pilfered Power, the caster in the damage, with advantage on the save. */
+	function wellAllBurn(actor: Hero) {
+		return giveOption(actor, "We'll ALL Burn!", {
+			amount: '0',
+			pool: '',
+			more: {
+				kind: 'mana',
+				spells: ['pyroclasm'],
+				replacesSpellCost: true,
+				onlyCostOfGrantedSpells: true,
+				casterTarget: 'advantage',
+			},
+		});
+	}
+
+	function grantedPyroclasm(actor: Hero) {
+		const item = spell(actor, 'Pyroclasm', 1);
+		return Object.assign(item, {
+			flags: { nimble: { grantedSpell: { item: "We'll ALL Burn!", rule: 'grant', stays: true } } },
+		});
+	}
+
+	function onScene(actor: Hero) {
+		Object.assign(actor, { getActiveTokens: () => [{ document: { uuid: 'Scene.s.Token.hero' } }] });
+	}
+
+	it('adds the caster to the targets of the card, with advantage on their save, and spends no Pilfered Power', async () => {
+		const actor = shadowmancer();
+		onScene(actor);
+		wellAllBurn(actor);
+		const item = grantedPyroclasm(actor);
+
+		await item.activate();
+
+		const card = cardOf(item);
+		expect(card?.system.targets).toEqual(['Scene.s.Token.hero']);
+		expect(card?.flags.nimble.casterSave).toEqual({ tokenUuid: 'Scene.s.Token.hero', rollMode: 1 });
+		expect(card?.system.costs).toEqual([]);
+		expect(pilferedLeft(actor)).toBe(3);
+	});
+
+	it('leaves the caster out of a cast without the option', async () => {
+		const actor = shadowmancer();
+		onScene(actor);
+		wellAllBurn(actor);
+		const item = spell(actor, 'Pyroclasm', 1);
+
+		await item.activate();
+
+		expect(cardOf(item)?.system.targets).toEqual([]);
+		expect(cardOf(item)?.flags.nimble).not.toHaveProperty('casterSave');
+		expect(pilferedLeft(actor)).toBe(2);
+	});
+});
+
 /** Cryomancer's Reprisal: half the max HP in place of the cost of any Ice spell. */
 function cryomancersReprisal(actor: Hero, more: Record<string, unknown> = {}) {
 	return giveOption(actor, "Cryomancer's Reprisal", {

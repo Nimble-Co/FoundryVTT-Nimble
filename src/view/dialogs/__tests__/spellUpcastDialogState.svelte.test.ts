@@ -92,6 +92,17 @@ describe('the upcast dialog tier buttons', () => {
 		expect(state.tiers.map((tier) => tier.tier)).toEqual([1, 2]);
 	});
 
+	it('on a free use free of the unlocked tier, offer the spell tier above it, and no upcast', () => {
+		const spell = fireBolt({ tier: 2 });
+
+		expect(open(caster({ mana: 9, unlocked: 1 }), spell).tiers).toEqual([]);
+		expect(
+			open(caster({ mana: 9, unlocked: 1 }), spell, { ignoresUnlockedTier: true }).tiers.map(
+				(tier) => tier.tier,
+			),
+		).toEqual([2]);
+	});
+
 	it('with Resource Spending off, run to the highest unlocked tier and mark the tiers short of mana', () => {
 		settings(['automation.resourceSpending']);
 
@@ -506,6 +517,7 @@ function option(name: string, amount: number, more: object = {}) {
 		freeCopy: false,
 		replacesSpellCost: false,
 		manaSet: null,
+		casterTarget: 'none' as const,
 		effect: null,
 		used: false,
 		...more,
@@ -819,6 +831,22 @@ describe('the upcast dialog Spend buttons', () => {
 		});
 		expect(state.optionGroups).toEqual([]);
 		expect(state.spendLine).toBe('When you roll, it spends 1 Pilfered Power.');
+	});
+
+	it('name only the option when it costs nothing', () => {
+		const burn = option("We'll ALL Burn!", 0, {
+			chargePoolIdentifier: '',
+			replacesSpellCost: true,
+		});
+		const state = open(caster(), fireBolt(), {
+			spellCost: pilferedPower,
+			useOptionGroups: [{ ...spendGroup(burn), withoutOwnCost: true as const }],
+		});
+
+		expect(state.spendChoice?.buttons).toEqual([
+			{ key: burn.key, label: "We'll ALL Burn!", disabled: false },
+		]);
+		expect(state.spendLine).toBe('');
 	});
 
 	it('offer no button for the spell cost when an option is the only cost, and choose that option', () => {

@@ -45,6 +45,26 @@ describe('saveFromCardOptions', () => {
 	});
 });
 
+describe('the caster in the targets of their own cast', () => {
+	const cast = {
+		id: 'card1',
+		flags: { [SYSTEM_ID]: { casterSave: { tokenUuid: 'Scene.s.Token.hero', rollMode: 1 } } },
+	};
+
+	it('saves with the roll mode the card gives them, and another target saves as normal', () => {
+		vi.stubGlobal(
+			'fromUuidSync',
+			vi.fn(() => null),
+		);
+
+		expect(saveFromCardOptions(cast, 'save1', 'Scene.s.Token.hero').rollModeModifier).toBe(1);
+		expect(saveFromCardOptions(cast, 'save1', 'Scene.s.Token.goblin')).not.toHaveProperty(
+			'rollModeModifier',
+		);
+		expect(saveFromCardOptions(cast, 'save1')).not.toHaveProperty('rollModeModifier');
+	});
+});
+
 describe('askedByOf', () => {
 	it('reads the step that asked for the save, and nothing from another save card', () => {
 		const asked = { cardId: 'card1', nodeId: 'save1' };

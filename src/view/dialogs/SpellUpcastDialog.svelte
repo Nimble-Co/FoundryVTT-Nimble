@@ -41,6 +41,7 @@
 		useOptionGroups: untrack(() => data.useOptionGroups ?? []),
 		manaCostChange: untrack(() => data.manaCostChange ?? 0),
 		highestTier: untrack(() => data.highestTier),
+		ignoresUnlockedTier: untrack(() => data.ignoresUnlockedTier),
 		actorTransformQuestions: untrack(() => data.actorTransformQuestions),
 	});
 	const showsDiceFields = $derived(upcast.rollsNow && !upcast.keptInUse);
