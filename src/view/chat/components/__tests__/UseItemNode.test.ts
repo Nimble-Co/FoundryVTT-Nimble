@@ -57,6 +57,7 @@ const ringRef = { identifier: 'ring', name: 'Ring of Flight', img: null, uuid: P
 const documents: Record<string, object> = {
 	'Item.gaze': { uuid: 'Item.gaze', name: 'Venomous Gaze', actor },
 	'Item.pouch': { uuid: 'Item.pouch', name: 'Pouch', actor: { ...actor, items: [sting, ring] } },
+	'Scene.a.Token.foe': { actor: { uuid: 'Actor.foe', name: 'Foe', isOwner: true } },
 	[PACK_RING]: { uuid: PACK_RING, name: 'Ring of Flight', testUserPermission: () => true },
 };
 
@@ -76,6 +77,18 @@ describe('UseItemNode on the card', () => {
 				[`flags.${SYSTEM_ID}.usedItemSteps.sting-step`]: true,
 			}),
 		);
+	});
+
+	it('has no Use button for the owner of a target, who does not use the item', () => {
+		const card = effectCard(step(), {
+			flags: { itemUuid: 'Item.gaze' },
+			targets: ['Scene.a.Token.foe'],
+		});
+		card.author.id = 'other';
+		render(ItemCardEffectsTestHarness, { props: { messageDocument: card } });
+
+		expect(screen.getByText('Sting')).toBeTruthy();
+		expect(screen.queryByRole('button', { name: /Use/ })).toBeNull();
 	});
 
 	it('shows that it was used, with no button', () => {

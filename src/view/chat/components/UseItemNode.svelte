@@ -16,7 +16,7 @@
 	const WORDS = 'NIMBLE.useItemStep.card';
 	const step = createCardStep(node.id, (card) => useItemFromCard(card, node));
 
-	const context = $derived(step.rowContext('self'));
+	const context = $derived(step.rowContext({ recipient: 'self' }));
 	const items = $derived(shownStepItems(context?.card, node));
 	const name = $derived(
 		node.spellTiers
