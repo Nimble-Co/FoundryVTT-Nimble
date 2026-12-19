@@ -9,6 +9,7 @@ import { poolsLostOnEnd } from '#utils/dicePool/poolsEmptiedAtEnd.js';
 import { userItemName } from '#utils/documents/userItemName.js';
 import { deriveDurationDetails, expandDurationLabel, NO_END_LABEL } from '#utils/formatDuration.js';
 import localize from '#utils/localize.js';
+import { grantedSpellLinkOf } from '#utils/spell/grantedSpellLink.js';
 import {
 	effectLastsUntil,
 	escapeOf,
@@ -76,6 +77,7 @@ export function itemLike(item: Item): ItemLike {
 		rules: rulesOf(item),
 		unusable: !!(item as UsableItem).unusable,
 		formId: actorTransformIdOf(item) ?? undefined,
+		grantedBy: grantedSpellLinkOf(item)?.item,
 	};
 }
 

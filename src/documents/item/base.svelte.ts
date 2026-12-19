@@ -62,6 +62,11 @@ import { cardCostsOf } from '../../utils/cost/resourceCostWords.js';
 import { UseReceipt } from '../../utils/cost/useReceipt.js';
 import { canHideRoll } from '../../utils/rolls/canHideRoll.js';
 import { NO_DICE_SO_NICE_FLAGS } from '../../utils/rolls/showDiceAnimation.js';
+import {
+	GRANTED_SPELL_PATH,
+	grantedSpellLinkOf,
+	isGrantedSpellCreate,
+} from '../../utils/spell/grantedSpellLink.js';
 import { prepareStepUses, type StepUses } from '../../utils/useItemStep/prepareStepUses.js';
 
 /** What the activation card needs to know of the use beyond its data. */
@@ -856,7 +861,10 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 	/** ------------------------------------------------------ */
 	/**                    Document CRUD                       */
 	/** ------------------------------------------------------ */
-	/** Only the module makes a part of a Form. Any other copy of one, such as a gift or a drop, is a normal item. */
+	/**
+	 * Only the module makes a part of a Form, and only a grant makes a Granted Spell. Any other copy
+	 * of one, such as a gift or a drop, is a normal item.
+	 */
 	protected override async _preCreate(
 		data: Item.CreateData,
 		options: Item.Database.PreCreateOptions,
@@ -865,6 +873,11 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		if (actorTransformIdOf(this) && !isActorTransformPartCreate(options)) {
 			this.updateSource({
 				[ACTOR_TRANSFORM_PART_PATH]: new foundry.data.operators.ForcedDeletion(),
+			} as never);
+		}
+		if (grantedSpellLinkOf(this) && !isGrantedSpellCreate(options)) {
+			this.updateSource({
+				[GRANTED_SPELL_PATH]: new foundry.data.operators.ForcedDeletion(),
 			} as never);
 		}
 		return super._preCreate(data, options, user);

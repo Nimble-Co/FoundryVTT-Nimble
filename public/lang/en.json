@@ -361,6 +361,7 @@
 				"used": "USED",
 				"free": "Free",
 				"endName": "End {name}",
+				"grantedBy": "From {source}",
 				"endTransformationFree": "Free. Ends the transformation and restores your actor.",
 				"formLine": "{form} form, {line}",
 				"mana": "{cost} mana",

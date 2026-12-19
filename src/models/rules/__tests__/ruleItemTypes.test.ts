@@ -40,7 +40,11 @@ const RESTRICTED: Record<string, { data?: Record<string, unknown>; types: ItemTy
 		{ data: { trigger: 'afterMove' }, types: USABLE },
 		{ data: { trigger: 'onInterpose' }, types: null },
 	],
-	grantSpells: [{ types: ['feature', 'background', 'class', 'subclass'] }],
+	grantSpells: [
+		{ data: { mode: 'auto' }, types: null },
+		{ data: { mode: 'selectSchool' }, types: ['feature', 'background', 'class', 'subclass'] },
+		{ data: { mode: 'selectSpell' }, types: ['feature', 'background', 'class', 'subclass'] },
+	],
 	halfDamageOnKill: [{ types: USABLE }],
 	hitCondition: [{ types: USABLE }],
 	holdOnTarget: [{ types: USABLE }],
