@@ -206,6 +206,11 @@ async function useFeature(place: Place, row: RegExp | string): Promise<void> {
 	await fireEvent.click(place.getByRole('button', { name: row }));
 }
 
+/** Gives async click handlers four microtask turns to run. */
+async function settle(): Promise<void> {
+	for (let i = 0; i < 4; i++) await Promise.resolve();
+}
+
 function actorHeadings(root: HTMLElement): string[] {
 	return [...root.querySelectorAll('.nimble-change-roll__actor')].map(
 		(heading) => heading.textContent?.trim() ?? '',
@@ -995,7 +1000,7 @@ describe('IncomingReactionPrompts', () => {
 				});
 
 				await useFeature(rollPlace(), /Change Die with/);
-				for (let i = 0; i < 4; i++) await Promise.resolve();
+				await settle();
 
 				expect(requestIncomingAttackReaction).toHaveBeenCalledWith(
 					expect.objectContaining({ entryId: 'wren-change' }),
@@ -1018,7 +1023,7 @@ describe('IncomingReactionPrompts', () => {
 				]);
 
 				await fireEvent.click(rollPlace().getByRole('button', { name: /Make It a Crit with/ }));
-				for (let i = 0; i < 4; i++) await Promise.resolve();
+				await settle();
 
 				expect(requestIncomingAttackReaction).toHaveBeenCalledWith(
 					expect.objectContaining({ entryId: 'wren-crit' }),
@@ -1234,10 +1239,6 @@ describe('IncomingReactionPrompts', () => {
 				return message;
 			}
 
-			async function settle() {
-				for (let i = 0; i < 4; i++) await Promise.resolve();
-			}
-
 			it('opens the dice under the row, and sends the die the player clicks', async () => {
 				render(IncomingReactionPromptsTestHarness, {
 					props: { messageDocument: pickerMessage([primary, pool]) },
@@ -1400,10 +1401,6 @@ describe('IncomingReactionPrompts', () => {
 					needs: { kind: setsValue ? 'dieThenValue' : 'oneDie', dice },
 				});
 				return message;
-			}
-
-			async function settle() {
-				for (let i = 0; i < 4; i++) await Promise.resolve();
 			}
 
 			const openChange = () => useFeature(rollPlace(), /Change Die with/);
