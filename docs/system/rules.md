@@ -41,13 +41,15 @@ A Grant Spells rule on an item that the creation and level-up windows do not rea
 
 A rule with a trigger field does not override the event methods. It returns its triggers from `usedTriggers()` and gets one `onTrigger(fired)` call for each trigger that fires. `TRIGGER_EVENTS` in `base.ts` gives each trigger its event (for example `onKill` → `onActorKilled`, `onSaveFail` → `onSaveResolved`) and the check that the event is the rule's: its actor, the target of a crit, its item. `fired` holds the trigger and the context of its event, so a `switch` on `fired.trigger` gets the right context type. A trigger that is not in the table (an attack outcome, a Form event) does not go through it. `applyCondition`, `freeMove` and `useItemFree` use it.
 
+Two triggers are heard by creatures that the event is not about. `onEnemyMiss` does not read `attackMissed`, which Damage Back uses. On the active GM, each created card, and each card update that changes `system.isMiss` or `system.rows`, goes through `cardMisses` (`src/utils/damage/cardMisses.ts`). Each attacker that missed, against each target, goes to `onCreatureMissed` of every other creature with a token on the attacker's scene. That includes opportunity attacks and each member of a minion group card, but not an area or a card with two or more targets. The rule gives one use for each attacker and target on a card. `onMinionDeath` reads the `killed` rule event (see [Rule events](#rule-events)).
+
 ### Rule events
 
 `src/hooks/ruleEvents.ts` turns Foundry hooks into rule events, and `RULE_EVENT_CLIENTS` states the one client that sends each event. A reader calls `onRuleEvent(event, listener)`. An active-GM event is found on every client, and only the active GM sends it, as with `movementFinished`. When no GM is online, no client sends it. An acting-user event comes from a hook that fires only on the client of the user who acted, and that client sends it.
 
 | Event | When | Readers |
 | --- | --- | --- |
-| `killed` | 0 HP and `isActorDead`. An actor with no HP is not dead. | `onActorKilled`, Lasts Until `die` |
+| `killed` | 0 HP and `isActorDead`. An actor with no HP is not dead. The context has `cardId` when an Apply Damage caused it. | `onActorKilled`, Lasts Until `die`; for a minion, `onMinionDied` of each other creature on its scene (the `onMinionDeath` trigger) |
 | `dying` | HP dropped to 0 and the actor is not dead, or someone applied the Dying condition. A Wound that a dying actor gains does not send it. | `onActorDying` |
 | `zeroHp` | HP changed to 0, also when the actor is dead. | Lasts Until `zeroHp` |
 | `healed` | `hpGained` is above 0. | `onActorHealed`, Lasts Until `healed`, charge `onHealed` |

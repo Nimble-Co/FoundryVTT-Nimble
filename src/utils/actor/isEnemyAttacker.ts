@@ -28,6 +28,11 @@ function speakerTokenOf(card: AttackCard | null | undefined): SideToken | null {
 	return scene?.tokens?.get(speaker.token) ?? null;
 }
 
+/** The token the attacker attacked from: the card speaker's, else the attacker's own. */
+export function attackerTokenOf(attacker: unknown, card?: AttackCard | null): SideToken | null {
+	return speakerTokenOf(card) ?? (attacker ? sideTokenOf(attacker as SideActor) : null);
+}
+
 function dispositionOf(token: SideToken | null): number | null {
 	const disposition = token?.disposition;
 	return typeof disposition === 'number' ? disposition : null;
@@ -46,7 +51,7 @@ export function isEnemyAttacker(
 	if (!attacker || !holder || attacker === holder) return false;
 	const attackerActor = attacker as SideActor;
 	const holderActor = holder as SideActor;
-	const attackerSide = dispositionOf(speakerTokenOf(card) ?? sideTokenOf(attackerActor));
+	const attackerSide = dispositionOf(attackerTokenOf(attackerActor, card));
 	const holderSide = dispositionOf(sideTokenOf(holderActor));
 	if (attackerSide !== null && holderSide !== null) return attackerSide !== holderSide;
 	return (attackerActor.type === 'character') !== (holderActor.type === 'character');

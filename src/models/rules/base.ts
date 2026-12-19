@@ -135,6 +135,8 @@ interface ActorHealthContext {
 	actor: NimbleBaseActor;
 	previousHp: number;
 	currentHp: number;
+	/** The card whose Apply Damage made the change. Only a death says it. */
+	cardId?: string;
 }
 
 interface SaveResolvedContext {
@@ -208,6 +210,28 @@ interface MovementFinishedContext {
 	isMover: boolean;
 }
 
+/** An attack missed. `actor` and `token` are a creature on the scene of the attacker that saw it. */
+interface CreatureMissedContext {
+	actor: NimbleBaseActor;
+	token: TokenDocument;
+	sourceActor: NimbleBaseActor;
+	attackerToken: TokenDocument;
+	targetActor: NimbleBaseActor;
+	/** Null for a member of a minion group. */
+	sourceItem: NimbleBaseItem | null;
+	card: ChatMessage;
+}
+
+/** A minion died. `actor` is a creature on its scene that heard it. */
+interface MinionDiedContext {
+	actor: NimbleBaseActor;
+	minion: NimbleBaseActor;
+	/** The card whose Apply Damage killed it. */
+	cardId?: string;
+	/** The death, one object for every creature that hears it. */
+	death: object;
+}
+
 // Context passed to onPoolGain (a dice pool gains dice) and onChargePoolGain (a
 // charge pool gains charges). Each fires only for its own kind of pool, on the
 // client that changed it. `poolIdentifier` is the bare identifier, without the
@@ -232,6 +256,8 @@ interface TriggerEventContexts {
 	onInitiativeRolled: InitiativeRolledContext;
 	onPoolGain: PoolGainContext;
 	onChargePoolGain: PoolGainContext;
+	onCreatureMissed: CreatureMissedContext;
+	onMinionDied: MinionDiedContext;
 }
 
 type TriggerEvent = keyof TriggerEventContexts;
@@ -289,6 +315,13 @@ const TRIGGER_EVENTS = {
 	),
 	onPoolGain: on('onPoolGain', ofActor),
 	onChargePoolGain: on('onChargePoolGain', ofActor),
+	onEnemyMiss: on(
+		'onCreatureMissed',
+		(rule, context) =>
+			context.actor === rule.actor &&
+			isEnemyAttacker(context.sourceActor, rule.actor, context.card),
+	),
+	onMinionDeath: on('onMinionDied', ofActor),
 };
 
 type TableTrigger = keyof typeof TRIGGER_EVENTS;
@@ -828,6 +861,16 @@ abstract class NimbleBaseRule<
 		await this.#fireTriggers('onChargePoolGain', context);
 	}
 
+	/** Hook called on the active GM when another creature on the actor's scene misses an attack. */
+	async onCreatureMissed(context: CreatureMissedContext): Promise<void> {
+		await this.#fireTriggers('onCreatureMissed', context);
+	}
+
+	/** Hook called on the active GM when a minion on the actor's scene dies. */
+	async onMinionDied(context: MinionDiedContext): Promise<void> {
+		await this.#fireTriggers('onMinionDied', context);
+	}
+
 	/**
 	 * Called by the chat card renderer when an activation card resolves, for every
 	 * rule on the speaker actor. Returns zero or more EffectNode entries to inject
@@ -901,4 +944,6 @@ export {
 	type RoundChangedContext,
 	type MovementFinishedContext,
 	type PoolGainContext,
+	type CreatureMissedContext,
+	type MinionDiedContext,
 };

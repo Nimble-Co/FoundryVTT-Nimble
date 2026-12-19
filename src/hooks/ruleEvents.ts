@@ -14,6 +14,7 @@ import {
 	woundsGained,
 } from '#utils/actor/actorHpChangePaths.js';
 import { getActorHpValue } from '#utils/actor/actorResources.js';
+import { damageCardIdOf } from '#utils/damage/damageCard.js';
 import { isActiveGM } from '#utils/isActiveGM.js';
 import { STATUS_EFFECT_IDS } from '../config/registerConditionsConfig.js';
 import type {
@@ -168,7 +169,10 @@ function onUpdateActor(actor: HealthActor, changes: Record<string, unknown>, opt
 	const context = healthContextOf(actor, options);
 	if (context.currentHp <= 0) {
 		if (hpChanged) send('zeroHp', context);
-		if (isActorDead(document)) send('killed', context);
+		if (isActorDead(document)) {
+			const cardId = damageCardIdOf(options);
+			send('killed', cardId ? { ...context, cardId } : context);
+		}
 		// A Wound gained while already dying does not start Dying again.
 		else if (hpChanged) send('dying', { actor, source: null });
 		return;
