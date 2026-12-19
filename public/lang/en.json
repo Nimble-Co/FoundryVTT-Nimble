@@ -2483,6 +2483,14 @@
 					"label": "Use without a charge",
 					"hint": "The roll window gets a tick, off at first, to use the item and spend no charge, for a use that another feature makes free. The system changes nothing else of that use: what a free use does not give stays with the player."
 				},
+				"spentOn": {
+					"label": "Spent on",
+					"hint": "A use of this item, or a cast of a spell that this item grants with a Grant Spells rule (a wand). With the second, a use of the item itself spends no charge.",
+					"choices": {
+						"use": "A use of this item",
+						"grantedSpells": "A cast of a spell it grants"
+					}
+				},
 				"oncePerTurn": {
 					"label": "1/turn",
 					"hint": "One use each turn, of any creature. The 1/turn options on the same item, such as a Defend option, share it. Outside combat there is no limit."
@@ -3246,6 +3254,14 @@
 					"hint": "Ignore: the hero can cast the granted spells above their unlocked tier. An upcast still stops at the unlocked tier.",
 					"normal": "Normal",
 					"ignore": "Ignore"
+				},
+				"wandCheck": {
+					"label": "Wand check",
+					"hint": "A hero without the Wands weapon proficiency makes a DC 10 + spell tier Arcana check after the cast window. On a failure the spell is not cast, but its actions and its charge are spent."
+				},
+				"castActions": {
+					"label": "Cast actions",
+					"hint": "The actions each cast of the granted spells takes, in place of the spell's casting time. Leave it empty to use the spell's own casting time."
 				}
 			},
 			"healingPotionBonus": {
@@ -7920,6 +7936,14 @@
 				"inventory": "Inventory",
 				"character": "Character"
 			}
+		},
+		"arcanaCastCheck": {
+			"flavor": "{item}: {outcome}"
+		},
+		"wandCheck": {
+			"checkHint": "You are not proficient with wands, so this cast needs a DC {dc} Arcana check. Success or failure, the cast's actions and the charge are spent.",
+			"passed": "DC {dc} Arcana check passed. The wand casts the spell.",
+			"failed": "DC {dc} Arcana check failed. The spell is not cast. Its actions and the charge are spent."
 		},
 		"spellScroll": {
 			"name": "Scroll of {spell}",

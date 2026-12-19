@@ -366,3 +366,37 @@ describe('resolveCharacterItemActionCost', () => {
 		});
 	});
 });
+
+describe('a Granted Spell whose grant sets the cast actions', () => {
+	function heroWithWand(castActions: number | null) {
+		return {
+			rules: [],
+			items: {
+				contents: [
+					{
+						id: 'wand',
+						rules: new Map([['grant', { type: 'grantSpells', castActions }]]),
+					},
+				],
+			},
+		};
+	}
+
+	const fireStep = (granted: boolean) => ({
+		type: 'spell',
+		system: { activation: { cost: { type: 'minute', quantity: 1 } } },
+		flags: granted ? { nimble: { grantedSpell: { item: 'wand', rule: 'grant' } } } : {},
+	});
+
+	it("casts with the actions the grant sets, not the spell's casting time", () => {
+		expect(resolveCharacterItemActionCost(heroWithWand(1), fireStep(true))).toBe(1);
+	});
+
+	it("keeps the spell's own casting time when the grant sets none", () => {
+		expect(resolveCharacterItemActionCost(heroWithWand(null), fireStep(true))).toBe(0);
+	});
+
+	it("leaves the hero's own copy of the spell as it is", () => {
+		expect(resolveCharacterItemActionCost(heroWithWand(1), fireStep(false))).toBe(0);
+	});
+});

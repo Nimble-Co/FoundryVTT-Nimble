@@ -700,7 +700,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			if (!container || !(await confirmUnequipToStore(object, container))) return false;
 
 			update['system.equipped'] = false;
-			update['system.rules'] = item.rules.withAllRulesDisabled(true);
+			update['system.rules'] = item.rules.withEquipState(false);
 		}
 
 		await this.updateItem(itemId, update);
@@ -2395,7 +2395,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			actionCostChanges: use.actionCostChanges,
 			finish: async () => {
 				const card = await use.finish();
-				if (card && usesCountAsAttack(item, options)) await recordAttack(this);
+				if (card && usesCountAsAttack(item, options, card as never)) await recordAttack(this);
 				if (card && item && paysActions) await this.#spendActions(item, card, itemActionCost);
 				return card;
 			},

@@ -6,7 +6,31 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"id": "hex-hand-spell",
+				"type": "grantSpells",
+				"disabled": false,
+				"label": "",
+				"predicate": {},
+				"priority": 1,
+				"mode": "auto",
+				"uuids": [
+					"Compendium.nimble.nimble-spells.Item.qWi0uWQ0greUm2ti"
+				],
+				"schools": [],
+				"tiers": [
+					0
+				],
+				"utilityOnly": false,
+				"count": null,
+				"chosenSchools": [],
+				"castTier": null,
+				"mana": "normal",
+				"unlockedTier": "normal",
+				"wandCheck": false
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {

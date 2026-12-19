@@ -72,6 +72,42 @@ function tierSetting(key: string): GrantSetting<number | null> {
 	};
 }
 
+/** A count of 0 or more, or null for the normal count. */
+function countSetting(key: string): GrantSetting<number | null> {
+	return {
+		normal: null,
+		type: 'number | null',
+		field: () =>
+			new foundry.data.fields.NumberField({
+				required: false,
+				nullable: true,
+				initial: null,
+				integer: true,
+				min: 0,
+				label: `${LANG}.${key}.label`,
+				hint: `${LANG}.${key}.hint`,
+				showWhen,
+			} as foundry.data.fields.NumberField.Options),
+	};
+}
+
+/** An on or off setting. Off is the normal limit. */
+function booleanSetting(key: string): GrantSetting<boolean> {
+	return {
+		normal: false,
+		type: 'boolean',
+		field: () =>
+			new foundry.data.fields.BooleanField({
+				required: true,
+				nullable: false,
+				initial: false,
+				label: `${LANG}.${key}.label`,
+				hint: `${LANG}.${key}.hint`,
+				showWhen,
+			} as foundry.data.fields.BooleanField.Options),
+	};
+}
+
 /**
  * Each grant setting, in one place: the rule schema, the rule type and `grantSettingsOf` read this
  * table. A new setting is one entry here, its lang keys, and the code that reads it.
@@ -80,6 +116,8 @@ const GRANT_SETTINGS = {
 	castTier: tierSetting('castTier'),
 	mana: choiceSetting('mana', MANA_VALUES),
 	unlockedTier: choiceSetting('unlockedTier', UNLOCKED_TIER_VALUES),
+	castActions: countSetting('castActions'),
+	wandCheck: booleanSetting('wandCheck'),
 };
 
 type GrantSettingKey = keyof typeof GRANT_SETTINGS;

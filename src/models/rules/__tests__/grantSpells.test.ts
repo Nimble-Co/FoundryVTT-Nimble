@@ -93,7 +93,7 @@ describe('GrantSpellsRule', () => {
 			expect(Object.keys(mana.choices ?? {})).toEqual(['normal', 'none']);
 		});
 
-		it.each(['castTier', 'mana', 'unlockedTier'])(
+		it.each(['castTier', 'mana', 'unlockedTier', 'castActions', 'wandCheck'])(
 			'shows %s only in the auto mode, where a grant gives Granted Spells',
 			(name) => {
 				const field = GrantSpellsRule.defineSchema()[
@@ -109,6 +109,17 @@ describe('GrantSpellsRule', () => {
 			const unlockedTier = fieldOf('unlockedTier');
 			expect(unlockedTier.initial).toBe('normal');
 			expect(Object.keys(unlockedTier.choices ?? {})).toEqual(['normal', 'ignore']);
+		});
+
+		it('asks for no wand check unless it is turned on', () => {
+			expect(fieldOf('wandCheck').initial).toBe(false);
+		});
+
+		it("casts with the spell's own actions unless a number of actions is set", () => {
+			const castActions = fieldOf('castActions');
+			expect(castActions.initial).toBeNull();
+			expect(castActions.nullable).toBe(true);
+			expect(castActions.min).toBe(0);
 		});
 	});
 
@@ -132,8 +143,12 @@ describe('GrantSpellsRule', () => {
 			expect(grantRule({ objectType, disabled: true }).grantsNow).toBe(false);
 		});
 
-		it('a misc object grants while the hero holds it, equipped or not', () => {
-			expect(grantRule({ objectType: 'misc', disabled: true }).grantsNow).toBe(true);
+		it('a misc object grants while the hero has it', () => {
+			expect(grantRule({ objectType: 'misc' }).grantsNow).toBe(true);
+		});
+
+		it('a misc object whose grant the GM turns off grants nothing', () => {
+			expect(grantRule({ objectType: 'misc', disabled: true }).grantsNow).toBe(false);
 		});
 
 		it('an item that is not on an actor grants nothing', () => {

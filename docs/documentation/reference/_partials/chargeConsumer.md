@@ -7,6 +7,8 @@
 
 The consumer goes on the item that spends the charges. It does not have to be the item that holds the pool: point **Pool** at any Charge Pool rule on the character. If too few charges are left, the item cannot be used. The chat card reports what the use cost.
 
+**Example: Wand of Fly.** Set **Spent on** to a cast of a spell it grants. Each cast of the Fly that the wand's Grant Spells rule gives spends the charge, and a use of the wand itself spends nothing. At 0 charges the Fly cast is refused.
+
 **Example: a pool you spend any amount of.** Set **Cost mode** to `variable` and the item asks the player how many charges to spend. **Cost** is the smallest amount they can pick, **Maximum cost** the largest. Leave **Maximum cost** blank to let them spend whatever the pool has.
 
 The item's own damage and healing formulas read that amount as `@spent`, so a healing effect of `@spent` heals what was spent. Lay on Hands works this way: a pool of `5 * @level` that refills on a safe rest, and a variable consumer that heals what it spends.

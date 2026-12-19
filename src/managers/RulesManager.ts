@@ -1,4 +1,5 @@
 import type { RuleSource } from '#types/ruleSource.js';
+import { equipToggleRules } from '#utils/equipToggleRules.js';
 import localize from '#utils/localize.js';
 import { isEffectParent } from '../models/rules/_ruleParent.js';
 import type { NimbleBaseRule, RuleParentDocument } from '../models/rules/base.js';
@@ -176,6 +177,11 @@ class RulesManager extends Map<string, InstanceType<typeof NimbleBaseRule>> {
 	 */
 	withAllRulesDisabled(disabled: boolean): RuleSource[] {
 		return rulesOf(this.#parent).map((rule) => ({ ...rule, disabled }));
+	}
+
+	/** The `system.rules` an equip toggle of the object writes. See `equipToggleRules`. */
+	withEquipState(equipped: boolean): RuleSource[] {
+		return equipToggleRules(this.#parent as never, rulesOf(this.#parent), equipped);
 	}
 
 	async #setAllRulesDisabledState(disabled: boolean) {

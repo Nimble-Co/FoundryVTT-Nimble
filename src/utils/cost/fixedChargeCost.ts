@@ -80,6 +80,16 @@ async function spendFixedChargeCost(
 	};
 }
 
+/** Spend only the fixed charge cost of a use whose try failed. False when the pools cannot pay it. */
+export async function spendFixedChargesOnly(
+	item: Item,
+	use: Record<string, unknown>,
+): Promise<boolean> {
+	const spent = await spendFixedChargeCost(item, use);
+	spent?.releaseTags?.();
+	return spent !== null;
+}
+
 /**
  * The costs of an item use with the fixed charge cost of the item. The quote checks the charges
  * first. The charges are spent after the other costs, so a pool that cannot pay both refuses the use

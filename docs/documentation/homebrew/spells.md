@@ -124,12 +124,14 @@ On a class feature, a background, a class or a subclass, a rule with specific sp
 - Only the specific spells and the school-and-tier filter work on these items. **Known** adds no school here. Only the creator and level-up windows ask for a school or spell choice, from a class feature or a background. On a class or a subclass, a choice rule with a level condition only unlocks spell tiers.
 - Each item gives its own row. Two wands of Fly give two Fly rows, and a spell the hero already knows stays as a separate row that the grant never changes.
 - A player can delete a Granted Spell. It comes back only when its item is equipped again, or given back to the hero.
-- A change to the rule's spells changes the Granted Spells at once: the spells it no longer names leave, and new ones come. A spell that the player deleted stays deleted while the rule still names it.
+- An edit of the rule's spells changes its Granted Spells at once: removed spells leave, added ones come. A spell that the player deleted stays deleted while the rule still names it.
 - While a transformation makes the item Unusable, its Granted Spells leave. They come back when the transformation ends.
 - A Granted Spell dragged to another character is a normal spell there.
 :::
 
-Three settings on the rule change how its Granted Spells are cast, with no edit to the spell: **Always cast at tier**, **Mana** and **Unlocked tier**. Each one starts at the normal spell limit. The [Spells grant reference](../reference/rules-grants.md#spells) has an example.
+Five settings on the rule change how its Granted Spells are cast, with no edit to the spell: **Always cast at tier**, **Mana**, **Unlocked tier**, **Cast actions** and **Wand check**. Each one starts at the normal spell limit.
+
+A wand is an object with three rules: a **Charge Pool** with its printed charges, a **Charge Consumer** spent on a cast of a spell it grants, and a Spells grant with Mana **None**, Unlocked tier **Ignore** and **Wand check** on. Each cast spends one charge. To refill a wand, type the charges on its row. The [Spells grant reference](../reference/rules-grants.md#spells) has examples of the settings and of a wand.
 
 ::: warning Check the school and tier
 Automatic granting filters on school and tier. A homebrew spell with the wrong tier, or left as a cantrip by accident, will silently be offered to the wrong characters, or to no one.
