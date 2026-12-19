@@ -24,7 +24,15 @@ export interface SpellCostActorLike {
 	type?: string;
 	levels?: { character?: number; classes?: Record<string, number> };
 	/** `identifier` is the item document's getter, which falls back to the name slug. */
-	items?: { contents?: Array<{ type?: string; identifier?: string; system?: unknown }> };
+	items?: {
+		contents?: Array<{
+			id?: string | null;
+			type?: string;
+			identifier?: string;
+			system?: unknown;
+			rules?: unknown;
+		}>;
+	};
 	/** Read when a declared cost amount is a formula. */
 	getRollData?: () => Record<string, unknown>;
 	/** The prepared rules; a `freeSpellCost` rule makes a pool cost free. */
@@ -46,6 +54,8 @@ export type CastCostPayer = SpellCostActorLike & NonNullable<CostPayer>;
 
 export interface SpellLike {
 	system?: { tier?: number; scaling?: { mode?: string } | null; classes?: string[] };
+	/** A Granted Spell links to its grant here. */
+	flags?: Record<string, Record<string, unknown> | undefined> | null;
 }
 
 /** The upcast selection a dialog would have returned. */

@@ -3217,6 +3217,22 @@
 				"chosenSchools": {
 					"label": "Chosen schools",
 					"hint": "The schools that the player chose. The character knows these schools. Character creation and the level-up window set them."
+				},
+				"castTier": {
+					"label": "Always cast at tier",
+					"hint": "Every cast of the granted spells resolves at this tier, and never below the spell's own tier. A tier above the unlocked tier also needs Unlocked tier Ignore. Leave it empty to cast at the normal tier."
+				},
+				"mana": {
+					"label": "Mana",
+					"hint": "None: the grant pays the mana of the cast, or the class's own spell cost. An upcast above that tier still costs mana. Other costs from rules still apply.",
+					"normal": "Normal",
+					"none": "None"
+				},
+				"unlockedTier": {
+					"label": "Unlocked tier",
+					"hint": "Ignore: the hero can cast the granted spells above their unlocked tier. An upcast still stops at the unlocked tier.",
+					"normal": "Normal",
+					"ignore": "Ignore"
 				}
 			},
 			"healingPotionBonus": {

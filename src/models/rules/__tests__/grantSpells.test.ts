@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isFieldShown } from '../../../view/rulesBuilder/components/isFieldShown.js';
 import { GrantSpellsRule } from '../grantSpells.js';
 
 interface RuleSetup {
@@ -66,6 +67,48 @@ describe('GrantSpellsRule', () => {
 			const schema = GrantSpellsRule.defineSchema();
 			const mode = schema.mode as unknown as { choices: string[] };
 			expect(mode.choices).toEqual(['auto', 'selectSchool', 'selectSpell']);
+		});
+	});
+
+	describe('grant settings', () => {
+		const fieldOf = (name: string) =>
+			GrantSpellsRule.defineSchema()[name as keyof GrantSpellsRule.Schema] as unknown as {
+				initial: unknown;
+				nullable?: boolean;
+				min?: number;
+				max?: number;
+				choices?: Record<string, string>;
+			};
+
+		it('casts at the normal tier unless a fixed tier from 1 to 9 is set', () => {
+			const castTier = fieldOf('castTier');
+			expect(castTier.initial).toBeNull();
+			expect(castTier.nullable).toBe(true);
+			expect([castTier.min, castTier.max]).toEqual([1, 9]);
+		});
+
+		it('costs the normal mana unless set to none', () => {
+			const mana = fieldOf('mana');
+			expect(mana.initial).toBe('normal');
+			expect(Object.keys(mana.choices ?? {})).toEqual(['normal', 'none']);
+		});
+
+		it.each(['castTier', 'mana', 'unlockedTier'])(
+			'shows %s only in the auto mode, where a grant gives Granted Spells',
+			(name) => {
+				const field = GrantSpellsRule.defineSchema()[
+					name as keyof GrantSpellsRule.Schema
+				] as unknown as foundry.data.fields.DataField.Any;
+				expect(isFieldShown(field, { mode: 'auto' })).toBe(true);
+				expect(isFieldShown(field, { mode: 'selectSchool' })).toBe(false);
+				expect(isFieldShown(field, { mode: 'selectSpell' })).toBe(false);
+			},
+		);
+
+		it('keeps the normal unlocked tier limit unless set to ignore', () => {
+			const unlockedTier = fieldOf('unlockedTier');
+			expect(unlockedTier.initial).toBe('normal');
+			expect(Object.keys(unlockedTier.choices ?? {})).toEqual(['normal', 'ignore']);
 		});
 	});
 

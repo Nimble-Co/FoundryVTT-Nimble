@@ -224,6 +224,25 @@ describe('the upcast dialog less mana tick', () => {
 		expect(state.castData.lessMana).toBe(true);
 	});
 
+	it('does not show for a Granted Spell whose grant pays the mana', () => {
+		const wand = {
+			id: 'wand',
+			rules: new Map([['grant', { type: 'grantSpells', castTier: null, mana: 'none' }]]),
+		};
+		const hero = { ...caster({ rules: [chaos] }), items: { contents: [wand] } };
+		const spell = fireBolt({
+			parent: {
+				name: 'Fire Bolt',
+				rules: [],
+				flags: { nimble: { grantedSpell: { item: 'wand', rule: 'grant' } } },
+			},
+		});
+
+		expect(open(hero, spell, { spellCost: { type: 'mana', amount: 0 } }).offersLessMana).toBe(
+			false,
+		);
+	});
+
 	it('does not show for a caster who cannot invoke Chaos', () => {
 		expect(open().offersLessMana).toBe(false);
 	});

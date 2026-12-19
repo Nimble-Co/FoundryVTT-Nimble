@@ -435,7 +435,7 @@ export function itemRow(
 	const attack = weapon || item.type === 'monsterFeature';
 	const name = item.name;
 	const tier = spellTier(item);
-	const manaCost = spell && hasMana(actor, context) ? tier : 0;
+	const manaCost = spell && hasMana(actor, context) ? (item.castMana ?? tier) : 0;
 	const description = plainText(userItemDescription(item, context.userIsGm));
 	const range = rangeWords(item, context);
 	const when = whenWords(item);
