@@ -9,7 +9,7 @@ beforeEach(() => {
 	nimble.ruleDataModels = {
 		note: { group: 'notes', description: 'Note', worksOnEffects: true },
 		grantItem: { group: 'grants', description: 'Grant', worksOnEffects: false },
-		heal: { group: 'bonuses', description: 'Heal' },
+		heal: { group: 'bonuses', description: 'Heal', itemTypes: ['feature', 'background'] },
 		heldRoll: { group: 'bonuses', description: 'Held Roll', worksOnItems: false },
 	};
 	nimble.ruleTypes = { note: 'Note', grantItem: 'Grant Item', heal: 'Heal', heldRoll: 'Held Roll' };
@@ -31,6 +31,10 @@ describe('createRuleTypePickerState', () => {
 
 	it('hides the rule types that work only on an item, for an effect; a type with no flag stays', () => {
 		expect(labels(true).sort()).toEqual(['Heal', 'Held Roll', 'Note']);
+	});
+
+	it('offers a rule type that declares its item types, so the picker is not filtered by item type', () => {
+		expect(labels(false)).toContain('Heal');
 	});
 
 	it('hides a rule type that works only on an effect when the picker is for an item', () => {

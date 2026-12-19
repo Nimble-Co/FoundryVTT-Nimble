@@ -24,6 +24,7 @@ import {
 	type MovementOfferCardInput,
 	offerMovement,
 } from '../../utils/movement/postMovementOfferCard.js';
+import { type RuleItemTypes, USABLE_ITEM_TYPES } from './_itemTypes.js';
 import { withWidget } from './_widgetOption.js';
 import {
 	type ActorTransformEventContext,
@@ -202,6 +203,10 @@ class FreeMoveRule extends NimbleBaseRule<FreeMoveRule.Schema> {
 	static override group = 'grants';
 	static override description = 'NIMBLE.rules.freeMove.description';
 	static override icon = 'fa-solid fa-person-running';
+
+	static override itemTypesFor(data: Record<string, unknown>): RuleItemTypes {
+		return (data.trigger ?? 'onActivation') === 'onActivation' ? USABLE_ITEM_TYPES : null;
+	}
 
 	// The Movement Offers toggle gates these cards, not rule automation.
 	static override alwaysDispatchedEvents: readonly (keyof NimbleBaseRule)[] = [

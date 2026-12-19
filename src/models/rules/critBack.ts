@@ -1,3 +1,4 @@
+import { USABLE_ITEM_TYPES } from './_itemTypes.js';
 import { NimbleBaseRule } from './base.js';
 
 function schema() {
@@ -21,6 +22,8 @@ class CritBackRule extends NimbleBaseRule<CritBackRule.Schema> {
 	static override group = 'triggers';
 	static override description = 'NIMBLE.rules.critBack.description';
 	static override icon = 'fa-solid fa-reply';
+
+	static override itemTypes = USABLE_ITEM_TYPES;
 
 	static override defineSchema(): CritBackRule.Schema {
 		return {

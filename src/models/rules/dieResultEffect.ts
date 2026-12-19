@@ -1,5 +1,6 @@
 import type { EffectNode } from '#types/effectTree.js';
 import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.js';
+import { type RuleItemTypes, USABLE_ITEM_TYPES } from './_itemTypes.js';
 import { NimbleBaseRule } from './base.js';
 
 const WORDS = 'NIMBLE.rules.dieResultEffect';
@@ -56,6 +57,10 @@ class DieResultEffectRule extends NimbleBaseRule<DieResultEffectRule.Schema> {
 	static override group = 'triggers';
 	static override description = `${WORDS}.description`;
 	static override icon = 'fa-solid fa-dice-six';
+
+	static override itemTypesFor(data: Record<string, unknown>): RuleItemTypes {
+		return String(data.itemIdentifier ?? '').trim() ? null : USABLE_ITEM_TYPES;
+	}
 
 	static override defineSchema(): DieResultEffectRule.Schema {
 		return {

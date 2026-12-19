@@ -5,6 +5,7 @@ import { readsCastMana } from '#utils/cost/castManaCost.js';
 import { deliveryOfAttack } from '#utils/damage/attackDelivery.js';
 import localize from '#utils/localize.js';
 import { isTieredSpell } from '#utils/spell/isTieredSpell.js';
+import type { RuleItemTypes } from './_itemTypes.js';
 import { withWidget } from './_widgetOption.js';
 import { NimbleBaseRule } from './base.js';
 import { ResourceCostRule, resourceCostFields } from './resourceCost.js';
@@ -306,6 +307,8 @@ interface OptionWeapon {
 class UseOptionRule extends ResourceCostRule<UseOptionRule.Schema> {
 	static override description = `${WORDS}.description`;
 	static override icon = 'fa-solid fa-list-check';
+
+	static override itemTypes: RuleItemTypes = null;
 
 	declare target: UseOptionTarget;
 

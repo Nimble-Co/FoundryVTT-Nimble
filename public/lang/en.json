@@ -2138,6 +2138,7 @@
 			"ruleFailureNotOnItem": "A \"{type}\" rule works only on an effect, not on an item.",
 			"ruleFailureValidation": "The rule failed validation and has been disabled.",
 			"ruleFailureMalformed": "The rule source is malformed.",
+			"wrongItemType": "This rule does nothing on this item type ({type}). It works only on these item types: {types}.",
 			"addRule": "Add Rule",
 			"cancel": "Cancel",
 			"ruleSingular": "rule",

@@ -1,3 +1,4 @@
+import { USABLE_ITEM_TYPES } from './_itemTypes.js';
 import { withWidget } from './_widgetOption.js';
 import { NimbleBaseRule } from './base.js';
 
@@ -82,6 +83,8 @@ class ActionDeltaRule extends NimbleBaseRule<ActionDeltaRule.Schema> {
 	static override group = 'resource';
 	static override description = 'NIMBLE.rules.actionDelta.description';
 	static override icon = 'fa-solid fa-plus-minus';
+
+	static override itemTypes = USABLE_ITEM_TYPES;
 
 	declare value: string;
 
