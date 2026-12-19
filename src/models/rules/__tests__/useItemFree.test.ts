@@ -3,6 +3,7 @@ import {
 	actorTransformFromItem,
 	setEffects,
 } from '../../../../tests/fixtures/actorTransformation.js';
+import { unidentifiedRing } from '../../../../tests/fixtures/unidentifiedObject.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import type { UseItemFreeRule as UseItemFreeRuleClass } from '../useItemFree.js';
 
@@ -843,6 +844,29 @@ describe('UseItemFreeRule', () => {
 
 			expect(offerFreeUse).toHaveBeenCalledTimes(1);
 			expect(offerOf()?.[0].items).toEqual([ref(HOWL)]);
+		});
+
+		it('names an unidentified object by its unidentified name on the line', async () => {
+			const { system, ...data } = unidentifiedRing();
+			const ring = {
+				...data,
+				id: 'ring',
+				uuid: 'Item.ring',
+				img: 'ring.webp',
+				system: { ...system, identifier: 'ring' },
+			};
+			const actor = holder([ring]);
+			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), {
+				uses: 'items',
+				how: 'button',
+				items: [{ identifier: 'ring', name: 'Ring of Flight', img: null, uuid: null }],
+			});
+
+			await rule.onItemActivated(activated(actor, {}, 'hit-card'));
+
+			expect(offerOf()?.[0].items).toEqual([
+				{ identifier: 'ring', name: 'Plain Ring', img: 'ring.webp', uuid: 'Item.ring' },
+			]);
 		});
 
 		it('with Not for the current form, offers the other items and keeps the setting for the click', async () => {

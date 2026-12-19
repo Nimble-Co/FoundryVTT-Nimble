@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UseItemNode } from '#types/effectTree.d.ts';
 import type { StepItem } from '#types/useItemStep.d.ts';
 import { actorTransformFromItem } from '../../../../tests/fixtures/actorTransformation.js';
+import { setUserIsGm, unidentifiedRing } from '../../../../tests/fixtures/unidentifiedObject.js';
 import { pickStepItem, useItemStepDependencies } from '../pickStepItem.js';
 
 const ACTOR_TRANSFORMS = ['fearsome-beast', 'beast-of-the-pack', 'beast-of-nightmares'];
@@ -115,5 +116,34 @@ describe('pickStepItem with a spell the player chooses', () => {
 		await pickStepItem(caster as never, node, []);
 
 		expect(choose.mock.calls[0][1].map((item) => item.id)).toEqual(['gust', 'zap']);
+	});
+});
+
+describe('pickStepItem with an unidentified object', () => {
+	const ring = () => {
+		const { system, ...data } = unidentifiedRing();
+		return { ...data, id: 'ring', uuid: 'Item.ring', system: { ...system, identifier: 'ring' } };
+	};
+	const ringRef = { identifier: 'ring', name: 'Ring of Flight', img: null, uuid: null };
+	const step = { items: [ringRef], notCurrentForm: false };
+
+	it.each([
+		{ user: 'a player', isGM: false, name: 'Plain Ring' },
+		{ user: 'the GM', isGM: true, name: 'Ring of Flight' },
+	])('warns $user with the name they see', async ({ isGM, name }) => {
+		setUserIsGm(isGM);
+		const warn = vi.fn();
+		vi.stubGlobal('ui', { notifications: { warn } });
+		const own = ring();
+		const actor = { items: [own], effects: [], rules: [] };
+
+		await pickStepItem({ ...own, actor } as never, { ...step, items: [] }, []);
+		await pickStepItem({ ...own, actor } as never, step, ['Item.ring']);
+
+		expect(warn.mock.calls.map(([text]) => text)).toEqual([
+			expect.stringContaining(name),
+			expect.stringContaining(name),
+		]);
+		if (!isGM) expect(warn.mock.calls.flat().join()).not.toContain('Ring of Flight');
 	});
 });

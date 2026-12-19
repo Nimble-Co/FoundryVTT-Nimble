@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { useItemActions } from '#stepKinds/useItem/useItemActions.js';
 import { SYSTEM_ID } from '#system';
-import type { EffectNode } from '#types/effectTree.js';
+import type { EffectNode, UseItemNode } from '#types/effectTree.js';
+import { unidentifiedRing } from '../../../../../tests/fixtures/unidentifiedObject.js';
 import { asPlayer, effectCard } from './effectCard.js';
 import ItemCardEffectsTestHarness from './ItemCardEffects.testHarness.svelte';
 
@@ -42,7 +44,23 @@ function message(node: EffectNode, flags: Record<string, unknown> = {}) {
 	return effectCard(node, { flags: { itemUuid: 'Item.gaze', ...flags } });
 }
 
-asPlayer((uuid) => (uuid === 'Item.gaze' ? { uuid, name: 'Venomous Gaze', actor } : null));
+const { system: ringSystem, ...ringData } = unidentifiedRing();
+const ring = {
+	...ringData,
+	id: 'ring',
+	uuid: 'Item.ring',
+	system: { ...ringSystem, identifier: 'ring' },
+};
+const PACK_RING = 'Compendium.nimble.nimble-items.Item.ring';
+const ringRef = { identifier: 'ring', name: 'Ring of Flight', img: null, uuid: PACK_RING };
+
+const documents: Record<string, object> = {
+	'Item.gaze': { uuid: 'Item.gaze', name: 'Venomous Gaze', actor },
+	'Item.pouch': { uuid: 'Item.pouch', name: 'Pouch', actor: { ...actor, items: [sting, ring] } },
+	[PACK_RING]: { uuid: PACK_RING, name: 'Ring of Flight', testUserPermission: () => true },
+};
+
+asPlayer((uuid) => documents[uuid] ?? null);
 
 describe('UseItemNode on the card', () => {
 	it('shows the item, its text and a Use button that uses it once', async () => {
@@ -94,5 +112,25 @@ describe('UseItemNode on the card', () => {
 		});
 
 		expect(screen.queryByText('Sting')).toBeNull();
+	});
+
+	it('names an unidentified object by its unidentified name, with no link to the real item', () => {
+		const card = message(step({ items: [ringRef] }), { itemUuid: 'Item.pouch' });
+		const { container } = render(ItemCardEffectsTestHarness, { props: { messageDocument: card } });
+
+		expect(screen.getByText('Plain Ring').closest('a, button, [data-uuid]')).toBeNull();
+		expect(container.innerHTML).not.toContain('Ring of Flight');
+	});
+
+	it('names an unidentified object by its unidentified name among several items and in a chip', () => {
+		const stingRef = { identifier: 'sting', name: 'Sting', img: null, uuid: null };
+		const node = step({ items: [stingRef, ringRef] });
+		const card = message(node, { itemUuid: 'Item.pouch' });
+		render(ItemCardEffectsTestHarness, { props: { messageDocument: card } });
+
+		expect(screen.getByText('One of Sting, Plain Ring')).toBeTruthy();
+		expect(useItemActions.chipName?.(node as UseItemNode, card, {} as never)).toBe(
+			'Sting, Plain Ring',
+		);
 	});
 });

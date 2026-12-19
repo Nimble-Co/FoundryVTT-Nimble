@@ -28,5 +28,7 @@ export interface StepActor extends ActorTransformHolder {
 export interface StepSource {
 	uuid: string;
 	name: string;
+	type?: string;
+	system?: unknown;
 	actor: StepActor | null;
 }

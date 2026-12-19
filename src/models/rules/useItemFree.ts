@@ -17,6 +17,7 @@ import {
 import { givesCurrentActorTransform } from '#utils/actorTransformation/currentActorTransform.js';
 import { hasRuleCharge } from '#utils/chargePool/ruleChargeGate.js';
 import { lineChoice } from '#utils/chat/lineChoice.js';
+import { shownItemName } from '#utils/documents/shownItemName.js';
 import { turnMoment } from '#utils/lastsUntil/turnMoment.js';
 import { findInitiativeCard } from '#utils/movement/findInitiativeCard.js';
 import { cardAttackOutcome, cardAttackRollMode } from '#utils/rolls/cardAttackOutcome.js';
@@ -677,11 +678,11 @@ class UseItemFreeRule extends NimbleBaseRule<UseItemFreeRule.Schema> {
 		await offerFreeUse(
 			{
 				holder: { uuid: actor.uuid, name: actor.name ?? '' },
-				items: items.map(({ system, name, img, uuid }) => ({
-					identifier: system?.identifier ?? '',
-					name,
-					img: img ?? null,
-					uuid,
+				items: items.map((item) => ({
+					identifier: item.system?.identifier ?? '',
+					name: shownItemName(item),
+					img: item.img ?? null,
+					uuid: item.uuid,
 				})),
 				...(spellTiers ? { spellTiers } : {}),
 				...(spellSchools ? { spellSchools } : {}),

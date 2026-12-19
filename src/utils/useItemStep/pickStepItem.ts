@@ -1,6 +1,7 @@
 import type { UseItemNode, UseItemRef } from '#types/effectTree.d.ts';
 import type { StepActor, StepItem, StepSource } from '#types/useItemStep.d.ts';
 import { givesCurrentActorTransform } from '#utils/actorTransformation/currentActorTransform.js';
+import { userItemName } from '#utils/documents/userItemName.js';
 import localize from '#utils/localize.js';
 import { spellsInTiers } from '#utils/useItemFree/spellsInTiers.js';
 import { openStepItemWindow } from './openStepItemWindow.js';
@@ -61,16 +62,19 @@ export async function pickStepItem(
 				notCurrentForm: !!node.notCurrentForm,
 				copyIfNotOwned: !!node.copyIfNotOwned,
 			});
-	if (items.length < 1) return warn('NIMBLE.useItemStep.noItems', { item: source.name });
+	if (items.length < 1) return warn('NIMBLE.useItemStep.noItems', { item: userItemName(source) });
 	const picked =
 		items.length === 1 ? items[0] : await useItemStepDependencies.chooseStepItem(source, items);
 	if (!picked) return null;
 	if (chain.includes(picked.uuid)) {
-		return warn('NIMBLE.useItemStep.chain', { item: source.name, other: picked.name });
+		return warn('NIMBLE.useItemStep.chain', {
+			item: userItemName(source),
+			other: userItemName(picked),
+		});
 	}
 	if (!picked.copyOf || !source.actor) return picked;
 	return (
 		(await spellCopyOf(source.actor, picked.copyOf)) ??
-		warn('NIMBLE.useItemStep.noItems', { item: source.name })
+		warn('NIMBLE.useItemStep.noItems', { item: userItemName(source) })
 	);
 }
