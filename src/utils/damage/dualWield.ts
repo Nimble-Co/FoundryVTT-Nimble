@@ -7,6 +7,7 @@ import type {
 	DualWieldWeaponSelf,
 } from '#types/dualWield.d.ts';
 import { currentRoundId } from '#utils/combat/perTurnUse.js';
+import { userItemName } from '#utils/documents/userItemName.js';
 import type { ActorTransformPart } from '../actorTransformation/actorTransformPart.js';
 import type { ActorTransformHolder } from '../actorTransformation/currentActorTransform.js';
 import type { UnusableReason } from '../actorTransformation/unusableReason.js';
@@ -86,7 +87,7 @@ export function dualWieldOfferFor(
 	if (!other) return null;
 	return sameFormula(item, other)
 		? { other: null, used }
-		: { other: { uuid: other.uuid ?? '', name: other.name ?? '' }, used };
+		: { other: { uuid: other.uuid ?? '', name: userItemName(other) }, used };
 }
 
 /** The weapon's Roll Mode: with advantage, one of the two weapons has the extra die. */

@@ -14,4 +14,10 @@ describe('userItemName', () => {
 
 		expect(userItemName(unidentifiedRing())).toBe('Ring of Flight');
 	});
+
+	it('takes the GM flag from the caller', () => {
+		setUserIsGm(true);
+
+		expect(userItemName(unidentifiedRing(), false)).toBe('Plain Ring');
+	});
 });

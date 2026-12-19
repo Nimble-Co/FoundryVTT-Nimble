@@ -43,6 +43,14 @@ describe('the Dual wield tick', () => {
 		});
 	});
 
+	it('names an unidentified second weapon by its unidentified name', () => {
+		const sword = weapon('sword', '1d8');
+		const axe = weapon('axe', '1d6');
+		Object.assign(axe.system, { identified: false, unidentifiedName: 'Old Axe' });
+
+		expect(dualWieldOfferFor(hero([sword, axe]), sword)?.other?.name).toBe('Old Axe');
+	});
+
 	it('does not show when the other weapon is Unusable', () => {
 		const sword = weapon('sword', '1d8');
 		const axe = { ...weapon('axe', '1d6'), unusable: UNUSABLE_REASON as UnusableReason | null };

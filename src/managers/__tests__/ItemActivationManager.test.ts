@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EffectNode } from '#types/effectTree.js';
+import { setUserIsGm, unidentifiedRing } from '../../../tests/fixtures/unidentifiedObject.ts';
 import { MockRollConstructor } from '../../../tests/mocks/foundry.js';
 import { keyPressStore } from '../../stores/keyPressStore.js';
 import { ChargePoolRuleConfig } from '../../utils/chargePool/chargePoolRuleConfig.js';
@@ -2556,6 +2557,24 @@ describe('ItemActivationManager.getData (rolls)', () => {
 
 			expect(MockItemActivationConfigDialog).toHaveBeenCalledTimes(1);
 			expect(chosen?.freeUse).toBe(true);
+		});
+
+		it("puts an unidentified object's unidentified name in the config dialog's title for a player", async () => {
+			setUserIsGm(false);
+			dialogState.result = { rollMode: 0, freeUse: true };
+			makeItemSpendACharge(true);
+			Object.assign(mockItem, unidentifiedRing());
+			Object.assign(mockItem.system, { activation: { effects: [] } });
+			manager = new ItemActivationManager(
+				mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+				{},
+			);
+
+			await manager.choose();
+
+			expect((MockItemActivationConfigDialog.mock.calls[0] as unknown[])[2]).toBe(
+				'Activate Plain Ring',
+			);
 		});
 
 		it('tells the config dialog when a rule makes the use free of its use limits', async () => {

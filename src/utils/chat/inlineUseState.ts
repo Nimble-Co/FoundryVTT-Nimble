@@ -136,13 +136,16 @@ export function inlineUseClickSteps(use: UseCard, parts: UseParts = ONE_PART): E
 	return waitingParts(use, parts).flatMap((entry) => entry.steps);
 }
 
-/** The name of the item that the use card is of. */
+/** The name of the item that the use card is of: an unidentified object gives its unidentified name. */
 export function useItemName(system: unknown): string {
-	const { spellName, name } = (system ?? {}) as {
+	const { spellName, name, isIdentified } = (system ?? {}) as {
 		spellName?: string;
-		name?: string | { public?: string };
+		name?: string | { public?: string; unidentified?: string } | null;
+		isIdentified?: boolean;
 	};
-	return spellName ?? (typeof name === 'string' ? name : name?.public) ?? '';
+	if (spellName) return spellName;
+	if (typeof name === 'string') return name;
+	return (isIdentified === false && name?.unidentified) || (name?.public ?? '');
 }
 
 function summaryParts(use: UseCard, effectName: (uuid: string) => string): CardEventText[] {

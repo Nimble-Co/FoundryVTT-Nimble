@@ -16,6 +16,7 @@ import { type GrantedAttackKind, grantedAttackKind } from '#utils/combat/granted
 import { attackOriginName } from '#utils/damage/attackOrigin.js';
 import { UNARMED_STRIKE } from '#utils/damage/unarmedStrikeId.js';
 import { type DocLink, docLink, type LinkedPart, linkedParts } from '#utils/documents/docLink.ts';
+import { shownItemName } from '#utils/documents/shownItemName.js';
 import { cannotUseReason } from '#utils/heroicActions/cannotUse.js';
 import localize from '#utils/localize.js';
 import { speakerTokenUuid } from '#utils/movement/movementOffers.js';
@@ -173,11 +174,17 @@ function getChoiceGroups(offer: GrantedActionOffer): ChoiceGroups {
 	return actor ? grantedAttackGroups(actor, offer) : [];
 }
 
-/** The weapon, Unarmed Strike or cantrip of a choice, as the card keeps it. */
-function usedWithOf(groups: ChoiceGroups, choice: string): GrantedActionOfferUsedWith | null {
+/** The weapon, Unarmed Strike or cantrip of a choice, as the card keeps it for the whole table. */
+function usedWithOf(
+	actor: OfferRecipientActor,
+	groups: ChoiceGroups,
+	choice: string,
+): GrantedActionOfferUsedWith | null {
 	const found = groups.flatMap((group) => group.choices).find((each) => each.value === choice);
 	if (!found) return null;
-	return { name: found.name, uuid: choice === UNARMED_STRIKE ? '' : choice };
+	if (choice === UNARMED_STRIKE) return { name: found.name, uuid: '' };
+	const item = [...(actor.items ?? [])].find((each) => each.uuid === choice);
+	return { name: shownItemName(item) || found.name, uuid: choice };
 }
 
 /** The attack lines of a chat card: per section the lines the user can use, and the used ones. */
@@ -273,7 +280,7 @@ export function createGrantedActionOffersState(getMessage: () => NimbleChatMessa
 			await requestGrantedActionOfferUse({
 				messageId: getMessage().id ?? '',
 				offerId: offer.id,
-				usedWith: usedWithOf(getChoiceGroups(offer), choice),
+				usedWith: usedWithOf(actor, getChoiceGroups(offer), choice),
 			});
 		} finally {
 			busy = false;

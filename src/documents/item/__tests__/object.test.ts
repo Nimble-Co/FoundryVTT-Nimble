@@ -148,6 +148,17 @@ describe('NimbleObjectItem.activate', () => {
 			expect(warn).toHaveBeenCalledWith('Longsword is currently not equipped.');
 		});
 
+		it('names an unidentified weapon to a player by its unidentified name', async () => {
+			setUserIsGm(false);
+			const warn = vi.spyOn(ui.notifications as never as { warn: () => void }, 'warn');
+			const weapon = createWeapon(false);
+			Object.assign(weapon.system, { identified: false, unidentifiedName: 'Old Sword' });
+
+			await weapon.activate();
+
+			expect(warn).toHaveBeenCalledWith('Old Sword is currently not equipped.');
+		});
+
 		it('leaves a weapon an NPC carries alone', async () => {
 			await createWeapon(false, 'npc').activate();
 

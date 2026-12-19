@@ -23,7 +23,9 @@ import { NimbleBaseItem } from './base.svelte.js';
 function refusesUnequippedAttack(item: NimbleObjectItem): boolean {
 	if (item.actor?.type !== 'character') return false;
 	if (canAttackWith(item as unknown as WeaponItem)) return false;
-	ui.notifications?.warn(localize('NIMBLE.weapons.refusals.notEquipped', { name: item.name }));
+	ui.notifications?.warn(
+		localize('NIMBLE.weapons.refusals.notEquipped', { name: userItemName(item) }),
+	);
 	return true;
 }
 

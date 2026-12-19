@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { unidentifiedRing } from '../../../tests/fixtures/unidentifiedObject.ts';
 import { NimbleChatMessage } from '../chatMessage.js';
 
 /**
@@ -565,6 +566,24 @@ describe('resolveRerollReaction with a folded card-side spend', () => {
 
 		expect(rerolledEntries(message)[1]).toMatchObject({ used: true, usedAmount: 18 });
 		expect(actor._item.update).not.toHaveBeenCalled();
+	});
+
+	it('keeps the unidentified name of an unidentified object on a re-applied spend', async () => {
+		useRerollWorld(createActor([3], [POOL_RULE, consumerRule()]));
+		const world = globals.fromUuidSync as (uuid: string) => unknown;
+		globals.fromUuidSync = vi.fn((uuid: string) =>
+			uuid === 'Item.ring' ? unidentifiedRing() : world(uuid),
+		);
+		const message = createMessage([
+			rerollEntry(),
+			spentEntry({ outcomeTrigger: 'hit', itemUuid: 'Item.ring' }),
+		]);
+
+		await message.cardRerolls.resolveRerollReaction('reroll-1', 'gm-user');
+
+		expect(rerolledRoll(message).terms).toContainEqual(
+			expect.objectContaining({ options: { flavor: 'Plain Ring' } }),
+		);
 	});
 
 	it('refunds the dice and drops a spend the new outcome no longer satisfies', async () => {
