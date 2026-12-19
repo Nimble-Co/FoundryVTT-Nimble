@@ -5,6 +5,7 @@ import {
 	type ItemOrUnarmedStrike,
 	unusableReason,
 } from '#utils/actorTransformation/unusableReason.js';
+import { userItemName } from '#utils/documents/userItemName.js';
 import localize from '#utils/localize.js';
 import { firstDamageNode } from '#utils/treeManipulation/firstDamageNode.js';
 import { deliveryOfAttack } from './attackDelivery.js';
@@ -186,7 +187,7 @@ export function weaponOptionsFor(
 		if (!damage?.formula || (attack !== 'any' && delivery !== attack)) continue;
 		options.push({
 			uuid: item.uuid ?? '',
-			name: item.name ?? '',
+			name: userItemName(item),
 			formula: damage.formula,
 			damageType: damage.damageType ?? '',
 			attackType: targets?.attackType ?? '',

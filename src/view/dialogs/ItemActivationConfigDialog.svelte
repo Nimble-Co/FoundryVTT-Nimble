@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import type { ItemActivationConfigDialogProps } from '#types/components/ItemActivationConfigDialog.d.ts';
 	import { getDieFaceIcon } from '#utils/dicePool/dieFaceIcons.js';
+	import { userItemName } from '#utils/documents/userItemName.js';
 	import localize from '#utils/localize.js';
 	import { displayFormula } from '#utils/rolls/displayFormula.ts';
 	import { ACTOR_TRANSFORM } from '#utils/actorTransformation/actorTransformControls.js';
@@ -62,6 +63,7 @@
 		transform: ACTOR_TRANSFORM,
 		use: { label: 'NIMBLE.rollWindow.use', icon: 'fa-solid fa-check' },
 	};
+	const shownName = $derived(userItemName(item));
 	const button = $derived(BUTTONS[state.useButton]);
 	const division = createDiceDivisionState(untrack(() => diceDivision));
 	const keptInUse = $derived(!!state.keptAmount && state.usesKeptAmount);
@@ -137,7 +139,7 @@
 </script>
 
 <RollWindow
-	title={item.name}
+	title={shownName}
 	img={item.img}
 	rollLabel={localize(button.label)}
 	rollIcon={button.icon}
@@ -233,7 +235,7 @@
 	{#if state.dualWieldOffer && !rollsNoDice}
 		<DualWieldField
 			offer={state.dualWieldOffer}
-			itemName={item.name}
+			itemName={shownName}
 			rollMode={state.ownRollMode}
 			bind:checked={state.dualWield}
 			bind:extraDieOn={state.dualWieldExtraDieOn}

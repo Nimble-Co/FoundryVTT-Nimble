@@ -94,6 +94,8 @@ const CONCENTRATION_CARD_TYPES: ReadonlySet<string> = new Set(['spell', 'object'
 interface UsedItem {
 	actor?: { name?: string | null; uuid?: string | null; id?: string | null } | null;
 	name: string;
+	type?: string;
+	system?: unknown;
 	uuid?: string | null;
 	img?: string | null;
 }
@@ -121,7 +123,7 @@ async function foldFreeUse(
 		freeUseEvent({
 			actorName: item.actor?.name ?? '',
 			actorUuid: item.actor?.uuid,
-			item: { name: item.name, uuid: item.uuid, img: item.img },
+			item: { name: shownItemName(item), uuid: item.uuid, img: item.img },
 			reason: (use.free as ItemActivationManager.FreeUse).reason,
 			paid: ((chatData.system as { costs?: unknown[] } | undefined)?.costs?.length ?? 0) > 0,
 			effects: (chatData.system?.activation?.effects ?? []) as EffectNode[],
@@ -165,7 +167,7 @@ async function postWithoutCard(
 		key: `once:${foundry.utils.randomID()}`,
 		heading: {
 			key: 'NIMBLE.chat.events.useHeading',
-			data: { name: item.actor?.name ?? '', item: cardEventLink(item.name, item.uuid) },
+			data: { name: item.actor?.name ?? '', item: cardEventLink(shownItemName(item), item.uuid) },
 		},
 	};
 	const whisper = use.hidden ? gmReaders() : [];

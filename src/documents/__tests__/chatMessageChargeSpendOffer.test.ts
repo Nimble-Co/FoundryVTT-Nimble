@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { unidentifiedRing } from '../../../tests/fixtures/unidentifiedObject.ts';
 
 /**
  * A spend from the attack card that takes a charge of a charge pool: a real
@@ -317,6 +318,23 @@ describe('a spend of a charge from the attack card', () => {
 				recipients: ['Scene.scene.Token.goblin'],
 			}),
 			{ card: message },
+		);
+	});
+
+	it('names an unidentified object by its unidentified name on the damage and the push', async () => {
+		const actor = createActor(2);
+		Object.assign(actor._heavy, unidentifiedRing());
+		useActor(actor);
+		const message = createMessage();
+
+		await message.resolveSpendChargeForDamageOffer('spend-1', 'gm-user');
+
+		const written = JSON.stringify(message.update.mock.calls[0][0]);
+		expect(written).toContain('Plain Ring');
+		expect(written).not.toContain('Ring of Flight');
+		expect(offerMovement).toHaveBeenCalledWith(
+			expect.objectContaining({ name: 'Plain Ring' }),
+			expect.anything(),
 		);
 	});
 
