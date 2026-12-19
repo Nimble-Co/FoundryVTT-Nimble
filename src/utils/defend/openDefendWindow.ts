@@ -118,11 +118,23 @@ function armorOf(actor: Actor.Implementation): number {
 
 function cardName(card: NimbleChatMessage): string {
 	const system = card.system as
-		| { name?: string; spellName?: string; groupLabel?: string; actorName?: string }
+		| {
+				name?: string | { public: string; unidentified: string };
+				isIdentified?: boolean;
+				spellName?: string;
+				groupLabel?: string;
+				actorName?: string;
+		  }
 		| undefined;
-	const name = card.isMinionGroupAttackCard()
-		? system?.groupLabel || system?.actorName
-		: system?.name || system?.spellName || card.flavor;
+	let name: string | undefined;
+	if (card.isMinionGroupAttackCard()) {
+		name = system?.groupLabel || system?.actorName;
+	} else if (typeof system?.name === 'object') {
+		// No fallback to the flavor: it holds the object's real name.
+		name = system.isIdentified ? system.name.public : system.name.unidentified;
+	} else {
+		name = system?.name || system?.spellName || card.flavor;
+	}
 	return (name || '').replace(/[.\s]+$/, '');
 }
 

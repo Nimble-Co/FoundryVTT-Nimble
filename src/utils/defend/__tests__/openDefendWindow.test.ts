@@ -134,6 +134,34 @@ describe('defendWindowPlan', () => {
 		});
 	});
 
+	it.each([
+		{ isIdentified: true, unidentified: 'Old Dagger', shown: 'Flametongue' },
+		{ isIdentified: false, unidentified: 'Old Dagger', shown: 'Old Dagger' },
+		{ isIdentified: false, unidentified: '', shown: '' },
+	])(
+		'names the attack $shown when isIdentified is $isIdentified',
+		({ isIdentified, unidentified, shown }) => {
+			const { game } = globalThis as unknown as Globals;
+			game.i18n = {
+				localize: (key: string) => key,
+				format: (_key: string, data: Record<string, string>) => data.attack ?? '',
+			};
+			const objectCard = {
+				...card,
+				system: { ...card.system, name: { public: 'Flametongue', unidentified }, isIdentified },
+			};
+
+			const { data } = defendWindowPlan(objectCard as never, {
+				actor: hero([]) as never,
+				targetTokenUuid: TOKEN,
+				interposes: [],
+				defend: null,
+			});
+
+			expect(data.heading).toBe(shown);
+		},
+	);
+
 	it('lists the "When you Defend" ticks', () => {
 		const { data } = planWithDefendTicks();
 
