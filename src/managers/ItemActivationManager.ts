@@ -113,6 +113,7 @@ import {
 } from '../utils/dicePool/dicePoolRefill.js';
 import { dicePoolById } from '../utils/dicePool/dicePoolSync.js';
 import { poolRollEvent } from '../utils/dicePool/poolEvents.js';
+import { userItemName } from '../utils/documents/userItemName.js';
 import { attackHeldPlanOf } from '../utils/heldChange/attackHeldPlan.js';
 import {
 	firstTargetActor,
@@ -384,7 +385,7 @@ class ItemActivationManager {
 		const [unusable] = weaponOptionsFor(this.#actor, attack, { includeUnusable: true });
 		if (unusable && refuseUnusable(this.#actor, this.#itemOrStrikeAt(unusable.uuid))) return false;
 		ui.notifications?.warn(
-			localize('NIMBLE.rollWindow.noWeaponFor', { item: this.#item.name ?? '' }),
+			localize('NIMBLE.rollWindow.noWeaponFor', { item: userItemName(this.#item) }),
 		);
 		return false;
 	}
@@ -1964,17 +1965,22 @@ class ItemActivationManager {
 			? dependencies.SpellUpcastDialog
 			: dependencies.ItemActivationConfigDialog;
 
-		const dialog = new DialogClass(this.#actor, this.#item, `Activate ${this.#item.name}`, {
-			...rollOptions,
-			pinnedCastTier: this.#pinnedCastTier,
-			spellCost: this.#spellCost,
-			resourceCosts: this.#resourceCosts,
-			useOptionGroups: this.#useOptionGroups,
-			manaCostChange: this.#manaCostChange,
-			highestTier: this.#free?.highestTier,
-			actorTransformQuestions,
-			...(this.#free?.of.includes('uses') ? { freeOfUses: true } : {}),
-		});
+		const dialog = new DialogClass(
+			this.#actor,
+			this.#item,
+			`Activate ${userItemName(this.#item)}`,
+			{
+				...rollOptions,
+				pinnedCastTier: this.#pinnedCastTier,
+				spellCost: this.#spellCost,
+				resourceCosts: this.#resourceCosts,
+				useOptionGroups: this.#useOptionGroups,
+				manaCostChange: this.#manaCostChange,
+				highestTier: this.#free?.highestTier,
+				actorTransformQuestions,
+				...(this.#free?.of.includes('uses') ? { freeOfUses: true } : {}),
+			},
+		);
 		await dialog.render(true);
 		const result = await dialog.promise;
 		if (result) return result;

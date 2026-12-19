@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID, systemHookName } from '#system';
 import type { CardEvent } from '#types/cardEvent.d.ts';
+import { unidentifiedRing } from '../../../../tests/fixtures/unidentifiedObject.ts';
 
 const applyEffectFromCard = vi.fn(async () => undefined);
 
@@ -270,6 +271,20 @@ describe('a free use with a host card', () => {
 		);
 	});
 
+	it('names an unidentified object by its unidentified name in its line', async () => {
+		await Object.assign(itemStub(), unidentifiedRing())._createActivationCard(
+			chatDataWith([selfStep]),
+			[],
+			{ effects: [selfStep] },
+			{ free },
+			{ events: null, free, hidden: false },
+		);
+
+		expect(hostEvents().find((event) => event.kind === 'freeUse')?.text.data).toMatchObject({
+			item: { link: { name: 'Plain Ring' } },
+		});
+	});
+
 	it('is an Inline Use when it has steps to click, too', async () => {
 		const card = await itemStub()._createActivationCard(
 			chatDataWith([damage], ['Token.goblin']),
@@ -423,6 +438,21 @@ describe('a use whose card a rule holds back', () => {
 		});
 		expect(created[0].flags[SYSTEM_ID].events).toEqual([line('pool')]);
 		expect(created[0]).not.toHaveProperty('whisper');
+	});
+
+	it('names an unidentified object by its unidentified name in the heading', async () => {
+		const events = openActivationEvents(actor);
+		await events?.add([line('pool')]);
+
+		await Object.assign(heldBackItem(), unidentifiedRing())._createActivationCard(
+			chatDataWith([]),
+			[],
+			{ effects: [] },
+			{},
+			{ events, free: null, hidden: false },
+		);
+
+		expect(created[0].system.momentHeading.data.item.link.name).toBe('Plain Ring');
 	});
 
 	it('shows that card to the GMs only when the use was for the GMs only', async () => {

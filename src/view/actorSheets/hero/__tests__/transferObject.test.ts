@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NimbleCharacter } from '#documents/actor/character.js';
 import { SYSTEM_ID } from '#system';
 import * as transferApi from '#utils/partyInventory/requestItemTransfer.ts';
+import { setUserIsGm, unidentifiedRing } from '../../../../../tests/fixtures/unidentifiedObject.ts';
 import { transferObject } from '../transferObject.ts';
 
 const request = vi.spyOn(transferApi, 'requestItemTransfer').mockResolvedValue(true);
@@ -390,5 +391,33 @@ describe('transferObject', () => {
 			expect.objectContaining({ source: 'party', itemId: 'gem' }),
 		);
 		restore();
+	});
+
+	describe('an unidentified object', () => {
+		const ring = () => ({ ...unidentifiedRing(), id: 'ring' });
+
+		it('names it to a player by its unidentified name', async () => {
+			setUserIsGm(false);
+			dialog().confirm.mockResolvedValue(false);
+
+			await transferObject(actorWith(ring()), { ...move, itemId: 'ring' });
+
+			expect(dialog().confirm).toHaveBeenCalledWith(
+				expect.objectContaining({ window: { title: 'Move Plain Ring' } }),
+			);
+		});
+
+		it('names it to a player by its unidentified name in the party inventory', async () => {
+			setUserIsGm(false);
+			dialog().confirm.mockResolvedValue(false);
+			const restore = holdParty([{ ...ring(), _id: 'ring' }]);
+
+			await transferObject(actorWith(null), { ...move, itemId: 'ring', source: 'party' });
+
+			expect(dialog().confirm).toHaveBeenCalledWith(
+				expect.objectContaining({ window: { title: 'Move Plain Ring' } }),
+			);
+			restore();
+		});
 	});
 });

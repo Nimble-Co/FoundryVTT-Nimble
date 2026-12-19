@@ -27,6 +27,18 @@ describe('planItemTransfer', () => {
 		]);
 	});
 
+	it('names an unidentified object by its unidentified name, for the chat message', () => {
+		const ring = object(
+			'ring',
+			{ identified: false, unidentifiedName: 'Plain Ring' },
+			'Ring of Flight',
+		);
+
+		const plan = planItemTransfer([ring], [], { itemId: 'ring', quantity: 1 }, refuseNewId);
+
+		expect(plan?.name).toBe('Plain Ring');
+	});
+
 	it('splits a stack onto a new id and leaves the remainder', () => {
 		const source = [
 			object('torch', { quantity: 5, equipped: true, objectSizeType: 'stackable' }, 'Torch'),

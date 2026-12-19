@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createNotesEnricher, type EnrichActor } from '../textEnricher.svelte.ts';
+import {
+	createDescriptionEnricher,
+	createNotesEnricher,
+	type EnrichActor,
+} from '../textEnricher.svelte.ts';
 
 const enrichHTML = foundry.applications.ux.TextEditor.implementation
 	.enrichHTML as unknown as ReturnType<typeof vi.fn>;
@@ -30,5 +34,16 @@ describe('createNotesEnricher', () => {
 		await Promise.resolve();
 
 		expect(notes.html).toBe('<p>new</p>');
+	});
+});
+
+describe('createDescriptionEnricher', () => {
+	it('drops the html of a row whose text becomes empty', async () => {
+		const descriptions = createDescriptionEnricher(actor);
+
+		descriptions.want([['sword', '<p>A sword of fire.</p>']]);
+		await vi.waitFor(() => expect(descriptions.enriched.sword).toBe('<p>A sword of fire.</p>'));
+		descriptions.want([['sword', '']]);
+		await vi.waitFor(() => expect(descriptions.enriched.sword).toBe(''));
 	});
 });

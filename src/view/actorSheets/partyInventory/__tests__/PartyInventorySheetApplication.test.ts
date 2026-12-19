@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { unidentifiedRing } from '../../../../../tests/fixtures/unidentifiedObject.ts';
 import PartyInventorySheet from '../PartyInventorySheetApplication.svelte.ts';
 
 const world = game as unknown as { actors: unknown };
@@ -16,6 +17,7 @@ describe('PartyInventorySheet', () => {
 					name: 'Torch',
 					system: { objectSizeType: 'stackable', quantity: 3 },
 				},
+				{ ...unidentifiedRing(), _id: 'ring' },
 			],
 		};
 		world.actors = [
@@ -60,8 +62,13 @@ describe('PartyInventorySheet', () => {
 				}
 			)._prepareContext({});
 
-			expect(context.items.map((item) => item.name)).toEqual(['po: 2', 'pc: 4', 'Torch']);
-			expect(context.items.map((item) => item.quantity)).toEqual(['', '', 'x3']);
+			expect(context.items.map((item) => item.name)).toEqual([
+				'po: 2',
+				'pc: 4',
+				'Torch',
+				'Plain Ring',
+			]);
+			expect(context.items.map((item) => item.quantity)).toEqual(['', '', 'x3', 'x1']);
 		} finally {
 			i18n.localize = originalLocalize;
 			i18n.format = originalFormat;

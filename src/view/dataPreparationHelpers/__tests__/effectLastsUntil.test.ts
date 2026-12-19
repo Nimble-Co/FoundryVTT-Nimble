@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setUserIsGm, unidentifiedRing } from '../../../../tests/fixtures/unidentifiedObject.ts';
 import { effectLastsUntil, escapeOf, originName } from '../effectLastsUntil.js';
 
 const zeroHp = {
@@ -20,11 +21,18 @@ const faceMe = {
 	documentName: 'Item',
 	actor: boss,
 };
+const ring = {
+	...unidentifiedRing(),
+	uuid: 'Actor.hero.Item.ring',
+	documentName: 'Item',
+};
 
 beforeEach(() => {
 	vi.stubGlobal(
 		'fromUuidSync',
-		vi.fn((uuid: string) => (uuid === faceMe.uuid ? faceMe : uuid === boss.uuid ? boss : null)),
+		vi.fn(
+			(uuid: string) => [faceMe, boss, ring].find((document) => document.uuid === uuid) ?? null,
+		),
 	);
 });
 
@@ -40,6 +48,12 @@ describe('effectLastsUntil', () => {
 			'Until Goblin Boss drops to 0 HP',
 		);
 		expect(originName(effect)).toBe('Face Me!');
+	});
+
+	it('gives a player the unidentified name of an unidentified object', () => {
+		setUserIsGm(false);
+
+		expect(originName({ origin: ring.uuid })).toBe('Plain Ring');
 	});
 
 	it('reads "you" when the holder is the source', () => {

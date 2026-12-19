@@ -20,6 +20,7 @@ import { initiativeRollLock } from '#utils/combat/initiativeRollLock.js';
 import { getUnarmedDamageFormula } from '#utils/damage/attackUtils.js';
 import { getPools as getDicePools } from '#utils/dicePool/dicePoolSync.js';
 import getLanguageName from '#utils/documents/getLanguageName.js';
+import { userItemName } from '#utils/documents/userItemName.js';
 import type { CannotUseEntry } from '#utils/heroicActions/cannotUse.js';
 import {
 	getHeroicReactionAvailability,
@@ -220,7 +221,7 @@ function storedItem(item: TransferItem): ItemLike {
 	return {
 		id: item._id,
 		uuid: '',
-		name: typeof item.name === 'string' ? item.name : '',
+		name: userItemName(item),
 		img: typeof item.img === 'string' ? item.img : '',
 		type: 'object',
 		system: { ...(item.system ?? {}) },
@@ -319,6 +320,7 @@ export function createHeroSource(actor: NimbleCharacter, extras: HeroSourceExtra
 				getUnarmedDamageFormula(actor as unknown as Parameters<typeof getUnarmedDamageFormula>[0]),
 			),
 			formula,
+			userIsGm: game.user?.isGM === true,
 			party: partyOf(actor),
 		};
 		return { actor: hero, context };

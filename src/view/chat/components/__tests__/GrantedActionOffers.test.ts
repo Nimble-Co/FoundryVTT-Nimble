@@ -278,42 +278,50 @@ describe('GrantedActionOffers', () => {
 		expect(optionNames()).toEqual(['Longsword', 'Fire Bolt']);
 	});
 
-	it('attacks with the chosen weapon through the granting feature, and keeps the weapon on the line', async () => {
-		const g = globalThis as Record<string, any>;
-		const activateItem = vi.fn(async () => ({}));
-		g.fromUuidSync = vi.fn(() =>
-			createRecipient({
-				activateItem,
-				items: [weapon('sword', 'Longsword'), weapon('axe', 'Handaxe')],
-			}),
-		);
-		const message = createMessage([createOffer()]);
-		const update = vi.fn(async () => undefined);
-		Object.assign(message, { update });
-		const previous = { messages: g.game.messages, users: g.game.users };
-		g.game.messages = { get: () => message };
-		g.game.users = { get: () => ({ id: 'gm', isGM: true }) };
-		onTestFinished(() => Object.assign(g.game, previous));
+	it.each([
+		['Handaxe', {}],
+		['Old Axe', { identified: false, unidentifiedName: 'Old Axe' }],
+	])(
+		'attacks with the chosen weapon through the granting feature, and keeps it on the line as %s',
+		async (name, identification) => {
+			const g = globalThis as Record<string, any>;
+			const activateItem = vi.fn(async () => ({}));
+			const axe = weapon('axe', 'Handaxe');
+			Object.assign(axe.system, identification);
+			g.fromUuidSync = vi.fn(() =>
+				createRecipient({
+					activateItem,
+					items: [weapon('sword', 'Longsword'), axe],
+				}),
+			);
+			const message = createMessage([createOffer()]);
+			const update = vi.fn(async () => undefined);
+			Object.assign(message, { update });
+			const previous = { messages: g.game.messages, users: g.game.users };
+			g.game.messages = { get: () => message };
+			g.game.users = { get: () => ({ id: 'gm', isGM: true }) };
+			onTestFinished(() => Object.assign(g.game, previous));
 
-		render(GrantedActionOffersTestHarness, { props: { messageDocument: message } });
+			render(GrantedActionOffersTestHarness, { props: { messageDocument: message } });
 
-		await fireEvent.change(dropdown(), { target: { value: 'Actor.ally.Item.axe' } });
-		await fireEvent.click(attackButton());
+			await fireEvent.change(dropdown(), { target: { value: 'Actor.ally.Item.axe' } });
+			await fireEvent.click(attackButton());
 
-		expect(activateItem).toHaveBeenCalledWith('axe', { originUuid: '' });
-		await vi.waitFor(() =>
-			expect(update).toHaveBeenCalledWith({
-				system: {
-					grantedActionOffers: [
-						expect.objectContaining({
-							used: true,
-							usedWith: { name: 'Handaxe', uuid: 'Actor.ally.Item.axe' },
-						}),
-					],
-				},
-			}),
-		);
-	});
+			expect(activateItem).toHaveBeenCalledWith('axe', { originUuid: '' });
+			await vi.waitFor(() =>
+				expect(update).toHaveBeenCalledWith({
+					system: {
+						grantedActionOffers: [
+							expect.objectContaining({
+								used: true,
+								usedWith: { name, uuid: 'Actor.ally.Item.axe' },
+							}),
+						],
+					},
+				}),
+			);
+		},
+	);
 
 	it('makes a free attack that ignores Rushed Attacks when the line says so', async () => {
 		const g = globalThis as Record<string, any>;

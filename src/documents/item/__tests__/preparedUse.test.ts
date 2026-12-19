@@ -7,6 +7,7 @@ import {
 	wolfForm,
 } from '../../../../tests/fixtures/actorTransformation.js';
 import { heldRollEffect } from '../../../../tests/fixtures/heldRollEffect.js';
+import { unidentifiedRing } from '../../../../tests/fixtures/unidentifiedObject.ts';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { MoreFeaturesToChooseRule } from '../../../models/rules/moreFeaturesToChoose.js';
 import { ResourceCostRule } from '../../../models/rules/resourceCost.js';
@@ -15,6 +16,7 @@ import { useItemStepDependencies } from '../../../utils/useItemStep/pickStepItem
 import { NimbleCharacter } from '../../actor/character.js';
 import { NimbleFeatureItem } from '../feature.js';
 import { NimbleMonsterFeatureItem } from '../monsterFeature.js';
+import { NimbleObjectItem } from '../object.js';
 import { NimbleSpellItem } from '../spell.js';
 
 type Globals = Record<string, any>;
@@ -401,6 +403,19 @@ describe('a prepared use', () => {
 		expect(card).toMatchObject({
 			system: { costs: [{ kind: 'mana', amount: 2, source: 'Wild Strike' }] },
 		});
+	});
+
+	it('names an unidentified object in its card by its unidentified name', async () => {
+		const { name, type, system } = unidentifiedRing();
+		const ring = itemOf(NimbleObjectItem.prototype, hero(), {
+			name,
+			type,
+			system: { ...system, activation: {}, properties: { selected: [] } },
+		});
+
+		const card = await (await ring.prepareUse())?.finish();
+
+		expect(card).toMatchObject({ flavor: 'Hero: Plain Ring' });
 	});
 
 	it('rolls with what the creature has before the costs are spent', async () => {

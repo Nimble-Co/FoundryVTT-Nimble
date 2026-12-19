@@ -6,6 +6,7 @@ import {
 	inlineUseSummary,
 	inlineUseWaits,
 	type UseParts,
+	useItemName,
 } from '../inlineUseState.js';
 
 const node = (fields: Record<string, unknown>) => ({
@@ -278,5 +279,24 @@ describe('parts of a use', () => {
 		});
 		expect(inlineUseLeft(area, parts)).toBe(1);
 		expect(inlineUseClickSteps(area, parts)).toEqual([]);
+	});
+});
+
+describe('useItemName', () => {
+	const name = { public: 'Ring of Flight', unidentified: 'Plain Ring' };
+
+	it.each([
+		['a spell', { spellName: 'Zap' }, 'Zap'],
+		['a feature', { name: 'Rage' }, 'Rage'],
+		['nothing, for a card with no name', { name: null }, ''],
+		['an identified object', { name, isIdentified: true }, 'Ring of Flight'],
+		['an unidentified object', { name, isIdentified: false }, 'Plain Ring'],
+		[
+			'an unidentified object with no unidentified name',
+			{ name: { ...name, unidentified: '' }, isIdentified: false },
+			'Ring of Flight',
+		],
+	])('gives the name of %s', (_case, system, expected) => {
+		expect(useItemName(system)).toBe(expected);
 	});
 });

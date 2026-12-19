@@ -7,6 +7,8 @@ import type { NimbleSubclassItem } from '#documents/item/subclass.js';
 import subclassFeatureGroup from '#utils/classProgression/subclassFeatureGroup.js';
 import formatActivationCostLabel from '#utils/combat/formatActivationCostLabel.js';
 import resolveContentLinks from '#utils/documents/resolveContentLinks.js';
+import { userItemDescription } from '#utils/documents/userItemDescription.js';
+import { userItemName } from '#utils/documents/userItemName.js';
 
 /** Estimated characters per column based on PDF config */
 const CHARS_PER_COLUMN = 1150;
@@ -450,7 +452,7 @@ function extractItemDetails(obj: NimbleObjectItem): string {
 	const qty = obj.system.quantity ?? 1;
 	const qtyStr = qty > 1 ? ` (x${qty})` : '';
 	const equipped = obj.system.equipped ? ' [E]' : '';
-	parts.push(`${obj.name}${qtyStr}${equipped}`);
+	parts.push(`${userItemName(obj)}${qtyStr}${equipped}`);
 
 	// Object type
 	const objectType = obj.system.objectType;
@@ -506,7 +508,7 @@ function extractItemDetails(obj: NimbleObjectItem): string {
 	}
 
 	// Description (stripped of HTML)
-	const desc = stripHtml(obj.system.description?.public ?? '');
+	const desc = stripHtml(userItemDescription(obj));
 	if (desc) {
 		parts.push(desc);
 	}
@@ -534,7 +536,7 @@ function extractInventorySectionHtml(actor: NimbleCharacter): ContentSectionHtml
 		const equipped = obj.system.equipped ? ' [E]' : '';
 		const details = extractItemDetails(obj);
 		items.push(
-			`• <strong>${obj.name}${qtyStr}${equipped}:</strong> ${details.substring(details.indexOf('|') + 1).trim()}`,
+			`• <strong>${userItemName(obj)}${qtyStr}${equipped}:</strong> ${details.substring(details.indexOf('|') + 1).trim()}`,
 		);
 	}
 
@@ -848,12 +850,12 @@ function getSelectableItems(actor: NimbleCharacter): SelectableItem[] {
 		const equipped = obj.system.equipped ? ' [E]' : '';
 		const details = extractItemDetails(obj);
 		const content = `• ${details}`;
-		const contentHtml = `• <strong>${obj.name}${qtyStr}${equipped}:</strong> ${details.substring(details.indexOf('|') + 1).trim() || 'No details'}`;
+		const contentHtml = `• <strong>${userItemName(obj)}${qtyStr}${equipped}:</strong> ${details.substring(details.indexOf('|') + 1).trim() || 'No details'}`;
 
 		items.push({
 			id: `inventory-${obj.id}`,
 			category: 'inventory',
-			label: `${obj.name}${qtyStr}${equipped}`,
+			label: `${userItemName(obj)}${qtyStr}${equipped}`,
 			content,
 			contentHtml,
 		});

@@ -174,6 +174,7 @@ export function heroContext(overrides?: Partial<HeroSheetContext>): HeroSheetCon
 		formula: (text) => text.replace(/@[\w.]+/g, '3'),
 		enrichedNotes: '',
 		enrichedDescriptions: {},
+		userIsGm: false,
 		party: {
 			currency: { gp: 0, sp: 0, cp: 0 },
 			items: [],

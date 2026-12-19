@@ -20,6 +20,7 @@ import { type DicePoolConsumer, getDicePoolConsumers } from '../dicePool/dicePoo
 import { setPoolFaces } from '../dicePool/dicePoolRefill.js';
 import { getPools as getDicePools } from '../dicePool/dicePoolSync.js';
 import type { DicePoolState } from '../dicePool/types.js';
+import { shownItemName } from '../documents/shownItemName.js';
 import {
 	type AttackOutcomeView,
 	CRIT_BONUS_ROLE,
@@ -324,8 +325,7 @@ async function carryFoldedSpendsAcrossReroll(
 
 	const refold = (entry: IncomingReactionEntry, amount: number) => {
 		const itemName = entry.itemUuid
-			? ((fromUuidSync(entry.itemUuid as `Item.${string}`) as { name?: string } | null)?.name ??
-				entry.label)
+			? shownItemName(fromUuidSync(entry.itemUuid as `Item.${string}`)) || entry.label
 			: entry.label;
 		roll = appendFlavoredBonusToRoll(roll, amount, itemName);
 	};

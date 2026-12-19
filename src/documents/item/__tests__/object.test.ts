@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import { UNUSABLE_REASON } from '#utils/actorTransformation/unusableReason.js';
 
+import { setUserIsGm } from '../../../../tests/fixtures/unidentifiedObject.ts';
 import { NimbleBaseItem } from '../base.svelte.js';
 import { NimbleObjectItem } from '../object.js';
 
@@ -147,6 +148,17 @@ describe('NimbleObjectItem.activate', () => {
 			expect(warn).toHaveBeenCalledWith('Longsword is currently not equipped.');
 		});
 
+		it('names an unidentified weapon to a player by its unidentified name', async () => {
+			setUserIsGm(false);
+			const warn = vi.spyOn(ui.notifications as never as { warn: () => void }, 'warn');
+			const weapon = createWeapon(false);
+			Object.assign(weapon.system, { identified: false, unidentifiedName: 'Old Sword' });
+
+			await weapon.activate();
+
+			expect(warn).toHaveBeenCalledWith('Old Sword is currently not equipped.');
+		});
+
 		it('leaves a weapon an NPC carries alone', async () => {
 			await createWeapon(false, 'npc').activate();
 
@@ -163,6 +175,21 @@ describe('NimbleObjectItem.activate', () => {
 
 			expect(confirmDialog()).toHaveBeenCalled();
 			expect(scroll.actor.rollSkillCheck).not.toHaveBeenCalled();
+		});
+
+		it('names an unidentified scroll to a player by its unidentified name', async () => {
+			setUserIsGm(false);
+			const scroll = createScroll({ actorSpellSchools: [SCHOOL] });
+			Object.assign(scroll.system, { identified: false, unidentifiedName: 'Old Scroll' });
+
+			await scroll.activate();
+
+			expect(confirmDialog()).toHaveBeenCalledWith(
+				expect.objectContaining({
+					window: { title: 'Old Scroll' },
+					content: expect.stringContaining('Old Scroll'),
+				}),
+			);
 		});
 
 		it('leaves the scroll alone when the confirmation is declined', async () => {
@@ -213,6 +240,15 @@ describe('NimbleObjectItem.activate', () => {
 
 			expect(baseActivate).toHaveBeenCalled();
 			expect(scroll.delete).toHaveBeenCalled();
+		});
+
+		it('names an unidentified scroll by its unidentified name in chat', async () => {
+			const scroll = createScroll();
+			Object.assign(scroll.system, { identified: false, unidentifiedName: 'Old Scroll' });
+
+			await scroll.activate();
+
+			expect(chat.create).toHaveBeenCalledWith(expect.objectContaining({ flavor: 'Old Scroll' }));
 		});
 
 		// "on a failure, it is wasted": the scroll is spent, the spell never happens.

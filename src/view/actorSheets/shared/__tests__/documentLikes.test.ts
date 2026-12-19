@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UNUSABLE_REASON } from '#utils/actorTransformation/unusableReason.js';
+import { setUserIsGm, unidentifiedRing } from '../../../../../tests/fixtures/unidentifiedObject.ts';
 import { effectLike, itemLike } from '../documentLikes.ts';
 
 function itemWith(rules: Record<string, unknown>[]) {
@@ -47,6 +48,12 @@ describe('itemLike', () => {
 
 		expect(itemLike(talons).formId).toBe('wolf');
 		expect(itemLike(itemWith([])).formId).toBeUndefined();
+	});
+
+	it('gives a player the unidentified name of an unidentified object', () => {
+		setUserIsGm(false);
+
+		expect(itemLike(unidentifiedRing() as unknown as Item).name).toBe('Plain Ring');
 	});
 });
 

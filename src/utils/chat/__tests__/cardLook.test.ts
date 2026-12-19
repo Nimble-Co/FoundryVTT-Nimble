@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import { cardToken } from '../../../../tests/fixtures/cardToken.js';
+import { unidentifiedRing } from '../../../../tests/fixtures/unidentifiedObject.ts';
 import {
 	ACTOR_TRANSFORM_LOOKS_FLAG,
 	addedActorTransformLooks,
@@ -116,6 +117,12 @@ describe('the name on a card', () => {
 		const card = cardFromActorTransform();
 
 		expect(nameOnCard(card, 'Actor.tessa.Item.bow')).toBe('Bow');
+	});
+
+	it('is the unidentified name of an unidentified object', () => {
+		world['Actor.tessa.Item.ring'] = unidentifiedRing();
+
+		expect(nameOnCard(cardFromBefore(), 'Actor.tessa.Item.ring')).toBe('Plain Ring');
 	});
 
 	it('is empty when there is no document', () => {

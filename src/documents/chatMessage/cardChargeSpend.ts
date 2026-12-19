@@ -16,6 +16,7 @@ import {
 	attackSourceOf,
 } from '#utils/damage/attackDelivery.js';
 import { foldBonusIntoPrimaryDamage } from '#utils/damage/foldBonusIntoPrimaryDamage.js';
+import { shownItemName } from '#utils/documents/shownItemName.js';
 import {
 	type IncomingReactionEntry,
 	rerollTriggerMatches,
@@ -156,7 +157,7 @@ export class CardChargeSpend {
 					system.activation ?? { effects: [] },
 					host.rollsSource(),
 					bonusDamage,
-					item.name ?? '',
+					shownItemName(item),
 				),
 			charge: () => spendRuleCharge(actor, identifier, cost),
 			poolLabel: pool.label,
@@ -201,7 +202,7 @@ export class CardChargeSpend {
 			{
 				actor,
 				token,
-				name: item.name ?? '',
+				name: shownItemName(item),
 				image: item.img ?? undefined,
 				reason,
 				node: {

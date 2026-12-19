@@ -6,6 +6,7 @@ import {
 	heroTurn,
 	itemState,
 	manaCaster,
+	objectItem,
 	spellItem,
 } from '../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
 import { itemRow, rangeWords, rowLine, spendIntent } from '../heroRows.ts';
@@ -294,5 +295,26 @@ describe('rangeWords', () => {
 			`${SHARED}.range {"distance":"8"}`,
 		);
 		expect(rangeWords(ability({ attackType: '' }), heroContext())).toBe('');
+	});
+});
+
+describe('itemRow of an unidentified object', () => {
+	const sword = () => {
+		const object = objectItem('sword', 'Flame Tongue');
+		Object.assign(object.system, {
+			identified: false,
+			description: { public: '<p>A sword of fire.</p>', unidentified: '<p>A warm sword.</p>' },
+		});
+		return object;
+	};
+
+	it('gives a player the unidentified description', () => {
+		const view = itemRow(dicePoolHero(), sword(), heroContext({ userIsGm: false }));
+		expect(view.description).toBe('A warm sword.');
+	});
+
+	it('gives the GM the real description', () => {
+		const view = itemRow(dicePoolHero(), sword(), heroContext({ userIsGm: true }));
+		expect(view.description).toBe('A sword of fire.');
 	});
 });

@@ -3,6 +3,7 @@ import {
 	type ActorTransformHolder,
 	currentActorTransform,
 } from '../actorTransformation/currentActorTransform.js';
+import { shownItemName } from '../documents/shownItemName.js';
 import { settledTokenImage } from '../tokens/settledTokenImage.js';
 
 /** The flag of a card for the looks of the creatures that came on it in a Form. */
@@ -106,6 +107,6 @@ export function nameOnCard(card: FlaggedCard, uuid: string | null | undefined): 
 	const stored = storedLook(card, uuid);
 	if (stored) return stored.name;
 	const found = find(uuid);
-	if (!found || !isActorTransformed(found)) return (found?.name ?? '').trim();
+	if (!found || !isActorTransformed(found)) return shownItemName(found).trim();
 	return found._source.name || ((found as LookToken).actor?._source.name ?? '');
 }
