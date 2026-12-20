@@ -43,6 +43,8 @@ export interface UseOption {
 	freeCopy: boolean;
 	/** The option's cost takes the place of the spell's own cost: a button under "Spend". */
 	replacesSpellCost: boolean;
+	/** The id of the item whose Granted Spells have this option as their only cost. */
+	onlyCostOfGrantsFrom?: string;
 	/** The mana the spell costs at its own tier, with no upcast, or null for no change. */
 	manaSet: number | null;
 	/** The effect the caster gains after a cast with the option. */
@@ -70,6 +72,8 @@ export interface UseOptionGroup {
 	refillsEachTurn?: boolean;
 	/** The options of the group take the place of the spell's cost: buttons under "Spend". */
 	spend: boolean;
+	/** The spell's own cost is not a choice: one of the options pays. */
+	withoutOwnCost?: true;
 	options: UseOption[];
 }
 

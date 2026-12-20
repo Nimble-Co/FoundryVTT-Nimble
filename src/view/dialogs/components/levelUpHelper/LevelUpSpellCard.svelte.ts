@@ -1,4 +1,4 @@
-import type { SpellDisplayData } from '#types/components/LevelUpSpellCard.d.ts';
+import type { OnlyCostOption, SpellDisplayData } from '#types/components/LevelUpSpellCard.d.ts';
 import type { SpellSystemData } from '#types/components/SpellReferenceCard.d.ts';
 import type { SpellCostActorLike, SpellLike } from '#types/spellCost.d.ts';
 import { flattenActivationEffects } from '#utils/activationEffects.js';
@@ -19,6 +19,8 @@ function extractDisplayData(
 	system: SpellSystemData,
 	actor: SpellCostActorLike,
 	spell: SpellLike,
+	onlyCostOptions: readonly OnlyCostOption[],
+	actorAfterLevelUp: unknown,
 ): SpellDisplayData {
 	const { activationCostTypes } = CONFIG.NIMBLE;
 
@@ -74,11 +76,16 @@ function extractDisplayData(
 
 	// The cost as this character would pay it: the tier in mana by default, or
 	// the flat pool cost their class declares.
-	const costLabel = formatSpellCostLabel(
-		resolveSpellCost(actor, spell, {
-			castTier: resolveEffectiveCastTier(spell, resolvePinnedCastTier(actor, spell)) ?? undefined,
-		}),
-	);
+	const onlyCost = onlyCostOptions
+		.find((option) => option.appliesToSpell(spell))
+		?.costTextFor(actorAfterLevelUp);
+	const costLabel =
+		onlyCost ??
+		formatSpellCostLabel(
+			resolveSpellCost(actor, spell, {
+				castTier: resolveEffectiveCastTier(spell, resolvePinnedCastTier(actor, spell)) ?? undefined,
+			}),
+		);
 
 	// Damage/healing effect
 	let effect: { formula: string; isHealing: boolean } | null = null;
@@ -127,6 +134,8 @@ function extractDisplayData(
 export function createLevelUpSpellCardState(
 	getSpell: () => SpellIndexEntry,
 	getActor: () => SpellCostActorLike,
+	getOnlyCostOptions: () => readonly OnlyCostOption[] = () => [],
+	getActorAfterLevelUp: () => unknown = () => undefined,
 ) {
 	let displayData = $state<SpellDisplayData | null>(null);
 	let isExpanded = $state(false);
@@ -134,11 +143,20 @@ export function createLevelUpSpellCardState(
 	$effect(() => {
 		const spell = getSpell();
 		const currentUuid = spell.uuid;
+		const actor = getActor();
+		const onlyCostOptions = getOnlyCostOptions();
+		const actorAfterLevelUp = getActorAfterLevelUp() ?? actor;
 		fromUuid(spell.uuid as `Item.${string}`)
 			.then((item) => {
 				if (!item || getSpell().uuid !== currentUuid) return;
 				const system = (item as Item).system as unknown as SpellSystemData;
-				displayData = extractDisplayData(system, getActor(), item as unknown as SpellLike);
+				displayData = extractDisplayData(
+					system,
+					actor,
+					item as unknown as SpellLike,
+					onlyCostOptions,
+					actorAfterLevelUp,
+				);
 			})
 			.catch((err) => {
 				console.warn('Nimble | Failed to load spell data:', err);

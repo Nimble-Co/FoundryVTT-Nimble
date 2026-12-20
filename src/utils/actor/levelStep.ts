@@ -6,6 +6,7 @@ import {
 	schoolChoicesMadeAt,
 	storeChosenSchoolsOnSource,
 } from '#utils/spell/chosenSchools.ts';
+import { linkNamedFeatureGrants } from '#utils/spell/featureGrantLinks.ts';
 import { SUBCLASS_LEVEL } from '#view/dialogs/const/levelUpConstants.ts';
 
 export interface LevelSchoolChoice {
@@ -156,6 +157,14 @@ export function applyLevel(
 			: null;
 	const features = choices.featureSources.map((source) => withId(source, newId(), schoolChoices));
 	const spells = choices.spellSources.map((source) => withId(source, newId(), schoolChoices));
+	linkNamedFeatureGrants(spells, [
+		...features.map((source) => ({
+			...source,
+			id: source._id as string,
+			type: String(source.type),
+		})),
+		...actor.items,
+	]);
 
 	const released = choices.releasedFeatures.filter(
 		(pick) => pick.id.length > 0 && heldIds.has(pick.id),

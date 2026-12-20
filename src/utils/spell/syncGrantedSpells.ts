@@ -111,8 +111,8 @@ const uuidOf = (source: SpellSource) => String(source._stats?.compendiumSource ?
  * ended or whose item left. A grant writes its spells once, when it starts: a Granted Spell deleted by
  * hand comes back only when its grant starts again. An edit of a running grant that names other
  * spells deletes the ones it no longer names and gives the new ones. Only a spell linked to a grant
- * is ever deleted. A grant that found no spell to give does not count as started, so the next sync
- * tries again.
+ * is ever deleted, and never one that stays. A grant that found no spell to give does not count as
+ * started, so the next sync tries again.
  */
 export async function syncGrantedSpells(actor: GrantedSpellHolder): Promise<void> {
 	if (actor.type !== 'character') return;
@@ -121,7 +121,7 @@ export async function syncGrantedSpells(actor: GrantedSpellHolder): Promise<void
 	const linked = [...actor.items].flatMap((item) => {
 		const link = item.type === 'spell' ? grantedSpellLinkOf(item) : null;
 		const uuid = item._stats?.compendiumSource ?? '';
-		return link && item.id ? [{ id: item.id, key: grantKey(link), uuid }] : [];
+		return link && !link.stays && item.id ? [{ id: item.id, key: grantKey(link), uuid }] : [];
 	});
 	const linkedOf = (key: string) => linked.filter((spell) => spell.key === key);
 

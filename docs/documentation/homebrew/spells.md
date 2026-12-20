@@ -118,6 +118,8 @@ Three routes, from manual to automatic:
 
 On any item other than a class feature or a background, such as a class, an object or a boon, the rule gives the hero a **Granted Spell** at once: a spell row on the Spells tab whose line names the item, such as "From Shield of Light". A weapon, armor or shield gives its spells while it is equipped. Any other object gives them while the hero has it. When the item leaves the hero or is unequipped, its Granted Spells leave too.
 
+On a class feature, a background, a class or a subclass, a rule with specific spells also gives a Granted Spell, when the creator or level-up window adds the spell. Its line names the feature, and the settings below apply to it. The system never removes it. A spell from a school or a choice is a normal spell, with no source line.
+
 ::: details How a Granted Spell behaves
 - Only the specific spells and the school-and-tier filter work on these items. **Known** adds no school here. Only the creator and level-up windows ask for a school or spell choice, from a class feature or a background. On a class or a subclass, a choice rule with a level condition only unlocks spell tiers.
 - Each item gives its own row. Two wands of Fly give two Fly rows, and a spell the hero already knows stays as a separate row that the grant never changes.

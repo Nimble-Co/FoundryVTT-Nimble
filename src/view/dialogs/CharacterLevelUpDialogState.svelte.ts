@@ -2,7 +2,10 @@ import type { NimbleFeatureItem } from '#documents/item/feature.js';
 import type { ClassFeatureResult } from '#types/components/ClassFeatureSelection.d.ts';
 import type { ExpandableDocumentItem } from '#types/components/ExpandableDocumentList.d.ts';
 import type { EpicBoonChoice, SubclassChoice } from '#types/components/LevelUpChoices.d.ts';
+import type { OnlyCostOption } from '#types/components/LevelUpSpellCard.d.ts';
+import type { FormulaActor } from '#types/formulaReferences.d.ts';
 import generateBlankSkillSet from '#utils/actor/generateBlankSkillSet.ts';
+import { actorWithMaxHpGain, averageHpGainOf } from '#utils/actor/levelUpHpGain.ts';
 import buildSubclassFeatureIndex from '#utils/classProgression/buildSubclassFeatureIndex.ts';
 import getClassFeaturesFromIndex, {
 	buildClassFeatureIndex,
@@ -18,17 +21,17 @@ import planSubclassOptions, {
 import subclassFeatureGroup from '#utils/classProgression/subclassFeatureGroup.ts';
 import getChoicesFromCompendium from '#utils/documents/getChoicesFromCompendium.ts';
 import isLevelUpOptionApplicable from '#utils/optionSwap/isLevelUpOptionApplicable.ts';
+import { onlyCostOptionsOfNamedGrant } from '#utils/spell/featureGrantLinks.ts';
 import type { SpellIndex, SpellIndexEntry } from '#utils/spell/getSpells.js';
 import { buildSpellIndex } from '#utils/spell/getSpells.ts';
 import { getSpellsFromIndex } from '#utils/spell/getSpellsFromIndex.ts';
-
 import type { SchoolSelectionGroup, SpellSelectionGroup } from './characterCreation/types.js';
 import { EPIC_BOON_LEVEL, SUBCLASS_LEVEL } from './const/levelUpConstants.ts';
 import { collectKnownSchools, collectSpellGrants, type RulesArray } from './spellGrantUtils.ts';
 
 /** Structural type for what the factory accesses on a class item */
 interface ClassItemShape {
-	system?: { classLevel?: number; groupIdentifiers?: string[] };
+	system?: { classLevel?: number; groupIdentifiers?: string[]; hitDieSize?: number };
 	identifier: string;
 }
 
@@ -44,11 +47,12 @@ interface LevelUpItem extends ChoiceFeature {
 }
 
 /** Structural type for what the factory accesses on the actor document */
-interface LevelUpDocument {
+interface LevelUpDocument extends FormulaActor {
 	classes: Record<string, ClassItemShape | undefined>;
 	items: Array<LevelUpItem>;
 	system?: {
 		levelUpHistory?: Array<{ level: number; grantedFeatureIds?: string[] }>;
+		attributes?: { hitDiceSizeBonus?: number };
 	};
 }
 
@@ -494,6 +498,17 @@ export function createLevelUpState(
 		});
 	}
 
+	// The HP roll comes only at submit, so a cost formula reads the max HP with the Take Average gain.
+	const actorAfterLevelUp: FormulaActor = $derived(
+		actorWithMaxHpGain(getDocument(), averageHpGainOf(getDocument())),
+	);
+
+	/** The options that pay in place of the spell's cost, from the new or owned feature that names the spell. */
+	function onlyCostOptionsOf(uuid: string): OnlyCostOption[] {
+		const holders = [...(classFeatures?.autoGrant ?? []), ...featureItems(getDocument())];
+		return onlyCostOptionsOfNamedGrant<OnlyCostOption>(holders as never, uuid);
+	}
+
 	function featureItems(document: LevelUpDocument): LevelUpItem[] {
 		return (document.items ?? []).filter((item) => item.type === 'feature');
 	}
@@ -565,6 +580,10 @@ export function createLevelUpState(
 		},
 		get autoGrantedSpells() {
 			return autoGrantedSpells;
+		},
+		onlyCostOptionsOf,
+		get actorAfterLevelUp() {
+			return actorAfterLevelUp;
 		},
 		get schoolSelections() {
 			return schoolSelections;

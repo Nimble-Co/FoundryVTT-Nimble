@@ -9,8 +9,10 @@ import calculateSavingThrowRollModes, {
 	type SavingThrowRollModeRuleData,
 } from '#utils/rolls/calculateSavingThrowRollModes.js';
 import { storeChosenSchoolsOnSource } from '#utils/spell/chosenSchools.js';
+import { linkNamedFeatureGrants } from '#utils/spell/featureGrantLinks.js';
 import { buildSpellIndex, type SpellIndex } from '#utils/spell/getSpells.js';
 import { getSpellsFromIndex } from '#utils/spell/getSpellsFromIndex.js';
+import { GRANTED_SPELL_CREATE } from '#utils/spell/grantedSpellLink.js';
 import {
 	buildClassFeatureIndex,
 	type ClassFeatureIndex,
@@ -426,8 +428,20 @@ export default class CharacterCreationDialog extends SvelteApplicationMixin(Appl
 		}
 
 		// Create all spells
-		if (spellDocumentSources.length > 0) {
-			await actor?.createEmbeddedDocuments('Item', spellDocumentSources);
+		if (actor && spellDocumentSources.length > 0) {
+			linkNamedFeatureGrants(
+				spellDocumentSources as unknown as Parameters<typeof linkNamedFeatureGrants>[0],
+				actor.items.contents.map((item) => ({
+					id: item.id!,
+					type: item.type,
+					system: item.system,
+				})),
+			);
+			await actor.createEmbeddedDocuments(
+				'Item',
+				spellDocumentSources,
+				GRANTED_SPELL_CREATE as object as Item.Database.CreateOperation,
+			);
 		}
 
 		const savingThrowsUpdate = resolveSavingThrowRollModes({

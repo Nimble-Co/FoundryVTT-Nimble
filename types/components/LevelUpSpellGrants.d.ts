@@ -1,3 +1,4 @@
+import type { OnlyCostOption } from '#types/components/LevelUpSpellCard.d.ts';
 import type { SpellCostActorLike } from '#types/spellCost.d.ts';
 import type { SpellIndex, SpellIndexEntry } from '#utils/spell/getSpells.js';
 import type {
@@ -9,6 +10,10 @@ export interface LevelUpSpellGrantsProps {
 	spells: SpellIndexEntry[];
 	/** Passed to each card so a spell's cost is the one this character pays. */
 	actor: SpellCostActorLike;
+	/** The options that pay in place of a granted spell's own cost, by spell uuid. */
+	onlyCostOptionsOf?: (uuid: string) => OnlyCostOption[];
+	/** The hero as the cost of an only-cost option reads it after this level up. */
+	actorAfterLevelUp?: unknown;
 	schoolSelections: SchoolSelectionGroup[];
 	spellSelections: SpellSelectionGroup[];
 	spellIndex: SpellIndex | null;
