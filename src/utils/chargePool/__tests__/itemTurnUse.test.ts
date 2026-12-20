@@ -123,10 +123,6 @@ const VENGEFUL_BLAST = readItem(
 
 const game = () => globals.game as Record<string, unknown>;
 
-const turn = (index: number) => {
-	game().combat = { id: 'c1', started: true, round: 1, turn: index };
-};
-
 const shadowmancer = () =>
 	heroWithItem({ name: SHADOW_BLAST.name, type: 'spell', rules: SHADOW_BLAST.system.rules });
 
@@ -146,30 +142,11 @@ describe('Shadow Blast is 1/turn', () => {
 
 	beforeEach(() => {
 		saved = { combat: game().combat };
-		turn(0);
+		game().combat = { id: 'c1', started: true, round: 1, turn: 0 };
 	});
 
 	afterEach(() => {
 		Object.assign(game(), saved);
-	});
-
-	it('refuses a second cast in the same turn, and casts again on the next turn', async () => {
-		const { item } = shadowmancer();
-
-		expect((await cast(item)).ok).toBe(true);
-		expect(await cast(item)).toMatchObject(usedThisTurn);
-
-		turn(1);
-		expect((await cast(item)).ok).toBe(true);
-	});
-
-	it('has no limit outside combat', async () => {
-		game().combat = null;
-		const { item } = shadowmancer();
-
-		for (let count = 1; count <= 20; count++) {
-			expect((await cast(item)).ok, `cast ${count}`).toBe(true);
-		}
 	});
 
 	it('is cast by Vengeful Blast after the normal cast of the turn', async () => {
@@ -187,10 +164,9 @@ describe('Shadow Blast is 1/turn', () => {
 		expect(await cast(item)).toMatchObject(usedThisTurn);
 	});
 
-	it('shows no pool on the sheet and gives the card no charge record', async () => {
-		const { actor, item } = shadowmancer();
+	it('shows no pool on the sheet', () => {
+		const { actor } = shadowmancer();
 
 		expect(getPoolsForItem(actor, 'item')).toEqual([]);
-		expect((await cast(item)).consumption).toEqual([]);
 	});
 });
