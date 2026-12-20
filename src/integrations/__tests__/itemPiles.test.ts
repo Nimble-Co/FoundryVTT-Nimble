@@ -1,6 +1,7 @@
 import registerItemPilesIntegration, { getItemCost, transformItem } from '../itemPiles.js';
 
 type ItemPilesPayload = {
+	VERSION: string;
 	ACTOR_CLASS_TYPE: string;
 	ITEM_QUANTITY_ATTRIBUTE: string;
 	ITEM_PRICE_ATTRIBUTE: string;
@@ -90,6 +91,12 @@ describe('itemPiles integration', () => {
 			expect(payload.ITEM_QUANTITY_ATTRIBUTE).toBe('system.quantity');
 			expect(payload.ITEM_PRICE_ATTRIBUTE).toBe('system.price.value');
 			expect(payload.ACTOR_CLASS_TYPE).toBe('character');
+		});
+
+		it('is newer than the setup 1.1.0 that the item-piles-nimble module leaves in a world', () => {
+			const { VERSION } = captureRegisteredPayload();
+
+			expect(VERSION.localeCompare('1.1.0', 'en', { numeric: true })).toBe(1);
 		});
 
 		it('registers each currency at its actor path with its exchange rate to gold', () => {

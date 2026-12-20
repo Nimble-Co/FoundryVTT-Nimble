@@ -16,7 +16,8 @@ type ItemPilesReadyHook = (event: 'item-piles-ready', fn: () => void) => number;
 
 type ItemSource = { system?: Record<string, unknown> } & Record<string, unknown>;
 
-const INTEGRATION_VERSION = '1.0.0';
+// Item Piles replaces the stored setup only when this is newer. The item-piles-nimble module stores 1.1.0.
+const INTEGRATION_VERSION = '2.0.0';
 const TRADEABLE_ITEM_TYPE = 'object';
 
 function currencyPath(denomination: string): string {
