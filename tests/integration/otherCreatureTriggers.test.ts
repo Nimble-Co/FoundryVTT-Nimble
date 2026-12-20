@@ -533,6 +533,7 @@ describe('triggers that other creatures hear (live)', () => {
 	});
 
 	describe('Shadow Blast, 1/turn', () => {
+		const SLOT = 1;
 		const blast = () => shadowmancer.items.getName('Shadow Blast')!;
 		const messageIds = () => new Set(game.messages.contents.map(({ id }) => id));
 		const castWindow = () =>
@@ -631,12 +632,14 @@ describe('triggers that other creatures hear (live)', () => {
 					}
 				).nimble.macros;
 				const { uuid } = blast() as unknown as { uuid: string };
-				await macros.createMacro({ uuid }, 1);
+				const macroIds = new Set(game.macros.map(({ id }) => id));
+				const slotBefore = game.macros.get(game.user!.hotbar[SLOT] ?? '') ?? null;
+				await macros.createMacro({ uuid }, SLOT);
 				await shadowmancer.sheet.close();
 				(shadowmancerToken.object as Token).control({ releaseOthers: true });
 				await settle(500);
 				try {
-					await realClick(document.querySelector('#hotbar .slot[data-slot="1"]')!);
+					await realClick(document.querySelector(`#hotbar .slot[data-slot="${SLOT}"]`)!);
 					await confirmCast();
 
 					await waitFor(
@@ -650,7 +653,10 @@ describe('triggers that other creatures hear (live)', () => {
 					expect(game.messages.size).toBe(cards);
 					expect(actionsOf(combat, shadowmancer)).toBe(2);
 				} finally {
-					await game.macros.getName('Shadow Blast')?.delete();
+					await game.user!.assignHotbarMacro(slotBefore, SLOT);
+					for (const macro of game.macros.filter(({ id }) => !macroIds.has(id))) {
+						await macro.delete();
+					}
 				}
 			},
 			LONG,

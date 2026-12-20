@@ -19,7 +19,7 @@ An item with a variable consumer always opens its roll window, even when it is s
 
 **Example: Burst of Speed.** A fixed cost of `1` with **1/turn** on. The item can be used 1 time each turn, of any creature. Its Defend options that are 1/turn share that use, so the item or one of its options can be used each turn, not each of them. Outside combat there is no limit.
 
-**Example: Shadow Blast.** A 1/turn limit on an item that has no charges. Give the item a **Charge Pool** with **Hide from sheet** on, and a fixed cost of `0` with **1/turn** on. The item spends nothing, and the sheet and the chat card show no pool.
+**Example: Shadow Blast.** A 1/turn limit on an item that has no charges. Give the item a **Charge Pool** with **Hide from sheet** on, and a fixed cost of `0` with **1/turn** on. The item spends nothing, and the sheet and the chat card show no pool. The roll window of an item that is not a spell still lists the pool, with a cost of 0.
 
 **Example: Heavy Strike.** Set **Spend from the attack card** to `hit` and **Button on attacks made with** to `weapon`. Using the item then spends nothing. Each weapon attack card of the hero that hits gets an **Add Damage** button that spends the **Cost** and adds **Damage** to the attack, such as `1d@pools.combat-dice.faces` for a roll of the Combat Die. **Push** pushes each target away by that many spaces, as a Move line on the card, and **Push by size** sets the push for one size, such as `@strength*2` for a Small target. A size that has no push of its own takes **Push**.
 
