@@ -5,6 +5,7 @@ const ChargePoolRuleConfig = {
 	dieSizes: ['d4', 'd6', 'd8', 'd10', 'd12', 'd20'],
 	initialModes: ['max', 'zero'],
 	costModes: ['fixed', 'variable'],
+	spentOn: ['use', 'grantedSpells'],
 	recoveryTriggers: [
 		'safeRest',
 		'fieldRest',

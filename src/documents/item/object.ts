@@ -1,15 +1,19 @@
 import type { ItemActivationManager } from '#managers/ItemActivationManager.js';
 import type { PreparedUse } from '#types/preparedUse.d.ts';
+import type { RuleSource } from '#types/ruleSource.d.ts';
 import { actorTransformIdOf } from '#utils/actorTransformation/actorTransformPart.js';
 import { isActorTransformPartCreate } from '#utils/actorTransformation/actorTransformPartCreate.js';
 import { refuseUnusable } from '#utils/actorTransformation/refuseUnusable.js';
 import enrichDocumentHTML from '#utils/documents/enrichDocumentHTML.js';
 import { shownItemName } from '#utils/documents/shownItemName.js';
 import { userItemName } from '#utils/documents/userItemName.js';
+import { equipToggleRules } from '#utils/equipToggleRules.js';
 import localize from '#utils/localize.js';
-import { keptD20 } from '#utils/reroll/checkRollOfCard.js';
-import { checkResult } from '#utils/rolls/checkResult.js';
-import toMessageMode from '#utils/rolls/toMessageMode.js';
+import {
+	type ArcanaCastCheck,
+	postArcanaCastCheck,
+	rollArcanaCastCheck,
+} from '#utils/spell/arcanaCastCheck.js';
 import { getSpellScrollData } from '#utils/spell/createScrollFromSpell.js';
 import knowsSpellSchool from '#utils/spell/knowsSpellSchool.js';
 import { getSpellSchoolLabel } from '#utils/spell/spellLabels.js';
@@ -32,30 +36,6 @@ function refusesUnequippedAttack(item: NimbleObjectItem): boolean {
 /** The check a scroll's wielder must pass when they know no spell of its school. */
 const SPELL_SCROLL_ARCANA_DC = 10;
 
-/** The rolled Arcana check of a scroll, before it is posted. */
-interface ScrollArcanaCheck {
-	roll: { total?: number | null; terms?: unknown[] };
-	visibilityMode: string | undefined;
-}
-
-/**
- * Holds until Dice So Nice has finished throwing the dice for a message.
- *
- * Creating the message only starts the animation, so without this the scroll's next
- * prompt opens over dice that are still rolling and gives away the result. DSN's own
- * API resolves right away when the module is absent, disabled, or configured to show
- * chat messages immediately.
- */
-async function waitForDiceAnimation(messageId: string | undefined): Promise<void> {
-	if (!messageId) return;
-
-	const { dice3d } = game as {
-		dice3d?: { waitFor3DAnimationByMessageID?: (id: string) => Promise<unknown> };
-	};
-
-	await dice3d?.waitFor3DAnimationByMessageID?.(messageId);
-}
-
 async function confirmDeleteStockedContainer(name: string, storedCount: number): Promise<boolean> {
 	return Boolean(
 		await foundry.applications.api.DialogV2.confirm({
@@ -70,27 +50,12 @@ async function confirmDeleteStockedContainer(name: string, storedCount: number):
 	);
 }
 
-type RuleSourceLike = {
-	disabled?: boolean;
-	[key: string]: unknown;
-};
-
-function getRuleSources(item: NimbleObjectItem): RuleSourceLike[] {
-	const rules = foundry.utils.getProperty(item, 'system.rules');
-	return Array.isArray(rules) ? (rules as RuleSourceLike[]) : [];
-}
-
 function syncRuleSourcesToEquippedState(item: NimbleObjectItem): void {
-	const rules = getRuleSources(item);
-	if (rules.length < 1) return;
-
-	const updatedRules = rules.map((rule) => ({
-		...rule,
-		disabled: !item.system.equipped,
-	}));
+	const rules = foundry.utils.getProperty(item, 'system.rules');
+	if (!Array.isArray(rules) || rules.length < 1) return;
 
 	item.updateSource({
-		'system.rules': updatedRules,
+		'system.rules': equipToggleRules(item, rules as RuleSource[], item.system.equipped),
 	} as Record<string, unknown>);
 }
 
@@ -352,7 +317,7 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 		// there is still a chance to cancel before spending the scroll. We cannot rely
 		// on the spell's activation dialog for that because `skipRollDialog` or holding
 		// Alt can suppress it.
-		let check: ScrollArcanaCheck | null = null;
+		let check: ArcanaCastCheck | null = null;
 		if (needsArcanaCheck) {
 			check = await this.#rollScrollArcanaCheck(scroll.school);
 			if (!check) return null;
@@ -389,81 +354,23 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 		);
 	}
 
-	/**
-	 * Rolls the scroll's DC 10 Arcana check through the normal skill-check flow,
-	 * giving the wielder the usual Configure Arcana Skill Check dialog and a chance
-	 * to apply situational modifiers.
-	 *
-	 * Closing the dialog returns null, and the caller leaves the scroll
-	 * untouched. If the player never agreed to make the check, the scroll should
-	 * not be spent. The result is shown only by `#postScrollArcanaCheck`.
-	 *
-	 * If the actor cannot roll a skill check, this throws instead of letting them
-	 * bypass it. Knowing a spell from the scroll's school is the only exemption in
-	 * the rules, so skipping the check would actually make that actor better at
-	 * using scrolls than a character.
-	 *
-	 * Today this cannot happen: only `NimbleCharacter` can roll skill checks, and
-	 * only characters can carry a scroll. It matters if another actor type gains
-	 * an inventory later.
-	 */
-	async #rollScrollArcanaCheck(school: string): Promise<ScrollArcanaCheck | null> {
-		const actor = this.actor as
-			| (Actor & {
-					rollSkillCheck?: (
-						skillKey: 'arcana',
-						options?: Record<string, unknown>,
-					) => Promise<{
-						roll: ScrollArcanaCheck['roll'] | null;
-						rollData: { visibilityMode?: string } | null;
-					}>;
-			  })
-			| null;
-
-		if (!actor?.rollSkillCheck) {
-			throw new Error(
-				`Nimble | ${actor?.type ?? 'An actor with no type'} cannot roll the Arcana check a spell scroll requires.`,
-			);
-		}
-
-		const { roll, rollData } = await actor.rollSkillCheck('arcana', {
+	#rollScrollArcanaCheck(school: string): Promise<ArcanaCastCheck | null> {
+		return rollArcanaCastCheck(this.actor, {
 			checkHint: localize('NIMBLE.spellScroll.arcanaCheckHint', {
 				school: getSpellSchoolLabel(school),
 			}),
 		});
-		return roll ? { roll, visibilityMode: rollData?.visibilityMode } : null;
 	}
 
 	/** Posts the Arcana check. Gives whether the wielder can read the scroll. */
-	async #postScrollArcanaCheck({ roll, visibilityMode }: ScrollArcanaCheck): Promise<boolean> {
-		const succeeded =
-			checkResult({
-				kind: 'skillCheck',
-				total: roll.total ?? 0,
-				keptD20: keptD20(roll.terms ?? []),
-				dc: SPELL_SCROLL_ARCANA_DC,
-			}) === 'succeeded';
-
-		const chatData = {
-			speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-			flavor: shownItemName(this),
-			rolls: [roll as object as Roll],
-			content: localize(
-				succeeded
-					? 'NIMBLE.spellScroll.chat.arcanaSuccess'
-					: 'NIMBLE.spellScroll.chat.arcanaFailure',
-			),
-		} as ChatMessage.CreateData;
-
-		// A GM who hid the roll hid its outcome too, so the pass/fail line follows
-		// the roll's own mode.
-		ChatMessage.applyMode(chatData, toMessageMode(visibilityMode));
-
-		const message = await ChatMessage.create(chatData);
-
-		await waitForDiceAnimation(message?.id ?? undefined);
-
-		return succeeded;
+	async #postScrollArcanaCheck(check: ArcanaCastCheck): Promise<boolean> {
+		const { passed } = await postArcanaCastCheck(this.actor, check, {
+			dc: SPELL_SCROLL_ARCANA_DC,
+			itemName: shownItemName(this),
+			passed: localize('NIMBLE.spellScroll.chat.arcanaSuccess'),
+			failed: localize('NIMBLE.spellScroll.chat.arcanaFailure'),
+		});
+		return passed;
 	}
 
 	async #consumeScroll(): Promise<void> {
@@ -493,7 +400,7 @@ export class NimbleObjectItem extends NimbleBaseItem<'object'> {
 		const newEquippedState = !this.system.equipped;
 
 		await this.update({
-			'system.rules': this.rules.withAllRulesDisabled(!newEquippedState),
+			'system.rules': this.rules.withEquipState(newEquippedState),
 			'system.equipped': newEquippedState,
 		} as Record<string, unknown>);
 	}

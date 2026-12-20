@@ -1,5 +1,6 @@
 import type { ActionCostRule } from '../../models/rules/actionCost.js';
 import resolveItemActionCost from '../../utils/combat/resolveItemActionCost.js';
+import { grantSettingsOf } from '../../utils/spell/grantSettings.js';
 
 interface ActorWithRules {
 	rules?: unknown[];
@@ -14,6 +15,7 @@ export interface ActivatableItem {
 			cost?: { type?: string; quantity?: number };
 		};
 	};
+	flags?: Record<string, Record<string, unknown> | undefined> | null;
 }
 
 /**
@@ -23,14 +25,19 @@ export interface ActivatableItem {
  * clamped at 0.
  *
  * Only activations whose cost type is `action` are priced — rules never charge
- * actions for activations measured in other units (minutes, none, etc.).
+ * actions for activations measured in other units (minutes, none, etc.). A
+ * Granted Spell whose grant sets its cast actions is priced in actions.
  */
 export default function resolveCharacterItemActionCost(
 	actor: ActorWithRules | null | undefined,
 	item: ActivatableItem | null,
 ): number {
-	const baseCost = resolveItemActionCost(item);
-	if (item?.system?.activation?.cost?.type !== 'action') return baseCost;
+	const grantActions =
+		item?.type === 'spell'
+			? grantSettingsOf(actor as Parameters<typeof grantSettingsOf>[0], item).castActions
+			: null;
+	const baseCost = grantActions ?? resolveItemActionCost(item);
+	if (grantActions === null && item?.system?.activation?.cost?.type !== 'action') return baseCost;
 
 	const rules = (actor?.rules ?? []) as ActionCostRule[];
 	const matching = rules

@@ -54,7 +54,11 @@ import { giveItemUseRecovery } from '../../utils/chargePool/giveItemUseRecovery.
 import { askOnce } from '../../utils/cost/askOnce.js';
 import confirmUsingBeyond from '../../utils/cost/confirmUsingBeyond.js';
 import { giveBack, spendResourceCosts } from '../../utils/cost/costLedger.js';
-import { fixedChargesOwed, withFixedChargeCost } from '../../utils/cost/fixedChargeCost.js';
+import {
+	fixedChargesOwed,
+	spendFixedChargesOnly,
+	withFixedChargeCost,
+} from '../../utils/cost/fixedChargeCost.js';
 import { refuseResourceCosts } from '../../utils/cost/itemResourceCosts.js';
 import { emptyPoolNotice, spendPoolUses } from '../../utils/cost/poolUses.js';
 import { applyBeyondConsequence, costsGoingBeyond } from '../../utils/cost/resourceCost.js';
@@ -557,6 +561,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		return {
 			actionCostChanges: chosen.actionCostChanges,
 			finish: () => this._finishUse({ manager, chosen, options, costs, useContext, steps }),
+			spendChargesOnly: () => spendFixedChargesOnly(this as unknown as Item, useContext),
 		};
 	}
 

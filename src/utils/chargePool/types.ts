@@ -5,6 +5,8 @@ type ChargePoolScope = (typeof ChargePoolRuleConfig.scopes)[number];
 type ChargePoolDieSize = (typeof ChargePoolRuleConfig.dieSizes)[number];
 type ChargePoolInitialMode = (typeof ChargePoolRuleConfig.initialModes)[number];
 type ChargeCostMode = (typeof ChargePoolRuleConfig.costModes)[number];
+/** What a Charge Consumer is spent on: a use of its own item, or a cast of a spell its item grants. */
+type ChargeSpentOn = (typeof ChargePoolRuleConfig.spentOn)[number];
 type ChargeRecoveryTrigger = (typeof ChargePoolRuleConfig.recoveryTriggers)[number];
 type ChargeRecoveryMode = (typeof ChargePoolRuleConfig.recoveryModes)[number];
 type ChargeRestType = (typeof ChargePoolRuleConfig.restTypes)[number];
@@ -113,6 +115,7 @@ type ChargeConsumerRuleLike = {
 	maxCost?: string;
 	allowFree?: boolean;
 	oncePerTurn?: boolean;
+	spentOn?: ChargeSpentOn;
 	/** Spent from a button on the owner's attack card, not when the item is used. */
 	cardOffer?: string | null;
 	/**

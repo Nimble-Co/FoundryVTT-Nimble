@@ -1,4 +1,3 @@
-import { EQUIPPABLE_OBJECT_TYPES } from '../../utils/equippableObjectTypes.js';
 import {
 	type GrantSettings,
 	grantSettingFields,
@@ -7,11 +6,6 @@ import {
 import { PICK_ITEM_TYPES, type RuleItemTypes, WINDOW_GRANT_ITEM_TYPES } from './_itemTypes.js';
 import { withWidget } from './_widgetOption.js';
 import { NimbleBaseRule } from './base.js';
-
-function isNonEquippableObject(item: { type: string; system?: unknown }): boolean {
-	const objectType = (item.system as { objectType?: string } | undefined)?.objectType ?? '';
-	return item.type === 'object' && !EQUIPPABLE_OBJECT_TYPES.has(objectType);
-}
 
 function schema() {
 	const { fields } = foundry.data;
@@ -112,6 +106,8 @@ declare namespace GrantSpellsRule {
 class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 	static override worksOnEffects = false;
 
+	static override worksWhileNotEquipped = true;
+
 	static override group = 'grants';
 	static override description = 'NIMBLE.rules.grantSpells.description';
 	static override icon = 'fa-solid fa-wand-magic-sparkles';
@@ -141,6 +137,10 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 	declare mana: GrantSettings['mana'];
 
 	declare unlockedTier: GrantSettings['unlockedTier'];
+
+	declare wandCheck: GrantSettings['wandCheck'];
+
+	declare castActions: GrantSettings['castActions'];
 
 	static override defineSchema(): GrantSpellsRule.Schema {
 		return {
@@ -174,7 +174,7 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 		const { item } = this;
 		if (this.mode !== 'auto' || this.invalid || !item || !this.isOnActor) return false;
 		if (WINDOW_GRANT_ITEM_TYPES.includes(item.type)) return false;
-		if (this.disabled && !isNonEquippableObject(item)) return false;
+		if (this.disabled) return false;
 		return (
 			this.predicate.size === 0 || this.predicate.test(this.domainWith([...this.parentDomain]))
 		);
