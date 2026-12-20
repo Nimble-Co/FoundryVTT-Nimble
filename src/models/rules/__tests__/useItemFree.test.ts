@@ -3,6 +3,7 @@ import {
 	actorTransformFromItem,
 	setEffects,
 } from '../../../../tests/fixtures/actorTransformation.js';
+import { unidentifiedRing } from '../../../../tests/fixtures/unidentifiedObject.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import type { UseItemFreeRule as UseItemFreeRuleClass } from '../useItemFree.js';
 
@@ -788,6 +789,43 @@ describe('UseItemFreeRule', () => {
 			});
 		});
 
+		it('Cast a copy: a listed spell the actor does not have is on the line, and the line casts a copy', async () => {
+			const mockery = {
+				identifier: 'vicious-mockery',
+				name: 'Vicious Mockery',
+				img: 'mockery.webp',
+				uuid: 'Compendium.nimble.spells.Item.mockery',
+			};
+			const lookup = (globalThis as Record<string, unknown>).fromUuidSync;
+			(globalThis as Record<string, unknown>).fromUuidSync = (uuid: string) =>
+				uuid === mockery.uuid ? { type: 'spell' } : null;
+			const actor = holder([]);
+			const rule = (copyIfNotOwned: boolean) =>
+				withFields(freeRule(actor, { triggers: ['onHit'] }), {
+					uses: 'items',
+					how: 'button',
+					items: [mockery],
+					copyIfNotOwned,
+				});
+			const schema = UseItemFreeRule.defineSchema() as unknown as Record<
+				string,
+				{ initial?: unknown; options?: { showWhen?: (data: object) => boolean } }
+			>;
+
+			try {
+				await rule(false).onItemActivated(activated(actor, {}, 'plain-card'));
+				await rule(true).onItemActivated(activated(actor, {}, 'copy-card'));
+			} finally {
+				(globalThis as Record<string, unknown>).fromUuidSync = lookup;
+			}
+
+			expect(schema.copyIfNotOwned.initial).toBe(false);
+			expect(schema.copyIfNotOwned.options?.showWhen?.({ uses: 'items' })).toBe(true);
+			expect(schema.copyIfNotOwned.options?.showWhen?.({ uses: 'spell' })).toBe(false);
+			expect(offerFreeUse).toHaveBeenCalledTimes(1);
+			expect(offerOf()?.[0]).toMatchObject({ items: [mockery], copyIfNotOwned: true });
+		});
+
 		it('offers only the listed items that the actor has and can use, and no line for none', async () => {
 			const actor = holder([HOWL]);
 			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), {
@@ -806,6 +844,29 @@ describe('UseItemFreeRule', () => {
 
 			expect(offerFreeUse).toHaveBeenCalledTimes(1);
 			expect(offerOf()?.[0].items).toEqual([ref(HOWL)]);
+		});
+
+		it('names an unidentified object by its unidentified name on the line', async () => {
+			const { system, ...data } = unidentifiedRing();
+			const ring = {
+				...data,
+				id: 'ring',
+				uuid: 'Item.ring',
+				img: 'ring.webp',
+				system: { ...system, identifier: 'ring' },
+			};
+			const actor = holder([ring]);
+			const rule = withFields(freeRule(actor, { triggers: ['onHit'] }), {
+				uses: 'items',
+				how: 'button',
+				items: [{ identifier: 'ring', name: 'Ring of Flight', img: null, uuid: null }],
+			});
+
+			await rule.onItemActivated(activated(actor, {}, 'hit-card'));
+
+			expect(offerOf()?.[0].items).toEqual([
+				{ identifier: 'ring', name: 'Plain Ring', img: 'ring.webp', uuid: 'Item.ring' },
+			]);
 		});
 
 		it('with Not for the current form, offers the other items and keeps the setting for the click', async () => {
@@ -1136,6 +1197,61 @@ describe('UseItemFreeRule', () => {
 
 			expect(offerFreeUse).toHaveBeenCalledTimes(1);
 			expect(offerOf()?.[0]).toMatchObject({ free: { causedBy: ['x:y', own] } });
+		});
+
+		it('the school filters are off for a rule from before, and show only for a spell', () => {
+			const field = (
+				UseItemFreeRule.defineSchema() as unknown as Record<
+					string,
+					{
+						fields: Record<string, { initial?: unknown }>;
+						options?: { showWhen?: (data: object) => boolean };
+					}
+				>
+			).spellSchools;
+
+			expect(Object.keys(field.fields)).toEqual(['known', 'notCastThisTurn']);
+			for (const school of Object.values(field.fields)) expect(school.initial).toBe(false);
+			expect(field.options?.showWhen?.({ uses: 'spell' })).toBe(true);
+			expect(field.options?.showWhen?.({ uses: 'items' })).toBe(false);
+		});
+
+		it('the line takes the school filters that are on, and none when both are off', async () => {
+			const actor = caster();
+
+			const schools = (known: boolean, notCastThisTurn: boolean) => ({
+				spellSchools: { known, notCastThisTurn },
+			});
+
+			await spellRule(actor, schools(true, false)).onItemActivated(crit(actor, spell(1), 'a'));
+			await spellRule(actor, schools(true, true)).onItemActivated(crit(actor, spell(1), 'b'));
+			await spellRule(actor, schools(false, false)).onItemActivated(crit(actor, spell(1), 'c'));
+
+			expect(offerOf(0)?.[0].spellSchools).toEqual({ known: true });
+			expect(offerOf(1)?.[0].spellSchools).toEqual({ known: true, notCastThisTurn: true });
+			expect(offerOf(2)?.[0]).not.toHaveProperty('spellSchools');
+		});
+
+		it('as normal: a spell of a school the filters leave out is not free', () => {
+			const actor = Object.assign(caster(), {
+				items: [
+					{
+						type: 'feature',
+						system: { rules: [{ type: 'grantSpells', mode: 'auto', schools: ['wind'] }] },
+					},
+				],
+			});
+			const rule = spellRule(actor, {
+				how: 'asNormal',
+				spellSchools: { known: true, notCastThisTurn: false },
+			});
+			const ofSchool = (school: string) => ({
+				...spell(0),
+				system: { identifier: 'c', tier: 0, school },
+			});
+
+			expect(rule.freeNormalUse(ofSchool('wind'))).not.toBeNull();
+			expect(rule.freeNormalUse(ofSchool('fire'))).toBeNull();
 		});
 
 		it('as normal: a spell in the tier range is free up to the highest tier, another is not', () => {

@@ -92,6 +92,8 @@ With **Before the card**, a cancel in either window spends nothing. The first it
 - With nothing to click, the second item is one line on the first card.
 - The step is only at the root. It also runs with Feature Effects off.
 - A button step that comes after a Save step in the list shows after the saves on the card, as the last line.
+- **Cast a copy of a spell the creature does not have** casts a dragged compendium spell from a copy. The creature gets no new item. Its own spell of that name goes first.
+- **A spell the player chooses** lists the spells that the creature knows, from the **Lowest tier** to the **Highest tier**, in place of the items. **Known schools only** and **Schools not cast this turn** shorten that list.
 :::
 
 ## Related pages

@@ -47,7 +47,7 @@
 					"highest": 0
 				},
 				"triggers": [
-					"onEndTransformation"
+					"onReturnToNormal"
 				],
 				"how": "button",
 				"manaAtLeast": 0,

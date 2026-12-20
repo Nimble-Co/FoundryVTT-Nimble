@@ -15,6 +15,7 @@ export const useItemShape: StepShape<UseItemNode> = {
 		freeOf: [],
 		noTempHp: false,
 		notCurrentForm: false,
+		copyIfNotOwned: false,
 		parentContext: context,
 		parentNode,
 	}),

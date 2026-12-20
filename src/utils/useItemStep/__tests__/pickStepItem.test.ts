@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UseItemNode } from '#types/effectTree.d.ts';
 import type { StepItem } from '#types/useItemStep.d.ts';
 import { actorTransformFromItem } from '../../../../tests/fixtures/actorTransformation.js';
+import { setUserIsGm, unidentifiedRing } from '../../../../tests/fixtures/unidentifiedObject.js';
 import { pickStepItem, useItemStepDependencies } from '../pickStepItem.js';
 
 const ACTOR_TRANSFORMS = ['fearsome-beast', 'beast-of-the-pack', 'beast-of-nightmares'];
@@ -66,5 +67,83 @@ describe('pickStepItem with Not for the current form', () => {
 		expect(await pickStepItem(stepSource('fearsome-beast') as never, only, [])).toBeNull();
 		expect(choose).not.toHaveBeenCalled();
 		expect(warn).toHaveBeenCalledOnce();
+	});
+});
+
+describe('pickStepItem with a spell the player chooses', () => {
+	const spell = (id: string, tier: number, school: string) => ({
+		id,
+		uuid: `Item.${id}`,
+		name: id,
+		type: 'spell',
+		system: { identifier: id, tier, school },
+	});
+	const STORMS = {
+		id: 'storms',
+		uuid: 'Item.storms',
+		name: 'Master of Storms',
+		type: 'feature',
+		system: {
+			identifier: 'master-of-storms',
+			rules: [{ type: 'grantSpells', mode: 'auto', schools: ['lightning', 'wind'] }],
+		},
+	};
+	const caster = {
+		uuid: 'Actor.tessa',
+		name: 'Overcharge',
+		actor: {
+			items: [
+				STORMS,
+				spell('zap', 0, 'lightning'),
+				spell('gust', 0, 'wind'),
+				spell('ember', 0, 'fire'),
+				spell('bolt', 2, 'lightning'),
+			],
+			effects: [],
+			rules: [],
+			system: { resources: { highestUnlockedSpellTier: 3 } },
+		},
+	};
+
+	it('lists the known spells in its tiers and schools, not its items', async () => {
+		vi.spyOn(useItemStepDependencies, 'chooseStepItem').mockImplementation(choose as never);
+		const node = {
+			items: [],
+			spellTiers: { lowest: 0, highest: 0 },
+			spellSchools: { known: true },
+		};
+
+		await pickStepItem(caster as never, node, []);
+
+		expect(choose.mock.calls[0][1].map((item) => item.id)).toEqual(['gust', 'zap']);
+	});
+});
+
+describe('pickStepItem with an unidentified object', () => {
+	const ring = () => {
+		const { system, ...data } = unidentifiedRing();
+		return { ...data, id: 'ring', uuid: 'Item.ring', system: { ...system, identifier: 'ring' } };
+	};
+	const ringRef = { identifier: 'ring', name: 'Ring of Flight', img: null, uuid: null };
+	const step = { items: [ringRef], notCurrentForm: false };
+
+	it.each([
+		{ user: 'a player', isGM: false, name: 'Plain Ring' },
+		{ user: 'the GM', isGM: true, name: 'Ring of Flight' },
+	])('warns $user with the name they see', async ({ isGM, name }) => {
+		setUserIsGm(isGM);
+		const warn = vi.fn();
+		vi.stubGlobal('ui', { notifications: { warn } });
+		const own = ring();
+		const actor = { items: [own], effects: [], rules: [] };
+
+		await pickStepItem({ ...own, actor } as never, { ...step, items: [] }, []);
+		await pickStepItem({ ...own, actor } as never, step, ['Item.ring']);
+
+		expect(warn.mock.calls.map(([text]) => text)).toEqual([
+			expect.stringContaining(name),
+			expect.stringContaining(name),
+		]);
+		if (!isGM) expect(warn.mock.calls.flat().join()).not.toContain('Ring of Flight');
 	});
 });

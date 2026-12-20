@@ -42,6 +42,7 @@ const PACK_IDS = {
 	archdruid: 'TJoFoLKdKZQ5T2qb',
 	windborneProtector: 'RXTu7ntZOw8otv2t',
 	ragingTempest: 'Oe92DhOh8723kzob',
+	masterOfStorms: 'fHm4MYPNzW9JckNz',
 } as const;
 
 const ACTOR_TRANSFORMS = [
@@ -876,6 +877,10 @@ async function dragActor(name: string, onto: Element) {
 		return [x + width / 2, y + height / 2];
 	};
 	const [fromX, fromY] = centre(row);
+	const top = document.elementFromPoint(fromX, fromY);
+	if (!top || !(row === top || row.contains(top))) {
+		throw new Error(`the sidebar row of ${name} is covered by ${top?.className ?? 'nothing'}`);
+	}
 	await input([
 		{ move: [fromX, fromY] },
 		{ down: true },
@@ -934,7 +939,10 @@ describe('a manual Form from the Token HUD', () => {
 			await openHud(token);
 			await press(hudButton('Transform'), 'Transform on the Token HUD');
 			const dialog = await nextWindow('ChoiceDialog', windows);
-			await dragActor(`${TEST_PREFIX} Owl`, dialog.element.querySelector('.box')!);
+			// The window is wide: keep it clear of the actors sidebar, where the drag starts.
+			dialog.setPosition({ left: 20, top: 40 });
+			await settle(400);
+			await dragActor(`${TEST_PREFIX} Owl`, dialog.element.querySelector('.rail')!);
 			await waitUntil(
 				() => clean(dialog.element.textContent ?? '').includes(`${TEST_PREFIX} Owl`),
 				'the Owl in the window',
@@ -1445,25 +1453,500 @@ describe('the circle features from the pack', () => {
 		},
 		LONG,
 	);
+});
+
+const SPARK = `${TEST_PREFIX} Spark`;
+const GUST = `${TEST_PREFIX} Gust`;
+const BREEZE = `${TEST_PREFIX} Breeze`;
+
+/** A cantrip of this school with a damage roll, so its card keeps its roll mode. */
+function cantrip(name: string, school: string) {
+	return {
+		name,
+		type: 'spell',
+		img: 'icons/svg/wing.svg',
+		system: {
+			tier: 0,
+			school,
+			activation: {
+				cost: { type: 'action', quantity: 1 },
+				targets: { count: 1 },
+				effects: [
+					{
+						id: 'hit',
+						type: 'damage',
+						formula: '1d4',
+						damageType: school,
+						canCrit: false,
+						canMiss: false,
+						parentNode: null,
+						parentContext: null,
+						on: {},
+					},
+				],
+			},
+		},
+	};
+}
+
+describe('the free use additions of #953', () => {
+	let hero: TestActor;
+	let heroToken: Token;
+	let worgToken: Token;
+	const randomUniform = CONFIG.Dice.randomUniform;
+
+	const costs = () => ({
+		mana: hero.system.resources.mana.current,
+		archdruid: poolOf(hero, 'Archdruid', 'archdruid'),
+	});
+
+	/** The free use lines of a card, as the card stores them: their feature and state. */
+	const freeUseLines = (cardId: string) =>
+		(
+			(
+				game.messages.get(cardId)?.flags?.[game.system.id] as {
+					events?: {
+						id: string;
+						action?: { kind?: string; state?: string };
+						cause?: { data?: { feature?: string } };
+					}[];
+				}
+			)?.events ?? []
+		)
+			.filter(({ action }) => action?.kind === 'freeUse')
+			.map(({ id, action, cause }) => ({
+				id,
+				feature: cause?.data?.feature ?? '',
+				state: action?.state ?? '',
+			}));
+
+	/** The button of the free use line of this feature on a card, found by the feature it names. */
+	async function lineButton(cardId: string, feature: string) {
+		const card = await cardOf(cardId);
+		const line = [
+			...card.querySelectorAll<HTMLElement>('.nimble-card-events__line[data-event-kind="freeUse"]'),
+		].find((each) =>
+			clean(each.querySelector('.nimble-card-events__cause')?.textContent ?? '').includes(feature),
+		);
+		return line?.querySelector<HTMLButtonElement>('button.nimble-card-events__action') ?? null;
+	}
+
+	/** The new card that has a free use line of this feature. */
+	const cardWithLine = (before: Set<string>, feature: string) =>
+		newMessageIds(before).find((id) => freeUseLines(id).some((line) => line.feature === feature));
+
+	/** Clicks the free use button of this feature's line, picks the spell and casts it. */
+	async function castFreeFrom(cardId: string, feature: string, spell: string) {
+		const line = freeUseLines(cardId).find((each) => each.feature === feature)!;
+		const button = await lineButton(cardId, feature);
+		const opened = openWindows('ChoiceDialog');
+		const before = messageIds();
+		await press(button, `the ${feature} button`);
+		const newChoice = () => appNamed('ChoiceDialog').some(({ element }) => !opened.has(element));
+		const useWindow = () =>
+			apps().some(
+				(app) =>
+					USE_WINDOWS.test(app.constructor.name) &&
+					!!app.element?.isConnected &&
+					!confirmed.has(app.element),
+			);
+		await waitUntil(() => newChoice() || useWindow(), 'a choice or a cast window');
+		const options = newChoice() ? await choose(spell, opened) : null;
+		const state = () => freeUseLines(cardId).find((each) => each.id === line.id)?.state;
+		await confirmUntil(() => state() === 'used', `the free ${spell}`);
+		await settle(1500);
+		await closeWindows();
+		const cast = [...game.messages.contents, ...inlineUses(cardId)].find(
+			(message) =>
+				!before.has(message.id!) && (message.system as { spellName?: string }).spellName === spell,
+		);
+		return { options, state: state(), cast };
+	}
+
+	/** The Inline Uses that a card holds, as the system lists them. */
+	const inlineUses = (cardId: string) =>
+		Object.entries(
+			((game.messages.get(cardId)?.flags?.[game.system.id] as { inlineUses?: object })
+				?.inlineUses ?? {}) as Record<string, ChatMessage>,
+		).map(([id, use]) => ({ ...use, id }) as ChatMessage);
+
+	/** Setup: no Form, no combat, a full Archdruid use, 12 mana and 30 HP. */
+	async function fresh() {
+		await closeWindows();
+		await clearTargets();
+		for (const combat of [...game.combats]) {
+			if (combat.scene?.name?.startsWith(TEST_PREFIX)) await combat.delete();
+		}
+		const form = actorTransformOf(hero);
+		if (form) {
+			await form.delete();
+			await waitUntil(() => !actorTransformOf(hero), 'no Form');
+		}
+		await waitUntil(
+			() =>
+				!(hero.toObject().flags as Record<string, Record<string, unknown>>)?.[game.system.id]
+					?.beforeForm,
+			'the values from before the Form',
+		);
+		await stillTokens();
+		await hero.update({
+			'system.resources.mana.current': 12,
+			'system.attributes.hp.value': 30,
+			'system.attributes.hp.temp': 0,
+		});
+		for (const status of [...hero.statuses]) {
+			await (hero as unknown as Actor)
+				.toggleStatusEffect(status, { active: false })
+				.catch(() => undefined);
+		}
+		await waitUntil(() => hero.statuses.size === 0, 'no conditions');
+		await setPool(hero, 'Beastshift', 'beastshift', 3);
+		await setPool(hero, 'Archdruid', 'archdruid', 1);
+		CONFIG.Dice.randomUniform = () => 0.5;
+		await settle(500);
+	}
+
+	/** Setup: a started combat on the hero's turn. */
+	async function heroTurn() {
+		const scene = canvas.scene!;
+		const combat = (await Combat.create({ scene: scene.id, active: true } as Combat.CreateData))!;
+		await combat.createEmbeddedDocuments('Combatant', [
+			{
+				actorId: hero.id,
+				tokenId: heroToken.id,
+				sceneId: scene.id,
+				type: 'character',
+				initiative: 20,
+			},
+			{
+				actorId: worgToken.actorId,
+				tokenId: worgToken.id,
+				sceneId: scene.id,
+				type: 'npc',
+				initiative: 1,
+			},
+		] as never);
+		await combat.startCombat();
+		await combat.update({ turn: combat.turns.findIndex((each) => each.actorId === hero.id) });
+		await closeCombatPanel();
+		await settle(800);
+	}
+
+	beforeAll(async () => {
+		await purgeTestDocuments(TEST_PREFIX);
+		await automationOn();
+		const scene = await createViewedTestScene(`${TEST_PREFIX} Additions`);
+		hero = await makeHero(
+			'Wren',
+			[
+				...ACTOR_TRANSFORM_IDS,
+				PACK_IDS.masterOfStorms,
+				PACK_IDS.stormborn2,
+				PACK_IDS.archdruid,
+				PACK_IDS.ragingTempest,
+			],
+			[...SPELLS, cantrip(SPARK, 'lightning'), cantrip(GUST, 'wind'), cantrip(BREEZE, 'wind')],
+		);
+		heroToken = await placeHero(scene, hero, 8, 8);
+		const worg = await makeMonster('Worg');
+		worgToken = (await placeToken(scene, {
+			name: `${TEST_PREFIX} Worg`,
+			actor: worg as never,
+			gx: 8,
+			gy: 13,
+			disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE,
+			actorLink: true,
+		})) as Token;
+		await closeWindows();
+	}, LONG);
+
+	afterAll(async () => {
+		CONFIG.Dice.randomUniform = randomUniform;
+		await clearTargets();
+		await cleanUp();
+		await automationBack();
+	});
 
 	test(
-		'Raging Tempest puts a free cantrip on the card of a crit with a tiered spell, with no Form',
+		'Raging Tempest: after a Lightning crit this turn, the list has only known schools not cast this turn, at the roll mode of the crit',
 		async () => {
 			await fresh();
+			await heroTurn();
 			await targetByKey(worgToken);
-			const queue = [0.01];
+			const queue = [0.99, 0.01];
 			CONFIG.Dice.randomUniform = () => queue.shift() ?? 0.5;
 
-			const bolt = await cast(hero, BOLT);
+			const before = messageIds();
+			const sheet = await openSheet(hero, 'Spells');
+			await press(sheet.querySelector(`button[aria-label="Cast ${BOLT}"]`), `Cast ${BOLT}`);
+			const window = await nextWindow('SpellUpcastDialog');
+			const slider = window.element.querySelector<HTMLElement>('.roll-mode [role=slider]');
+			await press(slider, 'the roll mode');
+			await input([{ press: 'ArrowRight' }]);
+			await settle(300);
+			await press(footButtons(window).at(-1), 'Cast');
+			await waitUntil(() => !!spellCard(before, BOLT), `the card of ${BOLT}`);
+			await settle(1500);
+			await closeWindows();
 			await clearTargets();
 			CONFIG.Dice.randomUniform = () => 0.5;
-			expect(hero.system.resources.mana.current).toBe(11);
-			const used = await castForFree(bolt.id!, MEND);
+			const bolt = spellCard(before, BOLT)!;
+			const boltMode = (bolt.rolls[0] as unknown as { options: { rollMode: number } }).options
+				.rollMode;
+			expect((bolt.system as { isCritical?: boolean }).isCritical).toBe(true);
+			expect(boltMode).toBe(1);
 
-			expect(used.options ?? [MEND]).toEqual([MEND]);
+			const used = await castFreeFrom(bolt.id!, 'Raging Tempest', GUST);
+
+			expect(used.options).toEqual([
+				expect.stringContaining(BREEZE),
+				expect.stringContaining(GUST),
+			]);
 			expect(used.state).toBe('used');
 			expect(hero.system.resources.mana.current).toBe(11);
-			expect(actorTransformOf(hero)).toBeNull();
+			const gustRoll = (used.cast?.rolls?.[0] ?? null) as unknown as string | Roll | null;
+			const gustMode =
+				typeof gustRoll === 'string'
+					? (JSON.parse(gustRoll) as { options: { rollMode: number } }).options.rollMode
+					: (gustRoll as unknown as { options: { rollMode: number } } | null)?.options.rollMode;
+			expect(gustMode).toBe(boltMode);
+		},
+		LONG,
+	);
+
+	test(
+		'Stormborn (2) offers its cantrip when a spell cast ends Beastshift',
+		async () => {
+			await fresh();
+			await useActorTransform(hero, 'Beastshift');
+			await closeWindows();
+			const before = messageIds();
+
+			await cast(hero, MEND);
+			await waitUntil(() => !actorTransformOf(hero), 'the end of Beastshift by the cast');
+			await waitUntil(() => !!cardWithLine(before, 'Stormborn (2)'), 'the Stormborn (2) line');
+			const used = await castFreeFrom(
+				cardWithLine(before, 'Stormborn (2)')!,
+				'Stormborn (2)',
+				GUST,
+			);
+
+			expect(used.state).toBe('used');
+			expect(used.options).toContainEqual(expect.stringContaining(GUST));
+			expect(hero.system.resources.mana.current).toBe(12);
+		},
+		LONG,
+	);
+
+	test(
+		'Stormborn (2) offers its cantrip when Beastshift ends at 0 HP',
+		async () => {
+			await fresh();
+			await useActorTransform(hero, 'Beastshift');
+			await closeWindows();
+			const before = messageIds();
+
+			// Setup of the damage: the end of the Form and the line are the system's.
+			await hero.update({ 'system.attributes.hp.value': 0 });
+			await waitUntil(() => !actorTransformOf(hero), 'the end of Beastshift at 0 HP');
+			await waitUntil(() => !!cardWithLine(before, 'Stormborn (2)'), 'the Stormborn (2) line');
+
+			expect(freeUseLines(cardWithLine(before, 'Stormborn (2)')!)).toContainEqual(
+				expect.objectContaining({ feature: 'Stormborn (2)', state: 'waiting' }),
+			);
+		},
+		LONG,
+	);
+
+	test(
+		'Archdruid offers a free spell on entering and on leaving a form, once per encounter',
+		async () => {
+			await fresh();
+			const started = new Set(messageIds());
+			await useActorTransform(hero, 'Fearsome Beast');
+			await closeWindows();
+			const enterCard = cardWithLine(started, 'Archdruid');
+			expect(enterCard).toBeDefined();
+
+			const entered = await castFreeFrom(enterCard!, 'Archdruid', MEND);
+			expect(entered.state).toBe('used');
+			expect(costs()).toMatchObject({ mana: 12, archdruid: 0 });
+
+			const ended = new Set(messageIds());
+			await endActorTransform(hero);
+			const leaveCard = cardWithLine(ended, 'Archdruid');
+			expect(leaveCard).toBeDefined();
+			const line = [
+				...(await cardOf(leaveCard!)).querySelectorAll('.nimble-card-events__line'),
+			].find((each) => (each.textContent ?? '').includes('Archdruid'));
+			expect(await lineButton(leaveCard!, 'Archdruid')).toBeNull();
+			expect(clean(line?.querySelector('[role=status]')?.textContent ?? '')).not.toBe('');
+
+			// A new encounter refills the use.
+			await setPool(hero, 'Archdruid', 'archdruid', 1);
+			await useActorTransform(hero, 'Beastshift');
+			await closeWindows();
+			const left = new Set(messageIds());
+			await endActorTransform(hero);
+			const leftCard = cardWithLine(left, 'Archdruid');
+			const leaving = await castFreeFrom(leftCard!, 'Archdruid', MEND);
+
+			expect(leaving.state).toBe('used');
+			expect(costs()).toMatchObject({ mana: 12, archdruid: 0 });
+		},
+		LONG,
+	);
+
+	/** Setup: a feature with a step button that casts a copy of Flame Dart, which the hero does not have. */
+	async function dartTrick(name: string, freeOf: string[]) {
+		const pack = game.packs.get(`${game.system.id}.nimble-spells`)!;
+		const dart = (await pack.getDocument('VEWU8TrhUO8uzW3g')) as Item;
+		const [feature] = (await hero.createEmbeddedDocuments('Item', [
+			{
+				name: `${TEST_PREFIX} ${name}`,
+				type: 'feature',
+				img: 'icons/svg/fire.svg',
+				system: {
+					activation: {
+						cost: { type: 'action', quantity: 1 },
+						effects: [
+							{
+								id: 'castdart',
+								type: 'useItem',
+								items: [
+									{ identifier: 'flame-dart', name: dart.name, img: dart.img, uuid: dart.uuid },
+								],
+								when: 'button',
+								text: '',
+								freeOf,
+								noTempHp: false,
+								notCurrentForm: false,
+								copyIfNotOwned: true,
+								parentContext: null,
+								parentNode: null,
+							},
+						],
+					},
+				},
+			},
+		])) as Item[];
+		return feature;
+	}
+
+	/** Uses the feature, clicks Use on its step, and gives the casts of Flame Dart. */
+	async function castDartFromStep(feature: Item) {
+		const before = messageIds();
+		await clickUse(hero, feature.name!);
+		await confirmUntil(() => newMessageIds(before).length > 0, 'the card of the feature');
+		await settle(1000);
+		await closeWindows();
+		const [featureCard] = newMessageIds(before);
+		const card = await cardOf(featureCard);
+		const spells = messageIds();
+		await press(buttonIn(card, 'Use'), 'Use on the step');
+		await confirmUntil(
+			() => !!spellCard(spells, 'Flame Dart') || inlineUses(featureCard).length > 0,
+			'the cast of the copy',
+		);
+		await settle(1500);
+		await closeWindows();
+		return [
+			...newMessageIds(spells).map((id) => game.messages.get(id)!),
+			...inlineUses(featureCard),
+		].filter((message) => (message.system as { spellName?: string }).spellName === 'Flame Dart');
+	}
+
+	test(
+		'a Use an Item step casts a copy of a compendium spell the hero does not have; the sheet does not change',
+		async () => {
+			await fresh();
+			const feature = await dartTrick('Free Dart Trick', ['action', 'mana']);
+			const items = hero.items.contents.map(({ name }) => name).sort();
+
+			expect(await castDartFromStep(feature)).toHaveLength(1);
+			expect(hero.items.contents.map(({ name }) => name).sort()).toEqual(items);
+			expect(hero.system.resources.mana.current).toBe(12);
+		},
+		LONG,
+	);
+
+	test(
+		'in combat, the cast of a copy that is not free of the action spends the action of the spell',
+		async () => {
+			await fresh();
+			await heroTurn();
+			const combatant = game.combat!.combatants.find(({ actorId }) => actorId === hero.id)!;
+			await combatant.update({ 'system.actions.base.current': 3 } as never);
+			const actions = () =>
+				(combatant.system as unknown as { actions: { base: { current: number } } }).actions.base
+					.current;
+			const feature = await dartTrick('Dart Trick', ['mana']);
+
+			expect(await castDartFromStep(feature)).toHaveLength(1);
+			expect(actions()).toBe(1);
+		},
+		LONG,
+	);
+
+	test(
+		'a Use an Item step with a spell the player chooses lists only known schools not cast this turn',
+		async () => {
+			await fresh();
+			await heroTurn();
+			await cast(hero, SPARK);
+			const [feature] = (await hero.createEmbeddedDocuments('Item', [
+				{
+					name: `${TEST_PREFIX} Cantrip Trick`,
+					type: 'feature',
+					img: 'icons/svg/wing.svg',
+					system: {
+						activation: {
+							cost: { type: 'action', quantity: 1 },
+							effects: [
+								{
+									id: 'pickcantrip',
+									type: 'useItem',
+									items: [],
+									spellTiers: { lowest: 0, highest: 0 },
+									spellSchools: { known: true, notCastThisTurn: true },
+									when: 'button',
+									text: '',
+									freeOf: ['action', 'mana'],
+									noTempHp: false,
+									notCurrentForm: false,
+									parentContext: null,
+									parentNode: null,
+								},
+							],
+						},
+					},
+				},
+			])) as Item[];
+			const before = messageIds();
+			await clickUse(hero, feature.name!);
+			await confirmUntil(() => newMessageIds(before).length > 0, 'the card of the feature');
+			await settle(1000);
+			await closeWindows();
+			const [featureCard] = newMessageIds(before);
+			const card = await cardOf(featureCard);
+			const opened = openWindows('ChoiceDialog');
+			await press(buttonIn(card, 'Use'), 'Use on the step');
+
+			const options = await choose(GUST, opened);
+			const stepUsed = () =>
+				(
+					game.messages.get(featureCard)?.flags?.[game.system.id] as {
+						usedItemSteps?: Record<string, boolean>;
+					}
+				)?.usedItemSteps?.pickcantrip === true;
+			await confirmUntil(stepUsed, `the cast of ${GUST}`);
+			await settle(1000);
+			await closeWindows();
+
+			expect(options).toEqual([expect.stringContaining(BREEZE), expect.stringContaining(GUST)]);
+			expect(
+				inlineUses(featureCard).map((use) => (use.system as { spellName?: string }).spellName),
+			).toEqual([GUST]);
 		},
 		LONG,
 	);
