@@ -115,3 +115,4 @@ export { Migration114EditableIdentifier } from './Migration114EditableIdentifier
 export { Migration115TemporaryGrants } from './Migration115TemporaryGrants.js';
 export { Migration116BackgroundSituationalAdvantage } from './Migration116BackgroundSituationalAdvantage.js';
 export { Migration117SpellGrantsContent } from './Migration117SpellGrantsContent.js';
+export { Migration118ShadowBlastTurnLimit } from './Migration118ShadowBlastTurnLimit.js';
