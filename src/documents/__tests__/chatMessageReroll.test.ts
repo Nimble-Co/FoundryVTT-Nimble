@@ -641,10 +641,43 @@ describe('resolveRerollReaction', () => {
 			setupWorld(change('set'));
 			const message = createMessage({ entries: [rerollEntry({ use: 'change' })] });
 
-			// The test roll has no dice; diceForRule has its own tests.
+			expect(message.cardRerolls.row(rerollEntry({ use: 'change' }) as never).needs.kind).toBe(
+				'dieThenValue',
+			);
+		});
+
+		it('lists every die of the roll for a set change of a picked die', () => {
+			setupWorld(change('set', 'pickedDie'));
+			const message = createMessage({ entries: [rerollEntry({ use: 'change' })] });
+			const roll = {
+				...serializedRoll(),
+				formula: '2d6 + 2',
+				terms: [
+					{
+						class: 'Die',
+						faces: 6,
+						number: 2,
+						modifiers: [],
+						results: [
+							{ result: 4, active: true },
+							{ result: 2, active: true },
+						],
+					},
+					{ class: 'OperatorTerm', operator: '+' },
+					{ class: 'NumericTerm', number: 2 },
+				],
+			};
+			const { activation } = message.system as unknown as {
+				activation: { effects: Array<{ roll: unknown }> };
+			};
+			activation.effects[0].roll = roll;
+
 			expect(message.cardRerolls.row(rerollEntry({ use: 'change' }) as never).needs).toEqual({
 				kind: 'dieThenValue',
-				dice: [],
+				dice: [
+					{ term: 0, result: 0, faces: 6, value: 4, role: 'kept' },
+					{ term: 0, result: 1, faces: 6, value: 2, role: 'kept' },
+				],
 			});
 		});
 

@@ -57,6 +57,7 @@ vi.mock('../confirmRerollHeroicReaction.js', () => ({
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { UNUSABLE_REASON, type UnusableReason } from '#utils/actorTransformation/unusableReason.js';
 import { cardToken } from '../../../../../tests/fixtures/cardToken.js';
+import { flushAsync } from '../../../../../tests/helpers.js';
 import IncomingReactionPromptsTestHarness from './IncomingReactionPrompts.testHarness.svelte';
 
 const { getPools, getDicePoolConsumers, requestIncomingAttackReaction, requestKeepChoice } = mocks;
@@ -204,11 +205,6 @@ async function openControl(place: Place): Promise<void> {
 async function useFeature(place: Place, row: RegExp | string): Promise<void> {
 	await openControl(place);
 	await fireEvent.click(place.getByRole('button', { name: row }));
-}
-
-/** Gives async click handlers four microtask turns to run. */
-async function settle(): Promise<void> {
-	for (let i = 0; i < 4; i++) await Promise.resolve();
 }
 
 function actorHeadings(root: HTMLElement): string[] {
@@ -1000,7 +996,7 @@ describe('IncomingReactionPrompts', () => {
 				});
 
 				await useFeature(rollPlace(), /Change Die with/);
-				await settle();
+				await flushAsync();
 
 				expect(requestIncomingAttackReaction).toHaveBeenCalledWith(
 					expect.objectContaining({ entryId: 'wren-change' }),
@@ -1023,7 +1019,7 @@ describe('IncomingReactionPrompts', () => {
 				]);
 
 				await fireEvent.click(rollPlace().getByRole('button', { name: /Make It a Crit with/ }));
-				await settle();
+				await flushAsync();
 
 				expect(requestIncomingAttackReaction).toHaveBeenCalledWith(
 					expect.objectContaining({ entryId: 'wren-crit' }),
@@ -1254,7 +1250,7 @@ describe('IncomingReactionPrompts', () => {
 				expect(requestIncomingAttackReaction).not.toHaveBeenCalled();
 
 				await fireEvent.click(rollPlace().getByRole('button', { name: 'Reroll the 5' }));
-				await settle();
+				await flushAsync();
 
 				expect(requestIncomingAttackReaction).toHaveBeenCalledWith({
 					messageId: 'message-1',
@@ -1274,13 +1270,13 @@ describe('IncomingReactionPrompts', () => {
 				render(IncomingReactionPromptsTestHarness, { props: { messageDocument: message } });
 
 				await useFeature(rollPlace(), /Reroll with Pocket Sand/);
-				await settle();
+				await flushAsync();
 				expect(rollPlace().getByText(/0 of 2 dice/)).toBeTruthy();
 
 				await fireEvent.click(rollPlace().getByRole('button', { name: 'Reroll the 1 (Primary)' }));
 				await fireEvent.click(rollPlace().getByRole('button', { name: 'Reroll the 5' }));
 				await fireEvent.click(rollPlace().getByRole('button', { name: 'Reroll' }));
-				await settle();
+				await flushAsync();
 
 				expect(requestIncomingAttackReaction).toHaveBeenCalledWith({
 					messageId: 'message-1',
@@ -1301,7 +1297,7 @@ describe('IncomingReactionPrompts', () => {
 				});
 
 				await useFeature(rollPlace(), /Reroll with Pocket Sand/);
-				await settle();
+				await flushAsync();
 
 				const primaryButton = rollPlace().getByRole('button', { name: 'Reroll the 1 (Primary)' });
 				expect(document.activeElement).toBe(primaryButton);
@@ -1334,14 +1330,14 @@ describe('IncomingReactionPrompts', () => {
 
 				await open();
 				await fireEvent.click(rollPlace().getByRole('button', { name: 'Cancel' }));
-				await settle();
+				await flushAsync();
 				expect(document.activeElement).toBe(opener());
 
 				await open();
 				await fireEvent.keyDown(rollPlace().getByRole('button', { name: 'Cancel' }), {
 					key: 'Escape',
 				});
-				await settle();
+				await flushAsync();
 				expect(document.activeElement).toBe(opener());
 			});
 
@@ -1363,7 +1359,7 @@ describe('IncomingReactionPrompts', () => {
 					props: { messageDocument: pickerMessage([primary, pool]) },
 				});
 				await useFeature(rollPlace(), /Reroll with Pocket Sand/);
-				await settle();
+				await flushAsync();
 
 				await fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'ArrowRight' });
 				expect(document.activeElement).toBe(
@@ -1381,7 +1377,7 @@ describe('IncomingReactionPrompts', () => {
 				});
 
 				await useFeature(rollPlace(), /Reroll with Pocket Sand/);
-				await settle();
+				await flushAsync();
 
 				expect(rollPlace().queryByText('Pick a die to reroll')).toBeNull();
 				expect(requestIncomingAttackReaction).toHaveBeenCalledWith(
@@ -1413,7 +1409,7 @@ describe('IncomingReactionPrompts', () => {
 				});
 
 				await openChange();
-				await settle();
+				await flushAsync();
 
 				expect(rollPlace().getByText('Pick a value')).toBeTruthy();
 				expect(rollPlace().getByRole('img', { name: 'Was 3' })).toBeTruthy();
@@ -1427,7 +1423,7 @@ describe('IncomingReactionPrompts', () => {
 				await fireEvent.click(rollPlace().getByRole('button', { name: '8 (highest)' }));
 				expect(confirm().textContent?.trim()).toBe('Set to 8');
 				await fireEvent.click(confirm());
-				await settle();
+				await flushAsync();
 
 				expect(requestIncomingAttackReaction).toHaveBeenCalledWith({
 					messageId: 'message-1',
@@ -1473,7 +1469,7 @@ describe('IncomingReactionPrompts', () => {
 
 				await fireEvent.input(valueInput(), { target: { value: '6' } });
 				await fireEvent.keyDown(valueInput(), { key: 'Enter' });
-				await settle();
+				await flushAsync();
 
 				expect(requestIncomingAttackReaction).toHaveBeenCalledWith(
 					expect.objectContaining({ pick: { die: { term: 0, result: 0 }, value: 6 } }),
@@ -1488,7 +1484,7 @@ describe('IncomingReactionPrompts', () => {
 
 				expect(rollPlace().getByText('Pick a die to change')).toBeTruthy();
 				await fireEvent.click(rollPlace().getByRole('button', { name: 'Change the 5' }));
-				await settle();
+				await flushAsync();
 
 				expect(requestIncomingAttackReaction).not.toHaveBeenCalled();
 				const input = rollPlace().getByRole('spinbutton', { name: 'New value, 1 to 6' });
@@ -1502,7 +1498,7 @@ describe('IncomingReactionPrompts', () => {
 				});
 
 				await openChange();
-				await settle();
+				await flushAsync();
 
 				expect(rollPlace().queryByText('Pick a value')).toBeNull();
 				expect(requestIncomingAttackReaction).toHaveBeenCalledWith({
@@ -1520,7 +1516,7 @@ describe('IncomingReactionPrompts', () => {
 				await openChange();
 
 				await fireEvent.click(rollPlace().getByRole('button', { name: 'Change the 5' }));
-				await settle();
+				await flushAsync();
 
 				expect(rollPlace().queryByText('Pick a value')).toBeNull();
 				expect(requestIncomingAttackReaction).toHaveBeenCalledWith(
@@ -1540,13 +1536,13 @@ describe('IncomingReactionPrompts', () => {
 
 				await openChange();
 				await fireEvent.click(rollPlace().getByRole('button', { name: 'Cancel' }));
-				await settle();
+				await flushAsync();
 				expect(rollPlace().queryByText('Pick a value')).toBeNull();
 				expect(document.activeElement).toBe(opener());
 
 				await openChange();
 				await fireEvent.keyDown(valueInput(), { key: 'Escape' });
-				await settle();
+				await flushAsync();
 				window.removeEventListener('keydown', onWindowKeydown);
 
 				expect(rollPlace().queryByText('Pick a value')).toBeNull();
