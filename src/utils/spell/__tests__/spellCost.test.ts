@@ -344,6 +344,25 @@ describe('exceedsUnlockedSpellTier', () => {
 		expect(exceedsUnlockedSpellTier(actor, createSpell(1))).toBe(true);
 	});
 
+	describe('for one use that ignores the unlocked tier', () => {
+		const ignores = { ignoresUnlockedTier: true };
+		const actor = () => createMockActor({ items: [createPoolClass({})], unlockedTier: 1 });
+
+		it('permits a spell above the unlocked tier, and refuses it on any other use', () => {
+			expect(exceedsUnlockedSpellTier(actor(), createSpell(2), ignores)).toBe(false);
+			expect(exceedsUnlockedSpellTier(actor(), createSpell(2))).toBe(true);
+		});
+
+		it('allows no upcast above the spell tier', () => {
+			expect(highestCastTier(actor(), createSpell(2), ignores)).toBe(2);
+		});
+
+		it('upcasts up to the unlocked tier when that is higher', () => {
+			const higher = createMockActor({ items: [createPoolClass({})], unlockedTier: 3 });
+			expect(highestCastTier(higher, createSpell(2), ignores)).toBe(3);
+		});
+	});
+
 	it('never bounds an actor with no tier ladder', () => {
 		const actor = createMockActor({});
 		(actor.system as { resources: Record<string, unknown> }).resources = {};

@@ -34,12 +34,15 @@ function sourceItemUuid(action: FreeUseAction): string | null {
 /** The items the button can use: its items, or the spells that fit its tiers now. */
 function itemsOf(action: FreeUseAction, holder: Holder | null) {
 	if (!action.spellTiers) return action.items;
-	return spellsInTiers(holder, action.spellTiers).map(({ system, name, img, uuid }) => ({
-		identifier: system?.identifier ?? '',
-		name,
-		img: img ?? null,
-		uuid,
-	}));
+	const ignoresUnlockedTier = action.free.of.includes('unlockedTier');
+	return spellsInTiers(holder, action.spellTiers, { ignoresUnlockedTier }).map(
+		({ system, name, img, uuid }) => ({
+			identifier: system?.identifier ?? '',
+			name,
+			img: img ?? null,
+			uuid,
+		}),
+	);
 }
 
 /**

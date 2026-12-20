@@ -15,10 +15,20 @@
 				"label": "",
 				"predicate": {},
 				"priority": 1,
+				"schools": [],
+				"tiers": [
+					0
+				],
+				"utilityOnly": false,
 				"uuids": [
 					"Compendium.nimble.nimble-spells.Item.ZPGz8EiVxGobHTA0"
 				],
-				"mode": "auto"
+				"mode": "auto",
+				"count": null,
+				"castTier": null,
+				"mana": "normal",
+				"unlockedTier": "normal",
+				"chosenSchools": []
 			},
 			{
 				"type": "useItemFree",
@@ -35,7 +45,8 @@
 				"manaAtLeast": 0,
 				"freeOf": [
 					"uses",
-					"mana"
+					"mana",
+					"unlockedTier"
 				],
 				"upcast": true
 			}

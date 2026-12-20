@@ -67,9 +67,10 @@
 			...(itemUser?.uuid ? { causedBy: itemUser.uuid } : {}),
 			...fromCard.cardFlags,
 		};
+		const rollMode = (node.rollMode ?? 0) + (fromCard.rollModeModifier ?? 0);
 		return {
 			dc: resolveSaveNodeDC(node.saveDC, itemUser),
-			...(node.rollMode ? { rollModeModifier: node.rollMode } : {}),
+			...(rollMode ? { rollModeModifier: rollMode } : {}),
 			rollTags: fromCard.rollTags,
 			...(Object.keys(cardFlags).length ? { cardFlags } : {}),
 		};

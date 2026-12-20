@@ -49,6 +49,13 @@ describe('spellsInTiers', () => {
 		expect(spellsInTiers(hero(items), { lowest: 0, highest: 9 })).toEqual([]);
 	});
 
+	it('lists a spell above the unlocked tier on a free use free of the unlocked tier', () => {
+		const items = [spell('ignite', 1), spell('fly', 3)];
+		expect(
+			names(spellsInTiers(hero(items), { lowest: 0, highest: 9 }, { ignoresUnlockedTier: true })),
+		).toEqual(['ignite', 'fly']);
+	});
+
 	it('keeps to the tier range of the free use', () => {
 		const items = [wand('ignore'), granted('grantedFly', 3)];
 		expect(spellsInTiers(hero(items), { lowest: 0, highest: 2 })).toEqual([]);

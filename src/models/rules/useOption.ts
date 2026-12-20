@@ -5,6 +5,7 @@ import { readsCastMana } from '#utils/cost/castManaCost.js';
 import { resourceCostText } from '#utils/cost/resourceCostWords.js';
 import { deliveryOfAttack } from '#utils/damage/attackDelivery.js';
 import localize from '#utils/localize.js';
+import { CASTER_TARGETS, type CasterTarget } from '#utils/spell/casterTarget.js';
 import { isTieredSpell } from '#utils/spell/isTieredSpell.js';
 import type { RuleItemTypes } from './_itemTypes.js';
 import { withWidget } from './_widgetOption.js';
@@ -217,6 +218,20 @@ function schema() {
 					forSpells(data) && data.replacesSpellCost === true,
 			}),
 		),
+		casterTarget: new fields.StringField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: 'none',
+				label: `${WORDS}.casterTarget.label`,
+				hint: `${WORDS}.casterTarget.hint`,
+				choices: () =>
+					Object.fromEntries(
+						CASTER_TARGETS.map((choice) => [choice, `${WORDS}.casterTarget.choices.${choice}`]),
+					),
+				showWhen: forSpells,
+			}),
+		),
 		manaSet: new fields.NumberField(
 			withWidget({
 				required: false,
@@ -364,6 +379,9 @@ class UseOptionRule extends ResourceCostRule<UseOptionRule.Schema> {
 	/** On a Granted Spell of a grant on the same item, the option is the only cost of the cast. */
 	declare onlyCostOfGrantedSpells: boolean;
 
+	/** A cast with the option puts the caster in the targets of the card. */
+	declare casterTarget: CasterTarget;
+
 	/** The mana the spell costs at its own tier, with no upcast, or null for no change. */
 	declare manaSet: number | null;
 
@@ -481,6 +499,7 @@ class UseOptionRule extends ResourceCostRule<UseOptionRule.Schema> {
 				['freeCopy', 'boolean'],
 				['replacesSpellCost', 'boolean'],
 				['onlyCostOfGrantedSpells', 'boolean'],
+				['casterTarget', '"none" | "target" | "advantage"'],
 				['manaSet', 'number | null'],
 				['picks', '{ name, damage, damageType, lowerArmorSteps }[]'],
 			]),

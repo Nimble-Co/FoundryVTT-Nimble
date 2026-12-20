@@ -129,7 +129,11 @@ describe('UseItemFreeRule', () => {
 		expect(UseItemFreeRule.description).toBe('NIMBLE.rules.useItemFree.description');
 		expect(schema.freeOf.initial).toEqual(['uses', 'mana']);
 		expect(schema.againstQuarry.initial).toBe(false);
-		expect(Object.keys(schema.freeOf.element?.choices ?? {})).toEqual(['uses', 'mana']);
+		expect(Object.keys(schema.freeOf.element?.choices ?? {})).toEqual([
+			'uses',
+			'mana',
+			'unlockedTier',
+		]);
 		expect(UseItemFreeRule.alwaysDispatchedEvents).toEqual([]);
 	});
 
@@ -176,6 +180,20 @@ describe('UseItemFreeRule', () => {
 		await firebrand.onInitiativeRolled({ actor } as never);
 
 		expect(useItemForFree.mock.calls[0]?.[2]).toMatchObject({ of: ['mana'], upcast: true });
+	});
+
+	it('free of the unlocked tier, gives the use that, and only that use', async () => {
+		const actor = makeActor();
+		const rule = freeRule(actor, {
+			triggers: ['onInitiative'],
+			itemIdentifier: 'enchant-weapon',
+			freeOf: ['mana', 'unlockedTier'],
+			upcast: true,
+		});
+
+		await rule.onInitiativeRolled({ actor } as never);
+
+		expect(useItemForFree.mock.calls[0]?.[2]).toMatchObject({ of: ['mana', 'unlockedTier'] });
 	});
 
 	it('with Upcast off, the use has no window', async () => {

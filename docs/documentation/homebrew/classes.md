@@ -134,6 +134,8 @@ Mana alone does not let a character cast tiered spells. A **Grant Spells** rule 
 
 A Grant Spells rule with no level condition still gives its spells, but it does not unlock a tier. If none of the rules on a character unlock a tier, that character can't cast tiered spells.
 
+A rule with a level condition and no schools or specific spells unlocks its tiers and gives no spell. Use it when the player picks their spells by hand. For example, the Spellblade's Deep Knowledge has a rule with **Tiers** `1` that needs level 3, and one more for each tier up to tier 4 at level 15.
+
 ::: details Use the schools that the character knows
 To use the schools that a character already knows, add **Known** to the rule's schools. This includes schools from their features' Grant Spells rules and schools that the player chose with **Selection mode** `selectSchool`. Use `selectSpell` with **Known** to ask for spells from each school they know.
 

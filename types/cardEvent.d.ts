@@ -191,6 +191,9 @@ export interface LineChoice {
 	holderUuid: string;
 }
 
+/** What a free use does not spend or check. Unlocked tier: the spell casts above it. */
+export type FreeUseOf = UseItemFreeOf | 'unlockedTier';
+
 /** What led to a free use. */
 export interface FreeUseCause {
 	/** The rules whose free uses led to this one, as `ruleKey()` gives them. A rule does not set itself off again. */
@@ -212,7 +215,7 @@ export interface FreeUseAction extends HolderLine {
 	/** In place of `items`: a spell the holder knows, can use and can cast now, in these tiers. */
 	spellTiers?: SpellTierRange;
 	free: FreeUseCause & {
-		of: UseItemFreeOf[];
+		of: FreeUseOf[];
 		reason: CardEventText;
 		upcast?: boolean;
 		/** The pool that pays 1 charge when the item is used. */

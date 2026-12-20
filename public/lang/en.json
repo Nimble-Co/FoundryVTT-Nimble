@@ -2619,6 +2619,15 @@
 					"label": "Only cost of its Granted Spells",
 					"hint": "On a Granted Spell that a Grant Spells rule on this item gives, the cast window does not offer the spell's own cost. This option is the first Spend button and pays when the player chooses no other Spend. The hero's own copy of the spell keeps its own cost, with this option as a choice."
 				},
+				"casterTarget": {
+					"label": "The caster is a target",
+					"hint": "A cast with this option puts the caster's token in the targets of the card. With advantage, the caster's save from that card has advantage.",
+					"choices": {
+						"none": "No",
+						"target": "Yes",
+						"advantage": "Yes, with advantage on their save"
+					}
+				},
 				"manaSet": {
 					"label": "Set the mana cost to",
 					"hint": "The spell costs this much mana, at its own tier, with no upcast. Empty is no change."
@@ -3639,10 +3648,11 @@
 				},
 				"freeOf": {
 					"label": "Free of",
-					"hint": "The use never spends an action. Use limits: the use does not count toward the uses of the item, such as 1/turn, and needs none left. Mana: a spell costs no mana at its own tier. For a spell that the player chooses, an upcast up to the highest tier costs no mana too.",
+					"hint": "The use never spends an action. Use limits: the use does not count toward the uses of the item, such as 1/turn, and needs none left. Mana: a spell costs no mana at its own tier. For a spell that the player chooses, an upcast up to the highest tier costs no mana too. Unlocked tier: on this use only, the hero can cast a spell above their unlocked tier. An upcast still stops at the unlocked tier.",
 					"choices": {
 						"uses": "Use limits",
-						"mana": "Mana"
+						"mana": "Mana",
+						"unlockedTier": "Unlocked tier"
 					}
 				},
 				"upcast": {
@@ -3803,7 +3813,7 @@
 			},
 			"attackOrigin": {
 				"label": "Only attacks made through",
-				"hint": "The identifier of the feature, such as coordinated-strike. Leave blank for every attack."
+				"hint": "The identifier of the feature that causes the attack, such as coordinated-strike, or of the item that attacks, such as shadow-blast. Leave blank for every attack."
 			},
 			"originAttacker": {
 				"label": "Attacks by",

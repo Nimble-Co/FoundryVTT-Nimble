@@ -50,7 +50,11 @@ const TRIGGERS = [...RULE_TRIGGERS, ...ACTOR_TRANSFORM_EVENTS] as const;
 type Trigger = RuleTrigger | ActorTransformEvent;
 
 // A free use is always free of actions; the activation adds 'action'.
-const FREE_OF_CHOICES = ['uses', 'mana'] as const satisfies readonly ItemActivationManager.FreeOf[];
+const FREE_OF_CHOICES = [
+	'uses',
+	'mana',
+	'unlockedTier',
+] as const satisfies readonly ItemActivationManager.FreeOf[];
 
 const USES = ['item', 'items', 'spell'] as const;
 const HIGHEST_SPELL_TIER = 9;
