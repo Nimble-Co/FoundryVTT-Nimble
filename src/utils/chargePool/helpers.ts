@@ -655,6 +655,21 @@ function grantSourceOf(actor: CharacterActorLike, item: RuleBackedItem): RuleBac
 }
 
 /**
+ * The identifiers of the item pools that an item not on the actor declares, and that no item on the
+ * actor holds. There is no pool to spend from, so its consumers of these pools ask for nothing.
+ */
+function unheldPoolIdentifiers(actor: CharacterActorLike, item: RuleBackedItem): Set<string> {
+	if (actor.items.contents.some((held) => held.id === item.id)) return new Set();
+	const holders = itemPoolHolders(actor);
+	return new Set(
+		[...(item.rules?.values() ?? [])]
+			.filter((rule) => rule.type === 'chargePool' && toChargePoolScope(rule.scope) === 'item')
+			.map((rule) => normalizeIdentifier(rule.identifier || rule.id))
+			.filter((identifier) => !holders.has(identifier)),
+	);
+}
+
+/**
  * The charge consumers declared on an item.
  *
  * Variable consumers are left out by default: their spend is chosen by the
@@ -685,6 +700,7 @@ function getChargeConsumers(
 		...fromGrant.map((rule) => [rule, normalizeIdentifier(source?.id)] as const),
 	]);
 	const resolve = itemPoolIdResolver(actor);
+	const unheldPools = unheldPoolIdentifiers(actor, item);
 
 	const consumers: ChargeConsumerState[] = [];
 	for (const rule of [...own, ...fromGrant]) {
@@ -707,6 +723,7 @@ function getChargeConsumers(
 		if (freeUse && allowFree) continue;
 
 		const poolScope = toChargePoolScope(consumerRule.poolScope);
+		if (poolScope === 'item' && unheldPools.has(poolIdentifier)) continue;
 		const cost = resolveFormulaToInteger(actor, consumerRule.cost, ruleOwner(consumerRule));
 		const maxCostFormula = typeof consumerRule.maxCost === 'string' ? consumerRule.maxCost : '';
 		const poolId = poolIdOf(

@@ -1,9 +1,11 @@
 /**
- * Opportunistic Snark and Vengeful Blast from the pack, on live Foundry V14, with real tokens.
+ * Opportunistic Snark, Vengeful Blast and the 1/turn limit of Shadow Blast from the pack, on live
+ * Foundry V14, with real tokens.
  *
  * The goblin's and the fighter's attacks are made through the API with a fixed Primary Die (test
- * setup: they make the miss and the kill). The Apply Damage button, the free use button and the
- * cast window are real clicks. The API reads the cards and the actions after.
+ * setup: they make the miss and the kill). The Apply Damage button, the free use button, the spell
+ * row, the hotbar macro and the cast window are real clicks. The API reads the cards and the actions
+ * after.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
@@ -63,6 +65,13 @@ interface LiveActor {
 	items: { getName(name: string): LiveItem | undefined; contents: { name: string }[] };
 	system: { attributes: { hp: { value: number } } };
 	createEmbeddedDocuments(type: 'Item', data: object[]): Promise<unknown[]>;
+	update(changes: object): Promise<unknown>;
+	sheet: {
+		element: HTMLElement;
+		render(options: object): Promise<unknown>;
+		setPosition(position: object): unknown;
+		close(): Promise<unknown>;
+	};
 }
 
 type CardEvents = {
@@ -293,6 +302,7 @@ describe('triggers that other creatures hear (live)', () => {
 	let nearGoblin: TokenDocument;
 	let farGoblin: TokenDocument;
 	let minionToken: TokenDocument;
+	let shadowmancerToken: TokenDocument;
 	let nearMissCard = '';
 
 	beforeAll(async () => {
@@ -330,7 +340,7 @@ describe('triggers that other creatures hear (live)', () => {
 				actorLink: actor.type === 'character',
 			});
 		await place('Songweaver', songweaver, 2, 2, FRIENDLY());
-		await place('Shadowmancer', shadowmancer, 2, 6, FRIENDLY());
+		shadowmancerToken = await place('Shadowmancer', shadowmancer, 2, 6, FRIENDLY());
 		await place('Copycat', copycat, 1, 2, FRIENDLY());
 		fighterToken = await place('Fighter', fighter, 3, 3, FRIENDLY());
 		nearGoblin = await place('Near Goblin', goblin, 4, 2, HOSTILE());
@@ -345,7 +355,8 @@ describe('triggers that other creatures hear (live)', () => {
 
 	afterAll(async () => {
 		for (const app of apps()) if (USE_WINDOWS.test(app.constructor.name)) await app.close();
-		await combat?.delete();
+		await game.combats.get(combat?.id ?? '')?.delete();
+		await shadowmancer?.sheet.close();
 		await setRuleAutomationEnabled(ruleAutomation);
 		if (originalSceneId) await game.scenes.get(originalSceneId)?.view();
 		await purgeTestDocuments(TEST_PREFIX);
@@ -470,20 +481,23 @@ describe('triggers that other creatures hear (live)', () => {
 		);
 	});
 
-	describe('Vengeful Blast', () => {
-		async function killMinion(): Promise<string> {
-			const cardId = await attack(fighterToken, minionToken, 6);
-			const card = await shownCard(cardId);
-			const apply = card.querySelector<HTMLButtonElement>('.nimble-button--apply-damage');
-			if (!apply) throw new Error(`no Apply Damage button on ${cardId}`);
-			await realClick(apply);
-			await waitFor(
-				() => (minionToken.actor as unknown as LiveActor).system.attributes.hp.value <= 0,
-				'the minion to die',
-			);
-			return cardId;
-		}
+	/** The fighter hits the Skeleton, and a real click on Apply Damage kills it. */
+	async function killMinion(): Promise<string> {
+		await (minionToken.actor as unknown as LiveActor).update({ 'system.attributes.hp.value': 1 });
+		await settle(800);
+		const cardId = await attack(fighterToken, minionToken, 6);
+		const card = await shownCard(cardId);
+		const apply = card.querySelector<HTMLButtonElement>('.nimble-button--apply-damage');
+		if (!apply) throw new Error(`no Apply Damage button on ${cardId}`);
+		await realClick(apply);
+		await waitFor(
+			() => (minionToken.actor as unknown as LiveActor).system.attributes.hp.value <= 0,
+			'the minion to die',
+		);
+		return cardId;
+	}
 
+	describe('Vengeful Blast', () => {
 		test(
 			'a minion that dies gives the Shadowmancer a Shadow Blast button on the damage card',
 			async () => {
@@ -506,11 +520,6 @@ describe('triggers that other creatures hear (live)', () => {
 		test(
 			'after a Shadow Blast this turn, the next minion death still gives a button that casts',
 			async () => {
-				await (minionToken.actor as unknown as { update(c: object): Promise<unknown> }).update({
-					'system.attributes.hp.value': 1,
-				});
-				await settle(800);
-
 				const cardId = await killMinion();
 				await waitFor(
 					() => freeUseLinesFor(cardId, shadowmancer.name).length === 1,
@@ -521,5 +530,182 @@ describe('triggers that other creatures hear (live)', () => {
 			},
 			LONG,
 		);
+	});
+
+	describe('Shadow Blast, 1/turn', () => {
+		const SLOT = 1;
+		const blast = () => shadowmancer.items.getName('Shadow Blast')!;
+		const messageIds = () => new Set(game.messages.contents.map(({ id }) => id));
+		const castWindow = () =>
+			apps().find((app) => USE_WINDOWS.test(app.constructor.name) && app.element?.isConnected);
+
+		/** The Shadow Blast row on the Spells tab of the open sheet. */
+		async function blastRow(): Promise<HTMLElement> {
+			const { sheet } = shadowmancer;
+			await sheet.render({ force: true });
+			await waitFor(() => !!sheet.element?.querySelector('[role="tab"]'), 'the sheet tabs');
+			sheet.setPosition({ left: 40, top: 40, width: 700, height: 800 });
+			await settle(300);
+			const spells = game.i18n.localize('NIMBLE.actorSheet.hero.tabs.spells');
+			const tab = [...sheet.element.querySelectorAll<HTMLElement>('[role="tab"]')].find((each) =>
+				(each.getAttribute('aria-label') || each.textContent || '').trim().startsWith(spells),
+			)!;
+			if (tab.getAttribute('aria-selected') !== 'true') await realClick(tab);
+			const selector = `[data-row-id="${blast().id}"]`;
+			await waitFor(() => !!sheet.element.querySelector(selector), 'the Shadow Blast row');
+			return sheet.element.querySelector<HTMLElement>(selector)!;
+		}
+
+		const useButton = (row: HTMLElement) =>
+			row.querySelector<HTMLButtonElement>('button.use, button.main')!;
+
+		/** Presses the last button of the cast window. */
+		async function confirmCast() {
+			await waitFor(() => !!castWindow(), 'the cast window');
+			castWindow()!.setPosition({ left: 760, top: 40 });
+			await settle(500);
+			const buttons = castWindow()!.element.querySelectorAll<HTMLButtonElement>('.foot button');
+			await realClick([...buttons].at(-1)!);
+		}
+
+		/** Casts Shadow Blast from its row and the cast window. Gives its card. */
+		async function castFromRow() {
+			const before = messageIds();
+			await realClick(useButton(await blastRow()));
+			await confirmCast();
+			const card = () => game.messages.contents.find(({ id }) => !before.has(id));
+			await waitFor(() => !!card(), 'the Shadow Blast card');
+			await settle(800);
+			return card()!;
+		}
+
+		/** Setup: the next turn of the combat, with 3 actions for the Shadowmancer. */
+		async function nextTurn() {
+			await combat.nextTurn();
+			const combatant = combat.combatants.find(({ actor }) => actor?.id === shadowmancer.id)!;
+			await combatant.update({ 'system.actions.base.current': 3 } as never);
+			await settle(500);
+		}
+
+		async function castByVengefulBlast() {
+			const cardId = await killMinion();
+			await waitFor(
+				() => freeUseLinesFor(cardId, shadowmancer.name).length === 1,
+				'the Vengeful Blast line',
+			);
+			return useFreeLine(cardId, shadowmancer.name);
+		}
+
+		test(
+			'the first cast of a turn spends 1 action, and the card and the sheet show no pool',
+			async () => {
+				await nextTurn();
+
+				const card = await castFromRow();
+
+				expect((card.system as { spellName?: string }).spellName).toBe('Shadow Blast');
+				expect(actionsOf(combat, shadowmancer)).toBe(2);
+				const shown = await shownCard(card.id!);
+				expect(shown.querySelector('.nimble-charge-consumption')).toBeNull();
+				expect(shown.textContent).not.toMatch(/ of 1 left/);
+				const row = await blastRow();
+				expect(row.textContent).toContain('Used this turn');
+				expect(row.textContent).not.toMatch(/1\s*\/\s*1/);
+			},
+			LONG,
+		);
+
+		test(
+			'a second cast in the same turn is refused, with the notification, no card and no action spent',
+			async () => {
+				const cards = game.messages.size;
+				const row = await blastRow();
+				expect(useButton(row).getAttribute('aria-disabled')).toBe('true');
+				await realClick(useButton(row));
+				await settle(500);
+				expect(castWindow()).toBeUndefined();
+
+				// Setup: the macro that a drag of the spell to the hotbar makes.
+				const macros = (
+					game as unknown as {
+						nimble: { macros: { createMacro(data: object, slot: number): Promise<void> } };
+					}
+				).nimble.macros;
+				const { uuid } = blast() as unknown as { uuid: string };
+				const macroIds = new Set(game.macros.map(({ id }) => id));
+				const slotBefore = game.macros.get(game.user!.hotbar[SLOT] ?? '') ?? null;
+				await macros.createMacro({ uuid }, SLOT);
+				await shadowmancer.sheet.close();
+				(shadowmancerToken.object as Token).control({ releaseOthers: true });
+				await settle(500);
+				try {
+					await realClick(document.querySelector(`#hotbar .slot[data-slot="${SLOT}"]`)!);
+					await confirmCast();
+
+					await waitFor(
+						() =>
+							[...document.querySelectorAll('#notifications .notification')].some((each) =>
+								each.textContent?.includes('Shadow Blast is 1/turn'),
+							),
+						'the notification',
+					);
+					await settle(800);
+					expect(game.messages.size).toBe(cards);
+					expect(actionsOf(combat, shadowmancer)).toBe(2);
+				} finally {
+					await game.user!.assignHotbarMacro(slotBefore, SLOT);
+					for (const macro of game.macros.filter(({ id }) => !macroIds.has(id))) {
+						await macro.delete();
+					}
+				}
+			},
+			LONG,
+		);
+
+		test(
+			'Vengeful Blast casts it after the normal cast of the turn',
+			async () => {
+				expect((await castByVengefulBlast()).system.spellName).toBe('Shadow Blast');
+			},
+			LONG,
+		);
+
+		test(
+			'the next turn it casts again',
+			async () => {
+				await nextTurn();
+
+				await castFromRow();
+
+				expect(actionsOf(combat, shadowmancer)).toBe(2);
+			},
+			LONG,
+		);
+
+		test(
+			'after a cast by Vengeful Blast, the normal cast of the turn still works',
+			async () => {
+				await nextTurn();
+				expect((await castByVengefulBlast()).system.spellName).toBe('Shadow Blast');
+
+				const card = await castFromRow();
+
+				expect((card.system as { spellName?: string }).spellName).toBe('Shadow Blast');
+				expect(useButton(await blastRow()).getAttribute('aria-disabled')).toBe('true');
+			},
+			LONG,
+		);
+
+		test('20 casts outside combat all work', async () => {
+			await combat.delete();
+			await settle(500);
+
+			for (let count = 1; count <= 20; count++) {
+				const card = await castFromRow();
+				expect((card.system as { spellName?: string }).spellName, `cast ${count}`).toBe(
+					'Shadow Blast',
+				);
+			}
+		}, 300_000);
 	});
 });

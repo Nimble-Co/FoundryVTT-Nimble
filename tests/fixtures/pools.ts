@@ -107,3 +107,39 @@ export function poolActor(
 		getRollData: vi.fn(() => rollData ?? {}),
 	};
 }
+
+/** Writes each changed path on the document, as an update in Foundry does. */
+function writesUpdates(document: object) {
+	return vi.fn(async (changes: Record<string, unknown>) => {
+		for (const [path, value] of Object.entries(changes)) {
+			foundry.utils.setProperty(document, path, value);
+		}
+	});
+}
+
+/** A hero that holds one item with these rules. Updates and flags work on both, as a use needs. */
+export function heroWithItem({
+	name,
+	type,
+	rules,
+	itemFlags = {},
+	rollData,
+}: {
+	name: string;
+	type: string;
+	rules: Record<string, unknown>[];
+	itemFlags?: Record<string, Record<string, unknown>>;
+	rollData?: Record<string, unknown>;
+}) {
+	const item = { ...ruleItem('item', name, rules, itemFlags), uuid: 'Actor.hero.Item.item', type };
+	const flags: Record<string, Record<string, unknown>> = { [SYSTEM_ID]: {} };
+	const actor = {
+		...poolActor([item], { rollData, flags, system: {}, withItemRules: true }),
+		uuid: 'Actor.hero',
+		getDomain: () => new Set<string>(),
+		getFlag: (scope: string, key: string) => flags[scope]?.[key],
+	};
+	Object.assign(item, { actor, update: writesUpdates(item) });
+	Object.assign(actor, { update: writesUpdates(actor) });
+	return { actor: actor as unknown as Actor, item: item as unknown as Item };
+}

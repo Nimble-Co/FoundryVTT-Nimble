@@ -211,7 +211,7 @@ async function consumeOnResolvedItemUse(
 	for (const consumer of consumers) {
 		const pool = nextPools[consumer.poolId];
 		pool.current = clampCurrentToMax(pool.current - consumer.cost, pool.max);
-		consumedPoolIds.add(consumer.poolId);
+		if (consumer.cost > 0) consumedPoolIds.add(consumer.poolId);
 	}
 
 	const recoveryGiven: ChargeRecoveryGiven = [];

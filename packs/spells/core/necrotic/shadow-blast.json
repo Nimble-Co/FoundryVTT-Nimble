@@ -6,7 +6,44 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "chargePool",
+				"disabled": false,
+				"id": "shadow-blast-turn",
+				"identifier": "shadow-blast-turn",
+				"label": "Shadow Blast (1/turn)",
+				"predicate": {},
+				"priority": 1,
+				"scope": "item",
+				"max": "1",
+				"dieSize": null,
+				"initial": "max",
+				"hidden": true,
+				"showAsResource": false,
+				"hideMax": false,
+				"spentByFeaturesOnly": false,
+				"recoveries": []
+			},
+			{
+				"type": "chargeConsumer",
+				"disabled": false,
+				"id": "shadow-blast-limit",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 1,
+				"poolIdentifier": "shadow-blast-turn",
+				"poolScope": "item",
+				"costMode": "fixed",
+				"cost": "0",
+				"maxCost": "",
+				"allowFree": false,
+				"spentOn": "use",
+				"oncePerTurn": true,
+				"cardOffer": null
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {

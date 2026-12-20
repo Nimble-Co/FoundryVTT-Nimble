@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from '#system';
 import {
 	consumeOnResolvedItemUse,
 	validateItemChargeConsumption,
@@ -17,6 +18,7 @@ import {
 	temporaryUseSources,
 } from '#utils/chargePool/helpers.js';
 import type { CharacterActorLike } from '#utils/chargePool/types.js';
+import { heroWithItem, ruleItem } from '../../../../tests/fixtures/pools.js';
 
 type MockRule = {
 	type: string;
@@ -2007,5 +2009,137 @@ describe('the fixed charge cost of a use', () => {
 
 		expect(result.ok).toBe(true);
 		expect(wandPool(actor).current).toBe(0);
+	});
+});
+
+const consumer = (cost: string, fields: Record<string, unknown> = {}) => ({
+	type: 'chargeConsumer',
+	id: `cost-${cost}`,
+	poolIdentifier: 'focus',
+	poolScope: 'item',
+	costMode: 'fixed',
+	cost,
+	...fields,
+});
+
+/** A hero whose item has a pool of 3 charges with 2 left, and these rules. */
+function focusHero(rules: Record<string, unknown>[], recoveries: Record<string, unknown>[] = []) {
+	const pool = { type: 'chargePool', id: 'pool', identifier: 'focus', scope: 'item', max: '3' };
+	const hero = heroWithItem({
+		name: 'Focus',
+		type: 'feature',
+		rules: [{ ...pool, recoveries }, ...rules],
+		rollData: { wounds: 0 },
+		itemFlags: {
+			[SYSTEM_ID]: { chargePools: { focus: { current: 2, max: 3, seeded: true, recoveries } } },
+		},
+	});
+	const charges = () =>
+		buildEffectiveChargePoolMap(hero.actor as unknown as CharacterActorLike).focus.current;
+	return { ...hero, charges };
+}
+
+const game = (globalThis as unknown as { game: Record<string, unknown> }).game;
+
+describe('a charge consumer with a cost of 0', () => {
+	let saved: Record<string, unknown>;
+
+	beforeEach(() => {
+		saved = { combat: game.combat };
+		game.combat = { id: 'c1', started: true, round: 1, turn: 0 };
+	});
+
+	afterEach(() => {
+		Object.assign(game, saved);
+	});
+
+	it.each([
+		['0', '0'],
+		['a formula that comes to 0', '@wounds'],
+	])('gives the card no charge record and still uses the 1/turn use: %s', async (_name, cost) => {
+		const { item, charges } = focusHero([consumer(cost, { oncePerTurn: true })]);
+
+		const used = await consumeOnResolvedItemUse(item);
+
+		expect(used).toEqual({ ok: true, consumption: [] });
+		expect(charges()).toBe(2);
+		expect(validateItemChargeConsumption(item).failure?.code).toBe('usedThisTurn');
+	});
+
+	it('does not hide the spend of another consumer on the same pool', async () => {
+		const { item, charges } = focusHero([consumer('0'), consumer('1')]);
+
+		const used = await consumeOnResolvedItemUse(item);
+
+		expect(used.consumption).toEqual([
+			expect.objectContaining({ previousValue: 2, currentValue: 1, change: -1 }),
+		]);
+		expect(charges()).toBe(1);
+	});
+
+	it('still shows a recovery of the pool from the same use', async () => {
+		const { item, charges } = focusHero(
+			[consumer('0')],
+			[{ trigger: 'onHit', mode: 'add', value: '1' }],
+		);
+
+		const used = await consumeOnResolvedItemUse(item);
+
+		expect(used.consumption).toEqual([
+			expect.objectContaining({
+				change: 0,
+				recovery: { trigger: 'onHit', previousValue: 2, newValue: 3 },
+			}),
+		]);
+		expect(charges()).toBe(3);
+	});
+
+	it('does not stop a recovery that needs the pool not to be spent', async () => {
+		const { item, charges } = focusHero(
+			[consumer('0')],
+			[{ trigger: 'onHit', mode: 'add', value: '1', notWhenSpent: true }],
+		);
+
+		await consumeOnResolvedItemUse(item);
+
+		expect(charges()).toBe(3);
+	});
+});
+
+describe('a copy that the hero does not hold', () => {
+	const pool = { type: 'chargePool', id: 'pool', identifier: 'own', scope: 'item', max: '1' };
+
+	/** A copy with these rules, used by a hero who has a pool of 2 charges named focus. */
+	function copyOf(rules: Record<string, unknown>[]) {
+		const hero = focusHero([]);
+		const copy = {
+			...ruleItem('copy', 'Copy', rules),
+			uuid: 'Actor.hero.Item.copy',
+			type: 'spell',
+		};
+		return { ...hero, copy: Object.assign(copy, { actor: hero.actor }) as unknown as Item };
+	}
+
+	it('can be used, as its own pool is not on the hero', async () => {
+		const { copy } = copyOf([pool, consumer('1', { poolIdentifier: 'own' })]);
+
+		expect(validateItemChargeConsumption(copy)).toEqual({ ok: true });
+		expect(await consumeOnResolvedItemUse(copy)).toMatchObject({ ok: true });
+	});
+
+	it.each([
+		['the copy has no pool', []],
+		['the copy has a pool with the same identifier', [{ ...pool, identifier: 'focus' }]],
+	])('still spends from a pool of the hero when %s', async (_name, ownPool) => {
+		const { copy, charges } = copyOf([...ownPool, consumer('1')]);
+
+		expect((await consumeOnResolvedItemUse(copy)).ok).toBe(true);
+		expect(charges()).toBe(1);
+	});
+
+	it('is still refused when its pool is nowhere', () => {
+		const { copy } = copyOf([consumer('1', { poolIdentifier: 'gone' })]);
+
+		expect(validateItemChargeConsumption(copy).failure?.code).toBe('poolMissing');
 	});
 });
