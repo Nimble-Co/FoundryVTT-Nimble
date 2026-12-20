@@ -406,6 +406,13 @@ describe('RerollRule', () => {
 				expect(rule.offersUseOn({ ...TARGET_MELEE, other: creature('target:prone') })).toBe(false);
 			});
 
+			it("tests the other creature's target tags for an ally too", () => {
+				const { rule } = makeRule({ usedBy: 'ally', ...otherCreature({ target: 'distracted' }) });
+				const allyMelee = { ...TARGET_MELEE, side: 'ally' } as const;
+				expect(rule.offersUseOn({ ...allyMelee, other: creature('target:distracted') })).toBe(true);
+				expect(rule.offersUseOn({ ...allyMelee, other: creature('target:prone') })).toBe(false);
+			});
+
 			it('does not offer on a roll with no other creature', () => {
 				const { rule } = makeRule(otherCreature({ target: 'distracted' }));
 				expect(rule.offersUseOn({ ...TARGET_MELEE, other: null })).toBe(false);

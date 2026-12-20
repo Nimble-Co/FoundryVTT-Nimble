@@ -1,5 +1,5 @@
 import type { Mock } from 'vitest';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { ResultChange } from '#types/resultChange.d.ts';
 import { NimbleRoll } from '../../../dice/NimbleRoll.js';
 import type { IncomingReactionEntry } from '../../incomingReactions/incomingReactionEntry.js';
@@ -10,6 +10,7 @@ import {
 	createCheckCard,
 } from '../checkCardRollTarget.js';
 import { checkRollOfCard } from '../checkRollOfCard.js';
+import { changeableFor } from '../rerollDieChoice.js';
 import type { RerollingActor, RerollRuleLike } from '../rerollEntries.js';
 import { prepareReroll } from '../rerollOptions.js';
 
@@ -175,6 +176,40 @@ describe('checkCardRollTarget', () => {
 			options: { rollMode: 2 },
 		});
 		expect(found?.previousResult).toBe(9);
+	});
+
+	it('sets the d20, the Primary Die of a check, with a Change a Die', async () => {
+		const found = checkCardRollTarget(makeCard()).findRoll();
+		const current = found?.current?.();
+		if (!found || !current) throw new Error('no roll');
+		// The mock Roll's toJSON drops the dice that a die change copies, and the mock has no
+		// dice parser to total the copy. This test checks the die, so the total is stubbed to 0.
+		const mockRoll = Object.getPrototypeOf(current) as Record<string, unknown>;
+		const dice = CONFIG.Dice as unknown as Record<string, unknown>;
+		const saved = [
+			[mockRoll, '_evaluateASTSync', Object.getOwnPropertyDescriptor(mockRoll, '_evaluateASTSync')],
+			[dice, 'parser', Object.getOwnPropertyDescriptor(dice, 'parser')],
+		] as const;
+		const toJSON = vi.spyOn(mockRoll as { toJSON(): unknown }, 'toJSON');
+		onTestFinished(() => {
+			toJSON.mockRestore();
+			for (const [owner, key, descriptor] of saved) {
+				if (descriptor) Object.defineProperty(owner, key, descriptor);
+				else delete owner[key];
+			}
+		});
+		toJSON.mockImplementation(function (this: { terms: unknown[] }) {
+			return { ...serializedSave(), terms: structuredClone(this.terms) };
+		});
+		mockRoll._evaluateASTSync = () => 0;
+		dice.parser = { toAST: () => null };
+		const changeable = changeableFor(found, 'primaryDie', null, { mode: 'set', value: 17 });
+		if (!changeable) throw new Error('no change');
+
+		const roll = (await changeable.makeRoll('', {})) as { terms: unknown[] };
+
+		expect(roll.terms[0]).toMatchObject({ faces: 20, results: [{ result: 17, active: true }] });
+		expect(changeable.readNewDie?.(roll as never)).toMatchObject({ faces: 20, value: 17 });
 	});
 
 	describe('with Change a Result clicks', () => {
