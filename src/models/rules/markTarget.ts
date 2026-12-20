@@ -14,6 +14,7 @@ import {
 } from '#utils/actor/toggledEffects.js';
 import localize from '#utils/localize.js';
 import { NIMBLE_EFFECT_TYPE } from '../activeEffect/nimbleEffectChoices.js';
+import { USABLE_ITEM_TYPES } from './_itemTypes.js';
 import { withWidget } from './_widgetOption.js';
 import { AdditionalMarkRule, type AdditionalMarkToken } from './additionalMark.js';
 import { type ItemActivatedContext, NimbleBaseRule } from './base.js';
@@ -128,6 +129,8 @@ class MarkTargetRule extends NimbleBaseRule<MarkTargetRule.Schema> {
 
 	static override group = 'triggers';
 	static override description = 'NIMBLE.rules.markTarget.description';
+
+	static override itemTypes = USABLE_ITEM_TYPES;
 
 	declare flagKey: string;
 	// `statusCondition` is inferred from the schema's `choices` (condition keys plus the

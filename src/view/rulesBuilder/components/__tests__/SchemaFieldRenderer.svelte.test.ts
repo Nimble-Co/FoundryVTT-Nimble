@@ -1,16 +1,10 @@
 import { fireEvent, render } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
-
+import { stubSchemaFieldRenderGlobals } from '../../../../../tests/fixtures/schemaFieldRender.js';
 import { PredicateField } from '../../../../models/fields/PredicateField.js';
 import SchemaFieldRenderer from '../SchemaFieldRenderer.svelte';
 
-vi.stubGlobal('fromUuidSync', () => null);
-
-// HTMLProseMirrorElement.create is mocked in tests/mocks/foundry.ts; return a
-// real DOM node so onMount's `replaceWith` doesn't throw.
-const proseMirrorMock = foundry.applications.elements.HTMLProseMirrorElement
-	.create as unknown as ReturnType<typeof vi.fn>;
-proseMirrorMock.mockImplementation(() => document.createElement('div'));
+stubSchemaFieldRenderGlobals();
 
 const noop = () => {};
 

@@ -679,6 +679,8 @@ export class NimbleCharacter extends NimbleBaseActor {
 }
 ```
 
+A subclass gets each static field and default of the class it extends. When a change sets or changes one, find every class that extends that class (`rg "extends <Class>"`), and check that each one must get the new value. A subclass that must keep the old value sets its own. A review does this check too: the diff does not show a subclass that the change does not touch.
+
 ### Data Model Schemas
 
 Use factory functions for reusable schema definitions:

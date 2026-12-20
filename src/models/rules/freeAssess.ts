@@ -1,3 +1,4 @@
+import { USABLE_ITEM_TYPES } from './_itemTypes.js';
 import { withWidget } from './_widgetOption.js';
 import { NimbleBaseRule } from './base.js';
 
@@ -34,6 +35,8 @@ class FreeAssessRule extends NimbleBaseRule<FreeAssessRule.Schema> {
 	static override group = 'triggers';
 	static override description = 'NIMBLE.rules.freeAssess.description';
 	static override icon = 'fa-solid fa-magnifying-glass';
+
+	static override itemTypes = USABLE_ITEM_TYPES;
 
 	static override defineSchema(): FreeAssessRule.Schema {
 		return {

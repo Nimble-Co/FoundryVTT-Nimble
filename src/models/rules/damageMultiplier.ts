@@ -1,3 +1,4 @@
+import { USABLE_ITEM_TYPES } from './_itemTypes.js';
 import { NimbleBaseRule } from './base.js';
 
 function schema() {
@@ -30,6 +31,8 @@ class DamageMultiplierRule extends NimbleBaseRule<DamageMultiplierRule.Schema> {
 	static override group = 'triggers';
 	static override description = 'NIMBLE.rules.damageMultiplier.description';
 	static override icon = 'fa-solid fa-xmark';
+
+	static override itemTypes = USABLE_ITEM_TYPES;
 
 	static override defineSchema(): DamageMultiplierRule.Schema {
 		return {

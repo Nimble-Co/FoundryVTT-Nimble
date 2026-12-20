@@ -23,11 +23,7 @@
 		document,
 	}: RuleCardProps = $props();
 
-	const state = createRuleCardState(
-		() => rule,
-		() => manager,
-		() => isNew,
-	);
+	const state = createRuleCardState(() => ({ rule, manager, isNew, document }));
 
 	state.setupJsonSyncEffect();
 </script>
@@ -158,6 +154,13 @@
 				{localize('NIMBLE.rulesBuilder.ruleNotRunning')}
 				{state.failure}
 			</span>
+		</p>
+	{/if}
+
+	{#if state.wrongItemType}
+		<p class="nimble-rule-card__warning">
+			<i class="fa-solid fa-triangle-exclamation"></i>
+			<span>{state.wrongItemType}</span>
 		</p>
 	{/if}
 
@@ -483,6 +486,17 @@
 			color: var(--color-level-error);
 			font-size: var(--nimble-xs-text);
 			border-left: 2px solid var(--color-level-error);
+		}
+
+		&__warning {
+			display: flex;
+			gap: 0.375rem;
+			align-items: baseline;
+			margin: 0;
+			padding: 0.375rem 0.5rem;
+			color: var(--color-level-warning);
+			font-size: var(--nimble-xs-text);
+			border-left: 2px solid var(--color-level-warning);
 		}
 
 		&__help {
