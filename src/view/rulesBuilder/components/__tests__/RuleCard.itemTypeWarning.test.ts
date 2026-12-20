@@ -42,29 +42,28 @@ afterEach(() => {
 });
 
 describe('the item type warning on a rule card', () => {
-	it('a Grant Spells rule on an object names the item types where it works', () => {
-		const warning = warningOf({ id: 'r1', type: 'grantSpells', mode: 'auto' }, itemOf('object'));
-
-		expect(warning).toBe(
-			'This rule does nothing on this item type (Object). It works only on these item types: Feature, Background, Class, Subclass.',
-		);
-	});
-
-	it.each(['feature', 'background', 'class', 'subclass'])(
-		'a Grant Spells rule on a %s has no warning',
+	it.each(['object', 'boon', 'ancestry', 'feature', 'class'])(
+		'a Grant Spells rule in auto mode on a %s has no warning, as named spells work on every item type',
 		(type) => {
 			expect(warningOf({ id: 'r1', type: 'grantSpells', mode: 'auto' }, itemOf(type))).toBeNull();
 		},
 	);
 
 	it.each(['selectSchool', 'selectSpell'])(
-		'a Grant Spells rule in %s mode on a class or subclass has no warning, as its tiers unlock spell tiers',
+		'a Grant Spells rule in %s mode on an object names the item types where the pick works',
 		(mode) => {
-			expect(warningOf({ id: 'r1', type: 'grantSpells', mode }, itemOf('class'))).toBeNull();
-			expect(warningOf({ id: 'r1', type: 'grantSpells', mode }, itemOf('subclass'))).toBeNull();
 			expect(warningOf({ id: 'r1', type: 'grantSpells', mode }, itemOf('object'))).toBe(
 				'This rule does nothing on this item type (Object). It works only on these item types: Feature, Background, Class, Subclass.',
 			);
+		},
+	);
+
+	it.each(['feature', 'background', 'class', 'subclass'])(
+		'a Grant Spells pick rule on a %s has no warning',
+		(type) => {
+			expect(
+				warningOf({ id: 'r1', type: 'grantSpells', mode: 'selectSpell' }, itemOf(type)),
+			).toBeNull();
 		},
 	);
 
