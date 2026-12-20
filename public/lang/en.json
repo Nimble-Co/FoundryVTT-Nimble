@@ -1013,6 +1013,7 @@
 					"textPaid": "{name} uses {item}"
 				},
 				"inlineUse": {
+					"reaction": "Reaction",
 					"showLabel": "Show the steps of {item}",
 					"hideLabel": "Hide the steps of {item}",
 					"steps": "The steps of {item}",
@@ -1362,12 +1363,16 @@
 				"text": "{text}",
 				"one": "Use {item} for free",
 				"several": "Use one of {items} for free",
+				"reactionOne": "Use {item} as a reaction",
+				"reactionSeveral": "Use one of {items} as a reaction",
 				"use": "Use",
 				"useLabel": "{name}: {text}",
 				"used": "Used",
 				"noCharge": "No {pool} charges left",
 				"cantrip": "Cast a Cantrip for free",
 				"spell": "Cast a spell for free: {tiers}",
+				"reactionCantrip": "Cast a Cantrip as a reaction",
+				"reactionSpell": "Cast a spell as a reaction: {tiers}",
 				"tierRange": "{lowest} to {highest}",
 				"noSpell": "No spell to cast: {tiers}"
 			}
@@ -3655,7 +3660,9 @@
 						"onTransform": "You transform",
 						"onChangeForm": "You change form",
 						"onReturnToNormal": "You return to your normal form",
-						"onEndTransformation": "You use End transformation"
+						"onEndTransformation": "You use End transformation",
+						"onEnemyMiss": "An enemy near you misses an attack",
+						"onMinionDeath": "A minion dies"
 					}
 				},
 				"manaAtLeast": {
@@ -3680,6 +3687,7 @@
 					"hint": "For You crit with an attack: a struck creature must be your quarry. A crit against anyone else does not use the item."
 				},
 				"cardLine": "For free: {trigger} ({feature})",
+				"reactionLine": "Reaction: {trigger} ({feature})",
 				"reasons": {
 					"onHit": "you hit with an attack",
 					"onCrit": "you hit with a crit",
@@ -3698,7 +3706,10 @@
 					"onTransform": "you transformed",
 					"onChangeForm": "you changed form",
 					"onReturnToNormal": "you returned to your normal form",
-					"onEndTransformation": "you used End transformation"
+					"onEndTransformation": "you used End transformation",
+					"onEnemyMiss": "an enemy within {spaces} spaces missed an attack",
+					"onEnemyMissAny": "an enemy missed an attack",
+					"onMinionDeath": "a minion died"
 				},
 				"uses": {
 					"label": "What it uses",
@@ -3772,7 +3783,23 @@
 					"label": "Same advantage or disadvantage",
 					"hint": "The free use starts with the advantage or disadvantage of the attack, as it is when the use is made, also after a reroll. The player can still change it in the window."
 				},
-				"aboveHighestTier": "This free use can upcast the spell up to Tier {maxTier}, and no higher."
+				"aboveHighestTier": "This free use can upcast the spell up to Tier {maxTier}, and no higher.",
+				"enemyWithin": {
+					"label": "Enemy within",
+					"hint": "For An enemy near you misses an attack: the enemy is this many spaces from the creature, or closer. The target of the attack can be anyone. 0: any distance on the scene."
+				},
+				"atEnemy": {
+					"label": "At the enemy",
+					"hint": "The use targets the enemy that missed, not the targets of the player."
+				},
+				"damageMultiplier": {
+					"label": "Damage multiplier",
+					"hint": "The damage of the free use is multiplied by this number, for that use only. 2 is double damage. 1 changes nothing."
+				},
+				"asReaction": {
+					"label": "As a reaction",
+					"hint": "The use is a Reaction: it spends 1 action, whatever the item costs, and its card says Reaction. Off: the use spends no action."
+				}
 			},
 			"additionalMark": {
 				"description": "When a Mark Target rule for the same flag, with End earlier marks on, marks a creature, you may also mark another creature within a number of spaces of it, for free. This costs no action and no charges.",

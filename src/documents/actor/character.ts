@@ -2348,11 +2348,15 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		const item = used as Item.Implementation;
 		if (item && refuseUnusable(this, item)) return null;
 		const options = withFreeNormalUse(this, item, requested);
-		const free = options.free as { spendsAction?: boolean; rollMode?: number } | undefined;
+		const free = options.free as
+			| { spendsAction?: boolean; actionCost?: number; rollMode?: number }
+			| undefined;
 		const paysActions = !options.skipActionDeduction && (!free || free.spendsAction === true);
 		const force = options.force === true;
 		// Read before the use: the use can end an effect that changes the cost.
-		const itemActionCost = item ? resolveCharacterItemActionCost(this, item as ActivatableItem) : 0;
+		const itemActionCost = !item
+			? 0
+			: (free?.actionCost ?? resolveCharacterItemActionCost(this, item as ActivatableItem));
 
 		// Soft-block gate: when the activation costs more actions than the
 		// combatant has remaining, confirm before any activation side effects

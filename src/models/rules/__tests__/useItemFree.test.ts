@@ -636,6 +636,18 @@ describe('UseItemFreeRule', () => {
 			expect(useItemForFree).not.toHaveBeenCalled();
 		});
 
+		it('shows Against your quarry only when the triggers include You crit with an attack', () => {
+			const schema = UseItemFreeRule.defineSchema() as unknown as Record<
+				string,
+				{ options?: { showWhen?: (data: object) => boolean } }
+			>;
+			const shows = (data: object) => schema.againstQuarry.options?.showWhen?.(data);
+
+			expect(shows({ triggers: ['onHit', 'onCrit'] })).toBe(true);
+			expect(shows({ triggers: ['onHit'] })).toBe(false);
+			expect(shows({})).toBe(false);
+		});
+
 		it('still uses the item on a hit when Against your quarry is on', async () => {
 			const actor = quarryActor('Actor.quarry');
 			const rule = freeRule(actor, { triggers: ['onHit'], againstQuarry: true });

@@ -211,6 +211,23 @@ const dependencies = {
 
 export const testDependencies = dependencies;
 
+/**
+ * The token of a token document uuid. A token on a scene that the user does not view has no
+ * placeable: then its document and actor stand in for it, which is all a use reads of a target.
+ */
+function tokenOfUuid(uuid: string): Token.Implementation | null {
+	const document = fromUuidSync(uuid as never, { strict: false }) as {
+		id?: string | null;
+		name?: string | null;
+		actor?: unknown;
+		object?: Token.Implementation | null;
+	} | null;
+	if (!document) return null;
+	if (document.object) return document.object;
+	const { id, name, actor } = document;
+	return { id, name, actor, document } as unknown as Token.Implementation;
+}
+
 /** What `choose` settles and the rolls need. */
 interface Choices {
 	dialogData: ItemActivationManager.DialogData;
@@ -320,6 +337,8 @@ class ItemActivationManager {
 			...(free.lineId ? { lineId: free.lineId } : {}),
 			...(free.upcast ? { upcast: true } : {}),
 			...(free.spendsAction ? { spendsAction: true } : {}),
+			...(free.reaction ? { reaction: true } : {}),
+			...(free.actionCost !== undefined ? { actionCost: free.actionCost } : {}),
 			...(free.aimed ? { aimed: true } : {}),
 			...(free.chargePool ? { chargePool: free.chargePool } : {}),
 			...(free.noTempHp ? { noTempHp: true } : {}),
@@ -327,6 +346,8 @@ class ItemActivationManager {
 			...(free.rollMode !== undefined ? { rollMode: free.rollMode } : {}),
 			...(free.causedBy?.length ? { causedBy: [...free.causedBy] } : {}),
 			...(free.sparesForm ? { sparesForm: free.sparesForm } : {}),
+			...(free.targets?.length ? { targets: [...free.targets] } : {}),
+			...(free.damageMultiplier ? { damageMultiplier: free.damageMultiplier } : {}),
 		};
 	}
 
@@ -335,6 +356,8 @@ class ItemActivationManager {
 	 * has none, unless the user aimed it; its card can still get targets.
 	 */
 	get #targets(): Token.Implementation[] {
+		const named = this.#free?.targets;
+		if (named?.length) return named.flatMap((uuid) => tokenOfUuid(uuid) ?? []);
 		if (this.#free && !this.#free.aimed) return [];
 		const targets = Array.from(game.user?.targets ?? []) as Token.Implementation[];
 		const divided = this.#diceShares;
@@ -899,10 +922,13 @@ class ItemActivationManager {
 		});
 		this.#keptAmount = keptAmount.kept;
 		this.#keptAmountToEnd = keptAmount.toEnd;
-		this.#damageMultiplier =
-			this.#keptAmount || dialogData.damageMultiplier !== true
+		const tickMultiplier =
+			dialogData.damageMultiplier !== true
 				? 1
 				: ((damageMultiplierOf(this.#item) ?? damageMultiplierOf(this.#weapon))?.multiplier ?? 1);
+		this.#damageMultiplier = this.#keptAmount
+			? 1
+			: tickMultiplier * (this.#free?.damageMultiplier ?? 1);
 		if (this.#keptAmount) {
 			dialogData.maxDamage = null;
 			dialogData.dualWield = undefined;
@@ -2332,6 +2358,10 @@ namespace ItemActivationManager {
 		upcast?: boolean;
 		/** The use still spends its actions. */
 		spendsAction?: boolean;
+		/** The use is a reaction: its line and tag say Reaction. */
+		reaction?: boolean;
+		/** The actions the use spends, in place of the item's action cost. */
+		actionCost?: number;
 		/** The use keeps the targets of the user, as a use from a button does. */
 		aimed?: boolean;
 		/** The charge pool that pays 1 charge when the item is used. */
@@ -2342,6 +2372,10 @@ namespace ItemActivationManager {
 		highestTier?: number;
 		/** The roll mode the use starts with. */
 		rollMode?: number;
+		/** The tokens the use targets, by uuid, in place of the user's targets. */
+		targets?: string[];
+		/** The damage of this use is multiplied by it. */
+		damageMultiplier?: number;
 	}
 
 	/**

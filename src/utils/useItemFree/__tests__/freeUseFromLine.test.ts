@@ -592,6 +592,19 @@ describe('a named spell the hero does not own', () => {
 		expect(stateOf(card, line.id)).toBe('used');
 	});
 
+	it('as a reaction, the copy is prepared with the reaction and its cost of 1 action', async () => {
+		const actor = bard();
+		const reaction = { of: [], reason: REASON, spendsAction: true, actionCost: 1, reaction: true };
+		const line = freeUseLine(offer({ items: [MOCKERY], copyIfNotOwned: true, free: reaction }));
+
+		expect(await freeUseFromLine(cardWith([line]), line)).toBe(true);
+
+		const [, options] = actor.prepareUseOf.mock.calls[0] ?? [];
+		expect(options).toMatchObject({
+			free: { spendsAction: true, actionCost: 1, reaction: true, host: { cardId: 'turn-card' } },
+		});
+	});
+
 	it("the hero's own spell of that name goes first", async () => {
 		const actor = bard();
 		const own = {
