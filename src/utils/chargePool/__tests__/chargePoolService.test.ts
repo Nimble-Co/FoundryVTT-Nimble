@@ -18,7 +18,7 @@ import {
 	temporaryUseSources,
 } from '#utils/chargePool/helpers.js';
 import type { CharacterActorLike } from '#utils/chargePool/types.js';
-import { heroWithItem } from '../../../../tests/fixtures/pools.js';
+import { heroWithItem, ruleItem } from '../../../../tests/fixtures/pools.js';
 
 type MockRule = {
 	type: string;
@@ -2103,5 +2103,43 @@ describe('a charge consumer with a cost of 0', () => {
 		await consumeOnResolvedItemUse(item);
 
 		expect(charges()).toBe(3);
+	});
+});
+
+describe('a copy that the hero does not hold', () => {
+	const pool = { type: 'chargePool', id: 'pool', identifier: 'own', scope: 'item', max: '1' };
+
+	/** A copy with these rules, used by a hero who has a pool of 2 charges named focus. */
+	function copyOf(rules: Record<string, unknown>[]) {
+		const hero = focusHero([]);
+		const copy = {
+			...ruleItem('copy', 'Copy', rules),
+			uuid: 'Actor.hero.Item.copy',
+			type: 'spell',
+		};
+		return { ...hero, copy: Object.assign(copy, { actor: hero.actor }) as unknown as Item };
+	}
+
+	it('can be used, as its own pool is not on the hero', async () => {
+		const { copy } = copyOf([pool, consumer('1', { poolIdentifier: 'own' })]);
+
+		expect(validateItemChargeConsumption(copy)).toEqual({ ok: true });
+		expect(await consumeOnResolvedItemUse(copy)).toMatchObject({ ok: true });
+	});
+
+	it.each([
+		['the copy has no pool', []],
+		['the copy has a pool with the same identifier', [{ ...pool, identifier: 'focus' }]],
+	])('still spends from a pool of the hero when %s', async (_name, ownPool) => {
+		const { copy, charges } = copyOf([...ownPool, consumer('1')]);
+
+		expect((await consumeOnResolvedItemUse(copy)).ok).toBe(true);
+		expect(charges()).toBe(1);
+	});
+
+	it('is still refused when its pool is nowhere', () => {
+		const { copy } = copyOf([consumer('1', { poolIdentifier: 'gone' })]);
+
+		expect(validateItemChargeConsumption(copy).failure?.code).toBe('poolMissing');
 	});
 });
