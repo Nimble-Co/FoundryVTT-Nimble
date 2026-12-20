@@ -33,9 +33,15 @@ The actor collects all enabled rules from all items, sorts by `priority` (lower 
 
 Additional event hooks (combat, save, rest, item-used, etc.) are dispatched from the corresponding system events. See `NimbleBaseRule` for the full surface.
 
+### Granted Spells
+
+A Grant Spells rule on an item that the creation and level-up windows do not read (`grantsNow`) gives a spell at runtime. `src/hooks/grantedSpells.ts` runs `syncGrantedSpells` (`src/utils/spell/`) after each item, effect or actor change, on the active GM, else on the client of the user who acted. The sync reads the rules that run (`rulesThatRun`, so an Unusable item gives nothing), makes the spells of each grant that starts, flagged `flags.<id>.grantedSpell = { item, rule }`, and deletes the flagged spells of each grant that ended. The actor flag `spellGrants` keeps, for each grant that started, its spell fields and the spells it gave, so a Granted Spell deleted by hand is not made again. When the spell fields of a running grant change, the sync deletes the spells it no longer names and makes the new ones. Any other create of a flagged spell (a drop, a copy) drops the flag in `NimbleBaseItem#_preCreate`.
+
 ### Trigger table
 
 A rule with a trigger field does not override the event methods. It returns its triggers from `usedTriggers()` and gets one `onTrigger(fired)` call for each trigger that fires. `TRIGGER_EVENTS` in `base.ts` gives each trigger its event (for example `onKill` → `onActorKilled`, `onSaveFail` → `onSaveResolved`) and the check that the event is the rule's: its actor, the target of a crit, its item. `fired` holds the trigger and the context of its event, so a `switch` on `fired.trigger` gets the right context type. A trigger that is not in the table (an attack outcome, a Form event) does not go through it. `applyCondition`, `freeMove` and `useItemFree` use it.
+
+Two triggers are heard by creatures that the event is not about. `onEnemyMiss` does not read `attackMissed`, which Damage Back uses. On the active GM, each created card, and each card update that changes `system.isMiss` or `system.rows`, goes through `cardMisses` (`src/utils/damage/cardMisses.ts`). Each attacker that missed, against each target, goes to `onCreatureMissed` of every other creature with a token on the attacker's scene. That includes opportunity attacks and each member of a minion group card, but not an area or a card with two or more targets. The rule gives one use for each attacker and target on a card. `onMinionDeath` reads the `killed` rule event (see [Rule events](#rule-events)).
 
 ### Rule events
 
@@ -43,7 +49,7 @@ A rule with a trigger field does not override the event methods. It returns its 
 
 | Event | When | Readers |
 | --- | --- | --- |
-| `killed` | 0 HP and `isActorDead`. An actor with no HP is not dead. | `onActorKilled`, Lasts Until `die` |
+| `killed` | 0 HP and `isActorDead`. An actor with no HP is not dead. The context has `cardId` when an Apply Damage caused it. | `onActorKilled`, Lasts Until `die`; for a minion, `onMinionDied` of each other creature on its scene (the `onMinionDeath` trigger) |
 | `dying` | HP dropped to 0 and the actor is not dead, or someone applied the Dying condition. A Wound that a dying actor gains does not send it. | `onActorDying` |
 | `zeroHp` | HP changed to 0, also when the actor is dead. | Lasts Until `zeroHp` |
 | `healed` | `hpGained` is above 0. | `onActorHealed`, Lasts Until `healed`, charge `onHealed` |
@@ -90,7 +96,7 @@ The `movementTrigger` rule reads these records. It tests its predicate, stops un
 ## Key Patterns
 
 - **Guard with `isOnActor`**: Always start `prePrepareData()` with `if (!this.isOnActor) return;`. A rule on an item that is not on an actor, or on an effect that does not change an actor, has no actor to change.
-- **Parent document**: a rule's parent is an item or an Active Effect. `this.parentDocument` holds the rule; use it for keys and labels. `this.actor` is the creature the rule changes. `this.item` is the item, or for an effect the item in its `origin`, and can be null or on another actor. A rule type that needs an item as parent sets `static worksOnEffects = false`; an effect's rules manager refuses it. A rule type that works only on an effect sets `static worksOnItems = false`; an item's rules manager refuses it, and the Rules Builder of an item does not offer it.
+- **Parent document**: a rule's parent is an item or an Active Effect. `this.parentDocument` holds the rule; use it for keys and labels. `this.actor` is the creature the rule changes. `this.item` is the item, or for an effect the item in its `origin`, and can be null or on another actor. A rule type that needs an item as parent sets `static worksOnEffects = false`; an effect's rules manager refuses it. A rule type that works only on an effect sets `static worksOnItems = false`; an item's rules manager refuses it, and the Rules Builder of an item does not offer it. A rule type that keeps working while its object is not equipped, also stowed, sets `static worksWhileNotEquipped = true` (Grant Spells, Charge Pool, Charge Consumer); the equip toggle of an object that is not a weapon, armor or shield leaves such a rule on (`equipToggleRules`). A rule type that is read only from some item types lists them in `static itemTypes` (null is every type), or overrides `static itemTypesFor(data)` when the list depends on the rule's data. This does not stop the rule: the Rules Builder shows a warning on a rule whose item type is not in the list, and the picker still offers every type. `src/models/rules/__tests__/ruleItemTypes.test.ts` holds the list of each rule type that does not work on every type, and fails for a rule type that gets a list from its parent class.
 - **Predicate testing**: `this.test()` checks domain tags from the predicate. An empty predicate always passes.
 - **Formula resolution**: `this.resolveFormula(formula)` evaluates against the actor's roll data and returns a number.
 - **Forward declarations**: Use local interfaces for `NimbleBaseActor` / `NimbleBaseItem` to avoid circular imports — see the pattern in `base.ts`.

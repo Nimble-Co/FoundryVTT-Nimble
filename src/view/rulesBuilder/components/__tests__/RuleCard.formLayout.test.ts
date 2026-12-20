@@ -1,14 +1,11 @@
 import { fireEvent, render } from '@testing-library/svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubSchemaFieldRenderGlobals } from '../../../../../tests/fixtures/schemaFieldRender.js';
 import { isFieldShown } from '../isFieldShown.js';
 import RuleCard from '../RuleCard.svelte';
 import { FIXED_FIELDS } from '../RuleCardState.svelte.js';
 
-vi.stubGlobal('fromUuidSync', () => null);
-
-const proseMirrorMock = foundry.applications.elements.HTMLProseMirrorElement
-	.create as unknown as ReturnType<typeof vi.fn>;
-proseMirrorMock.mockImplementation(() => document.createElement('div'));
+stubSchemaFieldRenderGlobals();
 
 type RuleClassLike = {
 	defineSchema: () => Record<string, foundry.data.fields.DataField.Any>;

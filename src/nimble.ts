@@ -38,6 +38,7 @@ import { registerDiscardedCritTriggerHooks } from './hooks/discardedCritTriggers
 import registerEmptyPoolsAtEndHooks from './hooks/emptyPoolsAtEnd.js';
 import { registerFirstAttackHalveHooks } from './hooks/firstAttackHalve.js';
 import { registerFreeAssessHooks } from './hooks/freeAssessOnUse.js';
+import registerGrantedSpellHooks from './hooks/grantedSpells.js';
 import { registerHoldOnTargetHooks } from './hooks/holdOnTargetOnUse.js';
 import { hotbarDrop as onHotbarDrop } from './hooks/hotBarDrop.js';
 import i18nInit from './hooks/i18nInit.js';
@@ -213,6 +214,7 @@ registerTemporaryHitDiceExpiryHooks();
 registerLastsUntilHooks();
 registerEmptyPoolsAtEndHooks();
 registerDeleteItemOriginEffectsHooks();
+registerGrantedSpellHooks();
 registerChangeEffectOnCreateHooks();
 registerSelfEffectsOnUseHooks();
 registerSaverStepsHooks();

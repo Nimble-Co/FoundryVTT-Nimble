@@ -14,6 +14,7 @@ import { firesCritTriggers } from '../../utils/reroll/firesCritTriggers.js';
 import { checkFormulaReferences, ruleOwner } from '../../utils/rolls/formulaReferences.js';
 import { PredicateField } from '../fields/PredicateField.js';
 import type { RuleFormGroup } from './_formLayout.js';
+import type { RuleItemTypes } from './_itemTypes.js';
 import { type EffectParent, isEffectParent } from './_ruleParent.js';
 import { actorAccumulatorPaths } from './accumulatorRegistry.js';
 
@@ -134,6 +135,8 @@ interface ActorHealthContext {
 	actor: NimbleBaseActor;
 	previousHp: number;
 	currentHp: number;
+	/** The card whose Apply Damage made the change. Only a death says it. */
+	cardId?: string;
 }
 
 interface SaveResolvedContext {
@@ -207,6 +210,28 @@ interface MovementFinishedContext {
 	isMover: boolean;
 }
 
+/** An attack missed. `actor` and `token` are a creature on the scene of the attacker that saw it. */
+interface CreatureMissedContext {
+	actor: NimbleBaseActor;
+	token: TokenDocument;
+	sourceActor: NimbleBaseActor;
+	attackerToken: TokenDocument;
+	targetActor: NimbleBaseActor;
+	/** Null for a member of a minion group. */
+	sourceItem: NimbleBaseItem | null;
+	card: ChatMessage;
+}
+
+/** A minion died. `actor` is a creature on its scene that heard it. */
+interface MinionDiedContext {
+	actor: NimbleBaseActor;
+	minion: NimbleBaseActor;
+	/** The card whose Apply Damage killed it. */
+	cardId?: string;
+	/** The death, one object for every creature that hears it. */
+	death: object;
+}
+
 // Context passed to onPoolGain (a dice pool gains dice) and onChargePoolGain (a
 // charge pool gains charges). Each fires only for its own kind of pool, on the
 // client that changed it. `poolIdentifier` is the bare identifier, without the
@@ -231,6 +256,8 @@ interface TriggerEventContexts {
 	onInitiativeRolled: InitiativeRolledContext;
 	onPoolGain: PoolGainContext;
 	onChargePoolGain: PoolGainContext;
+	onCreatureMissed: CreatureMissedContext;
+	onMinionDied: MinionDiedContext;
 }
 
 type TriggerEvent = keyof TriggerEventContexts;
@@ -288,6 +315,13 @@ const TRIGGER_EVENTS = {
 	),
 	onPoolGain: on('onPoolGain', ofActor),
 	onChargePoolGain: on('onChargePoolGain', ofActor),
+	onEnemyMiss: on(
+		'onCreatureMissed',
+		(rule, context) =>
+			context.actor === rule.actor &&
+			isEnemyAttacker(context.sourceActor, rule.actor, context.card),
+	),
+	onMinionDeath: on('onMinionDied', ofActor),
 };
 
 type TableTrigger = keyof typeof TRIGGER_EVENTS;
@@ -347,8 +381,20 @@ abstract class NimbleBaseRule<
 	/** False for a rule type that needs an item as its parent. The rules manager of an Active Effect refuses it. */
 	static worksOnEffects: boolean = true;
 
+	/** True for a rule type that stays on while its non-equippable object is not equipped, also stowed. The equip toggle does not switch it. */
+	static worksWhileNotEquipped: boolean = false;
+
 	/** False for a rule type that only an Active Effect can hold. The Rules Builder of an item does not offer it. */
 	static worksOnItems: boolean = true;
+
+	/** The item types where this rule works. Null is every type. The Rules Builder warns on other types. */
+	static itemTypes: RuleItemTypes = null;
+
+	/** The item types where a rule with this data works. A rule type whose types depend on its data overrides this. */
+	static itemTypesFor(_data: Record<string, unknown>): RuleItemTypes {
+		// biome-ignore lint/complexity/noThisInStatic: must resolve against the calling subclass, not the base class
+		return this.itemTypes;
+	}
 
 	/**
 	 * The words for what an upcast raise of a number field adds (an upcast step "Raise Effect
@@ -815,6 +861,16 @@ abstract class NimbleBaseRule<
 		await this.#fireTriggers('onChargePoolGain', context);
 	}
 
+	/** Hook called on the active GM when another creature on the actor's scene misses an attack. */
+	async onCreatureMissed(context: CreatureMissedContext): Promise<void> {
+		await this.#fireTriggers('onCreatureMissed', context);
+	}
+
+	/** Hook called on the active GM when a minion on the actor's scene dies. */
+	async onMinionDied(context: MinionDiedContext): Promise<void> {
+		await this.#fireTriggers('onMinionDied', context);
+	}
+
 	/**
 	 * Called by the chat card renderer when an activation card resolves, for every
 	 * rule on the speaker actor. Returns zero or more EffectNode entries to inject
@@ -888,4 +944,6 @@ export {
 	type RoundChangedContext,
 	type MovementFinishedContext,
 	type PoolGainContext,
+	type CreatureMissedContext,
+	type MinionDiedContext,
 };

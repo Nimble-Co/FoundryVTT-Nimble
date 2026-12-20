@@ -88,6 +88,31 @@ describe('getHighestSpellTier against authored pack ladders', () => {
 		expect(getHighestSpellTier(actor)).toBe(5);
 	});
 
+	it.each([
+		[2, 0],
+		[3, 1],
+		[6, 1],
+		[7, 2],
+		[10, 2],
+		[11, 3],
+		[14, 3],
+		[15, 4],
+		[20, 4],
+	])(
+		'unlocks tier %2$i for a level %1$i Spellblade: Deep Knowledge lets them choose spells of that tier',
+		(level, expectedTier) => {
+			const actor = createActorFromPackFeatures('commander', level, { subclass: 'spellblade' });
+			expect(getHighestSpellTier(actor)).toBe(expectedTier);
+		},
+	);
+
+	it('treats a Commander of another subclass as having no unlocked tier', () => {
+		const actor = createActorFromPackFeatures('commander', 15, {
+			subclass: 'champion-of-the-vanguard',
+		});
+		expect(getHighestSpellTier(actor)).toBe(0);
+	});
+
 	it('treats a Berserker as having no unlocked tier at any level', () => {
 		for (const level of [1, 5, 10, 15, 20]) {
 			expect(getHighestSpellTier(createActorFromPackFeatures('berserker', level))).toBe(0);

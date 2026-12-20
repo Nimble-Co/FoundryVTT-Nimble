@@ -8,6 +8,7 @@ import { Predicate, type RawPredicate } from '../../etc/Predicate.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
 import { withoutRefills } from '../actorTransformation/withoutRefills.js';
 import { checkFormulaReferences, poolOwner, ruleOwner } from '../rolls/formulaReferences.js';
+import { grantedSpellLinkOf } from '../spell/grantedSpellLink.js';
 import type {
 	CharacterActorLike,
 	ChargeConsumerRuleLike,
@@ -78,6 +79,70 @@ function buildChargePoolId(
 	}
 
 	return identifier;
+}
+
+/** The id of one item's copy of an item pool that two items hold, such as two copies of one wand. */
+type ItemPoolCopyId = `${string}@${string}`;
+
+function itemPoolCopyId(identifier: string, itemId: string): ItemPoolCopyId {
+	return `${identifier}@${itemId}`;
+}
+
+function isItemPoolCopyOf(poolId: string, identifier: string): boolean {
+	return poolId.startsWith(itemPoolCopyId(identifier, ''));
+}
+
+/** The items that hold an item pool, by identifier: from the stored pools and the pool rules. */
+function itemPoolHolders(actor: CharacterActorLike): Map<string, string[]> {
+	const holders = new Map<string, string[]>();
+	const add = (identifier: string, itemId: string) => {
+		const ids = holders.get(identifier) ?? [];
+		if (!ids.includes(itemId)) holders.set(identifier, [...ids, itemId]);
+	};
+	for (const item of actor.items.contents) {
+		const itemId = normalizeIdentifier(item.id);
+		if (itemId.length < 1) continue;
+		const stored = foundry.utils.getProperty(item, ChargePoolRuleConfig.flagPath);
+		if (isPlainRecord(stored)) {
+			for (const identifier of Object.keys(stored)) add(normalizeIdentifier(identifier), itemId);
+		}
+		for (const rule of (item as RuleBackedItem).rules?.values() ?? []) {
+			if (rule.type !== 'chargePool') continue;
+			const poolRule = rule as ChargePoolRuleLike;
+			if (toChargePoolScope(poolRule.scope) !== 'item') continue;
+			add(normalizeIdentifier(poolRule.identifier || poolRule.id), itemId);
+		}
+	}
+	return holders;
+}
+
+/**
+ * The id of the item pool `identifier` that an item reads: the bare identifier, unless two items
+ * hold a pool with it, such as two copies of one wand. Then each pool is `identifier@itemId`, and
+ * an item reads its own pool, or the first one when it holds none.
+ */
+function itemPoolIdResolver(
+	actor: CharacterActorLike,
+): (identifier: string, itemId: string) => string {
+	const holders = itemPoolHolders(actor);
+	return (identifier, itemId) => {
+		const ids = holders.get(identifier) ?? [];
+		if (ids.length < 2) return identifier;
+		return itemPoolCopyId(identifier, ids.includes(itemId) ? itemId : ids[0]);
+	};
+}
+
+/** The pool id that a rule of the item reads, for either scope. */
+function poolIdOf(
+	actor: CharacterActorLike,
+	scope: ChargePoolScope,
+	identifier: string,
+	itemId: string,
+	resolve = itemPoolIdResolver(actor),
+): string {
+	return scope === 'actor'
+		? buildChargePoolId('actor', identifier, itemId)
+		: resolve(identifier, itemId);
 }
 
 function toChargePoolScope(value: unknown): ChargePoolScope {
@@ -163,6 +228,7 @@ function getChargePoolMapFromActor(actor: CharacterActorLike): ChargePoolMap {
 		}
 	}
 
+	const resolve = itemPoolIdResolver(actor);
 	for (const item of actor.items.contents) {
 		const itemFlags = item.flags as Record<string, unknown>;
 		const systemFlags = itemFlags[ChargePoolRuleConfig.flagScope];
@@ -193,7 +259,7 @@ function getChargePoolMapFromActor(actor: CharacterActorLike): ChargePoolMap {
 			const dieSize = toChargePoolDieSize(sourcePool.dieSize);
 			if (normalizedIdentifier.length < 1) continue;
 
-			const poolId = normalizedIdentifier;
+			const poolId = resolve(normalizedIdentifier, normalizeIdentifier(item.id));
 			normalizedRecord[poolId] = {
 				id: poolId,
 				identifier: normalizedIdentifier,
@@ -462,6 +528,7 @@ function normalizeRecoveries(value: unknown): ChargeRecoveryEntry[] {
 function getChargePoolDefinitions(actor: CharacterActorLike): ChargePoolDefinition[] {
 	const definitions: ChargePoolDefinition[] = [];
 	const modifiersByIdentifier = getChargePoolModifiers(actor);
+	const resolve = itemPoolIdResolver(actor);
 
 	for (const item of actor.items.contents) {
 		const ruleBackedItem = item as RuleBackedItem;
@@ -488,7 +555,7 @@ function getChargePoolDefinitions(actor: CharacterActorLike): ChargePoolDefiniti
 			const max =
 				resolveFormulaToInteger(actor, poolRule.max, ruleOwner(poolRule)) +
 				getPoolMaxBonusTotal(actor, identifier);
-			const id = buildChargePoolId(scope, identifier, sourceItemId);
+			const id = poolIdOf(actor, scope, identifier, sourceItemId, resolve);
 			const initial: ChargePoolInitialMode = poolRule.initial === 'zero' ? 'zero' : 'max';
 			const recoveries = normalizeRecoveries(poolRule.recoveries);
 			const dieSize = toChargePoolDieSize(poolRule.dieSize);
@@ -579,6 +646,14 @@ function buildEffectiveChargePoolMap(actor: CharacterActorLike): ChargePoolMap {
 	return nextPools;
 }
 
+/** The item whose grant gave this Granted Spell, on the same actor. Its "spent on a cast" consumers apply. */
+function grantSourceOf(actor: CharacterActorLike, item: RuleBackedItem): RuleBackedItem | null {
+	if (item.type !== 'spell') return null;
+	const link = grantedSpellLinkOf(item as never);
+	if (!link) return null;
+	return (actor.items.get(link.item) as RuleBackedItem | undefined) ?? null;
+}
+
 /**
  * The charge consumers declared on an item.
  *
@@ -596,13 +671,23 @@ function getChargeConsumers(
 		freeUse = false,
 	}: { includeVariable?: boolean; freeUse?: boolean } = {},
 ): ChargeConsumerState[] {
-	const rules = item.rules;
-	if (!rules) return [];
 	const sourceItemId = normalizeIdentifier(item.id);
 	if (sourceItemId.length < 1) return [];
+	const own = [...(item.rules?.values() ?? [])].filter(
+		(rule) => (rule as ChargeConsumerRuleLike).spentOn !== 'grantedSpells',
+	);
+	const source = grantSourceOf(actor, item);
+	const fromGrant = [...(source?.rules?.values() ?? [])].filter(
+		(rule) => (rule as ChargeConsumerRuleLike).spentOn === 'grantedSpells',
+	);
+	const ownerOf = new Map<unknown, string>([
+		...own.map((rule) => [rule, sourceItemId] as const),
+		...fromGrant.map((rule) => [rule, normalizeIdentifier(source?.id)] as const),
+	]);
+	const resolve = itemPoolIdResolver(actor);
 
 	const consumers: ChargeConsumerState[] = [];
-	for (const rule of rules.values()) {
+	for (const rule of [...own, ...fromGrant]) {
 		if (rule.type !== 'chargeConsumer' || rule.disabled) continue;
 		const consumerRule = rule as ChargeConsumerRuleLike;
 		// Respect the rule's predicate. A consumer that does not apply is skipped
@@ -624,7 +709,13 @@ function getChargeConsumers(
 		const poolScope = toChargePoolScope(consumerRule.poolScope);
 		const cost = resolveFormulaToInteger(actor, consumerRule.cost, ruleOwner(consumerRule));
 		const maxCostFormula = typeof consumerRule.maxCost === 'string' ? consumerRule.maxCost : '';
-		const poolId = buildChargePoolId(poolScope, poolIdentifier, sourceItemId);
+		const poolId = poolIdOf(
+			actor,
+			poolScope,
+			poolIdentifier,
+			ownerOf.get(rule) ?? sourceItemId,
+			resolve,
+		);
 		consumers.push({
 			poolId,
 			poolIdentifier,
@@ -1045,10 +1136,15 @@ function findChargePoolByIdentifier(
 	const actorEntry = pools[actorScopedKey];
 	if (actorEntry) return { key: actorScopedKey, pool: actorEntry };
 
-	return null;
+	const [key, pool] =
+		Object.entries(pools).find(
+			([poolId, each]) => each.scope === 'item' && isItemPoolCopyOf(poolId, identifier),
+		) ?? [];
+	return key && pool ? { key, pool } : null;
 }
 
 export {
+	poolIdOf,
 	VALID_RECOVERY_TRIGGERS,
 	VALID_RECOVERY_MODES,
 	VALID_DIE_SIZES,

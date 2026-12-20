@@ -8,14 +8,14 @@ import {
 import { NimbleCharacter } from '../character.js';
 
 function makeActor(objects: ObjectStub[]) {
-	const withAllRulesDisabled = vi.fn(() => [{ type: 'armorClass', disabled: true }]);
+	const withEquipState = vi.fn(() => [{ type: 'armorClass', disabled: true }]);
 	const updateItem = vi.fn(async () => undefined);
 
 	const actor = {
 		items: {
 			forEach: (callback: (item: ObjectStub) => void) => objects.forEach(callback),
 			get: (id: string) =>
-				objects.some(({ _id }) => _id === id) ? { rules: { withAllRulesDisabled } } : undefined,
+				objects.some(({ _id }) => _id === id) ? { rules: { withEquipState } } : undefined,
 		},
 		updateItem,
 		getCarriedObjects: NimbleCharacter.prototype.getCarriedObjects,
@@ -24,7 +24,7 @@ function makeActor(objects: ObjectStub[]) {
 		canStoreDroppedObjectInContainer: NimbleCharacter.prototype.canStoreDroppedObjectInContainer,
 	};
 
-	return { actor: actor as unknown as NimbleCharacter, withAllRulesDisabled, updateItem };
+	return { actor: actor as unknown as NimbleCharacter, withEquipState, updateItem };
 }
 
 function store(actor: NimbleCharacter, itemId: string, containerId: string): Promise<boolean> {
@@ -75,7 +75,7 @@ describe('storeItemInContainer', () => {
 	});
 
 	it('asks before stowing an equipped object, then unequips it in the same write', async () => {
-		const { actor, withAllRulesDisabled, updateItem } = makeActor([
+		const { actor, withEquipState, updateItem } = makeActor([
 			makeContainer('bag'),
 			makeObject('sword', { equipped: true }),
 		]);
@@ -83,7 +83,7 @@ describe('storeItemInContainer', () => {
 
 		expect(await store(actor, 'sword', 'bag')).toBe(true);
 		expect(confirmDialog).toHaveBeenCalled();
-		expect(withAllRulesDisabled).toHaveBeenCalledWith(true);
+		expect(withEquipState).toHaveBeenCalledWith(false);
 		expect(updateItem).toHaveBeenCalledTimes(1);
 		expect(updateItem).toHaveBeenCalledWith('sword', {
 			'system.containerId': 'bag',

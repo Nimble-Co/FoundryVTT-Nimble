@@ -58,3 +58,8 @@ export function toPackSourceId(sourceId: string | undefined): string | undefined
 export function isCompendiumId(sourceId: string | undefined): boolean {
 	return sourceId?.startsWith('Compendium.') === true;
 }
+
+/** The document id of a compendium id: the same on both installs and in an old pack name. */
+export function compendiumDocumentId(sourceId: string | undefined): string | undefined {
+	return isCompendiumId(sourceId) ? sourceId?.split('.').at(-1) : undefined;
+}

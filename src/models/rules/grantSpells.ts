@@ -1,3 +1,9 @@
+import {
+	type GrantSettings,
+	grantSettingFields,
+	grantSettingTypes,
+} from '../../utils/spell/grantSettings.js';
+import { PICK_ITEM_TYPES, type RuleItemTypes, WINDOW_GRANT_ITEM_TYPES } from './_itemTypes.js';
 import { withWidget } from './_widgetOption.js';
 import { NimbleBaseRule } from './base.js';
 
@@ -68,6 +74,8 @@ function schema() {
 			label: 'NIMBLE.rules.grantSpells.count.label',
 			showWhen: (data) => data.mode === 'selectSchool' || data.mode === 'selectSpell',
 		} as unknown as never),
+		// Read at cast time through the link of each Granted Spell.
+		...grantSettingFields(),
 		chosenSchools: new fields.ArrayField(
 			new fields.StringField({ choices: () => Object.keys(CONFIG.NIMBLE.spellSchools) }),
 			{
@@ -98,9 +106,17 @@ declare namespace GrantSpellsRule {
 class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 	static override worksOnEffects = false;
 
+	static override worksWhileNotEquipped = true;
+
 	static override group = 'grants';
 	static override description = 'NIMBLE.rules.grantSpells.description';
 	static override icon = 'fa-solid fa-wand-magic-sparkles';
+
+	/** A grant with no choice works on every item type. Only the creation and level-up windows make a pick. */
+	static override itemTypesFor(data: Record<string, unknown>): RuleItemTypes {
+		const picks = data.mode === 'selectSchool' || data.mode === 'selectSpell';
+		return picks ? PICK_ITEM_TYPES : null;
+	}
 
 	declare schools: string[];
 
@@ -115,6 +131,16 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 	declare count: number | null;
 
 	declare chosenSchools: string[];
+
+	declare castTier: GrantSettings['castTier'];
+
+	declare mana: GrantSettings['mana'];
+
+	declare unlockedTier: GrantSettings['unlockedTier'];
+
+	declare wandCheck: GrantSettings['wandCheck'];
+
+	declare castActions: GrantSettings['castActions'];
 
 	static override defineSchema(): GrantSpellsRule.Schema {
 		return {
@@ -133,7 +159,24 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 				['mode', "'auto' | 'selectSchool' | 'selectSpell'"],
 				['count', 'number | null'],
 				['chosenSchools', 'string[]'],
+				...grantSettingTypes(),
 			]),
+		);
+	}
+
+	/**
+	 * The rule gives its Granted Spells to the hero now. Named spells and the auto mode, on an item
+	 * that the creation and level-up windows do not read. A weapon, armor or shield grants while
+	 * equipped (its rules are on); another object grants while it is on the hero. An Unusable item
+	 * is left out by the caller.
+	 */
+	get grantsNow(): boolean {
+		const { item } = this;
+		if (this.mode !== 'auto' || this.invalid || !item || !this.isOnActor) return false;
+		if (WINDOW_GRANT_ITEM_TYPES.includes(item.type)) return false;
+		if (this.disabled) return false;
+		return (
+			this.predicate.size === 0 || this.predicate.test(this.domainWith([...this.parentDomain]))
 		);
 	}
 
@@ -152,4 +195,12 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 	}
 }
 
-export { GrantSpellsRule };
+/**
+ * The fields of a Grant Spells rule that code outside the rule reads. A prepared rule and plain rule
+ * data both fit it.
+ */
+type GrantSpellsRuleData = { id: string; type?: string } & Partial<
+	Pick<GrantSpellsRule, 'grantsNow' | 'uuids' | 'schools' | 'tiers' | 'utilityOnly'>
+>;
+
+export { GrantSpellsRule, type GrantSpellsRuleData };

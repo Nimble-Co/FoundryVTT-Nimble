@@ -264,4 +264,45 @@ describe('CompendiumCopyRefresh', () => {
 
 		expect(pack.reads).toEqual([FIREBRAND]);
 	});
+	describe('the pack data a copy holds after the refresh', () => {
+		it('is the pack document for a copy with the old or the pack value, and the copy stays', async () => {
+			const refresh = new CompendiumCopyRefresh([firebrandRow], { read: firebrandPack().read });
+			const old = copy(fromPack(FIREBRAND));
+			const current = copy(fromPack(FIREBRAND), { rules: [NEW_RULE] });
+
+			expect((await refresh.refreshedPack(old))?.system).toEqual({
+				rules: [NEW_RULE],
+				description: 'new',
+			});
+			expect((await refresh.refreshedPack(current))?.system).toMatchObject({ rules: [NEW_RULE] });
+			expect(old.system.rules).toEqual([{ id: 'old', type: 'note' }]);
+		});
+
+		it('is null for a copy the GM edited, and for a copy that no row matches', async () => {
+			const refresh = new CompendiumCopyRefresh([firebrandRow], { read: firebrandPack().read });
+			const edited = copy(fromPack(FIREBRAND), { rules: [{ id: 'mine', type: 'note' }] });
+
+			expect(await refresh.refreshedPack(edited)).toBeNull();
+			expect(await refresh.refreshedPack(copy({ name: 'Climber' }))).toBeNull();
+		});
+	});
+
+	describe('a pack document by its id', () => {
+		const SPELL = 'Compendium.nimble.nimble-spells.Item.ZPGz8EiVxGobHTA0';
+
+		it('is read once, and throws when it cannot be read or is of another type', async () => {
+			const pack = packWith({ [SPELL]: { name: 'Enchant Weapon', type: 'spell' } });
+			const refresh = new CompendiumCopyRefresh([], { read: pack.read });
+
+			expect((await refresh.packDocument(SPELL, 'spell')).name).toBe('Enchant Weapon');
+			await refresh.packDocument(SPELL, 'spell');
+			expect(pack.reads).toEqual([SPELL]);
+			await expect(refresh.packDocument(SPELL, 'feature')).rejects.toThrow(
+				`${SPELL} is a spell, not a feature`,
+			);
+			await expect(refresh.packDocument(`${SPELL}x`, 'spell')).rejects.toThrow(
+				`could not read ${SPELL}x`,
+			);
+		});
+	});
 });

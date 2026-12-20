@@ -9,12 +9,15 @@ import { poolsLostOnEnd } from '#utils/dicePool/poolsEmptiedAtEnd.js';
 import { userItemName } from '#utils/documents/userItemName.js';
 import { deriveDurationDetails, expandDurationLabel, NO_END_LABEL } from '#utils/formatDuration.js';
 import localize from '#utils/localize.js';
+import { grantedSpellLinkOf } from '#utils/spell/grantedSpellLink.js';
+import { castManaOf } from '#utils/spell/spellCost.js';
 import {
 	effectLastsUntil,
 	escapeOf,
 	originName,
 } from '#view/dataPreparationHelpers/effectLastsUntil.js';
 import type { ActorCondition } from '#view/dataPreparationHelpers/prepareActorConditions.js';
+import { onlyCostOfSpell } from '../../../managers/itemActivation/useOptionActivation.js';
 import { CONDITIONS_CHANGED_HOOK } from '../../../settings/customConditionSettings.js';
 import { plainText } from './plainText.ts';
 import type { ConditionLike, EffectLike, ItemLike, RuleLike } from './sheetSource.ts';
@@ -66,6 +69,7 @@ function rulesOf(document: unknown): RuleLike[] {
 }
 
 export function itemLike(item: Item): ItemLike {
+	const link = grantedSpellLinkOf(item);
 	return {
 		id: item.id ?? '',
 		uuid: item.uuid ?? '',
@@ -76,6 +80,14 @@ export function itemLike(item: Item): ItemLike {
 		rules: rulesOf(item),
 		unusable: !!(item as UsableItem).unusable,
 		formId: actorTransformIdOf(item) ?? undefined,
+		grantedBy: link?.item,
+		...(item.type === 'spell' && link && item.parent
+			? {
+					castMana: onlyCostOfSpell(item.parent as never, item)
+						? 0
+						: castManaOf(item.parent as never, item as never),
+				}
+			: {}),
 	};
 }
 

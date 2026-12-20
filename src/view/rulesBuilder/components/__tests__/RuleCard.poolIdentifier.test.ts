@@ -1,12 +1,9 @@
 import { fireEvent, render } from '@testing-library/svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubSchemaFieldRenderGlobals } from '../../../../../tests/fixtures/schemaFieldRender.js';
 import RuleCard from '../RuleCard.svelte';
 
-vi.stubGlobal('fromUuidSync', () => null);
-
-const proseMirrorMock = foundry.applications.elements.HTMLProseMirrorElement
-	.create as unknown as ReturnType<typeof vi.fn>;
-proseMirrorMock.mockImplementation(() => document.createElement('div'));
+stubSchemaFieldRenderGlobals();
 
 const updateRule = vi.fn().mockResolvedValue(undefined);
 const manager = { updateRule };

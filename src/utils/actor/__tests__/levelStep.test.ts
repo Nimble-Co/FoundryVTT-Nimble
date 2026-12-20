@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SYSTEM_ID } from '#system';
 
 import { hpGained } from '../actorHpChangePaths.js';
 
@@ -246,6 +247,73 @@ describe('applyLevel', () => {
 		expect(plan.deleteItemIds).toEqual(['old-pick']);
 		expect(plan.historyEntry.releasedFeatures).toEqual([{ uuid: 'uuid-old', level: 2 }]);
 		expect(after.actor.system.levelUpHistory[0].grantedFeatureIds).toEqual([]);
+	});
+
+	describe('a spell that a feature names', () => {
+		const namedGrant = (...uuids: string[]) => ({
+			type: 'grantSpells',
+			id: 'grant',
+			mode: 'auto',
+			uuids,
+			schools: [],
+			tiers: [0],
+		});
+		const withRules = (item: LevelStepSource, rules: unknown[]): LevelStepSource => ({
+			...item,
+			system: { rules },
+		});
+		const linkOf = (plan: LevelStepPlan, name: string) =>
+			(plan.createItems.find((item) => item.name === name) as { flags?: object }).flags;
+
+		it('is a Granted Spell from the new feature, which stays', () => {
+			const { plan } = levelUp(hero(14), {
+				featureSources: [withRules(source('Enveloped'), [namedGrant('uuid-Dragonform')])],
+				spellSources: [source('Dragonform', 'spell')],
+			});
+
+			expect(linkOf(plan, 'Dragonform')).toEqual({
+				[SYSTEM_ID]: { grantedSpell: { item: 'id-0', rule: 'grant', stays: true } },
+			});
+		});
+
+		it('links to an owned feature that names it', () => {
+			const owned = {
+				id: 'feat-reprisal',
+				type: 'feature',
+				name: 'Reprisal',
+				system: { rules: [namedGrant('uuid-Glacier Strike')] },
+			};
+			const { plan } = levelUp(hero(15, [], [owned]), {
+				spellSources: [source('Glacier Strike', 'spell')],
+			});
+
+			expect(linkOf(plan, 'Glacier Strike')).toEqual({
+				[SYSTEM_ID]: { grantedSpell: { item: 'feat-reprisal', rule: 'grant', stays: true } },
+			});
+		});
+
+		it('a spell from a school grant has no link', () => {
+			const { plan } = levelUp(hero(2), {
+				featureSources: [withRules(source('Enveloped'), [namedGrant('uuid-Dragonform')])],
+				spellSources: [source('Spark', 'spell')],
+			});
+
+			expect(linkOf(plan, 'Spark')).toBeUndefined();
+		});
+
+		it('an object that names the spell gives no link', () => {
+			const wand = {
+				id: 'wand',
+				type: 'object',
+				name: 'Wand',
+				system: { rules: [namedGrant('uuid-Spark')] },
+			};
+			const { plan } = levelUp(hero(2, [], [wand]), {
+				spellSources: [source('Spark', 'spell')],
+			});
+
+			expect(linkOf(plan, 'Spark')).toBeUndefined();
+		});
 	});
 });
 

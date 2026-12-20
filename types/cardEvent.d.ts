@@ -191,6 +191,9 @@ export interface LineChoice {
 	holderUuid: string;
 }
 
+/** What a free use does not spend or check. Unlocked tier: the spell casts above it. */
+export type FreeUseOf = UseItemFreeOf | 'unlockedTier';
+
 /** What led to a free use. */
 export interface FreeUseCause {
 	/** The rules whose free uses led to this one, as `ruleKey()` gives them. A rule does not set itself off again. */
@@ -205,14 +208,24 @@ export interface SpellTierRange {
 	highest: number;
 }
 
+/** The schools a free spell can come from. */
+export interface SpellSchoolFilter {
+	/** A school that the hero's features give. */
+	known?: boolean;
+	/** A school that the hero did not cast a spell from this turn. */
+	notCastThisTurn?: boolean;
+}
+
 /** A free use that waits for a click: the button uses one of the items, in its normal window. */
 export interface FreeUseAction extends HolderLine {
 	kind: 'freeUse';
 	items: UseItemRef[];
 	/** In place of `items`: a spell the holder knows, can use and can cast now, in these tiers. */
 	spellTiers?: SpellTierRange;
+	/** With `spellTiers`: only spells of these schools. */
+	spellSchools?: SpellSchoolFilter;
 	free: FreeUseCause & {
-		of: UseItemFreeOf[];
+		of: FreeUseOf[];
 		reason: CardEventText;
 		upcast?: boolean;
 		/** The pool that pays 1 charge when the item is used. */
@@ -221,12 +234,24 @@ export interface FreeUseAction extends HolderLine {
 		noTempHp?: boolean;
 		/** No upcast above this tier, and free of mana, no tier up to it costs mana. */
 		highestTier?: number;
+		/** The use spends its actions. */
+		spendsAction?: boolean;
+		/** The use is a reaction: its line and tag say Reaction. */
+		reaction?: boolean;
+		/** The actions the use spends, in place of the item's action cost. */
+		actionCost?: number;
+		/** The damage of the use is multiplied by it. */
+		damageMultiplier?: number;
+		/** The tokens the use targets, by uuid, in place of the user's targets. */
+		targets?: string[];
 	};
 	/** The use starts with the roll mode that the attack on this card has when it is used. */
 	sameRollMode?: boolean;
 	choice?: LineChoice;
 	/** The click leaves out the item that gave the holder's current Form. */
 	notCurrentForm?: boolean;
+	/** A spell in `items` that the holder does not have is cast from a copy. */
+	copyIfNotOwned?: boolean;
 	/** waiting: the button shows. using: a click is using it. used: done. */
 	state: 'waiting' | 'using' | 'used';
 }

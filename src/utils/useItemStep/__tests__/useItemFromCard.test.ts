@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UseItemNode } from '#types/effectTree.js';
 import { type InlineUseFixture, inlineUseFixture } from '../../../../tests/fixtures/inlineUse.js';
+import { unidentifiedRing } from '../../../../tests/fixtures/unidentifiedObject.js';
 import { itemStepUsed, useItemFromCard } from '../useItemFromCard.js';
 
 type Globals = Record<string, any>;
@@ -88,6 +89,23 @@ describe('a Use an Item button on a card', () => {
 		expect(itemStepUsed(card, 'sting-step')).toBe(true);
 		expect(await useItemFromCard(card, step())).toBe(false);
 		expect(actor.prepareItemUse).toHaveBeenCalledTimes(1);
+	});
+
+	it('names the unidentified object of the card by its unidentified name on the card of the use', async () => {
+		const { actor, card } = setup();
+		const ring = { ...unidentifiedRing(), uuid: 'Item.gaze', actor };
+		globals.fromUuidSync = () => ring;
+
+		await useItemFromCard(card, step());
+
+		expect(actor.prepareItemUse).toHaveBeenCalledWith(
+			'sting',
+			expect.objectContaining({
+				free: expect.objectContaining({
+					reason: { key: 'NIMBLE.useItemStep.reason', data: { feature: 'Plain Ring' } },
+				}),
+			}),
+		);
 	});
 
 	it('leaves the button when the player cancels', async () => {

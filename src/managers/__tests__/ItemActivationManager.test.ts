@@ -2219,6 +2219,41 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			expect((await manager.choose())?.targets).toEqual([goblin]);
 		});
 
+		describe('named by a free use', () => {
+			const free = { of: ['uses'], reason: { key: 'Reaction' }, aimed: true };
+			const goblinActor = { name: 'Goblin' };
+
+			function useAt(token: object | null) {
+				const document = { uuid: 'Scene.far.Token.goblin', actor: goblinActor, object: token };
+				(globalThis as Record<string, unknown>).fromUuidSync = (uuid: string) =>
+					uuid === document.uuid ? document : null;
+				globals.game.user.targets = [{ document: { uuid: 'Token.ally' } }];
+				return new ItemActivationManager(
+					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+					{ free: { ...free, targets: ['Scene.far.Token.goblin'] } } as never,
+				);
+			}
+
+			const savedFromUuidSync = (globalThis as Record<string, unknown>).fromUuidSync;
+
+			afterEach(() => {
+				(globalThis as Record<string, unknown>).fromUuidSync = savedFromUuidSync;
+			});
+
+			it('are the named tokens, not the user targets', async () => {
+				const placed = { document: { uuid: 'Scene.far.Token.goblin' }, actor: goblinActor };
+
+				expect((await useAt(placed).choose())?.targets).toEqual([placed]);
+			});
+
+			it('are found also on a scene that the user does not view', async () => {
+				const [target] = (await useAt(null).choose())?.targets ?? [];
+
+				expect(target?.document.uuid).toBe('Scene.far.Token.goblin');
+				expect(target?.actor).toBe(goblinActor);
+			});
+		});
+
 		async function critWithTwoTargets(options: ItemActivationManager.ActivationOptions) {
 			globals.game.user.targets = [
 				{ document: { uuid: 'Token.goblin' } },
@@ -3148,6 +3183,54 @@ describe('ItemActivationManager.getData (rolls)', () => {
 			expect(ui.notifications?.warn).toHaveBeenCalledWith(
 				'This spell is above your highest unlocked spell tier (1), so you cannot cast it.',
 			);
+		});
+
+		describe('a free use free of the unlocked tier', () => {
+			function castAboveUnlockedTier(of: string[], manaToSpend = 2) {
+				mockActor.system.resources = {
+					mana: { current: 10, max: 10 },
+					highestUnlockedSpellTier: 1,
+				};
+				mockItem.type = 'spell';
+				mockItem.system.tier = 2;
+				mockItem.system.scaling = { mode: 'upcast', deltas: [] };
+				mockItem.system.activation = { effects: [] };
+				dialogState.result = { rollMode: 0, upcast: { manaToSpend } };
+				manager = new ItemActivationManager(
+					mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
+					{ free: { of, reason: { key: 'For free' }, upcast: true } as never },
+				);
+				mockReconstructEffectsTree.mockReturnValue([]);
+				return manager.choose();
+			}
+
+			it('casts a spell above the unlocked tier, and the cast window knows it', async () => {
+				const chosen = await castAboveUnlockedTier(['mana', 'unlockedTier']);
+
+				expect(chosen).not.toBeNull();
+				expect((MockSpellUpcastDialog.mock.calls[0] as unknown[] | undefined)?.[3]).toMatchObject({
+					ignoresUnlockedTier: true,
+				});
+			});
+
+			it('still stops an upcast at the spell tier when the unlocked tier is lower', async () => {
+				const chosen = await castAboveUnlockedTier(['mana', 'unlockedTier'], 3);
+
+				expect(chosen).toBeNull();
+				expect(ui.notifications?.error).toHaveBeenCalledWith(
+					'Cannot spend more mana than your highest unlocked spell tier (2).',
+				);
+			});
+
+			it('is refused above the unlocked tier on a free use without it', async () => {
+				const chosen = await castAboveUnlockedTier(['mana']);
+
+				expect(chosen).toBeNull();
+				expect(MockSpellUpcastDialog).not.toHaveBeenCalled();
+				expect(ui.notifications?.warn).toHaveBeenCalledWith(
+					'This spell is above your highest unlocked spell tier (1), so you cannot cast it.',
+				);
+			});
 		});
 
 		it('lets an actor with no tier ladder cast a tiered spell at its own tier', async () => {

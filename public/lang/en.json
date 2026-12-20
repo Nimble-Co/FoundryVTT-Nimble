@@ -361,6 +361,7 @@
 				"used": "USED",
 				"free": "Free",
 				"endName": "End {name}",
+				"grantedBy": "From {source}",
 				"endTransformationFree": "Free. Ends the transformation and restores your actor.",
 				"formLine": "{form} form, {line}",
 				"mana": "{cost} mana",
@@ -1012,6 +1013,7 @@
 					"textPaid": "{name} uses {item}"
 				},
 				"inlineUse": {
+					"reaction": "Reaction",
 					"showLabel": "Show the steps of {item}",
 					"hideLabel": "Hide the steps of {item}",
 					"steps": "The steps of {item}",
@@ -1361,12 +1363,16 @@
 				"text": "{text}",
 				"one": "Use {item} for free",
 				"several": "Use one of {items} for free",
+				"reactionOne": "Use {item} as a reaction",
+				"reactionSeveral": "Use one of {items} as a reaction",
 				"use": "Use",
 				"useLabel": "{name}: {text}",
 				"used": "Used",
 				"noCharge": "No {pool} charges left",
 				"cantrip": "Cast a Cantrip for free",
 				"spell": "Cast a spell for free: {tiers}",
+				"reactionCantrip": "Cast a Cantrip as a reaction",
+				"reactionSpell": "Cast a spell as a reaction: {tiers}",
 				"tierRange": "{lowest} to {highest}",
 				"noSpell": "No spell to cast: {tiers}"
 			}
@@ -2138,6 +2144,7 @@
 			"ruleFailureNotOnItem": "A \"{type}\" rule works only on an effect, not on an item.",
 			"ruleFailureValidation": "The rule failed validation and has been disabled.",
 			"ruleFailureMalformed": "The rule source is malformed.",
+			"wrongItemType": "This rule does nothing on this item type ({type}). It works only on these item types: {types}.",
 			"addRule": "Add Rule",
 			"cancel": "Cancel",
 			"ruleSingular": "rule",
@@ -2481,6 +2488,14 @@
 					"label": "Use without a charge",
 					"hint": "The roll window gets a tick, off at first, to use the item and spend no charge, for a use that another feature makes free. The system changes nothing else of that use: what a free use does not give stays with the player."
 				},
+				"spentOn": {
+					"label": "Spent on",
+					"hint": "A use of this item, or a cast of a spell that this item grants with a Grant Spells rule (a wand). With the second, a use of the item itself spends no charge.",
+					"choices": {
+						"use": "A use of this item",
+						"grantedSpells": "A cast of a spell it grants"
+					}
+				},
 				"oncePerTurn": {
 					"label": "1/turn",
 					"hint": "One use each turn, of any creature. The 1/turn options on the same item, such as a Defend option, share it. Outside combat there is no limit."
@@ -2612,6 +2627,19 @@
 				"replacesSpellCost": {
 					"label": "Spend in place of the spell's cost",
 					"hint": "The option's cost takes the place of what the spell costs, mana or a class pool. The option is a button under Spend in the cast window, next to the spell's own cost. The spell casts at its own tier."
+				},
+				"onlyCostOfGrantedSpells": {
+					"label": "Only cost of its Granted Spells",
+					"hint": "On a Granted Spell that a Grant Spells rule on this item gives, the cast window does not offer the spell's own cost. This option is the first Spend button and pays when the player chooses no other Spend. The hero's own copy of the spell keeps its own cost, with this option as a choice."
+				},
+				"casterTarget": {
+					"label": "The caster is a target",
+					"hint": "A cast with this option puts the caster's token in the targets of the card. With advantage, the caster's save from that card has advantage.",
+					"choices": {
+						"none": "No",
+						"target": "Yes",
+						"advantage": "Yes, with advantage on their save"
+					}
 				},
 				"manaSet": {
 					"label": "Set the mana cost to",
@@ -3215,6 +3243,30 @@
 				"chosenSchools": {
 					"label": "Chosen schools",
 					"hint": "The schools that the player chose. The character knows these schools. Character creation and the level-up window set them."
+				},
+				"castTier": {
+					"label": "Always cast at tier",
+					"hint": "Every cast of the granted spells resolves at this tier, and never below the spell's own tier. A tier above the unlocked tier also needs Unlocked tier Ignore. Leave it empty to cast at the normal tier."
+				},
+				"mana": {
+					"label": "Mana",
+					"hint": "None: the grant pays the mana of the cast, or the class's own spell cost. An upcast above that tier still costs mana. Other costs from rules still apply.",
+					"normal": "Normal",
+					"none": "None"
+				},
+				"unlockedTier": {
+					"label": "Unlocked tier",
+					"hint": "Ignore: the hero can cast the granted spells above their unlocked tier. An upcast still stops at the unlocked tier.",
+					"normal": "Normal",
+					"ignore": "Ignore"
+				},
+				"wandCheck": {
+					"label": "Wand check",
+					"hint": "A hero without the Wands weapon proficiency makes a DC 10 + spell tier Arcana check after the cast window. On a failure the spell is not cast, but its actions and its charge are spent."
+				},
+				"castActions": {
+					"label": "Cast actions",
+					"hint": "The actions each cast of the granted spells takes, in place of the spell's casting time. Leave it empty to use the spell's own casting time."
 				}
 			},
 			"healingPotionBonus": {
@@ -3608,7 +3660,9 @@
 						"onTransform": "You transform",
 						"onChangeForm": "You change form",
 						"onReturnToNormal": "You return to your normal form",
-						"onEndTransformation": "You use End transformation"
+						"onEndTransformation": "You use End transformation",
+						"onEnemyMiss": "An enemy near you misses an attack",
+						"onMinionDeath": "A minion dies"
 					}
 				},
 				"manaAtLeast": {
@@ -3617,10 +3671,11 @@
 				},
 				"freeOf": {
 					"label": "Free of",
-					"hint": "The use never spends an action. Use limits: the use does not count toward the uses of the item, such as 1/turn, and needs none left. Mana: a spell costs no mana at its own tier. For a spell that the player chooses, an upcast up to the highest tier costs no mana too.",
+					"hint": "The use never spends an action. Use limits: the use does not count toward the uses of the item, such as 1/turn, and needs none left. Mana: a spell costs no mana at its own tier. For a spell that the player chooses, an upcast up to the highest tier costs no mana too. Unlocked tier: on this use only, the hero can cast a spell above their unlocked tier. An upcast still stops at the unlocked tier.",
 					"choices": {
 						"uses": "Use limits",
-						"mana": "Mana"
+						"mana": "Mana",
+						"unlockedTier": "Unlocked tier"
 					}
 				},
 				"upcast": {
@@ -3632,6 +3687,7 @@
 					"hint": "For You crit with an attack: a struck creature must be your quarry. A crit against anyone else does not use the item."
 				},
 				"cardLine": "For free: {trigger} ({feature})",
+				"reactionLine": "Reaction: {trigger} ({feature})",
 				"reasons": {
 					"onHit": "you hit with an attack",
 					"onCrit": "you hit with a crit",
@@ -3650,7 +3706,10 @@
 					"onTransform": "you transformed",
 					"onChangeForm": "you changed form",
 					"onReturnToNormal": "you returned to your normal form",
-					"onEndTransformation": "you used End transformation"
+					"onEndTransformation": "you used End transformation",
+					"onEnemyMiss": "an enemy within {spaces} spaces missed an attack",
+					"onEnemyMissAny": "an enemy missed an attack",
+					"onMinionDeath": "a minion died"
 				},
 				"uses": {
 					"label": "What it uses",
@@ -3664,6 +3723,10 @@
 				"items": {
 					"label": "Items",
 					"hint": "The player can pick only the items that the creature has and can use."
+				},
+				"copyIfNotOwned": {
+					"label": "Cast a copy of a spell the creature does not have",
+					"hint": "A spell in the list that the creature does not have is cast from a copy of the compendium spell. The creature gets no new item. A spell that it has is cast as its own."
 				},
 				"how": {
 					"label": "How",
@@ -3701,6 +3764,17 @@
 					"lowest": "Lowest tier",
 					"highest": "Highest tier"
 				},
+				"spellSchools": {
+					"label": "Spell schools",
+					"known": {
+						"label": "Known schools only",
+						"hint": "The list shows only spells of a school that the creature's features give it."
+					},
+					"notCastThisTurn": {
+						"label": "Schools not cast this turn",
+						"hint": "The list leaves out the schools that the creature cast a spell from this turn. Outside combat, all schools show."
+					}
+				},
 				"tieredSpellsOnly": {
 					"label": "Tiered spells only",
 					"hint": "For the attack triggers: only when the attack is a tiered spell. A cantrip or a weapon does not count."
@@ -3709,7 +3783,23 @@
 					"label": "Same advantage or disadvantage",
 					"hint": "The free use starts with the advantage or disadvantage of the attack, as it is when the use is made, also after a reroll. The player can still change it in the window."
 				},
-				"aboveHighestTier": "This free use can upcast the spell up to Tier {maxTier}, and no higher."
+				"aboveHighestTier": "This free use can upcast the spell up to Tier {maxTier}, and no higher.",
+				"enemyWithin": {
+					"label": "Enemy within",
+					"hint": "For An enemy near you misses an attack: the enemy is this many spaces from the creature, or closer. The target of the attack can be anyone. 0: any distance on the scene."
+				},
+				"atEnemy": {
+					"label": "At the enemy",
+					"hint": "The use targets the enemy that missed, not the targets of the player."
+				},
+				"damageMultiplier": {
+					"label": "Damage multiplier",
+					"hint": "The damage of the free use is multiplied by this number, for that use only. 2 is double damage. 1 changes nothing."
+				},
+				"asReaction": {
+					"label": "As a reaction",
+					"hint": "The use is a Reaction: it spends 1 action, whatever the item costs, and its card says Reaction. Off: the use spends no action."
+				}
 			},
 			"additionalMark": {
 				"description": "When a Mark Target rule for the same flag, with End earlier marks on, marks a creature, you may also mark another creature within a number of spaces of it, for free. This costs no action and no charges.",
@@ -3781,7 +3871,7 @@
 			},
 			"attackOrigin": {
 				"label": "Only attacks made through",
-				"hint": "The identifier of the feature, such as coordinated-strike. Leave blank for every attack."
+				"hint": "The identifier of the feature that causes the attack, such as coordinated-strike, or of the item that attacks, such as shadow-blast. Leave blank for every attack."
 			},
 			"originAttacker": {
 				"label": "Attacks by",
@@ -6609,6 +6699,12 @@
 				},
 				"noTempHp": "Gives no temp HP",
 				"notCurrentForm": "Not for the current form",
+				"copyIfNotOwned": "Cast a copy of a spell the creature does not have",
+				"spellChoice": "A spell the player chooses",
+				"lowestTier": "Lowest tier",
+				"highestTier": "Highest tier",
+				"knownSchools": "Known schools only",
+				"schoolsNotCastThisTurn": "Schools not cast this turn",
 				"text": "Text on the card",
 				"textHint": "For what the table checks."
 			}
@@ -7661,6 +7757,9 @@
 				"notesHeading": "Notes",
 				"identifierChanged": "Identifier {from} is now {to}. Links in this world were changed too. Check macros and modules that use {from}.",
 				"identifierKept": "Kept the link to {identifier}: more than one item had this Identifier. Change it by hand.",
+				"grantedSpellAdded": "Added {spell} as a Granted Spell of {feature}.",
+				"grantedSpellLinked": "{spell} is now a Granted Spell of {feature}. No second row was added.",
+				"rulesOnWhileNotEquipped": "Turned on again: {rules}. An object that is not equipped keeps these rules on.",
 				"gmEditedHint": "These copies do not hold the old compendium data. Possibly someone edited them. The migration did not change them, so it did not replace an edit. Change them by hand, or replace them with a new copy from the compendium.",
 				"errorsHeading": "Errors",
 				"structureStillRan": "Changes to the data structure still ran on these copies.",
@@ -7888,6 +7987,14 @@
 				"inventory": "Inventory",
 				"character": "Character"
 			}
+		},
+		"arcanaCastCheck": {
+			"flavor": "{item}: {outcome}"
+		},
+		"wandCheck": {
+			"checkHint": "You are not proficient with wands, so this cast needs a DC {dc} Arcana check. Success or failure, the cast's actions and the charge are spent.",
+			"passed": "DC {dc} Arcana check passed. The wand casts the spell.",
+			"failed": "DC {dc} Arcana check failed. The spell is not cast. Its actions and the charge are spent."
 		},
 		"spellScroll": {
 			"name": "Scroll of {spell}",
@@ -8270,6 +8377,7 @@
 				"use": "Use",
 				"used": "Used",
 				"oneOf": "One of {names}",
+				"spell": "A spell: {tiers}",
 				"usedAlready": "This was used already."
 			}
 		}

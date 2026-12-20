@@ -32,6 +32,10 @@ export interface ItemLike {
 	unusable?: boolean;
 	/** the id of the effect of the Form that the item is a part of; absent = not a part of a Form */
 	formId?: string;
+	/** a Granted Spell: the id of the item that gives it; absent = no grant gave it */
+	grantedBy?: string;
+	/** a Granted Spell: the mana a cast at its grant's tier costs; absent = the spell tier */
+	castMana?: number;
 }
 
 export interface EffectLike {

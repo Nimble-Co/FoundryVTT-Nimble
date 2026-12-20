@@ -32,6 +32,11 @@ export function itemTurnUseKey(itemUuid: string | null | undefined): string {
 	return `${itemUuid ?? ''}:oncePerTurn`;
 }
 
+/** The per-turn record that the creature cast a spell of this school. */
+export function spellSchoolTurnKey(school: string): string {
+	return `spellSchool:${school}`;
+}
+
 /** Whether a 1/turn use with this key was spent this turn. Outside combat there is no limit. */
 export function usedThisTurn(actor: Actor | null | undefined, key: string): boolean {
 	const turn = currentTurnId();

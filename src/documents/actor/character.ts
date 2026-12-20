@@ -45,6 +45,7 @@ import planOptionSwap, { type OptionSwapPlan } from '#utils/optionSwap/planOptio
 import resolveOptionSwapOffer from '#utils/optionSwap/resolveOptionSwapOffer.ts';
 import summarizeOptionSwap from '#utils/optionSwap/summarizeOptionSwap.ts';
 import { getHighestSpellTier } from '#utils/spell/getHighestSpellTier.ts';
+import { GRANTED_SPELL_CREATE } from '#utils/spell/grantedSpellLink.ts';
 import CharacterMetaConfigDialog from '#view/dialogs/CharacterMetaConfigDialog.svelte';
 import getDeterministicBonus from '../../dice/getDeterministicBonus.ts';
 import { NimbleRoll } from '../../dice/NimbleRoll.js';
@@ -279,9 +280,14 @@ async function writeLevelStep(
 	plan: LevelStepPlan,
 ): Promise<void> {
 	if (plan.createItems.length > 0) {
-		await actor.createEmbeddedDocuments('Item', plan.createItems as unknown as Item.CreateData[], {
-			keepId: true,
-		});
+		await actor.createEmbeddedDocuments(
+			'Item',
+			plan.createItems as unknown as Item.CreateData[],
+			{
+				keepId: true,
+				...GRANTED_SPELL_CREATE,
+			} as Item.Database.CreateOperation,
+		);
 	}
 	if (plan.deleteItemIds.length > 0) {
 		await actor.deleteEmbeddedDocuments('Item', plan.deleteItemIds);
@@ -694,7 +700,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			if (!container || !(await confirmUnequipToStore(object, container))) return false;
 
 			update['system.equipped'] = false;
-			update['system.rules'] = item.rules.withAllRulesDisabled(true);
+			update['system.rules'] = item.rules.withEquipState(false);
 		}
 
 		await this.updateItem(itemId, update);
@@ -2335,18 +2341,22 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		this.#dialogs.metaConfig.render(true);
 	}
 
-	override async prepareItemUse(
-		id: string,
+	override async prepareUseOf(
+		used: Item,
 		requested: Record<string, unknown> = {},
 	): Promise<PreparedUse | null> {
-		const item = this.items.get(id);
+		const item = used as Item.Implementation;
 		if (item && refuseUnusable(this, item)) return null;
 		const options = withFreeNormalUse(this, item, requested);
-		const free = options.free as { spendsAction?: boolean; rollMode?: number } | undefined;
+		const free = options.free as
+			| { spendsAction?: boolean; actionCost?: number; rollMode?: number }
+			| undefined;
 		const paysActions = !options.skipActionDeduction && (!free || free.spendsAction === true);
 		const force = options.force === true;
 		// Read before the use: the use can end an effect that changes the cost.
-		const itemActionCost = item ? resolveCharacterItemActionCost(this, item as ActivatableItem) : 0;
+		const itemActionCost = !item
+			? 0
+			: (free?.actionCost ?? resolveCharacterItemActionCost(this, item as ActivatableItem));
 
 		// Soft-block gate: when the activation costs more actions than the
 		// combatant has remaining, confirm before any activation side effects
@@ -2369,7 +2379,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		})
 			? attacksMadeThisTurn(this)
 			: 0;
-		const use = await super.prepareItemUse(id, {
+		const use = await super.prepareUseOf(used, {
 			...options,
 			// A free use with the roll mode of its attack keeps that mode.
 			...(rushed > 0 && options.rollMode === undefined && free?.rollMode === undefined
@@ -2389,7 +2399,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			actionCostChanges: use.actionCostChanges,
 			finish: async () => {
 				const card = await use.finish();
-				if (card && usesCountAsAttack(item, options)) await recordAttack(this);
+				if (card && usesCountAsAttack(item, options, card as never)) await recordAttack(this);
 				if (card && item && paysActions) await this.#spendActions(item, card, itemActionCost);
 				return card;
 			},

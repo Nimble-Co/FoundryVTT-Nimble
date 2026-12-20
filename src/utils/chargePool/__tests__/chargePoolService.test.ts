@@ -771,7 +771,7 @@ describe('ChargePoolService', () => {
 		expect(afterPool).toBeDefined();
 	});
 
-	it('items with same identifier on same actor share a pool', async () => {
+	it('items with the same pool identifier on one actor keep their own pools', async () => {
 		const actor = createMockActor({
 			items: [
 				{
@@ -847,8 +847,7 @@ describe('ChargePoolService', () => {
 		const validation1 = validateItemChargeConsumption(potion1 as unknown as Item.Implementation);
 		const validation2 = validateItemChargeConsumption(potion2 as unknown as Item.Implementation);
 
-		expect(validation1.ok).toBe(false);
-		expect(validation1.failure?.code).toBe('insufficientCharges');
+		expect(validation1.ok).toBe(true);
 		expect(validation2.ok).toBe(false);
 		expect(validation2.failure?.code).toBe('insufficientCharges');
 	});

@@ -20,6 +20,8 @@ function useOptionOfRule(actor: Actor | null | undefined, rule: UseOptionRule): 
 	const key = rule.key;
 	const pool = String(rule.chargePoolIdentifier ?? '').trim();
 	const parent = rule.parentDocument;
+	const onlyCostOfGrants = rule.onlyCostOfGrantedSpells === true && rule.replacesSpellCost === true;
+	const itemId = isEffectParent(parent) ? null : (parent as { id?: string | null } | null)?.id;
 	return {
 		key,
 		name: rule.resourceCost.source ?? '',
@@ -33,8 +35,10 @@ function useOptionOfRule(actor: Actor | null | undefined, rule: UseOptionRule): 
 		manaChange: rule.manaChange ?? null,
 		freeCopy: rule.freeCopy === true,
 		replacesSpellCost: rule.replacesSpellCost === true,
+		...(onlyCostOfGrants && itemId ? { onlyCostOfGrantsFrom: itemId } : {}),
 		manaSet: manaSetOf(rule.manaSet),
 		effect: rule.effectAfterCast,
+		casterTarget: rule.target === 'spell' ? rule.casterTarget : 'none',
 		used: pool ? !hasRuleCharge(actor, pool) : false,
 		...(rule.pickList.length > 0 ? { picks: rule.pickList } : {}),
 	};

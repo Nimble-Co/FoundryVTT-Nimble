@@ -189,28 +189,34 @@ describe('Stormborn (2)', () => {
 		]);
 	});
 
+	const cantrip = expect.objectContaining({
+		feature: 'Stormborn (2)',
+		spellTiers: { lowest: 0, highest: 0 },
+		host: { moment: expect.objectContaining({ key: 'once:end' }) },
+	});
+
 	it.each(ACTOR_TRANSFORM_IDS)(
-		'End transformation on %s offers a free cantrip as a button',
+		'End transformation on %s offers one free cantrip as a button',
 		async (form) => {
 			const offers = await offersFor(hero([STORMBORN], { form }), [
 				'onReturnToNormal',
 				'onEndTransformation',
 			]);
 
-			expect(offers).toEqual([
-				expect.objectContaining({
-					feature: 'Stormborn (2)',
-					spellTiers: { lowest: 0, highest: 0 },
-					host: { moment: expect.objectContaining({ key: 'once:end' }) },
-				}),
-			]);
+			expect(offers).toEqual([cantrip]);
 		},
 	);
 
-	it('offers nothing when the form ends in another way, or changes', async () => {
+	it.each(ACTOR_TRANSFORM_IDS)(
+		'every other end of %s (a spell cast, 0 HP, the effect deleted) offers it too',
+		async (form) => {
+			expect(await offersFor(hero([STORMBORN], { form }), ['onReturnToNormal'])).toEqual([cantrip]);
+		},
+	);
+
+	it('offers nothing when the form changes, as Beastshift does not end', async () => {
 		const tessa = hero([STORMBORN], { form: 'fearsome-beast' });
 
-		expect(await offersFor(tessa, ['onReturnToNormal'])).toEqual([]);
 		expect(await offersFor(tessa, ['onChangeForm'], 'next')).toEqual([]);
 	});
 

@@ -57,6 +57,53 @@ describe('itemLike', () => {
 	});
 });
 
+describe('itemLike of a Granted Spell', () => {
+	function hero(rules: object[]) {
+		const pact = {
+			id: 'pact',
+			type: 'feature',
+			rules: new Map([['grant', { type: 'grantSpells', castTier: null, mana: 'normal' }]]),
+		};
+		return {
+			items: { contents: [pact] },
+			rules,
+			getRollData: () => ({}),
+			system: { resources: { highestUnlockedSpellTier: 3 } },
+		};
+	}
+
+	function grantedSpell(actor: object) {
+		return {
+			...itemWith([]),
+			type: 'spell',
+			parent: actor,
+			system: { tier: 2 },
+			flags: { nimble: { grantedSpell: { item: 'pact', rule: 'grant', stays: true } } },
+		} as unknown as Item;
+	}
+
+	const onlyCost = {
+		type: 'useOption',
+		key: 'pact.option',
+		appliesTo: () => true,
+		appliesToSpell: () => true,
+		parentDocument: { id: 'pact', name: 'Pact', uuid: 'Actor.a.Item.pact' },
+		resourceCost: { kind: 'hp', amount: 9, source: 'Pact' },
+		chargePoolIdentifier: '',
+		replacesSpellCost: true,
+		onlyCostOfGrantedSpells: true,
+		pickList: [],
+	};
+
+	it('casts for no mana when an option of its source item is its only cost', () => {
+		expect(itemLike(grantedSpell(hero([onlyCost]))).castMana).toBe(0);
+	});
+
+	it('casts for its tier in mana with no such option', () => {
+		expect(itemLike(grantedSpell(hero([]))).castMana).toBe(2);
+	});
+});
+
 describe('effectLike', () => {
 	beforeEach(() => {
 		vi.stubGlobal('fromUuidSync', () => null);

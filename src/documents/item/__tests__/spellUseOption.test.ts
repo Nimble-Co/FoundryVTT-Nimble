@@ -71,7 +71,13 @@ interface OptionData {
 
 /** A feature on the actor with a Spell or Attack Option rule. */
 function giveOption(actor: Hero, name: string, data: OptionData = {}) {
-	const item = { name, uuid: `Actor.mage.Item.${name}`, actor, getDomain: () => new Set() };
+	const item = {
+		id: name,
+		name,
+		uuid: `Actor.mage.Item.${name}`,
+		actor,
+		getDomain: () => new Set(),
+	};
 	const rule = new UseOptionRule({ type: 'useOption' } as never, { strict: false });
 	Object.assign(rule, {
 		id: 'option',
@@ -931,6 +937,142 @@ describe('a different spend in place of the spell cost', () => {
 
 		const costs = cardOf(item)?.system.costs as CardResourceCost[];
 		expect(costs.map(cardCostLine)).toEqual(['Cost: 10 temp HP (Shadowfrost)']);
+	});
+});
+
+describe('a spend that is the only cost of the Granted Spells of its item', () => {
+	/** A feature whose option pays 10 temp HP in place of the cost, and is the only cost of its grants. */
+	function onlyCostOption(actor: Hero) {
+		return giveOption(actor, 'Frost Pact', {
+			amount: '10',
+			pool: '',
+			more: {
+				kind: 'tempHp',
+				spells: ['rimeblades'],
+				replacesSpellCost: true,
+				onlyCostOfGrantedSpells: true,
+			},
+		});
+	}
+
+	function grantedBy(item: ReturnType<typeof iceSpell>, source: string) {
+		return Object.assign(item, {
+			flags: { nimble: { grantedSpell: { item: source, rule: 'grant', stays: true } } },
+		});
+	}
+
+	const spendGroupOf = () =>
+		(dialog.opened[0]?.useOptionGroups as Array<Record<string, any>>).find((group) => group.spend);
+
+	it('puts the option first under Spend on a Granted Spell of its item, keeps the other spends, and drops the spell cost', async () => {
+		const actor = shadowmancer({ tempHp: 12 });
+		const pact = onlyCostOption(actor);
+		const frost = shadowfrost(actor);
+		choose(pact.key);
+
+		await grantedBy(iceSpell(actor), 'Frost Pact').activate();
+
+		const group = spendGroupOf();
+		expect(group?.withoutOwnCost).toBe(true);
+		expect(group?.options.map((option: { key: string }) => option.key)).toEqual([
+			pact.key,
+			frost.key,
+		]);
+	});
+
+	it('pays the option on a Granted Spell of its item when no spend is chosen, also beside another spend', async () => {
+		const actor = shadowmancer({ tempHp: 12 });
+		shadowfrost(actor);
+		onlyCostOption(actor);
+		const item = grantedBy(iceSpell(actor), 'Frost Pact');
+
+		await item.activate();
+
+		expect(actor.system.attributes.hp.temp).toBe(2);
+		expect(pilferedLeft(actor)).toBe(3);
+		expect(cardOf(item)?.system.costs).toEqual([
+			{ kind: 'tempHp', amount: 10, source: 'Frost Pact' },
+		]);
+	});
+
+	it("is one choice beside the spell's own cost on the hero's own copy", async () => {
+		const actor = shadowmancer({ tempHp: 12 });
+		const pact = onlyCostOption(actor);
+		const item = iceSpell(actor);
+
+		await item.activate();
+
+		const group = spendGroupOf();
+		expect(group?.withoutOwnCost).toBeUndefined();
+		expect(group?.options.map((option: { key: string }) => option.key)).toEqual([pact.key]);
+		expect(actor.system.attributes.hp.temp).toBe(12);
+		expect(pilferedLeft(actor)).toBe(2);
+	});
+
+	it('is one choice beside the spell cost on a Granted Spell of another item', async () => {
+		const actor = shadowmancer({ tempHp: 12 });
+		onlyCostOption(actor);
+
+		await grantedBy(iceSpell(actor), 'Wand of Rimeblades').activate();
+
+		expect(spendGroupOf()?.withoutOwnCost).toBeUndefined();
+		expect(pilferedLeft(actor)).toBe(2);
+	});
+});
+
+describe('a spend that puts the caster in the targets', () => {
+	/** We'll ALL Burn!: Pyroclasm with no Pilfered Power, the caster in the damage, with advantage on the save. */
+	function wellAllBurn(actor: Hero) {
+		return giveOption(actor, "We'll ALL Burn!", {
+			amount: '0',
+			pool: '',
+			more: {
+				kind: 'mana',
+				spells: ['pyroclasm'],
+				replacesSpellCost: true,
+				onlyCostOfGrantedSpells: true,
+				casterTarget: 'advantage',
+			},
+		});
+	}
+
+	function grantedPyroclasm(actor: Hero) {
+		const item = spell(actor, 'Pyroclasm', 1);
+		return Object.assign(item, {
+			flags: { nimble: { grantedSpell: { item: "We'll ALL Burn!", rule: 'grant', stays: true } } },
+		});
+	}
+
+	function onScene(actor: Hero) {
+		Object.assign(actor, { getActiveTokens: () => [{ document: { uuid: 'Scene.s.Token.hero' } }] });
+	}
+
+	it('adds the caster to the targets of the card, with advantage on their save, and spends no Pilfered Power', async () => {
+		const actor = shadowmancer();
+		onScene(actor);
+		wellAllBurn(actor);
+		const item = grantedPyroclasm(actor);
+
+		await item.activate();
+
+		const card = cardOf(item);
+		expect(card?.system.targets).toEqual(['Scene.s.Token.hero']);
+		expect(card?.flags.nimble.casterSave).toEqual({ tokenUuid: 'Scene.s.Token.hero', rollMode: 1 });
+		expect(card?.system.costs).toEqual([]);
+		expect(pilferedLeft(actor)).toBe(3);
+	});
+
+	it('leaves the caster out of a cast without the option', async () => {
+		const actor = shadowmancer();
+		onScene(actor);
+		wellAllBurn(actor);
+		const item = spell(actor, 'Pyroclasm', 1);
+
+		await item.activate();
+
+		expect(cardOf(item)?.system.targets).toEqual([]);
+		expect(cardOf(item)?.flags.nimble).not.toHaveProperty('casterSave');
+		expect(pilferedLeft(actor)).toBe(2);
 	});
 });
 

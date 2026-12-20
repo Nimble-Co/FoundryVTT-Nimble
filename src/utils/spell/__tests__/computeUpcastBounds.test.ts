@@ -12,6 +12,17 @@ describe('computeUpcastBounds', () => {
 		expect(bounds).toEqual({ currentMana: 2, maxTier: 5, maxMana: 2, freeTierLimits: false });
 	});
 
+	it('lets the highest cast tier of a grant take the place of the unlocked tier', () => {
+		const bounds = computeUpcastBounds({
+			spellTier: 4,
+			resources: { mana: { current: 9 }, highestUnlockedSpellTier: 2 },
+			enforceManaCost: true,
+			highestCastTier: 4,
+		});
+
+		expect(bounds).toEqual({ currentMana: 9, maxTier: 4, maxMana: 4, freeTierLimits: false });
+	});
+
 	it('ignores mana but keeps the tier ladder when resource spending is manual', () => {
 		const bounds = computeUpcastBounds({
 			spellTier: 1,

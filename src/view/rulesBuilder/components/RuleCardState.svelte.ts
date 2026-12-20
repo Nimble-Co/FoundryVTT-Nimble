@@ -2,6 +2,8 @@ import { untrack } from 'svelte';
 import localize from '#utils/localize.js';
 import type { RuleCardProps } from '#view/rulesBuilder/types.js';
 import type { RuleFormGroup } from '../../../models/rules/_formLayout.js';
+import { fieldContextOf } from './isFieldShown.js';
+import { itemTypeWarning } from './itemTypeWarning.js';
 import { resolveFormGroups } from './ruleFormLayout.js';
 
 export const FIXED_FIELDS = new Set([
@@ -17,11 +19,13 @@ export const FIXED_FIELDS = new Set([
 
 const POOL_RULE_TYPES = new Set(['chargePool', 'dicePool']);
 
-export function createRuleCardState(
-	getRule: () => Record<string, unknown>,
-	getManager: () => RuleCardProps['manager'],
-	getIsNew: () => boolean = () => false,
-) {
+type RuleCardInputs = Pick<RuleCardProps, 'rule' | 'manager' | 'isNew' | 'document'>;
+
+export function createRuleCardState(getInputs: () => RuleCardInputs) {
+	const getRule = () => getInputs().rule;
+	const getManager = () => getInputs().manager;
+	const getIsNew = () => getInputs().isNew ?? false;
+	const getDocument = () => getInputs().document;
 	const { ruleDataModels, ruleTypes } = CONFIG.NIMBLE;
 	const RuleClass = $derived(ruleDataModels[getRule().type as string]);
 	// Data-aware: dual-phase rules (e.g. speedBonus with a formula value) only
@@ -40,6 +44,8 @@ export function createRuleCardState(
 	// failures, is silently absent or force-disabled at runtime while its source
 	// still renders here. Surface the reason so the card explains itself.
 	const failure = $derived(getManager()?.failureFor?.(getRule().id as string));
+	const wrongItemType = $derived(itemTypeWarning(RuleClass, getRule(), getDocument()));
+	const fieldContext = $derived(fieldContextOf(getDocument()));
 	const ruleLabel = $derived(
 		(getRule().label as string) ||
 			localize(ruleTypes[getRule().type as string] ?? (getRule().type as string)),
@@ -73,7 +79,9 @@ export function createRuleCardState(
 			?.formLayout ?? null,
 	);
 	const formGroups = $derived(
-		formLayout && schema ? resolveFormGroups(formLayout, schema, getRule(), FIXED_FIELDS) : null,
+		formLayout && schema
+			? resolveFormGroups(formLayout, schema, getRule(), FIXED_FIELDS, fieldContext)
+			: null,
 	);
 	const predicateInActorTransform = $derived(
 		Boolean(formLayout?.some((group) => group.fields.includes('predicate'))),
@@ -175,6 +183,12 @@ export function createRuleCardState(
 		},
 		get failure() {
 			return failure;
+		},
+		get wrongItemType() {
+			return wrongItemType;
+		},
+		get fieldContext() {
+			return fieldContext;
 		},
 		get ruleLabel() {
 			return ruleLabel;

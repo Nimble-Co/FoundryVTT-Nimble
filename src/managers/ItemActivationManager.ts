@@ -6,7 +6,7 @@ import type {
 } from '#types/actorTransformation.d.ts';
 import type { AttackHeldPlan } from '#types/attackHeldPlan.d.ts';
 import type { OfferBonus } from '#types/attackOutcome.d.ts';
-import type { FreeUseCause, FreeUseHost } from '#types/cardEvent.d.ts';
+import type { FreeUseCause, FreeUseHost, FreeUseOf } from '#types/cardEvent.d.ts';
 import type { ConditionalDamage } from '#types/conditionalDamage.d.ts';
 import type { ConditionRollMode } from '#types/conditionRollMode.d.ts';
 import type { DamagePart } from '#types/damagePart.d.ts';
@@ -16,7 +16,7 @@ import type { HeldChange } from '#types/heldChange.d.ts';
 import type { ActiveMaxDamage, MaxDamageChoice } from '#types/maxDamage.d.ts';
 import type { OtherCreature } from '#types/otherCreature.d.ts';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
-import type { ResolvedSpellCost, SpellLike } from '#types/spellCost.d.ts';
+import type { CastTierOptions, ResolvedSpellCost, SpellLike } from '#types/spellCost.d.ts';
 import type { UpcastResult } from '#types/spellScaling.js';
 import type {
 	ActionCostChange,
@@ -147,13 +147,17 @@ import {
 	UpcastError,
 	type UpcastErrorCode,
 } from '../utils/spell/applyUpcastDeltas.js';
+import type { CasterTarget } from '../utils/spell/casterTarget.js';
 import { computeUpcastBounds } from '../utils/spell/computeUpcastBounds.js';
 import {
 	exceedsUnlockedSpellTier,
+	grantPaidTier,
+	highestCastTier,
 	resolveEffectiveCastTier,
 	resolvePinnedCastTier,
 	resolveSpellCost,
 	synthesizePinnedUpcast,
+	withGrantManaCostChange,
 } from '../utils/spell/spellCost.js';
 import { spellManaCostChange } from '../utils/spell/spellManaCostChange.js';
 import {
@@ -166,6 +170,7 @@ import { flattenEffectsTree } from '../utils/treeManipulation/flattenEffectsTree
 import { reconstructEffectsTree } from '../utils/treeManipulation/reconstructEffectsTree.js';
 import { withoutTempHp } from '../utils/treeManipulation/withoutTempHp.js';
 import { withWeaponEffects } from '../utils/treeManipulation/withWeaponEffects.js';
+import { withRequiredSpend } from '../utils/useOption/onlyCostOfGrant.js';
 import { answerActorTransformQuestions } from './itemActivation/answerActorTransformQuestions.js';
 import { rollConditionalDamage } from './itemActivation/conditionalDamage.js';
 import { type DiceDivision, diceDivisionOf, diceSharesOf } from './itemActivation/diceDivision.js';
@@ -205,6 +210,23 @@ const dependencies = {
 };
 
 export const testDependencies = dependencies;
+
+/**
+ * The token of a token document uuid. A token on a scene that the user does not view has no
+ * placeable: then its document and actor stand in for it, which is all a use reads of a target.
+ */
+function tokenOfUuid(uuid: string): Token.Implementation | null {
+	const document = fromUuidSync(uuid as never, { strict: false }) as {
+		id?: string | null;
+		name?: string | null;
+		actor?: unknown;
+		object?: Token.Implementation | null;
+	} | null;
+	if (!document) return null;
+	if (document.object) return document.object;
+	const { id, name, actor } = document;
+	return { id, name, actor, document } as unknown as Token.Implementation;
+}
 
 /** What `choose` settles and the rolls need. */
 interface Choices {
@@ -315,6 +337,8 @@ class ItemActivationManager {
 			...(free.lineId ? { lineId: free.lineId } : {}),
 			...(free.upcast ? { upcast: true } : {}),
 			...(free.spendsAction ? { spendsAction: true } : {}),
+			...(free.reaction ? { reaction: true } : {}),
+			...(free.actionCost !== undefined ? { actionCost: free.actionCost } : {}),
 			...(free.aimed ? { aimed: true } : {}),
 			...(free.chargePool ? { chargePool: free.chargePool } : {}),
 			...(free.noTempHp ? { noTempHp: true } : {}),
@@ -322,6 +346,8 @@ class ItemActivationManager {
 			...(free.rollMode !== undefined ? { rollMode: free.rollMode } : {}),
 			...(free.causedBy?.length ? { causedBy: [...free.causedBy] } : {}),
 			...(free.sparesForm ? { sparesForm: free.sparesForm } : {}),
+			...(free.targets?.length ? { targets: [...free.targets] } : {}),
+			...(free.damageMultiplier ? { damageMultiplier: free.damageMultiplier } : {}),
 		};
 	}
 
@@ -330,6 +356,8 @@ class ItemActivationManager {
 	 * has none, unless the user aimed it; its card can still get targets.
 	 */
 	get #targets(): Token.Implementation[] {
+		const named = this.#free?.targets;
+		if (named?.length) return named.flatMap((uuid) => tokenOfUuid(uuid) ?? []);
 		if (this.#free && !this.#free.aimed) return [];
 		const targets = Array.from(game.user?.targets ?? []) as Token.Implementation[];
 		const divided = this.#diceShares;
@@ -592,6 +620,7 @@ class ItemActivationManager {
 			actionCostChanges: options.actionCostChanges,
 			optionNotes: options.notes,
 			freeCopy: options.freeCopy,
+			casterTarget: options.casterTarget,
 			upcast: this.#upcast,
 			castManaSpent: this.#castManaSpent,
 			invokesChaos: this.#invokesChaos,
@@ -609,7 +638,7 @@ class ItemActivationManager {
 
 			// Checked on every activation path, not just the dialog, so a macro or
 			// a spell without a tier control cannot cast above the caster's ladder.
-			if (exceedsUnlockedSpellTier(this.#actor, this.#item)) {
+			if (exceedsUnlockedSpellTier(this.#actor, this.#item, this.#castTierOptions)) {
 				this.#warnAboveUnlockedTier();
 				return null;
 			}
@@ -674,6 +703,9 @@ class ItemActivationManager {
 		// If dialog is cancelled, don't roll
 		if (!dialogData) return null;
 		this.#pickWeapon(dialogData);
+		if (this.#useOptionGroups.some((group) => group.withoutOwnCost)) {
+			dialogData.useOptions = withRequiredSpend(this.#useOptionGroups, dialogData.useOptions);
+		}
 
 		this.#resourceCosts = await settleResourceCosts(
 			this.#actor,
@@ -729,10 +761,11 @@ class ItemActivationManager {
 			const bounds = computeUpcastBounds({
 				spellTier: spellSystem.tier,
 				resources: actorSystem.resources,
+				highestCastTier: highestCastTier(this.#actor!, this.#item as never, this.#castTierOptions),
 				enforceManaCost,
 				flatCost,
 				pinnedCastTier: this.#pinnedCastTier,
-				manaCostChange: this.#manaCostChange,
+				manaCostChange: this.#tierManaCostChange,
 				highestTier: this.#free?.highestTier,
 			});
 			const context = {
@@ -750,7 +783,7 @@ class ItemActivationManager {
 				manaToSpend: dialogData.upcast.manaToSpend,
 				choiceIndex: dialogData.upcast.choiceIndex,
 				// A changed cost is checked when it is spent, against the mana it really costs.
-				enforceManaCost: enforceManaCost && this.#manaCostChange === 0,
+				enforceManaCost: enforceManaCost && this.#tierManaCostChange === 0,
 			};
 
 			try {
@@ -889,10 +922,13 @@ class ItemActivationManager {
 		});
 		this.#keptAmount = keptAmount.kept;
 		this.#keptAmountToEnd = keptAmount.toEnd;
-		this.#damageMultiplier =
-			this.#keptAmount || dialogData.damageMultiplier !== true
+		const tickMultiplier =
+			dialogData.damageMultiplier !== true
 				? 1
 				: ((damageMultiplierOf(this.#item) ?? damageMultiplierOf(this.#weapon))?.multiplier ?? 1);
+		this.#damageMultiplier = this.#keptAmount
+			? 1
+			: tickMultiplier * (this.#free?.damageMultiplier ?? 1);
 		if (this.#keptAmount) {
 			dialogData.maxDamage = null;
 			dialogData.dualWield = undefined;
@@ -1975,8 +2011,9 @@ class ItemActivationManager {
 				spellCost: this.#spellCost,
 				resourceCosts: this.#resourceCosts,
 				useOptionGroups: this.#useOptionGroups,
-				manaCostChange: this.#manaCostChange,
+				manaCostChange: this.#tierManaCostChange,
 				highestTier: this.#free?.highestTier,
+				...this.#castTierOptions,
 				actorTransformQuestions,
 				...(this.#free?.of.includes('uses') ? { freeOfUses: true } : {}),
 			},
@@ -2046,13 +2083,18 @@ class ItemActivationManager {
 		);
 	}
 
-	/** Whether the spell casts at a tier above the highest the caster has unlocked. */
+	/** Whether the spell casts at a tier above the highest the caster may cast it at. */
 	#castsAboveUnlockedTier(): boolean {
-		if (this.#item.type !== 'spell') return false;
-		const unlocked = this.#actor?.system?.resources?.highestUnlockedSpellTier;
-		if (unlocked === null || unlocked === undefined) return false;
+		if (this.#item.type !== 'spell' || !this.#actor) return false;
+		const unlocked = highestCastTier(this.#actor, this.#item as never, this.#castTierOptions);
+		if (unlocked === null) return false;
 		const tier = this.#upcast?.manaSpent ?? (this.#item.system as { tier?: number }).tier ?? 0;
 		return tier > 0 && tier > unlocked;
+	}
+
+	/** A free use free of the unlocked tier casts the spell above it. Its upcast still stops there. */
+	get #castTierOptions(): CastTierOptions {
+		return this.#free?.of.includes('unlockedTier') ? { ignoresUnlockedTier: true } : {};
 	}
 
 	/** A use free of mana that opens the cast window: only its upcast above the base tier costs mana. */
@@ -2065,8 +2107,13 @@ class ItemActivationManager {
 		return !!this.#free?.of.includes('mana') && this.#free.upcast !== true;
 	}
 
+	/** The change to the mana of the resolved cost, which already leaves out the tier a grant pays. */
 	#castManaCostChange(): number {
-		const ruled = spellManaCostChange(this.#actor as never, this.#item as never);
+		const ruled = withGrantManaCostChange(
+			this.#actor as never,
+			this.#item as never,
+			spellManaCostChange(this.#actor as never, this.#item as never),
+		);
 		if (!this.#freeUpcastPaysAbove()) return ruled;
 		const spell = this.#item as unknown as SpellLike;
 		const freeTier =
@@ -2074,7 +2121,16 @@ class ItemActivationManager {
 			resolveEffectiveCastTier(spell, this.#pinnedCastTier) ??
 			spell.system?.tier ??
 			0;
-		return ruled - freeTier;
+		return ruled - Math.max(0, freeTier - this.#grantPaidTier);
+	}
+
+	get #grantPaidTier(): number {
+		return this.#actor ? grantPaidTier(this.#actor, this.#item as never) : 0;
+	}
+
+	/** The change to the mana each tier costs, as the cast window and the upcast bound count it. */
+	get #tierManaCostChange(): number {
+		return this.#manaCostChange - this.#grantPaidTier;
 	}
 
 	/** Whether a pinned cast tier would pick an upcast enhancement on the player's behalf. */
@@ -2278,6 +2334,8 @@ namespace ItemActivationManager {
 		optionNotes: string[];
 		/** The name of the option that posts a free copy of the cast, or ''. */
 		freeCopy: string;
+		/** An option puts the caster in the targets of the card. */
+		casterTarget: CasterTarget;
 		upcast: UpcastResult | null;
 		/** The mana the cast spends on the spell, after free casts, less mana and mana cuts. */
 		castManaSpent: number;
@@ -2286,7 +2344,7 @@ namespace ItemActivationManager {
 	}
 
 	/** What a free use does not spend or check. `action` is part of it unless `spendsAction`. */
-	export type FreeOf = 'action' | 'uses' | 'mana';
+	export type FreeOf = FreeUseOf;
 
 	export interface FreeUse extends FreeUseCause {
 		of: FreeOf[];
@@ -2300,6 +2358,10 @@ namespace ItemActivationManager {
 		upcast?: boolean;
 		/** The use still spends its actions. */
 		spendsAction?: boolean;
+		/** The use is a reaction: its line and tag say Reaction. */
+		reaction?: boolean;
+		/** The actions the use spends, in place of the item's action cost. */
+		actionCost?: number;
 		/** The use keeps the targets of the user, as a use from a button does. */
 		aimed?: boolean;
 		/** The charge pool that pays 1 charge when the item is used. */
@@ -2310,6 +2372,10 @@ namespace ItemActivationManager {
 		highestTier?: number;
 		/** The roll mode the use starts with. */
 		rollMode?: number;
+		/** The tokens the use targets, by uuid, in place of the user's targets. */
+		targets?: string[];
+		/** The damage of this use is multiplied by it. */
+		damageMultiplier?: number;
 	}
 
 	/**

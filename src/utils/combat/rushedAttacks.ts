@@ -52,11 +52,23 @@ export function countsAsAttack(item: ItemLike | null | undefined): boolean {
 	return item.type === 'monsterFeature' && effectTypes(item).has('damage');
 }
 
-/** Whether this use of the item counts as an attack of the turn. A use inside another use does not. */
+/** The card flag of a use that was no attack, such as a failed wand check. */
+export const NOT_AN_ATTACK_FLAG = 'notAnAttack';
+
+interface CardLike {
+	flags?: Record<string, Record<string, unknown> | undefined> | null;
+}
+
+/**
+ * Whether this use of the item counts as an attack of the turn. A use inside another use does not,
+ * nor a use whose card says it was no attack.
+ */
 export function usesCountAsAttack(
 	item: ItemLike | null | undefined,
 	options: { countsAsAttack?: boolean },
+	card?: CardLike | null,
 ): boolean {
+	if (card?.flags?.[SYSTEM_ID]?.[NOT_AN_ATTACK_FLAG] === true) return false;
 	return options.countsAsAttack !== false && countsAsAttack(item);
 }
 

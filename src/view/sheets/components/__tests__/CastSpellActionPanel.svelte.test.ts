@@ -90,6 +90,66 @@ describe('createSpellPanelState', () => {
 			expect(state.getSpellCostLabel(state.spells[0] as unknown as Item)).toBe('3 Mana');
 		});
 
+		it('shows no mana for a Granted Spell whose grant pays the mana', () => {
+			const granted = {
+				...createListedSpell(3),
+				flags: { nimble: { grantedSpell: { item: 'wand', rule: 'grant' } } },
+			};
+			const wand = {
+				id: 'wand',
+				type: 'object',
+				rules: new Map([['grant', { type: 'grantSpells', castTier: null, mana: 'none' }]]),
+			};
+			const state = createPanelStateListing([granted], {
+				items: { contents: [wand] },
+				system: { resources: { highestUnlockedSpellTier: 3 } },
+			});
+
+			expect(state.getSpellCostLabel(state.spells[0] as unknown as Item)).toBeNull();
+		});
+
+		it("shows the feature's cost, not the class pool, on a Granted Spell whose feature cost is its only cost", () => {
+			const granted = {
+				...createListedSpell(9),
+				flags: { nimble: { grantedSpell: { item: 'enveloped', rule: 'grant', stays: true } } },
+			};
+			const poolClass = {
+				type: 'class',
+				flags: {},
+				system: { spellcasting: { cost: { poolIdentifier: 'pilfered-power', amount: '1' } } },
+			};
+			const enveloped = {
+				id: 'enveloped',
+				type: 'feature',
+				rules: new Map([
+					[
+						'grant',
+						{ type: 'grantSpells', castTier: null, mana: 'normal', unlockedTier: 'ignore' },
+					],
+				]),
+			};
+			const wounds = {
+				type: 'useOption',
+				key: 'enveloped.option',
+				appliesTo: () => true,
+				appliesToSpell: () => true,
+				parentDocument: { id: 'enveloped', name: 'Enveloped', uuid: 'Actor.a.Item.enveloped' },
+				resourceCost: { kind: 'wounds', amount: '1d4', source: 'Enveloped' },
+				chargePoolIdentifier: '',
+				replacesSpellCost: true,
+				onlyCostOfGrantedSpells: true,
+				pickList: [],
+			};
+			const state = createPanelStateListing([granted], {
+				items: { contents: [poolClass, enveloped] },
+				rules: [wounds],
+				getRollData: () => ({}),
+				system: { resources: { highestUnlockedSpellTier: 5 } },
+			});
+
+			expect(state.getSpellCostLabel(state.spells[0] as unknown as Item)).toBe('1d4 Wounds');
+		});
+
 		it('shows no cost for a cantrip', () => {
 			const state = createPanelStateListing([createListedSpell(0)]);
 

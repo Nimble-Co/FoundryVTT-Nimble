@@ -92,6 +92,17 @@ describe('the upcast dialog tier buttons', () => {
 		expect(state.tiers.map((tier) => tier.tier)).toEqual([1, 2]);
 	});
 
+	it('on a free use free of the unlocked tier, offer the spell tier above it, and no upcast', () => {
+		const spell = fireBolt({ tier: 2 });
+
+		expect(open(caster({ mana: 9, unlocked: 1 }), spell).tiers).toEqual([]);
+		expect(
+			open(caster({ mana: 9, unlocked: 1 }), spell, { ignoresUnlockedTier: true }).tiers.map(
+				(tier) => tier.tier,
+			),
+		).toEqual([2]);
+	});
+
 	it('with Resource Spending off, run to the highest unlocked tier and mark the tiers short of mana', () => {
 		settings(['automation.resourceSpending']);
 
@@ -224,8 +235,35 @@ describe('the upcast dialog less mana tick', () => {
 		expect(state.castData.lessMana).toBe(true);
 	});
 
+	it('does not show for a Granted Spell whose grant pays the mana', () => {
+		const wand = {
+			id: 'wand',
+			rules: new Map([['grant', { type: 'grantSpells', castTier: null, mana: 'none' }]]),
+		};
+		const hero = { ...caster({ rules: [chaos] }), items: { contents: [wand] } };
+		const spell = fireBolt({
+			parent: {
+				name: 'Fire Bolt',
+				rules: [],
+				flags: { nimble: { grantedSpell: { item: 'wand', rule: 'grant' } } },
+			},
+		});
+
+		expect(open(hero, spell, { spellCost: { type: 'mana', amount: 0 } }).offersLessMana).toBe(
+			false,
+		);
+	});
+
 	it('does not show for a caster who cannot invoke Chaos', () => {
 		expect(open().offersLessMana).toBe(false);
+	});
+
+	it("does not show when an option pays in place of the spell's own cost, which is not a choice", () => {
+		const state = open(caster({ rules: [chaos] }), fireBolt(), {
+			useOptionGroups: [{ ...spendGroup(shadowfrost), withoutOwnCost: true as const }],
+		});
+
+		expect(state.offersLessMana).toBe(false);
 	});
 });
 
@@ -479,6 +517,7 @@ function option(name: string, amount: number, more: object = {}) {
 		freeCopy: false,
 		replacesSpellCost: false,
 		manaSet: null,
+		casterTarget: 'none' as const,
 		effect: null,
 		used: false,
 		...more,
@@ -792,6 +831,40 @@ describe('the upcast dialog Spend buttons', () => {
 		});
 		expect(state.optionGroups).toEqual([]);
 		expect(state.spendLine).toBe('When you roll, it spends 1 Pilfered Power.');
+	});
+
+	it('name only the option when it costs nothing', () => {
+		const burn = option("We'll ALL Burn!", 0, {
+			chargePoolIdentifier: '',
+			replacesSpellCost: true,
+		});
+		const state = open(caster(), fireBolt(), {
+			spellCost: pilferedPower,
+			useOptionGroups: [{ ...spendGroup(burn), withoutOwnCost: true as const }],
+		});
+
+		expect(state.spendChoice?.buttons).toEqual([
+			{ key: burn.key, label: "We'll ALL Burn!", disabled: false },
+		]);
+		expect(state.spendLine).toBe('');
+	});
+
+	it('offer no button for the spell cost when an option is the only cost, and choose that option', () => {
+		const state = open(caster(), fireBolt(), {
+			spellCost: pilferedPower,
+			useOptionGroups: [{ ...spendGroup(shadowfrost), withoutOwnCost: true as const }],
+		});
+
+		expect(state.spendChoice?.buttons).toEqual([
+			{ key: shadowfrost.key, label: '10 temp HP (Shadowfrost)', disabled: false },
+		]);
+		expect(state.spendChoice?.chosen).toBe(shadowfrost.key);
+		expect(state.spendLine).toBe('When you roll, it spends 10 temp HP.');
+		expect(state.castData.useOptions).toEqual([{ key: shadowfrost.key }]);
+
+		state.chooseOption('spend', '');
+
+		expect(state.castData.useOptions).toEqual([{ key: shadowfrost.key }]);
 	});
 
 	it('give a chosen spend its amount and its damage type picks', () => {

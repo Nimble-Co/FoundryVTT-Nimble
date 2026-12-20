@@ -166,7 +166,7 @@ describe('Raging Tempest', () => {
 		vi.doUnmock('#utils/useItemFree/offerFreeUse.js');
 	});
 
-	it('a crit with a tiered spell gives one free cantrip with the same advantage, and the school text', async () => {
+	it('a crit with a tiered spell gives one free cantrip of a known school not cast this turn, with the same advantage', async () => {
 		const { actor, rule } = await ragingTempest();
 
 		await rule.onItemActivated(critWith(actor, 0, 'cantrip-card'));
@@ -178,6 +178,7 @@ describe('Raging Tempest', () => {
 			expect.objectContaining({
 				items: [],
 				spellTiers: { lowest: 0, highest: 0 },
+				spellSchools: { known: true, notCastThisTurn: true },
 				sameRollMode: true,
 				text: 'From a school you know and have not cast from this turn',
 			}),

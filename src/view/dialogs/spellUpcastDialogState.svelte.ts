@@ -33,11 +33,16 @@ import { openRollModeTicks } from '#utils/rolls/rollModeTicks.js';
 import { computeUpcastBounds } from '#utils/spell/computeUpcastBounds.js';
 import { effectMomentNumbers } from '#utils/spell/effectMomentNumbers.js';
 import { effectRuleNumbers } from '#utils/spell/effectRuleNumbers.js';
-import { formatSpellCostLabel, resolveEffectiveCastTier } from '#utils/spell/spellCost.js';
+import {
+	formatSpellCostLabel,
+	highestCastTier,
+	resolveEffectiveCastTier,
+} from '#utils/spell/spellCost.js';
 import { spellManaWithOptions } from '#utils/spell/spellUseOptions.js';
 import { stepFormulaDieSize } from '#utils/spell/stepFormulaDieSize.js';
 import { soleTarget } from '#utils/tokens/soleTarget.js';
 import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.js';
+import { defaultSpendOption } from '#utils/useOption/onlyCostOfGrant.js';
 import { NimbleRoll } from '../../dice/NimbleRoll.js';
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 import { conditionRollModeOptions } from './components/conditionRollModeOptions.ts';
@@ -87,6 +92,8 @@ export interface CreateSpellUpcastDialogStateOptions {
 	manaCostChange?: number;
 	/** A free use that allows no upcast above this tier. */
 	highestTier?: number;
+	/** A free use that casts the spell above the unlocked tier. */
+	ignoresUnlockedTier?: boolean;
 	/** The creature choices of the transformation effects of the cast. */
 	actorTransformQuestions?: readonly ActorTransformQuestion[];
 }
@@ -187,7 +194,10 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 	const actor = options.actor();
 	const spell = options.spell();
 	const spellItem = spell.parent ?? options.item?.() ?? null;
-	const activatedItem = { system: spell } as never;
+	const activatedItem = {
+		system: spell,
+		flags: (spellItem as { flags?: unknown } | null)?.flags,
+	} as never;
 	const rollData = () => actor.getRollData() as NimbleRoll.Data;
 	const rollsNow = rollsDiceNow('spell', spell.activation?.effects);
 
@@ -216,7 +226,9 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 		} as never,
 	);
 	let maxDamageChoice = $state<MaxDamageChoice | null>(null);
-	const offersLessMana = offersLessManaFor(actor as never, activatedItem);
+	const offersLessMana =
+		offersLessManaFor(actor as never, activatedItem) &&
+		!useOptionGroups.some((group) => group.withoutOwnCost);
 	let lessMana = $state(false);
 	const held = heldChangeChoice(actor as never, activatedItem, options.ignoresDisadvantage, {
 		get: () => selectedRollMode,
@@ -251,6 +263,9 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 	const { currentMana, maxTier, maxMana } = computeUpcastBounds({
 		spellTier: spell.tier,
 		resources: (actor as { system?: { resources?: never } } | null)?.system?.resources,
+		highestCastTier: highestCastTier(actor as never, activatedItem, {
+			ignoresUnlockedTier: options.ignoresUnlockedTier,
+		}),
 		enforceManaCost: enforceManaCost && !isPoolCost,
 		flatCost: isPoolCost,
 		pinnedCastTier,
@@ -285,7 +300,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 
 	function chosenOptionOf(group: UseOptionGroup): UseOption | null {
 		const key = optionChoices[group.key] ?? '';
-		return group.options.find((each) => each.key === key) ?? null;
+		return group.options.find((each) => each.key === key) ?? defaultSpendOption(group);
 	}
 
 	const pickedOptions = $derived(useOptionGroups.flatMap((group) => chosenOptionOf(group) ?? []));
@@ -426,7 +441,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 			chosen: option?.key ?? '',
 			...optionControlsOf(option),
 			buttons: [
-				{ key: '', label: ownCostText(), disabled: false },
+				...(group.withoutOwnCost ? [] : [{ key: '', label: ownCostText(), disabled: false }]),
 				...group.options.map((option) => ({
 					key: option.key,
 					label: spendText(option),
@@ -436,9 +451,10 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 		};
 	});
 
-	/** "10 temp HP (<option>)". */
+	/** "10 temp HP (<option>)", or the name alone for an option that costs nothing. */
 	function spendText(option: UseOption): string {
 		const cost = withCastMana(actor, option.cost, spellMana);
+		if (cost.spend.mode === 'fixed' && Number(cost.amount) === 0) return option.name;
 		return localize('NIMBLE.useOptions.spendEntry', {
 			name: option.name,
 			cost: resourceCostText(cost.kind, cost.amount),

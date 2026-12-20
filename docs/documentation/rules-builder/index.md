@@ -33,7 +33,7 @@ Click **Add Rule** to open the rule picker. Rule types are organized into six gr
 - **Resources** give the item or character a pool to spend: charges, dice, or combat mana.
 - **Notes** add reminders and messages without changing any numbers.
 
-Each entry shows a short description of what it does. Pick one and a new rule card appears.
+Each entry says what the rule does. Pick one to add a rule card.
 
 ![The Add Rule picker open, showing the six groups](/images/documentation/rules-picker.png)
 
@@ -41,12 +41,14 @@ On each rule card you can:
 
 - **Expand or collapse** the card with the chevron button. The window header also has expand-all and collapse-all buttons.
 - **Enable or disable** the rule with the toggle button. A disabled rule is kept but does nothing. The header has enable-all and disable-all buttons too.
-- **Edit raw JSON** with the code button, a plain-text view of the rule for power users. You can switch back to the builder at any time.
+- **Edit raw JSON** with the code button. You can switch back to the builder at any time.
 - **Delete** the rule with the trash button.
 
 ![The Rules Builder window open on an item, with a rule card expanded for editing](/images/documentation/rules-builder-example-item.png)
 
-Rules are listed in the order they apply. To reorder a rule, change its **Priority** number. Dragging cards does not reorder them. Dragging a rule onto another item's rule list **copies** it there, which is handy when several items share the same effect.
+Rules are listed in the order they apply. To reorder a rule, change its **Priority** number. Dragging cards does not reorder them. Dragging a rule onto another item's rule list **copies** it there.
+
+A rule on an item type where it does nothing shows a warning that names the item types where it works.
 
 ## Fields every rule has
 
@@ -102,7 +104,7 @@ These rules work with the effects of an item. A state such as Rage uses them: se
 - **Empty pools at end** (under **Resources**) works only on an effect. When the effect ends by any path, the dice pools in **Pools** are emptied. A new use that replaces the effect is not an end.
 - **0 HP at end** (under **Triggers**) works only on an effect. When the effect ends by any path, also a removal by hand, the creature drops to 0 HP. A line on the card of the end tells it, with Undo. With Feature Effects off, the line has a **Drop to 0 HP** button. A new use that replaces the effect is not an end. Dragonform uses it.
 - **Change an effect** (under **Conditions**) works only on an item. **Item identifier** names another item. When that item gives an effect to this creature, **Does not end when** takes moments out of its Lasts Until, and **Also ends when** adds moments. To change only one effect of an item that gives several, put its name in **Only this effect**. Leave it blank to change all of them. The change occurs when the effect is made.
-- **Use an item for free** (under **Triggers**) works only on an item. **Item identifier** names another item. On one of its **Triggers**, when the Condition box matches, the creature uses that item with no window. The use never spends an action. **Free of** sets what else it does not spend: **Use limits** and **Mana**, both on by default, as for a free action (Core rules). The card tells why the use was free, such as "For free: an enemy hit you with a crit (Titan's Fury)". **Against your quarry** shows when **Triggers** includes **You crit with an attack**. A crit then counts only when a struck creature is this creature's quarry. A crit against anyone else does not use the item.
+- **Use an item for free** (under **Triggers**) works only on an item. **Item identifier** names another item. On one of its **Triggers**, when the Condition box matches, the creature uses that item with no window. The use spends no action unless **As a reaction** is on. **Free of** sets what else it does not spend: **Use limits** and **Mana**, both on by default, as for a free action (Core rules). The card tells why the use was free, such as "For free: an enemy hit you with a crit (Titan's Fury)". **Against your quarry** shows when **Triggers** includes **You crit with an attack**. A crit then counts only when a struck creature is this creature's quarry.
 - Use an item for free can also use one of several items or a spell that the player chooses, put a **Use** button on the card, and share one choice with a Move for Free. See [Use an item for free](../reference/rules-triggers.md#use-an-item-for-free). The use shows in the **Events** strip of the card that caused it, with its steps under its line (see [Events on a card](../playing/dice-and-chat.md#events-on-a-card)).
 - **Can upcast** on Use an item for free, with **Mana** on, opens the spell window for the use. The player can upcast the spell, or close the window to skip the use. An upcast spends only the mana above the spell's tier: a free tier 2 spell cast at tier 4 spends 2 mana.
 - **Spell Mana Cost** (under **Resources**) changes the mana a tiered spell costs, such as `-5` for 5 fewer mana, down to 0. Upcast tiers cost less too. Put it on an effect with a Lasts Until of **they cast a tiered spell** for "your next tiered spell costs less". **Tiered spells only** on an Action Cost rule keeps a cantrip at its own action cost. See [Spell Mana Cost](../reference/rules-resource.md#spell-mana-cost).

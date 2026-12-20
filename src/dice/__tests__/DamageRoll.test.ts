@@ -1859,6 +1859,13 @@ describe('DamageRoll integration — ItemActivationManager AoE and proficiency',
 			}),
 		).toBe(false);
 
+		// Case and spaces of a typed proficiency do not matter
+		expect(
+			hasWeaponProficiency({ system: { proficiencies: { weapons: [' longsword'] } } } as any, {
+				system: { weaponType: 'Longsword' },
+			}),
+		).toBe(true);
+
 		// Set-shaped proficiencies still work
 		expect(
 			hasWeaponProficiency(

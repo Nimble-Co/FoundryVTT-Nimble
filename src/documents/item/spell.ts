@@ -1,8 +1,12 @@
 import { SYSTEM_ID } from '#system';
 import type { UseCosts } from '#types/costReceipt.d.ts';
+import type { PreparedUse } from '#types/preparedUse.d.ts';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
 import type { ResolvedSpellCost, SpellCostFailure } from '#types/spellCost.d.ts';
+import { refuseUnusable } from '#utils/actorTransformation/refuseUnusable.js';
 import { CHAOS_INVOKED_FLAG, CHAOS_TICKED_FLAG, invokeChaos } from '#utils/chaos/invokeChaos.js';
+import { markTurnUse, spellSchoolTurnKey } from '#utils/combat/perTurnUse.js';
+import { NOT_AN_ATTACK_FLAG } from '#utils/combat/rushedAttacks.js';
 import type { ItemActivationManager } from '../../managers/ItemActivationManager.js';
 import type { NimbleSpellData } from '../../models/item/SpellDataModel.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
@@ -10,6 +14,7 @@ import { askOnce } from '../../utils/cost/askOnce.js';
 import confirmUsingBeyond from '../../utils/cost/confirmUsingBeyond.js';
 import enrichDocumentHTML from '../../utils/documents/enrichDocumentHTML.js';
 import localize from '../../utils/localize.js';
+import { postArcanaCastCheck, rollArcanaCastCheck } from '../../utils/spell/arcanaCastCheck.js';
 import confirmSpellOverdraft from '../../utils/spell/confirmSpellOverdraft.js';
 import { previewOverdraftDamage } from '../../utils/spell/spellCost.js';
 import {
@@ -17,6 +22,7 @@ import {
 	type CastStop,
 	spendCastCosts,
 } from '../../utils/spell/spendCastCosts.js';
+import { wandCheckOf } from '../../utils/spell/wandCheck.js';
 import { NimbleBaseItem } from './base.svelte.js';
 
 interface Caster {
@@ -92,6 +98,51 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 		super._populateDerivedTags();
 	}
 
+	/**
+	 * A Granted Spell whose grant asks the wand check: a hero without the Wands proficiency rolls a
+	 * DC 10 + tier Arcana check after the cast window and the cost checks, so an empty wand or a
+	 * refused cast never rolls. Once the check is rolled, the charge is spent: a failure casts
+	 * nothing but spends the actions, and a success finishes the cast.
+	 */
+	override async prepareUse(
+		options: ItemActivationManager.ActivationOptions = {},
+	): Promise<PreparedUse | null> {
+		const { actor } = this;
+		const check = actor && !options.executeMacro ? wandCheckOf(actor as never, this) : null;
+		const cast = await super.prepareUse(options);
+		if (!cast || !check) return cast;
+
+		const rolled = await rollArcanaCastCheck(actor, {
+			checkHint: localize('NIMBLE.wandCheck.checkHint', { dc: String(check.dc) }),
+		});
+		// A Form can start while the window is open.
+		if (!rolled || refuseUnusable(actor, this)) return null;
+
+		return {
+			...cast,
+			finish: async () => {
+				const { passed, card } = await postArcanaCastCheck(actor, rolled, {
+					dc: check.dc,
+					itemName: this.name ?? '',
+					passed: localize('NIMBLE.wandCheck.passed', { dc: String(check.dc) }),
+					failed: localize('NIMBLE.wandCheck.failed', { dc: String(check.dc) }),
+					flags: {
+						[SYSTEM_ID]: {
+							[NOT_AN_ATTACK_FLAG]: true,
+							...(cast.actionCostChanges?.length
+								? { actionCostChanges: cast.actionCostChanges }
+								: {}),
+						},
+					},
+				});
+				if (passed) return cast.finish();
+				await cast.spendChargesOnly?.();
+				// The hero spent the cast's actions on the try, which is no attack: the check card is the use's card.
+				return card;
+			},
+		};
+	}
+
 	/** `manaSpent`: the mana the cast spends on the spell. An option's mana is not in it. */
 	protected override _useContext(
 		chosen: ItemActivationManager.UseChoices,
@@ -162,6 +213,9 @@ export class NimbleSpellItem extends NimbleBaseItem<'spell'> {
 	): Promise<void> {
 		if (card && chaosRollsNow(chosen) && this.actor) {
 			await invokeChaos(this.actor as never, card.id);
+		}
+		if (this.system.school) {
+			await markTurnUse(this.actor, spellSchoolTurnKey(this.system.school));
 		}
 		if (chosen.freeCopy) await castFreeCopy(this, chosen);
 	}

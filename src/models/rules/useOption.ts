@@ -2,9 +2,12 @@ import type { ActionCostChange, CostChange, UseOptionPick } from '#types/useOpti
 import { ruleKey } from '#utils/actor/actorRules.js';
 import { itemEffectOf } from '#utils/actor/itemEffectOf.js';
 import { readsCastMana } from '#utils/cost/castManaCost.js';
+import { resourceCostText } from '#utils/cost/resourceCostWords.js';
 import { deliveryOfAttack } from '#utils/damage/attackDelivery.js';
 import localize from '#utils/localize.js';
+import { CASTER_TARGETS, type CasterTarget } from '#utils/spell/casterTarget.js';
 import { isTieredSpell } from '#utils/spell/isTieredSpell.js';
+import type { RuleItemTypes } from './_itemTypes.js';
 import { withWidget } from './_widgetOption.js';
 import { NimbleBaseRule } from './base.js';
 import { ResourceCostRule, resourceCostFields } from './resourceCost.js';
@@ -204,6 +207,31 @@ function schema() {
 				showWhen: forSpells,
 			}),
 		),
+		onlyCostOfGrantedSpells: new fields.BooleanField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: false,
+				label: `${WORDS}.onlyCostOfGrantedSpells.label`,
+				hint: `${WORDS}.onlyCostOfGrantedSpells.hint`,
+				showWhen: (data: Record<string, unknown>) =>
+					forSpells(data) && data.replacesSpellCost === true,
+			}),
+		),
+		casterTarget: new fields.StringField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: 'none',
+				label: `${WORDS}.casterTarget.label`,
+				hint: `${WORDS}.casterTarget.hint`,
+				choices: () =>
+					Object.fromEntries(
+						CASTER_TARGETS.map((choice) => [choice, `${WORDS}.casterTarget.choices.${choice}`]),
+					),
+				showWhen: forSpells,
+			}),
+		),
 		manaSet: new fields.NumberField(
 			withWidget({
 				required: false,
@@ -307,6 +335,8 @@ class UseOptionRule extends ResourceCostRule<UseOptionRule.Schema> {
 	static override description = `${WORDS}.description`;
 	static override icon = 'fa-solid fa-list-check';
 
+	static override itemTypes: RuleItemTypes = null;
+
 	declare target: UseOptionTarget;
 
 	declare chargePoolIdentifier: string;
@@ -346,6 +376,12 @@ class UseOptionRule extends ResourceCostRule<UseOptionRule.Schema> {
 	/** The option's cost takes the place of the spell's own cost. */
 	declare replacesSpellCost: boolean;
 
+	/** On a Granted Spell of a grant on the same item, the option is the only cost of the cast. */
+	declare onlyCostOfGrantedSpells: boolean;
+
+	/** A cast with the option puts the caster in the targets of the card. */
+	declare casterTarget: CasterTarget;
+
 	/** The mana the spell costs at its own tier, with no upcast, or null for no change. */
 	declare manaSet: number | null;
 
@@ -372,6 +408,21 @@ class UseOptionRule extends ResourceCostRule<UseOptionRule.Schema> {
 	/** An amount that reads the mana the cast spends is worked out when the spell is cast. */
 	protected override keepsAmountAsText(text: string): boolean {
 		return super.keepsAmountAsText(text) || readsCastMana(text);
+	}
+
+	/**
+	 * The cost words for a creature that does not own the option yet, such as a hero in the
+	 * level-up window. Null for a cost whose amount the player chooses.
+	 */
+	costTextFor(actor: Parameters<NimbleBaseRule['resolveFormulaFor']>[1]): string | null {
+		if (this.spendMode === 'variable') return null;
+		const text = String(this.amount ?? '').trim();
+		if (this.keepsAmountAsText(text)) return resourceCostText(this.kind, text);
+		const amount = Number(this.resolveFormulaFor(text, actor) ?? 0);
+		return resourceCostText(
+			this.kind,
+			Number.isFinite(amount) ? Math.max(0, Math.floor(amount)) : 0,
+		);
 	}
 
 	/** The key of the option on the actor. */
@@ -447,6 +498,8 @@ class UseOptionRule extends ResourceCostRule<UseOptionRule.Schema> {
 				['manaMinimum', 'number'],
 				['freeCopy', 'boolean'],
 				['replacesSpellCost', 'boolean'],
+				['onlyCostOfGrantedSpells', 'boolean'],
+				['casterTarget', '"none" | "target" | "advantage"'],
 				['manaSet', 'number | null'],
 				['picks', '{ name, damage, damageType, lowerArmorSteps }[]'],
 			]),

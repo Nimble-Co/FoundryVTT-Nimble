@@ -59,6 +59,30 @@ describe('itemRow', () => {
 		expect(view.facts).toContainEqual([`${SHARED}.facts.damage`, '1d10']);
 	});
 
+	it('names the source item of a Granted Spell once, on its line', () => {
+		const hero = manaCaster();
+		const light = spellItem('light', 'Light', { selected: ['range'] });
+		hero.items.push(
+			{ ...light, id: 'shield', name: 'Shield of Light', type: 'object', grantedBy: undefined },
+			{ ...light, grantedBy: 'shield' },
+		);
+
+		const view = itemRow(hero, item(hero, 'light'), heroContext());
+
+		expect(view.summary).toBe(
+			`${SHARED}.range {"distance":"8"}, ${SHARED}.grantedBy {"source":"Shield of Light"}`,
+		);
+		expect(view.facts.flat()).not.toContain('Shield of Light');
+	});
+
+	it('a spell that no grant gave names no source', () => {
+		const hero = manaCaster();
+
+		expect(itemRow(hero, item(hero, 'flameDart'), heroContext()).summary).not.toContain(
+			`${SHARED}.grantedBy`,
+		);
+	});
+
 	it('reads the action cost from the item when the system gives no item state', () => {
 		const hero = manaCaster();
 
@@ -98,6 +122,21 @@ describe('itemRow', () => {
 			muted: true,
 		});
 		expect(itemRow(hero, item(hero, 'flameDart'), heroContext()).cost.pool).toBe(undefined);
+	});
+
+	it('gives a Granted Spell the mana its grant sets: none, or that of a fixed tier', () => {
+		const hero = manaCaster();
+		const ignite = item(hero, 'ignite');
+		hero.items.push(
+			{ ...ignite, id: 'freeIgnite', grantedBy: 'wand', castMana: 0 },
+			{ ...ignite, id: 'tier3Ignite', grantedBy: 'wand', castMana: 3 },
+		);
+
+		expect(itemRow(hero, item(hero, 'freeIgnite'), heroContext()).cost.pool).toBe(undefined);
+		expect(itemRow(hero, item(hero, 'tier3Ignite'), heroContext()).cost.pool).toMatchObject({
+			kind: 'mana',
+			amount: 3,
+		});
 	});
 
 	it('counts the cells of an action cost that this turn cannot pay', () => {

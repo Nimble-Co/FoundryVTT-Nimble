@@ -12,4 +12,5 @@ declare interface RulesManagerInterface extends Map<string, NimbleBaseRule> {
 	disableAllRules(): Promise<boolean>;
 	enableAllRules(): Promise<boolean>;
 	withAllRulesDisabled(disabled: boolean): import('../../types/ruleSource.js').RuleSource[];
+	withEquipState(equipped: boolean): import('../../types/ruleSource.js').RuleSource[];
 }
