@@ -7,6 +7,7 @@ import { SituationalRollModeRule } from '../situationalRollMode.js';
 const SHADOWMANCER = 'packs/classFeatures/core/shadowmancer';
 const DEVOTED_ACOLYTE = `${SHADOWMANCER}/lesser-invocations/devoted-acolyte.json`;
 const FIENDISH_BOON = `${SHADOWMANCER}/greater-invocations/fiendish-boon.json`;
+const SHADOW_BLAST = 'packs/spells/core/necrotic/shadow-blast.json';
 
 type RuleClass = new (data: never, options: never) => object;
 
@@ -96,6 +97,38 @@ describe('Fiendish Boon pack item', () => {
 		rule.prePrepareData();
 
 		expect(actor.system.attributes.hitDice['6']?.bonus).toBe(-1);
+	});
+});
+
+describe('Shadow Blast pack item', () => {
+	const item = readItem(SHADOW_BLAST);
+
+	it('has only valid rules', async () => {
+		expect(await packRuleFailures(item)).toEqual([]);
+	});
+
+	it('is 1/turn and costs no charge, with a pool that the sheet does not show', () => {
+		expect(item.system.rules).toEqual([
+			expect.objectContaining({
+				type: 'chargePool',
+				identifier: 'shadow-blast-turn',
+				scope: 'item',
+				max: '1',
+				initial: 'max',
+				hidden: true,
+				showAsResource: false,
+				recoveries: [],
+			}),
+			expect.objectContaining({
+				type: 'chargeConsumer',
+				poolIdentifier: 'shadow-blast-turn',
+				poolScope: 'item',
+				costMode: 'fixed',
+				cost: '0',
+				oncePerTurn: true,
+				spentOn: 'use',
+			}),
+		]);
 	});
 });
 
