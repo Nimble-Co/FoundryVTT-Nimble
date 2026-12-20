@@ -127,6 +127,8 @@ On any item other than a class feature or a background, such as a class, an obje
 - A Granted Spell dragged to another character is a normal spell there.
 :::
 
+Three settings on the rule change how its Granted Spells are cast, with no edit to the spell: **Always cast at tier**, **Mana** and **Unlocked tier**. Each one starts at the normal spell limit. The [Spells grant reference](../reference/rules-grants.md#spells) has an example.
+
 ::: warning Check the school and tier
 Automatic granting filters on school and tier. A homebrew spell with the wrong tier, or left as a cantrip by accident, will silently be offered to the wrong characters, or to no one.
 :::

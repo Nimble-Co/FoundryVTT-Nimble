@@ -33,7 +33,11 @@ import { openRollModeTicks } from '#utils/rolls/rollModeTicks.js';
 import { computeUpcastBounds } from '#utils/spell/computeUpcastBounds.js';
 import { effectMomentNumbers } from '#utils/spell/effectMomentNumbers.js';
 import { effectRuleNumbers } from '#utils/spell/effectRuleNumbers.js';
-import { formatSpellCostLabel, resolveEffectiveCastTier } from '#utils/spell/spellCost.js';
+import {
+	formatSpellCostLabel,
+	highestCastTier,
+	resolveEffectiveCastTier,
+} from '#utils/spell/spellCost.js';
 import { spellManaWithOptions } from '#utils/spell/spellUseOptions.js';
 import { stepFormulaDieSize } from '#utils/spell/stepFormulaDieSize.js';
 import { soleTarget } from '#utils/tokens/soleTarget.js';
@@ -187,7 +191,10 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 	const actor = options.actor();
 	const spell = options.spell();
 	const spellItem = spell.parent ?? options.item?.() ?? null;
-	const activatedItem = { system: spell } as never;
+	const activatedItem = {
+		system: spell,
+		flags: (spellItem as { flags?: unknown } | null)?.flags,
+	} as never;
 	const rollData = () => actor.getRollData() as NimbleRoll.Data;
 	const rollsNow = rollsDiceNow('spell', spell.activation?.effects);
 
@@ -251,6 +258,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 	const { currentMana, maxTier, maxMana } = computeUpcastBounds({
 		spellTier: spell.tier,
 		resources: (actor as { system?: { resources?: never } } | null)?.system?.resources,
+		highestCastTier: highestCastTier(actor as never, activatedItem),
 		enforceManaCost: enforceManaCost && !isPoolCost,
 		flatCost: isPoolCost,
 		pinnedCastTier,

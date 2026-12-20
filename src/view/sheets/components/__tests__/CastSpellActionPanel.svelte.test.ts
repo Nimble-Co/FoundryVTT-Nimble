@@ -90,6 +90,24 @@ describe('createSpellPanelState', () => {
 			expect(state.getSpellCostLabel(state.spells[0] as unknown as Item)).toBe('3 Mana');
 		});
 
+		it('shows no mana for a Granted Spell whose grant pays the mana', () => {
+			const granted = {
+				...createListedSpell(3),
+				flags: { nimble: { grantedSpell: { item: 'wand', rule: 'grant' } } },
+			};
+			const wand = {
+				id: 'wand',
+				type: 'object',
+				rules: new Map([['grant', { type: 'grantSpells', castTier: null, mana: 'none' }]]),
+			};
+			const state = createPanelStateListing([granted], {
+				items: { contents: [wand] },
+				system: { resources: { highestUnlockedSpellTier: 3 } },
+			});
+
+			expect(state.getSpellCostLabel(state.spells[0] as unknown as Item)).toBeNull();
+		});
+
 		it('shows no cost for a cantrip', () => {
 			const state = createPanelStateListing([createListedSpell(0)]);
 

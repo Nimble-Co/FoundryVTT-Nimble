@@ -1,4 +1,9 @@
 import { EQUIPPABLE_OBJECT_TYPES } from '../../utils/equippableObjectTypes.js';
+import {
+	type GrantSettings,
+	grantSettingFields,
+	grantSettingTypes,
+} from '../../utils/spell/grantSettings.js';
 import type { RuleItemTypes } from './_itemTypes.js';
 import { withWidget } from './_widgetOption.js';
 import { NimbleBaseRule } from './base.js';
@@ -81,6 +86,8 @@ function schema() {
 			label: 'NIMBLE.rules.grantSpells.count.label',
 			showWhen: (data) => data.mode === 'selectSchool' || data.mode === 'selectSpell',
 		} as unknown as never),
+		// Read at cast time through the link of each Granted Spell.
+		...grantSettingFields(),
 		chosenSchools: new fields.ArrayField(
 			new fields.StringField({ choices: () => Object.keys(CONFIG.NIMBLE.spellSchools) }),
 			{
@@ -135,6 +142,12 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 
 	declare chosenSchools: string[];
 
+	declare castTier: GrantSettings['castTier'];
+
+	declare mana: GrantSettings['mana'];
+
+	declare unlockedTier: GrantSettings['unlockedTier'];
+
 	static override defineSchema(): GrantSpellsRule.Schema {
 		return {
 			...NimbleBaseRule.defineSchema(),
@@ -152,6 +165,7 @@ class GrantSpellsRule extends NimbleBaseRule<GrantSpellsRule.Schema> {
 				['mode', "'auto' | 'selectSchool' | 'selectSpell'"],
 				['count', 'number | null'],
 				['chosenSchools', 'string[]'],
+				...grantSettingTypes(),
 			]),
 		);
 	}

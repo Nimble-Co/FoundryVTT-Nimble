@@ -124,6 +124,21 @@ describe('itemRow', () => {
 		expect(itemRow(hero, item(hero, 'flameDart'), heroContext()).cost.pool).toBe(undefined);
 	});
 
+	it('gives a Granted Spell the mana its grant sets: none, or that of a fixed tier', () => {
+		const hero = manaCaster();
+		const ignite = item(hero, 'ignite');
+		hero.items.push(
+			{ ...ignite, id: 'freeIgnite', grantedBy: 'wand', castMana: 0 },
+			{ ...ignite, id: 'tier3Ignite', grantedBy: 'wand', castMana: 3 },
+		);
+
+		expect(itemRow(hero, item(hero, 'freeIgnite'), heroContext()).cost.pool).toBe(undefined);
+		expect(itemRow(hero, item(hero, 'tier3Ignite'), heroContext()).cost.pool).toMatchObject({
+			kind: 'mana',
+			amount: 3,
+		});
+	});
+
 	it('counts the cells of an action cost that this turn cannot pay', () => {
 		const hero = dicePoolHero();
 		const context = dicePoolContext({ combat: heroTurn({ actions: { current: 0 } }) });

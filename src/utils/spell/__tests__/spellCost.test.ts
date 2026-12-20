@@ -2,13 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CastCostPayer, SpellCostActorLike } from '#types/spellCost.d.ts';
 import {
 	applyOverdraftConsequence,
+	castManaOf,
 	createSpellCostResolver,
 	exceedsUnlockedSpellTier,
 	formatSpellCostLabel,
+	grantPaidTier,
+	highestCastTier,
 	resolveEffectiveCastTier,
 	resolvePinnedCastTier,
 	resolveSpellCost,
 	synthesizePinnedUpcast,
+	withGrantManaCostChange,
 } from '../spellCost.js';
 import { spendCastCosts } from '../spendCastCosts.js';
 import { spendSpellCost } from '../spendSpellCost.js';
@@ -873,5 +877,208 @@ describe('resolveEffectiveCastTier', () => {
 
 	it('resolves nothing when no tier is pinned', () => {
 		expect(resolveEffectiveCastTier(scalingSpell(1, 'upcast'), null)).toBeNull();
+	});
+});
+
+describe('the grant settings of a Granted Spell', () => {
+	type Settings = { castTier?: number | null; mana?: string; unlockedTier?: string };
+
+	function grantSource(settings: Settings = {}): MockItem {
+		const item = createMockItem({ id: 'shield', name: 'Shield of Light', type: 'object' });
+		item.rules = new Map([
+			[
+				'grant',
+				{
+					type: 'grantSpells',
+					id: 'grant',
+					castTier: null,
+					mana: 'normal',
+					unlockedTier: 'normal',
+					...settings,
+				},
+			],
+		]);
+		return item;
+	}
+
+	function grantedSpell(tier: number, scaling = 'upcast') {
+		return {
+			system: { tier, scaling: { mode: scaling } },
+			flags: { nimble: { grantedSpell: { item: 'shield', rule: 'grant' } } },
+		};
+	}
+
+	function ownSpell(tier: number, scaling = 'upcast') {
+		return { system: { tier, scaling: { mode: scaling } } };
+	}
+
+	function hero(settings: Settings = {}, extra: MockItem[] = [], unlockedTier = 2) {
+		return createMockActor({
+			items: [grantSource(settings), ...extra],
+			mana: { current: 10, max: 10 },
+			unlockedTier,
+		});
+	}
+
+	describe('with every setting at normal', () => {
+		it('costs its tier in mana, as a known spell does', () => {
+			const actor = hero();
+			expect(resolveSpellCost(actor, grantedSpell(2))).toEqual({ type: 'mana', amount: 2 });
+			expect(grantPaidTier(actor, grantedSpell(2))).toBe(0);
+		});
+
+		it('is refused above the unlocked tier, as a known spell is', () => {
+			const actor = hero();
+			expect(exceedsUnlockedSpellTier(actor, grantedSpell(3))).toBe(true);
+			expect(exceedsUnlockedSpellTier(actor, grantedSpell(2))).toBe(false);
+		});
+
+		it('upcasts up to the unlocked tier', () => {
+			expect(highestCastTier(hero(), grantedSpell(1))).toBe(2);
+		});
+
+		it('has no pinned tier', () => {
+			expect(resolvePinnedCastTier(hero(), grantedSpell(1))).toBeNull();
+		});
+	});
+
+	describe('always tier X', () => {
+		it('pins the cast to tier X', () => {
+			const actor = hero({ castTier: 2 });
+			const spell = grantedSpell(1);
+			const pinned = resolvePinnedCastTier(actor, spell);
+			expect(pinned).toBe(2);
+			expect(resolveEffectiveCastTier(spell, pinned)).toBe(2);
+		});
+
+		it("wins over a class's cast at the highest tier", () => {
+			const shadowmancer = hero({ castTier: 2 }, [createPoolClass({ castAtHighestTier: true })], 4);
+			expect(resolvePinnedCastTier(shadowmancer, grantedSpell(1))).toBe(2);
+		});
+
+		it("leaves the hero's own copy at the class pin", () => {
+			const shadowmancer = hero({ castTier: 2 }, [createPoolClass({ castAtHighestTier: true })], 4);
+			expect(resolvePinnedCastTier(shadowmancer, ownSpell(1))).toBe(4);
+		});
+
+		it('never pins below the spell tier', () => {
+			expect(resolvePinnedCastTier(hero({ castTier: 1 }), grantedSpell(2))).toBe(2);
+		});
+
+		it('is refused when tier X is above the unlocked tier', () => {
+			expect(exceedsUnlockedSpellTier(hero({ castTier: 4 }), grantedSpell(1))).toBe(true);
+		});
+
+		it('casts at tier X above the unlocked tier when the grant ignores it', () => {
+			const actor = hero({ castTier: 4, unlockedTier: 'ignore' });
+			expect(exceedsUnlockedSpellTier(actor, grantedSpell(1))).toBe(false);
+			expect(highestCastTier(actor, grantedSpell(1))).toBe(4);
+		});
+	});
+
+	describe('no mana', () => {
+		it('pays the cast tier', () => {
+			const actor = hero({ mana: 'none' });
+			expect(grantPaidTier(actor, grantedSpell(2))).toBe(2);
+		});
+
+		it('pays a fixed tier', () => {
+			const actor = hero({ mana: 'none', castTier: 2 });
+			expect(grantPaidTier(actor, grantedSpell(1))).toBe(2);
+		});
+
+		it('pays the cast tier, so a rule that adds mana adds nothing to it', () => {
+			const actor = hero({ mana: 'none' });
+			expect(withGrantManaCostChange(actor, grantedSpell(2), 1)).toBe(0);
+			expect(withGrantManaCostChange(actor, grantedSpell(2), -1)).toBe(-1);
+			expect(withGrantManaCostChange(hero(), grantedSpell(2), 1)).toBe(1);
+		});
+
+		it('costs no mana at the cast tier, and the mana above it on an upcast', () => {
+			const actor = hero({ mana: 'none' });
+			expect(resolveSpellCost(actor, grantedSpell(2))).toEqual({ type: 'mana', amount: 0 });
+			expect(resolveSpellCost(actor, grantedSpell(2), { castTier: 3 })).toEqual({
+				type: 'mana',
+				amount: 1,
+			});
+		});
+
+		it('costs no mana at a fixed tier', () => {
+			const actor = hero({ mana: 'none', castTier: 2 });
+			expect(resolveSpellCost(actor, grantedSpell(1), { castTier: 2 })).toEqual({
+				type: 'mana',
+				amount: 0,
+			});
+		});
+
+		it('takes nothing off a cantrip', () => {
+			expect(grantPaidTier(hero({ mana: 'none' }), grantedSpell(0))).toBe(0);
+		});
+
+		it('pays a class pool cost too', () => {
+			const actor = hero({ mana: 'none' }, [createPoolClass({})]);
+			expect(resolveSpellCost(actor, grantedSpell(2))).toMatchObject({ type: 'pool', amount: 0 });
+		});
+
+		it("leaves the cost of the hero's own copy as it is", () => {
+			const actor = hero({ mana: 'none' }, [createPoolClass({})]);
+			expect(grantPaidTier(actor, ownSpell(2))).toBe(0);
+			expect(resolveSpellCost(actor, ownSpell(2))).toMatchObject({ type: 'pool', amount: 1 });
+		});
+	});
+
+	describe('ignore the unlocked tier', () => {
+		it('casts a spell above the unlocked tier', () => {
+			const actor = hero({ unlockedTier: 'ignore' });
+			expect(exceedsUnlockedSpellTier(actor, grantedSpell(5))).toBe(false);
+		});
+
+		it('allows no upcast above the spell tier when the spell is above the unlocked tier', () => {
+			expect(highestCastTier(hero({ unlockedTier: 'ignore' }), grantedSpell(5))).toBe(5);
+		});
+
+		it('still upcasts only up to the unlocked tier', () => {
+			expect(highestCastTier(hero({ unlockedTier: 'ignore' }, [], 3), grantedSpell(1))).toBe(3);
+		});
+
+		it("leaves the hero's own copy refused above the unlocked tier", () => {
+			const actor = hero({ unlockedTier: 'ignore' });
+			expect(exceedsUnlockedSpellTier(actor, ownSpell(5))).toBe(true);
+			expect(highestCastTier(actor, ownSpell(1))).toBe(2);
+		});
+	});
+
+	describe('the mana a sheet shows for the cast', () => {
+		it('is the spell tier with every setting at normal', () => {
+			expect(castManaOf(hero(), grantedSpell(2))).toBe(2);
+		});
+
+		it('is the fixed tier', () => {
+			expect(castManaOf(hero({ castTier: 2 }), grantedSpell(1))).toBe(2);
+		});
+
+		it('is 0 with no mana', () => {
+			expect(castManaOf(hero({ mana: 'none', castTier: 2 }), grantedSpell(1))).toBe(0);
+		});
+	});
+
+	it('reads the settings at cast time, so an edit of the rule reaches the spell', () => {
+		const actor = hero();
+		expect(exceedsUnlockedSpellTier(actor, grantedSpell(5))).toBe(true);
+		const rule = actor.items.contents[0].rules.get('grant')!;
+		rule.unlockedTier = 'ignore';
+		expect(exceedsUnlockedSpellTier(actor, grantedSpell(5))).toBe(false);
+	});
+
+	it('casts normally when the grant it links to is gone', () => {
+		const actor = createMockActor({ mana: { current: 10, max: 10 }, unlockedTier: 2 });
+		expect(exceedsUnlockedSpellTier(actor, grantedSpell(5))).toBe(true);
+		expect(grantPaidTier(actor, grantedSpell(2))).toBe(0);
+	});
+
+	it('has no upcast bound for an actor with no tier ladder', () => {
+		const actor = hero({ unlockedTier: 'ignore' });
+		(actor.system as { resources: Record<string, unknown> }).resources = {};
+		expect(highestCastTier(actor, grantedSpell(5))).toBeNull();
 	});
 });

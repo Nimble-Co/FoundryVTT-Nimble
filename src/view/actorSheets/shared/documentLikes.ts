@@ -10,6 +10,7 @@ import { userItemName } from '#utils/documents/userItemName.js';
 import { deriveDurationDetails, expandDurationLabel, NO_END_LABEL } from '#utils/formatDuration.js';
 import localize from '#utils/localize.js';
 import { grantedSpellLinkOf } from '#utils/spell/grantedSpellLink.js';
+import { castManaOf } from '#utils/spell/spellCost.js';
 import {
 	effectLastsUntil,
 	escapeOf,
@@ -67,6 +68,7 @@ function rulesOf(document: unknown): RuleLike[] {
 }
 
 export function itemLike(item: Item): ItemLike {
+	const link = grantedSpellLinkOf(item);
 	return {
 		id: item.id ?? '',
 		uuid: item.uuid ?? '',
@@ -77,7 +79,10 @@ export function itemLike(item: Item): ItemLike {
 		rules: rulesOf(item),
 		unusable: !!(item as UsableItem).unusable,
 		formId: actorTransformIdOf(item) ?? undefined,
-		grantedBy: grantedSpellLinkOf(item)?.item,
+		grantedBy: link?.item,
+		...(item.type === 'spell' && link && item.parent
+			? { castMana: castManaOf(item.parent as never, item as never) }
+			: {}),
 	};
 }
 
