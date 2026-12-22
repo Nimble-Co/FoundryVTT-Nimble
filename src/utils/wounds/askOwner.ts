@@ -43,9 +43,9 @@ function escapeName(name: string): string {
 	return typeof escapeHtml === 'function' ? escapeHtml(name) : name;
 }
 
-interface UsableItem {
+interface ActivatableItem {
 	activate(options: {
-		question: { lead: string; dismissLabel: string; signal: AbortSignal };
+		question: { lead: string; leadIcon: string; cancelLabel: string; signal: AbortSignal };
 		onUsed: () => void;
 	}): Promise<unknown>;
 }
@@ -60,18 +60,22 @@ function leadOf({ damage, creature }: UseItemQuestion): string {
 	});
 }
 
-/** Opens the roll window of the item. It closes with no use when no answer comes in time. */
+/**
+ * Opens the roll window of the item. With no answer in time, the window closes, and a use that
+ * has not spent yet stops, so the asker's later timeout and a use cannot both happen.
+ */
 async function useItemHere(question: UseItemQuestion): Promise<boolean> {
 	const unanswered = new AbortController();
 	const timer = setTimeout(() => unanswered.abort(), QUERY_TIMEOUT_MS);
 	try {
-		const item = (await fromUuid(question.itemUuid as never)) as unknown as UsableItem | null;
+		const item = (await fromUuid(question.itemUuid as never)) as unknown as ActivatableItem | null;
 		if (typeof item?.activate !== 'function') return false;
 		let used = false;
 		await item.activate({
 			question: {
 				lead: leadOf(question),
-				dismissLabel: localize('NIMBLE.wounds.drop.skip'),
+				leadIcon: 'fa-solid fa-heart-crack',
+				cancelLabel: localize('NIMBLE.wounds.drop.skip'),
 				signal: unanswered.signal,
 			},
 			onUsed: () => {

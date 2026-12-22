@@ -132,6 +132,8 @@ export interface ItemActivationConfigDialogProps {
 	freeOfUses?: boolean;
 	/** A line at the top that says why the window opened, such as a drop to 0 HP. */
 	lead?: string;
+	/** The Font Awesome classes of an icon before the lead line. */
+	leadIcon?: string;
 	/** The words on Cancel, when the close is a choice. */
 	cancelLabel?: string;
 }

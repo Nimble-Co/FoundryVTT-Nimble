@@ -1,6 +1,10 @@
+import type { CostPayer } from '#types/useCost.d.ts';
 import type { WouldDropPlan } from '#utils/wounds/wouldDropToZero.js';
+import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
+import type { UsableItem } from '../../utils/actorTransformation/unusableReason.js';
+import { validateItemChargeConsumption } from '../../utils/chargePool/chargePoolConsume.js';
 import { hasRuleCharge, spendRuleCharge } from '../../utils/chargePool/ruleChargeGate.js';
-import { canUseNow } from '../../utils/cost/canUseNow.js';
+import { resourceCostRefusal, resourceCostsOfUse } from '../../utils/cost/itemResourceCosts.js';
 import type { RuleFormGroup } from './_formLayout.js';
 import { withWidget } from './_widgetOption.js';
 import { NimbleBaseRule } from './base.js';
@@ -19,6 +23,20 @@ function choiceKeys(group: string, values: readonly string[]) {
 	return Object.fromEntries(
 		values.map((value) => [value, `NIMBLE.rules.wouldDropToZero.${group}.choices.${value}`]),
 	);
+}
+
+/**
+ * Whether the creature can use the item now: it is not Unusable, it has the charges, and it can
+ * pay the least of each Spend or Sacrifice cost. Gives no notice.
+ */
+function canUseNow(item: Item | null | undefined): boolean {
+	if (!item?.actor) return false;
+	if ((item as unknown as UsableItem).unusable) return false;
+	if (isResourceSpendingAutomationEnabled() && !validateItemChargeConsumption(item).ok) {
+		return false;
+	}
+	const costs = resourceCostsOfUse(item as never);
+	return resourceCostRefusal(item.actor as unknown as CostPayer, costs) === null;
 }
 
 /** The item's own use asks and spends, so these fields do nothing with it. */

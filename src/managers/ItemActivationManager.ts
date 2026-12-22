@@ -2020,7 +2020,9 @@ class ItemActivationManager {
 				...this.#castTierOptions,
 				actorTransformQuestions,
 				...(this.#free?.of.includes('uses') ? { freeOfUses: true } : {}),
-				...(question ? { lead: question.lead, cancelLabel: question.dismissLabel } : {}),
+				...(question
+					? { lead: question.lead, leadIcon: question.leadIcon, cancelLabel: question.cancelLabel }
+					: {}),
 			},
 		);
 		if (question?.signal?.aborted) return null;
@@ -2305,9 +2307,10 @@ namespace ItemActivationManager {
 		onUsed?: () => void;
 		/**
 		 * The use answers a question, such as a drop to 0 HP. The roll window always opens, with
-		 * `lead` at its top and `dismissLabel` on its Cancel button, and it closes when `signal` aborts.
+		 * `lead` (and its `leadIcon`) at its top and `cancelLabel` on its Cancel button. When `signal`
+		 * aborts, the window closes, and a use that has not spent yet stops.
 		 */
-		question?: { lead: string; dismissLabel: string; signal?: AbortSignal };
+		question?: { lead: string; leadIcon?: string; cancelLabel: string; signal?: AbortSignal };
 		/** The tier to cast a spell at, for a caller that skips the dialog. */
 		upcast?: DialogData['upcast'];
 		/**

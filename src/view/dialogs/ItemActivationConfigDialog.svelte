@@ -48,6 +48,7 @@
 		actorTransformQuestions,
 		freeOfUses,
 		lead,
+		leadIcon,
 		cancelLabel,
 	}: ItemActivationConfigDialogProps = $props();
 
@@ -155,6 +156,7 @@
 	rollIcon={button.icon}
 	rollDisabledReason={state.cannotRollReason || division.cannotRollReason}
 	{lead}
+	{leadIcon}
 	{cancelLabel}
 	oncancel={() => dialog.close()}
 	onroll={onSubmit}

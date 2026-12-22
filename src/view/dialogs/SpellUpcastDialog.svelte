@@ -109,6 +109,7 @@
 	rollIcon="fa-solid fa-wand-magic-sparkles"
 	rollLabel={localize(spellUpcastDialog.castSpell)}
 	lead={data.lead}
+	leadIcon={data.leadIcon}
 	cancelLabel={data.cancelLabel}
 	oncancel={() => dialog.close()}
 	onroll={onCast}

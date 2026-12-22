@@ -18,6 +18,7 @@ Inside it you can use the classes `lb` (small heading), `fld` (a label with a fi
 		rollIcon = 'fa-solid fa-dice-d20',
 		rollDisabledReason = '',
 		lead = '',
+		leadIcon = '',
 		cancelLabel = '',
 		onroll,
 		oncancel,
@@ -34,7 +35,9 @@ Inside it you can use the classes `lb` (small heading), `fld` (a label with a fi
 <div bind:this={root} class="roll-window">
 	<WindowHead {title} {img} {icon} />
 	{#if lead}
-		<p class="lead"><i class="fa-solid fa-heart-crack" aria-hidden="true"></i>{lead}</p>
+		<p class="lead">
+			{#if leadIcon}<i class={leadIcon} aria-hidden="true"></i>{/if}{lead}
+		</p>
 	{/if}
 	<div class="fields">
 		{@render children()}
