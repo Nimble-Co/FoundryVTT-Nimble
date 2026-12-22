@@ -37,6 +37,13 @@
 	let isApplied = $derived(!!appliedHealingData?.[effectId]);
 	let healingRecord = $derived(appliedHealingData?.[effectId]);
 
+	// The HP a Set HP step gave, which max HP can make lower than the roll.
+	let total = $derived(
+		healingType === 'setHp' && healingRecord?.targets?.length
+			? healingRecord.targets[0].newHp
+			: roll.total,
+	);
+
 	let toUser = $derived(healsTheUser(node));
 	let canInteract = $derived(mayClickStep(messageDocument.reactive, toUser ? 'self' : 'targets'));
 	let givenByEffect = $derived(givenByAnEffect(messageDocument.reactive, effectId));
@@ -70,7 +77,7 @@
 		healingType === 'tempHealing' ? localize('NIMBLE.chat.events.inlineUse.tempHpChip') : label,
 	);
 	const chipLabel = $derived.by(() => {
-		const name = `${roll.total} ${chipText}`;
+		const name = `${total} ${chipText}`;
 		if (isApplied) {
 			const names = (healingRecord?.targets ?? []).map((target) => target.tokenName).join(', ');
 			return [chatText('healingApplied'), name, names].filter(Boolean).join(': ');
@@ -85,7 +92,7 @@
 
 {#if chips}
 	<StepChip
-		value={roll.total}
+		value={total}
 		valueTooltip={prepareRollTooltip(actorType, permissions, Roll.fromData(roll))}
 		text={chipText}
 		label={chipLabel}
@@ -104,7 +111,7 @@
 			data-tooltip-class="nimble-tooltip nimble-tooltip--roll"
 			data-tooltip-direction="LEFT"
 		>
-			{roll.total}
+			{total}
 		</div>
 
 		<h3 class="roll__label">{label}</h3>
