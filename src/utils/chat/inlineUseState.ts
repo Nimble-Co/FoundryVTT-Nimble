@@ -13,6 +13,7 @@ const WORDS = 'NIMBLE.chat.events.inlineUse';
 interface NamedTarget {
 	tokenName?: string;
 	amount?: number;
+	newHp?: number;
 }
 
 interface UseCard {
@@ -158,11 +159,15 @@ function summaryParts(use: UseCard, effectName: (uuid: string) => string): CardE
 		});
 	}
 	for (const record of Object.values(system.appliedHealing ?? {})) {
-		const key = record.healingType === 'tempHealing' ? 'tempHp' : 'healing';
+		const setHp = record.healingType === 'setHp';
+		const key = record.healingType === 'tempHealing' ? 'tempHp' : setHp ? 'setHp' : 'healing';
 		for (const target of record.targets ?? []) {
 			parts.push({
 				key: `${WORDS}.${key}`,
-				data: { amount: record.amount ?? 0, name: target.tokenName ?? '' },
+				data: {
+					amount: (setHp ? target.newHp : record.amount) ?? 0,
+					name: target.tokenName ?? '',
+				},
 			});
 		}
 	}

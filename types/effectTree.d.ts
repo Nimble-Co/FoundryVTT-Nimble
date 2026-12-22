@@ -274,7 +274,8 @@ export type DamageOutcomeNode = {
 export type HealingNode = {
 	id: string;
 	type: 'healing';
-	healingType: 'healing' | 'tempHealing';
+	/** `setHp`: the user's HP becomes the value, not above max HP. It goes to the user. */
+	healingType: 'healing' | 'tempHealing' | 'setHp';
 	formula: string;
 	/** `self` goes to the one who used the item, with no target. Absent goes to the card's targets. */
 	recipient?: 'self';

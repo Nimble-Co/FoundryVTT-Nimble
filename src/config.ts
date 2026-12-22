@@ -437,6 +437,7 @@ const genericProperties = {
 const healingTypes = {
 	healing: 'NIMBLE.healingTypes.healing',
 	tempHealing: 'NIMBLE.healingTypes.tempHealing',
+	setHp: 'NIMBLE.healingTypes.setHp',
 };
 
 const languages = {

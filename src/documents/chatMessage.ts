@@ -2,6 +2,7 @@ import type { CardEvent } from '#types/cardEvent.d.ts';
 export type SystemChatMessageTypes = Exclude<foundry.documents.BaseChatMessage.SubType, 'base'>;
 
 import { createSubscriber } from 'svelte/reactivity';
+import { healsTheUser } from '#stepKinds/healing/healsTheUser.ts';
 import { SYSTEM_ID, systemHookName } from '#system';
 import type { EffectNode, HealingNode } from '#types/effectTree.js';
 import type { MovementOffer, OfferCard } from '#types/movement.js';
@@ -1372,12 +1373,12 @@ class NimbleChatMessage extends ChatMessage {
 		}
 
 		// Self healing names the user. It does not read the card's target list.
-		if (recipient !== 'self') await this.#adoptCurrentTargetsWhenEmpty();
+		const toUser = recipient === 'self' || healingType === 'setHp';
+		if (!toUser) await this.#adoptCurrentTargetsWhenEmpty();
 
 		const systemData = this.system as ActivationCardSystemData;
 		const self = this.#cardActor();
-		const targets =
-			recipient === 'self' ? (self?.uuid ? [self.uuid] : []) : systemData.targets || [];
+		const targets = toUser ? (self?.uuid ? [self.uuid] : []) : systemData.targets || [];
 
 		if (!targets.length) {
 			ui.notifications?.warn(game.i18n.localize('NIMBLE.chat.noTargetsSelected'));
@@ -1492,7 +1493,7 @@ class NimbleChatMessage extends ChatMessage {
 		for (const group of this.effectNodes) {
 			for (const node of group) {
 				const healing = node as HealingNode;
-				if (healing.type !== 'healing' || healing.recipient !== 'self') continue;
+				if (healing.type !== 'healing' || !healsTheUser(healing)) continue;
 				if (healing.waitsForClick || givenByAnEffect(this, healing.id)) continue;
 				const total = Number(healing.roll?.total);
 				if (total > 0) await this.applyHealing(total, healing.healingType, healing.id, 'self');

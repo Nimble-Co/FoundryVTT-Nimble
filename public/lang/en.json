@@ -690,6 +690,7 @@
 			"concentrationApplied": "Concentration Applied",
 			"concentrationFailed": "The concentration condition could not be applied to the caster.",
 			"healing": "Healing",
+			"setHp": "Set HP to",
 			"chaos": {
 				"title": "Chaos Table",
 				"rollOnce": "Roll once",
@@ -1023,6 +1024,7 @@
 					"damage": "{amount} damage to {name}",
 					"tempHp": "{amount} temp HP to {name}",
 					"healing": "{amount} healing to {name}",
+					"setHp": "HP of {name} set to {amount}",
 					"effect": "{effect} on {name}",
 					"effectUnnamed": "an effect on {name}",
 					"wounds": "Wounds to {name}",
@@ -1865,6 +1867,7 @@
 		"healingTypes": {
 			"healing": "Healing",
 			"tempHealing": "Temporary Healing",
+			"setHp": "Set HP to",
 			"tempHealingNotGranted": "{name} keeps their {temp} temp HP in place of the new {amount}."
 		},
 		"languages": {
@@ -6668,6 +6671,7 @@
 			"damageType": "Damage Type",
 			"healingType": "Healing Type",
 			"healingRecipient": "Who gets it?",
+			"setHpHint": "The HP of the one who uses it becomes this value, but not more than their max HP. A value below their HP lowers it.",
 			"healingRecipients": {
 				"targets": "The targets",
 				"self": "The one who uses it"
@@ -6888,7 +6892,8 @@
 				},
 				"self": {
 					"hp": "You heal {formula}.",
-					"tempHp": "You gain {formula} temp HP."
+					"tempHp": "You gain {formula} temp HP.",
+					"setHp": "Your HP becomes {formula}."
 				}
 			},
 			"tierBase": "Tier {tier}, the base cost",

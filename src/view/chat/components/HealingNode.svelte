@@ -10,6 +10,7 @@
 	import { changesCard, mayClickStep } from '#utils/chat/cardStepRun.ts';
 	import StepChip from './StepChip.svelte';
 	import { inStepChips } from './stepChips.ts';
+	import { healsTheUser } from '#stepKinds/healing/healsTheUser.ts';
 
 	const messageDocument = getContext('messageDocument') as NimbleChatMessage;
 	const { actorType, permissions } = messageDocument.system as {
@@ -36,11 +37,12 @@
 	let isApplied = $derived(!!appliedHealingData?.[effectId]);
 	let healingRecord = $derived(appliedHealingData?.[effectId]);
 
-	let canInteract = $derived(mayClickStep(messageDocument.reactive, node.recipient ?? 'targets'));
+	let toUser = $derived(healsTheUser(node));
+	let canInteract = $derived(mayClickStep(messageDocument.reactive, toUser ? 'self' : 'targets'));
 	let givenByEffect = $derived(givenByAnEffect(messageDocument.reactive, effectId));
 
 	let targetDisposition = $derived(
-		node.recipient !== 'self' && hasDispositionTarget(node) ? node.targetDisposition : undefined,
+		!toUser && hasDispositionTarget(node) ? node.targetDisposition : undefined,
 	);
 
 	const { dispositionState } = useDispositionState(
@@ -63,10 +65,9 @@
 	}
 
 	const chips = inStepChips();
+	const label = $derived(healingType === 'setHp' ? chatText('setHp') : chatText('healing'));
 	const chipText = $derived(
-		healingType === 'tempHealing'
-			? localize('NIMBLE.chat.events.inlineUse.tempHpChip')
-			: chatText('healing'),
+		healingType === 'tempHealing' ? localize('NIMBLE.chat.events.inlineUse.tempHpChip') : label,
 	);
 	const chipLabel = $derived.by(() => {
 		const name = `${roll.total} ${chipText}`;
@@ -106,7 +107,7 @@
 			{roll.total}
 		</div>
 
-		<h3 class="roll__label">{chatText('healing')}</h3>
+		<h3 class="roll__label">{label}</h3>
 
 		{#if secondaryInfo}
 			<span class="roll__mode">
