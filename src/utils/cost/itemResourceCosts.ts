@@ -87,7 +87,8 @@ function resourceCostRollData(
 	if (rolls.every((roll) => typeof roll === 'number')) {
 		totals.hitDiceRoll = rolls.reduce((sum, roll) => sum + roll, 0);
 	} else {
-		totals.hitDiceRoll = rolls.join(' + ');
+		const dice = rolls.join(' + ');
+		totals.hitDiceRoll = /\s[+-]\s/.test(dice) ? `(${dice})` : dice;
 	}
 	return totals;
 }

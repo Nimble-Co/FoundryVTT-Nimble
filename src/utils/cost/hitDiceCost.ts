@@ -59,7 +59,8 @@ function hitDiceBoundsOf(cost: ResourceCost): { minimum: number; cap: number } {
 	};
 }
 
-function totalOf(dice: HitDiceCounts): number {
+/** How many dice the counts hold, of all sizes. */
+function hitDiceCount(dice: HitDiceCounts): number {
 	return Object.values(dice).reduce((sum, count) => sum + count, 0);
 }
 
@@ -72,7 +73,7 @@ function hitDiceRowRange(
 	dice: HitDiceCounts,
 	{ minimum, cap }: { minimum: number; cap: number },
 ): { minimum: number; limit: number } {
-	const others = totalOf(dice) - (dice[row.size] ?? 0);
+	const others = hitDiceCount(dice) - (dice[row.size] ?? 0);
 	const limit = Math.max(0, Math.min(row.current, cap - others));
 	return { minimum: Math.min(limit, Math.max(0, minimum - others)), limit };
 }
@@ -95,11 +96,11 @@ function pickHitDice(
 		]),
 	);
 	for (const row of [...rows].reverse()) {
-		const over = totalOf(dice) - cap;
+		const over = hitDiceCount(dice) - cap;
 		if (over > 0) dice[row.size] -= Math.min(over, dice[row.size]);
 	}
 	for (const row of rows) {
-		const short = minimum - totalOf(dice);
+		const short = minimum - hitDiceCount(dice);
 		if (short > 0) dice[row.size] += Math.min(short, row.current - dice[row.size]);
 	}
 	return Object.fromEntries(Object.entries(dice).filter(([, count]) => count > 0));
@@ -137,7 +138,7 @@ async function settleHitDiceCost(
 	const formula = hitDiceFormula(dice);
 	const settled: ResourceCost = {
 		...cost,
-		amount: totalOf(dice),
+		amount: hitDiceCount(dice),
 		spend: { mode: 'fixed' },
 		dice,
 		roll: formula,
@@ -193,6 +194,7 @@ async function returnHitDice(actor: CostPayer, taken: HitDiceTaken): Promise<voi
 export type { HitDiceRow, HitDiceTaken };
 export {
 	hitDiceBoundsOf,
+	hitDiceCount,
 	hitDiceFormula,
 	hitDiceHave,
 	hitDiceKey,

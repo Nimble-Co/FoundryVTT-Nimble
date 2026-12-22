@@ -2,6 +2,7 @@ import type { HitDiceCounts, ResourceCost, ResourceCostKind } from '#types/resou
 import {
 	type HitDiceRow,
 	hitDiceBoundsOf,
+	hitDiceCount,
 	hitDiceKey,
 	hitDiceMaximum,
 	hitDiceRowRange,
@@ -139,10 +140,9 @@ export function resourceAmounts(actor: unknown, costs: readonly ResourceCost[]) 
 				const entry = hitDiceEntries.find((each) => each.cost === cost);
 				if (entry) {
 					const dice = diceOf(entry);
-					const amount = Object.values(dice).reduce((sum, count) => sum + count, 0);
 					return {
 						...cost,
-						amount,
+						amount: hitDiceCount(dice),
 						dice,
 						...(maximizesHitDice(payer, cost) ? { rolled: hitDiceMaximum(dice) } : {}),
 					};
