@@ -24,6 +24,7 @@
 	const optionChanges = $derived(system.optionChanges ?? []);
 	const manaRestored = $derived(system.manaRestored);
 	const bonuses = $derived((system.bonuses ?? []) as HitDiceHealBonus[]);
+	const woundsHealed = $derived(system.woundsHealed ?? 0);
 
 	const headerBackgroundColor = $derived(messageDocument.reactive.author.color);
 	const headerTextColor = $derived(calculateHeaderTextColor(headerBackgroundColor));
@@ -97,6 +98,14 @@
 				<span class="rest-bonus__value">+{bonus.amount}</span>
 			</div>
 		{/each}
+
+		{#if woundsHealed > 0}
+			<div class="wounds-healed">
+				<i class="wounds-healed__icon fa-solid fa-mountain"></i>
+				<span class="wounds-healed__label">{localize('NIMBLE.fieldRest.woundsHealed')}</span>
+				<span class="wounds-healed__value">{woundsHealed}</span>
+			</div>
+		{/if}
 
 		{#if !hitDiceDisplay && !manaRestored}
 			<div class="no-dice-message">{CONFIG.NIMBLE.fieldRest.restedWithoutSpending}</div>
@@ -193,6 +202,35 @@
 			font-size: var(--nimble-sm-text);
 			font-weight: 700;
 			color: var(--nimble-chat-mana-value-color);
+		}
+	}
+
+	.wounds-healed {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.375rem 0.5rem;
+		background: var(--nimble-box-background-color);
+		border: 1px solid var(--nimble-card-border-color);
+		border-radius: 4px;
+
+		&__icon {
+			width: 1rem;
+			text-align: center;
+			font-size: var(--nimble-sm-text);
+			color: var(--nimble-medium-text-color);
+		}
+
+		&__label {
+			flex: 1;
+			font-size: var(--nimble-sm-text);
+			color: var(--nimble-dark-text-color);
+		}
+
+		&__value {
+			font-size: var(--nimble-sm-text);
+			font-weight: 700;
+			color: var(--nimble-chat-hit-dice-value-color);
 		}
 	}
 

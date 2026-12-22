@@ -1240,13 +1240,12 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		const roll = new NimbleRoll(formula, this.getRollData() as NimbleRoll.Data);
 		await roll.evaluate();
 
-		const { healed } = await healWithHitDice(this as unknown as NimbleCharacterInterface, {
-			spent: selections,
-			rolls: [roll],
-			applyToHP,
-		});
+		const { healed, woundsHealed } = await healWithHitDice(
+			this as unknown as NimbleCharacterInterface,
+			{ spent: selections, rolls: [roll], applyToHP, modifier: strBonus },
+		);
 
-		await this.outputHitDiceRoll(roll, selections, addStrBonus, applyToHP, healed);
+		await this.outputHitDiceRoll(roll, selections, addStrBonus, applyToHP, healed, woundsHealed);
 	}
 
 	async outputHitDiceRoll(
@@ -1255,6 +1254,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		addStrBonus: boolean,
 		applyToHP: boolean,
 		healingApplied: number,
+		woundsHealed = 0,
 	) {
 		// Build dice summary string
 		const diceParts: string[] = [];
@@ -1331,9 +1331,18 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 				content += `<div class="nimble-hit-dice-roll__healing">`;
 				content += `<i class="fa-solid fa-heart"></i> Healed ${healingApplied} HP`;
 				content += `</div>`;
-			} else {
+			} else if (woundsHealed < 1) {
 				content += `<div class="nimble-hit-dice-roll__healing nimble-hit-dice-roll__healing--full">`;
 				content += `<i class="fa-solid fa-heart"></i> Already at max HP`;
+				content += `</div>`;
+			}
+			if (woundsHealed > 0) {
+				const words =
+					woundsHealed === 1
+						? localize('NIMBLE.hitDiceWounds.rollCardOneWound')
+						: localize('NIMBLE.hitDiceWounds.rollCardWounds', { count: String(woundsHealed) });
+				content += `<div class="nimble-hit-dice-roll__healing">`;
+				content += `<i class="fa-solid fa-mountain"></i> ${words}`;
 				content += `</div>`;
 			}
 		}

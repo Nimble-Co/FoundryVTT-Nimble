@@ -47,16 +47,19 @@ interface HeroOptions {
 	maximizeHitDice?: boolean;
 	hitDiceAdvantageRules?: Array<{ id: string; label: string; condition: string }>;
 	fieldRestBonuses?: Array<{ id: string; label: string; source: string | null; amount: number }>;
+	wounds?: number;
+	rules?: unknown[];
 }
 
 /** A Fighter 3 (d8) / Mage 2 (d6) hero. */
 function multiclassHero(options: HeroOptions = {}) {
 	const hpWrites: number[] = [];
+	const updates: Record<string, unknown>[] = [];
 	const system = {
 		abilities: { strength: { mod: options.strength ?? 2 } },
 		attributes: {
 			hp: { value: options.hp ?? 10, max: options.maxHp ?? 40, temp: 0 },
-			wounds: { value: 0 },
+			wounds: { value: options.wounds ?? 0 },
 			hitDice: options.hitDice ?? { 8: { current: 3 }, 6: { current: 2 } },
 			bonusHitDice: [],
 			maximizeHitDice: options.maximizeHitDice ?? false,
@@ -81,9 +84,12 @@ function multiclassHero(options: HeroOptions = {}) {
 			mage: { system: { hitDieSize: 6, classLevel: 2 } },
 		},
 		system,
+		rules: options.rules ?? [],
 		hpWrites,
+		updates,
 		HitDiceManager: undefined as unknown as HitDiceManager,
 		async update(changes: Record<string, unknown>) {
+			updates.push(changes);
 			for (const [path, value] of Object.entries(changes)) {
 				if (path === 'system.attributes.hp.value') {
 					writeHp(value as number);
@@ -284,5 +290,147 @@ describe('Field Rest bonus', () => {
 
 		expect(actor.hpWrites).toEqual([17]);
 		expect(fieldRestCard().bonuses).toEqual([]);
+	});
+});
+
+describe('Wounds choice', () => {
+	const tenacity = { type: 'hitDiceHealWounds', label: 'Mountainous Tenacity', hpPerWound: 10 };
+	const song = { id: 'song', label: 'Song of Rest', source: 'Lia', amount: 3 };
+	const wait = vi.fn();
+
+	interface Button {
+		action: string;
+		label: string;
+		default?: boolean;
+	}
+
+	function windowOptions() {
+		expect(wait).toHaveBeenCalledOnce();
+		return wait.mock.calls[0][0] as { content: string; buttons: Button[] };
+	}
+
+	beforeEach(() => {
+		wait.mockReset();
+		vi.stubGlobal('foundry', {
+			...foundry,
+			applications: {
+				...foundry.applications,
+				api: { ...foundry.applications.api, DialogV2: { wait } },
+			},
+		});
+	});
+
+	it('heals the chosen Wounds and the HP that is left, in one change', async () => {
+		const actor = multiclassHero({ wounds: 3, rules: [tenacity] });
+		nextFaces = { 8: [6, 5, 6] };
+		wait.mockResolvedValue('wounds-2');
+
+		await fieldRest(actor, { selectedHitDice: { 8: 3 } });
+
+		// (6 + 2) + (5 + 2) + (6 + 2) = 23: 2 Wounds and 3 HP
+		expect(actor.system.attributes.wounds.value).toBe(1);
+		expect(actor.hpWrites).toEqual([13]);
+		expect(actor.updates).toContainEqual({
+			'system.attributes.hp.value': 13,
+			'system.attributes.wounds.value': 1,
+		});
+		const card = fieldRestCard();
+		expect(card.woundsHealed).toBe(2);
+		expect(card.totalHealing).toBe(23);
+	});
+
+	it('offers one button for each Wound count the HP and the Wounds allow, then No Wounds', async () => {
+		const actor = multiclassHero({ wounds: 2, rules: [tenacity], fieldRestBonuses: [song] });
+		nextFaces = { 8: [8, 8, 7] };
+		wait.mockResolvedValue('none');
+
+		await fieldRest(actor, { selectedHitDice: { 8: 3 } });
+
+		// 10 + 10 + 9 + 3 = 32 HP: 3 Wounds, but the hero has 2
+		const { content, buttons } = windowOptions();
+		expect(buttons.map((button) => button.action)).toEqual(['wounds-1', 'wounds-2', 'none']);
+		expect(buttons.map((button) => button.label)).toEqual([
+			'Heal 1 Wound\nand 22 HP',
+			'Heal 2 Wounds\nand 12 HP',
+			'No Wounds, heal 32 HP',
+		]);
+		expect(buttons.find((button) => button.default)?.action).toBe('none');
+		expect(content).toContain('3d8 + 6, Song of Rest +3');
+		expect(content).toContain('You have 2 Wounds');
+	});
+
+	it('names a choice with no HP left by its Wounds only', async () => {
+		const actor = multiclassHero({ strength: 0, wounds: 2, rules: [tenacity] });
+		nextFaces = { 8: [6, 4] };
+		wait.mockResolvedValue('none');
+
+		await fieldRest(actor, { selectedHitDice: { 8: 2 } });
+
+		expect(windowOptions().buttons[0].label).toBe('Heal 1 Wound');
+	});
+
+	it('No Wounds heals all the HP', async () => {
+		const actor = multiclassHero({ wounds: 3, rules: [tenacity] });
+		nextFaces = { 8: [6, 5] };
+		wait.mockResolvedValue('none');
+
+		await fieldRest(actor, { selectedHitDice: { 8: 2 } });
+
+		expect(actor.hpWrites).toEqual([25]);
+		expect(actor.system.attributes.wounds.value).toBe(3);
+		expect(fieldRestCard().woundsHealed).toBe(0);
+	});
+
+	it('a closed window gives the same result as No Wounds', async () => {
+		const actor = multiclassHero({ wounds: 3, rules: [tenacity] });
+		nextFaces = { 8: [6, 5] };
+		wait.mockResolvedValue(null);
+
+		await fieldRest(actor, { selectedHitDice: { 8: 2 } });
+
+		expect(actor.hpWrites).toEqual([25]);
+		expect(actor.system.attributes.wounds.value).toBe(3);
+	});
+
+	it('the Song of Rest HP counts toward a Wound', async () => {
+		const actor = multiclassHero({ wounds: 1, rules: [tenacity], fieldRestBonuses: [song] });
+		nextFaces = { 8: [5] };
+		wait.mockResolvedValue('wounds-1');
+
+		await fieldRest(actor, { selectedHitDice: { 8: 1 } });
+
+		// (5 + 2) + 3 = 10
+		expect(actor.system.attributes.wounds.value).toBe(0);
+		expect(actor.hpWrites).toEqual([]);
+		expect(fieldRestCard().woundsHealed).toBe(1);
+	});
+
+	it('opens no window when the heal is under 10 HP', async () => {
+		const actor = multiclassHero({ wounds: 3, rules: [tenacity] });
+		nextFaces = { 8: [7] };
+
+		await fieldRest(actor, { selectedHitDice: { 8: 1 } });
+
+		expect(wait).not.toHaveBeenCalled();
+		expect(actor.hpWrites).toEqual([19]);
+	});
+
+	it('opens no window for a hero with no Wounds', async () => {
+		const actor = multiclassHero({ rules: [tenacity] });
+		nextFaces = { 8: [8, 8] };
+
+		await fieldRest(actor, { selectedHitDice: { 8: 2 } });
+
+		expect(wait).not.toHaveBeenCalled();
+		expect(actor.hpWrites).toEqual([30]);
+	});
+
+	it('opens no window for a hero with no such rule', async () => {
+		const actor = multiclassHero({ wounds: 3 });
+		nextFaces = { 8: [8, 8] };
+
+		await fieldRest(actor, { selectedHitDice: { 8: 2 } });
+
+		expect(wait).not.toHaveBeenCalled();
 	});
 });

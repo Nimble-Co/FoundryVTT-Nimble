@@ -6253,7 +6253,19 @@
 			"manaRestored": "Mana Restored",
 			"bonus": "{label}: +{amount} HP",
 			"bonusSource": "({source})",
-			"bonusNeedsDice": "Spend 1 or more Hit Dice to get this HP"
+			"bonusNeedsDice": "Spend 1 or more Hit Dice to get this HP",
+			"woundsHealed": "Wounds Healed"
+		},
+		"hitDiceWounds": {
+			"heal": "You heal <strong>{total} HP</strong> ({parts}).",
+			"ruleOneWound": "For every {hp} HP, you can heal 1 Wound instead. You have 1 Wound.",
+			"ruleWounds": "For every {hp} HP, you can heal 1 Wound instead. You have {wounds} Wounds.",
+			"healOneWound": "Heal 1 Wound",
+			"healWounds": "Heal {count} Wounds",
+			"andHp": "and {hp} HP",
+			"none": "No Wounds, heal {hp} HP",
+			"rollCardOneWound": "Healed 1 Wound",
+			"rollCardWounds": "Healed {count} Wounds"
 		},
 		"optionSwap": {
 			"cardHeading": "Options Changed",
