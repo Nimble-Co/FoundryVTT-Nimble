@@ -6880,6 +6880,16 @@
 			"useSpends": "This spends {cost}.",
 			"useSacrifices": "You sacrifice {cost}.",
 			"useSpendsAndSacrifices": "This spends {spent} and you sacrifice {sacrificed}.",
+			"costHealing": {
+				"target": {
+					"hp": "Your target heals {formula}.",
+					"tempHp": "Your target gains {formula} temp HP."
+				},
+				"self": {
+					"hp": "You heal {formula}.",
+					"tempHp": "You gain {formula} temp HP."
+				}
+			},
 			"tierBase": "Tier {tier}, the base cost",
 			"tierUpcast": "Upcast to tier {tier}, {tier} mana"
 		},
@@ -6895,6 +6905,12 @@
 				},
 				"increment": "One more: {label}",
 				"decrement": "One less: {label}"
+			},
+			"hitDiceCost": {
+				"heading": "Hit Dice",
+				"label": "d{size} Hit Dice",
+				"temporaryOne": "1 of them is temporary. Temporary Hit Dice go first.",
+				"temporaryMany": "{count} of them are temporary. Temporary Hit Dice go first."
 			},
 			"spendCharge": {
 				"increment": "Spend one more from {pool}",

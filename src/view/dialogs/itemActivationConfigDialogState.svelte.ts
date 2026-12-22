@@ -718,6 +718,10 @@ export function createItemActivationConfigDialogState(
 		get variableResourceCosts() {
 			return resources.variableCosts;
 		},
+		/** The Hit Dice costs, with one stepper row for each die size. */
+		get hitDiceCosts() {
+			return resources.hitDiceCosts;
+		},
 		get resourceAmounts() {
 			return resources.amounts;
 		},

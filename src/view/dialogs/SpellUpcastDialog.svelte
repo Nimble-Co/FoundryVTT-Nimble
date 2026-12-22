@@ -7,6 +7,7 @@
 		type OptionControlsView,
 	} from './spellUpcastDialogState.svelte.ts';
 	import AmountStepper from './components/AmountStepper.svelte';
+	import HitDiceCostRows from './components/HitDiceCostRows.svelte';
 	import KeptAmountField from './components/KeptAmountField.svelte';
 	import DamageMultiplierField from './components/DamageMultiplierField.svelte';
 	import ActorTransformCreaturePicks from './components/ActorTransformCreaturePicks.svelte';
@@ -282,6 +283,15 @@
 			{/each}
 		</div>
 	{/if}
+
+	<HitDiceCostRows
+		costs={upcast.hitDiceCosts}
+		onadjust={upcast.adjustResourceAmount}
+		onset={(key, value) => {
+			upcast.setResourceAmount(key, value);
+			return upcast.resourceAmounts[key] ?? 0;
+		}}
+	/>
 
 	{#if upcast.canHideRoll}
 		<label class="check">
