@@ -1,5 +1,5 @@
 import type { MonsterSheetProps } from '#types/components/actorSheets/MonsterSheet.d.ts';
-import { flashRows, trackWidth } from '../shared/sheetFrame.svelte.ts';
+import { flashRows, saveOpenEditors, trackWidth } from '../shared/sheetFrame.svelte.ts';
 import { isCardOpen, setCardsOpen } from '../shared/sheetUiState.ts';
 import { monsterAbilitiesTab } from './monsterAbilitiesTab.ts';
 import { monsterEffectsTab } from './monsterEffectsTab.ts';
@@ -20,6 +20,7 @@ export function createMonsterSheetState(
 ) {
 	const size = trackWidth(root, 660);
 	flashRows(root, () => props().ui.flash);
+	saveOpenEditors(root, () => props().ui);
 
 	const ui = $derived(props().ui);
 	const current = $derived(props().source());

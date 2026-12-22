@@ -46,3 +46,24 @@ export function flashRows(
 		return () => row?.removeEventListener('animationend', done);
 	});
 }
+
+/**
+ * Saves and closes every open text editor of the sheet when the tab or edit mode changes. It must run before the
+ * markup changes (`$effect.pre`): from an editor that is already out of the sheet, the save no longer reaches the
+ * sheet form. Call it while the component starts.
+ */
+export function saveOpenEditors(
+	root: () => HTMLElement | undefined,
+	uiOf: () => SheetUiState,
+): void {
+	$effect.pre(() => {
+		// read here so that a change of either one runs this effect
+		const ui = uiOf();
+		void ui.tab;
+		void ui.editing;
+		// core saves and closes an open editor when it loses `open`
+		for (const editor of root()?.querySelectorAll('prose-mirror[open]') ?? []) {
+			editor.removeAttribute('open');
+		}
+	});
+}

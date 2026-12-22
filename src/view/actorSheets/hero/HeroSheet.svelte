@@ -10,7 +10,7 @@ In Foundry the Application gives the adapter, its `$state` and the Foundry dispa
 	import { tabFit } from '../parts/tabFit.ts';
 	import SheetTabs from '../parts/SheetTabs.svelte';
 	import EditBand from '../shared/EditBand.svelte';
-	import { flashRows, trackWidth } from '../shared/sheetFrame.svelte.ts';
+	import { flashRows, saveOpenEditors, trackWidth } from '../shared/sheetFrame.svelte.ts';
 	import { heroActionsTab } from './heroActionsTab.ts';
 	import { heroBioTab } from './heroBioTab.ts';
 	import { heroCoreTab } from './heroCoreTab.ts';
@@ -43,6 +43,10 @@ In Foundry the Application gives the adapter, its `$state` and the Foundry dispa
 	flashRows(
 		() => root,
 		() => ui.flash,
+	);
+	saveOpenEditors(
+		() => root,
+		() => ui,
 	);
 
 	const current = $derived(source());
