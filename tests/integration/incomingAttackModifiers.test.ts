@@ -2,29 +2,27 @@
  * Live regression tests for the modifyIncomingAttack rule merged from dev:
  * target-side attack modifiers (disadvantage, autoMiss), automatic `reroll`
  * rules with outcome triggers, and the interactive reactions (a target-side
- * `reroll` button, Interpose-style redirect) that render as buttons on the
- * attack chat card.
+ * `reroll`, Interpose-style redirect) that the Defend window offers.
  *
  * Attacks are posted through the real activation flow against real tokens on
  * a viewed scene; the interactive reactions are exercised by clicking the
- * actual card buttons in the chat DOM. `primaryDieValue` seeds only the
- * primary d8 (1 = miss, 4 = hit, 8 = crit) — damage dice stay random, so
- * assertions target structure (flags, entries, formulas), never totals.
+ * actual buttons on the card and in the Defend window. `primaryDieValue` seeds
+ * only the primary d8 (1 = miss, 4 = hit, 8 = crit) — damage dice stay random,
+ * so assertions target structure (flags, entries, formulas), never totals.
  *
- * No combat is active anywhere in this file: baseline Interpose only routes
- * through the heroic-reaction spend (and its confirmation dialog) when a
- * combat is started.
+ * Only the tests that react through the Defend window start a combat: the card
+ * shows the hero buttons that open it only during a started combat.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import {
 	attackFeatureData,
 	clearTargets,
-	clickReactionButton,
 	createViewedTestScene,
 	importPackItem,
 	placeToken,
 	purgeTestDocuments,
+	reactInDefendWindow,
 	ruleFeatureData,
 	settle,
 	targetToken,
@@ -72,18 +70,36 @@ describe('incoming attack modifiers', () => {
 	let defender: CombatantActor;
 	let protector: CombatantActor;
 	let scene: Scene;
+	let attackerToken: TokenDocument;
 	let defenderToken: TokenDocument;
 	let protectorToken: TokenDocument;
+	let combat: Combat | null = null;
 	let originalSceneId: string | null = null;
 
 	beforeAll(async () => {
 		await purgeTestDocuments(TEST_PREFIX);
 		originalSceneId = canvas.scene?.id ?? null;
 
+		// The card shows its roll, and the reactions with it, on a hit only when
+		// the damage node has a hit outcome, as pack attacks do.
+		const claw = attackFeatureData(`${TEST_PREFIX} Claw`);
+		Object.assign(claw.system.activation.effects[0]!, {
+			on: {
+				hit: [
+					{
+						id: 'atk-hit',
+						type: 'damageOutcome',
+						outcome: 'fullDamage',
+						parentContext: 'hit',
+						parentNode: 'atk',
+					},
+				],
+			},
+		});
 		attacker = (await Actor.create({
 			name: `${TEST_PREFIX} Attacker`,
 			type: 'npc',
-			items: [attackFeatureData(`${TEST_PREFIX} Claw`)],
+			items: [claw],
 		} as Actor.CreateData)) as unknown as CombatantActor;
 		defender = (await Actor.create({
 			name: `${TEST_PREFIX} Defender`,
@@ -101,7 +117,7 @@ describe('incoming attack modifiers', () => {
 		}
 
 		scene = await createViewedTestScene(`${TEST_PREFIX} Scene`);
-		await placeToken(scene, {
+		attackerToken = await placeToken(scene, {
 			name: 'ia-attacker',
 			actor: attacker as unknown as Actor,
 			gx: 3,
@@ -132,13 +148,22 @@ describe('incoming attack modifiers', () => {
 		await purgeTestDocuments(TEST_PREFIX);
 	});
 
+	afterEach(async () => {
+		await combat?.delete();
+		combat = null;
+
+		// A failed test can leave its Defend window open, which stops the next one.
+		const leftOpen = document.querySelector('input[name="defend-option"]')?.closest('.roll-window');
+		if (leftOpen) {
+			leftOpen.querySelector<HTMLButtonElement>('.foot .btn:not(.primary)')?.click();
+			await waitFor(() => !leftOpen.isConnected, 'the leftover Defend window to close');
+		}
+	});
+
 	/** Post a real attack activation against the defender's token. */
-	async function attack(
-		primaryDieValue: number,
-		itemName = `${TEST_PREFIX} Claw`,
-	): Promise<AttackMessageLike> {
+	async function attack(primaryDieValue: number): Promise<AttackMessageLike> {
 		await targetToken(defenderToken);
-		const claw = attacker.items.find((item) => item.name === itemName)!;
+		const claw = attacker.items.find((item) => item.name === `${TEST_PREFIX} Claw`)!;
 		const message = await (
 			claw as unknown as {
 				activate(options: Record<string, unknown>): Promise<{ id: string } | null>;
@@ -147,6 +172,27 @@ describe('incoming attack modifiers', () => {
 		expect(message, 'the attack should post a chat card').toBeTruthy();
 		await settle(400);
 		return readMessage(message!.id);
+	}
+
+	/** Start a combat on the attacker's turn, and give the heroes an action to react with. */
+	async function startCombat() {
+		combat = (await Combat.create({ scene: scene.id, active: true } as Combat.CreateData))!;
+		await combat.createEmbeddedDocuments(
+			'Combatant',
+			[attackerToken, defenderToken, protectorToken].map((token, index) => ({
+				actorId: token.actorId,
+				tokenId: token.id,
+				sceneId: scene.id,
+				type: token.actor!.type,
+				system: { sort: index + 1 },
+			})) as unknown as Combatant.CreateData[],
+		);
+		await combat.startCombat();
+		expect(combat.combatant?.tokenId).toBe(attackerToken.id);
+		for (const token of [defenderToken, protectorToken]) {
+			const combatant = combat.combatants.find((each) => each.tokenId === token.id)!;
+			await combatant.update({ 'system.actions.base.current': 1 } as Combatant.UpdateData);
+		}
 	}
 
 	function readMessage(id: string): AttackMessageLike {
@@ -325,32 +371,12 @@ describe('incoming attack modifiers', () => {
 		);
 	}, 120_000);
 
-	test('a target reroll button (Pocket Sand) rerolls at disadvantage and spends a charge', async () => {
+	test('a target reroll (Pocket Sand) picked in the Defend window rerolls at disadvantage and spends a charge', async () => {
 		const pocketSand = await importPackItem(
 			defender as unknown as Actor,
 			'nimble-class-features',
 			(entry) => entry.name === 'Pocket Sand',
 		);
-		// The card shows its roll, and the reroll buttons with it, on a hit only
-		// when the damage node has a hit outcome, as pack attacks do.
-		const hitClawData = attackFeatureData(`${TEST_PREFIX} Hit Claw`);
-		const [clawDamage] = hitClawData.system.activation.effects;
-		Object.assign(clawDamage!, {
-			on: {
-				hit: [
-					{
-						id: 'atk-hit',
-						type: 'damageOutcome',
-						outcome: 'fullDamage',
-						parentContext: 'hit',
-						parentNode: 'atk',
-					},
-				],
-			},
-		});
-		const [hitClaw] = await attacker.createEmbeddedDocuments('Item', [
-			hitClawData as unknown as Item.CreateData,
-		]);
 		// The defender's token is unlinked, so the token's own actor holds the charges.
 		const charges = () => {
 			const pools = foundry.utils.getProperty(
@@ -361,16 +387,17 @@ describe('incoming attack modifiers', () => {
 		};
 		try {
 			await waitFor(() => (charges() ?? 0) > 0, 'Pocket Sand to fill its charge pool');
+			await startCombat();
 			const before = charges();
 
-			const message = await attack(4, `${TEST_PREFIX} Hit Claw`);
+			const message = await attack(4);
 			const pending = message.system.incomingReactions.find(
 				(entry) => entry.kind === 'reroll' && !entry.used,
 			);
 			expect(pending?.label).toBe('Pocket Sand');
 			expect(damageNode(message)?.discardedRoll).toBeFalsy();
 
-			await clickReactionButton(message.id, 'Pocket Sand');
+			await reactInDefendWindow(message.id, defenderToken.actor!.name, 'defend', 'Pocket Sand');
 
 			await waitFor(
 				() =>
@@ -386,18 +413,17 @@ describe('incoming attack modifiers', () => {
 			expect(sources).toContain(-1);
 			expect(rerolled.system.rerolls.map((reroll) => reroll.label)).toEqual(['Pocket Sand']);
 
-			// Once per attack: the feature gives no second button on this card.
+			// Once per attack: the feature gives no second reroll on this card.
 			expect(
 				rerolled.system.incomingReactions.some((entry) => entry.kind === 'reroll' && !entry.used),
 			).toBe(false);
 			await waitFor(() => charges() === before! - 1, 'Pocket Sand to spend one charge');
 		} finally {
 			await defender.deleteEmbeddedDocuments('Item', [pocketSand.id!]);
-			await attacker.deleteEmbeddedDocuments('Item', [hitClaw!.id!]);
 		}
 	}, 120_000);
 
-	test('rule-granted redirect (Aura of Refuge) swaps the target via a real button click', async () => {
+	test('rule-granted redirect (Aura of Refuge) swaps the target via the Defend window', async () => {
 		const aura = await importPackItem(
 			protector as unknown as Actor,
 			'nimble-class-features',
@@ -409,6 +435,7 @@ describe('incoming attack modifiers', () => {
 		await settle(400);
 
 		try {
+			await startCombat();
 			const message = await attack(4);
 			const offer = message.system.incomingReactions.find(
 				(entry) => entry.kind === 'redirectToSelf',
@@ -417,7 +444,7 @@ describe('incoming attack modifiers', () => {
 			expect(offer?.label).toBe('Aura of Refuge');
 			expect(offer?.tokenUuid).toBe(protectorToken.uuid);
 
-			await clickReactionButton(message.id, 'Aura of Refuge');
+			await reactInDefendWindow(message.id, protectorToken.actor!.name, 'interpose');
 
 			await waitFor(() => {
 				const targets = readMessage(message.id).system.targets;
@@ -428,15 +455,15 @@ describe('incoming attack modifiers', () => {
 					?.used,
 			).toBe(true);
 
-			await waitFor(
-				() =>
-					game.messages.contents.some(
-						(candidate) =>
-							candidate.type === 'reaction' &&
-							(candidate.system as { reactionType?: string }).reactionType === 'interpose',
-					),
-				'the Interpose announcement message',
-			);
+			await waitFor(() => {
+				const events = foundry.utils.getProperty(
+					readMessage(message.id),
+					`flags.${game.system.id}.events`,
+				) as Array<{ kind: string; about?: string[] }> | undefined;
+				return !!events?.some(
+					(event) => event.kind === 'interpose' && event.about?.includes(protectorToken.uuid!),
+				);
+			}, 'the Interpose line on the attack card');
 		} finally {
 			await protector.deleteEmbeddedDocuments('Item', [aura.id!]);
 		}

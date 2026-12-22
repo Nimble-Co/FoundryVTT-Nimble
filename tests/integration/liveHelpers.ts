@@ -166,39 +166,48 @@ function messageNode(messageId: string): HTMLElement | null {
 }
 
 /**
- * Use an incoming reaction on a chat card as a real DOM interaction: open
- * Change This Roll if it is closed, then click the row of the feature.
- * Returns after a settle so the un-awaited reaction chain has time to start;
- * callers still poll the resulting document state.
+ * React to an attack card as a real DOM interaction: click the hero's button on
+ * the card, pick `row` in the Defend window, tick `tickLabel` if given, and confirm.
+ * The hero's button shows only in a started combat. Callers poll the document
+ * state that the reaction changes.
  */
-async function clickReactionButton(messageId: string, labelIncludes?: string): Promise<void> {
-	const row = () =>
-		[
-			...(messageNode(messageId)?.querySelectorAll<HTMLButtonElement>('.nimble-change-roll__row') ??
-				[]),
-		].find(
-			(candidate) =>
-				!labelIncludes || (candidate.getAttribute('aria-label') ?? '').includes(labelIncludes),
-		) ?? null;
-
-	let button: HTMLButtonElement | null = null;
-	await waitFor(() => {
-		button =
-			messageNode(messageId)?.querySelector<HTMLButtonElement>('.nimble-change-roll__button') ??
-			null;
-		return button !== null;
-	}, `Change This Roll on message ${messageId}`);
-
-	if (button!.getAttribute('aria-expanded') !== 'true') button!.click();
-	await settle(100);
-	const item = row();
-	if (!item) {
-		throw new Error(
-			`No reaction${labelIncludes ? ` "${labelIncludes}"` : ''} on message ${messageId}`,
-		);
+async function reactInDefendWindow(
+	messageId: string,
+	heroName: string,
+	row: 'defend' | 'interpose',
+	tickLabel?: string,
+): Promise<void> {
+	if (document.querySelector('input[name="defend-option"]')) {
+		throw new Error('A Defend window is already open');
 	}
-	item.click();
-	await settle(800);
+
+	const heroButton = () =>
+		[
+			...(messageNode(messageId)?.querySelectorAll<HTMLButtonElement>('.nimble-defend__hero') ??
+				[]),
+		].find((button) => button.textContent?.includes(heroName));
+	await waitFor(() => !!heroButton(), `the button of ${heroName} on message ${messageId}`);
+	heroButton()!.click();
+
+	const rowInput = () =>
+		document.querySelector<HTMLInputElement>(`input[name="defend-option"][value^="${row}"]`);
+	await waitFor(() => !!rowInput(), `the ${row} row of the Defend window`);
+	const defendWindow = rowInput()!.closest('.roll-window')!;
+	rowInput()!.click();
+
+	if (tickLabel) {
+		const tick = () =>
+			[...defendWindow.querySelectorAll('.tick')]
+				.find((label) => label.textContent?.includes(tickLabel))
+				?.querySelector<HTMLInputElement>('input:enabled');
+		await waitFor(() => !!tick(), `the "${tickLabel}" tick of the Defend window`);
+		tick()!.click();
+	}
+
+	const confirm = () => defendWindow.querySelector<HTMLButtonElement>('.foot .btn.primary:enabled');
+	await waitFor(() => !!confirm(), 'the confirm button of the Defend window');
+	confirm()!.click();
+	await waitFor(() => !defendWindow.isConnected, 'the Defend window to close');
 }
 
 /**
@@ -378,7 +387,6 @@ async function realDrag(tokenDoc: TokenDocument, to: { x: number; y: number }): 
 export {
 	attackFeatureData,
 	clearTargets,
-	clickReactionButton,
 	createCombatWith,
 	createViewedTestScene,
 	getAutomationToggle,
@@ -392,6 +400,7 @@ export {
 	placeableOf,
 	placeToken,
 	purgeTestDocuments,
+	reactInDefendWindow,
 	realClick,
 	realDrag,
 	ruleFeatureData,
