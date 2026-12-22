@@ -28,7 +28,9 @@ A **Modifiers** section appears when relevant: it shows when your hit dice will 
 
 It also lists the HP that another creature's feature adds to this rest, such as **Song of Rest: +3 HP (Lia)** after a Songweaver uses Song of Rest. That line is ticked. You get the HP once, not once for each die, and only when you spend 1 or more hit dice. Untick it when your hero did not hear the song, and you do not get the HP. The song ends at your hero's next rest, used or not.
 
-Resting posts a chat card summarizing the rest type, dice spent, total healing, and whether the dice were maximized or rolled with advantage. HP from a line such as Song of Rest shows as its own part, with the name of the creature that gave it. If your class recovers mana on a field rest, mana refills too and shows on the card.
+A hero with a feature that lets Hit Dice heal Wounds, such as the Berserker's Mountainous Tenacity, gets one more window after the roll. It shows the HP of the heal, with its parts, and the Wounds of your hero. Each button heals a number of Wounds, 1 Wound for each 10 HP, and the HP that is left, such as **Heal 2 Wounds and 11 HP**. Under a line, **No Wounds, heal 31 HP** keeps all the HP. If you close the window, you get the same result as **No Wounds**, because the roll is already made. The count uses the full roll and the HP from a line such as Song of Rest, also the HP over your max HP. The window does not open when the heal is under 10 HP or your hero has no Wounds.
+
+Resting posts a chat card summarizing the rest type, dice spent, total healing, and whether the dice were maximized or rolled with advantage. HP from a line such as Song of Rest shows as its own part, with the name of the creature that gave it. Wounds that you heal in place of HP show as **Wounds Healed**. If your class recovers mana on a field rest, mana refills too and shows on the card.
 
 ## Safe Rest
 
@@ -51,6 +53,8 @@ You don't need a rest to spend hit dice. Click **Roll** on the **Hit Dice** mete
 
 - **Add STR bonus**: add your Strength modifier to each die (on by default).
 - **Apply healing to HP**: apply the result to your HP immediately instead of just rolling (on by default).
+
+With **Apply healing to HP** on, a hero whose Hit Dice can heal Wounds gets the same Wounds window as in a Field Rest. The chat card shows the Wounds healed.
 
 ## Changing your class options
 
