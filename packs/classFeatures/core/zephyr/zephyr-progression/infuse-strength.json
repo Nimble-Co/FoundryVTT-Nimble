@@ -6,7 +6,26 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "resourceCost",
+				"disabled": false,
+				"id": "infuse-strength-hit-dice",
+				"identifier": "",
+				"label": "Infuse Strength",
+				"predicate": {},
+				"priority": 1,
+				"kind": "hitDice",
+				"spendMode": "fixed",
+				"amount": "1",
+				"min": "1",
+				"max": "1",
+				"beyond": "notAllowed",
+				"hitDiceMin": "1",
+				"hitDiceMax": "",
+				"fieldRestMaximize": true
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
@@ -20,7 +39,16 @@
 				"quantity": 1,
 				"type": "none"
 			},
-			"effects": [],
+			"effects": [
+				{
+					"id": "kH7dIfs2StrHeal9",
+					"type": "healing",
+					"healingType": "healing",
+					"formula": "@cost.hitDiceRoll + @cost.hitDice * @strength",
+					"parentContext": null,
+					"parentNode": null
+				}
+			],
 			"showDescription": true,
 			"targets": {
 				"count": 1,

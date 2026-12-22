@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { heroActorStub } from '../../../../tests/fixtures/itemActivation.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
@@ -336,5 +338,38 @@ describe('the Field Rest maximum of a Hit Dice cost', () => {
 		await item.activate();
 
 		expect(healingRollData()?.cost).toMatchObject({ hitDiceRoll: 10 });
+	});
+});
+
+describe('Infuse Strength from the pack', () => {
+	const pack = JSON.parse(
+		readFileSync(
+			resolve('packs/classFeatures/core/zephyr/zephyr-progression/infuse-strength.json'),
+			'utf8',
+		),
+	);
+
+	function packItem(actor: Hero) {
+		const item = infuseStrength(actor);
+		item.system = { ...item.system, activation: pack.system.activation };
+		const { predicate: _predicate, ...data } = pack.system.rules[0];
+		const rule = hitDiceRule(item);
+		Object.assign(rule, data, { id: 'cost' });
+		item.rules = new Map([['cost', rule]]);
+		return item;
+	}
+
+	it('spends the picked dice and heals the dice at their Field Rest maximum plus STR for each die', async () => {
+		const actor = hero({ levels: { 8: 6 }, hitDice: { 8: { current: 6 } }, maximizeHitDice: true });
+		const item = packItem(actor);
+		dialog.result = { rollMode: 0, resourceAmounts: { 'cost:d8': 2 } };
+
+		await item.activate();
+
+		expect(storedHitDice(actor)[8].current).toBe(4);
+		const formulas = vi.mocked(Roll).mock.calls.map(([formula]) => String(formula));
+		expect(formulas.filter((formula) => /\d+d\d+/.test(formula))).toEqual(['2d8']);
+		expect(formulas).toContain('@cost.hitDiceRoll + @cost.hitDice * @strength');
+		expect(healingRollData()).toMatchObject({ strength: 2, cost: { hitDice: 2, hitDiceRoll: 16 } });
 	});
 });
