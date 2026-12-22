@@ -17,6 +17,7 @@ import type { PreparedUse } from '#types/preparedUse.d.ts';
 import type { SkillKeyType } from '#types/skillKey.js';
 import type { ActionCostChange } from '#types/useOption.d.ts';
 import { type ArmoredActor, actorArmorType } from '#utils/actor/actorArmorType.js';
+import { healWithHitDice } from '#utils/actor/healWithHitDice.js';
 import {
 	applyLevel,
 	type LevelStepActor,
@@ -60,7 +61,6 @@ import {
 	hitDiceUpdate,
 	permanentHitDice,
 	setHitDiceCurrent,
-	spendHitDice,
 } from '../../utils/actor/temporaryHitDice.js';
 import {
 	type ActorTransformHolder,
@@ -1240,32 +1240,13 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		const roll = new NimbleRoll(formula, this.getRollData() as NimbleRoll.Data);
 		await roll.evaluate();
 
-		// Update hit dice counts
-		const updates: Record<string, unknown> = {};
-		for (const [size, count] of Object.entries(selections)) {
-			if (count > 0) {
-				const after = spendHitDice(this.system.attributes.hitDice[size] ?? {}, count);
-				Object.assign(updates, hitDiceUpdate(size, after));
-			}
-		}
+		const { healed } = await healWithHitDice(this as unknown as NimbleCharacterInterface, {
+			spent: selections,
+			rolls: [roll],
+			applyToHP,
+		});
 
-		await this.update(updates);
-
-		// Apply healing to HP if enabled
-		let healingApplied = 0;
-		if (applyToHP && roll.total) {
-			const currentHP = this.system.attributes.hp.value;
-			const maxHP = this.system.attributes.hp.max;
-			const newHP = Math.min(currentHP + roll.total, maxHP);
-			healingApplied = newHP - currentHP;
-
-			if (healingApplied > 0) {
-				await this.setCurrentHP(newHP);
-			}
-		}
-
-		// Output to chat
-		await this.outputHitDiceRoll(roll, selections, addStrBonus, applyToHP, healingApplied);
+		await this.outputHitDiceRoll(roll, selections, addStrBonus, applyToHP, healed);
 	}
 
 	async outputHitDiceRoll(
