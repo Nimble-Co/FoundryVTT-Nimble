@@ -7,6 +7,7 @@ import { ResourceCostRule } from '../../../models/rules/resourceCost.js';
 import { NimbleBaseActor } from '../../actor/base.svelte.js';
 import { NimbleChatMessage } from '../../chatMessage.js';
 import { NimbleFeatureItem } from '../feature.js';
+import { NimbleObjectItem } from '../object.js';
 
 type Globals = Record<string, any>;
 const globals = globalThis as Globals;
@@ -98,21 +99,31 @@ function setHpStepOf(item: ReturnType<typeof allDay>) {
 	return cardDataOf(item).system.activation.effects.find((node) => node.type === 'healing');
 }
 
-/** Each die lands on `face`. A formula with no die is a number once `@cost.hitDiceRoll` is read. */
+/**
+ * Each die lands on `face`, or on its size when maximized. A formula with no die is a number once
+ * `@cost.hitDiceRoll` is read.
+ */
 function diceLandOn(face: number) {
 	vi.mocked(Roll).mockImplementation(((formula: string, data?: Record<string, any>) => {
 		const dice = [...formula.matchAll(/(\d+)d(\d+)/g)];
-		const total = dice.length
-			? dice.reduce((sum, [, count]) => sum + Number(count) * face, 0)
-			: Number(formula.replace('@cost.hitDiceRoll', String(data?.cost?.hitDiceRoll)));
+		const totalOf = (maximize = false) =>
+			dice.length
+				? dice.reduce(
+						(sum, [, count, size]) => sum + Number(count) * (maximize ? Number(size) : face),
+						0,
+					)
+				: Number(formula.replace('@cost.hitDiceRoll', String(data?.cost?.hitDiceRoll)));
 		const roll = {
 			formula,
 			data,
-			total,
+			total: totalOf(),
 			dice: [],
-			evaluate: async () => roll,
+			evaluate: async ({ maximize = false } = {}) => {
+				roll.total = totalOf(maximize);
+				return roll;
+			},
 			evaluateSync: () => roll,
-			toJSON: () => ({ formula, total }),
+			toJSON: () => ({ formula, total: roll.total }),
 		};
 		return roll;
 	}) as never);
@@ -311,3 +322,110 @@ function costKey(item: ReturnType<typeof allDay>, size: number): string {
 	const [id] = [...item.rules.entries()].find(([, rule]) => rule instanceof ResourceCostRule) ?? [];
 	return `${id}:d${size}`;
 }
+
+const SET_HP = {
+	id: 'set-hp',
+	type: 'healing',
+	healingType: 'setHp',
+	formula: '2d6',
+	recipient: 'self',
+	parentContext: null,
+	parentNode: null,
+};
+
+/** An item with one Set HP step of 2d6. */
+function setHpItem(actor: Hero, { consumable = false } = {}) {
+	const prototype = consumable ? NimbleObjectItem.prototype : NimbleFeatureItem.prototype;
+	const item = Object.assign(Object.create(prototype), {
+		id: 'set-hp-item',
+		uuid: 'Actor.hero.Item.set-hp-item',
+		name: 'Second Chance',
+		img: 'icon.webp',
+		permission: 3,
+		tags: new Set<string>(),
+		actor,
+		isEmbedded: true,
+		type: consumable ? 'object' : 'feature',
+		flags: {},
+		rules: new Map(),
+		system: {
+			...(consumable ? { objectType: 'consumable', properties: { selected: [] } } : {}),
+			activation: { effects: [structuredClone(SET_HP)], targets: { count: 1 } },
+			description: '',
+		},
+		getDomain: () => new Set<string>(),
+		_createActivationCard: vi.fn(async () => null),
+		prepareChatCardData: vi.fn(async () => ({})),
+	});
+	return item;
+}
+
+function setHpStepOn(item: ReturnType<typeof setHpItem>) {
+	return (item._createActivationCard.mock.calls[0]?.[0] as CardData).system.activation.effects[0];
+}
+
+describe('a Set HP step', () => {
+	it('gets no healing potion bonus on a consumable', async () => {
+		const actor = hero();
+		Object.assign(actor.system, { healingPotionBonus: 2 });
+		const item = setHpItem(actor, { consumable: true });
+
+		await item.activate();
+
+		const formulas = vi.mocked(Roll).mock.calls.map(([formula]) => String(formula));
+		expect(formulas).toContain('2d6');
+		expect(formulas).not.toContain('4d6');
+		expect(setHpStepOn(item)).toMatchObject({ healingType: 'setHp', roll: { total: 8 } });
+	});
+
+	it('stays a Set HP step under a max healing rule that gives temp HP, and rolls the max', async () => {
+		const actor = hero();
+		const item = setHpItem(actor);
+		const rule = {
+			type: 'maxDamage',
+			id: 'max',
+			label: 'Lifeblood',
+			use: 'healing',
+			tempHpChoice: true,
+			canPay: true,
+			covers: () => true,
+			parentDocument: { uuid: 'Actor.hero.Item.lifeblood' },
+		};
+		actor.rules = [rule];
+		dialog.result = {
+			rollMode: 0,
+			maxDamage: { key: 'Actor.hero.Item.lifeblood:max', tempHp: true },
+		};
+
+		await item.activate();
+
+		expect(setHpStepOn(item)).toMatchObject({ healingType: 'setHp', roll: { total: 12 } });
+	});
+
+	it('gives the card no target when the user has a token and no target is chosen', async () => {
+		const actor = hero();
+		actor.getActiveTokens = () => [{ document: { uuid: 'Scene.s.Token.hero' } }] as never;
+		const item = setHpItem(actor);
+
+		await item.activate();
+
+		expect(
+			(item._createActivationCard.mock.calls[0]?.[0] as { system: { targets: string[] } }).system
+				.targets,
+		).toEqual([]);
+	});
+
+	it('still gives a healing step for the targets the token of the user when no target is chosen', async () => {
+		const actor = hero();
+		actor.getActiveTokens = () => [{ document: { uuid: 'Scene.s.Token.hero' } }] as never;
+		const item = setHpItem(actor);
+		item.system.activation.effects = [{ ...SET_HP, healingType: 'healing', recipient: undefined }];
+
+		await item.activate();
+
+		expect(
+			(item._createActivationCard.mock.calls[0]?.[0] as { system: { targets: string[] } }).system
+				.targets,
+		).toEqual(['Scene.s.Token.hero']);
+	});
+});

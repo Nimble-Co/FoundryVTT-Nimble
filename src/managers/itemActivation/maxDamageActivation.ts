@@ -35,7 +35,7 @@ export function applyMaxDamageToRollOptions(
 export function prepareHealingAtMax(node: EffectNode, maxDamage: ActiveMaxDamage | null): boolean {
 	if (node.type !== 'healing' || maxDamage?.rule.use !== 'healing') return false;
 	const { rule, tempHp } = maxDamage;
-	if (tempHp) (node as { healingType?: string }).healingType = 'tempHealing';
+	if (tempHp && node.healingType !== 'setHp') node.healingType = 'tempHealing';
 	(node as { maxDamageBy?: string }).maxDamageBy = ruleLabel(rule);
 	return true;
 }
