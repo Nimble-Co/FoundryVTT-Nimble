@@ -1,4 +1,5 @@
 <script lang="ts">
+	import localize from '#utils/localize.ts';
 	import calculateHeaderTextColor from '../dataPreparationHelpers/calculateHeaderTextColor.js';
 	import prepareRollTooltip from '../dataPreparationHelpers/rollTooltips/prepareRollTooltip.js';
 
@@ -21,6 +22,9 @@
 	const advantageSource = $derived(system.advantageSource);
 	const optionChanges = $derived(system.optionChanges ?? []);
 	const manaRestored = $derived(system.manaRestored);
+	const bonuses = $derived(
+		(system.bonuses ?? []) as Array<{ label: string; source: string | null; amount: number }>,
+	);
 
 	const headerBackgroundColor = $derived(messageDocument.reactive.author.color);
 	const headerTextColor = $derived(calculateHeaderTextColor(headerBackgroundColor));
@@ -78,7 +82,24 @@
 				tooltip={rollTooltip}
 				total={totalHealing}
 			/>
-		{:else if !hitDiceDisplay && !manaRestored}
+		{/if}
+
+		{#each bonuses as bonus}
+			<div class="rest-bonus">
+				<i class="rest-bonus__icon fa-solid fa-heart-circle-plus"></i>
+				<span class="rest-bonus__label">
+					{bonus.label}
+					{#if bonus.source}
+						<span class="rest-bonus__source">
+							{localize('NIMBLE.fieldRest.bonusSource', { source: bonus.source })}
+						</span>
+					{/if}
+				</span>
+				<span class="rest-bonus__value">+{bonus.amount}</span>
+			</div>
+		{/each}
+
+		{#if !hitDiceDisplay && !manaRestored}
 			<div class="no-dice-message">{CONFIG.NIMBLE.fieldRest.restedWithoutSpending}</div>
 		{/if}
 
@@ -173,6 +194,40 @@
 			font-size: var(--nimble-sm-text);
 			font-weight: 700;
 			color: var(--nimble-chat-mana-value-color);
+		}
+	}
+
+	.rest-bonus {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.375rem 0.5rem;
+		background: var(--nimble-box-background-color);
+		border: 1px solid var(--nimble-card-border-color);
+		border-radius: 4px;
+
+		&__icon {
+			width: 1rem;
+			text-align: center;
+			font-size: var(--nimble-sm-text);
+			color: var(--nimble-medium-text-color);
+		}
+
+		&__label {
+			flex: 1;
+			font-size: var(--nimble-sm-text);
+			color: var(--nimble-dark-text-color);
+		}
+
+		&__source {
+			font-style: italic;
+			color: var(--nimble-medium-text-color);
+		}
+
+		&__value {
+			font-size: var(--nimble-sm-text);
+			font-weight: 700;
+			color: var(--nimble-chat-hit-dice-value-color);
 		}
 	}
 

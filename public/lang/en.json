@@ -6233,7 +6233,10 @@
 			"rolled": "Rolled",
 			"advantage": "Advantage",
 			"restedWithoutSpending": "Rested without spending hit dice",
-			"manaRestored": "Mana Restored"
+			"manaRestored": "Mana Restored",
+			"bonus": "{label}: +{amount} HP",
+			"bonusSource": "({source})",
+			"bonusNeedsDice": "Spend 1 or more Hit Dice to get this HP"
 		},
 		"optionSwap": {
 			"cardHeading": "Options Changed",
