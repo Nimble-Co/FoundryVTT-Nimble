@@ -3,6 +3,7 @@ import {
 	applyEncounterRecovery,
 	applyRestRecovery,
 	endTemporaryUsesOfLeavers,
+	refillTurnPools,
 } from '#utils/chargePool/chargePoolRecover.js';
 import { ChargePoolRuleConfig } from '#utils/chargePool/chargePoolRuleConfig.js';
 import { isChargePoolFlagUpdate, syncActorPools } from '#utils/chargePool/chargePoolSync.js';
@@ -90,7 +91,10 @@ function applyEncounterRecoveryToCombatants(
 	for (const combatant of combat.combatants.contents) {
 		const actor = combatant.actor;
 		if (!actor || actor.type !== 'character') continue;
-		void applyEncounterRecovery(actor, encounterTrigger);
+		const recovered = applyEncounterRecovery(actor, encounterTrigger);
+		void (encounterTrigger === 'encounterStart'
+			? recovered.then(() => refillTurnPools(actor))
+			: recovered);
 	}
 }
 
@@ -104,6 +108,11 @@ function registerEncounterHooks(): void {
 	onRuleEvent('encounterEnd', ({ combat }) => {
 		applyEncounterRecoveryToCombatants(combat, 'encounterEnd');
 		void endTemporaryUsesOfLeavers(combat);
+	});
+
+	Hooks.on('createCombatant', (combatant: Combatant.Implementation) => {
+		if (!isActiveGM() || !combatant.combat?.started) return;
+		void refillTurnPools(combatant.actor);
 	});
 }
 

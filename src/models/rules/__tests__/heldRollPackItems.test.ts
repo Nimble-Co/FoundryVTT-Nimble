@@ -13,6 +13,7 @@ import {
 	getChargePoolRollData,
 } from '#utils/chargePool/helpers.js';
 import type { ChargePoolMap } from '#utils/chargePool/types.js';
+import { inCombat } from '../../../../tests/fixtures/pools.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import { SituationalRollModeRule } from '../situationalRollMode.js';
 
@@ -102,6 +103,7 @@ describe('Shining Mandate pack item', () => {
 			getRollData: () => ({}),
 		};
 		mandate.actor = hero;
+		inCombat(hero);
 		const left = (pools: ChargePoolMap) => Object.values(pools).map((pool) => pool.current);
 
 		expect(left(buildEffectiveChargePoolMap(hero as never))).toEqual([1]);

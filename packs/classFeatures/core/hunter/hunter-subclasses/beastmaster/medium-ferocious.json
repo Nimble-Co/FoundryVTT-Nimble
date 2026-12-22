@@ -16,8 +16,13 @@
 				"predicate": {},
 				"priority": 1,
 				"itemIdentifier": "medium-ferocious",
-				"triggers": ["onCrit"],
-				"freeOf": ["uses", "mana"],
+				"triggers": [
+					"onCrit"
+				],
+				"freeOf": [
+					"uses",
+					"mana"
+				],
 				"againstQuarry": true
 			},
 			{
@@ -26,7 +31,11 @@
 				"id": "ferociousMove2",
 				"identifier": "",
 				"label": "Ferocious (2 spaces)",
-				"predicate": { "level": { "max": 6 } },
+				"predicate": {
+					"level": {
+						"max": 6
+					}
+				},
 				"priority": 2,
 				"trigger": "onActivation",
 				"poolIdentifier": "",
@@ -43,7 +52,12 @@
 				"id": "ferociousMove4",
 				"identifier": "",
 				"label": "Ferocious (4 spaces)",
-				"predicate": { "level": { "min": 7, "max": 14 } },
+				"predicate": {
+					"level": {
+						"min": 7,
+						"max": 14
+					}
+				},
 				"priority": 3,
 				"trigger": "onActivation",
 				"poolIdentifier": "",
@@ -60,7 +74,11 @@
 				"id": "ferociousMove6",
 				"identifier": "",
 				"label": "Ferocious (6 spaces)",
-				"predicate": { "level": { "min": 15 } },
+				"predicate": {
+					"level": {
+						"min": 15
+					}
+				},
 				"priority": 4,
 				"trigger": "onActivation",
 				"poolIdentifier": "",

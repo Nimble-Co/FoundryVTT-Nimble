@@ -1,6 +1,7 @@
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 import { adjustPool } from './chargePoolRecover.js';
 import { chargePoolById } from './chargePoolSync.js';
+import { isUnlimitedOutsideCombat } from './turnLimit.js';
 import type { ChargeConsumptionDetail } from './types.js';
 
 export interface ChosenChargeSpend {
@@ -25,7 +26,7 @@ export async function spendChosenCharges(
 		if (count < 1) continue;
 		// 'add' takes only values of 0 or more, so set the pool to current minus count.
 		const pool = chargePoolById(actor, entry.poolId);
-		if (!pool) continue;
+		if (!pool || isUnlimitedOutsideCombat(actor, pool.recoveries)) continue;
 		const next = Math.max(0, pool.current - count);
 		if (next === pool.current) continue;
 		if (!(await adjustPool(actor, entry.poolId, 'set', next))) continue;

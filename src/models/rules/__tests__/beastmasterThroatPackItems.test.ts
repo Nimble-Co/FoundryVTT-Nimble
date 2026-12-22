@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { inCombat } from '../../../../tests/fixtures/pools.js';
 import { RULE_CLASSES } from '../../../config/ruleClasses.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import { validateItemChargeConsumption } from '../../../utils/chargePool/chargePoolConsume.js';
@@ -80,6 +81,7 @@ function actorWith(feature: Json): CharacterActorLike {
 	const items = [feature, THRILL];
 	const actor = {
 		type: 'character',
+		uuid: 'Actor.beastmaster',
 		system: { levelUpHistory: [] },
 		items: { contents: items, get: (id: string) => items.find((item) => item.id === id) },
 		flags: {},
@@ -99,7 +101,7 @@ function poolMax(pack: Json, level: number, identifier: string): number | undefi
 
 function use(pack: Json, level: number, emptyPools: string[] = []) {
 	const feature = featureItem(pack, level, emptyPools);
-	actorWith(feature);
+	inCombat(actorWith(feature));
 	return validateItemChargeConsumption(feature as unknown as Item);
 }
 

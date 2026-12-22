@@ -1,10 +1,11 @@
-import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
+import path from 'node:path';
 
 import { fileURLToPath } from 'node:url';
 import { globSync } from 'glob';
 import { getProperty, setProperty } from '../helpers.mjs';
+import { packFileText } from './writePackFile.mjs';
 
 export default class IdBuilder {
 	constructor() {
@@ -93,7 +94,7 @@ export default class IdBuilder {
 
 					// Update file
 					jsonData._id = id;
-					fs.writeFileSync(file, JSON.stringify(jsonData, null, '\t'), {
+					fs.writeFileSync(file, packFileText(jsonData), {
 						encoding: 'utf-8',
 					});
 
@@ -165,12 +166,12 @@ export default class IdBuilder {
 			let content;
 			try {
 				content = fs.readFileSync(file, { encoding: 'utf-8' });
-			} catch (err) {
+			} catch {
 				continue;
 			}
 
 			let modified = false;
-			const updatedContent = content.replace(uuidPattern, (match, docType, id) => {
+			const updatedContent = content.replace(uuidPattern, (match, _docType, id) => {
 				if (this.idMigrations.has(id)) {
 					const newId = this.idMigrations.get(id);
 					modified = true;

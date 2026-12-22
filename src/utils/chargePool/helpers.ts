@@ -9,6 +9,7 @@ import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
 import { withoutRefills } from '../actorTransformation/withoutRefills.js';
 import { checkFormulaReferences, poolOwner, ruleOwner } from '../rolls/formulaReferences.js';
 import { grantedSpellLinkOf } from '../spell/grantedSpellLink.js';
+import { isUnlimitedOutsideCombat } from './turnLimit.js';
 import type {
 	CharacterActorLike,
 	ChargeConsumerRuleLike,
@@ -332,12 +333,14 @@ function addPoolRollData(
  */
 function getChargePoolRollData(actor: CharacterActorLike): Record<string, PoolRollData> {
 	const pools: Record<string, PoolRollData> = {};
+	const currentOf = (pool: Record<string, unknown>) =>
+		isUnlimitedOutsideCombat(actor, pool.recoveries) ? pool.max : pool.current;
 
 	const actorPools = foundry.utils.getProperty(actor, ChargePoolRuleConfig.flagPath);
 	if (isPlainRecord(actorPools)) {
 		for (const [poolId, pool] of Object.entries(actorPools)) {
 			if (!poolId.startsWith('actor:') || !isPlainRecord(pool)) continue;
-			addPoolRollData(pools, pool.identifier, pool.dieSize, pool.current);
+			addPoolRollData(pools, pool.identifier, pool.dieSize, currentOf(pool));
 		}
 	}
 
@@ -345,7 +348,7 @@ function getChargePoolRollData(actor: CharacterActorLike): Record<string, PoolRo
 		const itemPools = foundry.utils.getProperty(item, ChargePoolRuleConfig.flagPath);
 		if (!isPlainRecord(itemPools)) continue;
 		for (const [identifier, pool] of Object.entries(itemPools)) {
-			if (isPlainRecord(pool)) addPoolRollData(pools, identifier, pool.dieSize, pool.current);
+			if (isPlainRecord(pool)) addPoolRollData(pools, identifier, pool.dieSize, currentOf(pool));
 		}
 	}
 
@@ -610,10 +613,9 @@ function buildEffectiveChargePoolMap(actor: CharacterActorLike): ChargePoolMap {
 		// Pools stored before the marker existed are read as seeded when they held
 		// a maximum.
 		const wasSeeded = existingPool !== undefined && (existingPool.seeded ?? existingPool.max > 0);
-		const current = clampCurrentToMax(
-			wasSeeded ? existingPool.current : defaultCurrent,
-			definition.max,
-		);
+		const current = isUnlimitedOutsideCombat(actor, definition.recoveries)
+			? definition.max
+			: clampCurrentToMax(wasSeeded ? existingPool.current : defaultCurrent, definition.max);
 
 		nextPools[definition.id] = {
 			id: definition.id,
@@ -701,6 +703,14 @@ function getChargeConsumers(
 	]);
 	const resolve = itemPoolIdResolver(actor);
 	const unheldPools = unheldPoolIdentifiers(actor, item);
+	let stored: ChargePoolMap | undefined;
+	const recoveriesOf = (poolId: string) => {
+		stored ??= getChargePoolMapFromActor(actor);
+		return (
+			stored[poolId]?.recoveries ??
+			getChargePoolDefinitions(actor).find((definition) => definition.id === poolId)?.recoveries
+		);
+	};
 
 	const consumers: ChargeConsumerState[] = [];
 	for (const rule of [...own, ...fromGrant]) {
@@ -724,7 +734,6 @@ function getChargeConsumers(
 
 		const poolScope = toChargePoolScope(consumerRule.poolScope);
 		if (poolScope === 'item' && unheldPools.has(poolIdentifier)) continue;
-		const cost = resolveFormulaToInteger(actor, consumerRule.cost, ruleOwner(consumerRule));
 		const maxCostFormula = typeof consumerRule.maxCost === 'string' ? consumerRule.maxCost : '';
 		const poolId = poolIdOf(
 			actor,
@@ -733,6 +742,10 @@ function getChargeConsumers(
 			ownerOf.get(rule) ?? sourceItemId,
 			resolve,
 		);
+		const cost =
+			!variable && isUnlimitedOutsideCombat(actor, recoveriesOf(poolId))
+				? 0
+				: resolveFormulaToInteger(actor, consumerRule.cost, ruleOwner(consumerRule));
 		consumers.push({
 			poolId,
 			poolIdentifier,

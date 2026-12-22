@@ -1,5 +1,6 @@
 import { SYSTEM_ID } from '#system';
 import { combatFlagHolders } from '#utils/combat/combatFlagHolders.js';
+import { combatsHolding } from '#utils/combat/combatsHolding.js';
 import { isResourceRecoveryAutomationEnabled } from '../../settings/automationSettings.js';
 import { emitForCharacter } from './chargePoolHooks.js';
 import {
@@ -7,10 +8,12 @@ import {
 	areChargePoolMapsEqual,
 	buildEffectiveChargePoolMap,
 	clampCurrentToMax,
+	getChargePoolMapFromActor,
 	isCharacterActor,
 	persistChargePoolMap,
 	toFiniteNonNegativeInteger,
 } from './helpers.js';
+import { refillsEachTurn, withTurnPoolsFull } from './turnLimit.js';
 import type {
 	CharacterActorLike,
 	ChargePoolMap,
@@ -102,17 +105,8 @@ function withoutTemporaryUses(pools: ChargePoolMap): ChargePoolMap {
 /** The combat whose refill gave a hero temporary uses. */
 const TEMPORARY_USES_COMBAT_FLAG = 'temporaryUsesCombat';
 
-interface CombatLike {
-	id: string | null;
-	combatants: { contents: { actor?: { uuid?: string } | null }[] };
-}
-
 function combatOf(actor: CharacterActorLike): string | null {
-	const holds = (combat: CombatLike) =>
-		combat.combatants.contents.some((combatant) => combatant.actor?.uuid === actor.uuid);
-	const viewed = game.combat as unknown as CombatLike | null | undefined;
-	if (viewed && holds(viewed)) return viewed.id;
-	return ((game.combats?.contents ?? []) as unknown as CombatLike[]).find(holds)?.id ?? null;
+	return combatsHolding(actor)[0]?.id ?? null;
 }
 
 /** A refill gave temporary uses: the hero remembers its combat, so they end with it. */
@@ -209,6 +203,16 @@ async function applyEncounterRecovery(
 			});
 		}
 	}
+}
+
+/** A hero who comes into combat has its 1/turn and 1/round uses, also one spent out of combat. */
+async function refillTurnPools(actor: Actor | null | undefined): Promise<void> {
+	if (!isEligibleForAutomaticRecovery(actor)) return;
+	const spent = Object.values(getChargePoolMapFromActor(actor)).some(
+		(pool) => refillsEachTurn(pool.recoveries) && pool.current < pool.max,
+	);
+	if (spent)
+		await persistChargePoolMap(actor, withTurnPoolsFull(buildEffectiveChargePoolMap(actor)));
 }
 
 async function adjustPool(
@@ -329,5 +333,6 @@ export {
 	adjustPool,
 	applyRecoveryToActorIfEligible,
 	endTemporaryUsesOfLeavers,
+	refillTurnPools,
 	TEMPORARY_USES_COMBAT_FLAG,
 };

@@ -4,17 +4,20 @@ const {
 	applyEncounterRecoveryMock,
 	applyRestRecoveryMock,
 	isChargePoolFlagUpdateMock,
+	refillTurnPoolsMock,
 	syncActorPoolsMock,
 } = vi.hoisted(() => ({
 	applyEncounterRecoveryMock: vi.fn(async () => undefined),
 	applyRestRecoveryMock: vi.fn(async () => undefined),
 	isChargePoolFlagUpdateMock: vi.fn(() => false),
+	refillTurnPoolsMock: vi.fn(async () => undefined),
 	syncActorPoolsMock: vi.fn(async () => undefined),
 }));
 
 vi.mock('#utils/chargePool/chargePoolRecover.js', () => ({
 	applyRestRecovery: applyRestRecoveryMock,
 	applyEncounterRecovery: applyEncounterRecoveryMock,
+	refillTurnPools: refillTurnPoolsMock,
 }));
 
 vi.mock('#utils/chargePool/chargePoolSync.js', () => ({
@@ -181,5 +184,42 @@ describe('registerChargeSystemHooks encounter recovery hooks', () => {
 
 		expect(applyEncounterRecoveryMock).toHaveBeenCalledTimes(1);
 		expect(applyEncounterRecoveryMock).toHaveBeenCalledWith(actor, 'encounterEnd');
+	});
+
+	it('refills the 1/round pools of each hero after the encounter start recovery', async () => {
+		const order: string[] = [];
+		applyEncounterRecoveryMock.mockImplementationOnce(async () => {
+			order.push('encounterStart');
+		});
+		refillTurnPoolsMock.mockImplementationOnce(async () => {
+			order.push('refill');
+		});
+		const hooks = captureHooks();
+		const registerChargeSystemHooks = (await import('../chargeSystem.js')).default;
+		registerChargeSystemHooks();
+
+		const actor = createActor('actor-8');
+		(globalThis as unknown as { game: { combat: Combat } }).game.combat = createCombat(
+			'combat-8',
+			actor,
+			false,
+		);
+		hooks.get('combatStart')?.();
+
+		await vi.waitFor(() => expect(order).toEqual(['encounterStart', 'refill']));
+		expect(refillTurnPoolsMock).toHaveBeenCalledWith(actor);
+	});
+
+	it('refills the 1/round pools of a hero who joins a started combat', async () => {
+		const hooks = captureHooks();
+		const registerChargeSystemHooks = (await import('../chargeSystem.js')).default;
+		registerChargeSystemHooks();
+
+		const actor = createActor('actor-9');
+		hooks.get('createCombatant')?.({ actor, combat: createCombat('combat-9', actor, false) });
+		expect(refillTurnPoolsMock).not.toHaveBeenCalled();
+
+		hooks.get('createCombatant')?.({ actor, combat: createCombat('combat-9', actor, true) });
+		expect(refillTurnPoolsMock).toHaveBeenCalledWith(actor);
 	});
 });

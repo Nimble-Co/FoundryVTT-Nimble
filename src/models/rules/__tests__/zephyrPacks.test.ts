@@ -19,6 +19,7 @@ import {
 	rulesOfType,
 	stepApplying,
 } from '../../../../tests/fixtures/packContent.js';
+import { inCombat } from '../../../../tests/fixtures/pools.js';
 import getDeterministicBonus from '../../../dice/getDeterministicBonus.js';
 import { Predicate } from '../../../etc/Predicate.js';
 import { DyingActionLimitRule } from '../dyingActionLimit.js';
@@ -137,8 +138,9 @@ function spentUser(item: Json, pool: string): CharacterActorLike {
 		flags: { [SYSTEM_ID]: { chargePools: { [pool]: { current: 0, max: 1 } } } },
 		rules: new Map((item.system.rules as Json[]).map((rule) => [rule.id, { ...rule }])),
 	};
-	return {
+	const actor = {
 		type: 'character',
+		uuid: 'Actor.zephyr',
 		system: { levelUpHistory: [] },
 		items: { contents: [held], get: () => held },
 		rules: [...held.rules.values()],
@@ -146,6 +148,8 @@ function spentUser(item: Json, pool: string): CharacterActorLike {
 		getDomain: () => new Set<string>(),
 		getRollData: () => ({}),
 	} as unknown as CharacterActorLike;
+	inCombat(actor);
+	return actor;
 }
 
 function chargesAfter(actor: CharacterActorLike, pool: string, trigger: string): number {

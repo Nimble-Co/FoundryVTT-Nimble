@@ -40,7 +40,7 @@
 - **`pnpm build:system`** - Build only the system files
 - **`pnpm build:compendia`** - Build only the compendia data
 - **`pnpm dev`** - Start development server with hot reload
-- **`pnpm format`** - Format code with Biome
+- **`pnpm format`** - Format code with Biome, and pack files as the build writes them (`pnpm format:packs`)
 - **`pnpm lint`** - Lint code with Biome
 - **`pnpm lint-fix`** - Auto-fix linting issues
 - **`pnpm type-check`** - Run TypeScript type checking
