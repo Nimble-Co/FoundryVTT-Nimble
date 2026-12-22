@@ -914,6 +914,7 @@ class NimbleBaseActor<
 			actor: this,
 			source,
 			attack: damageCardIsAttack(input.cardId),
+			damage: input.damageAmount,
 		});
 		if (drop.response === 'prevent') {
 			if (drop.woundInstead > 0)

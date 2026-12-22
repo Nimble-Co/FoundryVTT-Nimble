@@ -55,6 +55,24 @@
 				"hitDiceMin": "1",
 				"hitDiceMax": "",
 				"fieldRestMaximize": false
+			},
+			{
+				"type": "wouldDropToZero",
+				"disabled": false,
+				"id": "i-can-do-this-all-day-drop",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 4,
+				"response": "useItem",
+				"choice": "offer",
+				"woundInstead": "",
+				"moveDistance": "",
+				"moveDirection": "any",
+				"onlyAttack": false,
+				"chargePoolIdentifier": "",
+				"watch": "self",
+				"reach": 0
 			}
 		],
 		"activation": {

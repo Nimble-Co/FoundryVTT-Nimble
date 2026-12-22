@@ -3,13 +3,29 @@ import localize from '../localize.js';
 
 const QUERY_NAME = `${SYSTEM_ID}.askOwner`;
 const QUERY_TIMEOUT_MS = 5 * 60 * 1000;
+/** A use clicked just before the window closes still has this long to finish. */
+const USE_GRACE_MS = 60 * 1000;
 
 /** A yes or no question about a Wound or a drop to 0 HP. `kind` picks the `NIMBLE.wounds.<kind>` words. */
-export interface OwnerQuestion {
+interface YesNoQuestion {
 	kind: 'pending' | 'drop' | 'move';
 	name: string;
 	count?: number;
 }
+
+/**
+ * A drop to 0 HP that a use of the item stops. The roll window of the item is the question, and a use
+ * is a yes. `creature` names the creature that drops when it is not the owner's own.
+ */
+interface UseItemQuestion {
+	kind: 'useItem';
+	name: string;
+	itemUuid: string;
+	damage: number | null;
+	creature?: string;
+}
+
+export type OwnerQuestion = YesNoQuestion | UseItemQuestion;
 
 interface OwnedCreature {
 	uuid?: string | null;
@@ -27,7 +43,52 @@ function escapeName(name: string): string {
 	return typeof escapeHtml === 'function' ? escapeHtml(name) : name;
 }
 
+interface UsableItem {
+	activate(options: {
+		question: { lead: string; dismissLabel: string; signal: AbortSignal };
+		onUsed: () => void;
+	}): Promise<unknown>;
+}
+
+function leadOf({ damage, creature }: UseItemQuestion): string {
+	const words = 'NIMBLE.wounds.useItem';
+	const hasDamage = typeof damage === 'number' && damage > 0;
+	const key = `${creature ? 'leadOther' : 'lead'}${hasDamage ? '' : 'NoDamage'}`;
+	return localize(`${words}.${key}`, {
+		damage: String(damage ?? 0),
+		name: escapeName(creature ?? ''),
+	});
+}
+
+/** Opens the roll window of the item. It closes with no use when no answer comes in time. */
+async function useItemHere(question: UseItemQuestion): Promise<boolean> {
+	const unanswered = new AbortController();
+	const timer = setTimeout(() => unanswered.abort(), QUERY_TIMEOUT_MS);
+	try {
+		const item = (await fromUuid(question.itemUuid as never)) as unknown as UsableItem | null;
+		if (typeof item?.activate !== 'function') return false;
+		let used = false;
+		await item.activate({
+			question: {
+				lead: leadOf(question),
+				dismissLabel: localize('NIMBLE.wounds.drop.skip'),
+				signal: unanswered.signal,
+			},
+			onUsed: () => {
+				used = true;
+			},
+		});
+		return used;
+	} catch (error) {
+		console.error('Nimble | The use that answers a drop to 0 HP failed.', error);
+		return false;
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
 async function askHere(question: OwnerQuestion): Promise<boolean> {
+	if (question.kind === 'useItem') return useItemHere(question);
 	try {
 		const confirm = foundry.applications?.api?.DialogV2?.confirm;
 		if (!confirm) return false;
@@ -61,13 +122,14 @@ function onlineOwner(actor: OwnedCreature): QueryUser | null {
 /**
  * Asks the player who owns the creature, on their own client. This client asks
  * when this user owns it, or when no player who owns it is online. A closed dialog, or no answer
- * in time, is a no.
+ * in time, is a no. A `useItem` question is a yes only when the item was used.
  */
 export async function askOwner(actor: object, question: OwnerQuestion): Promise<boolean> {
 	const owner = onlineOwner(actor as OwnedCreature);
 	if (!owner || (owner as unknown) === game.user) return askHere(question);
 	try {
-		const answer = await owner.query(QUERY_NAME, { question }, { timeout: QUERY_TIMEOUT_MS });
+		const timeout = QUERY_TIMEOUT_MS + (question.kind === 'useItem' ? USE_GRACE_MS : 0);
+		const answer = await owner.query(QUERY_NAME, { question }, { timeout });
 		return answer === true;
 	} catch {
 		return false;
