@@ -47,6 +47,8 @@
 		diceDivision,
 		actorTransformQuestions,
 		freeOfUses,
+		lead,
+		cancelLabel,
 	}: ItemActivationConfigDialogProps = $props();
 
 	const state = createItemActivationConfigDialogState({
@@ -152,6 +154,8 @@
 	rollLabel={localize(button.label)}
 	rollIcon={button.icon}
 	rollDisabledReason={state.cannotRollReason || division.cannotRollReason}
+	{lead}
+	{cancelLabel}
 	oncancel={() => dialog.close()}
 	onroll={onSubmit}
 >

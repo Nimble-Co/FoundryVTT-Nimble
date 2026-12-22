@@ -130,4 +130,8 @@ export interface ItemActivationConfigDialogProps {
 	actorTransformQuestions?: ActorTransformQuestion[];
 	/** A rule makes the use free of its use limits, so it spends no charge. */
 	freeOfUses?: boolean;
+	/** A line at the top that says why the window opened, such as a drop to 0 HP. */
+	lead?: string;
+	/** The words on Cancel, when the close is a choice. */
+	cancelLabel?: string;
 }
