@@ -57,8 +57,7 @@ class HitDiceManager {
 	async rollHitDice(
 		dieSize: number,
 		quantity: number,
-		maximize = false,
-		advantage = false,
+		{ maximize = false, advantage = false }: { maximize?: boolean; advantage?: boolean } = {},
 	): Promise<Roll | null> {
 		if (quantity < 1) return null;
 

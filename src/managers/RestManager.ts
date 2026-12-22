@@ -251,12 +251,10 @@ class RestManager {
 		const hitDiceSpent: Record<string, number> = {};
 
 		for (const [size, quantity] of Object.entries(selectedHitDice ?? {})) {
-			const roll = await this.#actor.HitDiceManager.rollHitDice(
-				Number(size),
-				quantity,
-				shouldMaximize,
-				hasAdvantage,
-			);
+			const roll = await this.#actor.HitDiceManager.rollHitDice(Number(size), quantity, {
+				maximize: shouldMaximize,
+				advantage: hasAdvantage,
+			});
 			if (!roll) continue;
 			rolls.push(roll);
 			hitDiceSpent[size] = quantity;

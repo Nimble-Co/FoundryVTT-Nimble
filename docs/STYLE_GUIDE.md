@@ -1703,6 +1703,7 @@ export const myStore = writable<MyStoreState>(initialState);
 | `ChargePoolService` | `src/utils/chargePool/chargePoolConsume.ts`, `chargePoolRecover.ts`, `chargePoolPreview.ts`, `chargePoolSync.ts` | Charge pool sync, consumption, and recovery operations |
 | `hitDiceBySize()`, `hitDiceOfCharacter()`, `incrementDieSize()` | `src/utils/actor/hitDiceBySize.ts` | The Hit Dice of each die size (current, total, temporary) from class levels, bonus dice, rule bonuses and the size bonus. Temporary dice can take current above total. Use it for every Hit Dice view or calculation |
 | `spendHitDice()`, `setHitDiceCurrent()`, `adjustTemporaryHitDice()`, `permanentHitDice()`, `hitDiceUpdate()`, `endTemporaryHitDiceUpdates()` | `src/utils/actor/temporaryHitDice.ts` | Every write of one Hit Dice size: a spend uses temporary dice first, a typed value up adds permanent dice, a grant adds temporary dice. `hitDiceUpdate()` is the actor update of one size |
+| `healWithHitDice()` | `src/utils/actor/healWithHitDice.ts` | The one heal for spent Hit Dice (Field Rest and the sheet's Roll button): spends the dice, temporary dice first, then changes the HP once with the sum of the rolls. Use it for every heal that spends Hit Dice |
 | `manaRecovery` | `src/utils/actor/manaRecovery.ts` | Mana recovery calculations |
 | `prelocalize()` | `src/utils/prelocalize.ts` | Pre-localize configuration objects |
 | `getChoicesFromCompendium()` | `src/utils/documents/getChoicesFromCompendium.ts` | Fetch selectable options from compendiums |
