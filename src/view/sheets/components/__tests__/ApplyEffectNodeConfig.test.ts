@@ -209,3 +209,29 @@ describe('ApplyEffectNodeConfig when a self step applies', () => {
 		expect(screen.queryByRole('button', { name: 'On a click' })).toBeNull();
 	});
 });
+
+describe('ApplyEffectNodeConfig for every hero', () => {
+	it('stores every hero a player owns as the recipient', async () => {
+		const document = makeItem();
+		render(ApplyEffectNodeConfig, { props: { document, effects: [node()] } as never });
+
+		await fireEvent.click(
+			screen.getByRole('button', { name: 'Every hero a player owns, and the user' }),
+		);
+
+		await waitFor(() =>
+			expect(document.update).toHaveBeenCalledWith({
+				'system.activation.effects': [expect.objectContaining({ recipient: 'heroes' })],
+			}),
+		);
+	});
+
+	it('asks when the step applies, as for the creature that uses this', () => {
+		render(ApplyEffectNodeConfig, {
+			props: { document: makeItem(), effects: [node({ recipient: 'heroes' })] } as never,
+		});
+
+		expect(screen.getByRole('button', { name: 'When used' })).toBeTruthy();
+		expect(screen.getByRole('button', { name: 'On a click' })).toBeTruthy();
+	});
+});

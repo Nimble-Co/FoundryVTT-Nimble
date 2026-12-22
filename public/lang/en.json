@@ -641,6 +641,7 @@
 				"heading": "Effects",
 				"applyToTargets": "Apply to Targets",
 				"applyToYou": "Apply to You",
+				"applyToHeroes": "Apply to Every Hero",
 				"on": "On {names}",
 				"nowA": "On {names}, now a {form}",
 				"nowAn": "On {names}, now an {form}",
@@ -6541,6 +6542,7 @@
 				"recipients": {
 					"targets": "The targets",
 					"self": "The creature that uses this",
+					"heroes": "Every hero a player owns, and the user",
 					"saversFail": "Each creature that fails",
 					"saversPass": "Each creature that saves"
 				},

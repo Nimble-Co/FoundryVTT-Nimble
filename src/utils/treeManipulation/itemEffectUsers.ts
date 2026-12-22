@@ -1,4 +1,4 @@
-import type { EffectNode } from '#types/effectTree.js';
+import type { ApplyEffectNode, EffectNode } from '#types/effectTree.js';
 import { flattenEffectsTree } from './flattenEffectsTree.js';
 
 const WIDGET = 'itemEffectPicker';
@@ -24,7 +24,7 @@ export interface UserItem extends UserRuleHolder {
 }
 
 export type ItemEffectUser =
-	| { kind: 'node'; nodeId: string; recipient: 'self' | 'targets' | 'savers' }
+	| { kind: 'node'; nodeId: string; recipient: ApplyEffectNode['recipient'] }
 	| { kind: 'rule'; holder: UserRuleHolder; rule: UserRule; fields: string[] }
 	/** an effect of the item that gives this one at a stack count */
 	| { kind: 'stacks'; holder: UserRuleHolder };

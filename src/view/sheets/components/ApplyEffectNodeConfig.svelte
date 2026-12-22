@@ -19,6 +19,7 @@
 	const recipients = $derived([
 		{ value: 'targets', label: localize(`${WORDS}.recipients.targets`) },
 		{ value: 'self', label: localize(`${WORDS}.recipients.self`) },
+		{ value: 'heroes', label: localize(`${WORDS}.recipients.heroes`) },
 		...(saversWord
 			? [{ value: 'savers', label: localize(`${WORDS}.recipients.${saversWord}`) }]
 			: []),
@@ -69,7 +70,7 @@
 	/>
 </div>
 
-{#if node.recipient === 'self'}
+{#if node.recipient === 'self' || node.recipient === 'heroes'}
 	<div style="width: 100%;">
 		<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
 			{localize(`${WORDS}.applies`)}
