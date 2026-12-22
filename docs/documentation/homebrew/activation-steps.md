@@ -49,7 +49,9 @@ A damage entry in a bucket can hold its own Damage Outcome, and the rule is the 
 
 ## Healing
 
-A healing entry has a **Roll Formula**, a **Healing Type** (**Healing** or **Temporary Healing**), a **Who gets it?** choice, and a Target Disposition. **The one who uses it** gives the healing to the item's user with no target and no click. Set its **Applies** to **On a click** to make it wait for its **Apply Healing** button, as an [Apply Effect](activation-steps-effects.md#apply-effect) entry can. On a consumable object, the healing potion bonus rules of the drinker add to the healing formula.
+A healing entry has a **Roll Formula**, a **Healing Type** (**Healing**, **Temporary Healing** or **Set HP to**), a **Who gets it?** choice, and a Target Disposition. **The one who uses it** gives the healing to the item's user with no target and no click. Set its **Applies** to **On a click** to make it wait for its **Apply Healing** button, as an [Apply Effect](activation-steps-effects.md#apply-effect) entry can. On a consumable object, the healing potion bonus rules of the drinker add to the healing formula.
+
+**Set HP to** makes the user's HP the value of the formula, but not more than their max HP. A value below the HP lowers it. This entry always goes to the user, so it has no **Who gets it?** choice. The card shows the HP before and after, as for a heal. For example, I Can Do This ALL DAY! sets the HP to `@cost.hitDiceRoll`, the sum that its spent Hit Dice rolled.
 
 ## Save
 
