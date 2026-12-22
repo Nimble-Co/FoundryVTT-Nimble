@@ -2,6 +2,7 @@
 	import { getContext } from 'svelte';
 	import prepareRollTooltip from '../../dataPreparationHelpers/rollTooltips/prepareRollTooltip.js';
 	import type { NimbleChatMessage, AppliedHealingRecord } from '../../../documents/chatMessage.js';
+	import { healsTheUser } from '#stepKinds/healing/healsTheUser.ts';
 	import localize from '#utils/localize.js';
 	import { hasDispositionTarget } from '#utils/treeManipulation/hasDispositionTarget.ts';
 	import { useDispositionState } from '../utils/useDispositionState.svelte.ts';
@@ -10,7 +11,6 @@
 	import { changesCard, mayClickStep } from '#utils/chat/cardStepRun.ts';
 	import StepChip from './StepChip.svelte';
 	import { inStepChips } from './stepChips.ts';
-	import { healsTheUser } from '#stepKinds/healing/healsTheUser.ts';
 
 	const messageDocument = getContext('messageDocument') as NimbleChatMessage;
 	const { actorType, permissions } = messageDocument.system as {

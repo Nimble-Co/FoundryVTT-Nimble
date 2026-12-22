@@ -1372,8 +1372,11 @@ class NimbleChatMessage extends ChatMessage {
 			return;
 		}
 
-		// Self healing names the user. It does not read the card's target list.
-		const toUser = recipient === 'self' || healingType === 'setHp';
+		// Healing for the user does not read the card's target list.
+		const toUser = healsTheUser({
+			recipient,
+			healingType: healingType as HealingNode['healingType'],
+		});
 		if (!toUser) await this.#adoptCurrentTargetsWhenEmpty();
 
 		const systemData = this.system as ActivationCardSystemData;

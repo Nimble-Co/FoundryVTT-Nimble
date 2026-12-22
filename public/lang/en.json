@@ -690,7 +690,7 @@
 			"concentrationApplied": "Concentration Applied",
 			"concentrationFailed": "The concentration condition could not be applied to the caster.",
 			"healing": "Healing",
-			"setHp": "Set HP to",
+			"setHp": "Set HP",
 			"chaos": {
 				"title": "Chaos Table",
 				"rollOnce": "Roll once",

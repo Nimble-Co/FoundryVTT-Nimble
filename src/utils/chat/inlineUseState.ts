@@ -2,13 +2,19 @@ import { stepActionsOf } from '#stepKinds/stepActions.js';
 import { stepShapeOf } from '#stepKinds/stepShapes.js';
 import { SYSTEM_ID } from '#system';
 import type { CardEventText } from '#types/cardEvent.d.ts';
-import type { EffectNode } from '#types/effectTree.js';
+import type { EffectNode, HealingNode } from '#types/effectTree.js';
 import { flattenEffectsTree } from '#utils/treeManipulation/flattenEffectsTree.js';
 import { APPLIED_EFFECTS_FLAG } from './appliedEffectsFlag.js';
 import { ENDED_CONDITIONS_FLAG } from './endConditionsFromCard.js';
 import { APPLIED_WOUNDS_FLAG } from './woundFromCard.js';
 
 const WORDS = 'NIMBLE.chat.events.inlineUse';
+
+const SUMMARY_KEYS: { readonly [K in HealingNode['healingType']]: string } = {
+	healing: 'healing',
+	tempHealing: 'tempHp',
+	setHp: 'setHp',
+};
 
 interface NamedTarget {
 	tokenName?: string;
@@ -160,7 +166,7 @@ function summaryParts(use: UseCard, effectName: (uuid: string) => string): CardE
 	}
 	for (const record of Object.values(system.appliedHealing ?? {})) {
 		const setHp = record.healingType === 'setHp';
-		const key = record.healingType === 'tempHealing' ? 'tempHp' : setHp ? 'setHp' : 'healing';
+		const key = SUMMARY_KEYS[record.healingType as HealingNode['healingType']] ?? 'healing';
 		for (const target of record.targets ?? []) {
 			parts.push({
 				key: `${WORDS}.${key}`,

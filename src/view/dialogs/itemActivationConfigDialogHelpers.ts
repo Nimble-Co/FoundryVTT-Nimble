@@ -185,6 +185,12 @@ export function previewRollData(
 	return { ...rollData, cost: resourceCostRollData(costs) };
 }
 
+const COST_HEALING_KEYS: { readonly [K in HealingNode['healingType']]: string } = {
+	healing: 'hp',
+	tempHealing: 'tempHp',
+	setHp: 'setHp',
+};
+
 /**
  * What the healing steps that read `@cost` do with the amounts the player chose: "Your target
  * heals 2d8 + 4." A use with no target, and a step that goes to the user, heals the user.
@@ -203,9 +209,9 @@ export function costHealingLine(item: Item, rollData: Record<string, unknown>): 
 		})
 		.map((node) => {
 			const step = node as HealingNode;
-			const kind = { healing: 'hp', tempHealing: 'tempHp', setHp: 'setHp' }[step.healingType];
+			const kind = COST_HEALING_KEYS[step.healingType];
 			const to = healsTheUser(step) ? 'self' : who;
-			return localize(`NIMBLE.rollWindow.costHealing.${to}.${kind ?? 'hp'}`, {
+			return localize(`NIMBLE.rollWindow.costHealing.${to}.${kind}`, {
 				formula: displayFormula(step.formula ?? '0', rollData),
 			});
 		})
