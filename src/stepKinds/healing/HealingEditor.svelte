@@ -20,7 +20,8 @@
 
 	function changeHealingType(value: string) {
 		// A Set HP step goes to the user, so the recipient is stored with it.
-		if (value === 'setHp') foundry.utils.setProperty(node, 'recipient', 'self');
+		if (value === 'setHp') node.recipient = 'self';
+		else if (node.healingType === 'setHp') delete node.recipient;
 		updateEffectNode(document, effects, node, 'healingType', value);
 	}
 </script>
