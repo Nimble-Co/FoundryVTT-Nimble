@@ -7,6 +7,7 @@ import {
 	type Json,
 	readItem,
 } from '../../../../tests/fixtures/packContent.js';
+import { inCombat } from '../../../../tests/fixtures/pools.js';
 import { RULE_CLASSES } from '../../../config/ruleClasses.js';
 import { validateItemChargeConsumption } from '../../../utils/chargePool/chargePoolConsume.js';
 import { ChargePoolRuleConfig } from '../../../utils/chargePool/chargePoolRuleConfig.js';
@@ -131,6 +132,7 @@ describe('Advance!', () => {
 		};
 		const actor = {
 			type: 'character',
+			uuid: 'Actor.commander',
 			system: { levelUpHistory: [] },
 			items: {
 				contents: [feature],
@@ -140,6 +142,7 @@ describe('Advance!', () => {
 			getRollData: () => ({ level: 3 }),
 		} as unknown as CharacterActorLike;
 		feature.actor = actor;
+		inCombat(actor);
 		return { actor, feature };
 	}
 

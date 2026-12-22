@@ -7,6 +7,7 @@ import {
 	findChargePoolByIdentifier,
 	isCharacterActor,
 } from './helpers.js';
+import { isUnlimitedOutsideCombat } from './turnLimit.js';
 
 function findPool(actor: Actor | null | undefined, identifier: string) {
 	if (!isCharacterActor(actor)) return null;
@@ -50,6 +51,7 @@ export async function spendRuleCharge(
 	if (!id || !isResourceSpendingAutomationEnabled()) return true;
 	const entry = findPool(actor, id);
 	if (!entry || entry.pool.current < amount) return false;
+	if (isUnlimitedOutsideCombat(actor, entry.pool.recoveries)) return true;
 	if (actor && actor.isOwner === false) {
 		if (!actor.uuid) return false;
 		const data: SpendQuery = { actorUuid: actor.uuid, identifier: id, amount };
@@ -79,6 +81,7 @@ export async function refundRuleCharge(
 	if (!id || amount < 1) return false;
 	const entry = findPool(actor, id);
 	if (!entry) return false;
+	if (isUnlimitedOutsideCombat(actor, entry.pool.recoveries)) return true;
 	return adjustPool(actor, entry.key, 'add', amount);
 }
 

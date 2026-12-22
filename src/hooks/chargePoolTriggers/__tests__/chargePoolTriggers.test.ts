@@ -154,6 +154,7 @@ describe('registerTurnTriggerHooks', () => {
 			);
 			const combat = createMockCombat('combat-1', [...entries, monster], true, 1);
 			for (const entry of [...entries, monster]) Object.assign(entry, { parent: combat });
+			globals().game.combat = combat;
 			return type === 'npc' ? monster : entries[0];
 		}
 

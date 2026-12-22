@@ -1,4 +1,5 @@
 import { ChargePoolRuleConfig } from '#utils/chargePool/chargePoolRuleConfig.js';
+import { isUnlimitedOutsideCombat } from './turnLimit.js';
 import type { ChargeConsumptionDetail } from './types.js';
 
 /** For each actor, the charges that each open use has paid, by pool key. */
@@ -57,17 +58,22 @@ function heldCharges(actor: object, poolKey: string): number {
  * "fix" this by reading live post-spend state.
  */
 function populateChargePoolTags(
-	flagSource: { flags?: unknown; items?: { contents: Array<{ flags?: unknown }> } },
+	flagSource: {
+		uuid?: string | null;
+		flags?: unknown;
+		items?: { contents: Array<{ flags?: unknown }> };
+	},
 	tags: Set<string>,
 ): void {
 	const held = (poolKey: string) => heldCharges(flagSource, poolKey);
-	emitFromFlagBag(flagSource.flags, tags, held);
+	const unlimited = (recoveries: unknown) => isUnlimitedOutsideCombat(flagSource, recoveries);
+	emitFromFlagBag(flagSource.flags, tags, held, unlimited);
 
 	const items = flagSource.items?.contents;
 	if (!items) return;
 
 	for (const item of items) {
-		emitFromFlagBag(item.flags, tags, held);
+		emitFromFlagBag(item.flags, tags, held, unlimited);
 	}
 }
 
@@ -75,6 +81,7 @@ function emitFromFlagBag(
 	flags: unknown,
 	tags: Set<string>,
 	held: (poolKey: string) => number,
+	unlimited: (recoveries: unknown) => boolean,
 ): void {
 	if (!flags || typeof flags !== 'object') return;
 	const systemFlags = (flags as Record<string, unknown>)[ChargePoolRuleConfig.flagScope];
@@ -85,7 +92,12 @@ function emitFromFlagBag(
 
 	for (const [poolId, value] of Object.entries(chargePools as Record<string, unknown>)) {
 		if (!value || typeof value !== 'object') continue;
-		const pool = value as { identifier?: unknown; current?: unknown; max?: unknown };
+		const pool = value as {
+			identifier?: unknown;
+			current?: unknown;
+			max?: unknown;
+			recoveries?: unknown;
+		};
 
 		// Actor-scoped pools are stored under an `actor:<identifier>` key; item-scoped
 		// pools are stored under the bare identifier. Both carry the bare identifier in
@@ -94,7 +106,8 @@ function emitFromFlagBag(
 		const identifier = rawIdentifier.replace(/^actor:/, '').trim();
 		if (identifier.length < 1) continue;
 
-		const rawCurrent = typeof pool.current === 'number' ? pool.current : Number(pool.current);
+		const stored = unlimited(pool.recoveries) ? pool.max : pool.current;
+		const rawCurrent = typeof stored === 'number' ? stored : Number(stored);
 		if (!Number.isFinite(rawCurrent)) continue;
 		const current = Math.max(0, Math.floor(rawCurrent)) + held(poolId);
 		const max = typeof pool.max === 'number' ? pool.max : Number(pool.max);

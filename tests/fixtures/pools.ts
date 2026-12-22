@@ -1,6 +1,22 @@
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import type { UnusableReason } from '../../src/utils/actorTransformation/unusableReason.js';
+
+/** For this test, a started combat that this client views holds the actor. */
+export function inCombat(actor: unknown): void {
+	const game = (globalThis as unknown as { game: Record<string, unknown> }).game;
+	const saved = game.combat;
+	game.combat = {
+		id: 'combat',
+		started: true,
+		round: 1,
+		turn: 0,
+		combatants: { contents: [{ actor }] },
+	};
+	onTestFinished(() => {
+		game.combat = saved;
+	});
+}
 
 export interface ChargePoolItemOptions {
 	id: string;
