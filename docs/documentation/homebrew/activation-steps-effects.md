@@ -12,6 +12,8 @@ Puts an effect of the item, one with **Apply to the actor** off, on the card's t
 
 An entry for **The creature that uses this** applies by itself when the item is used, while the Feature Effects automation setting is on. Set its **Applies** to **On a click** to make it wait for its **Apply to You** button. Use that when the player picks one of several entries, such as one element of Primordial Force. Under **On Hit**, **On Critical Hit** or **On Miss**, the entry applies only when the card has that outcome. A new use while the user has the effect keeps one copy.
 
+An entry for **Every hero a player owns, and the user** needs no targets. It applies when the item is used, as an entry for the user does, or on its **Apply to Every Hero** button. A hero that the user does not own gets the effect through the GM, as a target does. Song of Rest uses it.
+
 An entry for **The targets** waits for the **Apply to Targets** button. Under **On Failed Save**, **Each creature that fails** puts the effect by itself on each creature that fails its save from this card. Under **On Passed Save**, **Each creature that saves** does the same for each creature that saves. A reroll that changes the result takes the effect back, once. With Feature Effects off, the entry has the **Apply to Targets** button. To make a state such as Rage, see [Build a state such as Rage](effects.md#build-a-state-such-as-rage).
 
 ::: details A reroll that takes the effect back
