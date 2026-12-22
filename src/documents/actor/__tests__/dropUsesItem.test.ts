@@ -166,6 +166,9 @@ function FakeActivationDialog(_actor: unknown, _item: unknown, _title: string, d
 	};
 }
 
+/** How long each roll of the use takes. */
+const slowRolls = { ms: 0 };
+
 let saved: Record<string, unknown>;
 
 beforeEach(() => {
@@ -180,6 +183,7 @@ beforeEach(() => {
 	give = vi.spyOn(giveWoundsModule, 'giveWounds').mockResolvedValue(null) as never;
 	window.answer = null;
 	window.waits = false;
+	slowRolls.ms = 0;
 	window.opened = [];
 	testDependencies.ItemActivationConfigDialog = FakeActivationDialog as never;
 	globals.game.settings = { get: (_scope: string, key: string) => key !== 'debug' };
@@ -199,7 +203,10 @@ beforeEach(() => {
 			data,
 			total,
 			dice: [],
-			evaluate: async () => roll,
+			evaluate: async () => {
+				if (slowRolls.ms > 0) await new Promise((done) => setTimeout(done, slowRolls.ms));
+				return roll;
+			},
 			evaluateSync: () => roll,
 			toJSON: () => ({ formula, total }),
 		};
@@ -279,6 +286,24 @@ describe('I Can Do This ALL DAY! at a drop to 0 HP, asked on this client', () =>
 		expect(hpOf(actor)).toBe(0);
 		expect(give).toHaveBeenCalledWith(actor, 1, { cause: 'dropToZero', source: null });
 		expect(chargesLeft(item)).toBe(1);
+	});
+
+	it('stops a use that has not spent yet when the 5 minutes end', async () => {
+		vi.useFakeTimers();
+		const { actor, item } = commander({ hp: 8, hitDice: 3 });
+		askedHere(item);
+		window.answer = { rollMode: 0, resourceAmounts: { [costKey(item, 10)]: 2 } };
+		slowRolls.ms = 6 * 60 * 1000;
+
+		const damage = actor.applyDamage(14);
+		await vi.advanceTimersByTimeAsync(20 * 60 * 1000);
+		await damage;
+
+		expect(item._createActivationCard).not.toHaveBeenCalled();
+		expect(chargesLeft(item)).toBe(1);
+		expect(d10Left(actor)).toBe(3);
+		expect(hpOf(actor)).toBe(0);
+		expect(give).toHaveBeenCalledWith(actor, 1, { cause: 'dropToZero', source: null });
 	});
 
 	it('says only the drop when HP is set to 0 with no damage', async () => {

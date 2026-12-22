@@ -587,6 +587,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			: null;
 		if (rolledFirst && (rolledFirst.activation === null || rolledFirst.rolls === null)) return null;
 
+		if (options.question?.signal?.aborted) return null;
 		const spent = await costs.spend();
 		if (!spent) return null;
 		const receipt = new UseReceipt(this.actor);
