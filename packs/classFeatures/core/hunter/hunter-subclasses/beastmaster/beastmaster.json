@@ -46,7 +46,9 @@
 			{
 				"id": "small",
 				"label": "Small companion",
-				"applyAtLevels": [3],
+				"applyAtLevels": [
+					3
+				],
 				"rules": [
 					{
 						"id": "bmSmallKeen",
@@ -72,7 +74,9 @@
 					"group": "thrill-of-the-hunt",
 					"count": 2
 				},
-				"applyAtLevels": [3],
+				"applyAtLevels": [
+					3
+				],
 				"rules": [
 					{
 						"id": "bmSmallKeenSwap",
@@ -120,7 +124,9 @@
 			{
 				"id": "medium",
 				"label": "Medium companion",
-				"applyAtLevels": [3],
+				"applyAtLevels": [
+					3
+				],
 				"rules": [
 					{
 						"id": "bmMediumFerocious",
@@ -146,7 +152,9 @@
 					"group": "thrill-of-the-hunt",
 					"count": 2
 				},
-				"applyAtLevels": [3],
+				"applyAtLevels": [
+					3
+				],
 				"rules": [
 					{
 						"id": "bmMediumFerociousSwap",
@@ -194,7 +202,9 @@
 			{
 				"id": "large",
 				"label": "Large companion",
-				"applyAtLevels": [3],
+				"applyAtLevels": [
+					3
+				],
 				"rules": [
 					{
 						"id": "bmLargeAlpha",
@@ -220,7 +230,9 @@
 					"group": "thrill-of-the-hunt",
 					"count": 2
 				},
-				"applyAtLevels": [3],
+				"applyAtLevels": [
+					3
+				],
 				"rules": [
 					{
 						"id": "bmLargeAlphaSwap",
