@@ -2,6 +2,7 @@ import type { ResourceCost, ResourceCostRollData } from '#types/resourceCost.d.t
 import type { CostPayer } from '#types/useCost.d.ts';
 import type { ResourceCostRule } from '../../models/rules/resourceCost.js';
 import localize from '../localize.js';
+import { hitDiceFormula, settleHitDiceCost } from './hitDiceCost.js';
 import {
 	canSpendResource,
 	isRolledCost,
@@ -44,7 +45,7 @@ function resourceCostsOfUse(
 
 /**
  * The costs with their amounts fixed for this use: the amounts the player chose, keyed by the
- * cost's id, and the rolls rolled now.
+ * cost's id (Hit Dice by the id and the size), and the rolls rolled now.
  */
 async function settleResourceCosts(
 	actor: CostPayer,
@@ -53,17 +54,41 @@ async function settleResourceCosts(
 ): Promise<ResourceCost[]> {
 	const settled: ResourceCost[] = [];
 	for (const cost of costs) {
-		settled.push(await settleResourceCost(actor, cost, cost.id ? chosen[cost.id] : undefined));
+		settled.push(
+			cost.kind === 'hitDice'
+				? await settleHitDiceCost(actor, cost, chosen)
+				: await settleResourceCost(actor, cost, cost.id ? chosen[cost.id] : undefined),
+		);
 	}
 	return settled;
 }
 
-/** What the use spends or sacrifices of each kind, for `@cost.mana` and the others. */
+/**
+ * What the use spends or sacrifices of each kind, for `@cost.mana` and the others, and the sum
+ * the spent Hit Dice rolled as `@cost.hitDiceRoll`. Before the roll, that reads as the dice.
+ */
 function resourceCostRollData(
-	costs: ReadonlyArray<Pick<ResourceCost, 'kind' | 'amount'>>,
+	costs: ReadonlyArray<Pick<ResourceCost, 'kind' | 'amount' | 'dice' | 'rolled'>>,
 ): ResourceCostRollData {
-	const totals: ResourceCostRollData = { mana: 0, hp: 0, tempHp: 0, wounds: 0 };
-	for (const cost of costs) totals[cost.kind] += Math.max(0, Number(cost.amount) || 0);
+	const totals: ResourceCostRollData = {
+		mana: 0,
+		hp: 0,
+		tempHp: 0,
+		wounds: 0,
+		hitDice: 0,
+		hitDiceRoll: 0,
+	};
+	const hitDiceRolls: Array<number | string> = [];
+	for (const cost of costs) {
+		totals[cost.kind] += Math.max(0, Number(cost.amount) || 0);
+		if (cost.kind === 'hitDice') hitDiceRolls.push(cost.rolled ?? hitDiceFormula(cost.dice ?? {}));
+	}
+	const rolls = hitDiceRolls.filter((roll) => roll !== '');
+	if (rolls.every((roll) => typeof roll === 'number')) {
+		totals.hitDiceRoll = rolls.reduce((sum, roll) => sum + roll, 0);
+	} else {
+		totals.hitDiceRoll = rolls.join(' + ');
+	}
 	return totals;
 }
 

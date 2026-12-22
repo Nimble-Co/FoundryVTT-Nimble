@@ -1,15 +1,22 @@
-import type { ResourceCost, ResourceCostKind } from '#types/resourceCost.d.ts';
+import type { AmountCostKind, ResourceCost, ResourceCostKind } from '#types/resourceCost.d.ts';
 import type { CostPayer, UseCost } from '#types/useCost.d.ts';
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 import { ACTOR_HP_PATHS, ACTOR_WOUNDS_PATHS } from '../actor/actorHpChangePaths.js';
 import { getActorWoundsValueAndMax } from '../actor/actorResources.js';
 import { dealDamage } from '../damage/damageTaken.js';
+import { hitDiceHave } from './hitDiceCost.js';
 
-const RESOURCE_COST_KINDS = [
+/** The kinds that take one amount. A Use Option cost offers only these. */
+const AMOUNT_COST_KINDS = [
 	'mana',
 	'hp',
 	'tempHp',
 	'wounds',
+] as const satisfies readonly AmountCostKind[];
+
+const RESOURCE_COST_KINDS = [
+	...AMOUNT_COST_KINDS,
+	'hitDice',
 ] as const satisfies readonly ResourceCostKind[];
 
 const ACTOR_MANA_PATH = 'system.resources.mana.current';
@@ -143,6 +150,15 @@ const RESOURCE_KINDS: Record<ResourceCostKind, ResourceKindFacts> = {
 		reach: () => Number.POSITIVE_INFINITY,
 		notEnoughKey: 'NIMBLE.resourceCosts.notEnoughWoundRoom',
 	},
+	hitDice: {
+		path: 'system.attributes.hitDice',
+		value: hitDiceHave,
+		grows: false,
+		have: hitDiceHave,
+		available: hitDiceHave,
+		reach: hitDiceHave,
+		notEnoughKey: 'NIMBLE.resourceCosts.notEnough',
+	},
 };
 
 function resourceKind(kind: ResourceCostKind): ResourceKindFacts {
@@ -152,7 +168,7 @@ function resourceKind(kind: ResourceCostKind): ResourceKindFacts {
 /** Add `amount` of a kind to the creature, or take it away with a negative amount. */
 async function changeResource(
 	actor: CostPayer,
-	kind: ResourceCostKind,
+	kind: AmountCostKind,
 	amount: number,
 ): Promise<void> {
 	const facts = resourceKind(kind);
@@ -162,12 +178,12 @@ async function changeResource(
 }
 
 /** Take `amount` of a kind from the creature: spent mana and HP go down, Wounds go up. */
-function takeResource(actor: CostPayer, kind: ResourceCostKind, amount: number): Promise<void> {
+function takeResource(actor: CostPayer, kind: AmountCostKind, amount: number): Promise<void> {
 	return changeResource(actor, kind, resourceKind(kind).grows ? amount : -amount);
 }
 
 /** Give back `amount` of a kind that a use took. */
-function returnResource(actor: CostPayer, kind: ResourceCostKind, amount: number): Promise<void> {
+function returnResource(actor: CostPayer, kind: AmountCostKind, amount: number): Promise<void> {
 	return changeResource(actor, kind, resourceKind(kind).grows ? -amount : amount);
 }
 
@@ -278,6 +294,7 @@ async function settleResourceCost(
  * Resource Spending off, nothing is taken.
  */
 async function spendResource(actor: CostPayer, cost: ResourceCost): Promise<number | null> {
+	if (cost.kind === 'hitDice') throw new Error('Hit Dice are spent by size, with takeHitDice.');
 	if (!isResourceSpendingAutomationEnabled()) return 0;
 	const needed = fixedAmountOf(cost);
 	if (needed === 0) return 0;
@@ -289,6 +306,7 @@ async function spendResource(actor: CostPayer, cost: ResourceCost): Promise<numb
 }
 
 export {
+	AMOUNT_COST_KINDS,
 	RESOURCE_COST_KINDS,
 	applyBeyondConsequence,
 	beyondConsequenceDamage,

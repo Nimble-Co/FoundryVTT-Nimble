@@ -2525,15 +2525,16 @@
 				}
 			},
 			"resourceCost": {
-				"description": "Spend mana or temp HP, or sacrifice HP or Wounds, each time the item is used. A use the creature cannot cover stops before the roll.",
+				"description": "Spend mana, temp HP or Hit Dice, or sacrifice HP or Wounds, each time the item is used. A use the creature cannot cover stops before the roll.",
 				"kind": {
 					"label": "Resource",
-					"hint": "What each use takes. Mana and temp HP are spent. HP and Wounds are sacrificed. A sacrifice of HP is not damage. The creature must keep at least 1 HP, unless Using Beyond What You Have allows more.",
+					"hint": "What each use takes. Mana, temp HP and Hit Dice are spent. HP and Wounds are sacrificed. A sacrifice of HP is not damage. The creature must keep at least 1 HP, unless Using Beyond What You Have allows more.",
 					"choices": {
 						"mana": "Mana",
 						"hp": "HP",
 						"tempHp": "Temp HP",
-						"wounds": "Wounds"
+						"wounds": "Wounds",
+						"hitDice": "Hit Dice"
 					}
 				},
 				"spendMode": {
@@ -2563,6 +2564,18 @@
 						"notAllowed": "Not Allowed",
 						"allowed": "Allowed"
 					}
+				},
+				"hitDiceMin": {
+					"label": "Least Hit Dice",
+					"hint": "The least Hit Dice a use spends: a number or a formula. A hero with fewer cannot use the item. The player picks the dice of each size in the roll window, temporary dice first. The item's formulas read the count as @cost.hitDice and the sum of the dice as @cost.hitDiceRoll."
+				},
+				"hitDiceMax": {
+					"label": "Most Hit Dice",
+					"hint": "The most Hit Dice a use spends: a number or a formula. Leave it empty to let the player spend all the Hit Dice the hero has."
+				},
+				"fieldRestMaximize": {
+					"label": "Field Rest maximum",
+					"hint": "The rules that give Hit Dice their maximum at a Field Rest, such as Odd Constitution, give the spent dice their maximum too. Leave it off for a feature that uses the sum rolled. Advantage at a Field Rest does not apply."
 				}
 			},
 			"useOption": {
@@ -5135,8 +5148,11 @@
 				"hp": "{amount} HP",
 				"tempHp": "{amount} temp HP",
 				"wound": "{amount} Wound",
-				"wounds": "{amount} Wounds"
+				"wounds": "{amount} Wounds",
+				"hitDie": "{amount} Hit Die",
+				"hitDice": "{amount} Hit Dice"
 			},
+			"hitDiceRollLine": "{line}. Roll {roll}: {total}",
 			"dialog": {
 				"mana": "{amount} Mana"
 			},

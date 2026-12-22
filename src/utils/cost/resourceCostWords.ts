@@ -1,9 +1,11 @@
 import type { CardResourceCost, ResourceCost, ResourceCostKind } from '#types/resourceCost.d.ts';
 import localize from '../localize.js';
 
-/** "3 mana", "14 HP", "10 temp HP", "1 Wound", "1d4 Wounds". */
+const ONE_OF = { wounds: 'wound', hitDice: 'hitDie' } as const;
+
+/** "3 mana", "14 HP", "10 temp HP", "1 Wound", "1d4 Wounds", "1 Hit Die". */
 function resourceCostText(kind: ResourceCostKind, amount: number | string): string {
-	const key = kind === 'wounds' ? (amount === 1 ? 'wound' : 'wounds') : kind;
+	const key = kind in ONE_OF && Number(amount) === 1 ? ONE_OF[kind as keyof typeof ONE_OF] : kind;
 	return localize(`NIMBLE.resourceCosts.card.${key}`, { amount: String(amount) });
 }
 
@@ -12,11 +14,20 @@ function woundsWord(count: number): string {
 	return localize(`NIMBLE.resourceCosts.${count === 1 ? 'woundWord' : 'woundsWord'}`);
 }
 
-/** "Cost: 3 mana (<source>)". A rolled cost shows the amount it rolled. */
+/**
+ * "Cost: 3 mana (<source>)". A rolled cost shows the amount it rolled. Hit Dice add their roll:
+ * "Cost: 2 Hit Dice (<source>). Roll 2d8: 11".
+ */
 function cardCostLine(cost: CardResourceCost): string {
-	return localize('NIMBLE.resourceCosts.cardLine', {
+	const line = localize('NIMBLE.resourceCosts.cardLine', {
 		cost: resourceCostText(cost.kind, cost.amount),
 		source: cost.source,
+	});
+	if (cost.kind !== 'hitDice' || !cost.roll) return line;
+	return localize('NIMBLE.resourceCosts.hitDiceRollLine', {
+		line,
+		roll: cost.roll,
+		total: String(cost.rolled ?? 0),
 	});
 }
 
@@ -37,7 +48,7 @@ function rollWindowCostParts(costs: readonly ResourceCost[]): {
 		const amount = amountText(cost);
 		if (cost.kind === 'mana') {
 			spends.push(localize('NIMBLE.resourceCosts.dialog.mana', { amount: String(amount) }));
-		} else if (cost.kind === 'tempHp') {
+		} else if (cost.kind === 'tempHp' || cost.kind === 'hitDice') {
 			spends.push(resourceCostText(cost.kind, amount));
 		} else {
 			sacrifices.push(resourceCostText(cost.kind, amount));
@@ -66,6 +77,7 @@ function cardCostsOf(costs: readonly ResourceCost[]): CardResourceCost[] {
 			amount: Number(cost.amount),
 			source: cost.source ?? '',
 			...(cost.roll ? { roll: cost.roll } : {}),
+			...(cost.kind === 'hitDice' ? { rolled: cost.rolled ?? 0 } : {}),
 		}));
 }
 
