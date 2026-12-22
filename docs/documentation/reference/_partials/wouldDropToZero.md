@@ -15,7 +15,7 @@
 - **Instead** → Use this item
 - **Who** → This creature
 
-**Use this item** always asks, so **Who decides** and **Charge pool** do not show. The use spends what any use of the item spends. It asks only when the item can be used now: a charge left, and enough to pay each Spend or Sacrifice cost (here 1 or more Hit Dice).
+**Use this item** always asks, so **Who decides** and **Charge pool** do not show. The use spends what any use of the item spends. It asks only when the item can be used now: a charge left, and enough to pay each Spend or Sacrifice cost (here 1 or more Hit Dice). **Wounds instead** and **Move** still apply after a use.
 
 ::: details Who gets the window
 The player who owns the creature gets it, on their own client. With no such player online, the GM gets it. **Let it happen**, the close button, or no answer in 5 minutes lets the drop happen, with its Wound.
