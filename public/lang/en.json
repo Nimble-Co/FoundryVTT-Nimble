@@ -3281,7 +3281,7 @@
 				"description": "Add HP once to the creature's next Field Rest heal when it spends 1 or more Hit Dice. The Field Rest window shows it as a ticked line with the name of the creature that gave it, and the player can untick it.",
 				"value": {
 					"label": "HP",
-					"hint": "On an effect, @ values are read from the creature that applied it, when it applies it. 0 or less gives nothing."
+					"hint": "On an effect, the system reads @ values from the creature that applies the effect, at that time. 0 or less gives nothing."
 				}
 			},
 			"hitDiceAdvantage": {

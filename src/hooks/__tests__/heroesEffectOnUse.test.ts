@@ -112,10 +112,14 @@ describe('an Apply Effect step for every hero a player owns', () => {
 		const [data, { parent }] = createEffect.mock.calls[0];
 		expect(parent).toBe(lia);
 		expect(data.system.rules[0].value).toBe('3');
-		expect(gmQuery).toHaveBeenCalledWith(
-			`${SYSTEM_ID}.applyEffect`,
-			expect.objectContaining({ targetUuid: 'Actor.Brann' }),
-		);
+		expect(gmQuery).toHaveBeenCalledWith(`${SYSTEM_ID}.applyEffect`, {
+			targetUuid: 'Actor.Brann',
+			payload: expect.objectContaining({
+				data: expect.objectContaining({
+					system: expect.objectContaining({ rules: [expect.objectContaining({ value: '3' })] }),
+				}),
+			}),
+		});
 		const record = (card.flags[SYSTEM_ID] as { appliedEffects: Record<string, unknown[]> })
 			.appliedEffects.step;
 		expect(record.map((entry) => (entry as { actorName: string }).actorName)).toEqual([

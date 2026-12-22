@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { HitDiceHealBonus } from '#utils/actor/healWithHitDice.js';
 	import localize from '#utils/localize.ts';
 	import calculateHeaderTextColor from '../dataPreparationHelpers/calculateHeaderTextColor.js';
 	import prepareRollTooltip from '../dataPreparationHelpers/rollTooltips/prepareRollTooltip.js';
@@ -22,9 +23,7 @@
 	const advantageSource = $derived(system.advantageSource);
 	const optionChanges = $derived(system.optionChanges ?? []);
 	const manaRestored = $derived(system.manaRestored);
-	const bonuses = $derived(
-		(system.bonuses ?? []) as Array<{ label: string; source: string | null; amount: number }>,
-	);
+	const bonuses = $derived((system.bonuses ?? []) as HitDiceHealBonus[]);
 
 	const headerBackgroundColor = $derived(messageDocument.reactive.author.color);
 	const headerTextColor = $derived(calculateHeaderTextColor(headerBackgroundColor));

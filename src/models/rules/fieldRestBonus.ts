@@ -56,8 +56,9 @@ class FieldRestBonusRule extends NimbleBaseRule<FieldRestBonusRule.Schema> {
 		const { system } = this.actor;
 		const listed = (foundry.utils.getProperty(system, 'attributes.fieldRestBonuses') ??
 			[]) as FieldRestBonus[];
+		// Two copies of one effect (two Songweavers) have the same rule id.
 		listed.push({
-			id: this.id,
+			id: `${this.parentDocument.uuid}.${this.id}`,
 			label: this.label || this.item?.name || '',
 			source: this.item?.actor?.name ?? null,
 			amount,
