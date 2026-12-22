@@ -294,7 +294,12 @@ describe('Field Rest bonus', () => {
 });
 
 describe('Wounds choice', () => {
-	const tenacity = { type: 'hitDiceHealWounds', label: 'Mountainous Tenacity', hpPerWound: 10 };
+	const tenacity = {
+		type: 'hitDiceHealWounds',
+		label: 'Mountainous Tenacity',
+		hpPerWound: 10,
+		appliesTo: () => true,
+	};
 	const song = { id: 'song', label: 'Song of Rest', source: 'Lia', amount: 3 };
 	const wait = vi.fn();
 
@@ -357,6 +362,15 @@ describe('Wounds choice', () => {
 		expect(buttons.find((button) => button.default)?.action).toBe('none');
 		expect(content).toContain('3d8 + 6, Song of Rest +3');
 		expect(content).toContain('You have 2 Wounds');
+	});
+
+	it('shows maximized dice by their values', async () => {
+		const actor = multiclassHero({ wounds: 2, rules: [tenacity] });
+		wait.mockResolvedValue('none');
+
+		await fieldRest(actor, { makeCamp: true, selectedHitDice: { 8: 2, 6: 1 } });
+
+		expect(windowOptions().content).toContain('(16 + 6 + 6)');
 	});
 
 	it('names a choice with no HP left by its Wounds only', async () => {

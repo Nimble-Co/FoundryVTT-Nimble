@@ -276,6 +276,7 @@ class RestManager {
 			applyToHP: true,
 			bonuses,
 			modifier: diceCount ? diceCount * (this.#actor.system.abilities.strength.mod ?? 0) : 0,
+			maximized: shouldMaximize,
 		});
 
 		return {

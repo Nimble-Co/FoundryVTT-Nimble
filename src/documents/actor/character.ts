@@ -1242,7 +1242,13 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 
 		const { healed, woundsHealed } = await healWithHitDice(
 			this as unknown as NimbleCharacterInterface,
-			{ spent: selections, rolls: [roll], applyToHP, modifier: strBonus },
+			{
+				spent: selections,
+				rolls: [roll],
+				applyToHP,
+				modifier: strBonus,
+				maximized: maximizeHitDice,
+			},
 		);
 
 		await this.outputHitDiceRoll(roll, selections, addStrBonus, applyToHP, healed, woundsHealed);

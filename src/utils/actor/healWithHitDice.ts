@@ -1,5 +1,6 @@
-import { askWoundsToHeal, hitDiceWoundHealOf } from '#utils/actor/hitDiceWoundHeal.js';
+import { hitDiceWoundHealOf } from '#utils/actor/hitDiceWoundHeal.js';
 import { hitDiceUpdate, spendHitDice } from '#utils/actor/temporaryHitDice.js';
+import { askWoundsToHeal } from '#view/dialogs/woundsChoiceDialog.js';
 
 /** HP that a rule adds once to the heal, such as Song of Rest. */
 interface HitDiceHealBonus {
@@ -18,6 +19,8 @@ interface HitDiceHealRequest {
 	bonuses?: readonly HitDiceHealBonus[];
 	/** The flat part of the rolls, such as STR for each die. The Wounds choice shows it. */
 	modifier?: number;
+	/** Each die gave its maximum. The Wounds choice shows the values in place of the dice. */
+	maximized?: boolean;
 }
 
 interface HitDiceHeal {
@@ -33,14 +36,13 @@ interface HitDiceHeal {
 
 /** The parts of the heal as the Wounds choice shows them, such as "3d12 + 6, Song of Rest +3". */
 function healParts(
-	spent: Readonly<Record<string, number>>,
-	modifier: number,
+	{ spent, modifier = 0, maximized = false }: HitDiceHealRequest,
 	bonuses: readonly HitDiceHealBonus[],
 ): string {
 	const dice = Object.entries(spent)
 		.filter(([, count]) => count > 0)
 		.sort(([a], [b]) => Number(b) - Number(a))
-		.map(([size, count]) => `${count}d${size}`)
+		.map(([size, count]) => (maximized ? `${count * Number(size)}` : `${count}d${size}`))
 		.join(' + ');
 	const roll = modifier ? `${dice} ${modifier > 0 ? '+' : '-'} ${Math.abs(modifier)}` : dice;
 	return [roll, ...bonuses.map((bonus) => `${bonus.label} +${bonus.amount}`)].join(', ');
@@ -52,8 +54,9 @@ function healParts(
  */
 async function healWithHitDice(
 	actor: NimbleCharacterInterface,
-	{ spent, rolls, applyToHP, bonuses = [], modifier = 0 }: HitDiceHealRequest,
+	request: HitDiceHealRequest,
 ): Promise<HitDiceHeal> {
+	const { spent, rolls, applyToHP, bonuses = [] } = request;
 	const spend: Record<string, number> = {};
 	for (const [size, count] of Object.entries(spent)) {
 		if (count < 1) continue;
@@ -76,7 +79,7 @@ async function healWithHitDice(
 				actorName: actor.name ?? '',
 				rule,
 				total,
-				parts: healParts(spent, modifier, added),
+				parts: healParts(request, added),
 				wounds: wounds.value,
 			})
 		: 0;
