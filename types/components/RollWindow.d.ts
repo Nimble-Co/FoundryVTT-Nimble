@@ -13,6 +13,8 @@ export interface RollWindowProps {
 	lead?: string;
 	/** the Font Awesome classes of an icon before the lead line */
 	leadIcon?: string;
+	/** a line under the fields */
+	note?: string;
 	/** the words on Cancel, when the close is a choice such as "Let it happen" */
 	cancelLabel?: string;
 	onroll: () => void;

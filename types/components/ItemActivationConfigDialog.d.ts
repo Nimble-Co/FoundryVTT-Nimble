@@ -134,6 +134,10 @@ export interface ItemActivationConfigDialogProps {
 	lead?: string;
 	/** The Font Awesome classes of an icon before the lead line. */
 	leadIcon?: string;
+	/** A line under the fields, such as what a use does. */
+	note?: string;
+	/** The roll button names the Hit Dice the use spends ("Spend 2 Hit Dice"). */
+	namesSpend?: boolean;
 	/** The words on Cancel, when the close is a choice. */
 	cancelLabel?: string;
 }

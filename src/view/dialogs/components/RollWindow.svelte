@@ -19,6 +19,7 @@ Inside it you can use the classes `lb` (small heading), `fld` (a label with a fi
 		rollDisabledReason = '',
 		lead = '',
 		leadIcon = '',
+		note = '',
 		cancelLabel = '',
 		onroll,
 		oncancel,
@@ -42,6 +43,7 @@ Inside it you can use the classes `lb` (small heading), `fld` (a label with a fi
 	<div class="fields">
 		{@render children()}
 	</div>
+	{#if note}<p class="note">{note}</p>{/if}
 	<div class="foot">
 		<Button
 			label={cancelLabel || localize('NIMBLE.rollWindow.cancel')}
@@ -87,6 +89,13 @@ Inside it you can use the classes `lb` (small heading), `fld` (a label with a fi
 		font-weight: 700;
 		line-height: 1.3;
 		color: var(--nimble-ui-ink);
+	}
+	.note {
+		flex: none;
+		margin: 0;
+		font-size: 0.812rem;
+		line-height: 1.3;
+		color: var(--nimble-ui-ink-muted);
 	}
 	.foot {
 		flex: none;

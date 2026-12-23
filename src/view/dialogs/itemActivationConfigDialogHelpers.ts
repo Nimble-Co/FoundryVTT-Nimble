@@ -11,6 +11,7 @@ import { getPools as getChargePools } from '#utils/chargePool/chargePoolSync.js'
 import { getChargeConsumers, getFixedChargeCostsByPool } from '#utils/chargePool/helpers.js';
 import type { CharacterActorLike, RuleBackedItem } from '#utils/chargePool/types.js';
 import { resourceCostRollData } from '#utils/cost/itemResourceCosts.js';
+import { resourceCostText } from '#utils/cost/resourceCostWords.js';
 import { stepsThatThrowDice } from '#utils/damage/firstDiceOf.js';
 import { getPools as getDicePools } from '#utils/dicePool/dicePoolSync.js';
 import localize from '#utils/localize.js';
@@ -195,6 +196,15 @@ const COST_HEALING_KEYS: { readonly [K in HealingNode['healingType']]: string } 
  * What the healing steps that read `@cost` do with the amounts the player chose: "Your target
  * heals 2d8 + 4." A use with no target, and a step that goes to the user, heals the user.
  */
+/** "Spend 3 Hit Dice" for the roll button, or empty when the use spends no Hit Dice. */
+export function spendButtonLabel(chosen: readonly Pick<ResourceCost, 'kind' | 'amount'>[]): string {
+	const count = chosen
+		.filter((cost) => cost.kind === 'hitDice')
+		.reduce((sum, cost) => sum + Math.max(0, Number(cost.amount) || 0), 0);
+	if (count < 1) return '';
+	return localize('NIMBLE.rollWindow.spendCost', { cost: resourceCostText('hitDice', count) });
+}
+
 export function costHealingLine(item: Item, rollData: Record<string, unknown>): string {
 	const activation = (
 		item.system as {

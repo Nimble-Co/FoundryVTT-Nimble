@@ -242,7 +242,9 @@ describe('I Can Do This ALL DAY! at a drop to 0 HP, asked on this client', () =>
 		expect(window.opened).toHaveLength(1);
 		expect(window.opened[0]).toMatchObject({
 			lead: 'You take 14 damage and would drop to 0 HP.',
+			note: 'You do not drop to 0 HP and get no Wound.',
 			cancelLabel: 'Let it happen',
+			namesSpend: true,
 		});
 	});
 

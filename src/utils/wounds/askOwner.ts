@@ -45,7 +45,14 @@ function escapeName(name: string): string {
 
 interface ActivatableItem {
 	activate(options: {
-		question: { lead: string; leadIcon: string; cancelLabel: string; signal: AbortSignal };
+		question: {
+			lead: string;
+			leadIcon: string;
+			note: string;
+			cancelLabel: string;
+			namesSpend: boolean;
+			signal: AbortSignal;
+		};
 		onUsed: () => void;
 	}): Promise<unknown>;
 }
@@ -75,7 +82,11 @@ async function useItemHere(question: UseItemQuestion): Promise<boolean> {
 			question: {
 				lead: leadOf(question),
 				leadIcon: 'fa-solid fa-heart-crack',
+				note: localize(`NIMBLE.wounds.useItem.${question.creature ? 'noteOther' : 'note'}`, {
+					name: escapeName(question.creature ?? ''),
+				}),
 				cancelLabel: localize('NIMBLE.wounds.drop.skip'),
+				namesSpend: true,
 				signal: unanswered.signal,
 			},
 			onUsed: () => {

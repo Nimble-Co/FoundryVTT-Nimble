@@ -13,6 +13,7 @@
 		costHealingLine,
 		damagePreviewsWithDice,
 		previewRollData,
+		spendButtonLabel,
 	} from './itemActivationConfigDialogHelpers.ts';
 	import AmountStepper from './components/AmountStepper.svelte';
 	import HitDiceCostRows from './components/HitDiceCostRows.svelte';
@@ -49,7 +50,9 @@
 		freeOfUses,
 		lead,
 		leadIcon,
+		note,
 		cancelLabel,
+		namesSpend,
 	}: ItemActivationConfigDialogProps = $props();
 
 	const state = createItemActivationConfigDialogState({
@@ -73,6 +76,7 @@
 	};
 	const shownName = $derived(userItemName(item));
 	const button = $derived(BUTTONS[state.useButton]);
+	const spendLabel = $derived(namesSpend ? spendButtonLabel(state.chosenResourceCosts) : '');
 	const division = createDiceDivisionState(untrack(() => diceDivision));
 	const keptInUse = $derived(!!state.keptAmount && state.usesKeptAmount);
 	const rollsNoDice = $derived(keptInUse || !!state.maxDamageChoice || !state.rollsNow);
@@ -152,11 +156,12 @@
 <RollWindow
 	title={shownName}
 	img={item.img}
-	rollLabel={localize(button.label)}
+	rollLabel={spendLabel || localize(button.label)}
 	rollIcon={button.icon}
 	rollDisabledReason={state.cannotRollReason || division.cannotRollReason}
 	{lead}
 	{leadIcon}
+	{note}
 	{cancelLabel}
 	oncancel={() => dialog.close()}
 	onroll={onSubmit}

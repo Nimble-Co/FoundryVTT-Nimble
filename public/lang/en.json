@@ -6196,7 +6196,9 @@
 				"lead": "You take {damage} damage and would drop to 0 HP.",
 				"leadNoDamage": "You would drop to 0 HP.",
 				"leadOther": "{name} takes {damage} damage and would drop to 0 HP.",
-				"leadOtherNoDamage": "{name} would drop to 0 HP."
+				"leadOtherNoDamage": "{name} would drop to 0 HP.",
+				"note": "You do not drop to 0 HP and get no Wound.",
+				"noteOther": "{name} does not drop to 0 HP and gets no Wound."
 			},
 			"move": {
 				"chooseTitle": "Move for free?",
@@ -6834,6 +6836,7 @@
 			}
 		},
 		"rollWindow": {
+			"spendCost": "Spend {cost}",
 			"divideDice": {
 				"heading": "Divide the dice ({source})",
 				"given": "{given}/{dice} dice set",
