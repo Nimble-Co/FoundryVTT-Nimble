@@ -6264,6 +6264,11 @@
 			"healWounds": "Heal {count} Wounds",
 			"andHp": "and {hp} HP",
 			"none": "No Wounds, heal {hp} HP",
+			"toHeal": "Wounds to heal",
+			"upTo": "up to {count}",
+			"fewer": "Fewer Wounds",
+			"more": "More Wounds",
+			"max": "Max",
 			"rollCardOneWound": "Healed 1 Wound",
 			"rollCardWounds": "Healed {count} Wounds"
 		},

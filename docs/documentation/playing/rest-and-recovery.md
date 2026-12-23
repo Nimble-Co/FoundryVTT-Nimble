@@ -28,7 +28,7 @@ A **Modifiers** section appears when relevant: it shows when your hit dice will 
 
 It also lists the HP that another creature's feature adds to this rest, such as **Song of Rest: +3 HP (Lia)** after a Songweaver uses Song of Rest. That line is ticked. You get the HP once, not once for each die, and only when you spend 1 or more hit dice. Untick it when your hero did not hear the song, and you do not get the HP. The song ends at your hero's next rest, used or not.
 
-A hero with a feature that lets Hit Dice heal Wounds, such as the Berserker's Mountainous Tenacity, gets one more window after the roll. It shows the HP of the heal and the Wounds of your hero. Each button heals a number of Wounds and the HP that is left, such as **Heal 2 Wounds and 11 HP**. Mountainous Tenacity takes 10 HP for each Wound. Under a line, **No Wounds, heal 31 HP** keeps all the HP.
+A hero with a feature that lets Hit Dice heal Wounds, such as the Berserker's Mountainous Tenacity, gets one more window after the roll. It shows the HP of the heal and the Wounds of your hero. Set the Wounds to heal with the minus, plus and **Max** buttons. The count starts at the most that the HP allows. The button under it heals that number of Wounds and the HP that is left, such as **Heal 2 Wounds and 11 HP**. Mountainous Tenacity takes 10 HP for each Wound. Under a line, **No Wounds, heal 31 HP** keeps all the HP.
 
 ::: details When the Wounds window opens
 - The count uses the full roll and the HP from a line such as Song of Rest, also the HP over your max HP.

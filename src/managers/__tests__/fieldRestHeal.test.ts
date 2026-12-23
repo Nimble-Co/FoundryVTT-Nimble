@@ -307,11 +307,39 @@ describe('Wounds choice', () => {
 		action: string;
 		label: string;
 		default?: boolean;
+		callback: () => number;
+	}
+
+	interface WindowOptions {
+		content: string;
+		buttons: Button[];
+		render: (event: Event, dialog: { element: HTMLElement }) => void;
 	}
 
 	function windowOptions() {
 		expect(wait).toHaveBeenCalledOnce();
-		return wait.mock.calls[0][0] as { content: string; buttons: Button[] };
+		return wait.mock.calls[0][0] as WindowOptions;
+	}
+
+	/** The window as DialogV2 draws it: the content, then a button with a span for each choice. */
+	function drawWindow({ content, buttons, render }: WindowOptions) {
+		const element = document.createElement('div');
+		element.innerHTML = `${content}<footer>${buttons
+			.map((button) => `<button data-action="${button.action}"><span></span></button>`)
+			.join('')}</footer>`;
+		for (const button of buttons) {
+			const span = element.querySelector(`[data-action="${button.action}"] span`) as HTMLElement;
+			span.innerText = button.label;
+		}
+		render(new Event('render'), { element });
+		const step = (name: string) =>
+			element.querySelector(`[data-step="${name}"]`) as HTMLButtonElement;
+		return {
+			count: () => element.querySelector('output')?.value,
+			heal: () => (element.querySelector('[data-action="wounds"] span') as HTMLElement).innerHTML,
+			step,
+			click: (name: string) => step(name).click(),
+		};
 	}
 
 	beforeEach(() => {
@@ -328,7 +356,7 @@ describe('Wounds choice', () => {
 	it('heals the chosen Wounds and the HP that is left, in one change', async () => {
 		const actor = multiclassHero({ wounds: 3, rules: [tenacity] });
 		nextFaces = { 8: [6, 5, 6] };
-		wait.mockResolvedValue('wounds-2');
+		wait.mockResolvedValue(2);
 
 		await fieldRest(actor, { selectedHitDice: { 8: 3 } });
 
@@ -344,29 +372,60 @@ describe('Wounds choice', () => {
 		expect(card.totalHealing).toBe(23);
 	});
 
-	it('offers one button for each Wound count the HP and the Wounds allow, then No Wounds', async () => {
+	it('offers a Wounds count that starts at the most the HP and the Wounds allow, then No Wounds', async () => {
 		const actor = multiclassHero({ wounds: 2, rules: [tenacity], fieldRestBonuses: [song] });
 		nextFaces = { 8: [8, 8, 7] };
-		wait.mockResolvedValue('none');
+		wait.mockResolvedValue(0);
 
 		await fieldRest(actor, { selectedHitDice: { 8: 3 } });
 
 		// 10 + 10 + 9 + 3 = 32 HP: 3 Wounds, but the hero has 2
 		const { content, buttons } = windowOptions();
-		expect(buttons.map((button) => button.action)).toEqual(['wounds-1', 'wounds-2', 'none']);
+		expect(buttons.map((button) => button.action)).toEqual(['wounds', 'none']);
 		expect(buttons.map((button) => button.label)).toEqual([
-			'Heal 1 Wound\nand 22 HP',
 			'Heal 2 Wounds\nand 12 HP',
 			'No Wounds, heal 32 HP',
 		]);
 		expect(buttons.find((button) => button.default)?.action).toBe('none');
 		expect(content).toContain('3d8 + 6, Song of Rest +3');
 		expect(content).toContain('You have 2 Wounds');
+		expect(content).toContain('up to 2');
+	});
+
+	it('the stepper sets the count that the Heal button names and gives', async () => {
+		const actor = multiclassHero({ wounds: 5, rules: [tenacity], fieldRestBonuses: [song] });
+		nextFaces = { 8: [8, 8, 7] };
+		wait.mockResolvedValue(0);
+
+		await fieldRest(actor, { selectedHitDice: { 8: 3 } });
+
+		// 32 HP: 3 Wounds at most
+		const options = windowOptions();
+		const heal = options.buttons[0];
+		const window = drawWindow(options);
+		expect(window.count()).toBe('3');
+		expect(window.step('up').disabled).toBe(true);
+		expect(window.step('max').disabled).toBe(true);
+
+		window.click('down');
+		window.click('down');
+		expect(window.count()).toBe('1');
+		expect(window.heal()).toBe('Heal 1 Wound<br>and 22 HP');
+		expect(window.step('down').disabled).toBe(true);
+		expect(heal.callback()).toBe(1);
+
+		window.click('up');
+		expect(window.heal()).toBe('Heal 2 Wounds<br>and 12 HP');
+		window.click('max');
+		expect(window.count()).toBe('3');
+		expect(window.heal()).toBe('Heal 3 Wounds<br>and 2 HP');
+		expect(heal.callback()).toBe(3);
+		expect(options.buttons[1].callback()).toBe(0);
 	});
 
 	it('shows maximized dice by their values', async () => {
 		const actor = multiclassHero({ wounds: 2, rules: [tenacity] });
-		wait.mockResolvedValue('none');
+		wait.mockResolvedValue(0);
 
 		await fieldRest(actor, { makeCamp: true, selectedHitDice: { 8: 2, 6: 1 } });
 
@@ -376,7 +435,7 @@ describe('Wounds choice', () => {
 	it('names a choice with no HP left by its Wounds only', async () => {
 		const actor = multiclassHero({ strength: 0, wounds: 2, rules: [tenacity] });
 		nextFaces = { 8: [6, 4] };
-		wait.mockResolvedValue('none');
+		wait.mockResolvedValue(0);
 
 		await fieldRest(actor, { selectedHitDice: { 8: 2 } });
 
@@ -386,7 +445,7 @@ describe('Wounds choice', () => {
 	it('No Wounds heals all the HP', async () => {
 		const actor = multiclassHero({ wounds: 3, rules: [tenacity] });
 		nextFaces = { 8: [6, 5] };
-		wait.mockResolvedValue('none');
+		wait.mockResolvedValue(0);
 
 		await fieldRest(actor, { selectedHitDice: { 8: 2 } });
 
@@ -409,7 +468,7 @@ describe('Wounds choice', () => {
 	it('the Song of Rest HP counts toward a Wound', async () => {
 		const actor = multiclassHero({ wounds: 1, rules: [tenacity], fieldRestBonuses: [song] });
 		nextFaces = { 8: [5] };
-		wait.mockResolvedValue('wounds-1');
+		wait.mockResolvedValue(1);
 
 		await fieldRest(actor, { selectedHitDice: { 8: 1 } });
 
