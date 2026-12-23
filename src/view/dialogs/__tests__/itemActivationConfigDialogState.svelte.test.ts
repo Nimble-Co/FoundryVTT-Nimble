@@ -1594,6 +1594,12 @@ describe('the activation dialog of an item with nothing to roll', () => {
 		expect(open([{ id: 'h', type: 'healing', formula: '(@will)d8' }]).rollsNow).toBe(true);
 	});
 
+	it('does not roll for damage whose dice the cost threw, such as Rising Phoenix', () => {
+		expect(open([{ id: 'd', type: 'damage', formula: '@cost.hitDiceRoll' }]).rollsNow).toBe(false);
+		expect(open([{ id: 'd', type: 'damage', formula: '(@cost.mana)d8' }]).rollsNow).toBe(true);
+		expect(open([{ id: 'd', type: 'damage', formula: '@strength' }]).rollsNow).toBe(true);
+	});
+
 	it('does not roll when its only damage rolls later', () => {
 		expect(open([{ id: 'd', type: 'damage', formula: '1d6', deferredRoll: true }]).rollsNow).toBe(
 			false,
