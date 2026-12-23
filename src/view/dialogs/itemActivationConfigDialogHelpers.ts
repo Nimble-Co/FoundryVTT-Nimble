@@ -5,7 +5,7 @@ import type {
 	SpendablePool,
 	VariableChargeSpend,
 } from '#types/components/ItemActivationConfigDialog.d.ts';
-import type { HealingNode } from '#types/effectTree.js';
+import type { ApplyEffectNode, DamageNode, EffectNode, HealingNode } from '#types/effectTree.js';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
 import { getPools as getChargePools } from '#utils/chargePool/chargePoolSync.js';
 import { getChargeConsumers, getFixedChargeCostsByPool } from '#utils/chargePool/helpers.js';
@@ -17,6 +17,7 @@ import { getPools as getDicePools } from '#utils/dicePool/dicePoolSync.js';
 import localize from '#utils/localize.js';
 import { displayFormula } from '#utils/rolls/displayFormula.ts';
 import { flattenEffectsTree } from '../../utils/treeManipulation/flattenEffectsTree.js';
+import { rolledByTheCost } from './rollsDiceNow.ts';
 
 /**
  * Snapshot the actor's rolled dice pools that currently have rolled faces.
@@ -235,17 +236,11 @@ export function costHealingLine(item: Item, rollData: Record<string, unknown>): 
  */
 export function costDamageLine(item: Item, rollData: Record<string, unknown>): string {
 	const steps = flattenEffectsTree(
-		((item.system as { activation?: { effects?: unknown[] } })?.activation?.effects ??
+		((item.system as { activation?: { effects?: EffectNode[] } })?.activation?.effects ??
 			[]) as Parameters<typeof flattenEffectsTree>[0],
-	).filter((node) => !(node as { parentContext?: string | null }).parentContext) as Array<{
-		type?: string;
-		formula?: string;
-		damageType?: string;
-		effectId?: string;
-		recipient?: string;
-	}>;
+	).filter((node) => !node.parentContext) as EffectNode[];
 	const damage = steps.filter(
-		(step) => step.type === 'damage' && /@cost\b/.test(step.formula ?? ''),
+		(step): step is DamageNode => step.type === 'damage' && /@cost\b/.test(step.formula ?? ''),
 	);
 	if (damage.length === 0) return '';
 	const effects = (
@@ -255,8 +250,14 @@ export function costDamageLine(item: Item, rollData: Record<string, unknown>): s
 	const conditions = [
 		...new Set(
 			steps
-				.filter((step) => step.type === 'applyEffect' && step.recipient === 'targets')
-				.flatMap((step) => [...(effects?.get(step.effectId ?? '')?.statuses ?? [])]),
+				.filter(
+					(step): step is ApplyEffectNode =>
+						step.type === 'applyEffect' && step.recipient === 'targets',
+				)
+				.flatMap((step) => [
+					...(effects?.get(step.effectId ?? '')?.statuses ?? []),
+					...(step.condition ? [step.condition] : []),
+				]),
 		),
 	].map((status) => localize(conditionNames[status] ?? status));
 	const damageTypes = CONFIG.NIMBLE.damageTypes as Record<string, string>;
@@ -267,18 +268,25 @@ export function costDamageLine(item: Item, rollData: Record<string, unknown>): s
 		.map((step, index) => {
 			const last = index === damage.length - 1 && conditions.length > 0;
 			return localize(`NIMBLE.rollWindow.costDamage.${last ? 'withConditions' : 'plain'}`, {
-				formula: displayFormula(step.formula ?? '0', rollData),
-				type: localize(damageTypes[step.damageType ?? ''] ?? step.damageType ?? ''),
+				formula: displayFormula(step.formula || '0', rollData),
+				type: localize(damageTypes[step.damageType] ?? step.damageType),
 				conditions: conditionList,
 			});
 		})
 		.join(' ');
 }
 
-/** The damage lines the roll will throw: a later step that throws no dice is left off. */
+/**
+ * The damage lines the roll will throw: a later step that throws no dice is left off, and so is a
+ * step whose dice the cost threw (its top line says it).
+ */
 export function damagePreviewsWithDice<T extends { formula: string }>(
 	previews: readonly T[],
 	rollData: Record<string, unknown>,
 ): T[] {
-	return stepsThatThrowDice(previews, ({ formula }) => formula, rollData);
+	return stepsThatThrowDice(
+		previews.filter(({ formula }) => !rolledByTheCost(formula)),
+		({ formula }) => formula,
+		rollData,
+	);
 }

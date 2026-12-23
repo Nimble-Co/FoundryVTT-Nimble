@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { readItem } from '../../../../tests/fixtures/packContent.js';
 import {
 	costDamageLine,
 	damagePreviewsWithDice,
@@ -192,6 +191,15 @@ describe('the damage lines of the roll window', () => {
 		expect(lines(3, 0)).toEqual(['1d4+@level', '(@pools.thunderfang.current)d4']);
 		expect(lines(0, 0)).toEqual(['1d4+@level']);
 	});
+
+	it('leave off a step whose dice the cost threw, as its top line says it', () => {
+		expect(
+			damagePreviewsWithDice(
+				[{ formula: '@cost.hitDiceRoll', damageType: 'fire' }],
+				previewRollData({}, [{ kind: 'hitDice', amount: 3, dice: { 10: 3 } }]),
+			),
+		).toEqual([]);
+	});
 });
 
 describe('spendButtonLabel', () => {
@@ -209,13 +217,8 @@ describe('spendButtonLabel', () => {
 });
 
 describe('the roll window line of the damage that reads @cost', () => {
-	const risingPhoenix = JSON.parse(
-		readFileSync(
-			resolve(
-				'packs/classFeatures/core/commander/commander-subclasses/spellblade/rising-phoenix.json',
-			),
-			'utf8',
-		),
+	const risingPhoenix = readItem(
+		'packs/classFeatures/core/commander/commander-subclasses/spellblade/rising-phoenix.json',
 	);
 	const item = (system: object, effects: Array<{ _id: string }> = []) =>
 		({ system, effects: new Map(effects.map((effect) => [effect._id, effect])) }) as never;

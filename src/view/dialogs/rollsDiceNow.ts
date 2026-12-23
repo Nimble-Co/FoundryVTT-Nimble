@@ -8,7 +8,7 @@ const hasDice = (formula: unknown) =>
 	/d(\d|%|F)/i.test(String(formula ?? '').replace(/@[\w.]+/g, ''));
 
 /** A step with no dice of its own that reads `@cost`: the cost threw its dice, as Hit Dice do. */
-const rolledByTheCost = (formula: unknown) =>
+export const rolledByTheCost = (formula: unknown): boolean =>
 	!hasDice(formula) && /@cost\b/.test(String(formula ?? ''));
 
 /**
