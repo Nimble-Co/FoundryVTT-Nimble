@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 import {
+	costDamageLine,
 	damagePreviewsWithDice,
 	extractDamageEffectsFromItem,
 	extractVariableChargeSpends,
@@ -202,5 +205,46 @@ describe('spendButtonLabel', () => {
 	it('is empty when the use spends no Hit Dice', () => {
 		expect(spendButtonLabel([hitDice(0)])).toBe('');
 		expect(spendButtonLabel([{ kind: 'mana', amount: 2 } as never])).toBe('');
+	});
+});
+
+describe('the roll window line of the damage that reads @cost', () => {
+	const risingPhoenix = JSON.parse(
+		readFileSync(
+			resolve(
+				'packs/classFeatures/core/commander/commander-subclasses/spellblade/rising-phoenix.json',
+			),
+			'utf8',
+		),
+	);
+	const item = (system: object, effects: Array<{ _id: string }> = []) =>
+		({ system, effects: new Map(effects.map((effect) => [effect._id, effect])) }) as never;
+	const hitDice = (count: number) =>
+		previewRollData({}, [
+			{
+				kind: 'hitDice' as const,
+				amount: count,
+				dice: { 10: count },
+			},
+		]);
+
+	it('says the damage of Rising Phoenix and that each target is Smoldering', () => {
+		expect(costDamageLine(item(risingPhoenix.system, risingPhoenix.effects), hitDice(3))).toBe(
+			'Each target takes 3d10 Fire damage and is Smoldering.',
+		);
+	});
+
+	it('says only the damage when no step gives the targets a condition', () => {
+		const system = structuredClone(risingPhoenix.system);
+		system.activation.effects = system.activation.effects.filter(
+			(step: { type: string }) => step.type !== 'applyEffect',
+		);
+		expect(costDamageLine(item(system), hitDice(2))).toBe('Each target takes 2d10 Fire damage.');
+	});
+
+	it('says nothing for damage that does not read @cost', () => {
+		const system = structuredClone(risingPhoenix.system);
+		system.activation.effects[1].formula = '1d8';
+		expect(costDamageLine(item(system, risingPhoenix.effects), hitDice(2))).toBe('');
 	});
 });

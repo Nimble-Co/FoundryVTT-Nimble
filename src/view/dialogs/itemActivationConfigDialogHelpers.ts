@@ -181,7 +181,7 @@ export function extractDamageEffectsFromItem(
 /** The roll data of the window's damage lines: `@cost` is what the player chose to spend. */
 export function previewRollData(
 	rollData: Record<string, unknown>,
-	costs: ReadonlyArray<Pick<ResourceCost, 'kind' | 'amount'>>,
+	costs: ReadonlyArray<Pick<ResourceCost, 'kind' | 'amount' | 'dice'>>,
 ): Record<string, unknown> {
 	return { ...rollData, cost: resourceCostRollData(costs) };
 }
@@ -223,6 +223,53 @@ export function costHealingLine(item: Item, rollData: Record<string, unknown>): 
 			const to = healsTheUser(step) ? 'self' : who;
 			return localize(`NIMBLE.rollWindow.costHealing.${to}.${kind}`, {
 				formula: displayFormula(step.formula ?? '0', rollData),
+			});
+		})
+		.join(' ');
+}
+
+/**
+ * What the damage steps that read `@cost` deal with the amounts the player chose, and the
+ * conditions the steps of the use give the targets: "Each target takes 2d10 Fire damage and is
+ * Smoldering."
+ */
+export function costDamageLine(item: Item, rollData: Record<string, unknown>): string {
+	const steps = flattenEffectsTree(
+		((item.system as { activation?: { effects?: unknown[] } })?.activation?.effects ??
+			[]) as Parameters<typeof flattenEffectsTree>[0],
+	).filter((node) => !(node as { parentContext?: string | null }).parentContext) as Array<{
+		type?: string;
+		formula?: string;
+		damageType?: string;
+		effectId?: string;
+		recipient?: string;
+	}>;
+	const damage = steps.filter(
+		(step) => step.type === 'damage' && /@cost\b/.test(step.formula ?? ''),
+	);
+	if (damage.length === 0) return '';
+	const effects = (
+		item as { effects?: { get(id: string): { statuses?: Iterable<string> } | undefined } }
+	).effects;
+	const conditionNames = CONFIG.NIMBLE.conditions as Record<string, string>;
+	const conditions = [
+		...new Set(
+			steps
+				.filter((step) => step.type === 'applyEffect' && step.recipient === 'targets')
+				.flatMap((step) => [...(effects?.get(step.effectId ?? '')?.statuses ?? [])]),
+		),
+	].map((status) => localize(conditionNames[status] ?? status));
+	const damageTypes = CONFIG.NIMBLE.damageTypes as Record<string, string>;
+	const conditionList = new Intl.ListFormat(game.i18n?.lang ?? 'en', {
+		type: 'conjunction',
+	}).format(conditions);
+	return damage
+		.map((step, index) => {
+			const last = index === damage.length - 1 && conditions.length > 0;
+			return localize(`NIMBLE.rollWindow.costDamage.${last ? 'withConditions' : 'plain'}`, {
+				formula: displayFormula(step.formula ?? '0', rollData),
+				type: localize(damageTypes[step.damageType ?? ''] ?? step.damageType ?? ''),
+				conditions: conditionList,
 			});
 		})
 		.join(' ');

@@ -10,6 +10,7 @@
 	import { createDiceDivisionState } from './diceDivisionState.svelte.ts';
 	import { createItemActivationConfigDialogState } from './itemActivationConfigDialogState.svelte.ts';
 	import {
+		costDamageLine,
 		costHealingLine,
 		damagePreviewsWithDice,
 		previewRollData,
@@ -89,7 +90,9 @@
 	const previewData = $derived(previewRollData(rollData, state.chosenResourceCosts));
 	const damageLines = $derived(damagePreviewsWithDice(state.damagePreviews, previewData));
 	const spendLine = $derived(
-		[state.spendLine, costHealingLine(item, previewData)].filter(Boolean).join(' '),
+		[state.spendLine, costHealingLine(item, previewData), costDamageLine(item, previewData)]
+			.filter(Boolean)
+			.join(' '),
 	);
 
 	function onSubmit() {

@@ -6906,6 +6906,10 @@
 					"setHp": "Your HP becomes {formula}."
 				}
 			},
+			"costDamage": {
+				"plain": "Each target takes {formula} {type} damage.",
+				"withConditions": "Each target takes {formula} {type} damage and is {conditions}."
+			},
 			"tierBase": "Tier {tier}, the base cost",
 			"tierUpcast": "Upcast to tier {tier}, {tier} mana"
 		},
