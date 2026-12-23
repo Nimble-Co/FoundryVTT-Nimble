@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readItem } from '../../../../tests/fixtures/packContent.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { ResourceCostRule } from '../../../models/rules/resourceCost.js';
 import { WouldDropToZeroRule } from '../../../models/rules/wouldDropToZero.js';
@@ -20,11 +19,10 @@ if (typeof Math.clamp !== 'function') {
 
 let give: ReturnType<typeof vi.fn>;
 
-const readPack = (path: string) => JSON.parse(readFileSync(resolve(path), 'utf8'));
-const pack = readPack(
+const pack = readItem(
 	'packs/classFeatures/core/commander/commanders-order/i-can-do-this-all-day.json',
 );
-const risingPhoenixPack = readPack(
+const risingPhoenixPack = readItem(
 	'packs/classFeatures/core/commander/commander-subclasses/spellblade/rising-phoenix.json',
 );
 const FIVE_MINUTES = 5 * 60 * 1000;
@@ -182,7 +180,7 @@ function FakeActivationDialog(_actor: unknown, _item: unknown, _title: string, d
 	};
 }
 
-/** The first damage step's roll: the Roll stub, with the options a DamageRoll keeps. */
+/** A damage roll: the Roll stub, with the options a DamageRoll keeps. */
 function FakeDamageRoll(formula: string, data: Record<string, unknown>, options: object) {
 	const roll = Object.assign(new Roll(formula, data), {
 		options,

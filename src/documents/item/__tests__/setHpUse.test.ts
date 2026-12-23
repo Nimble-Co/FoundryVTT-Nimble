@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { heroActorStub } from '../../../../tests/fixtures/itemActivation.js';
+import { readItem } from '../../../../tests/fixtures/packContent.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { ResourceCostRule } from '../../../models/rules/resourceCost.js';
 import { NimbleBaseActor } from '../../actor/base.svelte.js';
@@ -16,11 +15,10 @@ if (typeof Math.clamp !== 'function') {
 	Math.clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 }
 
-const readPack = (path: string) => JSON.parse(readFileSync(resolve(path), 'utf8'));
-const pack = readPack(
+const pack = readItem(
 	'packs/classFeatures/core/commander/commanders-order/i-can-do-this-all-day.json',
 );
-const risingPhoenixPack = readPack(
+const risingPhoenixPack = readItem(
 	'packs/classFeatures/core/commander/commander-subclasses/spellblade/rising-phoenix.json',
 );
 
@@ -140,7 +138,7 @@ function diceLandOn(face: number) {
 	}) as never);
 }
 
-/** The first damage step's roll: the Roll stub, with the options a DamageRoll keeps. */
+/** A damage roll: the Roll stub, with the options a DamageRoll keeps. */
 function FakeDamageRoll(formula: string, data: Record<string, unknown>, options: object) {
 	return Object.assign(new Roll(formula, data), { options, isCritical: false, isMiss: false });
 }
