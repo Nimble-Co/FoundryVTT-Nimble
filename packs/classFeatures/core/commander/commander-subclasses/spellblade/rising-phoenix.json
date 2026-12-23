@@ -6,7 +6,76 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "chargePool",
+				"disabled": false,
+				"id": "rising-phoenix-use-pool",
+				"identifier": "rising-phoenix-use",
+				"label": "Rising Phoenix use",
+				"predicate": {},
+				"priority": 1,
+				"scope": "item",
+				"max": "1",
+				"dieSize": null,
+				"initial": "max",
+				"recoveries": [
+					{
+						"trigger": "encounterStart",
+						"mode": "refresh",
+						"value": "1"
+					}
+				]
+			},
+			{
+				"type": "chargeConsumer",
+				"disabled": false,
+				"id": "rising-phoenix-use-consumer",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 2,
+				"poolIdentifier": "rising-phoenix-use",
+				"poolScope": "item",
+				"cost": "1"
+			},
+			{
+				"type": "resourceCost",
+				"disabled": false,
+				"id": "rising-phoenix-hit-dice",
+				"identifier": "",
+				"label": "Rising Phoenix",
+				"predicate": {},
+				"priority": 3,
+				"kind": "hitDice",
+				"spendMode": "fixed",
+				"amount": "1",
+				"min": "1",
+				"max": "1",
+				"beyond": "notAllowed",
+				"hitDiceMin": "1",
+				"hitDiceMax": "",
+				"fieldRestMaximize": false
+			},
+			{
+				"type": "wouldDropToZero",
+				"disabled": false,
+				"id": "rising-phoenix-drop",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 4,
+				"response": "useItem",
+				"choice": "offer",
+				"woundInstead": "",
+				"moveDistance": "",
+				"moveDirection": "any",
+				"onlyAttack": false,
+				"chargePoolIdentifier": "",
+				"watch": "self",
+				"reach": 0
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
@@ -20,7 +89,47 @@
 				"quantity": 1,
 				"type": "none"
 			},
-			"effects": [],
+			"effects": [
+				{
+					"id": "rPhoenixSetHp4Wq",
+					"type": "healing",
+					"healingType": "setHp",
+					"formula": "@cost.hitDiceRoll",
+					"recipient": "self",
+					"parentContext": null,
+					"parentNode": null
+				},
+				{
+					"id": "rPhoenixFire9Ld2",
+					"type": "damage",
+					"damageType": "fire",
+					"formula": "@cost.hitDiceRoll",
+					"canCrit": false,
+					"canMiss": false,
+					"parentContext": null,
+					"parentNode": null,
+					"on": {
+						"hit": [
+							{
+								"id": "rPhoenixHit3Mv7x",
+								"type": "damageOutcome",
+								"outcome": "fullDamage",
+								"parentContext": "hit",
+								"parentNode": "rPhoenixFire9Ld2"
+							}
+						]
+					}
+				},
+				{
+					"id": "rPhoenixSmold5Tk",
+					"type": "applyEffect",
+					"effectId": "rPhoenixSmolder1",
+					"recipient": "targets",
+					"tempHealingNodeId": null,
+					"parentContext": null,
+					"parentNode": null
+				}
+			],
 			"showDescription": true,
 			"targets": {
 				"count": 1,
@@ -43,7 +152,37 @@
 			1
 		]
 	},
-	"effects": [],
+	"effects": [
+		{
+			"_id": "rPhoenixSmolder1",
+			"name": "Smoldering",
+			"img": "icons/svg/fire.svg",
+			"type": "nimble",
+			"system": {
+				"changes": [],
+				"rules": [],
+				"lastsUntil": [],
+				"escape": {
+					"dc": "",
+					"saves": [
+						"strength",
+						"dexterity"
+					]
+				},
+				"tempHp": null,
+				"minor": false
+			},
+			"description": "",
+			"disabled": false,
+			"origin": null,
+			"transfer": false,
+			"statuses": [
+				"smoldering"
+			],
+			"flags": {},
+			"folder": null
+		}
+	],
 	"flags": {},
 	"_stats": {
 		"coreVersion": "13.347",

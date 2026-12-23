@@ -16,14 +16,20 @@ if (typeof Math.clamp !== 'function') {
 	Math.clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 }
 
-const pack = JSON.parse(
-	readFileSync(
-		resolve('packs/classFeatures/core/commander/commanders-order/i-can-do-this-all-day.json'),
-		'utf8',
-	),
+const readPack = (path: string) => JSON.parse(readFileSync(resolve(path), 'utf8'));
+const pack = readPack(
+	'packs/classFeatures/core/commander/commanders-order/i-can-do-this-all-day.json',
+);
+const risingPhoenixPack = readPack(
+	'packs/classFeatures/core/commander/commander-subclasses/spellblade/rising-phoenix.json',
 );
 
-const POOL = 'i-can-do-this-all-day-use';
+/** The identifier of the use pool of a pack item. */
+function poolOf(source: typeof pack): string {
+	return (source.system.rules as Array<{ type: string; identifier: string }>).find(
+		({ type }) => type === 'chargePool',
+	)?.identifier as string;
+}
 
 function hero({ hitDice = 6, strength = 3 } = {}) {
 	const actor = heroActorStub({ rollData: () => ({ strength }) });
@@ -45,12 +51,13 @@ function d8Left(actor: Hero): number {
 		.hitDice[8].current;
 }
 
-/** I Can Do This ALL DAY! from the pack, with `charges` uses left. */
-function allDay(actor: Hero, charges = 1) {
+/** I Can Do This ALL DAY! (or another pack item) from the pack, with `charges` uses left. */
+function allDay(actor: Hero, charges = 1, source = pack) {
+	const POOL = poolOf(source);
 	const item = Object.assign(Object.create(NimbleFeatureItem.prototype), {
 		id: 'all-day',
 		uuid: 'Actor.hero.Item.all-day',
-		name: pack.name,
+		name: source.name,
 		img: 'icon.webp',
 		permission: 3,
 		tags: new Set<string>(),
@@ -58,7 +65,10 @@ function allDay(actor: Hero, charges = 1) {
 		isEmbedded: true,
 		type: 'feature',
 		flags: { nimble: { chargePools: { [POOL]: { identifier: POOL, current: charges, max: 1 } } } },
-		system: structuredClone(pack.system),
+		system: structuredClone(source.system),
+		effects: new Map(
+			(source.effects as Array<{ _id: string }>).map((effect) => [effect._id, effect]),
+		),
 		getDomain: () => new Set<string>(),
 		update: vi.fn(async (changes: Record<string, unknown>) => {
 			for (const [path, value] of Object.entries(changes)) {
@@ -68,7 +78,7 @@ function allDay(actor: Hero, charges = 1) {
 		_createActivationCard: vi.fn(async () => null),
 		prepareChatCardData: vi.fn(async () => ({})),
 	});
-	const rules = (pack.system.rules as Array<Record<string, unknown>>).map((data) => {
+	const rules = (source.system.rules as Array<Record<string, unknown>>).map((data) => {
 		if (data.type !== 'resourceCost') return [data.id, { ...data, appliesTo: () => true }];
 		const rule = new ResourceCostRule({ type: 'resourceCost' } as never, { strict: false });
 		const { predicate: _predicate, ...fields } = data;
@@ -86,7 +96,8 @@ function allDay(actor: Hero, charges = 1) {
 }
 
 function chargesLeft(item: ReturnType<typeof allDay>): number {
-	return item.flags.nimble.chargePools[POOL].current;
+	return Object.values(item.flags.nimble.chargePools as Record<string, { current: number }>)[0]
+		.current;
 }
 
 type CardData = { system: { activation: { effects: Array<Record<string, any>> } } };
@@ -127,6 +138,11 @@ function diceLandOn(face: number) {
 		};
 		return roll;
 	}) as never);
+}
+
+/** The first damage step's roll: the Roll stub, with the options a DamageRoll keeps. */
+function FakeDamageRoll(formula: string, data: Record<string, unknown>, options: object) {
+	return Object.assign(new Roll(formula, data), { options, isCritical: false, isMiss: false });
 }
 
 /** A commander with this HP, as the card of the use finds them. */
@@ -204,11 +220,13 @@ beforeEach(() => {
 		settings: globals.game.settings,
 		combat: globals.game.combat,
 		ItemActivationConfigDialog: testDependencies.ItemActivationConfigDialog,
+		DamageRoll: testDependencies.DamageRoll,
 	};
 	dialog.result = { rollMode: 0 };
 	dialog.opened = [];
 	dialog.whileOpen = null;
 	testDependencies.ItemActivationConfigDialog = FakeActivationDialog as never;
+	testDependencies.DamageRoll = FakeDamageRoll as never;
 	globals.game.settings = { get: (_scope: string, key: string) => key !== 'debug' };
 	globals.game.combat = null;
 	(Hooks.call as ReturnType<typeof vi.fn>).mockReturnValue(true);
@@ -224,6 +242,7 @@ afterEach(() => {
 	globals.game.settings = saved.settings;
 	globals.game.combat = saved.combat;
 	testDependencies.ItemActivationConfigDialog = saved.ItemActivationConfigDialog as never;
+	testDependencies.DamageRoll = saved.DamageRoll as never;
 	vi.mocked(Roll).mockReset();
 	vi.restoreAllMocks();
 });
@@ -496,5 +515,60 @@ describe('a Set HP step with a value of 0', () => {
 
 		expect(user.system.attributes.hp.value).toBe(9);
 		expect(card.system.appliedHealing ?? {}).toEqual({});
+	});
+});
+
+describe('Rising Phoenix from the sheet', () => {
+	function damageStepOf(item: ReturnType<typeof allDay>) {
+		return cardDataOf(item).system.activation.effects.find((node) => node.type === 'damage');
+	}
+
+	it('sets the HP to the sum rolled and spends the Hit Dice and its 1/encounter charge', async () => {
+		const actor = hero();
+		const item = allDay(actor, 1, risingPhoenixPack);
+		dialog.result = { rollMode: 0, resourceAmounts: { [costKey(item, 8)]: 2 } };
+
+		await item.activate();
+		const user = cardActor({ value: 3, max: 20 });
+		await postCard(cardDataOf(item), user);
+
+		expect(d8Left(actor)).toBe(4);
+		expect(chargesLeft(item)).toBe(0);
+		expect(user.system.attributes.hp.value).toBe(8);
+	});
+
+	it('deals the full sum as fire damage to the targets, also when the HP stops at max HP', async () => {
+		const actor = hero();
+		const item = allDay(actor, 1, risingPhoenixPack);
+		dialog.result = { rollMode: 0, resourceAmounts: { [costKey(item, 8)]: 3 } };
+
+		await item.activate();
+		const user = cardActor({ value: 2, max: 5 });
+		await postCard(cardDataOf(item), user);
+
+		expect(user.system.attributes.hp.value).toBe(5);
+		expect(damageStepOf(item)).toMatchObject({
+			damageType: 'fire',
+			canCrit: false,
+			canMiss: false,
+			roll: { total: 12 },
+		});
+	});
+
+	it('gives the targets Smoldering', async () => {
+		const actor = hero();
+		const item = allDay(actor, 1, risingPhoenixPack);
+		dialog.result = { rollMode: 0, resourceAmounts: { [costKey(item, 8)]: 1 } };
+
+		await item.activate();
+
+		const step = cardDataOf(item).system.activation.effects.find(
+			(node) => node.type === 'applyEffect',
+		);
+		expect(step).toMatchObject({ recipient: 'targets' });
+		const effect = (risingPhoenixPack.effects as Array<{ _id: string; statuses: string[] }>).find(
+			({ _id }) => _id === step?.effectId,
+		);
+		expect(effect?.statuses).toEqual(['smoldering']);
 	});
 });
