@@ -2,10 +2,6 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/sve
 import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { blankHero, heroContext } from '../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
-import {
-	openEditor,
-	stubProseMirror,
-} from '../../../../../tests/fixtures/actorSheets/proseMirrorStub.ts';
 import { createSheetUiState, revealIn } from '../../shared/sheetUiState.ts';
 import HeroSheet from '../HeroSheet.svelte';
 
@@ -137,18 +133,18 @@ describe('HeroSheet', () => {
 			() => screen.getByRole('button', { name: 'NIMBLE.actorSheet.hero.rail.edit' }),
 		],
 		['another tab opens', () => screen.getByRole('tab', { name: /tabs.core/ })],
-	])('saves the open notes editor when %s', async (_, control) => {
+	])('closes the open notes editor before it leaves the sheet when %s', async (_, control) => {
 		stubWidth(720);
-		stubProseMirror();
 		const { ui } = renderSheet();
 		ui.tab = 'bio';
 		ui.editing = true;
 		await tick();
-		const saved = openEditor();
+		const editor = document.querySelector<HTMLElement & { open?: boolean }>('prose-mirror')!;
+		editor.setAttribute('open', '');
 
 		await fireEvent.click(control());
 
-		expect(saved).toEqual(['system.details.notes']);
+		expect(editor.open).toBe(false);
 	});
 
 	it('flashes the row that reveal() asks for', async () => {

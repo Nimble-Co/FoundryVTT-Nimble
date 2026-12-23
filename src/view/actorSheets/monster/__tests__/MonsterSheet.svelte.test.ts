@@ -6,10 +6,6 @@ import {
 	monsterContext,
 	soloMonster,
 } from '../../../../../tests/fixtures/actorSheets/monsterFixtures.ts';
-import {
-	openEditor,
-	stubProseMirror,
-} from '../../../../../tests/fixtures/actorSheets/proseMirrorStub.ts';
 import { createSheetUiState, revealIn } from '../../shared/sheetUiState.ts';
 import MonsterSheet from '../MonsterSheet.svelte';
 import type { MonsterActorLike } from '../monsterSource.ts';
@@ -165,18 +161,18 @@ describe('MonsterSheet', () => {
 			() => screen.getByRole('button', { name: 'NIMBLE.actorSheet.monster.rail.edit' }),
 		],
 		['another tab opens', () => screen.getByRole('tab', { name: /tabs.effects/ })],
-	])('saves the open notes editor when %s', async (_, control) => {
+	])('closes the open notes editor before it leaves the sheet when %s', async (_, control) => {
 		stubWidth(660);
-		stubProseMirror();
 		const { ui } = renderSheet();
 		ui.tab = 'notes';
 		ui.editing = true;
 		await tick();
-		const saved = openEditor();
+		const editor = document.querySelector<HTMLElement & { open?: boolean }>('prose-mirror')!;
+		editor.setAttribute('open', '');
 
 		await fireEvent.click(control());
 
-		expect(saved).toEqual(['system.description']);
+		expect(editor.open).toBe(false);
 	});
 
 	it('flashes the row that reveal() asks for', async () => {
