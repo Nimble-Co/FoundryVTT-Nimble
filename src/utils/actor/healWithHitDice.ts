@@ -71,22 +71,25 @@ async function healWithHitDice(
 	const total = added.reduce((sum, bonus) => sum + bonus.amount, rolled);
 	if (!applyToHP || total < 1) return { rolled, bonuses: added, healed: 0, woundsHealed: 0 };
 
-	const { hp, wounds } = actor.system.attributes;
-	const before = hp.value;
 	const rule = hitDiceWoundHealOf(actor as { rules?: unknown });
-	const woundsHealed = rule
+	const chosen = rule
 		? await askWoundsToHeal({
 				actorName: actor.name ?? '',
 				rule,
 				total,
 				parts: healParts(request, added),
-				wounds: wounds.value,
+				wounds: actor.system.attributes.wounds.value,
 			})
 		: 0;
 
+	// The HP and the Wounds can change while the window is open.
+	const { hp, wounds } = actor.system.attributes;
+	const before = hp.value;
+	const woundsHealed = Math.min(chosen, Math.max(Math.floor(wounds.value), 0));
+
 	if (rule && woundsHealed > 0) {
 		const changes: Record<string, number> = {
-			'system.attributes.wounds.value': Math.max(wounds.value - woundsHealed, 0),
+			'system.attributes.wounds.value': wounds.value - woundsHealed,
 		};
 		const next = Math.min(before + total - woundsHealed * rule.hpPerWound, hp.max);
 		if (next > before) changes['system.attributes.hp.value'] = next;

@@ -506,4 +506,90 @@ describe('Wounds choice', () => {
 
 		expect(wait).not.toHaveBeenCalled();
 	});
+
+	describe('the HP and the Wounds change while the window is open', () => {
+		// As Foundry does after an update, the change gives the hero new attribute objects.
+		function setWounds(actor: Hero, value: number) {
+			actor.system.attributes.wounds = { value };
+		}
+
+		it('damage taken stays: the heal goes on the HP at the click', async () => {
+			const actor = multiclassHero({ hp: 20, wounds: 3, rules: [tenacity] });
+			wait.mockImplementation(async () => {
+				actor.system.attributes.hp.value = 5;
+				return 1;
+			});
+
+			await fieldRest(actor, { makeCamp: true, selectedHitDice: { 8: 2 } });
+
+			// (8 + 2) + (8 + 2) = 20: 1 Wound and 10 HP on the 5 HP at the click
+			expect(actor.system.attributes.hp.value).toBe(15);
+			expect(actor.system.attributes.wounds.value).toBe(2);
+		});
+
+		it('a Wound gained stays', async () => {
+			const actor = multiclassHero({ wounds: 2, rules: [tenacity] });
+			wait.mockImplementation(async () => {
+				setWounds(actor, 3);
+				return 1;
+			});
+
+			await fieldRest(actor, { makeCamp: true, selectedHitDice: { 8: 2 } });
+
+			expect(actor.system.attributes.wounds.value).toBe(2);
+		});
+
+		it('with fewer Wounds than the count, heals the Wounds the hero has and gives the HP of the rest', async () => {
+			const actor = multiclassHero({ hp: 5, wounds: 3, rules: [tenacity] });
+			wait.mockImplementation(async () => {
+				setWounds(actor, 1);
+				return 3;
+			});
+
+			await fieldRest(actor, { makeCamp: true, selectedHitDice: { 8: 3 } });
+
+			// (8 + 2) x 3 = 30: 1 Wound and 20 HP
+			expect(actor.system.attributes.wounds.value).toBe(0);
+			expect(actor.system.attributes.hp.value).toBe(25);
+			expect(fieldRestCard().woundsHealed).toBe(1);
+		});
+
+		it('the Roll card number is the HP the hero got at the click', async () => {
+			const actor = multiclassHero({ hp: 20, wounds: 3, rules: [tenacity] });
+			wait.mockImplementation(async () => {
+				actor.system.attributes.hp.value = 5;
+				return 0;
+			});
+
+			const heal = await healWithHitDice(actor as never, {
+				spent: { 8: 2 },
+				rolls: [{ total: 17 }],
+				applyToHP: true,
+				modifier: 4,
+			});
+
+			expect(actor.system.attributes.hp.value).toBe(22);
+			expect(heal.healed).toBe(17);
+			expect(heal.woundsHealed).toBe(0);
+		});
+
+		it('the Roll card number counts only the HP the hero got, after a Wounds choice', async () => {
+			const actor = multiclassHero({ hp: 20, wounds: 3, rules: [tenacity] });
+			wait.mockImplementation(async () => {
+				actor.system.attributes.hp.value = 5;
+				return 1;
+			});
+
+			const heal = await healWithHitDice(actor as never, {
+				spent: { 8: 2 },
+				rolls: [{ total: 17 }],
+				applyToHP: true,
+				modifier: 4,
+			});
+
+			expect(actor.system.attributes.hp.value).toBe(12);
+			expect(heal.healed).toBe(7);
+			expect(heal.woundsHealed).toBe(1);
+		});
+	});
 });
