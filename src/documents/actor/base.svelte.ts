@@ -991,7 +991,12 @@ class NimbleBaseActor<
 	): Promise<{ temp: number; amount: number } | null> {
 		const { value, temp } = this.#getCurrentHpSnapshot();
 		const healingAmount = Math.floor(Number(healing));
-		if (!Number.isFinite(healingAmount) || healingAmount <= 0) return null;
+		if (!Number.isFinite(healingAmount)) return null;
+		if (healingType === 'setHp') {
+			await this.setCurrentHP(Math.max(0, healingAmount));
+			return null;
+		}
+		if (healingAmount <= 0) return null;
 
 		if (healingType === 'tempHealing') {
 			if (healingAmount <= temp) {
@@ -1011,7 +1016,7 @@ class NimbleBaseActor<
 			return null;
 		}
 
-		await this.setCurrentHP(healingType === 'setHp' ? healingAmount : value + healingAmount);
+		await this.setCurrentHP(value + healingAmount);
 		return null;
 	}
 

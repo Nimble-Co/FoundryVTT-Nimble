@@ -1363,8 +1363,12 @@ class NimbleChatMessage extends ChatMessage {
 	): Promise<void> {
 		if (!this.isActivationCard()) return;
 
-		const healing = Math.floor(Math.abs(Number(value)));
-		if (!Number.isFinite(healing) || healing <= 0) return;
+		// A Set HP step of 0 sets the HP to 0. A heal of 0 does nothing.
+		const setsHp = healingType === 'setHp';
+		const healing = setsHp
+			? Math.max(0, Math.floor(Number(value)))
+			: Math.floor(Math.abs(Number(value)));
+		if (!Number.isFinite(healing) || (healing <= 0 && !setsHp)) return;
 
 		// Before adoption: an effect that already landed must not gain targets or run again.
 		if (effectId && this.isHealingApplied(effectId)) {
@@ -1499,7 +1503,9 @@ class NimbleChatMessage extends ChatMessage {
 				if (healing.type !== 'healing' || !healsTheUser(healing)) continue;
 				if (healing.waitsForClick || givenByAnEffect(this, healing.id)) continue;
 				const total = Number(healing.roll?.total);
-				if (total > 0) await this.applyHealing(total, healing.healingType, healing.id, 'self');
+				if (total > 0 || (total === 0 && healing.healingType === 'setHp')) {
+					await this.applyHealing(total, healing.healingType, healing.id, 'self');
+				}
 			}
 		}
 	}

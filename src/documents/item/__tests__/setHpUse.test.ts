@@ -429,3 +429,51 @@ describe('a Set HP step', () => {
 		).toEqual(['Scene.s.Token.hero']);
 	});
 });
+
+describe('a Set HP step with a value of 0', () => {
+	function zeroItem(actor: Hero, step: Record<string, unknown> = {}) {
+		const item = setHpItem(actor);
+		item.system.activation.effects = [{ ...SET_HP, formula: '0', ...step }];
+		return item;
+	}
+
+	const cardData = (item: ReturnType<typeof setHpItem>) =>
+		item._createActivationCard.mock.calls[0]?.[0] as CardData;
+
+	it('sets the HP to 0 on use', async () => {
+		const item = zeroItem(hero());
+
+		await item.activate();
+		const user = cardActor({ value: 9, max: 20 });
+		const card = await postCard(cardData(item), user);
+
+		expect(user.system.attributes.hp.value).toBe(0);
+		expect(card.system.appliedHealing['set-hp'].targets).toEqual([
+			expect.objectContaining({ previousHp: 9, newHp: 0 }),
+		]);
+	});
+
+	it('sets the HP to 0 at the Apply Healing click', async () => {
+		const item = zeroItem(hero(), { waitsForClick: true });
+
+		await item.activate();
+		const user = cardActor({ value: 9, max: 20 });
+		const card = (await postCard(cardData(item), user)) as unknown as NimbleChatMessage;
+		expect(user.system.attributes.hp.value).toBe(9);
+
+		await card.applyHealing(0, 'setHp', 'set-hp', 'self');
+
+		expect(user.system.attributes.hp.value).toBe(0);
+	});
+
+	it('leaves a heal of 0 doing nothing', async () => {
+		const item = zeroItem(hero(), { healingType: 'healing' });
+
+		await item.activate();
+		const user = cardActor({ value: 9, max: 20 });
+		const card = await postCard(cardData(item), user);
+
+		expect(user.system.attributes.hp.value).toBe(9);
+		expect(card.system.appliedHealing ?? {}).toEqual({});
+	});
+});
