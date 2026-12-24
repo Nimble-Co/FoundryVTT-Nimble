@@ -180,10 +180,13 @@ async function postCard(
 const dialog = {
 	result: { rollMode: 0 } as Record<string, unknown> | null,
 	opened: [] as Array<Record<string, unknown>>,
+	/** What changes on the hero while the window is open. */
+	whileOpen: null as (() => void) | null,
 };
 
 function FakeActivationDialog(_actor: unknown, _item: unknown, _title: string, data: object) {
 	dialog.opened.push(data as Record<string, unknown>);
+	dialog.whileOpen?.();
 	return { render: async () => undefined, promise: Promise.resolve(dialog.result) };
 }
 
@@ -204,6 +207,7 @@ beforeEach(() => {
 	};
 	dialog.result = { rollMode: 0 };
 	dialog.opened = [];
+	dialog.whileOpen = null;
 	testDependencies.ItemActivationConfigDialog = FakeActivationDialog as never;
 	globals.game.settings = { get: (_scope: string, key: string) => key !== 'debug' };
 	globals.game.combat = null;
@@ -308,6 +312,23 @@ describe('I Can Do This ALL DAY! from the sheet', () => {
 		expect(notices()).toEqual([
 			'I Can Do This ALL DAY! needs 1 charge(s) from "I Can Do This ALL DAY! use", but only 0 are available.',
 		]);
+	});
+
+	it('keeps its charge when the hero has no Hit Dice left after the window', async () => {
+		const actor = hero();
+		const item = allDay(actor);
+		dialog.result = { rollMode: 0, resourceAmounts: { [costKey(item, 8)]: 2 } };
+		dialog.whileOpen = () => {
+			(
+				actor.system.attributes as unknown as { hitDice: Record<number, { current: number }> }
+			).hitDice[8] = { current: 0 };
+		};
+
+		await item.activate();
+
+		expect(item._createActivationCard).not.toHaveBeenCalled();
+		expect(chargesLeft(item)).toBe(1);
+		expect(notices()).toEqual(['I Can Do This ALL DAY! needs 1 Hit Die. You have 0.']);
 	});
 
 	it('has no note step left', () => {
