@@ -128,7 +128,10 @@ function hitDiceMaximum(dice: HitDiceCounts): number {
 	return Object.entries(dice).reduce((sum, [size, count]) => sum + Number(size) * count, 0);
 }
 
-/** The cost with its dice picked and rolled once, as a fixed cost of their count. */
+/**
+ * The cost with its dice picked and rolled once. It keeps its least count, so the check after the
+ * window still refuses a hero who has fewer dice now. Too few dice are not rolled.
+ */
 async function settleHitDiceCost(
 	actor: CostPayer,
 	cost: ResourceCost,
@@ -139,12 +142,11 @@ async function settleHitDiceCost(
 	const settled: ResourceCost = {
 		...cost,
 		amount: hitDiceCount(dice),
-		spend: { mode: 'fixed' },
 		dice,
 		roll: formula,
 		rolled: 0,
 	};
-	if (!formula) return settled;
+	if (!formula || hitDiceCount(dice) < hitDiceBoundsOf(cost).minimum) return settled;
 	const roll = await new Roll(formula).evaluate({ maximize: maximizesHitDice(actor, cost) });
 	return { ...settled, rolled: wholeCount(roll.total) };
 }

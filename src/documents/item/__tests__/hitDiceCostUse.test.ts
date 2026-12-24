@@ -43,6 +43,7 @@ function hero({ levels, hitDice, maximizeHitDice = false }: HeroOptions) {
 type Hero = ReturnType<typeof hero>;
 
 interface HitDiceCostOptions {
+	id?: string;
 	min?: string;
 	max?: string;
 	fieldRestMaximize?: boolean;
@@ -51,7 +52,7 @@ interface HitDiceCostOptions {
 function hitDiceRule(item: object, options: HitDiceCostOptions = {}) {
 	const rule = new ResourceCostRule({ type: 'resourceCost' } as never, { strict: false });
 	Object.assign(rule, {
-		id: 'cost',
+		id: options.id ?? 'cost',
 		type: 'resourceCost',
 		disabled: false,
 		kind: 'hitDice',
@@ -140,10 +141,13 @@ function healingRollData() {
 const dialog = {
 	result: { rollMode: 0 } as Record<string, unknown> | null,
 	opened: [] as Array<Record<string, unknown>>,
+	/** What changes on the hero while the window is open. */
+	whileOpen: null as (() => void) | null,
 };
 
 function FakeActivationDialog(_actor: unknown, _item: unknown, _title: string, data: object) {
 	dialog.opened.push(data as Record<string, unknown>);
+	dialog.whileOpen?.();
 	return { render: async () => undefined, promise: Promise.resolve(dialog.result) };
 }
 
@@ -166,6 +170,7 @@ beforeEach(() => {
 	};
 	dialog.result = { rollMode: 0 };
 	dialog.opened = [];
+	dialog.whileOpen = null;
 	testDependencies.ItemActivationConfigDialog = FakeActivationDialog as never;
 	setResourceSpending(true);
 	(Hooks.call as ReturnType<typeof vi.fn>).mockReturnValue(true);
@@ -294,6 +299,37 @@ describe('using a feature with a Hit Dice cost', () => {
 			10: { current: 3, temporary: 0 },
 			6: { current: 2, temporary: 1 },
 		});
+	});
+
+	it('refuses the use when the hero has no Hit Dice left after the window, and posts no card', async () => {
+		const actor = hero({ levels: { 8: 6 }, hitDice: { 8: { current: 6 } } });
+		const item = infuseStrength(actor);
+		dialog.result = { rollMode: 0, resourceAmounts: { 'cost:d8': 2 } };
+		dialog.whileOpen = () => {
+			storedHitDice(actor)[8] = { current: 0 };
+		};
+
+		await item.activate();
+
+		expect(actor.update).not.toHaveBeenCalled();
+		expect(item._createActivationCard).not.toHaveBeenCalled();
+		expect(notices()).toEqual(['Infuse Strength needs 1 Hit Die. You have 0.']);
+	});
+
+	it('refuses the use, and spends nothing, when fewer dice than the least count are left after the window', async () => {
+		const actor = hero({ levels: { 8: 6 }, hitDice: { 8: { current: 6 } } });
+		const item = infuseStrength(actor, { min: '2' });
+		dialog.result = { rollMode: 0, resourceAmounts: { 'cost:d8': 2 } };
+		dialog.whileOpen = () => {
+			storedHitDice(actor)[8] = { current: 1 };
+		};
+
+		await item.activate();
+
+		expect(storedHitDice(actor)[8].current).toBe(1);
+		expect(actor.update).not.toHaveBeenCalled();
+		expect(item._createActivationCard).not.toHaveBeenCalled();
+		expect(notices()).toEqual(['Infuse Strength needs 2 Hit Dice. You have 1.']);
 	});
 
 	it('with Resource Spending off, still rolls the picked dice and takes none', async () => {
