@@ -50,8 +50,8 @@
 			makeCamp,
 			selectedHitDice: { ...selectedHitDice },
 			activeAdvantageRuleIds,
-			skippedBonusIds: bonuses
-				.filter((bonus) => bonusToggles[bonus.id] === false)
+			bonusIds: bonuses
+				.filter((bonus) => bonusToggles[bonus.id] !== false)
 				.map((bonus) => bonus.id),
 			optionSwap: optionSwapOffer
 				? {
@@ -94,7 +94,8 @@
 		).filter((rule) => (rule.rollContext ?? 'fieldRest') === 'fieldRest'),
 	);
 
-	const bonuses = $derived(fieldRestBonusesOf(actor));
+	// An effect can come or go while the window is open.
+	const bonuses = $derived(fieldRestBonusesOf(actor.reactive));
 
 	// Check if hit dice are always maximized (from rules like Oozeling's Odd Constitution)
 	const alwaysMaximize = $derived(

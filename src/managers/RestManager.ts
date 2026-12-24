@@ -227,12 +227,7 @@ class RestManager {
 		hitDiceSpent: Record<string, number>;
 		bonuses: HitDiceHealBonus[];
 	}> {
-		const {
-			selectedHitDice,
-			makeCamp = false,
-			activeAdvantageRuleIds = [],
-			skippedBonusIds = [],
-		} = this.#data;
+		const { selectedHitDice, makeCamp = false, activeAdvantageRuleIds = [], bonusIds } = this.#data;
 
 		// Check if the actor has the maximizeHitDice flag from rules (e.g., Oozeling's Odd Constitution)
 		const maximizeFromRules =
@@ -269,7 +264,7 @@ class RestManager {
 		}
 
 		const bonuses = fieldRestBonusesOf(this.#actor)
-			.filter((bonus) => !skippedBonusIds.includes(bonus.id))
+			.filter((bonus) => !bonusIds || bonusIds.includes(bonus.id))
 			.map(({ label, source, amount }) => ({ label, source, amount }));
 		const heal = await healWithHitDice(this.#actor, {
 			spent: hitDiceSpent,
@@ -385,8 +380,8 @@ declare namespace RestManager {
 		skipChatCard: boolean;
 		selectedHitDice?: Record<number, number>;
 		activeAdvantageRuleIds?: string[];
-		/** The Field Rest bonuses that the player unticked. */
-		skippedBonusIds?: string[];
+		/** The Field Rest bonuses that the window showed ticked. Absent (no window): every bonus. */
+		bonusIds?: string[];
 		/** What the rest dialog's option swap section submitted, if it was shown. */
 		optionSwap?: OptionSwapSubmitData;
 		/** Class options and skills the character changed as part of this rest. */

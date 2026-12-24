@@ -264,11 +264,23 @@ describe('Field Rest bonus', () => {
 		expect(fieldRestCard().bonuses).toEqual([]);
 	});
 
-	it('an unticked bonus gives nothing', async () => {
+	it('gives only the bonuses that the window sent', async () => {
+		const ward = { id: 'ward', label: 'Ward Song', source: 'Kiri', amount: 2 };
+		const actor = multiclassHero({ fieldRestBonuses: [song, ward] });
+		nextFaces = { 8: [5] };
+
+		await fieldRest(actor, { selectedHitDice: { 8: 1 }, bonusIds: ['ward'] });
+
+		// (5 + 2) + 2
+		expect(actor.hpWrites).toEqual([19]);
+		expect(fieldRestCard().bonuses).toEqual([{ label: 'Ward Song', source: 'Kiri', amount: 2 }]);
+	});
+
+	it('gives nothing for a bonus that the window did not show', async () => {
 		const actor = multiclassHero({ fieldRestBonuses: [song] });
 		nextFaces = { 8: [5] };
 
-		await fieldRest(actor, { selectedHitDice: { 8: 1 }, skippedBonusIds: ['song'] });
+		await fieldRest(actor, { selectedHitDice: { 8: 1 }, bonusIds: [] });
 
 		expect(actor.hpWrites).toEqual([17]);
 		expect(fieldRestCard().bonuses).toEqual([]);
