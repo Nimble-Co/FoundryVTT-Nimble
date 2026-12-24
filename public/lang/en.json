@@ -3286,7 +3286,7 @@
 				}
 			},
 			"hitDiceHealWounds": {
-				"description": "When the creature spends Hit Dice to heal, the player can heal Wounds in place of HP. After the roll, a window offers one choice for each number of Wounds the HP can heal, and a choice to heal no Wounds.",
+				"description": "When the creature spends Hit Dice to heal, the player can heal Wounds in place of HP. After the roll, a window asks how many Wounds to heal. The player sets the number with minus, plus and Max buttons, or chooses to heal no Wounds.",
 				"hpPerWound": {
 					"label": "HP for each Wound",
 					"hint": "The HP of the heal that 1 Wound takes. The roll counts in full, with the HP that rules add once, such as Song of Rest."
