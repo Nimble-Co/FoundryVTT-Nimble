@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { healWithHitDice } from '#utils/actor/healWithHitDice.js';
 import { HitDiceManager } from '../HitDiceManager.js';
 import { RestManager } from '../RestManager.js';
 
@@ -210,5 +211,19 @@ describe('Field Rest heal', () => {
 		expect(actor.hpWrites).toEqual([]);
 		expect(fieldRestCard().totalHealing).toBe(0);
 		expect(actor.system.attributes.hitDice[8].current).toBe(3);
+	});
+
+	it('with "apply to HP" off, the dice are spent and HP does not change', async () => {
+		const actor = multiclassHero();
+
+		const heal = await healWithHitDice(actor as never, {
+			spent: { 8: 1 },
+			rolls: [{ total: 7 }],
+			applyToHP: false,
+		});
+
+		expect(heal).toMatchObject({ rolled: 7, healed: 0 });
+		expect(actor.hpWrites).toEqual([]);
+		expect(actor.system.attributes.hitDice[8].current).toBe(2);
 	});
 });
