@@ -332,6 +332,20 @@ describe('using a feature with a Hit Dice cost', () => {
 		expect(notices()).toEqual(['Infuse Strength needs 2 Hit Dice. You have 1.']);
 	});
 
+	it('gives back the dice of every Hit Dice cost of the item when the use stops after the spend', async () => {
+		const actor = hero({ levels: { 8: 6 }, hitDice: { 8: { current: 6, temporary: 1 } } });
+		const item = infuseStrength(actor);
+		const second = hitDiceRule(item, { id: 'second', min: '2', max: '2' });
+		item.rules.set('second', second);
+		dialog.result = { rollMode: 0, resourceAmounts: { 'cost:d8': 1, 'second:d8': 2 } };
+		const failure = new Error('card failed');
+		item._createActivationCard.mockRejectedValue(failure);
+
+		await expect(item.activate()).rejects.toBe(failure);
+
+		expect(storedHitDice(actor)[8]).toEqual({ current: 6, temporary: 1 });
+	});
+
 	it('with Resource Spending off, still rolls the picked dice and takes none', async () => {
 		setResourceSpending(false);
 		const actor = hero({ levels: { 8: 6 }, hitDice: { 8: { current: 6 } } });

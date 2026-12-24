@@ -274,7 +274,11 @@ async function spendCost(
 	if (!isResourceSpendingAutomationEnabled()) return 0;
 	const hitDice = await takeHitDice(actor, cost.dice ?? {});
 	if (!hitDice) return null;
-	paid.hitDice = hitDice;
+	paid.hitDice ??= {};
+	for (const [size, { count, temporary }] of Object.entries(hitDice)) {
+		const before = paid.hitDice[size] ?? { count: 0, temporary: 0 };
+		paid.hitDice[size] = { count: before.count + count, temporary: before.temporary + temporary };
+	}
 	return Object.values(hitDice).reduce((sum, { count }) => sum + count, 0);
 }
 
