@@ -11,6 +11,8 @@ import {
 	pickHitDice,
 } from '#utils/cost/hitDiceCost.js';
 import { variableRangeOf } from '#utils/cost/resourceCost.js';
+import { resourceCostText } from '#utils/cost/resourceCostWords.js';
+import localize from '#utils/localize.js';
 
 export interface VariableResourceCost {
 	id: string;
@@ -96,6 +98,16 @@ export function resourceAmounts(actor: unknown, costs: readonly ResourceCost[]) 
 		}),
 	);
 
+	const hitDiceShort = $derived.by(() => {
+		const short = hitDiceEntries.find(
+			(entry) => hitDiceCount(diceOf(entry)) < entry.bounds.minimum,
+		);
+		if (!short) return '';
+		return localize('NIMBLE.rollWindow.hitDiceShort', {
+			cost: resourceCostText('hitDice', short.bounds.minimum),
+		});
+	});
+
 	function setHitDice(key: string, value: number): boolean {
 		for (const entry of hitDiceEntries) {
 			const row = entry.rows.find((each) => hitDiceKey(entry.id, each.size) === key);
@@ -126,6 +138,10 @@ export function resourceAmounts(actor: unknown, costs: readonly ResourceCost[]) 
 		/** The Hit Dice costs, each with one stepper row for each die size the hero has. */
 		get hitDiceCosts() {
 			return hitDiceCosts;
+		},
+		/** Why the use is off: the picks of a Hit Dice cost are below its least count. */
+		get hitDiceShort() {
+			return hitDiceShort;
 		},
 		set,
 		adjust(id: string, delta: number) {

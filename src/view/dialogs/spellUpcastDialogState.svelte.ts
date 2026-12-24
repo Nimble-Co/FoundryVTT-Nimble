@@ -688,6 +688,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 			({ option, damageType }) => option.damageTypes.length > 0 && !damageType,
 		);
 		if (unpicked) return localize('NIMBLE.useOptions.choosePick', { name: unpicked.option.name });
+		if (resources.hitDiceShort) return resources.hitDiceShort;
 
 		// Only a tiered spell that costs mana; a class pool cost is checked on
 		// the activation path.

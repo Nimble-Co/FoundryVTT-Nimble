@@ -65,17 +65,17 @@ function hitDiceCount(dice: HitDiceCounts): number {
 }
 
 /**
- * The range one size's stepper allows with the other picks as they are: the total stays inside
- * the cost's bounds, and no size goes above what the hero has of it.
+ * The range one size's stepper allows with the other picks as they are: no size goes above what
+ * the hero has of it, and the total stays at or below the cost's most count. The least count does
+ * not hold a row, so the player can move a die to another size.
  */
 function hitDiceRowRange(
 	row: HitDiceRow,
 	dice: HitDiceCounts,
-	{ minimum, cap }: { minimum: number; cap: number },
+	{ cap }: { minimum: number; cap: number },
 ): { minimum: number; limit: number } {
 	const others = hitDiceCount(dice) - (dice[row.size] ?? 0);
-	const limit = Math.max(0, Math.min(row.current, cap - others));
-	return { minimum: Math.min(limit, Math.max(0, minimum - others)), limit };
+	return { minimum: 0, limit: Math.max(0, Math.min(row.current, cap - others)) };
 }
 
 /**

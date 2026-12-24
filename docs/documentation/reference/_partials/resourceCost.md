@@ -53,6 +53,7 @@ The card shows what the use took, such as **Cost: 3 Wounds (Enveloped by the Mas
 - The consequence applies after the item's own cost, such as the mana of a spell. When that cost stops the use, there is no consequence.
 - The roll window says what the use costs, such as "When you roll, it spends 2 Mana and you sacrifice 5 HP." A healing step that reads `@cost` adds what it heals with the amounts picked, such as "Your target heals 2d8 + 4."
 - A Hit Dice cost has no **Using Beyond What You Have**: a hero with fewer Hit Dice than the least count cannot use the item. Advantage on Hit Dice at a Field Rest does not apply to the roll.
+- The **Use** button is off while the picks are below the least count. The rows do not hold the least count, so the player can move a die to a different size. When the player clicks **Use**, the system checks the Hit Dice again: a hero who has fewer than the least count now gets the notice, and nothing is spent.
 - When a use stops after the spend, each die size and its temporary dice come back.
 - `@spent` stays the charges of a Charge Consumer.
 - With the **Costs** automation setting off, nothing is checked or spent. A variable cost still asks for the amount, a roll is still rolled, the formulas still read the amount, and the card still shows the cost lines.

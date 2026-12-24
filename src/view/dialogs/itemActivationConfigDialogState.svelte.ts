@@ -663,6 +663,7 @@ export function createItemActivationConfigDialogState(
 		},
 		get cannotRollReason() {
 			if (weaponAttack !== '' && !chosenWeapon) return localize('NIMBLE.rollWindow.noWeapon');
+			if (resources.hitDiceShort) return resources.hitDiceShort;
 			const unpaid = chargeCosts.find((cost) => cost.current < cost.amount);
 			return unpaid ? localize('NIMBLE.rollWindow.noCharge', { pool: unpaid.label }) : '';
 		},

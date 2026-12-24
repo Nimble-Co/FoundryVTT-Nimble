@@ -6837,6 +6837,7 @@
 			"noWeapon": "You have no weapon of this kind.",
 			"noWeaponFor": "{item}: you have no weapon of this kind.",
 			"noCharge": "{pool}: none left.",
+			"hitDiceShort": "Pick {cost} or more.",
 			"spendCharge": "{count} from {pool} ({left} left after)",
 			"lessMana": "Spend 1 less mana",
 			"dualWield": {

@@ -1193,6 +1193,88 @@ describe('the activation dialog amount of a variable cost', () => {
 	});
 });
 
+describe('the activation dialog Hit Dice rows', () => {
+	const gameGlobal = globalThis as unknown as { game: { settings?: unknown } };
+	let realSettings: unknown;
+
+	afterEach(() => {
+		gameGlobal.game.settings = realSettings;
+	});
+
+	/** A hero with 3 d8 Hit Dice from the class and 2 d6 Hit Dice from Bonus Hit Dice. */
+	function open(least: number, most: number) {
+		realSettings = gameGlobal.game.settings;
+		gameGlobal.game.settings = {
+			get: (_scope: string, key: string) => key === 'automation.resourceSpending',
+		};
+		user.targets = new Set();
+		return createState({
+			actor: () =>
+				({
+					rules: [],
+					classes: { zephyr: { system: { hitDieSize: 8, classLevel: 3 } } },
+					system: {
+						attributes: {
+							hitDice: { 8: { current: 3 }, 6: { current: 2 } },
+							bonusHitDice: [{ size: 6, value: 2 }],
+							hitDiceSizeBonus: 0,
+						},
+					},
+					items: [],
+					getFlag: () => undefined,
+				}) as never,
+			item: () => rollingFeature as never,
+			hideRollsDefault: false,
+			resourceCosts: [
+				{
+					kind: 'hitDice',
+					amount: least,
+					spend: { mode: 'variable', min: String(least), max: String(most) },
+					beyond: 'notAllowed',
+					source: 'Infuse Strength',
+					id: 'cost',
+				},
+			],
+		});
+	}
+
+	const rows = (state: ReturnType<typeof open>) =>
+		state.hitDiceCosts[0]?.rows.map(({ size, amount, minimum, limit }) => ({
+			size,
+			amount,
+			minimum,
+			limit,
+		}));
+
+	it('lets the player move the one die of a cost of 1 to the other size', () => {
+		const state = open(1, 1);
+		expect(rows(state)).toEqual([
+			{ size: 8, amount: 1, minimum: 0, limit: 1 },
+			{ size: 6, amount: 0, minimum: 0, limit: 0 },
+		]);
+
+		state.adjustResourceAmount('cost:d8', -1);
+		expect(state.cannotRollReason).toBe('Pick 1 Hit Die or more.');
+		state.adjustResourceAmount('cost:d6', 1);
+
+		expect(rows(state)).toEqual([
+			{ size: 8, amount: 0, minimum: 0, limit: 0 },
+			{ size: 6, amount: 1, minimum: 0, limit: 1 },
+		]);
+		expect(state.cannotRollReason).toBe('');
+		expect(state.resourceAmounts).toEqual({ 'cost:d8': 0, 'cost:d6': 1 });
+	});
+
+	it('turns the use off, with the reason, while the picks are below the least count', () => {
+		const state = open(2, 4);
+		expect(state.cannotRollReason).toBe('');
+
+		state.adjustResourceAmount('cost:d8', -1);
+
+		expect(state.cannotRollReason).toBe('Pick 2 Hit Dice or more.');
+	});
+});
+
 describe('the activation dialog weapon pick', () => {
 	const weapon = (name: string, attackType: string, equipped: boolean) => ({
 		uuid: `Item.${name}`,
