@@ -123,9 +123,18 @@ export function buildAutoBonusFormula(autoBonusPools: SpendablePool[]): string {
 }
 
 /**
+ * A damage step that the top line of the roll window tells, and the damage box leaves out: at the
+ * root, with no dice of its own, and it reads `@cost`, as Rising Phoenix's `@cost.hitDiceRoll`.
+ */
+function toldInTopLine(step: { parentContext?: string | null; formula?: string }): boolean {
+	return !step.parentContext && rolledByTheCost(step.formula);
+}
+
+/**
  * Walk the item's activation effects tree and collect top-level damage
  * effects (excluding conditional damage like criticalHit / miss / hit /
- * failedSaveBy). Also pulls damage out of savingThrow#sharedRolls.
+ * failedSaveBy, and the damage the top line tells). Also pulls damage out of
+ * savingThrow#sharedRolls.
  *
  * An item with no damage at all returns nothing rather than a `0` placeholder:
  * the callers that need a formula already default to `'0'`, and the dialog's
@@ -146,7 +155,11 @@ export function extractDamageEffectsFromItem(
 		const isConditional =
 			(ctx && ['criticalHit', 'miss', 'hit'].includes(ctx)) || ctx?.startsWith('failedSaveBy');
 
-		if ((effect as { type?: string }).type === 'damage' && !isConditional) {
+		if (
+			(effect as { type?: string }).type === 'damage' &&
+			!isConditional &&
+			!toldInTopLine(effect as { parentContext?: string | null; formula?: string })
+		) {
 			allDamageEffects.push({
 				formula: (effect as { formula?: string }).formula || '0',
 				damageType: (effect as { damageType?: string }).damageType,
@@ -230,7 +243,7 @@ export function costHealingLine(item: Item, rollData: Record<string, unknown>): 
 }
 
 /**
- * What the damage steps that read `@cost` deal with the amounts the player chose, and the
+ * What the damage steps that the top line tells deal with the amounts the player chose, and the
  * conditions the steps of the use give the targets: "Each target takes 2d10 Fire damage and is
  * Smoldering."
  */
@@ -240,7 +253,7 @@ export function costDamageLine(item: Item, rollData: Record<string, unknown>): s
 			[]) as Parameters<typeof flattenEffectsTree>[0],
 	).filter((node) => !node.parentContext) as EffectNode[];
 	const damage = steps.filter(
-		(step): step is DamageNode => step.type === 'damage' && /@cost\b/.test(step.formula ?? ''),
+		(step): step is DamageNode => step.type === 'damage' && toldInTopLine(step),
 	);
 	if (damage.length === 0) return '';
 	const effects = (
@@ -276,17 +289,10 @@ export function costDamageLine(item: Item, rollData: Record<string, unknown>): s
 		.join(' ');
 }
 
-/**
- * The damage lines the roll will throw: a later step that throws no dice is left off, and so is a
- * step whose dice the cost threw (its top line says it).
- */
+/** The damage lines the roll will throw: a later step that throws no dice is left off. */
 export function damagePreviewsWithDice<T extends { formula: string }>(
 	previews: readonly T[],
 	rollData: Record<string, unknown>,
 ): T[] {
-	return stepsThatThrowDice(
-		previews.filter(({ formula }) => !rolledByTheCost(formula)),
-		({ formula }) => formula,
-		rollData,
-	);
+	return stepsThatThrowDice(previews, ({ formula }) => formula, rollData);
 }
