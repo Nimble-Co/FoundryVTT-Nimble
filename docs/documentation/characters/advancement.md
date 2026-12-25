@@ -27,7 +27,7 @@ The dialog title shows the jump you're making (for example, "Level Up (2 → 3)"
 The submit button stays disabled until every required selection is complete. Hover it to see what's still missing.
 
 ::: details A subclass dragged onto the sheet
-You can also drag a subclass from a compendium onto a hero of level 3 or higher, for example a story-based subclass that a campaign calls for. The hero gets the subclass features of each level they have, as a level up gives them. A feature that asks for a choice, such as the companion of a Beastmaster, is not added, and neither are the spells that subclass features give. Add those by hand.
+You can also drag a subclass from a compendium onto a hero, for example a story-based subclass that a campaign calls for. The hero gets the subclass features of each level from 3 up to their level, as a level up gives them. A hero below level 3 gets no features yet, and the level up to 3 gives them without a new subclass choice. A hero without the subclass's class gets the subclass but no features. A feature that asks for a choice, such as the companion of a Beastmaster, is not added, and neither are the spells that subclass features give. Add those by hand.
 
 If the hero already has a subclass of that class, the sheet asks before it replaces it. The old subclass goes, together with the features that your levels got from it. Features that you added by hand stay. Reverting a level later takes back the features of that level, as it does after a level up.
 :::
