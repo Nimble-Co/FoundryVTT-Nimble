@@ -239,3 +239,24 @@ describe('a subclass dropped in place of another', () => {
 		]);
 	});
 });
+
+describe('a subclass dropped before the hero can have its features', () => {
+	it('lands on a hero below level 3, with no features and the history unchanged', async () => {
+		const actor = hero(2, [], [entry(2)]);
+
+		expect((await dropSubclass(actor, 'Champion of the Bulwark')).kind).toBe('created');
+
+		expect(created(actor).map((source) => source.type)).toEqual(['subclass']);
+		expect(writtenHistory(actor)).toEqual([entry(2)]);
+	});
+
+	it('lands on a hero without its class, with no features and the history unchanged', async () => {
+		const actor = hero(5, [], [entry(2), entry(3), entry(4), entry(5)]);
+		actor.classes = {} as never;
+
+		expect((await dropSubclass(actor, 'Champion of the Bulwark')).kind).toBe('created');
+
+		expect(created(actor).map((source) => source.type)).toEqual(['subclass']);
+		expect(actor.update).not.toHaveBeenCalled();
+	});
+});

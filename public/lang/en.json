@@ -7037,8 +7037,6 @@
 			"deselectSubclassAriaLabel": "Deselect {subclassName}"
 		},
 		"subclassDrop": {
-			"levelTooLow": "You must be at least level 3 to select a subclass. You are currently level {level}.",
-			"missingClass": "The subclass \"{subclass}\" requires the {className} class.",
 			"alreadyHave": "You already have the \"{subclass}\" subclass.",
 			"replaceIntro": "You already have the {subclass} subclass.",
 			"replaceQuestion": "Do you want to replace it with {subclass}?",
