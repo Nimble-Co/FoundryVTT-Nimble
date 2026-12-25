@@ -110,6 +110,7 @@
 	rollLabel={localize(spellUpcastDialog.castSpell)}
 	lead={data.lead}
 	leadIcon={data.leadIcon}
+	note={data.note}
 	cancelLabel={data.cancelLabel}
 	oncancel={() => dialog.close()}
 	onroll={onCast}

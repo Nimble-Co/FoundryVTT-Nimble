@@ -192,10 +192,6 @@ const COST_HEALING_KEYS: { readonly [K in HealingNode['healingType']]: string } 
 	setHp: 'setHp',
 };
 
-/**
- * What the healing steps that read `@cost` do with the amounts the player chose: "Your target
- * heals 2d8 + 4." A use with no target, and a step that goes to the user, heals the user.
- */
 /** "Spend 3 Hit Dice" for the roll button, or empty when the use spends no Hit Dice. */
 export function spendButtonLabel(chosen: readonly Pick<ResourceCost, 'kind' | 'amount'>[]): string {
 	const count = chosen
@@ -205,6 +201,10 @@ export function spendButtonLabel(chosen: readonly Pick<ResourceCost, 'kind' | 'a
 	return localize('NIMBLE.rollWindow.spendCost', { cost: resourceCostText('hitDice', count) });
 }
 
+/**
+ * What the healing steps that read `@cost` do with the amounts the player chose: "Your target
+ * heals 2d8 + 4." A use with no target, and a step that goes to the user, heals the user.
+ */
 export function costHealingLine(item: Item, rollData: Record<string, unknown>): string {
 	const activation = (
 		item.system as {
