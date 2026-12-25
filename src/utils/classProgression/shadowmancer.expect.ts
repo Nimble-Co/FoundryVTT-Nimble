@@ -44,13 +44,13 @@ export const report: Report = {
 	caster: false,
 	manaFormula: '',
 	subclasses: ['Pact Of The Abyssal Depths', 'Pact Of The Red Dragon', 'Reaver'],
-	subclassSelectLevel: 1,
+	subclassSelectLevel: 3,
 	levels: [
 		{
 			level: 1,
 			auto: ['Conduit of Shadow'],
 			pools: [],
-			subclass: [{ group: 'Reaver', options: ['Bonescythe', 'Hollow One'] }],
+			subclass: [],
 			asi: null,
 		},
 		{
@@ -67,7 +67,10 @@ export const report: Report = {
 			subclass: [
 				{ group: 'Pact Of The Abyssal Depths', options: ['Master of Nightfrost'] },
 				{ group: 'Pact Of The Red Dragon', options: ['Draconic Crimson Rite'] },
-				{ group: 'Reaver', options: ['Martyr Spawn', 'Shadow Exploit'] },
+				{
+					group: 'Reaver',
+					options: ['Bonescythe', 'Hollow One', 'Martyr Spawn', 'Shadow Exploit'],
+				},
 			],
 			asi: null,
 		},
