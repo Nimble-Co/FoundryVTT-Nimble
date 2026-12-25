@@ -143,7 +143,24 @@ interface ZeroHpDrop {
 	/** What `@damageTaken` reads; more than `damageAmount` for the extra damage after a Form. */
 	taken: number | null;
 	cardId: string | null;
+	/** Temp HP take the damage first. */
+	useTemp: boolean;
 }
+
+/** What `damage` does to these HP: temp HP first when `useTemp`, then HP, not below 0. */
+function damageOn(hp: { value: number; temp: number }, damage: number, useTemp: boolean) {
+	const absorbedByTemp = useTemp ? Math.min(hp.temp, damage) : 0;
+	const remaining = damage - absorbedByTemp;
+	return {
+		nextTemp: hp.temp - absorbedByTemp,
+		remaining,
+		nextHp: Math.max(hp.value - remaining, 0),
+	};
+}
+
+/** Whether the damage takes HP from above 0 to 0. */
+const dropsToZero = (value: number, hit: ReturnType<typeof damageOn>) =>
+	hit.nextHp === 0 && value > 0 && hit.remaining > 0;
 
 interface HpTrackingOptions {
 	nimble?: {
@@ -837,25 +854,42 @@ class NimbleBaseActor<
 		cardId: string | null,
 		{ useTemp, taken = damageAmount }: { useTemp: boolean; taken?: number },
 	): Promise<void> {
-		const { value, max, temp } = this.#getCurrentHpSnapshot();
-		const absorbedByTemp = useTemp ? Math.min(temp, damageAmount) : 0;
-		const nextTemp = temp - absorbedByTemp;
-		const remainingDamage = damageAmount - absorbedByTemp;
-		const nextHp = Math.max(value - remainingDamage, 0);
+		const hp = this.#getCurrentHpSnapshot();
+		const hit = damageOn(hp, damageAmount, useTemp);
 
-		if (nextHp === 0 && value > 0 && remainingDamage > 0) {
-			await this.#crossToZeroHp({ value, max, temp, nextTemp, damageAmount, taken, cardId });
+		if (dropsToZero(hp.value, hit)) {
+			const { value, max, temp } = hp;
+			const { nextTemp } = hit;
+			await this.#crossToZeroHp({
+				value,
+				max,
+				temp,
+				nextTemp,
+				damageAmount,
+				taken,
+				cardId,
+				useTemp,
+			});
 			return;
 		}
+		await this.#writeDamage(hp, hit, taken, cardId);
+	}
 
+	/** Writes damage that does not drop the creature to 0 HP. At 0 HP, a hero gets its Wounds. */
+	async #writeDamage(
+		hp: { value: number; temp: number },
+		hit: ReturnType<typeof damageOn>,
+		taken: number,
+		cardId: string | null,
+	): Promise<void> {
 		const updates: Record<string, unknown> = {};
-		if (nextTemp !== temp) updates['system.attributes.hp.temp'] = nextTemp;
-		if (nextHp !== value) updates['system.attributes.hp.value'] = nextHp;
+		if (hit.nextTemp !== hp.temp) updates['system.attributes.hp.temp'] = hit.nextTemp;
+		if (hit.nextHp !== hp.value) updates['system.attributes.hp.value'] = hit.nextHp;
 		if (Object.keys(updates).length > 0) {
 			updates[`flags.${SYSTEM_ID}.damageTaken`] = taken;
 			await this.#writeHp(updates, cardId);
 		}
-		if (value === 0 && this.type === 'character') await this.#woundWhileDying(cardId);
+		if (hp.value === 0 && this.type === 'character') await this.#woundWhileDying(cardId);
 	}
 
 	/** Damage taken while Dying causes 2 Wounds, or 3 on a crit. */
@@ -885,6 +919,7 @@ class NimbleBaseActor<
 				damageAmount: null,
 				taken: null,
 				cardId: null,
+				useTemp: false,
 			});
 			return;
 		}
@@ -902,7 +937,8 @@ class NimbleBaseActor<
 	 * HP would fall from above 0 to 0. A prevented drop writes nothing and grants no Wound. A Form that
 	 * ends at 0 HP ends first, so the actor does not drop.
 	 */
-	async #crossToZeroHp(input: ZeroHpDrop): Promise<void> {
+	async #crossToZeroHp(asked: ZeroHpDrop): Promise<void> {
+		let input = asked;
 		const form = currentActorTransform(this as unknown as ActorTransformHolder);
 		if (form?.endsAtZero) {
 			await this.#endActorTransformAtZeroHp(input, form.extraDamage);
@@ -920,6 +956,18 @@ class NimbleBaseActor<
 			if (drop.woundInstead > 0)
 				await giveWounds(this, drop.woundInstead, { cause: 'direct', source });
 			return;
+		}
+
+		// A question can be open for minutes. The damage lands on the HP of the answer.
+		const now = this.#getCurrentHpSnapshot();
+		const changed = now.value !== input.value || now.temp !== input.temp;
+		if (drop.response === 'land' && input.damageAmount !== null && changed) {
+			const hit = damageOn(now, input.damageAmount, input.useTemp);
+			if (!dropsToZero(now.value, hit)) {
+				await this.#writeDamage(now, hit, input.taken ?? input.damageAmount, input.cardId);
+				return;
+			}
+			input = { ...input, value: now.value, temp: now.temp, nextTemp: hit.nextTemp };
 		}
 
 		const hp = drop.response === 'floor' ? (input.max >= 1 ? 1 : 0) : 0;
