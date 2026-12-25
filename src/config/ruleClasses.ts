@@ -63,6 +63,7 @@ import { InitiativeManaRerollOnesRule } from '../models/rules/initiativeManaRero
 import { InitiativeMessageRule } from '../models/rules/initiativeMessage.js';
 import { InitiativeRollModeRule } from '../models/rules/initiativeRollMode.js';
 import { KeepAmountRule } from '../models/rules/keepAmount.js';
+import { KeepItemRule } from '../models/rules/keepItem.js';
 import { MakeCritRule } from '../models/rules/makeCrit.js';
 import { MarkTargetRule } from '../models/rules/markTarget.js';
 import { MaxActionBonusRule } from '../models/rules/maxActionBonus.js';
@@ -152,6 +153,7 @@ export const RULE_CLASSES = {
 	diceConsumer: DiceConsumerRule,
 	dicePool: DicePoolRule,
 	grantItem: ItemGrantRule,
+	keepItem: KeepItemRule,
 	grantProficiency: GrantProficiencyRule,
 	grantSpells: GrantSpellsRule,
 	fieldRestBonus: FieldRestBonusRule,
