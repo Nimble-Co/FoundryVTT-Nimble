@@ -2281,6 +2281,7 @@
 			"diceConsumer": "Dice Consumer",
 			"dicePool": "Dice Pool",
 			"grantItem": "Item",
+			"keepItem": "Keep Item",
 			"grantProficiency": "Proficiency",
 			"grantSpells": "Spells",
 			"fieldRestBonus": "Field Rest Bonus",
@@ -3229,6 +3230,13 @@
 				},
 				"uuid": {
 					"label": "Item"
+				}
+			},
+			"keepItem": {
+				"description": "Give the creature an item while the condition is true, and take it away when the condition stops being true. An item that the player deletes comes back only when the condition starts again.",
+				"uuid": {
+					"label": "Item",
+					"hint": "The item to give. Its copy on the creature keeps a link to this rule."
 				}
 			},
 			"grantProficiency": {

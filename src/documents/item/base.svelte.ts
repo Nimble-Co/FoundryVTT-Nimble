@@ -65,6 +65,11 @@ import { emptyPoolNotice, spendPoolUses } from '../../utils/cost/poolUses.js';
 import { applyBeyondConsequence, costsGoingBeyond } from '../../utils/cost/resourceCost.js';
 import { cardCostsOf } from '../../utils/cost/resourceCostWords.js';
 import { UseReceipt } from '../../utils/cost/useReceipt.js';
+import {
+	isKeptItemCreate,
+	KEPT_ITEM_PATH,
+	keptItemLinkOf,
+} from '../../utils/keptItems/keptItemLink.js';
 import { canHideRoll } from '../../utils/rolls/canHideRoll.js';
 import { NO_DICE_SO_NICE_FLAGS } from '../../utils/rolls/showDiceAnimation.js';
 import { CASTER_SAVE_FLAG, casterSaveOf } from '../../utils/spell/casterTarget.js';
@@ -878,8 +883,8 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 	/**                    Document CRUD                       */
 	/** ------------------------------------------------------ */
 	/**
-	 * Only the module makes a part of a Form, and only a grant makes a Granted Spell. Any other copy
-	 * of one, such as a gift or a drop, is a normal item.
+	 * Only the module makes a part of a Form, and only a grant makes a Granted Spell or a Kept Item.
+	 * Any other copy of one, such as a gift or a drop, is a normal item.
 	 */
 	protected override async _preCreate(
 		data: Item.CreateData,
@@ -894,6 +899,11 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		if (grantedSpellLinkOf(this) && !isGrantedSpellCreate(options)) {
 			this.updateSource({
 				[GRANTED_SPELL_PATH]: new foundry.data.operators.ForcedDeletion(),
+			} as never);
+		}
+		if (keptItemLinkOf(this) && !isKeptItemCreate(options)) {
+			this.updateSource({
+				[KEPT_ITEM_PATH]: new foundry.data.operators.ForcedDeletion(),
 			} as never);
 		}
 		return super._preCreate(data, options, user);
