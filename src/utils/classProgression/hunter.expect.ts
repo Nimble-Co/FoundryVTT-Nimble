@@ -26,12 +26,7 @@ export const report: Report = {
 			level: 1,
 			auto: ['Forager', "Hunter's Mark"],
 			pools: [],
-			subclass: [
-				{
-					group: 'Beastmaster',
-					options: ['Small - Go for the Throat!', 'Small - Keen Eyes'],
-				},
-			],
+			subclass: [],
 			asi: null,
 		},
 		{
@@ -58,12 +53,7 @@ export const report: Report = {
 					],
 				},
 			],
-			subclass: [
-				{
-					group: 'Beastmaster',
-					options: ['Small - Protect Me!'],
-				},
-			],
+			subclass: [],
 			asi: null,
 		},
 		{
@@ -81,6 +71,9 @@ export const report: Report = {
 						'Medium - Ferocious',
 						'Medium - Go for the Throat!',
 						'Medium - Protect Me!',
+						'Small - Go for the Throat!',
+						'Small - Keen Eyes',
+						'Small - Protect Me!',
 					],
 				},
 				{
@@ -359,5 +352,5 @@ export const report: Report = {
 		},
 	],
 	subclasses: ['Beastmaster', 'Keeper Of The Shadowpath', 'Keeper Of The Wildheart'],
-	subclassSelectLevel: 1,
+	subclassSelectLevel: 3,
 };

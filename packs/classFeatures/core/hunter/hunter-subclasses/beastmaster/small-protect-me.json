@@ -102,10 +102,10 @@
 		"featureType": "class",
 		"class": "hunter",
 		"group": "beastmaster",
-		"gainedAtLevel": 2,
+		"gainedAtLevel": 3,
 		"subclass": true,
 		"gainedAtLevels": [
-			2,
+			3,
 			7
 		]
 	},
