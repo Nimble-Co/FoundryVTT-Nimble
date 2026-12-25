@@ -57,6 +57,7 @@ function createActor(
 		items: {
 			has: (id: string) => items.some((item) => item.id === id),
 			find: (predicate: (item: ItemFixture) => boolean) => items.find(predicate),
+			[Symbol.iterator]: () => items[Symbol.iterator](),
 		},
 		canStoreDroppedObjectInContainer: vi.fn(() => options.canStore ?? true),
 		createEmbeddedDocuments: vi.fn(async (_type: string, sources: Record<string, unknown>[]) =>
