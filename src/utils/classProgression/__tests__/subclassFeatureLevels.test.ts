@@ -40,6 +40,13 @@ function optionGrantIds(feature: FeatureDoc, level: number): string[] {
 		.map((rule: { uuid?: string }) => featureId(rule.uuid as string));
 }
 
+/** Ids of the items a feature's Keep Item rules give while their predicates hold. */
+function keptItemIds(feature: FeatureDoc): string[] {
+	return (feature.system.rules ?? [])
+		.filter((rule: { type: string; uuid?: string }) => rule.type === 'keepItem' && rule.uuid)
+		.map((rule: { uuid?: string }) => featureId(rule.uuid as string));
+}
+
 /** Ids of the subclass features a hero meets from the subclass pick to level 20, by level. */
 async function reachedFeatures(
 	index: SubclassFeatureIndex,
@@ -60,7 +67,7 @@ async function reachedFeatures(
 
 		for (const feature of [...plan.autoGrant, ...plan.optionFeatures]) {
 			if (!reached.has(feature._id)) reached.set(feature._id, level);
-			for (const id of optionGrantIds(feature, level)) {
+			for (const id of [...optionGrantIds(feature, level), ...keptItemIds(feature)]) {
 				if (!reached.has(id)) reached.set(id, level);
 			}
 		}
@@ -91,5 +98,26 @@ describe('subclass features reach a hero who picks the subclass in the level-up'
 			.sort();
 
 		expect(missed).toEqual([]);
+	});
+});
+
+describe('a feature that a Keep Item rule gives', () => {
+	it('is not given by the level-up as well', async () => {
+		const kept = new Set(subclassFeatures.flatMap(keptItemIds));
+		const byLevel = new Set<string>();
+		for (const [classId, group] of subclasses) {
+			for (let level = SUBCLASS_LEVEL; level <= MAX_LEVEL; level++) {
+				const incoming = (await getSubclassFeaturesFromIndex(
+					index,
+					classId,
+					group,
+					level,
+				)) as unknown as FeatureDoc[];
+				for (const feature of incoming) if (kept.has(feature._id)) byLevel.add(feature.name);
+			}
+		}
+
+		expect(kept.size).toBeGreaterThan(0);
+		expect([...byLevel].sort()).toEqual([]);
 	});
 });

@@ -6,7 +6,92 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "keepItem",
+				"disabled": false,
+				"id": "5z74VfqWktkOfwLq",
+				"identifier": "",
+				"label": "Withering Strike",
+				"predicate": {
+					"$and": [
+						"feature:coordinated-strike"
+					]
+				},
+				"priority": 1,
+				"uuid": "Compendium.nimble.nimble-class-features.Item.tBBwkxBjmHarCgPU"
+			},
+			{
+				"type": "keepItem",
+				"disabled": false,
+				"id": "OaACYA7fpLWW9TmM",
+				"identifier": "",
+				"label": "Glimmering Decree",
+				"predicate": {
+					"$and": [
+						"feature:face-me"
+					]
+				},
+				"priority": 1,
+				"uuid": "Compendium.nimble.nimble-class-features.Item.yQCt2lFzah1OcAng"
+			},
+			{
+				"type": "keepItem",
+				"disabled": false,
+				"id": "mrzSwCmDX94aLlYC",
+				"identifier": "",
+				"label": "Borne Upon the Wind",
+				"predicate": {
+					"$and": [
+						"feature:move-it-move-it"
+					]
+				},
+				"priority": 1,
+				"uuid": "Compendium.nimble.nimble-class-features.Item.cVeLhWCWwgHOhWn8"
+			},
+			{
+				"type": "keepItem",
+				"disabled": false,
+				"id": "p8K856sS327FIGsl",
+				"identifier": "",
+				"label": "Crystalline Armor",
+				"predicate": {
+					"$and": [
+						"feature:hold-the-line"
+					]
+				},
+				"priority": 1,
+				"uuid": "Compendium.nimble.nimble-class-features.Item.jvphGUvKuj3AyZJ8"
+			},
+			{
+				"type": "keepItem",
+				"disabled": false,
+				"id": "2aEedTvKtoHZhvVT",
+				"identifier": "",
+				"label": "Flashstep",
+				"predicate": {
+					"$and": [
+						"feature:reposition"
+					]
+				},
+				"priority": 1,
+				"uuid": "Compendium.nimble.nimble-class-features.Item.PHKMZxbcbhd2aExR"
+			},
+			{
+				"type": "keepItem",
+				"disabled": false,
+				"id": "tiwZ71FtZWZqkj6e",
+				"identifier": "",
+				"label": "Rising Phoenix",
+				"predicate": {
+					"$and": [
+						"feature:i-can-do-this-all-day"
+					]
+				},
+				"priority": 1,
+				"uuid": "Compendium.nimble.nimble-class-features.Item.k4Do4QKCYg68ThuR"
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {

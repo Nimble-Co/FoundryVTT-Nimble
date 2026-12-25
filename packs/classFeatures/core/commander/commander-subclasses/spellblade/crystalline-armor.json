@@ -106,11 +106,9 @@
 		"featureType": "class",
 		"class": "commander",
 		"group": "spellblade",
-		"gainedAtLevel": 3,
+		"gainedAtLevel": null,
 		"subclass": true,
-		"gainedAtLevels": [
-			3
-		]
+		"gainedAtLevels": []
 	},
 	"effects": [
 		{
