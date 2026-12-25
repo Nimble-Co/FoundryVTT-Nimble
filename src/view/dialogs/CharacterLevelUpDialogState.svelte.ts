@@ -81,7 +81,13 @@ export function createLevelUpState(
 
 	// Subclass state (level 3)
 	let subclasses: SubclassChoice[] = $state([]);
-	const hasSubclassSelection = $derived(levelingTo === SUBCLASS_LEVEL);
+	const hasSubclassSelection = $derived(
+		levelingTo === SUBCLASS_LEVEL &&
+			!(getDocument().items ?? []).some(
+				(item) =>
+					item.type === 'subclass' && item.system?.parentClass === characterClass?.identifier,
+			),
+	);
 
 	// Epic boon state (level 19)
 	let epicBoons: EpicBoonChoice[] = $state([]);

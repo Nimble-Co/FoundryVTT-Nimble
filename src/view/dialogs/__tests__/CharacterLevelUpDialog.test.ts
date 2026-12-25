@@ -637,5 +637,39 @@ describe('CharacterLevelUpDialog Component', () => {
 				expect(submitButton).toBeDisabled();
 			});
 		});
+
+		it('does not ask for a subclass when the hero already has one of the class', async () => {
+			const document = createMockCharacterDocument({
+				classes: {
+					warrior: {
+						system: {
+							classLevel: 2,
+							abilityScoreData: {
+								3: { statIncreaseType: 'primary' },
+							},
+							keyAbilityScores: ['strength', 'dexterity'],
+						},
+						identifier: 'warrior',
+					},
+				},
+				items: [{ type: 'subclass', name: 'Berserker', system: { parentClass: 'warrior' } }],
+			});
+			const dialog = createMockDialog();
+
+			render(CharacterLevelUpDialog, { props: { document, dialog } });
+			await new Promise((resolve) => setTimeout(resolve, 50));
+
+			await fireEvent.click(
+				screen.getByText('Dexterity', { selector: '.nimble-stat-selection__option' }),
+			);
+			const loreRow = screen.getByText('Lore', { selector: 'th' }).closest('tr')!;
+			await fireEvent.click(
+				within(loreRow).getByRole('button', { name: /increment skill points/i }),
+			);
+
+			await waitFor(() => {
+				expect(screen.getByText('Submit')).not.toBeDisabled();
+			});
+		});
 	});
 });

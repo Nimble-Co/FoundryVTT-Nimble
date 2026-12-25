@@ -245,28 +245,11 @@ async function createValidatedSubclasses(
 		const parentClass =
 			typeof subclass.system?.parentClass === 'string' ? subclass.system.parentClass : undefined;
 
-		const characterLevel = actor.levels?.character ?? 0;
-		if (characterLevel < 3) {
-			ui.notifications?.warn(
-				localize('NIMBLE.subclassDrop.levelTooLow', { level: String(characterLevel) }),
-			);
-			continue;
-		}
-
+		// The drop is never refused: a hero below the subclass level, or without the class, gets the
+		// subclass item, and features only for the levels of that class they have.
 		const characterClass = Object.values(actor.classes ?? {}).find(
 			(cls) => cls.identifier === parentClass,
 		);
-
-		if (!characterClass || parentClass === undefined) {
-			const className = parentClass ? (CONFIG.NIMBLE?.classes?.[parentClass] ?? parentClass) : '';
-			ui.notifications?.warn(
-				localize('NIMBLE.subclassDrop.missingClass', {
-					subclass: String(subclass.name ?? ''),
-					className: String(className),
-				}),
-			);
-			continue;
-		}
 
 		type SubclassSystem = { parentClass?: string; identifier?: string };
 		const existingSubclass = actor.items.find(
@@ -304,13 +287,18 @@ async function createValidatedSubclasses(
 			}
 		}
 
-		const classLevel = Number(
-			(characterClass as { system?: { classLevel?: number } }).system?.classLevel ?? characterLevel,
-		);
+		const classLevel = characterClass
+			? Number(
+					(characterClass as { system?: { classLevel?: number } }).system?.classLevel ??
+						actor.levels?.character ??
+						0,
+				)
+			: 0;
 		created.push(
 			...(await changeSubclass(actor, {
 				source: subclass as LevelStepSource,
-				parentClass,
+				parentClass: parentClass ?? '',
+				hasClass: characterClass !== undefined,
 				classLevel,
 				outgoing:
 					existingSubclass?.id && existingSubclass.name
@@ -340,6 +328,8 @@ async function changeSubclass(
 	change: {
 		source: LevelStepSource;
 		parentClass: string;
+		/** Whether the hero has the subclass's class. Only that class's levels are in the history. */
+		hasClass: boolean;
 		classLevel: number;
 		outgoing: OutgoingSubclass | null;
 	},
@@ -394,7 +384,7 @@ async function changeSubclass(
 	if (plan.deleteItemIds.length > 0) {
 		await actor.deleteEmbeddedDocuments('Item', plan.deleteItemIds);
 	}
-	if (history.length > 0) {
+	if (change.hasClass && history.length > 0) {
 		await actor.update({ 'system.levelUpHistory': plan.history } as Actor.UpdateData);
 	}
 	return (Array.isArray(result) ? result : []) as Item.Implementation[];

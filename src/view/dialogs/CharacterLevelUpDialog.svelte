@@ -9,7 +9,7 @@
 	import SkillPointAssignment from './components/levelUpHelper/SkillPointAssignment.svelte';
 	import SubclassSelection from './components/levelUpHelper/SubclassSelection.svelte';
 	import { createLevelUpState } from './CharacterLevelUpDialogState.svelte.ts';
-	import { SUBCLASS_LEVEL, EPIC_BOON_LEVEL } from './const/levelUpConstants.ts';
+	import { EPIC_BOON_LEVEL } from './const/levelUpConstants.ts';
 
 	let { document, dialog }: CharacterLevelUpDialogProps = $props();
 
@@ -55,7 +55,7 @@
 		bind:skillPointsOverMax={state.skillPointsOverMax}
 	/>
 
-	{#if levelingTo === SUBCLASS_LEVEL && subclasses.length}
+	{#if state.hasSubclassSelection && subclasses.length}
 		<SubclassSelection {subclasses} bind:selectedSubclass={state.selectedSubclass} />
 	{/if}
 
