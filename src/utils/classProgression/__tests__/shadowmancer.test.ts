@@ -95,13 +95,12 @@ describe('Shadowmancer class progression', () => {
 	});
 
 	describe('subclass selection (out of scope for options)', () => {
-		it('selects subclass at L1 with 3 subclass groups', () => {
+		it('selects subclass at L3 with 3 subclass groups', () => {
 			const meta = getClassMeta(CLASS_ID);
 			expect(meta.subclassSelectLevel).toBe(report.subclassSelectLevel);
 			expect(meta.subclassGroups).toHaveLength(report.subclasses.length);
-			expect(summaryFor(1).isSubclassSelectLevel).toBe(true);
-			for (let level = 2; level <= 20; level++) {
-				expect(summaryFor(level).isSubclassSelectLevel).toBe(false);
+			for (let level = 1; level <= 20; level++) {
+				expect(summaryFor(level).isSubclassSelectLevel).toBe(level === report.subclassSelectLevel);
 			}
 		});
 	});

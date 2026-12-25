@@ -55,10 +55,10 @@
 		"featureType": "class",
 		"class": "oathsworn",
 		"group": "oathbreaker",
-		"gainedAtLevel": 2,
+		"gainedAtLevel": 3,
 		"subclass": true,
 		"gainedAtLevels": [
-			2
+			3
 		]
 	},
 	"effects": [],

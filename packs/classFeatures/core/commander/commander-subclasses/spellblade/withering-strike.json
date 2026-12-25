@@ -86,10 +86,10 @@
 		"featureType": "class",
 		"class": "commander",
 		"group": "spellblade",
-		"gainedAtLevel": 1,
+		"gainedAtLevel": 3,
 		"subclass": true,
 		"gainedAtLevels": [
-			1
+			3
 		]
 	},
 	"effects": [
