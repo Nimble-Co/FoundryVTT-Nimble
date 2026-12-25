@@ -241,6 +241,7 @@ describe('rule types that need an item', () => {
 				'hitCondition',
 				'holdOnTarget',
 				'initiativeMessage',
+				'keepItem',
 				'markTarget',
 				'modifyConsumer',
 				'modifyPool',
