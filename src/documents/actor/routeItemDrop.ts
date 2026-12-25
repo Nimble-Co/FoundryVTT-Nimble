@@ -1,5 +1,14 @@
 import type { ContainableObject } from '#types/inventoryContainers.js';
+import type { LevelStepSource, LevelUpHistoryEntry } from '#utils/actor/levelStep.js';
+import {
+	type OutgoingSubclass,
+	outgoingSubclassFeatureIds,
+	planSubclassChange,
+	type SubclassChangeItem,
+} from '#utils/actor/subclassChange.js';
 import { actorTransformIdOf } from '#utils/actorTransformation/actorTransformPart.js';
+import subclassFeatureGroup from '#utils/classProgression/subclassFeatureGroup.js';
+import subclassFeaturesByLevel from '#utils/classProgression/subclassFeaturesByLevel.js';
 import { itemIdentifier } from '#utils/documents/identifierFromName.js';
 import localize from '#utils/localize.js';
 import createScrollFromSpell from '#utils/spell/createScrollFromSpell.js';
@@ -228,86 +237,165 @@ async function createValidatedSubclasses(
 	actor: NimbleCharacter,
 	items: DroppedItemData[],
 ): Promise<Item.Implementation[]> {
-	const validatedItems: DroppedItemData[] = [];
+	const created: Item.Implementation[] = [];
 
 	for (const item of items) {
-		if (item.type === 'subclass') {
-			const subclass = item;
-			const parentClass =
-				typeof subclass.system?.parentClass === 'string' ? subclass.system.parentClass : undefined;
+		if (item.type !== 'subclass') continue;
+		const subclass = item;
+		const parentClass =
+			typeof subclass.system?.parentClass === 'string' ? subclass.system.parentClass : undefined;
 
-			const characterLevel = actor.levels?.character ?? 0;
-			if (characterLevel < 3) {
+		const characterLevel = actor.levels?.character ?? 0;
+		if (characterLevel < 3) {
+			ui.notifications?.warn(
+				localize('NIMBLE.subclassDrop.levelTooLow', { level: String(characterLevel) }),
+			);
+			continue;
+		}
+
+		const characterClass = Object.values(actor.classes ?? {}).find(
+			(cls) => cls.identifier === parentClass,
+		);
+
+		if (!characterClass || parentClass === undefined) {
+			const className = parentClass ? (CONFIG.NIMBLE?.classes?.[parentClass] ?? parentClass) : '';
+			ui.notifications?.warn(
+				localize('NIMBLE.subclassDrop.missingClass', {
+					subclass: String(subclass.name ?? ''),
+					className: String(className),
+				}),
+			);
+			continue;
+		}
+
+		type SubclassSystem = { parentClass?: string; identifier?: string };
+		const existingSubclass = actor.items.find(
+			(i) =>
+				i.type === 'subclass' &&
+				(i.system as unknown as SubclassSystem)?.parentClass === parentClass,
+		);
+
+		if (existingSubclass) {
+			const existingIdentifier = (existingSubclass.system as unknown as SubclassSystem)?.identifier;
+			const newIdentifier = itemIdentifier(
+				typeof subclass.system?.identifier === 'string' ? subclass.system.identifier : null,
+				String(subclass.name ?? ''),
+			);
+
+			if (existingIdentifier && newIdentifier && existingIdentifier === newIdentifier) {
 				ui.notifications?.warn(
-					localize('NIMBLE.subclassDrop.levelTooLow', { level: String(characterLevel) }),
+					localize('NIMBLE.subclassDrop.alreadyHave', { subclass: existingSubclass.name ?? '' }),
 				);
 				continue;
 			}
 
-			const hasMatchingClass = Object.values(actor.classes ?? {}).some(
-				(cls) => cls.identifier === parentClass,
-			);
+			const confirmed = await foundry.applications.api.DialogV2.confirm({
+				content: `<p>${localize('NIMBLE.subclassDrop.replaceIntro', {
+					subclass: `<strong>${foundry.utils.escapeHTML(existingSubclass.name ?? '')}</strong>`,
+				})}<br />${localize('NIMBLE.subclassDrop.replaceQuestion', {
+					subclass: `<strong>${foundry.utils.escapeHTML(String(subclass.name ?? ''))}</strong>`,
+				})}</p><p>${localize('NIMBLE.subclassDrop.replaceFeatures')}</p>`,
+				rejectClose: false,
+				modal: true,
+			});
 
-			if (!hasMatchingClass) {
-				const className = parentClass ? (CONFIG.NIMBLE?.classes?.[parentClass] ?? parentClass) : '';
-				ui.notifications?.warn(
-					localize('NIMBLE.subclassDrop.missingClass', {
-						subclass: String(subclass.name ?? ''),
-						className: String(className),
-					}),
-				);
+			if (!confirmed) {
 				continue;
-			}
-
-			type SubclassSystem = { parentClass?: string; identifier?: string };
-			const existingSubclass = actor.items.find(
-				(i) =>
-					i.type === 'subclass' &&
-					parentClass !== undefined &&
-					(i.system as unknown as SubclassSystem)?.parentClass === parentClass,
-			);
-
-			if (existingSubclass) {
-				const existingIdentifier = (existingSubclass.system as unknown as SubclassSystem)
-					?.identifier;
-				const newIdentifier = itemIdentifier(
-					typeof subclass.system?.identifier === 'string' ? subclass.system.identifier : null,
-					String(subclass.name ?? ''),
-				);
-
-				if (existingIdentifier && newIdentifier && existingIdentifier === newIdentifier) {
-					ui.notifications?.warn(
-						localize('NIMBLE.subclassDrop.alreadyHave', { subclass: existingSubclass.name ?? '' }),
-					);
-					continue;
-				}
-
-				const confirmed = await foundry.applications.api.DialogV2.confirm({
-					content: `<p>${localize('NIMBLE.subclassDrop.replaceIntro', {
-						subclass: `<strong>${foundry.utils.escapeHTML(existingSubclass.name ?? '')}</strong>`,
-					})}<br />${localize('NIMBLE.subclassDrop.replaceQuestion', {
-						subclass: `<strong>${foundry.utils.escapeHTML(String(subclass.name ?? ''))}</strong>`,
-					})}</p>`,
-					rejectClose: false,
-					modal: true,
-				});
-
-				if (!confirmed) {
-					continue;
-				}
-
-				await actor.deleteEmbeddedDocuments('Item', [existingSubclass.id!]);
 			}
 		}
 
-		validatedItems.push(item);
+		const classLevel = Number(
+			(characterClass as { system?: { classLevel?: number } }).system?.classLevel ?? characterLevel,
+		);
+		created.push(
+			...(await changeSubclass(actor, {
+				source: subclass as LevelStepSource,
+				parentClass,
+				classLevel,
+				outgoing:
+					existingSubclass?.id && existingSubclass.name
+						? {
+								id: existingSubclass.id,
+								featureGroup: subclassFeatureGroup(existingSubclass.name),
+							}
+						: null,
+			})),
+		);
 	}
 
-	if (validatedItems.length === 0) return [];
+	return created;
+}
 
+type ChangeItem = SubclassChangeItem & {
+	uuid?: string | null;
+	_stats?: { compendiumSource?: string | null };
+};
+
+/**
+ * Makes the subclass with the features of every level the hero has, as the level-up would, and
+ * removes the outgoing subclass with the features its levels gave.
+ */
+async function changeSubclass(
+	actor: NimbleCharacter,
+	change: {
+		source: LevelStepSource;
+		parentClass: string;
+		classLevel: number;
+		outgoing: OutgoingSubclass | null;
+	},
+): Promise<Item.Implementation[]> {
+	const items = [...actor.items] as unknown as ChangeItem[];
+	const history = (actor.system?.levelUpHistory ?? []) as LevelUpHistoryEntry[];
+	const leaving = new Set(
+		outgoingSubclassFeatureIds(items, history, change.parentClass, change.outgoing),
+	);
+	const kept = items.filter((held) => held.type === 'feature' && !leaving.has(held.id));
+
+	const features = await subclassFeaturesByLevel({
+		classIdentifier: change.parentClass,
+		subclassName: String(change.source.name ?? ''),
+		classLevel: change.classLevel,
+		owned: kept,
+		ownedUuids: new Set(
+			kept
+				.flatMap((held) => [held.uuid, held._stats?.compendiumSource])
+				.filter((uuid): uuid is string => typeof uuid === 'string' && uuid.length > 0),
+		),
+	});
+
+	const featuresByLevel = new Map<number, LevelStepSource[]>();
+	for (const [level, docs] of features) {
+		featuresByLevel.set(
+			level,
+			docs.map((doc) => {
+				const source = doc.toObject() as LevelStepSource & { _stats?: object };
+				source._stats = { ...source._stats, compendiumSource: doc.uuid ?? undefined };
+				return source;
+			}),
+		);
+	}
+
+	const plan = planSubclassChange({
+		items,
+		history,
+		parentClass: change.parentClass,
+		outgoing: change.outgoing,
+		subclass: change.source,
+		featuresByLevel,
+		newId: () => foundry.utils.randomID(),
+	});
+
+	// Made before anything is deleted: a create that fails leaves the old subclass in place.
 	const result = await actor.createEmbeddedDocuments(
 		'Item',
-		validatedItems as unknown as ReturnType<Item.Implementation['toObject']>[],
+		plan.createItems as unknown as ReturnType<Item.Implementation['toObject']>[],
+		{ keepId: true },
 	);
+	if (plan.deleteItemIds.length > 0) {
+		await actor.deleteEmbeddedDocuments('Item', plan.deleteItemIds);
+	}
+	if (history.length > 0) {
+		await actor.update({ 'system.levelUpHistory': plan.history } as Actor.UpdateData);
+	}
 	return (Array.isArray(result) ? result : []) as Item.Implementation[];
 }
