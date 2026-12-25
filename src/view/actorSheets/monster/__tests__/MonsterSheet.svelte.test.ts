@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	minion,
@@ -148,6 +149,30 @@ describe('MonsterSheet', () => {
 
 		expect(screen.queryByRole('spinbutton', { name: /vitalPlate\.hp$/ })).toBeNull();
 		expect(screen.getByText('NIMBLE.actorSheet.monster.rail.minion.noHp')).toBeInTheDocument();
+	});
+
+	it.each([
+		[
+			'Done is clicked',
+			() => screen.getByRole('button', { name: 'NIMBLE.actorSheet.monster.frame.done' }),
+		],
+		[
+			'the Edit switch turns off',
+			() => screen.getByRole('button', { name: 'NIMBLE.actorSheet.monster.rail.edit' }),
+		],
+		['another tab opens', () => screen.getByRole('tab', { name: /tabs.effects/ })],
+	])('closes the open notes editor before it leaves the sheet when %s', async (_, control) => {
+		stubWidth(660);
+		const { ui } = renderSheet();
+		ui.tab = 'notes';
+		ui.editing = true;
+		await tick();
+		const editor = document.querySelector<HTMLElement & { open?: boolean }>('prose-mirror')!;
+		editor.setAttribute('open', '');
+
+		await fireEvent.click(control());
+
+		expect(editor.open).toBe(false);
 	});
 
 	it('flashes the row that reveal() asks for', async () => {

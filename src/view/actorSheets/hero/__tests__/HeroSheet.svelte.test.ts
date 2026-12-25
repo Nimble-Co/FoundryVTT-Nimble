@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { blankHero, heroContext } from '../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
 import { createSheetUiState, revealIn } from '../../shared/sheetUiState.ts';
@@ -120,6 +121,30 @@ describe('HeroSheet', () => {
 		);
 
 		expect(ui.editing).toBe(false);
+	});
+
+	it.each([
+		[
+			'Done is clicked',
+			() => screen.getByRole('button', { name: 'NIMBLE.actorSheet.hero.frame.done' }),
+		],
+		[
+			'the Edit switch turns off',
+			() => screen.getByRole('button', { name: 'NIMBLE.actorSheet.hero.rail.edit' }),
+		],
+		['another tab opens', () => screen.getByRole('tab', { name: /tabs.core/ })],
+	])('closes the open notes editor before it leaves the sheet when %s', async (_, control) => {
+		stubWidth(720);
+		const { ui } = renderSheet();
+		ui.tab = 'bio';
+		ui.editing = true;
+		await tick();
+		const editor = document.querySelector<HTMLElement & { open?: boolean }>('prose-mirror')!;
+		editor.setAttribute('open', '');
+
+		await fireEvent.click(control());
+
+		expect(editor.open).toBe(false);
 	});
 
 	it('flashes the row that reveal() asks for', async () => {
