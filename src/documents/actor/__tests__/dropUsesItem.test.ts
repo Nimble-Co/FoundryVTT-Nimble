@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { ResourceCostRule } from '../../../models/rules/resourceCost.js';
 import { WouldDropToZeroRule } from '../../../models/rules/wouldDropToZero.js';
 import * as giveWoundsModule from '../../../utils/actor/giveWounds.js';
 import { NimbleFeatureItem } from '../../item/feature.js';
-import { NimbleBaseActor } from '../base.svelte.js';
+import type { NimbleBaseActor } from '../base.svelte.js';
+import { NimbleCharacter } from '../character.js';
 
 type Globals = Record<string, any>;
 const globals = globalThis as Globals;
@@ -46,27 +48,29 @@ function online(self: Player, ...others: Player[]) {
 }
 
 /** A Commander at `hp` of 20 HP with d10 Hit Dice, owned by the user `player`. */
-function commander({ hp = 8, hitDice = 3, charges = 1 } = {}) {
-	const actor = new NimbleBaseActor({
-		_id: 'hero',
-		name: 'Hero',
-		type: 'character',
-		system: {
-			attributes: { hp: { value: hp, max: 20, temp: 0 }, wounds: { value: 0, max: 6 } },
-		},
-	} as never);
-	Object.assign(actor.system.attributes, {
-		hitDice: { 10: { current: hitDice } },
-		bonusHitDice: [],
-		hitDiceSizeBonus: 0,
-	});
+function commander({ hp = 8, hitDice = 3, charges = 1, name = 'Hero' } = {}) {
+	const actor = new NimbleCharacter({ _id: 'hero', name, type: 'character' } as never);
 	const contents: unknown[] = [];
 	Object.assign(actor, {
+		id: 'hero',
+		name,
+		type: 'character',
+		isOwner: true,
+		flags: {},
+		system: {
+			attributes: {
+				hp: { value: hp, max: 20, temp: 0 },
+				wounds: { value: 0, max: 6 },
+				hitDice: { 10: { current: hitDice } },
+				bonusHitDice: [],
+				hitDiceSizeBonus: 0,
+			},
+		},
+		getFlag: () => undefined,
 		uuid: 'Actor.hero',
 		effects: [],
 		statuses: new Set<string>(),
 		token: null,
-		classes: { commander: { system: { hitDieSize: 10, classLevel: 3 } } },
 		items: { contents, get: (id: string) => contents.find((item) => (item as Item).id === id) },
 		getRollData: () => ({ strength: 3 }),
 		getDomain: () => new Set<string>(),
@@ -78,6 +82,9 @@ function commander({ hp = 8, hitDice = 3, charges = 1 } = {}) {
 				foundry.utils.setProperty(actor, path, value);
 			}
 		}),
+	});
+	Object.defineProperty(actor, 'classes', {
+		value: { commander: { system: { hitDieSize: 10, classLevel: 3 } } },
 	});
 	const item = allDay(actor, contents, charges);
 	actor.rules = [...item.rules.values()].filter(
@@ -150,10 +157,13 @@ const window = {
 	answer: null as Record<string, unknown> | null,
 	waits: false,
 	opened: [] as Array<Record<string, any>>,
+	/** Runs while the window is open, before its answer. */
+	whileOpen: null as (() => void) | null,
 };
 
 function FakeActivationDialog(_actor: unknown, _item: unknown, _title: string, data: object) {
 	window.opened.push(data as Record<string, any>);
+	window.whileOpen?.();
 	let settle: (value: unknown) => void = () => undefined;
 	const promise = new Promise((done) => {
 		settle = done;
@@ -185,6 +195,8 @@ beforeEach(() => {
 	window.waits = false;
 	slowRolls.ms = 0;
 	window.opened = [];
+	window.whileOpen = null;
+	confirm().mockReset().mockResolvedValue(true);
 	testDependencies.ItemActivationConfigDialog = FakeActivationDialog as never;
 	globals.game.settings = { get: (_scope: string, key: string) => key !== 'debug' };
 	globals.game.combat = null;
@@ -227,6 +239,35 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
+const confirm = () => foundry.applications.api.DialogV2.confirm as unknown as Mock;
+
+/** A started combat in which the hero has `actions` actions left. */
+function inCombat(actions: number) {
+	const combatant = {
+		id: 'turn',
+		actorId: 'hero',
+		system: { actions: { base: { current: actions } } },
+		getFlag: () => undefined,
+		setFlag: vi.fn(async () => undefined),
+		update: vi.fn(async (changes: Record<string, unknown>) => {
+			for (const [path, value] of Object.entries(changes)) {
+				foundry.utils.setProperty(combatant, path, value);
+			}
+		}),
+	};
+	globals.game.combat = {
+		id: 'combat',
+		started: true,
+		round: 1,
+		turn: 0,
+		combatant: { id: 'other', actorId: 'ogre' },
+		combatants: Object.assign([combatant], {
+			get: (id: string) => (id === combatant.id ? combatant : undefined),
+		}),
+	};
+	return combatant;
+}
+
 /** No player who owns the hero is online, so the window opens on this client. */
 function askedHere(item: ReturnType<typeof commander>['item']) {
 	globals.fromUuid = vi.fn(async (uuid: string) => (uuid === item.uuid ? item : null));
@@ -234,6 +275,8 @@ function askedHere(item: ReturnType<typeof commander>['item']) {
 
 describe('I Can Do This ALL DAY! at a drop to 0 HP, asked on this client', () => {
 	it('opens the roll window of the item with the damage and Let it happen', async () => {
+		const player = user('player');
+		online(player, gm);
 		const { actor, item } = commander();
 		askedHere(item);
 
@@ -246,6 +289,108 @@ describe('I Can Do This ALL DAY! at a drop to 0 HP, asked on this client', () =>
 			cancelLabel: 'Let it happen',
 			namesSpend: true,
 		});
+	});
+
+	it('names the hero when the GM gets the window, once escaped', async () => {
+		const { actor, item } = commander({ name: 'Tom & Jo' });
+		askedHere(item);
+
+		await actor.applyDamage(14);
+
+		expect(window.opened[0]).toMatchObject({
+			lead: 'Tom & Jo takes 14 damage and would drop to 0 HP.',
+			note: 'Tom & Jo does not drop to 0 HP and gets no Wound.',
+		});
+	});
+
+	it('a use in a started combat spends its action, and the window says so', async () => {
+		const combatant = inCombat(3);
+		const { actor, item } = commander();
+		askedHere(item);
+		item._createActivationCard.mockImplementation(async (card: unknown) => card);
+		window.answer = { rollMode: 0, resourceAmounts: { [costKey(item, 10)]: 1 } };
+
+		await actor.applyDamage(14);
+
+		expect(window.opened[0]).toMatchObject({ spendsActions: 1 });
+		expect(combatant.system.actions.base.current).toBe(2);
+		expect(give).not.toHaveBeenCalled();
+	});
+
+	it('with no action left, asks the drop in the window first, then tells the missing action', async () => {
+		const combatant = inCombat(0);
+		const { actor, item } = commander();
+		askedHere(item);
+		window.answer = { rollMode: 0, resourceAmounts: { [costKey(item, 10)]: 1 } };
+		const asked: string[] = [];
+		window.whileOpen = () => asked.push('window');
+		confirm().mockImplementation(async () => {
+			asked.push('actions');
+			return true;
+		});
+
+		await actor.applyDamage(14);
+
+		expect(asked).toEqual(['window', 'actions']);
+		expect(window.opened[0]).toMatchObject({ lead: expect.stringContaining('would drop') });
+		expect(combatant.system.actions.base.current).toBe(0);
+		expect(hpOf(actor)).toBe(8);
+		expect(give).not.toHaveBeenCalled();
+	});
+
+	it('spends no action out of combat', async () => {
+		const { actor, item } = commander();
+		askedHere(item);
+		window.answer = { rollMode: 0, resourceAmounts: { [costKey(item, 10)]: 1 } };
+
+		await actor.applyDamage(14);
+
+		expect(window.opened[0].spendsActions ?? 0).toBe(0);
+		expect(confirm()).not.toHaveBeenCalled();
+	});
+
+	it('Let it happen takes the damage from the HP of the answer: a heal while the window is open can keep the hero up', async () => {
+		const { actor, item } = commander({ hp: 10 });
+		askedHere(item);
+		window.whileOpen = () => {
+			actor.system.attributes.hp.value = 30;
+		};
+
+		await actor.applyDamage(14);
+
+		expect(hpOf(actor)).toBe(16);
+		expect(give).not.toHaveBeenCalled();
+	});
+
+	it('Let it happen still drops the hero when the HP of the answer is too low', async () => {
+		const { actor, item } = commander({ hp: 10 });
+		askedHere(item);
+		window.whileOpen = () => {
+			actor.system.attributes.hp.value = 12;
+			actor.system.attributes.hp.temp = 1;
+		};
+
+		await actor.applyDamage(14);
+
+		expect(hpOf(actor)).toBe(0);
+		expect(actor.system.attributes.hp.temp).toBe(0);
+		expect(give).toHaveBeenCalledWith(actor, 1, { cause: 'dropToZero', source: null });
+	});
+
+	it('an error after the use does not drop the hero', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const { actor, item } = commander({ hp: 8 });
+		askedHere(item);
+		window.answer = { rollMode: 0, resourceAmounts: { [costKey(item, 10)]: 1 } };
+		item._afterUse = vi.fn(async () => {
+			throw new Error('after the use');
+		});
+
+		await actor.applyDamage(14);
+
+		expect(chargesLeft(item)).toBe(0);
+		expect(hpOf(actor)).toBe(8);
+		expect(give).not.toHaveBeenCalled();
 	});
 
 	it('a use stops the drop: no HP change from the damage, no Wound, the charge and the dice spent', async () => {
@@ -309,6 +454,7 @@ describe('I Can Do This ALL DAY! at a drop to 0 HP, asked on this client', () =>
 	});
 
 	it('says only the drop when HP is set to 0 with no damage', async () => {
+		online(user('player'), gm);
 		const { actor, item } = commander();
 		askedHere(item);
 

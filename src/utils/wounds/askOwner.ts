@@ -43,48 +43,65 @@ function escapeName(name: string): string {
 	return typeof escapeHtml === 'function' ? escapeHtml(name) : name;
 }
 
-interface ActivatableItem {
-	activate(options: {
-		question: {
-			lead: string;
-			leadIcon: string;
-			note: string;
-			cancelLabel: string;
-			namesSpend: boolean;
-			signal: AbortSignal;
-		};
-		onUsed: () => void;
-	}): Promise<unknown>;
+interface QuestionOptions {
+	question: {
+		lead: string;
+		leadIcon: string;
+		note: string;
+		cancelLabel: string;
+		namesSpend: boolean;
+		signal: AbortSignal;
+	};
+	onUsed: () => void;
 }
 
-function leadOf({ damage, creature }: UseItemQuestion): string {
+/** The item of a use question, used through its creature as a use from the sheet is. */
+interface QuestionItem {
+	actor?: {
+		name?: string | null;
+		prepareUseOf?(
+			item: unknown,
+			options: QuestionOptions,
+		): Promise<{ finish(): Promise<unknown> } | null>;
+	} | null;
+}
+
+/** The creature named in the words: one that is not the owner's own, or any creature for the GM. */
+function namedCreature({ creature }: UseItemQuestion, item: QuestionItem): string {
+	if (creature) return creature;
+	return game.user?.isGM ? (item.actor?.name ?? '') : '';
+}
+
+/** The words of the window. They are text, so the window escapes the name. */
+function wordsOf(question: UseItemQuestion, item: QuestionItem) {
 	const words = 'NIMBLE.wounds.useItem';
-	const hasDamage = typeof damage === 'number' && damage > 0;
-	const key = `${creature ? 'leadOther' : 'lead'}${hasDamage ? '' : 'NoDamage'}`;
-	return localize(`${words}.${key}`, {
-		damage: String(damage ?? 0),
-		name: escapeName(creature ?? ''),
-	});
+	const name = namedCreature(question, item);
+	const hasDamage = typeof question.damage === 'number' && question.damage > 0;
+	const lead = `${name ? 'leadOther' : 'lead'}${hasDamage ? '' : 'NoDamage'}`;
+	const data = { damage: String(question.damage ?? 0), name };
+	return {
+		lead: localize(`${words}.${lead}`, data),
+		note: localize(`${words}.${name ? 'noteOther' : 'note'}`, data),
+	};
 }
 
 /**
  * Opens the roll window of the item. With no answer in time, the window closes, and a use that
- * has not spent yet stops, so the asker's later timeout and a use cannot both happen.
+ * has not spent yet stops, so the asker's later timeout and a use cannot both happen. A use that
+ * fails after it happened is still a use.
  */
 async function useItemHere(question: UseItemQuestion): Promise<boolean> {
 	const unanswered = new AbortController();
 	const timer = setTimeout(() => unanswered.abort(), QUERY_TIMEOUT_MS);
+	let used = false;
 	try {
-		const item = (await fromUuid(question.itemUuid as never)) as unknown as ActivatableItem | null;
-		if (typeof item?.activate !== 'function') return false;
-		let used = false;
-		await item.activate({
+		const item = (await fromUuid(question.itemUuid as never)) as unknown as QuestionItem | null;
+		const actor = item?.actor;
+		if (!item || typeof actor?.prepareUseOf !== 'function') return false;
+		const use = await actor.prepareUseOf(item, {
 			question: {
-				lead: leadOf(question),
+				...wordsOf(question, item),
 				leadIcon: 'fa-solid fa-heart-crack',
-				note: localize(`NIMBLE.wounds.useItem.${question.creature ? 'noteOther' : 'note'}`, {
-					name: escapeName(question.creature ?? ''),
-				}),
 				cancelLabel: localize('NIMBLE.wounds.drop.skip'),
 				namesSpend: true,
 				signal: unanswered.signal,
@@ -93,10 +110,11 @@ async function useItemHere(question: UseItemQuestion): Promise<boolean> {
 				used = true;
 			},
 		});
+		await use?.finish();
 		return used;
 	} catch (error) {
 		console.error('Nimble | The use that answers a drop to 0 HP failed.', error);
-		return false;
+		return used;
 	} finally {
 		clearTimeout(timer);
 	}
