@@ -94,7 +94,7 @@ describe('Hunter class metadata (creation / L1)', () => {
 describe('Subclass handling (out of scope for resolver)', () => {
 	it('reports the expected subclass select level', () => {
 		expect(meta.subclassSelectLevel).toBe(report.subclassSelectLevel);
-		expect(summaryFor(1).isSubclassSelectLevel).toBe(true);
+		expect(summaryFor(report.subclassSelectLevel).isSubclassSelectLevel).toBe(true);
 	});
 
 	it('exposes one subclass group per reported subclass', () => {
