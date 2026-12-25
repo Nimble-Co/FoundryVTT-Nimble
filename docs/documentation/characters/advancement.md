@@ -26,6 +26,12 @@ The dialog title shows the jump you're making (for example, "Level Up (2 → 3)"
 
 The submit button stays disabled until every required selection is complete. Hover it to see what's still missing.
 
+::: details A subclass dragged onto the sheet
+You can also drag a subclass from a compendium onto a hero of level 3 or higher, for example a story-based subclass that a campaign calls for. The hero gets the subclass features of each level they have, as a level up gives them. A feature that asks for a choice, such as the companion of a Beastmaster, is not added, and neither are the spells that subclass features give. Add those by hand.
+
+If the hero already has a subclass of that class, the sheet asks before it replaces it. The old subclass goes, together with the features that your levels got from it. Features that you added by hand stay. Reverting a level later takes back the features of that level, as it does after a level up.
+:::
+
 ## The summary chat card
 
 Completing a level up posts a "Level Up Summary" card to chat showing the level jump and your HP increase, labelled either "Rolled" (with the dice available to inspect) or "Chose Average".
@@ -39,7 +45,7 @@ Reverting only undoes the most recent level up. To go back several levels, rever
 :::
 
 ::: info Manual edits are not tracked
-Only changes made through the level up dialog are recorded in the history. Items you added or numbers you edited by hand are untouched by a revert.
+Only changes made through the level up dialog, or by a subclass dragged onto the sheet, are recorded in the history. Items you added or numbers you edited by hand are untouched by a revert.
 :::
 
 ::: details Levels gained before the subclass was recorded
