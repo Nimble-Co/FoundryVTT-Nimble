@@ -428,9 +428,10 @@ export function itemRow(
 	actor: HeroActorLike,
 	item: ItemLike,
 	context: HeroSheetContext,
-	options: { withTier?: boolean } = {},
+	options: { withTier?: boolean; withSpend?: boolean } = {},
 ): HeroRowView {
 	const { localize, format } = context;
+	const { withSpend = true } = options;
 	const state = itemStateOf(context, item);
 	const spell = item.type === 'spell';
 	const weapon = isWeapon(item);
@@ -486,11 +487,11 @@ export function itemRow(
 		state.actionCost ? actionWords(state.actionCost, context) : localize(`${SHARED}.free`),
 		manaCost ? format(`${SHARED}.mana`, { cost: String(manaCost) }) : '',
 	].filter(Boolean);
-	facts.push([localize(`${SHARED}.facts.cost`), costWords.join(', ')]);
+	if (withSpend) facts.push([localize(`${SHARED}.facts.cost`), costWords.join(', ')]);
 	if (when) facts.push([localize(`${SHARED}.facts.when`), when]);
 	if (range) facts.push([localize(`${SHARED}.facts.range`), range]);
 	if (formula) facts.push([localize(`${SHARED}.facts.damage`), formula]);
-	facts.push(...usesFacts(state, context));
+	if (withSpend) facts.push(...usesFacts(state, context));
 
 	const mana =
 		context.combat || !context.manaFromInitiative ? actor.system.resources.mana.current : 0;
