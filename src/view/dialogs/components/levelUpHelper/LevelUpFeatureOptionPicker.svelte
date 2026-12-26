@@ -15,6 +15,7 @@
 		ownedItemUuids,
 		classFeatureIndex,
 		featureGroupReplacements,
+		pickedElsewhere,
 		onSelect,
 		onSubItemSelect,
 	}: LevelUpFeatureOptionPickerProps = $props();
@@ -28,6 +29,7 @@
 		() => ownedItemUuids,
 		() => classFeatureIndex,
 		() => featureGroupReplacements ?? new Map(),
+		() => pickedElsewhere ?? new Set(),
 		(optionId) => onSelect(optionId),
 		(uuid) => onSubItemSelect(uuid),
 	);
@@ -92,6 +94,7 @@
 					group={{ features: loadedSubItems, selectionCount: subSelectionCount }}
 					selectedFeatures={selectedSubItems}
 					hideGroupName
+					hiddenUuids={pickedElsewhere}
 					onSelect={(item) => onSubItemSelect(item.uuid)}
 				/>
 			{/if}

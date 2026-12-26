@@ -24,6 +24,7 @@ export function createFeatureOptionPickerState(
 	getOwnedItemUuids: () => ReadonlySet<string>,
 	getClassFeatureIndex: () => ClassFeatureIndex | null,
 	getFeatureGroupReplacements: () => FeatureGroupReplacements,
+	getPickedElsewhere: () => ReadonlySet<string>,
 	onSelect: (optionId: string) => void,
 	onSubItemSelect: (uuid: string) => void,
 ) {
@@ -84,13 +85,17 @@ export function createFeatureOptionPickerState(
 	// have to click the only option left. Mirrors the auto-select behaviour of fixed selection
 	// groups (createClassFeatureSelectionState), and the guard against already-selected uuids
 	// prevents the effect from looping once the selection has been applied.
+	// A pick of another picker of the window is skipped, not counted out of the pool, so an
+	// unpick there is not undone by an auto-select here.
 	$effect(() => {
 		if (subItemsLoading) return;
 		if (loadedSubItems.length === 0) return;
 		if (loadedSubItems.length !== subSelectionCount) return;
 		const selected = getSelectedSubItemUuids();
+		const elsewhere = getPickedElsewhere();
 		for (const item of loadedSubItems) {
-			if (!selected.includes(item.uuid ?? '')) onSubItemSelect(item.uuid ?? '');
+			const uuid = item.uuid ?? '';
+			if (!selected.includes(uuid) && !elsewhere.has(uuid)) onSubItemSelect(uuid);
 		}
 	});
 

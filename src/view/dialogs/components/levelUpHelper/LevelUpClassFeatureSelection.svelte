@@ -45,6 +45,20 @@
 	const hasAutoGrant = $derived(state.hasAutoGrant);
 	const hasSelectionGroups = $derived(state.hasSelectionGroups);
 	const hasOptionFeatures = $derived(state.hasOptionFeatures);
+
+	/** What the other pickers of this window picked, by feature. */
+	const pickedElsewhere = $derived(
+		new Map(
+			(classFeatures?.optionFeatures ?? []).map((feature) => [
+				feature.uuid ?? '',
+				new Set(
+					[...selectedOptionSubItems]
+						.filter(([other]) => other !== feature.uuid)
+						.flatMap(([, uuids]) => uuids),
+				),
+			]),
+		),
+	);
 </script>
 
 {#if loading}
@@ -83,6 +97,7 @@
 					selectedOptionId={selectedOptionIds.get(feature.uuid) ?? null}
 					selectedSubItemUuids={selectedOptionSubItems.get(feature.uuid) ?? []}
 					{ownedItemUuids}
+					pickedElsewhere={pickedElsewhere.get(feature.uuid ?? '')}
 					{classFeatureIndex}
 					{featureGroupReplacements}
 					onSelect={(optionId) => handleOptionSelect(feature.uuid, optionId)}
