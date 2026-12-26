@@ -104,6 +104,12 @@ describe('heroFeaturesTab', () => {
 			const row = rowOf(heroFeaturesTab(replacedHero(), context()), 'deathlessRage');
 
 			expect([row.use, row.choice, row.cost, row.fields]).toEqual([null, null, {}, []]);
+			expect(row.facts.map(([label]) => label)).not.toContain(
+				'NIMBLE.actorSheet.shared.facts.cost',
+			);
+			expect(row.facts.map(([label]) => label)).not.toContain(
+				'NIMBLE.actorSheet.shared.facts.uses',
+			);
 			expect(row.description).toBe('Stay up.');
 			expect(row.edit).toEqual({ kind: 'openItem', itemId: 'deathlessRage' });
 		});
