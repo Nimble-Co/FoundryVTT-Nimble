@@ -20,6 +20,11 @@ import planSubclassOptions, {
 } from '#utils/classProgression/planSubclassOptions.ts';
 import subclassFeatureGroup from '#utils/classProgression/subclassFeatureGroup.ts';
 import getChoicesFromCompendium from '#utils/documents/getChoicesFromCompendium.ts';
+import collectOptionPoolCandidates from '#utils/optionSwap/collectOptionPoolCandidates.ts';
+import {
+	featureGroupReplacementsOf,
+	replacedOption,
+} from '#utils/optionSwap/featureGroupReplacements.ts';
 import isLevelUpOptionApplicable from '#utils/optionSwap/isLevelUpOptionApplicable.ts';
 import { onlyCostOptionsOfNamedGrant } from '#utils/spell/featureGrantLinks.ts';
 import type { SpellIndex, SpellIndexEntry } from '#utils/spell/getSpells.js';
@@ -367,6 +372,25 @@ export function createLevelUpState(
 	}
 
 	// Derived completion checks
+	/** The pool members an option can still offer: not on the hero, not picked by another option. */
+	function offerableCount(featureUuid: string, groups: string[]): number {
+		if (!classFeatureIndex) return Number.POSITIVE_INFINITY;
+		const replaced = replacedOption(
+			{ selectionGroups: groups },
+			featureGroupReplacementsOf(getDocument() as { rules?: unknown }),
+		).selectionGroups;
+		const elsewhere = new Set(
+			[...selectedOptionSubItems]
+				.filter(([other]) => other !== featureUuid)
+				.flatMap(([, uuids]) => uuids),
+		);
+		return collectOptionPoolCandidates(
+			classFeatureIndex,
+			characterClass?.identifier ?? '',
+			replaced,
+		).filter((uuid) => !ownedFeatureUuids.has(uuid) && !elsewhere.has(uuid)).length;
+	}
+
 	const classFeaturesComplete = $derived.by(() => {
 		if (featuresLoading) return false;
 		if (!classFeatures) return true;
@@ -385,7 +409,11 @@ export function createLevelUpState(
 				.filter((o) => isLevelUpOptionApplicable(o, levelingTo))
 				.find((o) => o.id === selectedOptionId);
 			if ((selectedOption?.selectionGroups?.length ?? 0) > 0) {
-				const required = selectedOption?.selectionCount ?? 1;
+				// A pick with nothing left to offer does not hold the level up back.
+				const required = Math.min(
+					selectedOption?.selectionCount ?? 1,
+					offerableCount(feature.uuid ?? '', selectedOption?.selectionGroups ?? []),
+				);
 				const picks = selectedOptionSubItems.get(feature.uuid ?? '') ?? [];
 				if (picks.length < required) return false;
 			}

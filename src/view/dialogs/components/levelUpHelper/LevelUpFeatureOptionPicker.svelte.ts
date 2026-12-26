@@ -76,6 +76,22 @@ export function createFeatureOptionPickerState(
 		};
 	});
 
+	// Nothing to offer: the hero has every member, or other pickers of the window took the rest.
+	const isExhausted = $derived(
+		hasSubSelection &&
+			!subItemsLoading &&
+			getSelectedSubItemUuids().length === 0 &&
+			loadedSubItems.every((item) => getPickedElsewhere().has(item.uuid ?? '')),
+	);
+	const replacementSource = $derived(
+		(
+			(getFeature().system.levelUpOptions ?? []).find((opt) => opt.id === getSelectedOptionId())
+				?.selectionGroups ?? []
+		)
+			.map((group) => getFeatureGroupReplacements().get(group)?.source)
+			.find(Boolean) ?? null,
+	);
+
 	const selectedSubItems = $derived(
 		loadedSubItems.filter((i) => getSelectedSubItemUuids().includes(i.uuid ?? '')),
 	);
@@ -117,6 +133,12 @@ export function createFeatureOptionPickerState(
 		},
 		get loadedSubItems() {
 			return loadedSubItems;
+		},
+		get isExhausted() {
+			return isExhausted;
+		},
+		get replacementSource() {
+			return replacementSource;
 		},
 		get subItemsLoading() {
 			return subItemsLoading;
