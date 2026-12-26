@@ -10,7 +10,7 @@ import { isFixedGroup, isGroupComplete } from '../../selectionGroupRules.ts';
 
 type FeatureGroupSelectionStateProps = Pick<
 	FeatureGroupSelectionProps,
-	'groupName' | 'group' | 'selectedFeatures'
+	'groupName' | 'group' | 'selectedFeatures' | 'hiddenUuids'
 >;
 
 /**
@@ -79,12 +79,18 @@ export function createFeatureGroupSelectionState(getProps: () => FeatureGroupSel
 			return buildProgressText(group, selectedFeatures);
 		},
 		get displayedFeatures() {
-			const { group, selectedFeatures } = getProps();
+			const { group, selectedFeatures, hiddenUuids } = getProps();
 
 			// Fixed groups have nothing to collapse; exact groups collapse to the final picks
 			// once complete.
 			if (isFixedGroup(group) || !isGroupComplete(group, selectedFeatures)) {
-				return sortDocumentsByName(group.features);
+				return sortDocumentsByName(
+					group.features.filter(
+						(feature) =>
+							!hiddenUuids?.has(feature.uuid ?? '') ||
+							selectedFeatures.some((selected) => selected.uuid === feature.uuid),
+					),
+				);
 			}
 
 			return sortDocumentsByName(selectedFeatures);

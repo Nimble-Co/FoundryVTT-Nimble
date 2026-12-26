@@ -85,6 +85,8 @@ export interface FeatureGroupSelectionProps {
 	 * duplicate title.
 	 */
 	hideGroupName?: boolean;
+	/** Candidates not to list, though they still count for the group. A selected one is listed. */
+	hiddenUuids?: ReadonlySet<string>;
 }
 
 export interface LevelUpFeatureOptionPickerProps {
@@ -99,6 +101,8 @@ export interface LevelUpFeatureOptionPickerProps {
 	classFeatureIndex: ClassFeatureIndex | null;
 	/** The groups the character's rules offer in place of a group an option names. */
 	featureGroupReplacements?: FeatureGroupReplacements;
+	/** Items another picker of the same window picked. They are not offered here. */
+	pickedElsewhere?: ReadonlySet<string>;
 	onSelect: (optionId: string) => void;
 	onSubItemSelect: (uuid: string) => void;
 }
