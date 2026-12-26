@@ -5,6 +5,7 @@
 	import getDamageTypeLabel from '#utils/damage/getDamageTypeLabel.js';
 	import localize from '#utils/localize.js';
 	import sortItems from '#utils/documents/sortItems.js';
+	import enrichDocumentHTML from '#utils/documents/enrichDocumentHTML.js';
 	import { SYSTEM_ID } from '#system';
 	import { isMonsterFeature, rawDescriptionOf } from '#view/actorSheets/shared/itemFields.ts';
 	import ChargeIndicator from '#view/components/ChargeIndicator.svelte';
@@ -766,7 +767,7 @@
 		}}
 	>
 		<div class="nimble-attack-sequence-description">
-			{#await foundry.applications.ux.TextEditor.implementation.enrichHTML(descriptionOf(item)) then featureDescription}
+			{#await enrichDocumentHTML(descriptionOf(item), item) then featureDescription}
 				{#if featureDescription}
 					{@html featureDescription}
 				{/if}
@@ -1011,7 +1012,7 @@
 			class:nimble-monster-feature-description-wrapper--collapsed={getItemCollapsed(item)}
 		>
 			<div class="nimble-monster-feature-description">
-				{#await foundry.applications.ux.TextEditor.implementation.enrichHTML(descriptionOf(item)) then featureDescription}
+				{#await enrichDocumentHTML(descriptionOf(item), item) then featureDescription}
 					{#if featureDescription}
 						{@html featureDescription}
 					{/if}
@@ -1189,7 +1190,7 @@
 			class:nimble-monster-feature-description-wrapper--collapsed={getItemCollapsed(item)}
 		>
 			<div class="nimble-monster-feature-description">
-				{#await foundry.applications.ux.TextEditor.implementation.enrichHTML(descriptionOf(item)) then featureDescription}
+				{#await enrichDocumentHTML(descriptionOf(item), item) then featureDescription}
 					{#if featureDescription}
 						{@html featureDescription}
 					{/if}

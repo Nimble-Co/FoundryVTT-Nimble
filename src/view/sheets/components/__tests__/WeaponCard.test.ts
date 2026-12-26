@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/svelte';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { NimbleCharacter } from '../../../../documents/actor/character.js';
 import WeaponCard from '../WeaponCard.svelte';
@@ -141,5 +141,41 @@ describe('WeaponCard', () => {
 			'data-tooltip',
 			'Requires Strength 2. You have 0. Weapons used without proficiency cannot crit.',
 		);
+	});
+
+	describe('expanded description', () => {
+		const enrichHTML = foundry.applications.ux.TextEditor.implementation
+			.enrichHTML as unknown as ReturnType<typeof vi.fn>;
+
+		afterEach(() => {
+			enrichHTML.mockImplementation((html: string) => Promise.resolve(html));
+		});
+
+		it('resolves an @ formula against the roll data of the actor', async () => {
+			enrichHTML.mockImplementation(
+				(raw: string, options?: { rollData?: Record<string, unknown> }) =>
+					Promise.resolve(
+						raw.replace(/\[\[@(\w+)\]\]/g, (_, key: string) =>
+							String(options?.rollData?.[key] ?? 0),
+						),
+					),
+			);
+			const actor = {
+				getRollData: () => ({ key: 3 }),
+				items: { get: (id: string) => (id === 'rage' ? rage : undefined) },
+			};
+			const rage = { isEmbedded: true, actor, getRollData: () => ({ description: '' }) };
+
+			render(WeaponCard, {
+				name: 'Rage',
+				actor: actor as unknown as NimbleCharacter,
+				itemId: 'rage',
+				description: 'A maximum of [[@key]] Fury Dice.',
+				isExpanded: true,
+				onclick: vi.fn(),
+			});
+
+			expect(await screen.findByText('A maximum of 3 Fury Dice.')).toBeInTheDocument();
+		});
 	});
 });

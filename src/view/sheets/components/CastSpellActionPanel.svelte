@@ -1,4 +1,5 @@
 <script>
+	import enrichDocumentHTML from '#utils/documents/enrichDocumentHTML.ts';
 	import { getContext } from 'svelte';
 	import localize from '../../../utils/localize.js';
 	import { createSpellPanelState } from './CastSpellActionPanel.svelte.ts';
@@ -138,7 +139,7 @@
 								{#if spellEffects.baseEffect}
 									<div class="spell-card__effect-section">
 										<strong>{localize('NIMBLE.ui.heroicActions.baseEffect')}</strong>
-										{#await foundry.applications.ux.TextEditor.implementation.enrichHTML(spellEffects.baseEffect) then enrichedEffect}
+										{#await enrichDocumentHTML(spellEffects.baseEffect, spell) then enrichedEffect}
 											{@html enrichedEffect}
 										{:catch}
 											{@html spellEffects.baseEffect}
@@ -148,7 +149,7 @@
 								{#if spellEffects.higherLevelEffect}
 									<div class="spell-card__effect-section">
 										<strong>{localize('NIMBLE.ui.heroicActions.higherLevelEffect')}</strong>
-										{#await foundry.applications.ux.TextEditor.implementation.enrichHTML(spellEffects.higherLevelEffect) then enrichedEffect}
+										{#await enrichDocumentHTML(spellEffects.higherLevelEffect, spell) then enrichedEffect}
 											{@html enrichedEffect}
 										{:catch}
 											{@html spellEffects.higherLevelEffect}
