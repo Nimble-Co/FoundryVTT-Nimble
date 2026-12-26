@@ -22,11 +22,13 @@ declare namespace ReplaceFeatureRule {
 
 /**
  * Names, by identifier, a feature of the hero that this feature replaces. The replace step in data
- * preparation (`prepareReplaced`) reads the stored rule, so the rule itself does nothing when it runs.
+ * preparation (`prepareReplaced`) reads the stored rule before the actor's tags exist, so the rule
+ * has no predicate and does nothing when it runs.
  */
 class ReplaceFeatureRule extends NimbleBaseRule<ReplaceFeatureRule.Schema> {
 	static override worksOnEffects = false;
 	static override itemTypes: RuleItemTypes = ['feature'];
+	static override usesPredicate = false;
 
 	static override group = 'grants';
 	static override description = 'NIMBLE.rules.replaceFeature.description';
