@@ -9,8 +9,15 @@
 	import { SYSTEM_ID } from '#system';
 	import { createDiceDivisionState } from './diceDivisionState.svelte.ts';
 	import { createItemActivationConfigDialogState } from './itemActivationConfigDialogState.svelte.ts';
-	import { damagePreviewsWithDice, previewRollData } from './itemActivationConfigDialogHelpers.ts';
+	import {
+		costDamageLine,
+		costHealingLine,
+		damagePreviewsWithDice,
+		previewRollData,
+		spendButtonLabel,
+	} from './itemActivationConfigDialogHelpers.ts';
 	import AmountStepper from './components/AmountStepper.svelte';
+	import HitDiceCostRows from './components/HitDiceCostRows.svelte';
 	import DualWieldField from './components/DualWieldField.svelte';
 	import ActorTransformCreaturePicks from './components/ActorTransformCreaturePicks.svelte';
 	import ActorTransformFeaturePicks from './components/ActorTransformFeaturePicks.svelte';
@@ -42,6 +49,11 @@
 		diceDivision,
 		actorTransformQuestions,
 		freeOfUses,
+		lead,
+		leadIcon,
+		note,
+		cancelLabel,
+		namesSpend,
 	}: ItemActivationConfigDialogProps = $props();
 
 	const state = createItemActivationConfigDialogState({
@@ -65,6 +77,7 @@
 	};
 	const shownName = $derived(userItemName(item));
 	const button = $derived(BUTTONS[state.useButton]);
+	const spendLabel = $derived(namesSpend ? spendButtonLabel(state.chosenResourceCosts) : '');
 	const division = createDiceDivisionState(untrack(() => diceDivision));
 	const keptInUse = $derived(!!state.keptAmount && state.usesKeptAmount);
 	const rollsNoDice = $derived(keptInUse || !!state.maxDamageChoice || !state.rollsNow);
@@ -76,6 +89,15 @@
 
 	const previewData = $derived(previewRollData(rollData, state.chosenResourceCosts));
 	const damageLines = $derived(damagePreviewsWithDice(state.damagePreviews, previewData));
+	const spendLine = $derived(
+		[
+			state.spendLine,
+			costHealingLine(item, previewData),
+			costDamageLine(item, previewData, state.modifiedFormulas[0]),
+		]
+			.filter(Boolean)
+			.join(' '),
+	);
 
 	function onSubmit() {
 		if (state.situationalModifiers !== '') {
@@ -141,14 +163,18 @@
 <RollWindow
 	title={shownName}
 	img={item.img}
-	rollLabel={localize(button.label)}
+	rollLabel={spendLabel || localize(button.label)}
 	rollIcon={button.icon}
 	rollDisabledReason={state.cannotRollReason || division.cannotRollReason}
+	{lead}
+	{leadIcon}
+	{note}
+	{cancelLabel}
 	oncancel={() => dialog.close()}
 	onroll={onSubmit}
 >
 	{#if attackNote}<p class="spends">{attackNote}</p>{/if}
-	{#if state.spendLine}<p class="spends">{state.spendLine}</p>{/if}
+	{#if spendLine}<p class="spends">{spendLine}</p>{/if}
 
 	<ActorTransformCreaturePicks picks={state.creaturePicks} />
 	<ActorTransformFeaturePicks picks={state.featurePicks} />
@@ -358,6 +384,15 @@
 			</div>
 		</div>
 	{/if}
+
+	<HitDiceCostRows
+		costs={state.hitDiceCosts}
+		onadjust={state.adjustResourceAmount}
+		onset={(key, value) => {
+			state.setResourceAmount(key, value);
+			return state.resourceAmounts[key] ?? 0;
+		}}
+	/>
 
 	{#if state.variableChargeSpends.length > 0}
 		<div>

@@ -168,8 +168,11 @@ export type ApplyEffectNode = {
 	largestTargetSize?: string | null;
 	condition?: string | null;
 	lastsUntil?: Moment[];
-	/** `savers`: each creature whose save from the card has the result of the step's branch. */
-	recipient: 'self' | 'targets' | 'savers';
+	/**
+	 * `savers`: each creature whose save from the card has the result of the step's branch.
+	 * `heroes`: every hero a player owns, and the user; it applies on use, as `self` does.
+	 */
+	recipient: 'self' | 'targets' | 'savers' | 'heroes';
 	/** A temp healing node of the same card: the effect gives that temp HP and takes back what is left. */
 	tempHealingNodeId?: string | null;
 	/** A move node of the same card: it makes no offer until the effect applies. */
@@ -271,7 +274,8 @@ export type DamageOutcomeNode = {
 export type HealingNode = {
 	id: string;
 	type: 'healing';
-	healingType: 'healing' | 'tempHealing';
+	/** `setHp`: the user's HP becomes the value, not above max HP. It goes to the user. */
+	healingType: 'healing' | 'tempHealing' | 'setHp';
 	formula: string;
 	/** `self` goes to the one who used the item, with no target. Absent goes to the card's targets. */
 	recipient?: 'self';

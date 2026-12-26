@@ -7,6 +7,7 @@
 		type OptionControlsView,
 	} from './spellUpcastDialogState.svelte.ts';
 	import AmountStepper from './components/AmountStepper.svelte';
+	import HitDiceCostRows from './components/HitDiceCostRows.svelte';
 	import KeptAmountField from './components/KeptAmountField.svelte';
 	import DamageMultiplierField from './components/DamageMultiplierField.svelte';
 	import ActorTransformCreaturePicks from './components/ActorTransformCreaturePicks.svelte';
@@ -107,6 +108,10 @@
 	img={spell?.parent?.img ?? dialog?.item?.img}
 	rollIcon="fa-solid fa-wand-magic-sparkles"
 	rollLabel={localize(spellUpcastDialog.castSpell)}
+	lead={data.lead}
+	leadIcon={data.leadIcon}
+	note={data.note}
+	cancelLabel={data.cancelLabel}
 	oncancel={() => dialog.close()}
 	onroll={onCast}
 >
@@ -282,6 +287,15 @@
 			{/each}
 		</div>
 	{/if}
+
+	<HitDiceCostRows
+		costs={upcast.hitDiceCosts}
+		onadjust={upcast.adjustResourceAmount}
+		onset={(key, value) => {
+			upcast.setResourceAmount(key, value);
+			return upcast.resourceAmounts[key] ?? 0;
+		}}
+	/>
 
 	{#if upcast.canHideRoll}
 		<label class="check">

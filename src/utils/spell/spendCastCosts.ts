@@ -3,16 +3,10 @@ import type { ConfirmBeyond, ResourceCost } from '#types/resourceCost.d.ts';
 import type { CastCostPayer, ResolvedSpellCost, SpellCostFailure } from '#types/spellCost.d.ts';
 import type { PoolUse } from '#types/useOption.d.ts';
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
-import { giveBack, receiptOf, recordTaken, spendMana } from '../cost/costLedger.js';
+import { giveBack, receiptOf, spendCost, spendMana } from '../cost/costLedger.js';
 import { notEnoughNotice, resourceCostRefusal } from '../cost/itemResourceCosts.js';
 import { emptyPoolNotice, spendPoolUses } from '../cost/poolUses.js';
-import {
-	fixedAmountOf,
-	goesBeyond,
-	manaOf,
-	spendResource,
-	usedBefore,
-} from '../cost/resourceCost.js';
+import { fixedAmountOf, goesBeyond, manaOf, usedBefore } from '../cost/resourceCost.js';
 import { applyOverdraftConsequence } from './spellCost.js';
 import { spendSpellCost } from './spendSpellCost.js';
 import { validateSpellCost } from './validateSpellCost.js';
@@ -198,12 +192,11 @@ export async function spendCastCosts(
 				taken.push({ ...each, amount: share.take });
 				continue;
 			}
-			const amount = await spendResource(actor, each);
+			const part = receiptOf();
+			const amount = await spendCost(actor, each, part.paid);
 			if (amount === null) {
 				return fail({ paid: false, notice: resourceCostRefusal(actor, [each]) ?? '' });
 			}
-			const part = receiptOf();
-			recordTaken(part.paid, each.kind, amount);
 			receipts.push(part);
 			taken.push({ ...each, amount });
 		}

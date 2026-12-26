@@ -12,7 +12,8 @@ export function changesCard(card: StepCard): boolean {
 /** The GM, the author of the card, and for a step on the targets a player who owns one of them. */
 export function mayClickStep(card: StepCard, recipient: string): boolean {
 	if (changesCard(card)) return true;
-	return recipient !== 'self' && cardTargets(card).some((actor) => actor.isOwner === true);
+	if (recipient === 'self' || recipient === 'heroes') return false;
+	return cardTargets(card).some((actor) => actor.isOwner === true);
 }
 
 function stepOf(card: StepCard, nodeId: string): EffectNode | undefined {

@@ -556,12 +556,12 @@ export function createItemActivationConfigDialogState(
 
 	const damageFormula = $derived(damageEffects[0]?.formula || '0');
 
-	// Pool dice are appended as a flat bonus to the FIRST damage roll only —
-	// matches "Add a Fury Die to every STR attack" (one attack = one damage roll).
+	// What the player adds goes on the FIRST damage roll only, as the card rolls it:
+	// "Add a Fury Die to every STR attack" (one attack = one damage roll).
 	const modifiedFormulas = $derived.by(() =>
 		damageEffects.map((effect, index) => {
 			let formula = effect.formula;
-			if (situationalModifiers !== '') {
+			if (index === 0 && situationalModifiers !== '') {
 				formula += `+${situationalModifiers}`;
 			}
 			if (index === 0 && poolBonusFormula) {
@@ -573,6 +573,7 @@ export function createItemActivationConfigDialogState(
 			return {
 				formula,
 				damageType: effect.damageType,
+				...(effect.toldInTopLine ? { toldInTopLine: true } : {}),
 			};
 		}),
 	);
@@ -663,6 +664,7 @@ export function createItemActivationConfigDialogState(
 		},
 		get cannotRollReason() {
 			if (weaponAttack !== '' && !chosenWeapon) return localize('NIMBLE.rollWindow.noWeapon');
+			if (resources.hitDiceShort) return resources.hitDiceShort;
 			const unpaid = chargeCosts.find((cost) => cost.current < cost.amount);
 			return unpaid ? localize('NIMBLE.rollWindow.noCharge', { pool: unpaid.label }) : '';
 		},
@@ -717,6 +719,10 @@ export function createItemActivationConfigDialogState(
 		canHideRoll: canHideRoll(actor),
 		get variableResourceCosts() {
 			return resources.variableCosts;
+		},
+		/** The Hit Dice costs, with one stepper row for each die size. */
+		get hitDiceCosts() {
+			return resources.hitDiceCosts;
 		},
 		get resourceAmounts() {
 			return resources.amounts;

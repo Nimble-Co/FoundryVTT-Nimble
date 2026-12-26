@@ -127,11 +127,24 @@ export function cardTargets(card: EffectCard): CardActor[] {
 		.filter((actor): actor is CardActor => !!actor);
 }
 
-/** The creatures a step of the card goes to: its user, or the card's targets. */
+/** Every hero a player owns, and the user of the card. */
+function heroesAndUser(card: EffectCard): CardActor[] {
+	const heroes = [...((game.actors ?? []) as Iterable<unknown>)].filter(
+		(actor) =>
+			(actor as { type?: string }).type === 'character' &&
+			(actor as { hasPlayerOwner?: boolean }).hasPlayerOwner === true,
+	) as CardActor[];
+	const user = cardUser(card);
+	if (!user || heroes.some((hero) => hero.uuid === user.uuid)) return heroes;
+	return [user, ...heroes];
+}
+
+/** The creatures a step of the card goes to: its user, the card's targets, or every hero. */
 export function stepRecipients(
 	card: EffectCard,
 	node: { recipient: string; largestTargetSize?: string | null },
 ): CardActor[] {
+	if (node.recipient === 'heroes') return heroesAndUser(card);
 	if (node.recipient !== 'self') {
 		const largest = node.largestTargetSize ?? null;
 		return cardTargets(card).filter(

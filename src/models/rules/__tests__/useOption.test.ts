@@ -62,3 +62,13 @@ describe('the cost words of a Spell Option for a creature that does not own it y
 		);
 	});
 });
+
+describe('the resources a Spell or Attack Option can cost', () => {
+	it('offers the resources of one amount, not Hit Dice', () => {
+		const schema = UseOptionRule.defineSchema() as unknown as {
+			kind: { choices(): Record<string, string> };
+		};
+
+		expect(Object.keys(schema.kind.choices())).toEqual(['mana', 'hp', 'tempHp', 'wounds']);
+	});
+});

@@ -17,6 +17,7 @@ import type { PreparedUse } from '#types/preparedUse.d.ts';
 import type { SkillKeyType } from '#types/skillKey.js';
 import type { ActionCostChange } from '#types/useOption.d.ts';
 import { type ArmoredActor, actorArmorType } from '#utils/actor/actorArmorType.js';
+import { healWithHitDice } from '#utils/actor/healWithHitDice.js';
 import {
 	applyLevel,
 	type LevelStepActor,
@@ -60,7 +61,6 @@ import {
 	hitDiceUpdate,
 	permanentHitDice,
 	setHitDiceCurrent,
-	spendHitDice,
 } from '../../utils/actor/temporaryHitDice.js';
 import {
 	type ActorTransformHolder,
@@ -1240,32 +1240,18 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		const roll = new NimbleRoll(formula, this.getRollData() as NimbleRoll.Data);
 		await roll.evaluate();
 
-		// Update hit dice counts
-		const updates: Record<string, unknown> = {};
-		for (const [size, count] of Object.entries(selections)) {
-			if (count > 0) {
-				const after = spendHitDice(this.system.attributes.hitDice[size] ?? {}, count);
-				Object.assign(updates, hitDiceUpdate(size, after));
-			}
-		}
+		const { healed, woundsHealed } = await healWithHitDice(
+			this as unknown as NimbleCharacterInterface,
+			{
+				spent: selections,
+				rolls: [roll],
+				applyToHP,
+				modifier: strBonus,
+				maximized: maximizeHitDice,
+			},
+		);
 
-		await this.update(updates);
-
-		// Apply healing to HP if enabled
-		let healingApplied = 0;
-		if (applyToHP && roll.total) {
-			const currentHP = this.system.attributes.hp.value;
-			const maxHP = this.system.attributes.hp.max;
-			const newHP = Math.min(currentHP + roll.total, maxHP);
-			healingApplied = newHP - currentHP;
-
-			if (healingApplied > 0) {
-				await this.setCurrentHP(newHP);
-			}
-		}
-
-		// Output to chat
-		await this.outputHitDiceRoll(roll, selections, addStrBonus, applyToHP, healingApplied);
+		await this.outputHitDiceRoll(roll, selections, addStrBonus, applyToHP, healed, woundsHealed);
 	}
 
 	async outputHitDiceRoll(
@@ -1274,6 +1260,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		addStrBonus: boolean,
 		applyToHP: boolean,
 		healingApplied: number,
+		woundsHealed = 0,
 	) {
 		// Build dice summary string
 		const diceParts: string[] = [];
@@ -1350,9 +1337,18 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 				content += `<div class="nimble-hit-dice-roll__healing">`;
 				content += `<i class="fa-solid fa-heart"></i> Healed ${healingApplied} HP`;
 				content += `</div>`;
-			} else {
+			} else if (woundsHealed < 1) {
 				content += `<div class="nimble-hit-dice-roll__healing nimble-hit-dice-roll__healing--full">`;
 				content += `<i class="fa-solid fa-heart"></i> Already at max HP`;
+				content += `</div>`;
+			}
+			if (woundsHealed > 0) {
+				const words =
+					woundsHealed === 1
+						? localize('NIMBLE.hitDiceWounds.rollCardOneWound')
+						: localize('NIMBLE.hitDiceWounds.rollCardWounds', { count: String(woundsHealed) });
+				content += `<div class="nimble-hit-dice-roll__healing">`;
+				content += `<i class="fa-solid fa-mountain"></i> ${words}`;
 				content += `</div>`;
 			}
 		}
@@ -2364,11 +2360,13 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		// trace. `force` bypasses the prompt; paths that manage the cost
 		// themselves pass `skipActionDeduction` and are never prompted. When an
 		// option in the dialog can change the actions, the gate waits for the
-		// dialog and checks the final cost.
+		// dialog and checks the final cost. A use that answers a question waits
+		// too, so its window, which asks the question, opens first.
 		const checksAfterDialog =
 			!!item &&
 			paysActions &&
-			(offersActionCostChange(this, item) ||
+			(!!options.question ||
+				offersActionCostChange(this, item) ||
 				beforeCardSteps(item as never).some((step) => !step.freeOf.includes('action')));
 		if (item && paysActions && !checksAfterDialog) {
 			if (!(await this.#confirmActions(item, itemActionCost, force))) return null;

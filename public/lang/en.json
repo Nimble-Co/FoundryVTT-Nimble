@@ -641,6 +641,7 @@
 				"heading": "Effects",
 				"applyToTargets": "Apply to Targets",
 				"applyToYou": "Apply to You",
+				"applyToHeroes": "Apply to Every Hero",
 				"on": "On {names}",
 				"nowA": "On {names}, now a {form}",
 				"nowAn": "On {names}, now an {form}",
@@ -689,6 +690,7 @@
 			"concentrationApplied": "Concentration Applied",
 			"concentrationFailed": "The concentration condition could not be applied to the caster.",
 			"healing": "Healing",
+			"setHp": "Set HP",
 			"chaos": {
 				"title": "Chaos Table",
 				"rollOnce": "Roll once",
@@ -1022,6 +1024,7 @@
 					"damage": "{amount} damage to {name}",
 					"tempHp": "{amount} temp HP to {name}",
 					"healing": "{amount} healing to {name}",
+					"setHp": "HP of {name} set to {amount}",
 					"effect": "{effect} on {name}",
 					"effectUnnamed": "an effect on {name}",
 					"wounds": "Wounds to {name}",
@@ -1864,6 +1867,7 @@
 		"healingTypes": {
 			"healing": "Healing",
 			"tempHealing": "Temporary Healing",
+			"setHp": "Set HP to",
 			"tempHealingNotGranted": "{name} keeps their {temp} temp HP in place of the new {amount}."
 		},
 		"languages": {
@@ -2279,8 +2283,10 @@
 			"grantItem": "Item",
 			"grantProficiency": "Proficiency",
 			"grantSpells": "Spells",
+			"fieldRestBonus": "Field Rest Bonus",
 			"healingPotionBonus": "Healing Potion Bonus",
 			"hitDiceAdvantage": "Hit Dice Advantage",
+			"hitDiceHealWounds": "Hit Dice Heal Wounds",
 			"incrementHitDice": "Increment Hit Dice",
 			"initiativeBonus": "Initiative Bonus",
 			"initiativeMessage": "Initiative Message",
@@ -2522,15 +2528,16 @@
 				}
 			},
 			"resourceCost": {
-				"description": "Spend mana or temp HP, or sacrifice HP or Wounds, each time the item is used. A use the creature cannot cover stops before the roll.",
+				"description": "Spend mana, temp HP or Hit Dice, or sacrifice HP or Wounds, each time the item is used. A use the creature cannot cover stops before the roll.",
 				"kind": {
 					"label": "Resource",
-					"hint": "What each use takes. Mana and temp HP are spent. HP and Wounds are sacrificed. A sacrifice of HP is not damage. The creature must keep at least 1 HP, unless Using Beyond What You Have allows more.",
+					"hint": "What each use takes. Mana, temp HP and Hit Dice are spent. HP and Wounds are sacrificed. A sacrifice of HP is not damage. The creature must keep at least 1 HP, unless Using Beyond What You Have allows more.",
 					"choices": {
 						"mana": "Mana",
 						"hp": "HP",
 						"tempHp": "Temp HP",
-						"wounds": "Wounds"
+						"wounds": "Wounds",
+						"hitDice": "Hit Dice"
 					}
 				},
 				"spendMode": {
@@ -2560,6 +2567,18 @@
 						"notAllowed": "Not Allowed",
 						"allowed": "Allowed"
 					}
+				},
+				"hitDiceMin": {
+					"label": "Least Hit Dice",
+					"hint": "The least Hit Dice a use spends: a number or a formula. A hero with fewer cannot use the item. The player picks the dice of each size in the roll window, temporary dice first. The item's formulas read the count as @cost.hitDice and the sum of the dice as @cost.hitDiceRoll."
+				},
+				"hitDiceMax": {
+					"label": "Most Hit Dice",
+					"hint": "The most Hit Dice a use spends: a number or a formula. Leave it empty to let the player spend all the Hit Dice the hero has."
+				},
+				"fieldRestMaximize": {
+					"label": "Field Rest maximum",
+					"hint": "The rules that give Hit Dice their maximum at a Field Rest, such as Odd Constitution, give the spent dice their maximum too. Leave it off for a feature that uses the sum rolled. Advantage at a Field Rest does not apply."
 				}
 			},
 			"useOption": {
@@ -3273,6 +3292,20 @@
 				"description": "Add a flat or formula-based bonus to healing received from potions.",
 				"value": {
 					"label": "Bonus"
+				}
+			},
+			"fieldRestBonus": {
+				"description": "Add HP once to the creature's next Field Rest heal when it spends 1 or more Hit Dice. The Field Rest window shows it as a ticked line with the name of the creature that gave it, and the player can untick it.",
+				"value": {
+					"label": "HP",
+					"hint": "On an effect, the system reads @ values from the creature that applies the effect, at that time. 0 or less gives nothing."
+				}
+			},
+			"hitDiceHealWounds": {
+				"description": "When the creature spends Hit Dice to heal, the player can heal Wounds in place of HP. After the roll, a window asks how many Wounds to heal. The player sets the number with minus, plus and Max buttons, or chooses to heal no Wounds.",
+				"hpPerWound": {
+					"label": "HP for each Wound",
+					"hint": "The HP of the heal that 1 Wound takes. The roll counts in full, with the HP that rules add once, such as Song of Rest."
 				}
 			},
 			"hitDiceAdvantage": {
@@ -4650,13 +4683,14 @@
 				}
 			},
 			"wouldDropToZero": {
-				"description": "When the creature would drop from above 0 HP to 0, this can stop the drop or leave them at 1 HP. Stopping the drop also stops the Wound that drop would cause. Damage while they are already at 0 HP is not this. A move here lets them move away instead of taking the damage.",
+				"description": "When the creature would drop from above 0 HP to 0, this can stop the drop, leave them at 1 HP, or open the roll window of this item, whose use stops the drop. Stopping the drop also stops the Wound that drop would cause. Damage while they are already at 0 HP is not this. A move here lets them move away instead of taking the damage.",
 				"response": {
 					"label": "Instead",
-					"hint": "Stop the drop, or leave them at 1 HP.",
+					"hint": "Stop the drop, leave them at 1 HP, or open the roll window of this item for its owner. A use stops the drop, and then the item's steps run. Let it happen, or no answer in 5 minutes, lets the drop happen. It asks only when the item can be used.",
 					"choices": {
 						"prevent": "Take no damage",
-						"floor": "Stay at 1 HP"
+						"floor": "Stay at 1 HP",
+						"useItem": "Use this item"
 					}
 				},
 				"choice": {
@@ -5118,8 +5152,11 @@
 				"hp": "{amount} HP",
 				"tempHp": "{amount} temp HP",
 				"wound": "{amount} Wound",
-				"wounds": "{amount} Wounds"
+				"wounds": "{amount} Wounds",
+				"hitDie": "{amount} Hit Die",
+				"hitDice": "{amount} Hit Dice"
 			},
+			"hitDiceRollLine": "{line}. Roll {roll}: {total}",
 			"dialog": {
 				"mana": "{amount} Mana"
 			},
@@ -6155,6 +6192,14 @@
 				"skip": "Let it happen",
 				"offer": "{name} can change this drop to 0 HP. Use it?"
 			},
+			"useItem": {
+				"lead": "You take {damage} damage and would drop to 0 HP.",
+				"leadNoDamage": "You would drop to 0 HP.",
+				"leadOther": "{name} takes {damage} damage and would drop to 0 HP.",
+				"leadOtherNoDamage": "{name} would drop to 0 HP.",
+				"note": "You do not drop to 0 HP and get no Wound.",
+				"noteOther": "{name} does not drop to 0 HP and gets no Wound."
+			},
 			"move": {
 				"chooseTitle": "Move for free?",
 				"use": "Move",
@@ -6233,7 +6278,27 @@
 			"rolled": "Rolled",
 			"advantage": "Advantage",
 			"restedWithoutSpending": "Rested without spending hit dice",
-			"manaRestored": "Mana Restored"
+			"manaRestored": "Mana Restored",
+			"bonus": "{label}: +{amount} HP",
+			"bonusSource": "({source})",
+			"bonusNeedsDice": "Spend 1 or more Hit Dice to get this HP",
+			"woundsHealed": "Wounds Healed"
+		},
+		"hitDiceWounds": {
+			"heal": "You heal <strong>{total} HP</strong> ({parts}).",
+			"ruleOneWound": "For every {hp} HP, you can heal 1 Wound instead. You have 1 Wound.",
+			"ruleWounds": "For every {hp} HP, you can heal 1 Wound instead. You have {wounds} Wounds.",
+			"healOneWound": "Heal 1 Wound",
+			"healWounds": "Heal {count} Wounds",
+			"andHp": "and {hp} HP",
+			"none": "No Wounds, heal {hp} HP",
+			"toHeal": "Wounds to heal",
+			"upTo": "up to {count}",
+			"fewer": "Fewer Wounds",
+			"more": "More Wounds",
+			"max": "Max",
+			"rollCardOneWound": "Healed 1 Wound",
+			"rollCardWounds": "Healed {count} Wounds"
 		},
 		"optionSwap": {
 			"cardHeading": "Options Changed",
@@ -6530,6 +6595,7 @@
 				"recipients": {
 					"targets": "The targets",
 					"self": "The creature that uses this",
+					"heroes": "Every hero a player owns, and the user",
 					"saversFail": "Each creature that fails",
 					"saversPass": "Each creature that saves"
 				},
@@ -6614,6 +6680,7 @@
 			"damageType": "Damage Type",
 			"healingType": "Healing Type",
 			"healingRecipient": "Who gets it?",
+			"setHpHint": "The HP of the one who uses it becomes this value, but not more than their max HP. A value below their HP lowers it.",
 			"healingRecipients": {
 				"targets": "The targets",
 				"self": "The one who uses it"
@@ -6769,6 +6836,7 @@
 			}
 		},
 		"rollWindow": {
+			"spendCost": "Spend {cost}",
 			"divideDice": {
 				"heading": "Divide the dice ({source})",
 				"given": "{given}/{dice} dice set",
@@ -6783,6 +6851,7 @@
 			"noWeapon": "You have no weapon of this kind.",
 			"noWeaponFor": "{item}: you have no weapon of this kind.",
 			"noCharge": "{pool}: none left.",
+			"hitDiceShort": "Pick {cost} or more.",
 			"spendCharge": "{count} from {pool} ({left} left after)",
 			"lessMana": "Spend 1 less mana",
 			"dualWield": {
@@ -6826,6 +6895,21 @@
 			"useSpends": "This spends {cost}.",
 			"useSacrifices": "You sacrifice {cost}.",
 			"useSpendsAndSacrifices": "This spends {spent} and you sacrifice {sacrificed}.",
+			"costHealing": {
+				"target": {
+					"hp": "Your target heals {formula}.",
+					"tempHp": "Your target gains {formula} temp HP."
+				},
+				"self": {
+					"hp": "You heal {formula}.",
+					"tempHp": "You gain {formula} temp HP.",
+					"setHp": "Your HP becomes {formula}."
+				}
+			},
+			"costDamage": {
+				"plain": "Each target takes {formula} {type} damage.",
+				"withConditions": "Each target takes {formula} {type} damage and is {conditions}."
+			},
 			"tierBase": "Tier {tier}, the base cost",
 			"tierUpcast": "Upcast to tier {tier}, {tier} mana"
 		},
@@ -6841,6 +6925,12 @@
 				},
 				"increment": "One more: {label}",
 				"decrement": "One less: {label}"
+			},
+			"hitDiceCost": {
+				"heading": "Hit Dice",
+				"label": "d{size} Hit Dice",
+				"temporaryOne": "1 of them is temporary. Temporary Hit Dice go first.",
+				"temporaryMany": "{count} of them are temporary. Temporary Hit Dice go first."
 			},
 			"spendCharge": {
 				"increment": "Spend one more from {pool}",

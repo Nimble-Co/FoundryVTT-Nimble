@@ -36,6 +36,7 @@ import { DyingActionLimitRule } from '../models/rules/dyingActionLimit.js';
 import { EmptyPoolsAtEndRule } from '../models/rules/emptyPoolsAtEnd.js';
 import { EscapeDamageRule } from '../models/rules/escapeDamage.js';
 import { ExtraTargetsRule } from '../models/rules/extraTargets.js';
+import { FieldRestBonusRule } from '../models/rules/fieldRestBonus.js';
 import { ForcedMovementDistanceRule } from '../models/rules/forcedMovementDistance.js';
 import { FreeAssessRule } from '../models/rules/freeAssess.js';
 import { FreeMoveRule } from '../models/rules/freeMove.js';
@@ -52,6 +53,7 @@ import { HealingPotionBonusRule } from '../models/rules/healingPotionBonus.js';
 import { HeldRollRule } from '../models/rules/heldRoll.js';
 import { HitConditionRule } from '../models/rules/hitCondition.js';
 import { HitDiceAdvantageRule } from '../models/rules/hitDiceAdvantage.js';
+import { HitDiceHealWoundsRule } from '../models/rules/hitDiceHealWounds.js';
 import { HoldOnTargetRule } from '../models/rules/holdOnTarget.js';
 import { IncrementHitDiceRule } from '../models/rules/incrementHitDice.js';
 import { InitiativeBonusRule } from '../models/rules/initiativeBonus.js';
@@ -152,8 +154,10 @@ export const RULE_CLASSES = {
 	grantItem: ItemGrantRule,
 	grantProficiency: GrantProficiencyRule,
 	grantSpells: GrantSpellsRule,
+	fieldRestBonus: FieldRestBonusRule,
 	healingPotionBonus: HealingPotionBonusRule,
 	hitDiceAdvantage: HitDiceAdvantageRule,
+	hitDiceHealWounds: HitDiceHealWoundsRule,
 	incrementHitDice: IncrementHitDiceRule,
 	initiativeBonus: InitiativeBonusRule,
 	initiativeMessage: InitiativeMessageRule,

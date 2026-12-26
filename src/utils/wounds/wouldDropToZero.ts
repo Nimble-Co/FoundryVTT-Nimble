@@ -8,6 +8,8 @@ export type DropResponse = 'land' | 'prevent' | 'floor';
 
 export interface WouldDropPlan {
 	response: 'prevent' | 'floor';
+	/** The uuid of the item whose use is the question. A use prevents the drop. */
+	useItem?: string;
 	woundInstead: number;
 	moveDistance: number;
 	moveDirection?: MoveDirection;
@@ -23,6 +25,8 @@ export interface WouldDropRequest {
 	source?: WoundSource | null;
 	/** True when the drop comes from an attack card. Setting HP to 0 is not an attack. */
 	attack?: boolean;
+	/** The damage that would drop the creature. Null when HP is set to 0. */
+	damage?: number | null;
 	choose?: (offer: WouldDropOffer) => Promise<boolean>;
 	watchers?: readonly WoundCreature[];
 }
@@ -40,6 +44,7 @@ interface DropRule {
 	priority?: number;
 	appliesTo?: () => boolean;
 	choice?: string;
+	response?: string;
 	label?: string;
 	parentDocument?: { name?: string | null } | null;
 	matchesDrop?: (request: WouldDropRequest) => boolean;
@@ -48,12 +53,23 @@ interface DropRule {
 }
 
 async function askDrop(
-	actor: WoundCreature,
+	holder: WoundCreature,
 	offer: WouldDropOffer,
-	choose: WouldDropRequest['choose'],
+	plan: WouldDropPlan,
+	request: WouldDropRequest,
 ): Promise<boolean> {
-	if (choose) return choose(offer);
-	return askOwner(actor, { kind: 'drop', name: offer.name });
+	if (!plan.useItem) {
+		if (request.choose) return request.choose(offer);
+		return askOwner(holder, { kind: 'drop', name: offer.name });
+	}
+	const other = holder !== request.actor && holder.uuid !== request.actor.uuid;
+	return askOwner(holder, {
+		kind: 'useItem',
+		name: offer.name,
+		itemUuid: plan.useItem,
+		damage: request.damage ?? null,
+		...(other ? { creature: request.actor.name ?? '' } : {}),
+	});
 }
 
 async function finish(
@@ -97,7 +113,8 @@ async function finish(
 export async function resolveWouldDropToZero(request: WouldDropRequest): Promise<WouldDropOutcome> {
 	const watching = rulesWatching<DropRule>(request.actor, 'wouldDropToZero', request.watchers);
 	const matches = (rule: DropRule) => !rule.matchesDrop || rule.matchesDrop(request);
-	const automatics = watching.filter(({ rule }) => rule.choice !== 'offer' && matches(rule));
+	const asks = (rule: DropRule) => rule.choice === 'offer' || rule.response === 'useItem';
+	const automatics = watching.filter(({ rule }) => !asks(rule) && matches(rule));
 	const first = automatics[0];
 	if (first) {
 		const plan = first.rule.planDrop?.(request.actor);
@@ -105,13 +122,14 @@ export async function resolveWouldDropToZero(request: WouldDropRequest): Promise
 	}
 
 	for (const { rule, holder } of watching) {
-		if (rule.choice !== 'offer' || !matches(rule)) continue;
+		if (!asks(rule) || !matches(rule)) continue;
 		const plan = rule.planDrop?.(request.actor);
 		if (!plan) continue;
 		const accepted = await askDrop(
 			holder,
 			{ name: ruleLabel(rule), response: plan.response },
-			request.choose,
+			plan,
+			request,
 		);
 		if (!accepted) continue;
 		return finish(request, rule, plan);

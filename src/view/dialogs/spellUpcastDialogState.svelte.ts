@@ -688,6 +688,7 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 			({ option, damageType }) => option.damageTypes.length > 0 && !damageType,
 		);
 		if (unpicked) return localize('NIMBLE.useOptions.choosePick', { name: unpicked.option.name });
+		if (resources.hitDiceShort) return resources.hitDiceShort;
 
 		// Only a tiered spell that costs mana; a class pool cost is checked on
 		// the activation path.
@@ -727,7 +728,9 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 		upcast: canUpcast
 			? { manaToSpend, choiceIndex: hasChoices ? choiceIndex : undefined }
 			: undefined,
-		...(resources.variableCosts.length > 0 ? { resourceAmounts: resources.amounts } : {}),
+		...(resources.variableCosts.length > 0 || resources.hitDiceCosts.length > 0
+			? { resourceAmounts: resources.amounts }
+			: {}),
 		...creaturePicks.submitted,
 		...featurePicks.submitted,
 		...(chosenOptions.length > 0
@@ -867,6 +870,9 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 		// Spend or Sacrifice amounts and Spell or Attack Options.
 		get variableResourceCosts() {
 			return resources.variableCosts;
+		},
+		get hitDiceCosts() {
+			return resources.hitDiceCosts;
 		},
 		get resourceAmounts() {
 			return resources.amounts;

@@ -1,4 +1,5 @@
 import { createSubscriber } from 'svelte/reactivity';
+import { healsTheUser } from '#stepKinds/healing/healsTheUser.ts';
 import { SYSTEM_ID, systemHookName } from '#system';
 import type { CardEvent, CardEventMoment, EventHost, EventSink } from '#types/cardEvent.d.ts';
 import type { UseCosts } from '#types/costReceipt.d.ts';
@@ -586,6 +587,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			: null;
 		if (rolledFirst && (rolledFirst.activation === null || rolledFirst.rolls === null)) return null;
 
+		if (options.question?.signal?.aborted) return null;
 		const spent = await costs.spend();
 		if (!spent) return null;
 		const receipt = new UseReceipt(this.actor);
@@ -631,7 +633,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			let targets = chosen.targets.map((token) => token.document.uuid);
 			if (targets.length === 0) targets = causingCardTargets(chosen.free, this.actor);
 			const hasHealingEffect = activation.effects?.some(
-				(effect: { type: string }) => effect.type === 'healing',
+				(effect: EffectNode) => effect.type === 'healing' && !healsTheUser(effect),
 			);
 			if (targets.length === 0 && this.actor && hasHealingEffect && this._healsSelfWithNoTarget()) {
 				const actorTokens = this.actor.getActiveTokens();

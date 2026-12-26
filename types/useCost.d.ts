@@ -31,6 +31,8 @@ export interface PaidUseCost {
 	hp?: number;
 	/** Temp HP spent. Absent is none. */
 	tempHp?: number;
+	/** Hit Dice spent of each size, with the part that was temporary. Absent is none. */
+	hitDice?: Record<string, { count: number; temporary: number }>;
 	heroicReaction: {
 		combatId: string;
 		combatantId: string;

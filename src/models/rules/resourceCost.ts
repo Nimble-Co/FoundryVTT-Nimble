@@ -3,7 +3,7 @@ import type {
 	ResourceCostKind,
 	UsingBeyondWhatYouHave,
 } from '#types/resourceCost.d.ts';
-import { RESOURCE_COST_KINDS } from '../../utils/cost/resourceCost.js';
+import { AMOUNT_COST_KINDS, RESOURCE_COST_KINDS } from '../../utils/cost/resourceCost.js';
 import { shownItemName } from '../../utils/documents/shownItemName.js';
 import { type RuleItemTypes, USABLE_ITEM_TYPES } from './_itemTypes.js';
 import { withWidget } from './_widgetOption.js';
@@ -23,10 +23,15 @@ function beyondChoices(): Record<string, string> {
 	};
 }
 
-const isVariable = (data: Record<string, unknown>) => data.spendMode === 'variable';
+const isHitDice = (data: Record<string, unknown>) => data.kind === 'hitDice';
+const isVariable = (data: Record<string, unknown>) =>
+	data.spendMode === 'variable' && !isHitDice(data);
 
-/** The fields of one cost: resource, spend mode, amount, minimum, maximum and beyond. */
-function resourceCostFields() {
+/**
+ * The fields of one cost: resource, spend mode, amount, minimum, maximum and beyond. `kinds`
+ * lists the resources the cost offers.
+ */
+function resourceCostFields(kinds: readonly string[] = AMOUNT_COST_KINDS) {
 	const { fields } = foundry.data;
 
 	return {
@@ -38,26 +43,26 @@ function resourceCostFields() {
 			hint: 'NIMBLE.rules.resourceCost.kind.hint',
 			choices: () =>
 				Object.fromEntries(
-					RESOURCE_COST_KINDS.map((kind) => [
-						kind,
-						`NIMBLE.rules.resourceCost.kind.choices.${kind}`,
-					]),
+					kinds.map((kind) => [kind, `NIMBLE.rules.resourceCost.kind.choices.${kind}`]),
 				),
 		}),
-		spendMode: new fields.StringField({
-			required: true,
-			nullable: false,
-			initial: 'fixed',
-			label: 'NIMBLE.rules.resourceCost.spendMode.label',
-			hint: 'NIMBLE.rules.resourceCost.spendMode.hint',
-			choices: () =>
-				Object.fromEntries(
-					RESOURCE_COST_SPEND_MODES.map((mode) => [
-						mode,
-						`NIMBLE.rules.resourceCost.spendMode.choices.${mode}`,
-					]),
-				),
-		}),
+		spendMode: new fields.StringField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: 'fixed',
+				label: 'NIMBLE.rules.resourceCost.spendMode.label',
+				hint: 'NIMBLE.rules.resourceCost.spendMode.hint',
+				choices: () =>
+					Object.fromEntries(
+						RESOURCE_COST_SPEND_MODES.map((mode) => [
+							mode,
+							`NIMBLE.rules.resourceCost.spendMode.choices.${mode}`,
+						]),
+					),
+				showWhen: (data: Record<string, unknown>) => !isHitDice(data),
+			}),
+		),
 		amount: new fields.StringField(
 			withWidget({
 				required: true,
@@ -66,7 +71,7 @@ function resourceCostFields() {
 				label: 'NIMBLE.rules.resourceCost.amount.label',
 				hint: 'NIMBLE.rules.resourceCost.amount.hint',
 				widget: 'formula',
-				showWhen: (data: Record<string, unknown>) => !isVariable(data),
+				showWhen: (data: Record<string, unknown>) => !isVariable(data) && !isHitDice(data),
 			}),
 		),
 		min: new fields.StringField(
@@ -91,14 +96,58 @@ function resourceCostFields() {
 				showWhen: isVariable,
 			}),
 		),
-		beyond: new fields.StringField({
-			required: true,
-			nullable: false,
-			initial: 'notAllowed',
-			label: 'NIMBLE.rules.resourceCost.beyond.label',
-			hint: 'NIMBLE.rules.resourceCost.beyond.hint',
-			choices: beyondChoices,
-		}),
+		beyond: new fields.StringField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: 'notAllowed',
+				label: 'NIMBLE.rules.resourceCost.beyond.label',
+				hint: 'NIMBLE.rules.resourceCost.beyond.hint',
+				choices: beyondChoices,
+				showWhen: (data: Record<string, unknown>) => !isHitDice(data),
+			}),
+		),
+	};
+}
+
+/** The Hit Dice fields: the least and the most dice, and the Field Rest maximize rules. */
+function hitDiceFields() {
+	const { fields } = foundry.data;
+
+	return {
+		hitDiceMin: new fields.StringField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: '1',
+				label: 'NIMBLE.rules.resourceCost.hitDiceMin.label',
+				hint: 'NIMBLE.rules.resourceCost.hitDiceMin.hint',
+				widget: 'formula',
+				showWhen: isHitDice,
+			}),
+		),
+		hitDiceMax: new fields.StringField(
+			withWidget({
+				required: true,
+				nullable: false,
+				blank: true,
+				initial: '',
+				label: 'NIMBLE.rules.resourceCost.hitDiceMax.label',
+				hint: 'NIMBLE.rules.resourceCost.hitDiceMax.hint',
+				widget: 'formula',
+				showWhen: isHitDice,
+			}),
+		),
+		fieldRestMaximize: new fields.BooleanField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: false,
+				label: 'NIMBLE.rules.resourceCost.fieldRestMaximize.label',
+				hint: 'NIMBLE.rules.resourceCost.fieldRestMaximize.hint',
+				showWhen: isHitDice,
+			}),
+		),
 	};
 }
 
@@ -106,7 +155,8 @@ function schema() {
 	const { fields } = foundry.data;
 
 	return {
-		...resourceCostFields(),
+		...resourceCostFields(RESOURCE_COST_KINDS),
+		...hitDiceFields(),
 		type: new fields.StringField({
 			required: true,
 			nullable: false,
@@ -119,7 +169,7 @@ declare namespace ResourceCostRule {
 	type Schema = NimbleBaseRule.Schema & ReturnType<typeof schema>;
 }
 
-/** What one use of its item costs in mana, HP, temp HP or Wounds. */
+/** What one use of its item costs in mana, HP, temp HP, Wounds or Hit Dice. */
 class ResourceCostRule<
 	TSchema extends ResourceCostRule.Schema = ResourceCostRule.Schema,
 > extends NimbleBaseRule<TSchema> {
@@ -147,6 +197,15 @@ class ResourceCostRule<
 	/** What a use that needs more than the creature has does. */
 	declare beyond: UsingBeyondWhatYouHave;
 
+	/** The least Hit Dice a use spends, as a formula. Hit Dice kind only. */
+	declare hitDiceMin: string;
+
+	/** The most Hit Dice a use spends, as a formula; empty for all the hero has. */
+	declare hitDiceMax: string;
+
+	/** The Hit Dice roll uses the Field Rest maximize rules (Odd Constitution). */
+	declare fieldRestMaximize: boolean;
+
 	static override defineSchema(): ResourceCostRule.Schema {
 		return {
 			...NimbleBaseRule.defineSchema(),
@@ -165,6 +224,17 @@ class ResourceCostRule<
 			source: shownItemName(this.parentItem),
 			id: this.id,
 		};
+		if (this.kind === 'hitDice') {
+			const min = this.#amountOf(this.hitDiceMin ?? '1');
+			const max = String(this.hitDiceMax ?? '').trim();
+			return {
+				...cost,
+				beyond: 'notAllowed',
+				amount: min,
+				spend: { mode: 'variable', min: String(min), max: max && String(this.#amountOf(max)) },
+				fieldRestMaximize: this.fieldRestMaximize === true,
+			};
+		}
 		if (this.spendMode === 'variable') {
 			const min = this.#amountOf(this.min);
 			return {
@@ -193,13 +263,23 @@ class ResourceCostRule<
 	override tooltipInfo(props?: Map<string, string>): string {
 		return super.tooltipInfo(
 			new Map([
-				['kind', '"mana" | "hp" | "tempHp" | "wounds"'],
+				[
+					'kind',
+					props
+						? '"mana" | "hp" | "tempHp" | "wounds"'
+						: '"mana" | "hp" | "tempHp" | "wounds" | "hitDice"',
+				],
 				['spendMode', '"fixed" | "variable"'],
 				['amount', 'string'],
 				['min', 'string'],
 				['max', 'string'],
 				['beyond', '"notAllowed" | "allowed" | "halfMaxHpDamage"'],
-				...(props ?? []),
+				// A Use Option passes its own fields; it has no Hit Dice kind.
+				...(props ?? [
+					['hitDiceMin', 'string'],
+					['hitDiceMax', 'string'],
+					['fieldRestMaximize', 'boolean'],
+				]),
 			]),
 		);
 	}

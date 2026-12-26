@@ -1,5 +1,5 @@
 import type { CostReceipt, CostsSpent } from '#types/costReceipt.d.ts';
-import type { ConfirmBeyond, ResourceCost, ResourceCostKind } from '#types/resourceCost.d.ts';
+import type { AmountCostKind, ConfirmBeyond, ResourceCost } from '#types/resourceCost.d.ts';
 import type { CostPayer, PaidUseCost, UseCost } from '#types/useCost.d.ts';
 import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
 import { refundRuleCharge, spendRuleCharge } from '../chargePool/ruleChargeGate.js';
@@ -15,10 +15,11 @@ import {
 	getHeroicReactionAvailabilityUpdate,
 	type HeroicReactionKey,
 } from '../incomingReactions/heroicActions.js';
+import { returnHitDice, takeHitDice } from './hitDiceCost.js';
 import {
+	AMOUNT_COST_KINDS,
 	costsGoingBeyond,
 	fixedResourceCost,
-	RESOURCE_COST_KINDS,
 	resourceCostsOf,
 	returnResource,
 	spendResource,
@@ -93,7 +94,7 @@ async function spendMana(actor: CostPayer, amount: number): Promise<boolean> {
 }
 
 /** Record what a resource spend took on the paid record. */
-function recordTaken(paid: PaidUseCost, kind: ResourceCostKind, taken: number): void {
+function recordTaken(paid: PaidUseCost, kind: AmountCostKind, taken: number): void {
 	paid[kind] = (paid[kind] ?? 0) + taken;
 }
 
@@ -176,10 +177,11 @@ async function refundHeroicReaction(paid: NonNullable<PaidUseCost['heroicReactio
 
 /** Give back what `payCost` charged. */
 async function giveBack(actor: CostPayer, { cost, paid }: CostReceipt): Promise<void> {
-	for (const kind of RESOURCE_COST_KINDS) {
+	for (const kind of AMOUNT_COST_KINDS) {
 		const amount = paid[kind] ?? 0;
 		if (amount > 0) await returnResource(actor, kind, amount);
 	}
+	if (paid.hitDice) await returnHitDice(actor, paid.hitDice);
 	if (paid.charges > 0) await refundRuleCharge(actor, cost.chargePoolIdentifier, paid.charges);
 	if (paid.dice) {
 		const current = dicePoolById(actor, paid.dice.poolId)?.faces ?? [];
@@ -252,12 +254,32 @@ async function payCost(
 	}
 
 	for (const part of resourceCostsOf(cost)) {
-		const taken = await spendResource(actor, part);
-		if (taken === null) return fail();
-		recordTaken(paid, part.kind, taken);
+		if ((await spendCost(actor, part, paid)) === null) return fail();
 	}
 
 	return paid;
+}
+
+/** Spend one cost and record it on `paid`. Gives the amount taken, or null when it is short. */
+async function spendCost(
+	actor: CostPayer,
+	cost: ResourceCost,
+	paid: PaidUseCost,
+): Promise<number | null> {
+	if (cost.kind !== 'hitDice') {
+		const amount = await spendResource(actor, cost);
+		if (amount !== null) recordTaken(paid, cost.kind, amount);
+		return amount;
+	}
+	if (!isResourceSpendingAutomationEnabled()) return 0;
+	const hitDice = await takeHitDice(actor, cost.dice ?? {});
+	if (!hitDice) return null;
+	paid.hitDice ??= {};
+	for (const [size, { count, temporary }] of Object.entries(hitDice)) {
+		const before = paid.hitDice[size] ?? { count: 0, temporary: 0 };
+		paid.hitDice[size] = { count: before.count + count, temporary: before.temporary + temporary };
+	}
+	return Object.values(hitDice).reduce((sum, { count }) => sum + count, 0);
 }
 
 interface ResourceCostsSpent extends CostsSpent {
@@ -280,7 +302,7 @@ async function spendResourceCosts(
 	const receipt = receiptOf();
 	const taken: ResourceCost[] = [];
 	for (const cost of costs) {
-		const amount = await spendResource(actor, cost).catch(async (error) => {
+		const amount = await spendCost(actor, cost, receipt.paid).catch(async (error) => {
 			await giveBack(actor, receipt);
 			throw error;
 		});
@@ -288,7 +310,6 @@ async function spendResourceCosts(
 			await giveBack(actor, receipt);
 			return null;
 		}
-		recordTaken(receipt.paid, cost.kind, amount);
 		taken.push(isResourceSpendingAutomationEnabled() ? { ...cost, amount } : cost);
 	}
 	return { receipt, taken, beyond };
@@ -330,6 +351,7 @@ export {
 	payCost,
 	receiptOf,
 	recordTaken,
+	spendCost,
 	spendMana,
 	spendResourceCosts,
 	spendRuleChargeWithReceipt,
