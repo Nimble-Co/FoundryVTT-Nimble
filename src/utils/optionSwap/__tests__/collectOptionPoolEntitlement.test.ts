@@ -151,6 +151,75 @@ describe('collectOptionPoolEntitlement', () => {
 	});
 });
 
+describe('collectOptionPoolEntitlement, a group that a rule replaces', () => {
+	const ORDER_INSTEAD = new Map([
+		['combat-tactics', { groups: ['commanders-orders'], label: "Choose a Commander's Order" }],
+	]);
+
+	it('offers the replacing group at each level whose option names the replaced group', async () => {
+		const pools = await collectOptionPoolEntitlement(
+			index,
+			'commander',
+			8,
+			null,
+			[],
+			null,
+			ORDER_INSTEAD,
+		);
+
+		const pool = findPool(pools, 'commanders-orders');
+		expect(findPool(pools, 'combat-tactics')).toBeUndefined();
+		expect(pool?.grantedCount).toBe(5);
+		expect(pool?.slots).toEqual([
+			{ level: 2, groups: ['commanders-orders'], count: 2, optionLabel: null },
+			{
+				level: 4,
+				groups: ['commanders-orders'],
+				count: 1,
+				optionLabel: "Choose a Commander's Order",
+			},
+			{ level: 6, groups: ['commanders-orders'], count: 1, optionLabel: null },
+			{ level: 8, groups: ['commanders-orders'], count: 1, optionLabel: null },
+		]);
+	});
+
+	it('offers no member of the replaced group, and keeps what an alternative grants outright', async () => {
+		const plain = await collectOptionPoolEntitlement(index, 'commander', 8, null);
+		const replaced = await collectOptionPoolEntitlement(
+			index,
+			'commander',
+			8,
+			null,
+			[],
+			null,
+			ORDER_INSTEAD,
+		);
+
+		const tactics = (findPool(plain, 'combat-tactics')?.candidateUuids ?? []).filter(
+			(uuid) => !findPool(replaced, 'commanders-orders')?.candidateUuids.includes(uuid),
+		);
+		expect(tactics).toHaveLength(5);
+		expect(findPool(replaced, 'commanders-orders')?.candidateUuids).toContain(DIE);
+	});
+
+	it('shows a missing pick against the replacing group', async () => {
+		const missing = await findMissingLevelSelections(
+			index,
+			'commander',
+			4,
+			[],
+			[],
+			[],
+			null,
+			ORDER_INSTEAD,
+		);
+
+		expect(missing.map((gap) => [gap.level, gap.poolGroups, gap.missingCount])).toEqual([
+			[2, ['commanders-orders'], 3],
+		]);
+	});
+});
+
 describe('collectOptionPoolEntitlement, features that a class takes from a Feature Group', () => {
 	const TRICKS = ['Item.trickA', 'Item.trickB'];
 

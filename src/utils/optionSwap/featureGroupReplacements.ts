@@ -1,4 +1,4 @@
-import { actorRules } from '../actor/actorRules.js';
+import { actorRules } from '#utils/actor/actorRules.js';
 
 /** What the hero chooses from in place of one feature group, and the words of that choice. */
 export interface FeatureGroupReplacement {
