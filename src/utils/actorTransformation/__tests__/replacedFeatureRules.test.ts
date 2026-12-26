@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rulesThatRun } from '../../actorTransformation/rulesThatRun.js';
+import { rulesThatRun } from '../rulesThatRun.js';
 
 const rules = [{ type: 'wouldDropToZero' }, { type: 'chargePool' }, { type: 'grantActivation' }];
 
