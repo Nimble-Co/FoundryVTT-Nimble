@@ -1,4 +1,5 @@
 type RollData = Record<string, unknown>;
+type FoundryDocument = foundry.abstract.Document.Any;
 
 interface EnrichSource {
 	isOwner: boolean;
@@ -6,19 +7,22 @@ interface EnrichSource {
 }
 
 export interface EnrichActor extends EnrichSource {
-	items: { get(id: string): EnrichSource | undefined };
+	items: { get(id: string): FoundryDocument | undefined };
 }
 
-/** The text as Foundry enriches it: inline rolls, links, secrets for an owner. */
+/**
+ * The text as Foundry enriches it: inline rolls, links, secrets for an owner. Formulas use the
+ * roll data of the actor; links resolve against `relativeTo`, the actor if not given.
+ */
 export function enrichText(
 	raw: string,
 	actor: EnrichSource,
-	document: EnrichSource = actor,
+	relativeTo?: FoundryDocument,
 ): Promise<string> {
 	return foundry.applications.ux.TextEditor.implementation.enrichHTML(raw, {
 		secrets: actor.isOwner,
-		rollData: document.getRollData(),
-		relativeTo: document as unknown as foundry.abstract.Document.Any,
+		rollData: actor.getRollData(),
+		relativeTo: relativeTo ?? (actor as unknown as FoundryDocument),
 	});
 }
 
@@ -62,7 +66,7 @@ export function createDescriptionEnricher(actor: EnrichActor) {
 					const { [id]: _stale, ...rest } = enriched;
 					enriched = rest;
 				}
-				void enrichText(raw, actor, actor.items.get(id) ?? actor).then((html) => {
+				void enrichText(raw, actor, actor.items.get(id)).then((html) => {
 					if (sources.get(id) !== raw) return;
 					enriched = { ...enriched, [id]: html };
 				});

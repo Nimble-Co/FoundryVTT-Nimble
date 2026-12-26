@@ -46,4 +46,29 @@ describe('createDescriptionEnricher', () => {
 		descriptions.want([['sword', '']]);
 		await vi.waitFor(() => expect(descriptions.enriched.sword).toBe(''));
 	});
+
+	it('resolves an @ formula in an item row against the roll data of its actor', async () => {
+		enrichHTML.mockImplementation((raw: string, options: { rollData?: Record<string, unknown> }) =>
+			Promise.resolve(
+				raw.replace(/\[\[@(\w+)\]\]/g, (_, key: string) => String(options.rollData?.[key] ?? 0)),
+			),
+		);
+		const rage = {
+			getRollData: () => ({ description: '' }),
+		} as unknown as foundry.abstract.Document.Any;
+		const hero: EnrichActor = {
+			isOwner: true,
+			getRollData: () => ({ key: 3 }),
+			items: { get: (id) => (id === 'rage' ? rage : undefined) },
+		};
+		const descriptions = createDescriptionEnricher(hero);
+
+		descriptions.want([['rage', 'A maximum of [[@key]] Fury Dice.']]);
+
+		await vi.waitFor(() => expect(descriptions.enriched.rage).toBe('A maximum of 3 Fury Dice.'));
+		expect(enrichHTML).toHaveBeenCalledWith(
+			'A maximum of [[@key]] Fury Dice.',
+			expect.objectContaining({ relativeTo: rage }),
+		);
+	});
 });
