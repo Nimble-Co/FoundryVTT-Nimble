@@ -227,6 +227,60 @@ describe('collectOptionPoolEntitlement, a group that a rule replaces', () => {
 		]);
 	});
 
+	describe('a level 10 hero who holds every member of the replacing group', () => {
+		const BOTH = new Map([
+			...ORDER_INSTEAD,
+			['weapon-mastery', { groups: ['commanders-orders'], label: "Choose a Commander's Order" }],
+		]);
+		const ORDERS = [
+			'face-me',
+			'hold-the-line',
+			'i-can-do-this-all-day',
+			'move-it-move-it',
+			'reposition',
+		];
+		const orderUuids = () => {
+			const pool = [...(index.get('commander') ?? new Map()).values()]
+				.flat()
+				.filter((entry: { group: string }) => entry.group === 'commanders-orders')
+				.map((entry: { uuid: string }) => entry.uuid);
+			return [...new Set(pool)];
+		};
+		const held = (uuids: string[]): HeldFeature[] =>
+			uuids.map((uuid, i) => ({ id: `held${i}`, compendiumSource: uuid }));
+
+		it('flags nothing for the empty pick while a repeatable member is held', async () => {
+			expect(orderUuids()).toHaveLength(ORDERS.length);
+			const missing = await findMissingLevelSelections(
+				index,
+				'commander',
+				10,
+				held([...orderUuids(), DIE]),
+				[],
+				[],
+				null,
+				BOTH,
+			);
+
+			expect(missing).toEqual([]);
+		});
+
+		it('offers only the repeatable member while none is held', async () => {
+			const missing = await findMissingLevelSelections(
+				index,
+				'commander',
+				10,
+				held(orderUuids()),
+				[],
+				[],
+				null,
+				BOTH,
+			);
+
+			expect(missing.map((gap) => [gap.missingCount, gap.candidateUuids])).toEqual([[1, [DIE]]]);
+		});
+	});
+
 	it('shows a missing pick against the replacing group', async () => {
 		const missing = await findMissingLevelSelections(
 			index,
