@@ -123,10 +123,10 @@ async function useItemHere(question: UseItemQuestion): Promise<boolean> {
 async function askHere(question: OwnerQuestion): Promise<boolean> {
 	if (question.kind === 'useItem') return useItemHere(question);
 	try {
-		const confirm = foundry.applications?.api?.DialogV2?.confirm;
-		if (!confirm) return false;
+		const dialog = foundry.applications?.api?.DialogV2;
+		if (!dialog?.confirm) return false;
 		const words = `NIMBLE.wounds.${question.kind}`;
-		const yes = await confirm({
+		const yes = await dialog.confirm({
 			window: { title: localize(`${words}.chooseTitle`) },
 			content: `<p>${localize(`${words}.offer`, {
 				name: escapeName(question.name),

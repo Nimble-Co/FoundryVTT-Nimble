@@ -22,9 +22,13 @@ describe('askOwner', () => {
 
 	beforeEach(() => {
 		gm = user('gm', { isGM: true });
-		confirm = vi.fn(async () => true);
+		// As in Foundry, confirm calls this.wait, so it works only when called on DialogV2.
+		const wait = vi.fn(async () => true);
+		confirm = vi.fn(function (this: { wait: typeof wait }) {
+			return this.wait();
+		});
 		vi.stubGlobal('CONST', { DOCUMENT_OWNERSHIP_LEVELS: { OWNER } });
-		(foundry.applications as unknown as { api: object }).api = { DialogV2: { confirm } };
+		(foundry.applications as unknown as { api: object }).api = { DialogV2: { confirm, wait } };
 	});
 	afterEach(() => vi.unstubAllGlobals());
 
