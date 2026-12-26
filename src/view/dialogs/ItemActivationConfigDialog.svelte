@@ -9,8 +9,13 @@
 	import { SYSTEM_ID } from '#system';
 	import { createDiceDivisionState } from './diceDivisionState.svelte.ts';
 	import { createItemActivationConfigDialogState } from './itemActivationConfigDialogState.svelte.ts';
-	import { damagePreviewsWithDice, previewRollData } from './itemActivationConfigDialogHelpers.ts';
+	import {
+		costHealingLine,
+		damagePreviewsWithDice,
+		previewRollData,
+	} from './itemActivationConfigDialogHelpers.ts';
 	import AmountStepper from './components/AmountStepper.svelte';
+	import HitDiceCostRows from './components/HitDiceCostRows.svelte';
 	import DualWieldField from './components/DualWieldField.svelte';
 	import ActorTransformCreaturePicks from './components/ActorTransformCreaturePicks.svelte';
 	import ActorTransformFeaturePicks from './components/ActorTransformFeaturePicks.svelte';
@@ -76,6 +81,9 @@
 
 	const previewData = $derived(previewRollData(rollData, state.chosenResourceCosts));
 	const damageLines = $derived(damagePreviewsWithDice(state.damagePreviews, previewData));
+	const spendLine = $derived(
+		[state.spendLine, costHealingLine(item, previewData)].filter(Boolean).join(' '),
+	);
 
 	function onSubmit() {
 		if (state.situationalModifiers !== '') {
@@ -148,7 +156,7 @@
 	onroll={onSubmit}
 >
 	{#if attackNote}<p class="spends">{attackNote}</p>{/if}
-	{#if state.spendLine}<p class="spends">{state.spendLine}</p>{/if}
+	{#if spendLine}<p class="spends">{spendLine}</p>{/if}
 
 	<ActorTransformCreaturePicks picks={state.creaturePicks} />
 	<ActorTransformFeaturePicks picks={state.featurePicks} />
@@ -358,6 +366,15 @@
 			</div>
 		</div>
 	{/if}
+
+	<HitDiceCostRows
+		costs={state.hitDiceCosts}
+		onadjust={state.adjustResourceAmount}
+		onset={(key, value) => {
+			state.setResourceAmount(key, value);
+			return state.resourceAmounts[key] ?? 0;
+		}}
+	/>
 
 	{#if state.variableChargeSpends.length > 0}
 		<div>

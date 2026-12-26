@@ -11,6 +11,7 @@ describe('ResourceCostRule', () => {
 			hp: 'NIMBLE.rules.resourceCost.kind.choices.hp',
 			tempHp: 'NIMBLE.rules.resourceCost.kind.choices.tempHp',
 			wounds: 'NIMBLE.rules.resourceCost.kind.choices.wounds',
+			hitDice: 'NIMBLE.rules.resourceCost.kind.choices.hitDice',
 		});
 		expect(schema.spendMode.initial).toBe('fixed');
 		expect(schema.amount.options.label).toBe('NIMBLE.rules.resourceCost.amount.label');
@@ -21,6 +22,24 @@ describe('ResourceCostRule', () => {
 		expect(ResourceCostRule.group).toBe('resource');
 		expect(ResourceCostRule.description).toBe('NIMBLE.rules.resourceCost.description');
 		expect(ResourceCostRule.worksOnEffects).toBe(false);
+	});
+});
+
+describe('ResourceCostRule Hit Dice kind', () => {
+	it('shows its own fields for Hit Dice, and hides the amount, the spend mode and beyond', () => {
+		const schema = ResourceCostRule.defineSchema() as any;
+		const hitDice = { kind: 'hitDice', spendMode: 'variable' };
+
+		for (const field of ['hitDiceMin', 'hitDiceMax', 'fieldRestMaximize']) {
+			expect(schema[field].options.showWhen(hitDice)).toBe(true);
+			expect(schema[field].options.showWhen({ kind: 'mana', spendMode: 'variable' })).toBe(false);
+		}
+		for (const field of ['spendMode', 'amount', 'min', 'max', 'beyond']) {
+			expect(schema[field].options.showWhen(hitDice)).toBe(false);
+		}
+		expect(schema.hitDiceMin.initial).toBe('1');
+		expect(schema.hitDiceMax.initial).toBe('');
+		expect(schema.fieldRestMaximize.initial).toBe(false);
 	});
 });
 

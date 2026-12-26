@@ -11,6 +11,8 @@ import type { CharacterActorLike, RuleBackedItem } from '#utils/chargePool/types
 import { resourceCostRollData } from '#utils/cost/itemResourceCosts.js';
 import { stepsThatThrowDice } from '#utils/damage/firstDiceOf.js';
 import { getPools as getDicePools } from '#utils/dicePool/dicePoolSync.js';
+import localize from '#utils/localize.js';
+import { displayFormula } from '#utils/rolls/displayFormula.ts';
 import { flattenEffectsTree } from '../../utils/treeManipulation/flattenEffectsTree.js';
 
 /**
@@ -179,6 +181,32 @@ export function previewRollData(
 	costs: ReadonlyArray<Pick<ResourceCost, 'kind' | 'amount'>>,
 ): Record<string, unknown> {
 	return { ...rollData, cost: resourceCostRollData(costs) };
+}
+
+/**
+ * What the healing steps that read `@cost` do with the amounts the player chose: "Your target
+ * heals 2d8 + 4." A use with no target heals its user.
+ */
+export function costHealingLine(item: Item, rollData: Record<string, unknown>): string {
+	const activation = (
+		item.system as {
+			activation?: { effects?: unknown[]; targets?: { count?: number } };
+		}
+	)?.activation;
+	const who = Number(activation?.targets?.count ?? 0) > 0 ? 'target' : 'self';
+	return flattenEffectsTree((activation?.effects ?? []) as Parameters<typeof flattenEffectsTree>[0])
+		.filter((node) => {
+			const step = node as { type?: string; formula?: string; parentContext?: string | null };
+			return step.type === 'healing' && !step.parentContext && /@cost\b/.test(step.formula ?? '');
+		})
+		.map((node) => {
+			const step = node as { formula?: string; healingType?: string };
+			const kind = step.healingType === 'tempHealing' ? 'tempHp' : 'hp';
+			return localize(`NIMBLE.rollWindow.costHealing.${who}.${kind}`, {
+				formula: displayFormula(step.formula ?? '0', rollData),
+			});
+		})
+		.join(' ');
 }
 
 /** The damage lines the roll will throw: a later step that throws no dice is left off. */

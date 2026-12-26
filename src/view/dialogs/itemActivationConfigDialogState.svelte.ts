@@ -663,6 +663,7 @@ export function createItemActivationConfigDialogState(
 		},
 		get cannotRollReason() {
 			if (weaponAttack !== '' && !chosenWeapon) return localize('NIMBLE.rollWindow.noWeapon');
+			if (resources.hitDiceShort) return resources.hitDiceShort;
 			const unpaid = chargeCosts.find((cost) => cost.current < cost.amount);
 			return unpaid ? localize('NIMBLE.rollWindow.noCharge', { pool: unpaid.label }) : '';
 		},
@@ -717,6 +718,10 @@ export function createItemActivationConfigDialogState(
 		canHideRoll: canHideRoll(actor),
 		get variableResourceCosts() {
 			return resources.variableCosts;
+		},
+		/** The Hit Dice costs, with one stepper row for each die size. */
+		get hitDiceCosts() {
+			return resources.hitDiceCosts;
 		},
 		get resourceAmounts() {
 			return resources.amounts;
