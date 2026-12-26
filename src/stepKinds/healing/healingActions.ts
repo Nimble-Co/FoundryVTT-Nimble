@@ -12,8 +12,10 @@ export const healingActions: StepActions<HealingNode> = {
 		const total = Number(node.roll?.total ?? 0);
 		return card.applyHealing?.(total, node.healingType, node.id, node.recipient);
 	},
-	chipName: (node) =>
-		node.healingType === 'tempHealing'
-			? localize('NIMBLE.chat.events.inlineUse.tempHpChip')
-			: localize('NIMBLE.chat.healing'),
+	chipName: (node) => {
+		if (node.healingType === 'tempHealing')
+			return localize('NIMBLE.chat.events.inlineUse.tempHpChip');
+		if (node.healingType === 'setHp') return localize('NIMBLE.chat.setHp');
+		return localize('NIMBLE.chat.healing');
+	},
 };

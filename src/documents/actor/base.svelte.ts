@@ -980,8 +980,9 @@ class NimbleBaseActor<
 	}
 
 	/**
-	 * Heal, or give temp HP. Temp HP do not combine: a new amount that is not more is not given,
-	 * and comes back as `refused` for the owner to choose. `quiet`: no toast, the caller asks.
+	 * Heal, set the HP (`setHp`, not above max HP), or give temp HP. Temp HP do not combine: a new
+	 * amount that is not more is not given, and comes back as `refused` for the owner to choose.
+	 * `quiet`: no toast, the caller asks.
 	 */
 	async applyHealing(
 		healing: number,
@@ -990,7 +991,12 @@ class NimbleBaseActor<
 	): Promise<{ temp: number; amount: number } | null> {
 		const { value, temp } = this.#getCurrentHpSnapshot();
 		const healingAmount = Math.floor(Number(healing));
-		if (!Number.isFinite(healingAmount) || healingAmount <= 0) return null;
+		if (!Number.isFinite(healingAmount)) return null;
+		if (healingType === 'setHp') {
+			await this.setCurrentHP(Math.max(0, healingAmount));
+			return null;
+		}
+		if (healingAmount <= 0) return null;
 
 		if (healingType === 'tempHealing') {
 			if (healingAmount <= temp) {

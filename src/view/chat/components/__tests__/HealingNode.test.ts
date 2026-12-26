@@ -81,3 +81,30 @@ describe('Apply Healing with no stored targets', () => {
 		expect(applyButton()).toBeNull();
 	});
 });
+
+describe('a Set HP step on the card', () => {
+	it('shows the HP it set, not the roll, when the roll is above max HP', () => {
+		gameStub().user = { isGM: true, id: 'gm' };
+		const message = messageFor('gm');
+		message.system.appliedHealing = {
+			'set-hp': {
+				effectId: 'set-hp',
+				healingType: 'setHp',
+				amount: 16,
+				targets: [{ uuid: 'Actor.hero', tokenName: 'Hero', previousHp: 3, newHp: 12 }],
+			},
+		};
+		const setHp = {
+			id: 'set-hp',
+			healingType: 'setHp',
+			recipient: 'self',
+			roll: { class: 'Roll', formula: '2d10', total: 16, terms: [] },
+		};
+		const { container } = render(HealingNodeTestHarness, {
+			props: { messageDocument: message, node: setHp },
+		});
+
+		expect(container.querySelector('.roll__total')?.textContent?.trim()).toBe('12');
+		expect(screen.getByText('Hero: 3 → 12 HP')).not.toBeNull();
+	});
+});

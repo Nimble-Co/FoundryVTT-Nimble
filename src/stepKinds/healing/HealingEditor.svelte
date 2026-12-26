@@ -15,6 +15,15 @@
 
 	const dispositionOptions = getDispositionOptions();
 	const selfAppliesOptions = getSelfAppliesOptions();
+
+	const setsHp = $derived(node.healingType === 'setHp');
+
+	function changeHealingType(value: string) {
+		// A Set HP step goes to the user, so the recipient is stored with it.
+		if (value === 'setHp') node.recipient = 'self';
+		else if (node.healingType === 'setHp') delete node.recipient;
+		updateEffectNode(document, effects, node, 'healingType', value);
+	}
 </script>
 
 <li class="nimble-effect-tree__item" data-node-id={node.id}>
@@ -60,57 +69,60 @@
 						</h5>
 					</header>
 
-					<select
-						onchange={({ currentTarget }) =>
-							updateEffectNode(document, effects, node, 'healingType', currentTarget.value)}
-					>
+					<select onchange={({ currentTarget }) => changeHealingType(currentTarget.value)}>
 						{#each Object.entries(healingTypes) as [value, label]}
 							<option {value} selected={value === node.healingType}>{label}</option>
 						{/each}
 					</select>
 				</label>
 
-				<label>
-					<header class="nimble-header" style="padding-inline-end: 0.5rem;">
-						<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
-							{localize('NIMBLE.activationEffects.healingRecipient')}
-						</h5>
-					</header>
+				{#if !setsHp}
+					<label>
+						<header class="nimble-header" style="padding-inline-end: 0.5rem;">
+							<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+								{localize('NIMBLE.activationEffects.healingRecipient')}
+							</h5>
+						</header>
 
-					<select
-						onchange={({ currentTarget }) =>
-							updateEffectNode(document, effects, node, 'recipient', currentTarget.value || null)}
-					>
-						<option value="" selected={node.recipient !== 'self'}>
-							{localize('NIMBLE.activationEffects.healingRecipients.targets')}
-						</option>
-						<option value="self" selected={node.recipient === 'self'}>
-							{localize('NIMBLE.activationEffects.healingRecipients.self')}
-						</option>
-					</select>
-				</label>
-
-				<label>
-					<header class="nimble-header" style="padding-inline-end: 0.5rem;">
-						<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
-							Target Disposition
-						</h5>
-					</header>
-
-					<select
-						onchange={({ currentTarget }) =>
-							updateEffectNode(document, effects, node, 'targetDisposition', currentTarget.value)}
-					>
-						{#each dispositionOptions as { value, label }}
-							<option {value} selected={value === (node.targetDisposition ?? 'any')}>
-								{label}
+						<select
+							onchange={({ currentTarget }) =>
+								updateEffectNode(document, effects, node, 'recipient', currentTarget.value || null)}
+						>
+							<option value="" selected={node.recipient !== 'self'}>
+								{localize('NIMBLE.activationEffects.healingRecipients.targets')}
 							</option>
-						{/each}
-					</select>
-				</label>
+							<option value="self" selected={node.recipient === 'self'}>
+								{localize('NIMBLE.activationEffects.healingRecipients.self')}
+							</option>
+						</select>
+					</label>
+
+					<label>
+						<header class="nimble-header" style="padding-inline-end: 0.5rem;">
+							<h5 class="nimble-field__label nimble-heading" data-heading-variant="field">
+								Target Disposition
+							</h5>
+						</header>
+
+						<select
+							onchange={({ currentTarget }) =>
+								updateEffectNode(document, effects, node, 'targetDisposition', currentTarget.value)}
+						>
+							{#each dispositionOptions as { value, label }}
+								<option {value} selected={value === (node.targetDisposition ?? 'any')}>
+									{label}
+								</option>
+							{/each}
+						</select>
+					</label>
+				{/if}
 			</div>
 
-			{#if node.recipient === 'self'}
+			{#if setsHp}
+				<small class="nimble-hint">{localize('NIMBLE.activationEffects.setHpHint')}</small>
+			{/if}
+
+			{#if setsHp || node.recipient === 'self'}
 				{@render SelfApplies(node)}
 			{/if}
 		</div>

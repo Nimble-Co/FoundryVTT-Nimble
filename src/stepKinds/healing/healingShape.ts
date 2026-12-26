@@ -1,6 +1,7 @@
 import type { HealingNode } from '#types/effectTree.js';
 import type { StepShape } from '#types/stepKind.d.ts';
 import localize from '#utils/localize.js';
+import { healsTheUser } from './healsTheUser.ts';
 
 export const healingShape: StepShape<HealingNode> = {
 	type: 'healing',
@@ -16,6 +17,6 @@ export const healingShape: StepShape<HealingNode> = {
 	addTo: ['root', 'damage', 'savingThrow'],
 	cardGroup: () => 'healing',
 	clickedOnCard: () => true,
-	forUser: (node) => node.recipient === 'self',
+	forUser: healsTheUser,
 	needsTheCard: () => true,
 };

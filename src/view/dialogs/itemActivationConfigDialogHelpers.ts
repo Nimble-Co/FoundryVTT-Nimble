@@ -1,9 +1,11 @@
+import { healsTheUser } from '#stepKinds/healing/healsTheUser.ts';
 import type {
 	AutoBonusSummary,
 	SpendableChargePool,
 	SpendablePool,
 	VariableChargeSpend,
 } from '#types/components/ItemActivationConfigDialog.d.ts';
+import type { HealingNode } from '#types/effectTree.js';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
 import { getPools as getChargePools } from '#utils/chargePool/chargePoolSync.js';
 import { getChargeConsumers, getFixedChargeCostsByPool } from '#utils/chargePool/helpers.js';
@@ -183,9 +185,15 @@ export function previewRollData(
 	return { ...rollData, cost: resourceCostRollData(costs) };
 }
 
+const COST_HEALING_KEYS: { readonly [K in HealingNode['healingType']]: string } = {
+	healing: 'hp',
+	tempHealing: 'tempHp',
+	setHp: 'setHp',
+};
+
 /**
  * What the healing steps that read `@cost` do with the amounts the player chose: "Your target
- * heals 2d8 + 4." A use with no target heals its user.
+ * heals 2d8 + 4." A use with no target, and a step that goes to the user, heals the user.
  */
 export function costHealingLine(item: Item, rollData: Record<string, unknown>): string {
 	const activation = (
@@ -200,9 +208,10 @@ export function costHealingLine(item: Item, rollData: Record<string, unknown>): 
 			return step.type === 'healing' && !step.parentContext && /@cost\b/.test(step.formula ?? '');
 		})
 		.map((node) => {
-			const step = node as { formula?: string; healingType?: string };
-			const kind = step.healingType === 'tempHealing' ? 'tempHp' : 'hp';
-			return localize(`NIMBLE.rollWindow.costHealing.${who}.${kind}`, {
+			const step = node as HealingNode;
+			const kind = COST_HEALING_KEYS[step.healingType];
+			const to = healsTheUser(step) ? 'self' : who;
+			return localize(`NIMBLE.rollWindow.costHealing.${to}.${kind}`, {
 				formula: displayFormula(step.formula ?? '0', rollData),
 			});
 		})

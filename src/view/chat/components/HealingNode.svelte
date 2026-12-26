@@ -2,6 +2,7 @@
 	import { getContext } from 'svelte';
 	import prepareRollTooltip from '../../dataPreparationHelpers/rollTooltips/prepareRollTooltip.js';
 	import type { NimbleChatMessage, AppliedHealingRecord } from '../../../documents/chatMessage.js';
+	import { healsTheUser } from '#stepKinds/healing/healsTheUser.ts';
 	import localize from '#utils/localize.js';
 	import { hasDispositionTarget } from '#utils/treeManipulation/hasDispositionTarget.ts';
 	import { useDispositionState } from '../utils/useDispositionState.svelte.ts';
@@ -36,11 +37,19 @@
 	let isApplied = $derived(!!appliedHealingData?.[effectId]);
 	let healingRecord = $derived(appliedHealingData?.[effectId]);
 
-	let canInteract = $derived(mayClickStep(messageDocument.reactive, node.recipient ?? 'targets'));
+	// The HP a Set HP step gave, which max HP can make lower than the roll.
+	let total = $derived(
+		healingType === 'setHp' && healingRecord?.targets?.length
+			? healingRecord.targets[0].newHp
+			: roll.total,
+	);
+
+	let toUser = $derived(healsTheUser(node));
+	let canInteract = $derived(mayClickStep(messageDocument.reactive, toUser ? 'self' : 'targets'));
 	let givenByEffect = $derived(givenByAnEffect(messageDocument.reactive, effectId));
 
 	let targetDisposition = $derived(
-		node.recipient !== 'self' && hasDispositionTarget(node) ? node.targetDisposition : undefined,
+		!toUser && hasDispositionTarget(node) ? node.targetDisposition : undefined,
 	);
 
 	const { dispositionState } = useDispositionState(
@@ -63,13 +72,12 @@
 	}
 
 	const chips = inStepChips();
+	const label = $derived(healingType === 'setHp' ? chatText('setHp') : chatText('healing'));
 	const chipText = $derived(
-		healingType === 'tempHealing'
-			? localize('NIMBLE.chat.events.inlineUse.tempHpChip')
-			: chatText('healing'),
+		healingType === 'tempHealing' ? localize('NIMBLE.chat.events.inlineUse.tempHpChip') : label,
 	);
 	const chipLabel = $derived.by(() => {
-		const name = `${roll.total} ${chipText}`;
+		const name = `${total} ${chipText}`;
 		if (isApplied) {
 			const names = (healingRecord?.targets ?? []).map((target) => target.tokenName).join(', ');
 			return [chatText('healingApplied'), name, names].filter(Boolean).join(': ');
@@ -84,7 +92,7 @@
 
 {#if chips}
 	<StepChip
-		value={roll.total}
+		value={total}
 		valueTooltip={prepareRollTooltip(actorType, permissions, Roll.fromData(roll))}
 		text={chipText}
 		label={chipLabel}
@@ -103,10 +111,10 @@
 			data-tooltip-class="nimble-tooltip nimble-tooltip--roll"
 			data-tooltip-direction="LEFT"
 		>
-			{roll.total}
+			{total}
 		</div>
 
-		<h3 class="roll__label">{chatText('healing')}</h3>
+		<h3 class="roll__label">{label}</h3>
 
 		{#if secondaryInfo}
 			<span class="roll__mode">

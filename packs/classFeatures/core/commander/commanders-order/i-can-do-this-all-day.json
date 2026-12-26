@@ -37,6 +37,24 @@
 				"poolIdentifier": "i-can-do-this-all-day-use",
 				"poolScope": "item",
 				"cost": "1"
+			},
+			{
+				"type": "resourceCost",
+				"disabled": false,
+				"id": "i-can-do-this-all-day-hit-dice",
+				"identifier": "",
+				"label": "I Can Do This ALL DAY!",
+				"predicate": {},
+				"priority": 3,
+				"kind": "hitDice",
+				"spendMode": "fixed",
+				"amount": "1",
+				"min": "1",
+				"max": "1",
+				"beyond": "notAllowed",
+				"hitDiceMin": "1",
+				"hitDiceMax": "",
+				"fieldRestMaximize": false
 			}
 		],
 		"activation": {
@@ -54,10 +72,11 @@
 			},
 			"effects": [
 				{
-					"id": "O0SxGYEXguqDORKt",
-					"type": "note",
-					"noteType": "reminder",
-					"text": "set HP = sum rolled Hit dice",
+					"id": "aDayHpSetSum7Kq2",
+					"type": "healing",
+					"healingType": "setHp",
+					"formula": "@cost.hitDiceRoll",
+					"recipient": "self",
 					"parentContext": null,
 					"parentNode": null
 				}

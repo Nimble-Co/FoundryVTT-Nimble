@@ -1320,7 +1320,7 @@ class ItemActivationManager {
 					let formula = this.#keptAmount && node.type === 'damage' ? '0' : node.formula || '0';
 
 					// Apply healing bonus dice if applicable
-					if (node.type === 'healing' && healingBonus > 0) {
+					if (node.type === 'healing' && node.healingType !== 'setHp' && healingBonus > 0) {
 						formula = this.#applyHealingBonus(formula, healingBonus);
 					}
 
