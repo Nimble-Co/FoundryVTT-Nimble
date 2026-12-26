@@ -130,24 +130,31 @@ function toldInTopLine(step: { parentContext?: string | null; formula?: string }
 	return !step.parentContext && rolledByTheCost(step.formula);
 }
 
+/** A damage step of the roll window: what it rolls, and whether the top line tells it. */
+export interface WindowDamage {
+	formula: string;
+	damageType?: string;
+	toldInTopLine?: boolean;
+}
+
 /**
  * Walk the item's activation effects tree and collect top-level damage
  * effects (excluding conditional damage like criticalHit / miss / hit /
- * failedSaveBy, and the damage the top line tells). Also pulls damage out of
- * savingThrow#sharedRolls.
+ * failedSaveBy). Also pulls damage out of savingThrow#sharedRolls.
+ *
+ * The first entry gives the window the formula it sends for the first damage roll, so a step that
+ * the top line tells stays in, marked `toldInTopLine`; only the damage box leaves it out.
  *
  * An item with no damage at all returns nothing rather than a `0` placeholder:
  * the callers that need a formula already default to `'0'`, and the dialog's
  * preview would otherwise show a bare `0` for an activation that rolls
  * healing, or nothing at all.
  */
-export function extractDamageEffectsFromItem(
-	item: Item,
-): Array<{ formula: string; damageType?: string }> {
+export function extractDamageEffectsFromItem(item: Item): WindowDamage[] {
 	const effects =
 		(item.system as { activation?: { effects?: unknown[] } } | undefined)?.activation?.effects ??
 		[];
-	const allDamageEffects: Array<{ formula: string; damageType?: string }> = [];
+	const allDamageEffects: WindowDamage[] = [];
 
 	const flattened = flattenEffectsTree(effects as Parameters<typeof flattenEffectsTree>[0]);
 	for (const effect of flattened) {
@@ -155,14 +162,11 @@ export function extractDamageEffectsFromItem(
 		const isConditional =
 			(ctx && ['criticalHit', 'miss', 'hit'].includes(ctx)) || ctx?.startsWith('failedSaveBy');
 
-		if (
-			(effect as { type?: string }).type === 'damage' &&
-			!isConditional &&
-			!toldInTopLine(effect as { parentContext?: string | null; formula?: string })
-		) {
+		if ((effect as { type?: string }).type === 'damage' && !isConditional) {
 			allDamageEffects.push({
 				formula: (effect as { formula?: string }).formula || '0',
 				damageType: (effect as { damageType?: string }).damageType,
+				...(toldInTopLine(effect) ? { toldInTopLine: true } : {}),
 			});
 		}
 	}
@@ -289,10 +293,15 @@ export function costDamageLine(item: Item, rollData: Record<string, unknown>): s
 		.join(' ');
 }
 
-/** The damage lines the roll will throw: a later step that throws no dice is left off. */
-export function damagePreviewsWithDice<T extends { formula: string }>(
+/**
+ * The damage box: the lines the roll will throw. A later step that throws no dice is left off, and
+ * so is a step that the top line tells.
+ */
+export function damagePreviewsWithDice<T extends { formula: string; toldInTopLine?: boolean }>(
 	previews: readonly T[],
 	rollData: Record<string, unknown>,
 ): T[] {
-	return stepsThatThrowDice(previews, ({ formula }) => formula, rollData);
+	return stepsThatThrowDice(previews, ({ formula }) => formula, rollData).filter(
+		(preview) => !preview.toldInTopLine,
+	);
 }

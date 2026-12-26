@@ -573,6 +573,7 @@ export function createItemActivationConfigDialogState(
 			return {
 				formula,
 				damageType: effect.damageType,
+				...(effect.toldInTopLine ? { toldInTopLine: true } : {}),
 			};
 		}),
 	);

@@ -1600,6 +1600,18 @@ describe('the activation dialog of an item with nothing to roll', () => {
 		expect(open([{ id: 'd', type: 'damage', formula: '@strength' }]).rollsNow).toBe(true);
 	});
 
+	it('still sends the formula of a damage step whose dice the cost threw, as the first roll formula', () => {
+		const state = open([
+			{ id: 'd', type: 'damage', formula: '@cost.hitDiceRoll', parentContext: null },
+			{ id: 'c', type: 'damage', formula: '1d8', parentContext: null },
+		]);
+
+		expect(state.modifiedFormulas.map(({ formula }) => formula)).toEqual([
+			'@cost.hitDiceRoll',
+			'1d8',
+		]);
+	});
+
 	it('does not roll when its only damage rolls later', () => {
 		expect(open([{ id: 'd', type: 'damage', formula: '1d6', deferredRoll: true }]).rollsNow).toBe(
 			false,
