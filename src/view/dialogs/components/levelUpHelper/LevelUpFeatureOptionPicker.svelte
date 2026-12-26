@@ -14,6 +14,7 @@
 		selectedSubItemUuids,
 		ownedItemUuids,
 		classFeatureIndex,
+		featureGroupReplacements,
 		onSelect,
 		onSubItemSelect,
 	}: LevelUpFeatureOptionPickerProps = $props();
@@ -26,6 +27,7 @@
 		() => selectedSubItemUuids,
 		() => ownedItemUuids,
 		() => classFeatureIndex,
+		() => featureGroupReplacements ?? new Map(),
 		(optionId) => onSelect(optionId),
 		(uuid) => onSubItemSelect(uuid),
 	);
