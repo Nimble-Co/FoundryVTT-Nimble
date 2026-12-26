@@ -3,7 +3,6 @@ import {
 	hitDiceOfCharacter,
 	incrementDieSize,
 } from '#utils/actor/hitDiceBySize.js';
-import { hitDiceUpdate, spendHitDice } from '#utils/actor/temporaryHitDice.js';
 
 class HitDiceManager {
 	#actor: NimbleCharacterInterface;
@@ -54,101 +53,23 @@ class HitDiceManager {
 		return this.#actor.system.attributes.hitDice[size] ?? undefined;
 	}
 
+	/** Rolls the dice of one size, each with STR. It does not spend the dice or heal. */
 	async rollHitDice(
-		dieSize?: number,
-		quantity?: number,
-		maximize?: boolean,
-		advantage?: boolean,
-		skipChatMessage?: boolean,
-	): Promise<{ roll: Roll; healing: number } | null> {
-		const dSize = dieSize ?? this.largest;
-		const dQuantity = quantity ?? 0;
-		const maximizeDie = maximize ?? false;
-		const hasAdvantage = advantage ?? false;
-		const skipChat = skipChatMessage ?? false;
+		dieSize: number,
+		quantity: number,
+		{ maximize = false, advantage = false }: { maximize?: boolean; advantage?: boolean } = {},
+	): Promise<Roll | null> {
+		if (quantity < 1) return null;
 
-		// Skip rolling if no dice selected
-		if (dQuantity === 0) return null;
-
-		const current = this.getHitDieData(dSize)?.current ?? 0;
-		if (current < dQuantity) return null;
+		const current = this.getHitDieData(dieSize)?.current ?? 0;
+		if (current < quantity) return null;
 
 		const strMod = this.#actor.system.abilities.strength.mod ?? 0;
+		// Nimble's `khn` keeps the leftmost die on a tie, where Foundry's bare `kh` does not.
+		const die = advantage && !maximize ? `2d${dieSize}khn1` : `1d${dieSize}`;
+		const formula = Array.from({ length: quantity }, () => `(${die} + ${strMod})`).join(' + ');
 
-		// Build formula showing STR bonus per die for clarity
-		// Format: (1d8 + STR) + (1d8 + STR) + ... to show each die gets the STR bonus
-		let formula: string;
-		if (hasAdvantage && !maximizeDie) {
-			// Advantage: roll each die twice and keep the higher, plus STR per die.
-			// Uses Nimble's `khn` (leftmost-on-tie keep highest) instead of Foundry's bare `kh`.
-			// Build formula like "(2d8khn1 + 2) + (2d8khn1 + 2) + (2d8khn1 + 2)" for 3 dice with advantage
-			const advantageParts = Array(dQuantity)
-				.fill(null)
-				.map(() => `(2d${dSize}khn1 + ${strMod})`);
-			formula = advantageParts.join(' + ');
-		} else {
-			// Normal roll or maximized: show each die with STR bonus
-			// Build formula like "(1d8 + 2) + (1d8 + 2) + (1d8 + 2)" for 3 dice
-			const dieParts = Array(dQuantity)
-				.fill(null)
-				.map(() => `(1d${dSize} + ${strMod})`);
-			formula = dieParts.join(' + ');
-		}
-
-		// Roll Formula - pass maximize flag
-		const { chatData, roll, healing } = await this.#rollHitDice(
-			dSize,
-			current,
-			dQuantity,
-			formula,
-			maximizeDie,
-		);
-
-		this.#actor.update(
-			hitDiceUpdate(dSize, spendHitDice(this.getHitDieData(dSize) ?? {}, dQuantity)),
-		);
-
-		if (!skipChat) {
-			await ChatMessage.create(chatData);
-		}
-
-		return { roll, healing };
-	}
-
-	async #rollHitDice(
-		dieSize: number,
-		_currentCount: number,
-		quantity: number,
-		formula: string,
-		maximize: boolean = false,
-	): Promise<{ hookData: any; chatData: any; roll: Roll; healing: number }> {
-		const rollFormula = formula
-			? formula
-			: dieSize > 0 && quantity > 0
-				? `${quantity}d${dieSize}`
-				: '';
-		// Use maximize option to set all dice to their maximum value (for Make Camp)
-		const roll = rollFormula
-			? await new Roll(rollFormula).roll({ maximize })
-			: await new Roll('0').roll();
-
-		// const title = 'THIS IS A HIT DICE ROLL';
-		const chatData = {
-			author: game.user?.id,
-			speaker: ChatMessage.getSpeaker({ actor: this.#actor as object as Actor }),
-			sound: CONFIG.sounds.dice,
-			rolls: [roll],
-			system: {}, // TODO: Update this
-			type: 'base',
-		};
-
-		const healing = Math.max(roll.total ?? 0, 0);
-
-		this.#actor.applyHealing(healing);
-
-		const hookData = {}; // TODO: Update
-
-		return { hookData, chatData, roll, healing };
+		return new Roll(formula).roll({ maximize });
 	}
 
 	getUpdateData({ upperLimit = 0, restoreLargest = true }: UpdateDataOptions = {}) {

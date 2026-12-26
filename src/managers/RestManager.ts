@@ -1,6 +1,7 @@
 import { HitDiceManager } from '#managers/HitDiceManager.js';
 import { systemHookName } from '#system';
 import type { OptionSwapSubmitData } from '#types/optionSwap.d.ts';
+import { healWithHitDice } from '#utils/actor/healWithHitDice.js';
 import { getManaRecoveryTypesFromClasses, restoresManaOnRest } from '#utils/actor/manaRecovery.js';
 import { previewRecovery } from '#utils/chargePool/chargePoolPreview.js';
 import { woundsHealedOnSafeRest } from '#utils/wounds/safeRestWounds.js';
@@ -247,28 +248,25 @@ class RestManager {
 		);
 
 		const rolls: Roll[] = [];
-		let totalHealing = 0;
 		const hitDiceSpent: Record<string, number> = {};
 
 		for (const [size, quantity] of Object.entries(selectedHitDice ?? {})) {
-			if (quantity > 0) {
-				hitDiceSpent[size] = quantity;
-				// Skip individual chat messages - we'll create a combined one
-				const result = await this.#actor.HitDiceManager.rollHitDice(
-					Number(size),
-					quantity,
-					shouldMaximize,
-					hasAdvantage,
-					true, // skipChatMessage
-				);
-				if (result) {
-					rolls.push(result.roll);
-					totalHealing += result.healing;
-				}
-			}
+			const roll = await this.#actor.HitDiceManager.rollHitDice(Number(size), quantity, {
+				maximize: shouldMaximize,
+				advantage: hasAdvantage,
+			});
+			if (!roll) continue;
+			rolls.push(roll);
+			hitDiceSpent[size] = quantity;
 		}
 
-		return { rolls, totalHealing, hitDiceSpent };
+		const { rolled } = await healWithHitDice(this.#actor, {
+			spent: hitDiceSpent,
+			rolls,
+			applyToHP: true,
+		});
+
+		return { rolls, totalHealing: rolled, hitDiceSpent };
 	}
 
 	/** ------------------------------------------ */
