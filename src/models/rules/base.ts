@@ -390,6 +390,9 @@ abstract class NimbleBaseRule<
 	/** The item types where this rule works. Null is every type. The Rules Builder warns on other types. */
 	static itemTypes: RuleItemTypes = null;
 
+	/** False for a rule type that never tests its predicate. The Rules Builder does not offer one. */
+	static usesPredicate: boolean = true;
+
 	/** The item types where a rule with this data works. A rule type whose types depend on its data overrides this. */
 	static itemTypesFor(_data: Record<string, unknown>): RuleItemTypes {
 		// biome-ignore lint/complexity/noThisInStatic: must resolve against the calling subclass, not the base class
