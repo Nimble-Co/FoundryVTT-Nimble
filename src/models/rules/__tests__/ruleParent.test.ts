@@ -248,6 +248,7 @@ describe('rule types that need an item', () => {
 				'modifyReroll',
 				'optionSwap',
 				'poolEmptyEffect',
+				'replaceFeature',
 				'resourceCost',
 				'savingThrowRollMode',
 				'skillPointMove',

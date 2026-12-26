@@ -60,6 +60,7 @@ import { populateDicePoolTags } from '../../utils/dicePool/dicePoolTags.js';
 import localize from '../../utils/localize.js';
 import { getSpacesMovedThisTurn } from '../../utils/movement/getSpacesMovedThisTurn.js';
 import parseMonsterLevel from '../../utils/parseMonsterLevel.js';
+import { prepareReplaced } from '../../utils/replacedFeature/prepareReplaced.js';
 import {
 	type CheckCardRerollData,
 	checkCardRerollData,
@@ -502,7 +503,10 @@ class NimbleBaseActor<
 
 	override applyActiveEffects(phase: Parameters<Actor['applyActiveEffects']>[0]): void {
 		// Core reads in this phase which effects of the items are on, and that reads the items' field.
-		if (phase === 'initial') this._preparedActorTransform = prepareUnusable(this as never);
+		if (phase === 'initial') {
+			this._preparedActorTransform = prepareUnusable(this as never);
+			prepareReplaced(this.items as never);
+		}
 		super.applyActiveEffects(phase);
 	}
 

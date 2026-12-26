@@ -2282,6 +2282,7 @@
 			"dicePool": "Dice Pool",
 			"grantItem": "Item",
 			"keepItem": "Keep Item",
+			"replaceFeature": "Replace Feature",
 			"grantProficiency": "Proficiency",
 			"grantSpells": "Spells",
 			"fieldRestBonus": "Field Rest Bonus",
@@ -3237,6 +3238,13 @@
 				"uuid": {
 					"label": "Item",
 					"hint": "The item to give. Its copy on the creature keeps a link to this rule."
+				}
+			},
+			"replaceFeature": {
+				"description": "This feature replaces another feature of the hero. While this feature is on the hero, the other feature stays on the sheet, greyed, and does nothing: it has no use, no window and no offer. The condition of this rule is not read.",
+				"feature": {
+					"label": "Replaced feature",
+					"hint": "The identifier of the feature that this one replaces. The identifier is the name in lowercase, with dashes for spaces and no punctuation, unless the feature sets its own."
 				}
 			},
 			"grantProficiency": {

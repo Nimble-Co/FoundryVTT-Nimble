@@ -19,7 +19,12 @@ export type UnusableReason = typeof UNUSABLE_REASON | typeof ACTOR_TRANSFORM_END
  * use the item now, else the reason. An item that no actor prepared has none, and is usable.
  */
 export type UsableItem = GroupedItem &
-	Pick<ActorTransformPart, 'flags'> & { id?: string | null; unusable?: UnusableReason | null };
+	Pick<ActorTransformPart, 'flags'> & {
+		id?: string | null;
+		unusable?: UnusableReason | null;
+		/** the name of the feature that replaces this one now; see `prepareReplaced` */
+		replacedBy?: string | null;
+	};
 
 export type ItemOrUnarmedStrike = UsableItem | typeof UNARMED_STRIKE;
 
