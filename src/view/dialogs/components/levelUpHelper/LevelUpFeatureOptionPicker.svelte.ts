@@ -15,19 +15,35 @@ import loadOptionSubItems from './LevelUpFeatureOptionPicker.utils.ts';
  * applies, lazily loads the selected option's sub-item pool from the packs, and
  * auto-selects sub-items when the available count exactly matches the required count.
  */
-export function createFeatureOptionPickerState(
-	getFeature: () => NimbleFeatureItem,
-	getClassIdentifier: () => string,
-	getLevelingTo: () => number,
-	getSelectedOptionId: () => string | null,
-	getSelectedSubItemUuids: () => string[],
-	getOwnedItemUuids: () => ReadonlySet<string>,
-	getClassFeatureIndex: () => ClassFeatureIndex | null,
-	getFeatureGroupReplacements: () => FeatureGroupReplacements,
-	getPickedElsewhere: () => ReadonlySet<string>,
-	onSelect: (optionId: string) => void,
-	onSubItemSelect: (uuid: string) => void,
-) {
+/** What the picker reads, each as a getter so the state follows the props. */
+export interface FeatureOptionPickerInput {
+	feature: () => NimbleFeatureItem;
+	classIdentifier: () => string;
+	levelingTo: () => number;
+	selectedOptionId: () => string | null;
+	selectedSubItemUuids: () => string[];
+	ownedItemUuids: () => ReadonlySet<string>;
+	classFeatureIndex: () => ClassFeatureIndex | null;
+	featureGroupReplacements: () => FeatureGroupReplacements;
+	/** the picks that another picker of the window holds */
+	pickedElsewhere: () => ReadonlySet<string>;
+	onSelect: (optionId: string) => void;
+	onSubItemSelect: (uuid: string) => void;
+}
+
+export function createFeatureOptionPickerState({
+	feature: getFeature,
+	classIdentifier: getClassIdentifier,
+	levelingTo: getLevelingTo,
+	selectedOptionId: getSelectedOptionId,
+	selectedSubItemUuids: getSelectedSubItemUuids,
+	ownedItemUuids: getOwnedItemUuids,
+	classFeatureIndex: getClassFeatureIndex,
+	featureGroupReplacements: getFeatureGroupReplacements,
+	pickedElsewhere: getPickedElsewhere,
+	onSelect,
+	onSubItemSelect,
+}: FeatureOptionPickerInput) {
 	const options = $derived(
 		(getFeature().system.levelUpOptions ?? [])
 			.filter((opt) => isLevelUpOptionApplicable(opt, getLevelingTo()))
