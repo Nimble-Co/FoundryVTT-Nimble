@@ -249,9 +249,13 @@ export function costHealingLine(item: Item, rollData: Record<string, unknown>): 
 /**
  * What the damage steps that the top line tells deal with the amounts the player chose, and the
  * conditions the steps of the use give the targets: "Each target takes 2d10 Fire damage and is
- * Smoldering."
+ * Smoldering." `firstDamage` is the window's first damage step, with what the player added to it.
  */
-export function costDamageLine(item: Item, rollData: Record<string, unknown>): string {
+export function costDamageLine(
+	item: Item,
+	rollData: Record<string, unknown>,
+	firstDamage?: WindowDamage,
+): string {
 	const steps = flattenEffectsTree(
 		((item.system as { activation?: { effects?: EffectNode[] } })?.activation?.effects ??
 			[]) as Parameters<typeof flattenEffectsTree>[0],
@@ -284,8 +288,10 @@ export function costDamageLine(item: Item, rollData: Record<string, unknown>): s
 	return damage
 		.map((step, index) => {
 			const last = index === damage.length - 1 && conditions.length > 0;
+			const formula =
+				index === 0 && firstDamage?.toldInTopLine ? firstDamage.formula : step.formula || '0';
 			return localize(`NIMBLE.rollWindow.costDamage.${last ? 'withConditions' : 'plain'}`, {
-				formula: displayFormula(step.formula || '0', rollData),
+				formula: displayFormula(formula, rollData),
 				type: localize(damageTypes[step.damageType] ?? step.damageType),
 				conditions: conditionList,
 			});

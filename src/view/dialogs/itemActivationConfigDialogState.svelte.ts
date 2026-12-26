@@ -556,12 +556,12 @@ export function createItemActivationConfigDialogState(
 
 	const damageFormula = $derived(damageEffects[0]?.formula || '0');
 
-	// Pool dice are appended as a flat bonus to the FIRST damage roll only —
-	// matches "Add a Fury Die to every STR attack" (one attack = one damage roll).
+	// What the player adds goes on the FIRST damage roll only, as the card rolls it:
+	// "Add a Fury Die to every STR attack" (one attack = one damage roll).
 	const modifiedFormulas = $derived.by(() =>
 		damageEffects.map((effect, index) => {
 			let formula = effect.formula;
-			if (situationalModifiers !== '') {
+			if (index === 0 && situationalModifiers !== '') {
 				formula += `+${situationalModifiers}`;
 			}
 			if (index === 0 && poolBonusFormula) {

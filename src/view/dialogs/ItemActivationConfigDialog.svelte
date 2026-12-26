@@ -90,7 +90,11 @@
 	const previewData = $derived(previewRollData(rollData, state.chosenResourceCosts));
 	const damageLines = $derived(damagePreviewsWithDice(state.damagePreviews, previewData));
 	const spendLine = $derived(
-		[state.spendLine, costHealingLine(item, previewData), costDamageLine(item, previewData)]
+		[
+			state.spendLine,
+			costHealingLine(item, previewData),
+			costDamageLine(item, previewData, state.modifiedFormulas[0]),
+		]
 			.filter(Boolean)
 			.join(' '),
 	);

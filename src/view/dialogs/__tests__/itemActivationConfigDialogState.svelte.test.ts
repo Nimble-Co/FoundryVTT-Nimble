@@ -1750,3 +1750,29 @@ describe('the activation dialog of an item with nothing to roll', () => {
 		expect(open([], { actorType: 'npc' }).canHideRoll).toBe(false);
 	});
 });
+
+describe('the activation dialog value the player adds to the roll', () => {
+	it('goes on the first damage step only, as the card rolls it', () => {
+		user.targets = new Set();
+		const state = createState({
+			actor: () => ({ rules: [], system: {}, items: [], getFlag: () => undefined }) as never,
+			item: () =>
+				({
+					type: 'feature',
+					system: {
+						activation: {
+							effects: [
+								{ id: 'fire', type: 'damage', formula: '1d10', damageType: 'fire' },
+								{ id: 'cold', type: 'damage', formula: '1d8', damageType: 'cold' },
+							],
+						},
+					},
+				}) as never,
+			hideRollsDefault: false,
+		});
+
+		state.situationalModifiers = '2';
+
+		expect(state.modifiedFormulas.map(({ formula }) => formula)).toEqual(['1d10+2', '1d8']);
+	});
+});

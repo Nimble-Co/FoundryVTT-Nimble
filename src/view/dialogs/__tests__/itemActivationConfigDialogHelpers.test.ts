@@ -300,4 +300,17 @@ describe('a damage step that reads @cost, in the roll window', () => {
 			box: ['fire: @cost.hitDiceRoll'],
 		});
 	});
+
+	it('shows what the player adds in the top line, and not on a later step in the damage box', () => {
+		const effects = [fire('@cost.hitDiceRoll'), { ...fire('1d8'), id: 'cold', damageType: 'cold' }];
+		const item = { system: { activation: { effects } }, effects: new Map() } as never;
+		const [first, cold] = extractDamageEffectsFromItem(item);
+
+		expect(costDamageLine(item, data, { ...first, formula: `${first.formula}+2` })).toBe(
+			'Each target takes 2d8 + 2 Fire damage.',
+		);
+		expect(
+			damagePreviewsWithDice([{ ...first, formula: `${first.formula}+2` }, cold], data),
+		).toEqual([cold]);
+	});
 });
