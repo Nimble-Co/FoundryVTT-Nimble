@@ -19,6 +19,7 @@
 		selectedOptionSubItems = $bindable(),
 		ownedItemUuids,
 		classFeatureIndex,
+		featureGroupReplacements,
 		loading = false,
 	}: LevelUpClassFeatureSelectionProps = $props();
 
@@ -83,6 +84,7 @@
 					selectedSubItemUuids={selectedOptionSubItems.get(feature.uuid) ?? []}
 					{ownedItemUuids}
 					{classFeatureIndex}
+					{featureGroupReplacements}
 					onSelect={(optionId) => handleOptionSelect(feature.uuid, optionId)}
 					onSubItemSelect={(uuid) => handleSubItemSelect(feature.uuid, uuid)}
 				/>

@@ -10,6 +10,7 @@
 	import SubclassSelection from './components/levelUpHelper/SubclassSelection.svelte';
 	import { createLevelUpState } from './CharacterLevelUpDialogState.svelte.ts';
 	import { EPIC_BOON_LEVEL } from './const/levelUpConstants.ts';
+	import { featureGroupReplacementsOf } from '#utils/optionSwap/featureGroupReplacements.ts';
 
 	let { document, dialog }: CharacterLevelUpDialogProps = $props();
 
@@ -72,6 +73,7 @@
 		bind:selectedOptionSubItems={state.selectedOptionSubItems}
 		ownedItemUuids={state.ownedFeatureUuids}
 		classFeatureIndex={state.classFeatureIndex}
+		featureGroupReplacements={featureGroupReplacementsOf(document)}
 		loading={featuresLoading}
 	/>
 

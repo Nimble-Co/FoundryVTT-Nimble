@@ -34,6 +34,7 @@
 		() => selectedSubItemUuids,
 		() => ownedItemUuids,
 		() => classFeatureIndex,
+		() => new Map(),
 		(optionId) => onSelect(optionId),
 		(uuid) => onSubItemSelect(uuid),
 	);

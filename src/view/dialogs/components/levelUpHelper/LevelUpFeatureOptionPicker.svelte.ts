@@ -1,5 +1,9 @@
 import type { NimbleFeatureItem } from '#documents/item/feature.js';
 import type { ClassFeatureIndex } from '#utils/classProgression/getClassFeatures.ts';
+import {
+	type FeatureGroupReplacements,
+	replacedOption,
+} from '#utils/optionSwap/featureGroupReplacements.ts';
 import isLevelUpOptionApplicable from '#utils/optionSwap/isLevelUpOptionApplicable.ts';
 
 import loadOptionSubItems from './LevelUpFeatureOptionPicker.utils.ts';
@@ -19,13 +23,14 @@ export function createFeatureOptionPickerState(
 	getSelectedSubItemUuids: () => string[],
 	getOwnedItemUuids: () => ReadonlySet<string>,
 	getClassFeatureIndex: () => ClassFeatureIndex | null,
+	getFeatureGroupReplacements: () => FeatureGroupReplacements,
 	onSelect: (optionId: string) => void,
 	onSubItemSelect: (uuid: string) => void,
 ) {
 	const options = $derived(
-		(getFeature().system.levelUpOptions ?? []).filter((opt) =>
-			isLevelUpOptionApplicable(opt, getLevelingTo()),
-		),
+		(getFeature().system.levelUpOptions ?? [])
+			.filter((opt) => isLevelUpOptionApplicable(opt, getLevelingTo()))
+			.map((opt) => replacedOption(opt, getFeatureGroupReplacements())),
 	);
 	const isSingleOption = $derived(options.length === 1);
 	const selectedOption = $derived(options.find((o) => o.id === getSelectedOptionId()) ?? null);
