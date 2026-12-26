@@ -24,8 +24,16 @@ describe('featureGroupReplacementsOf', () => {
 		};
 
 		expect([...featureGroupReplacementsOf(actor)]).toEqual([
-			['tactics', { groups: ['orders'], label: 'Choose an order' }],
+			['tactics', { groups: ['orders'], label: 'Choose an order', source: '' }],
 		]);
+	});
+
+	it('names the item whose rule replaces the group', () => {
+		const actor = {
+			rules: [{ ...rule('tactics', ['orders']), parentDocument: { name: 'Arcane Command' } }],
+		};
+
+		expect(featureGroupReplacementsOf(actor).get('tactics')?.source).toBe('Arcane Command');
 	});
 
 	it('keeps the first rule for a group, and leaves out a rule that names no group', () => {

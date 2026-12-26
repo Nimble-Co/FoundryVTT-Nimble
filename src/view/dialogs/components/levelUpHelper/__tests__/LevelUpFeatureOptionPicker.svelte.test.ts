@@ -433,3 +433,51 @@ describe('LevelUpFeatureOptionPicker, a feature group that a rule replaces', () 
 		expect(queryByText('Choose a Combat Tactic')).toBeNull();
 	});
 });
+
+describe('LevelUpFeatureOptionPicker, nothing left to offer', () => {
+	it('says so, and names the feature whose rule replaced the group', async () => {
+		const { index, restore } = setupPool(
+			[{ uuid: 'Item.order-a', name: 'Face Me', group: 'commanders-orders' }],
+			'commander',
+		);
+		onTestFinished(restore);
+
+		const { findByText, queryByRole } = render(LevelUpFeatureOptionPicker, {
+			props: {
+				feature: createFeature(
+					[
+						{
+							id: 'mastery',
+							label: 'Choose a Weapon Mastery',
+							selectionGroups: ['weapon-mastery'],
+						},
+					],
+					'commander',
+				),
+				classIdentifier: 'commander',
+				levelingTo: 10,
+				selectedOptionId: 'mastery',
+				selectedSubItemUuids: [],
+				ownedItemUuids: new Set<string>(['Item.order-a']),
+				classFeatureIndex: index,
+				featureGroupReplacements: new Map([
+					[
+						'weapon-mastery',
+						{
+							groups: ['commanders-orders'],
+							label: "Choose a Commander's Order",
+							source: 'Arcane Command',
+						},
+					],
+				]),
+				onSelect: vi.fn(),
+				onSubItemSelect: vi.fn(),
+			},
+		});
+
+		expect(
+			await findByText('Nothing left to choose. See Arcane Command for other choices.'),
+		).toBeTruthy();
+		expect(queryByRole('button', { name: /^Select / })).toBeNull();
+	});
+});

@@ -42,6 +42,8 @@
 	const loadedSubItems = $derived(state.loadedSubItems);
 	const subItemsLoading = $derived(state.subItemsLoading);
 	const selectedSubItems = $derived(state.selectedSubItems);
+	const isExhausted = $derived(state.isExhausted);
+	const replacementSource = $derived(state.replacementSource);
 </script>
 
 <div class="feature-option-picker">
@@ -87,6 +89,12 @@
 			{#if subItemsLoading}
 				<p class="nimble-hint sub-items-loading">
 					{localize('NIMBLE.levelUpDialog.loadingFeatures')}
+				</p>
+			{:else if isExhausted}
+				<p class="nimble-hint sub-items-loading">
+					{replacementSource
+						? localize('NIMBLE.levelUpDialog.nothingLeftSee', { feature: replacementSource })
+						: localize('NIMBLE.levelUpDialog.nothingLeft')}
 				</p>
 			{:else if loadedSubItems.length > 0}
 				<FeatureGroupSelection

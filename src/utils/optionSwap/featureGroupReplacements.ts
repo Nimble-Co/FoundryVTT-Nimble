@@ -1,10 +1,13 @@
 import { actorRules } from '#utils/actor/actorRules.js';
+import { shownItemName } from '#utils/documents/shownItemName.js';
 
 /** What the hero chooses from in place of one feature group, and the words of that choice. */
 export interface FeatureGroupReplacement {
 	groups: string[];
 	/** empty: the option keeps its own label */
 	label: string;
+	/** The name of the item whose rule replaces the group. */
+	source?: string;
 }
 
 export type FeatureGroupReplacements = ReadonlyMap<string, FeatureGroupReplacement>;
@@ -14,6 +17,7 @@ interface ReplaceRuleLike {
 	group?: string;
 	groups?: string[];
 	label?: string;
+	parentDocument?: Parameters<typeof shownItemName>[0];
 	test?: () => boolean;
 }
 
@@ -32,7 +36,11 @@ export function featureGroupReplacementsOf(actor: {
 		const groups = (rule.groups ?? []).map((entry) => entry.trim()).filter(Boolean);
 		if (!group || groups.length === 0 || replacements.has(group)) continue;
 		if (rule.test && !rule.test()) continue;
-		replacements.set(group, { groups, label: rule.label?.trim() ?? '' });
+		replacements.set(group, {
+			groups,
+			label: rule.label?.trim() ?? '',
+			source: rule.parentDocument ? shownItemName(rule.parentDocument) : '',
+		});
 	}
 	return replacements;
 }
