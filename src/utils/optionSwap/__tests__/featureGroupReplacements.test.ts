@@ -10,7 +10,7 @@ const rule = (group: string, groups: string[], { label = '', applies = true } = 
 	group,
 	groups,
 	label,
-	test: () => applies,
+	appliesTo: () => applies,
 });
 
 describe('featureGroupReplacementsOf', () => {
