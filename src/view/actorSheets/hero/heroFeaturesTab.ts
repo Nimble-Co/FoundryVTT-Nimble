@@ -6,7 +6,7 @@ import type { ItemLike } from '../shared/sheetSource.ts';
 import { type UnusableGroupView, unusableGroup } from '../shared/unusableGroup.ts';
 import type { HeroIntent } from './heroIntent.ts';
 import { monsterAbilitiesOf, type PlacedAbility } from './heroMonsterAbilities.ts';
-import { type HeroRowGroup, type HeroRowView, itemRow } from './heroRows.ts';
+import { type HeroRowGroup, type HeroRowView, itemRow, itemStateOf } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
 import { splitUnusable } from './heroUnusable.ts';
 
@@ -46,7 +46,17 @@ const groupOf = (item: ItemLike) => String(item.system.group || 'ungrouped');
 const SPENT_FACTS = ['cost', 'uses'].map((fact) => `NIMBLE.actorSheet.shared.facts.${fact}`);
 
 /** A replaced feature does nothing: it keeps its text and its window, and a note says what replaces it. */
-function replacedRow(row: HeroRowView, by: string, context: HeroSheetContext): HeroRowView {
+function replacedRow(
+	actor: HeroActorLike,
+	item: ItemLike,
+	by: string,
+	context: HeroSheetContext,
+): HeroRowView {
+	const state = { ...itemStateOf(context, item), gate: null };
+	const row = itemRow(actor, item, {
+		...context,
+		itemState: { ...context.itemState, [item.id]: state },
+	});
 	return {
 		...row,
 		note: context.format(`${FEAT}.replacedBy`, { name: by }),
@@ -63,8 +73,8 @@ function replacedRow(row: HeroRowView, by: string, context: HeroSheetContext): H
 
 function featureRow(actor: HeroActorLike, item: ItemLike, context: HeroSheetContext): HeroRowView {
 	const { localize, format } = context;
+	if (item.replacedBy) return replacedRow(actor, item, item.replacedBy, context);
 	const row = itemRow(actor, item, context);
-	if (item.replacedBy) return replacedRow(row, item.replacedBy, context);
 	const facts = [...row.facts];
 	const level = levelOf(item);
 	if (Number.isFinite(level)) facts.push([localize(`${FEAT}.facts.level`), String(level)]);
