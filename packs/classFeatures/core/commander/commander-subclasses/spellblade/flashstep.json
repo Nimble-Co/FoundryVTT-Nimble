@@ -6,7 +6,18 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "replaceFeature",
+				"disabled": false,
+				"id": "flashstep-replaces",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 1,
+				"feature": "reposition"
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {

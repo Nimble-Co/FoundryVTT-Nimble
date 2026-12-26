@@ -54,6 +54,16 @@
 				"attackOrigin": "coordinated-strike",
 				"originAttacker": "anyone",
 				"manaAtLeast": 0
+			},
+			{
+				"type": "replaceFeature",
+				"disabled": false,
+				"id": "withering-strike-replaces",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 2,
+				"feature": "coordinated-strike"
 			}
 		],
 		"activation": {
