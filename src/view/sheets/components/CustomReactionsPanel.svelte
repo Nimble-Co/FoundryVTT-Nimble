@@ -1,4 +1,5 @@
 <script lang="ts">
+	import enrichDocumentHTML from '#utils/documents/enrichDocumentHTML.ts';
 	import type { NimbleCharacter } from '../../../documents/actor/character.js';
 	import { getContext } from 'svelte';
 	import localize from '../../../utils/localize.js';
@@ -97,7 +98,7 @@
 
 						{#if expanded && description}
 							<div class="reaction-card__description">
-								{#await foundry.applications.ux.TextEditor.implementation.enrichHTML(description) then enriched}
+								{#await enrichDocumentHTML(description, reaction) then enriched}
 									{@html enriched}
 								{:catch}
 									{@html description}
