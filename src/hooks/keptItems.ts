@@ -1,5 +1,5 @@
 import { queueKeptItemSync } from '../utils/keptItems/syncKeptItems.js';
-import { actorOf, syncsHere } from './grantedSpells.js';
+import { actorOf, syncsHere } from './grantSync.js';
 
 function sync(actor: Actor | null, userId: string): void {
 	if (!actor || !syncsHere(userId)) return;
