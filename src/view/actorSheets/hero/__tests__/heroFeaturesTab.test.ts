@@ -114,6 +114,20 @@ describe('heroFeaturesTab', () => {
 			expect(row.edit).toEqual({ kind: 'openItem', itemId: 'deathlessRage' });
 		});
 
+		it('shows its own line, not why a use would be refused', () => {
+			const gate = {
+				code: 'insufficientCharges' as const,
+				poolLabel: 'Uses',
+				poolMax: 1,
+				per: 'encounter' as const,
+			};
+			const blocked = heroContext({ itemState: { deathlessRage: itemState({ gate }) } });
+
+			const row = rowOf(heroFeaturesTab(replacedHero(), blocked), 'deathlessRage');
+
+			expect(row.summary).toBe('Stay up.');
+		});
+
 		it('is a normal row again when nothing replaces it', () => {
 			const hero = replacedHero();
 			Object.assign(hero.items.find((item) => item.id === 'deathlessRage')!, { replacedBy: null });
