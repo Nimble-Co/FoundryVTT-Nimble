@@ -117,3 +117,4 @@ export { Migration116BackgroundSituationalAdvantage } from './Migration116Backgr
 export { Migration117SpellGrantsContent } from './Migration117SpellGrantsContent.js';
 export { Migration118ShadowBlastTurnLimit } from './Migration118ShadowBlastTurnLimit.js';
 export { Migration119HitDiceFeatures } from './Migration119HitDiceFeatures.js';
+export { Migration120SubclassFeatureLevels } from './Migration120SubclassFeatureLevels.js';
