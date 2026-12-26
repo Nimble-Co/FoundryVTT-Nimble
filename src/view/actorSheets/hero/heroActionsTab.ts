@@ -52,7 +52,7 @@ function endActorTransformRow({
 	};
 }
 
-/** The form's own group while transformed, then equipped weapons, Unarmed Strike, the features that act, spells in combat, the heroic actions and the reactions. Unusable things are in their own group. */
+/** The form's own group while transformed, then equipped weapons, Unarmed Strike, the features that act, spells in combat, the heroic actions and the reactions. Unusable things are in their own group, and a replaced feature is not here. */
 export function heroActionsTab(
 	actor: HeroActorLike,
 	context: HeroSheetContext,
@@ -62,10 +62,11 @@ export function heroActionsTab(
 	const weapons = actor.items.filter(isWeapon);
 	const equipped = weapons.filter(isEquipped);
 	const usableWeapons = weapons.filter((item) => !item.unusable);
-	const actionFeatures = actor.items.filter(
+	const shown = actor.items.filter((item) => !item.replacedBy);
+	const actionFeatures = shown.filter(
 		(item) => item.type === 'feature' && placeOf(item) === 'action',
 	);
-	const reactionItems = actor.items.filter(
+	const reactionItems = shown.filter(
 		(item) =>
 			['feature', 'object', 'monsterFeature'].includes(item.type) && placeOf(item) === 'reaction',
 	);

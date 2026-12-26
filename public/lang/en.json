@@ -250,6 +250,7 @@
 					"post": "Post {name} to chat",
 					"subclass": "Subclass",
 					"exotic": "Exotic",
+					"replacedBy": "Replaced by {name}",
 					"facts": {
 						"level": "Level",
 						"boonType": "Type"

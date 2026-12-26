@@ -109,6 +109,8 @@ export interface HeroRowView {
 	icon?: string;
 	tag?: string;
 	tagOn?: boolean;
+	/** a chip after the name that says what replaces the feature; the row is greyed */
+	note?: string;
 	summary?: string;
 	/** Font Awesome class before the summary */
 	summaryIcon?: string;
