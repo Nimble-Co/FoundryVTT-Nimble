@@ -202,6 +202,31 @@ describe('collectOptionPoolEntitlement, a group that a rule replaces', () => {
 		expect(findPool(replaced, 'commanders-orders')?.candidateUuids).toContain(DIE);
 	});
 
+	it('offers the replacing group at each level of a second replaced group', async () => {
+		const pools = await collectOptionPoolEntitlement(
+			index,
+			'commander',
+			14,
+			null,
+			[],
+			null,
+			new Map([
+				...ORDER_INSTEAD,
+				['weapon-mastery', { groups: ['commanders-orders'], label: "Choose a Commander's Order" }],
+			]),
+		);
+
+		expect(findPool(pools, 'weapon-mastery')).toBeUndefined();
+		const masterySlots = findPool(pools, 'commanders-orders')?.slots.filter(
+			(slot) => slot.optionLabel === "Choose a Commander's Order" && slot.level !== 4,
+		);
+		expect(masterySlots?.map((slot) => [slot.level, slot.groups])).toEqual([
+			[6, ['commanders-orders']],
+			[10, ['commanders-orders']],
+			[14, ['commanders-orders']],
+		]);
+	});
+
 	it('shows a missing pick against the replacing group', async () => {
 		const missing = await findMissingLevelSelections(
 			index,

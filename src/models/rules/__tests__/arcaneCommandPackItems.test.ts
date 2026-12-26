@@ -89,10 +89,26 @@ describe('Arcane Command offers a Commander Order where a Combat Tactic would be
 		(rule) => rule.type === 'replaceFeatureGroup',
 	);
 
-	it('replaces the Combat Tactics group with the Commander Orders group, always', () => {
+	it('replaces the Combat Tactics and Weapon Mastery groups with the Commander Orders group, always', () => {
 		expect(
 			replaces.map((rule) => [rule.group, rule.groups, rule.label, rule.disabled, rule.predicate]),
-		).toEqual([['combat-tactics', ['commanders-orders'], "Choose a Commander's Order", false, {}]]);
+		).toEqual([
+			['combat-tactics', ['commanders-orders'], "Choose a Commander's Order", false, {}],
+			['weapon-mastery', ['commanders-orders'], "Choose a Commander's Order", false, {}],
+		]);
+	});
+
+	it('names the group that the Weapon Mastery option offers at levels 6, 10 and 14', () => {
+		const weaponMastery = JSON.parse(
+			readFileSync(join(COMMANDER, 'weapon-mastery', 'weapon-mastery.json'), 'utf-8'),
+		);
+		const offered = (
+			weaponMastery.system.levelUpOptions as Array<{
+				selectionGroups: string[];
+				applyAtLevels: number[];
+			}>
+		).map((option) => [option.selectionGroups, option.applyAtLevels]);
+		expect(offered).toEqual([[['weapon-mastery'], [6, 10, 14]]]);
 	});
 
 	it('names a group that a Fit for Any Battlefield option offers', () => {
