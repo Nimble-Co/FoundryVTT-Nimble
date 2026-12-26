@@ -5,6 +5,30 @@ export const KEPT_ITEM_FLAG = 'keptItem';
 
 export const KEPT_ITEM_PATH = `flags.${SYSTEM_ID}.${KEPT_ITEM_FLAG}`;
 
+/** The actor flag that holds the grants that started: their key and the item they gave. */
+export const STARTED_KEPT_ITEMS_FLAG = 'keptItems';
+
+export const STARTED_KEPT_ITEMS_PATH = `flags.${SYSTEM_ID}.${STARTED_KEPT_ITEMS_FLAG}`;
+
+/** A Keep Item grant that started: its key and the uuid of the item it gave. */
+export interface StartedKeptItem {
+	grant: string;
+	uuid: string;
+}
+
+/** The started grants of an actor, from a document or from its source data. */
+export function startedKeptItemsOf({
+	flags,
+}: {
+	flags?: Record<string, Record<string, unknown> | undefined> | null;
+}): StartedKeptItem[] {
+	const started = flags?.[SYSTEM_ID]?.[STARTED_KEPT_ITEMS_FLAG];
+	return (Array.isArray(started) ? started : []).filter(
+		(entry): entry is StartedKeptItem =>
+			typeof entry?.grant === 'string' && typeof entry.uuid === 'string',
+	);
+}
+
 export interface KeptItemLink {
 	/** The id of the source item, on the same actor. */
 	item: string;
