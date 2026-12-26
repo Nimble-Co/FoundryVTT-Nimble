@@ -43,8 +43,6 @@ function byLevel(items: ItemLike[]): ItemLike[] {
 
 const groupOf = (item: ItemLike) => String(item.system.group || 'ungrouped');
 
-const SPENT_FACTS = ['cost', 'uses'].map((fact) => `NIMBLE.actorSheet.shared.facts.${fact}`);
-
 /** A replaced feature does nothing: it keeps its text and its window, and a note says what replaces it. */
 function replacedRow(
 	actor: HeroActorLike,
@@ -53,16 +51,15 @@ function replacedRow(
 	context: HeroSheetContext,
 ): HeroRowView {
 	const state = { ...itemStateOf(context, item), gate: null };
-	const row = itemRow(actor, item, {
-		...context,
-		itemState: { ...context.itemState, [item.id]: state },
-	});
+	const row = itemRow(
+		actor,
+		item,
+		{ ...context, itemState: { ...context.itemState, [item.id]: state } },
+		{ withSpend: false },
+	);
 	return {
 		...row,
 		note: context.format(`${FEAT}.replacedBy`, { name: by }),
-		facts: row.facts.filter(
-			([label]) => !SPENT_FACTS.some((key) => context.localize(key) === label),
-		),
 		cost: {},
 		state: undefined,
 		use: null,
