@@ -3,6 +3,7 @@ import { heroActorStub } from '../../../../tests/fixtures/itemActivation.js';
 import { readItem } from '../../../../tests/fixtures/packContent.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { ResourceCostRule } from '../../../models/rules/resourceCost.js';
+import { extractDamageEffectsFromItem } from '../../../view/dialogs/itemActivationConfigDialogHelpers.js';
 import { NimbleBaseActor } from '../../actor/base.svelte.js';
 import { NimbleChatMessage } from '../../chatMessage.js';
 import { NimbleFeatureItem } from '../feature.js';
@@ -198,10 +199,13 @@ const dialog = {
 	whileOpen: null as (() => void) | null,
 };
 
-function FakeActivationDialog(_actor: unknown, _item: unknown, _title: string, data: object) {
+/** The answer with the first damage formula, as the real window sends it. */
+function FakeActivationDialog(_actor: unknown, item: Item, _title: string, data: object) {
 	dialog.opened.push(data as Record<string, unknown>);
 	dialog.whileOpen?.();
-	return { render: async () => undefined, promise: Promise.resolve(dialog.result) };
+	const rollFormula = extractDamageEffectsFromItem(item)[0]?.formula || '0';
+	const answer = dialog.result && { ...dialog.result, rollFormula };
+	return { render: async () => undefined, promise: Promise.resolve(answer) };
 }
 
 function notices(): string[] {
