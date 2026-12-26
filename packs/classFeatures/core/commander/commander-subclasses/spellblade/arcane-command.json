@@ -90,6 +90,19 @@
 				},
 				"priority": 1,
 				"uuid": "Compendium.nimble.nimble-class-features.Item.k4Do4QKCYg68ThuR"
+			},
+			{
+				"type": "replaceFeatureGroup",
+				"disabled": false,
+				"id": "Vq3nTcR8sLh2WmXa",
+				"identifier": "",
+				"label": "Choose a Commander's Order",
+				"predicate": {},
+				"priority": 1,
+				"group": "combat-tactics",
+				"groups": [
+					"commanders-orders"
+				]
 			}
 		],
 		"activation": {

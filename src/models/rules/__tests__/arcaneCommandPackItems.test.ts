@@ -79,3 +79,38 @@ describe('each empowered version replaces the Commander Order it empowers', () =
 		expect(commanderIdentifiers().filter((identifier) => identifier === order)).toHaveLength(1);
 	});
 });
+
+describe('Arcane Command offers a Commander Order where a Combat Tactic would be chosen', () => {
+	const PROGRESSION = join(COMMANDER, 'commander-progression');
+	const fitForAnyBattlefield = JSON.parse(
+		readFileSync(join(PROGRESSION, 'fit-for-any-battlefield.json'), 'utf-8'),
+	);
+	const replaces = (arcaneCommand.system.rules as Array<Record<string, unknown>>).filter(
+		(rule) => rule.type === 'replaceFeatureGroup',
+	);
+
+	it('replaces the Combat Tactics group with the Commander Orders group, always', () => {
+		expect(
+			replaces.map((rule) => [rule.group, rule.groups, rule.label, rule.disabled, rule.predicate]),
+		).toEqual([['combat-tactics', ['commanders-orders'], "Choose a Commander's Order", false, {}]]);
+	});
+
+	it('names a group that a Fit for Any Battlefield option offers', () => {
+		const offered = (
+			fitForAnyBattlefield.system.levelUpOptions as Array<{ selectionGroups: string[] }>
+		).flatMap((option) => option.selectionGroups);
+		expect(offered).toContain('combat-tactics');
+		expect(offered).toContain('commanders-orders');
+	});
+
+	it.each(ORDERS)('%s is in the group that it offers in place', (order) => {
+		const dir = join(COMMANDER, 'commanders-order');
+		const items = readdirSync(dir).map((name) =>
+			JSON.parse(readFileSync(join(dir, name), 'utf-8')),
+		);
+		const item = items.find(
+			(entry) => itemIdentifier(entry.system?.identifier, entry.name) === order,
+		);
+		expect(item?.system.group).toBe('commanders-orders');
+	});
+});
