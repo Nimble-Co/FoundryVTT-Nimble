@@ -2284,6 +2284,7 @@
 			"grantItem": "Item",
 			"keepItem": "Keep Item",
 			"replaceFeature": "Replace Feature",
+			"replaceFeatureGroup": "Replace Feature Group",
 			"grantProficiency": "Proficiency",
 			"grantSpells": "Spells",
 			"fieldRestBonus": "Field Rest Bonus",
@@ -3246,6 +3247,17 @@
 				"feature": {
 					"label": "Replaced feature",
 					"hint": "The identifier of the feature that this one replaces. The identifier is the name in lowercase, with dashes for spaces and no punctuation, unless the feature sets its own."
+				}
+			},
+			"replaceFeatureGroup": {
+				"description": "Where an option of a level-up feature lets the hero choose from a group of features, the hero chooses from other groups. This applies at level-up, in the option swap at a rest, and in the check for missing level choices. A selection group that is not part of an option does not change. The Label, if set, replaces the words of the option.",
+				"group": {
+					"label": "Replaced group",
+					"hint": "The identifier of the selection group to replace, as the option names it."
+				},
+				"groups": {
+					"label": "Groups to choose from",
+					"hint": "The identifiers of the selection groups the hero chooses from in its place."
 				}
 			},
 			"grantProficiency": {
