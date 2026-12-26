@@ -70,4 +70,12 @@ describe('prepareReplaced', () => {
 		expect(object.replacedBy).toBeNull();
 		expect(self.replacedBy).toBeNull();
 	});
+
+	it('reads a feature that has no name', () => {
+		const unnamed = { type: 'feature', system: { identifier: '' } } as unknown as ReplaceableItem;
+
+		prepareReplaced([unnamed, feature('Storm Bash', [replaces('shield-bash')])]);
+
+		expect(unnamed.replacedBy).toBeNull();
+	});
 });
