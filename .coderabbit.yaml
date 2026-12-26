@@ -131,6 +131,15 @@ reviews:
         - Authored text (names, descriptions, labels, reminder notes) contains no em-dashes. Verbatim rulebook quotes can keep them.
         - If the PR changes the rules or data of an existing item that existing characters already hold, and the PR has no migration, ask if old worlds need one.
 
+    - path: "packs/rules/core/**/*.json"
+      instructions: |
+        The Nimble Core Rules journal. These pages reproduce the printed Core
+        Rules. Check them against the book, not against our conventions.
+        - Report text that diverges from the printed book: a missing sentence or sidebar, an entry that swallows the next entry's text, a changed number, a section out of order.
+        - Do not propose a change to a rule, a wording or a unit because it reads oddly or conflicts with a repo convention. The book's wording wins, including feet, meters and rules that look wrong. The squares convention above does not apply to this text.
+        - An em-dash is allowed only where the printed book has one. Flag any em-dash that the book does not print: it was introduced in the port, not copied.
+        - Obsidian markup is a porting defect: report a `[[link]]`, a vault path in a heading, a literal `*` bullet, or a lost cross-reference.
+
     - path: "public/lang/*.json"
       instructions: |
         `en.json` is the source locale. New keys follow the existing nesting under `NIMBLE`. Flag a key that code uses but en.json does not have, and a removed key that code still uses. Translators maintain the other locale files: do not review translation text, and flag edits to these files in a PR that is not a translation PR.
