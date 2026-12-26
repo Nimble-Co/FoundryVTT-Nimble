@@ -88,6 +88,7 @@ import { PoolEmptyEffectRule } from '../models/rules/poolEmptyEffect.js';
 import { PoolGainMessageRule } from '../models/rules/poolGainMessage.js';
 import { PoolMaxBonusRule } from '../models/rules/poolMaxBonus.js';
 import { PrimaryDieBonusRule } from '../models/rules/primaryDieBonus.js';
+import { ReplaceFeatureRule } from '../models/rules/replaceFeature.js';
 import { RerollRule } from '../models/rules/reroll.js';
 import { ResourceCostRule } from '../models/rules/resourceCost.js';
 import { RicochetRule } from '../models/rules/ricochet.js';
@@ -154,6 +155,7 @@ export const RULE_CLASSES = {
 	dicePool: DicePoolRule,
 	grantItem: ItemGrantRule,
 	keepItem: KeepItemRule,
+	replaceFeature: ReplaceFeatureRule,
 	grantProficiency: GrantProficiencyRule,
 	grantSpells: GrantSpellsRule,
 	fieldRestBonus: FieldRestBonusRule,

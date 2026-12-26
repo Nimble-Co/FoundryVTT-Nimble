@@ -241,6 +241,9 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 	/** Null when its actor can use it now, else why not. The actor's data preparation sets it. */
 	declare unusable?: UnusableReason | null;
 
+	/** The name of the feature that replaces this one now, else null. The actor's data preparation sets it. */
+	declare replacedBy?: string | null;
+
 	/** Reference to the item that granted this item, if any */
 	grantedBy: NimbleBaseItem | null = null;
 
