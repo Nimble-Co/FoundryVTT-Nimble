@@ -51,6 +51,15 @@ export interface SubclassScope {
 	featureGroup: string;
 }
 
+/** What a character's level-up options draw from, beyond the class itself. */
+export interface OptionScope {
+	/** The extra feature groups the class reads, such as a group that two classes share. */
+	groupIdentifiers?: string[];
+	subclass?: SubclassScope | null;
+	/** The groups that the character's rules name in place of the groups an option names. */
+	replacements?: FeatureGroupReplacements;
+}
+
 /** Order-independent identity for an option pool, so the same groups always resolve to one bucket. */
 export function buildOptionPoolKey(groups: readonly string[]): string {
 	return [...groups].sort().join('+');
@@ -68,17 +77,12 @@ export function buildOptionPoolKey(groups: readonly string[]): string {
  *
  * A subclass feature's level-up option adds its picks to the pool it names. It does not name
  * the pool, so its feature name is not the heading.
- *
- * `replacements` swaps the groups a level-up option names for the groups the character's rules
- * name in their place.
  */
 export default async function collectOptionPoolRequirements(
 	index: ClassFeatureIndex,
 	classIdentifier: string,
 	classLevel: number,
-	groupIdentifiers: string[] = [],
-	subclass: SubclassScope | null = null,
-	replacements: FeatureGroupReplacements = new Map(),
+	{ groupIdentifiers = [], subclass = null, replacements = new Map() }: OptionScope = {},
 ): Promise<OptionPoolRequirement[]> {
 	const requirements: OptionPoolRequirement[] = [];
 

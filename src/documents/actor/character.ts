@@ -40,7 +40,10 @@ import collectHeldPicks, {
 	countHeldPicks,
 	type HeldFeature,
 } from '#utils/optionSwap/collectHeldPicks.ts';
-import type { SubclassScope } from '#utils/optionSwap/collectOptionPoolRequirements.ts';
+import type {
+	OptionScope,
+	SubclassScope,
+} from '#utils/optionSwap/collectOptionPoolRequirements.ts';
 import collectSwappableOptions from '#utils/optionSwap/collectSwappableOptions.ts';
 import { featureGroupReplacementsOf } from '#utils/optionSwap/featureGroupReplacements.ts';
 import planOptionSwap, { type OptionSwapPlan } from '#utils/optionSwap/planOptionSwap.ts';
@@ -1585,10 +1588,20 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			characterClass.system.classLevel,
 			this.#sheetFeatures(),
 			this.system.levelUpHistory,
-			characterClass.system.groupIdentifiers,
-			await this.#subclassScope(characterClass.identifier),
-			featureGroupReplacementsOf(this),
+			await this.#optionScope(characterClass),
 		);
+	}
+
+	/** What the class's level-up options draw from for this character. */
+	async #optionScope(characterClass: {
+		identifier: string;
+		system: { groupIdentifiers: string[] };
+	}): Promise<OptionScope> {
+		return {
+			groupIdentifiers: characterClass.system.groupIdentifiers,
+			subclass: await this.#subclassScope(characterClass.identifier),
+			replacements: featureGroupReplacementsOf(this),
+		};
 	}
 
 	/** The character's subclass of the class, whose features can also ask for picks. */
@@ -1726,9 +1739,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 				this.#sheetFeatures(),
 				this.system.levelUpHistory,
 				offer.allowedGroups,
-				characterClass.system.groupIdentifiers,
-				await this.#subclassScope(characterClass.identifier),
-				featureGroupReplacementsOf(this),
+				await this.#optionScope(characterClass),
 			);
 
 			for (const pool of collected) {
