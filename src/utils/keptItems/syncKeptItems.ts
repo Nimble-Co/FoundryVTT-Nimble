@@ -1,4 +1,3 @@
-import { SYSTEM_ID } from '#system';
 import { rulesThatRun } from '../actorTransformation/rulesThatRun.js';
 import type { UsableItem } from '../actorTransformation/unusableReason.js';
 import { keyedQueue } from '../keyedQueue.js';
@@ -8,25 +7,10 @@ import {
 	type KeptItemLink,
 	keptItemKey,
 	keptItemLinkOf,
+	STARTED_KEPT_ITEMS_PATH,
+	type StartedKeptItem,
+	startedKeptItemsOf,
 } from './keptItemLink.js';
-
-/** The actor flag that holds the grants that started: their key and the item they gave. */
-const STARTED_FLAG = 'keptItems';
-const STARTED_PATH = `flags.${SYSTEM_ID}.${STARTED_FLAG}`;
-
-interface StartedGrant {
-	grant: string;
-	uuid: string;
-}
-
-function startedGrantsOf(actor: KeptItemHolder): Map<string, StartedGrant> {
-	const started = actor.flags?.[SYSTEM_ID]?.[STARTED_FLAG];
-	const entries = (Array.isArray(started) ? started : []).filter(
-		(entry): entry is StartedGrant =>
-			typeof entry?.grant === 'string' && typeof entry.uuid === 'string',
-	);
-	return new Map(entries.map((entry) => [entry.grant, entry]));
-}
 
 /** The fields of a Keep Item rule that the sync reads. */
 interface KeepItemRuleData {
@@ -91,7 +75,7 @@ export async function syncKeptItems(actor: KeptItemHolder): Promise<void> {
 	if (actor.type !== 'character') return;
 	const running = grantsThatRun(actor);
 	const runningKeys = new Set(running.map(({ link }) => keptItemKey(link)));
-	const started = startedGrantsOf(actor);
+	const started = new Map(startedKeptItemsOf(actor).map((entry) => [entry.grant, entry]));
 	const linked = [...actor.items].flatMap((item) => {
 		const link = keptItemLinkOf(item);
 		const uuid = item._stats?.compendiumSource ?? '';
@@ -100,7 +84,7 @@ export async function syncKeptItems(actor: KeptItemHolder): Promise<void> {
 
 	const deleted = linked.filter(({ key }) => !runningKeys.has(key)).map(({ id }) => id);
 	const sources: ItemSource[] = [];
-	const record: StartedGrant[] = [];
+	const record: StartedKeptItem[] = [];
 	for (const { link, uuid } of running) {
 		const key = keptItemKey(link);
 		const ofGrant = linked.filter((item) => item.key === key);
@@ -120,7 +104,7 @@ export async function syncKeptItems(actor: KeptItemHolder): Promise<void> {
 	const unchanged =
 		record.length === started.size &&
 		record.every((entry) => started.get(entry.grant)?.uuid === entry.uuid);
-	if (!unchanged) await actor.update({ [STARTED_PATH]: record });
+	if (!unchanged) await actor.update({ [STARTED_KEPT_ITEMS_PATH]: record });
 }
 
 const queue = keyedQueue();
