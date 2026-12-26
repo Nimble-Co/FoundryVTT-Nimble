@@ -10,6 +10,8 @@ export interface RowProps {
 	/** a short tag after the name: ACTIVE, USED */
 	tag?: string;
 	tagOn?: boolean;
+	/** a chip after the name that says why the row does nothing, for example what replaces it; the row is greyed */
+	note?: string;
 	/** an item that you can equip: the tag is a toggle that equips it or puts it away */
 	onequip?: () => void;
 	/** with onequip: the item is equipped */

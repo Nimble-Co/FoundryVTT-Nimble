@@ -43,9 +43,23 @@ function byLevel(items: ItemLike[]): ItemLike[] {
 
 const groupOf = (item: ItemLike) => String(item.system.group || 'ungrouped');
 
+/** A replaced feature does nothing: it keeps its text and its window, and a note says what replaces it. */
+function replacedRow(row: HeroRowView, by: string, context: HeroSheetContext): HeroRowView {
+	return {
+		...row,
+		note: context.format(`${FEAT}.replacedBy`, { name: by }),
+		cost: {},
+		state: undefined,
+		use: null,
+		choice: null,
+		fields: [],
+	};
+}
+
 function featureRow(actor: HeroActorLike, item: ItemLike, context: HeroSheetContext): HeroRowView {
 	const { localize, format } = context;
 	const row = itemRow(actor, item, context);
+	if (item.replacedBy) return replacedRow(row, item.replacedBy, context);
 	const facts = [...row.facts];
 	const level = levelOf(item);
 	if (Number.isFinite(level)) facts.push([localize(`${FEAT}.facts.level`), String(level)]);
