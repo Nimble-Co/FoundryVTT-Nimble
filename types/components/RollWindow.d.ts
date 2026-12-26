@@ -9,6 +9,14 @@ export interface RollWindowProps {
 	rollIcon?: string;
 	/** Why Roll is off. Empty when it is on. */
 	rollDisabledReason?: string;
+	/** a line above the fields that says why the window opened */
+	lead?: string;
+	/** the Font Awesome classes of an icon before the lead line */
+	leadIcon?: string;
+	/** a line under the fields */
+	note?: string;
+	/** the words on Cancel, when the close is a choice such as "Let it happen" */
+	cancelLabel?: string;
 	onroll: () => void;
 	/** closes the window; nothing is spent */
 	oncancel: () => void;

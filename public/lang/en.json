@@ -4683,13 +4683,14 @@
 				}
 			},
 			"wouldDropToZero": {
-				"description": "When the creature would drop from above 0 HP to 0, this can stop the drop or leave them at 1 HP. Stopping the drop also stops the Wound that drop would cause. Damage while they are already at 0 HP is not this. A move here lets them move away instead of taking the damage.",
+				"description": "When the creature would drop from above 0 HP to 0, this can stop the drop, leave them at 1 HP, or open the roll window of this item, whose use stops the drop. Stopping the drop also stops the Wound that drop would cause. Damage while they are already at 0 HP is not this. A move here lets them move away instead of taking the damage.",
 				"response": {
 					"label": "Instead",
-					"hint": "Stop the drop, or leave them at 1 HP.",
+					"hint": "Stop the drop, leave them at 1 HP, or open the roll window of this item for its owner. A use stops the drop, and then the item's steps run. Let it happen, or no answer in 5 minutes, lets the drop happen. It asks only when the item can be used.",
 					"choices": {
 						"prevent": "Take no damage",
-						"floor": "Stay at 1 HP"
+						"floor": "Stay at 1 HP",
+						"useItem": "Use this item"
 					}
 				},
 				"choice": {
@@ -6191,6 +6192,14 @@
 				"skip": "Let it happen",
 				"offer": "{name} can change this drop to 0 HP. Use it?"
 			},
+			"useItem": {
+				"lead": "You take {damage} damage and would drop to 0 HP.",
+				"leadNoDamage": "You would drop to 0 HP.",
+				"leadOther": "{name} takes {damage} damage and would drop to 0 HP.",
+				"leadOtherNoDamage": "{name} would drop to 0 HP.",
+				"note": "You do not drop to 0 HP and get no Wound.",
+				"noteOther": "{name} does not drop to 0 HP and gets no Wound."
+			},
 			"move": {
 				"chooseTitle": "Move for free?",
 				"use": "Move",
@@ -6827,6 +6836,7 @@
 			}
 		},
 		"rollWindow": {
+			"spendCost": "Spend {cost}",
 			"divideDice": {
 				"heading": "Divide the dice ({source})",
 				"given": "{given}/{dice} dice set",

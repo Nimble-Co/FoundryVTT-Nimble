@@ -108,6 +108,10 @@
 	img={spell?.parent?.img ?? dialog?.item?.img}
 	rollIcon="fa-solid fa-wand-magic-sparkles"
 	rollLabel={localize(spellUpcastDialog.castSpell)}
+	lead={data.lead}
+	leadIcon={data.leadIcon}
+	note={data.note}
+	cancelLabel={data.cancelLabel}
 	oncancel={() => dialog.close()}
 	onroll={onCast}
 >

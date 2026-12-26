@@ -5,6 +5,7 @@ import {
 	extractDamageEffectsFromItem,
 	extractVariableChargeSpends,
 	previewRollData,
+	spendButtonLabel,
 } from '../itemActivationConfigDialogHelpers.js';
 
 type Rule = Record<string, unknown> & { type: string };
@@ -187,5 +188,19 @@ describe('the damage lines of the roll window', () => {
 		expect(lines(0, 2)).toEqual(['1d4+@level', '(@cost.mana)d8']);
 		expect(lines(3, 0)).toEqual(['1d4+@level', '(@pools.thunderfang.current)d4']);
 		expect(lines(0, 0)).toEqual(['1d4+@level']);
+	});
+});
+
+describe('spendButtonLabel', () => {
+	const hitDice = (amount: number) => ({ kind: 'hitDice', amount }) as never;
+
+	it('names the Hit Dice the use spends', () => {
+		expect(spendButtonLabel([hitDice(2), hitDice(1)])).toBe('Spend 3 Hit Dice');
+		expect(spendButtonLabel([hitDice(1)])).toBe('Spend 1 Hit Die');
+	});
+
+	it('is empty when the use spends no Hit Dice', () => {
+		expect(spendButtonLabel([hitDice(0)])).toBe('');
+		expect(spendButtonLabel([{ kind: 'mana', amount: 2 } as never])).toBe('');
 	});
 });

@@ -130,4 +130,14 @@ export interface ItemActivationConfigDialogProps {
 	actorTransformQuestions?: ActorTransformQuestion[];
 	/** A rule makes the use free of its use limits, so it spends no charge. */
 	freeOfUses?: boolean;
+	/** A line at the top that says why the window opened, such as a drop to 0 HP. */
+	lead?: string;
+	/** The Font Awesome classes of an icon before the lead line. */
+	leadIcon?: string;
+	/** A line under the fields, such as what a use does. */
+	note?: string;
+	/** The roll button names the Hit Dice the use spends ("Spend 2 Hit Dice"). */
+	namesSpend?: boolean;
+	/** The words on Cancel, when the close is a choice. */
+	cancelLabel?: string;
 }

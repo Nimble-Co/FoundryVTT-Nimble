@@ -1909,8 +1909,9 @@ class ItemActivationManager {
 		const options = this.#options;
 		// The amount of a variable Spend or Sacrifice cost is the player's pick, even on a fast forward.
 		const asksResourceAmount = this.#resourceCosts.some((cost) => cost.spend.mode === 'variable');
+		const { question } = options;
 
-		if (options.fastForward && !asksResourceAmount) {
+		if (options.fastForward && !asksResourceAmount && !question) {
 			// No window opens here, and a pinned tier that lands on a list of
 			// enhancements has no default: the pick belongs to the player. Refuse
 			// unless the caller named one, as an unofferable variable spend does.
@@ -1976,7 +1977,10 @@ class ItemActivationManager {
 		// player's input — so an item that asks for one always gets the dialog.
 		// The same holds for the enhancement a pinned upcast picks from a list.
 		const mustPrompt =
-			this.#hasVariableChargeSpend() || this.#hasPinnedUpcastChoice() || asksResourceAmount;
+			this.#hasVariableChargeSpend() ||
+			this.#hasPinnedUpcastChoice() ||
+			asksResourceAmount ||
+			!!question;
 
 		if (!hasRolls && !isSpell && !mustPrompt && !this.#offersFreeUse()) {
 			// No rolls needed, use default
@@ -2016,10 +2020,23 @@ class ItemActivationManager {
 				...this.#castTierOptions,
 				actorTransformQuestions,
 				...(this.#free?.of.includes('uses') ? { freeOfUses: true } : {}),
+				...(question
+					? {
+							lead: question.lead,
+							leadIcon: question.leadIcon,
+							note: question.note,
+							cancelLabel: question.cancelLabel,
+							namesSpend: question.namesSpend,
+						}
+					: {}),
 			},
 		);
+		if (question?.signal?.aborted) return null;
+		const closeUnanswered = () => void dialog.close();
+		question?.signal?.addEventListener('abort', closeUnanswered, { once: true });
 		await dialog.render(true);
 		const result = await dialog.promise;
+		question?.signal?.removeEventListener('abort', closeUnanswered);
 		if (result) return result;
 
 		// If dialog is cancelled, don't roll
@@ -2294,6 +2311,20 @@ namespace ItemActivationManager {
 		useChain?: string[];
 		/** Runs when the use happened: its card, or its line on another card, is posted. */
 		onUsed?: () => void;
+		/**
+		 * The use answers a question, such as a drop to 0 HP. The roll window always opens, with
+		 * `lead` (and its `leadIcon`) at its top, `note` under its fields and `cancelLabel` on its Cancel
+		 * button. With `namesSpend`, the roll button names the Hit Dice the use spends. When `signal`
+		 * aborts, the window closes, and a use that has not spent yet stops.
+		 */
+		question?: {
+			lead: string;
+			leadIcon?: string;
+			note?: string;
+			cancelLabel: string;
+			namesSpend?: boolean;
+			signal?: AbortSignal;
+		};
 		/** The tier to cast a spell at, for a caller that skips the dialog. */
 		upcast?: DialogData['upcast'];
 		/**

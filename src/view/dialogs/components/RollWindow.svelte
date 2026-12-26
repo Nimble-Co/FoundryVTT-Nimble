@@ -1,6 +1,6 @@
 <!--
 @component
-The frame of a roll window: the head with a tile and the name, the fields, then Cancel and the roll button.
+The frame of a roll window: the head with a tile and the name, an optional lead line, the fields, then Cancel and the roll button.
 The window header of Foundry lies over the head (`_roll-window.scss`), so you drag the window by the head.
 Inside it you can use the classes `lb` (small heading), `fld` (a label with a field), `frm` (a formula) and `check` (a check box line).
 -->
@@ -17,6 +17,10 @@ Inside it you can use the classes `lb` (small heading), `fld` (a label with a fi
 		rollLabel,
 		rollIcon = 'fa-solid fa-dice-d20',
 		rollDisabledReason = '',
+		lead = '',
+		leadIcon = '',
+		note = '',
+		cancelLabel = '',
 		onroll,
 		oncancel,
 		children,
@@ -31,13 +35,19 @@ Inside it you can use the classes `lb` (small heading), `fld` (a label with a fi
 
 <div bind:this={root} class="roll-window">
 	<WindowHead {title} {img} {icon} />
+	{#if lead}
+		<p class="lead">
+			{#if leadIcon}<i class={leadIcon} aria-hidden="true"></i>{/if}{lead}
+		</p>
+	{/if}
 	<div class="fields">
 		{@render children()}
 	</div>
+	{#if note}<p class="note">{note}</p>{/if}
 	<div class="foot">
 		<Button
-			label={localize('NIMBLE.rollWindow.cancel')}
-			tooltip={localize('NIMBLE.rollWindow.cancelHint')}
+			label={cancelLabel || localize('NIMBLE.rollWindow.cancel')}
+			tooltip={cancelLabel ? undefined : localize('NIMBLE.rollWindow.cancelHint')}
 			onclick={oncancel}
 		/>
 		<Button
@@ -68,6 +78,24 @@ Inside it you can use the classes `lb` (small heading), `fld` (a label with a fi
 		gap: 11px;
 		min-height: 0;
 		overflow-y: auto;
+	}
+	.lead {
+		flex: none;
+		display: flex;
+		align-items: baseline;
+		gap: 6px;
+		margin: 0;
+		font-size: 0.875rem;
+		font-weight: 700;
+		line-height: 1.3;
+		color: var(--nimble-ui-ink);
+	}
+	.note {
+		flex: none;
+		margin: 0;
+		font-size: 0.812rem;
+		line-height: 1.3;
+		color: var(--nimble-ui-ink-muted);
 	}
 	.foot {
 		flex: none;

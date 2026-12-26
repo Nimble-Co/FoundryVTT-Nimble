@@ -2360,11 +2360,13 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		// trace. `force` bypasses the prompt; paths that manage the cost
 		// themselves pass `skipActionDeduction` and are never prompted. When an
 		// option in the dialog can change the actions, the gate waits for the
-		// dialog and checks the final cost.
+		// dialog and checks the final cost. A use that answers a question waits
+		// too, so its window, which asks the question, opens first.
 		const checksAfterDialog =
 			!!item &&
 			paysActions &&
-			(offersActionCostChange(this, item) ||
+			(!!options.question ||
+				offersActionCostChange(this, item) ||
 				beforeCardSteps(item as never).some((step) => !step.freeOf.includes('action')));
 		if (item && paysActions && !checksAfterDialog) {
 			if (!(await this.#confirmActions(item, itemActionCost, force))) return null;

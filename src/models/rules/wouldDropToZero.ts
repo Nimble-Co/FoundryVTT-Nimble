@@ -1,10 +1,15 @@
+import type { CostPayer } from '#types/useCost.d.ts';
 import type { WouldDropPlan } from '#utils/wounds/wouldDropToZero.js';
+import { isResourceSpendingAutomationEnabled } from '../../settings/automationSettings.js';
+import type { UsableItem } from '../../utils/actorTransformation/unusableReason.js';
+import { validateItemChargeConsumption } from '../../utils/chargePool/chargePoolConsume.js';
 import { hasRuleCharge, spendRuleCharge } from '../../utils/chargePool/ruleChargeGate.js';
+import { resourceCostRefusal, resourceCostsOfUse } from '../../utils/cost/itemResourceCosts.js';
 import type { RuleFormGroup } from './_formLayout.js';
 import { withWidget } from './_widgetOption.js';
 import { NimbleBaseRule } from './base.js';
 
-const RESPONSES = ['prevent', 'floor'] as const;
+const RESPONSES = ['prevent', 'floor', 'useItem'] as const;
 const CHOICES = ['automatic', 'offer'] as const;
 const WATCHES = ['self', 'allies'] as const;
 const DIRECTIONS = ['any', 'away'] as const;
@@ -20,6 +25,23 @@ function choiceKeys(group: string, values: readonly string[]) {
 	);
 }
 
+/**
+ * Whether the creature can use the item now: it is not Unusable, it has the charges, and it can
+ * pay the least of each Spend or Sacrifice cost. Gives no notice.
+ */
+function canUseNow(item: Item | null | undefined): boolean {
+	if (!item?.actor) return false;
+	if ((item as unknown as UsableItem).unusable) return false;
+	if (isResourceSpendingAutomationEnabled() && !validateItemChargeConsumption(item).ok) {
+		return false;
+	}
+	const costs = resourceCostsOfUse(item as never);
+	return resourceCostRefusal(item.actor as unknown as CostPayer, costs) === null;
+}
+
+/** The item's own use asks and spends, so these fields do nothing with it. */
+const notUseItem = (data: Record<string, unknown>) => data.response !== 'useItem';
+
 function schema() {
 	const { fields } = foundry.data;
 	return {
@@ -31,14 +53,17 @@ function schema() {
 			label: 'NIMBLE.rules.wouldDropToZero.response.label',
 			hint: 'NIMBLE.rules.wouldDropToZero.response.hint',
 		}),
-		choice: new fields.StringField({
-			required: true,
-			nullable: false,
-			initial: 'automatic',
-			choices: choiceKeys('choice', CHOICES),
-			label: 'NIMBLE.rules.wouldDropToZero.choice.label',
-			hint: 'NIMBLE.rules.wouldDropToZero.choice.hint',
-		}),
+		choice: new fields.StringField(
+			withWidget({
+				required: true,
+				nullable: false,
+				initial: 'automatic',
+				choices: choiceKeys('choice', CHOICES),
+				label: 'NIMBLE.rules.wouldDropToZero.choice.label',
+				hint: 'NIMBLE.rules.wouldDropToZero.choice.hint',
+				showWhen: notUseItem,
+			}),
+		),
 		woundInstead: new fields.StringField(
 			withWidget({
 				required: true,
@@ -82,6 +107,7 @@ function schema() {
 				label: 'NIMBLE.rules.wouldDropToZero.chargePoolIdentifier.label',
 				hint: 'NIMBLE.rules.wouldDropToZero.chargePoolIdentifier.hint',
 				widget: 'chargePoolPicker',
+				showWhen: notUseItem,
 			}),
 		),
 		watch: new fields.StringField({
@@ -114,7 +140,8 @@ declare namespace WouldDropToZeroRule {
 
 /**
  * Read when HP would fall from above 0 to 0. The first automatic match wins.
- * Preventing the drop also prevents the Wound that drop would cause.
+ * Preventing the drop also prevents the Wound that drop would cause. `useItem`
+ * always asks, with the roll window of the rule's item: a use prevents the drop.
  */
 class WouldDropToZeroRule extends NimbleBaseRule<WouldDropToZeroRule.Schema> {
 	declare response: Response;
@@ -161,18 +188,22 @@ class WouldDropToZeroRule extends NimbleBaseRule<WouldDropToZeroRule.Schema> {
 	matchesDrop(request?: { attack?: boolean }): boolean {
 		if (!this.appliesTo()) return false;
 		if (this.onlyAttack && !request?.attack) return false;
+		if (this.response === 'useItem') return canUseNow(this.item as Item | null);
 		const pool = this.chargePoolIdentifier?.trim() ?? '';
 		if (pool && !hasRuleCharge(this.actor, pool)) return false;
 		return true;
 	}
 
 	async commitDrop(): Promise<void> {
+		if (this.response === 'useItem') return;
 		await spendRuleCharge(this.actor, this.chargePoolIdentifier ?? '');
 	}
 
 	planDrop(mover?: unknown): WouldDropPlan {
+		const useItem = this.response === 'useItem' ? (this.item?.uuid ?? '') : '';
 		return {
-			response: this.response,
+			response: this.response === 'floor' ? 'floor' : 'prevent',
+			...(useItem ? { useItem } : {}),
 			woundInstead: this.#count(this.woundInstead),
 			moveDistance: this.resolveMoveSpaces(this.moveDistance, mover),
 			moveDirection: this.moveDirection === 'away' ? 'away' : 'any',
