@@ -6,7 +6,18 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "hitDiceHealWounds",
+				"disabled": false,
+				"id": "6OiXvzNssJNyfT76",
+				"identifier": "",
+				"label": "Mountainous Tenacity",
+				"predicate": {},
+				"priority": 1,
+				"hpPerWound": 10
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {

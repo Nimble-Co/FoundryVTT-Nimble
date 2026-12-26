@@ -2283,6 +2283,7 @@
 			"fieldRestBonus": "Field Rest Bonus",
 			"healingPotionBonus": "Healing Potion Bonus",
 			"hitDiceAdvantage": "Hit Dice Advantage",
+			"hitDiceHealWounds": "Hit Dice Heal Wounds",
 			"incrementHitDice": "Increment Hit Dice",
 			"initiativeBonus": "Initiative Bonus",
 			"initiativeMessage": "Initiative Message",
@@ -3282,6 +3283,13 @@
 				"value": {
 					"label": "HP",
 					"hint": "On an effect, the system reads @ values from the creature that applies the effect, at that time. 0 or less gives nothing."
+				}
+			},
+			"hitDiceHealWounds": {
+				"description": "When the creature spends Hit Dice to heal, the player can heal Wounds in place of HP. After the roll, a window asks how many Wounds to heal. The player sets the number with minus, plus and Max buttons, or chooses to heal no Wounds.",
+				"hpPerWound": {
+					"label": "HP for each Wound",
+					"hint": "The HP of the heal that 1 Wound takes. The roll counts in full, with the HP that rules add once, such as Song of Rest."
 				}
 			},
 			"hitDiceAdvantage": {
@@ -6245,7 +6253,24 @@
 			"manaRestored": "Mana Restored",
 			"bonus": "{label}: +{amount} HP",
 			"bonusSource": "({source})",
-			"bonusNeedsDice": "Spend 1 or more Hit Dice to get this HP"
+			"bonusNeedsDice": "Spend 1 or more Hit Dice to get this HP",
+			"woundsHealed": "Wounds Healed"
+		},
+		"hitDiceWounds": {
+			"heal": "You heal <strong>{total} HP</strong> ({parts}).",
+			"ruleOneWound": "For every {hp} HP, you can heal 1 Wound instead. You have 1 Wound.",
+			"ruleWounds": "For every {hp} HP, you can heal 1 Wound instead. You have {wounds} Wounds.",
+			"healOneWound": "Heal 1 Wound",
+			"healWounds": "Heal {count} Wounds",
+			"andHp": "and {hp} HP",
+			"none": "No Wounds, heal {hp} HP",
+			"toHeal": "Wounds to heal",
+			"upTo": "up to {count}",
+			"fewer": "Fewer Wounds",
+			"more": "More Wounds",
+			"max": "Max",
+			"rollCardOneWound": "Healed 1 Wound",
+			"rollCardWounds": "Healed {count} Wounds"
 		},
 		"optionSwap": {
 			"cardHeading": "Options Changed",

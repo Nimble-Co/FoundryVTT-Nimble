@@ -108,7 +108,8 @@ class RestManager {
 		// TODO: Call Pre Hook
 
 		// Roll hit dice and collect results
-		const { rolls, totalHealing, hitDiceSpent, bonuses } = await this.#consumeHitDice();
+		const { rolls, totalHealing, hitDiceSpent, bonuses, woundsHealed } =
+			await this.#consumeHitDice();
 
 		// Update Documents
 		await this.#actor.update(this.#updates.actor);
@@ -206,6 +207,7 @@ class RestManager {
 					hitDiceSpent,
 					totalHealing,
 					bonuses,
+					woundsHealed,
 					wasMaximized,
 					hadAdvantage,
 					advantageSource,
@@ -226,6 +228,7 @@ class RestManager {
 		totalHealing: number;
 		hitDiceSpent: Record<string, number>;
 		bonuses: HitDiceHealBonus[];
+		woundsHealed: number;
 	}> {
 		const { selectedHitDice, makeCamp = false, activeAdvantageRuleIds = [], bonusIds } = this.#data;
 
@@ -266,14 +269,23 @@ class RestManager {
 		const bonuses = fieldRestBonusesOf(this.#actor)
 			.filter((bonus) => !bonusIds || bonusIds.includes(bonus.id))
 			.map(({ label, source, amount }) => ({ label, source, amount }));
+		const diceCount = Object.values(hitDiceSpent).reduce((sum, count) => sum + count, 0);
 		const heal = await healWithHitDice(this.#actor, {
 			spent: hitDiceSpent,
 			rolls,
 			applyToHP: true,
 			bonuses,
+			modifier: diceCount ? diceCount * (this.#actor.system.abilities.strength.mod ?? 0) : 0,
+			maximized: shouldMaximize,
 		});
 
-		return { rolls, totalHealing: heal.rolled, hitDiceSpent, bonuses: heal.bonuses };
+		return {
+			rolls,
+			totalHealing: heal.rolled,
+			hitDiceSpent,
+			bonuses: heal.bonuses,
+			woundsHealed: heal.woundsHealed,
+		};
 	}
 
 	/** ------------------------------------------ */

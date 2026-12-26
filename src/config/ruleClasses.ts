@@ -53,6 +53,7 @@ import { HealingPotionBonusRule } from '../models/rules/healingPotionBonus.js';
 import { HeldRollRule } from '../models/rules/heldRoll.js';
 import { HitConditionRule } from '../models/rules/hitCondition.js';
 import { HitDiceAdvantageRule } from '../models/rules/hitDiceAdvantage.js';
+import { HitDiceHealWoundsRule } from '../models/rules/hitDiceHealWounds.js';
 import { HoldOnTargetRule } from '../models/rules/holdOnTarget.js';
 import { IncrementHitDiceRule } from '../models/rules/incrementHitDice.js';
 import { InitiativeBonusRule } from '../models/rules/initiativeBonus.js';
@@ -156,6 +157,7 @@ export const RULE_CLASSES = {
 	fieldRestBonus: FieldRestBonusRule,
 	healingPotionBonus: HealingPotionBonusRule,
 	hitDiceAdvantage: HitDiceAdvantageRule,
+	hitDiceHealWounds: HitDiceHealWoundsRule,
 	incrementHitDice: IncrementHitDiceRule,
 	initiativeBonus: InitiativeBonusRule,
 	initiativeMessage: InitiativeMessageRule,

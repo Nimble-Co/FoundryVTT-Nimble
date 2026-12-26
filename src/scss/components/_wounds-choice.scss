@@ -1,0 +1,123 @@
+.nimble-wounds-choice {
+  .dialog-content {
+    gap: 0.25rem;
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &__rule {
+    color: var(--color-text-secondary);
+  }
+
+  &__picker {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--nimble-box-background-color);
+    border: 1px solid var(--nimble-card-border-color);
+    border-radius: 4px;
+  }
+
+  &__label {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  &__name {
+    font-weight: 700;
+    color: var(--nimble-dark-text-color);
+  }
+
+  &__hint {
+    font-size: var(--nimble-xs-text);
+    color: var(--nimble-medium-text-color);
+  }
+
+  &__controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  &__step {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    font-size: var(--nimble-xs-text);
+    color: var(--nimble-dark-text-color);
+    background: var(--nimble-basic-button-background-color);
+    border: 1px solid var(--nimble-card-border-color);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: var(--nimble-standard-transition);
+
+    &:hover:not(:disabled) {
+      background: var(--nimble-box-color);
+      color: var(--nimble-light-text-color);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    &[data-step="max"] {
+      width: auto;
+      padding: 0 0.5rem;
+      font-weight: 600;
+    }
+  }
+
+  &__count {
+    min-width: 1.5rem;
+    font-size: var(--nimble-md-text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    color: var(--nimble-dark-text-color);
+  }
+
+  .form-footer {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+
+    // The line between the Heal button and "No Wounds".
+    &::after {
+      content: "";
+      order: 1;
+      border-top: 1px solid var(--color-border-light-primary, var(--color-border));
+      border-bottom: 1px solid var(--color-border-light-highlight, transparent);
+      margin: 0.25rem 0;
+    }
+  }
+
+  &__wounds {
+    height: auto;
+    padding: 0.3rem 0.5rem;
+    line-height: 1.15;
+
+    span {
+      display: block;
+      font-size: var(--font-size-12);
+    }
+
+    span::first-line {
+      font-size: var(--font-size-14);
+      font-weight: bold;
+    }
+  }
+
+  &__none {
+    order: 2;
+  }
+}

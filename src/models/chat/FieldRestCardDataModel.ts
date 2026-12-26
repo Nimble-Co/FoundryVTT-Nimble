@@ -38,6 +38,8 @@ const fieldRestCardSchema = () => ({
 		}),
 		{ required: true, nullable: false, initial: [] },
 	),
+	// Wounds the player healed in place of HP
+	woundsHealed: new fields.NumberField({ required: true, nullable: false, initial: 0 }),
 	// Whether the dice were maximized
 	wasMaximized: new fields.BooleanField({ required: true, initial: false, nullable: false }),
 	// Whether advantage was used
