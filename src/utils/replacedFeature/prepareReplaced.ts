@@ -17,7 +17,7 @@ interface ReplaceRuleSource {
 }
 
 function replacedIdentifiers(item: ReplaceableItem): string[] {
-	const rules = Array.isArray(item.system.rules) ? (item.system.rules as ReplaceRuleSource[]) : [];
+	const rules = Array.isArray(item.system?.rules) ? (item.system.rules as ReplaceRuleSource[]) : [];
 	return rules
 		.filter((rule) => rule?.type === 'replaceFeature' && rule.disabled !== true)
 		.map((rule) => String(rule.feature ?? '').trim())
@@ -41,7 +41,7 @@ export function prepareReplaced(items: Iterable<ReplaceableItem>): void {
 	for (const item of all) {
 		const replacer =
 			item.type === 'feature'
-				? replacers.get(itemIdentifier(item.system.identifier, item.name))
+				? replacers.get(itemIdentifier(item.system?.identifier, item.name ?? ''))
 				: undefined;
 		item.replacedBy = replacer && replacer !== item ? replacer.name : null;
 	}
