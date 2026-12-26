@@ -63,6 +63,7 @@ import { InitiativeManaRerollOnesRule } from '../models/rules/initiativeManaRero
 import { InitiativeMessageRule } from '../models/rules/initiativeMessage.js';
 import { InitiativeRollModeRule } from '../models/rules/initiativeRollMode.js';
 import { KeepAmountRule } from '../models/rules/keepAmount.js';
+import { KeepItemRule } from '../models/rules/keepItem.js';
 import { MakeCritRule } from '../models/rules/makeCrit.js';
 import { MarkTargetRule } from '../models/rules/markTarget.js';
 import { MaxActionBonusRule } from '../models/rules/maxActionBonus.js';
@@ -87,6 +88,8 @@ import { PoolEmptyEffectRule } from '../models/rules/poolEmptyEffect.js';
 import { PoolGainMessageRule } from '../models/rules/poolGainMessage.js';
 import { PoolMaxBonusRule } from '../models/rules/poolMaxBonus.js';
 import { PrimaryDieBonusRule } from '../models/rules/primaryDieBonus.js';
+import { ReplaceFeatureRule } from '../models/rules/replaceFeature.js';
+import { ReplaceFeatureGroupRule } from '../models/rules/replaceFeatureGroup.js';
 import { RerollRule } from '../models/rules/reroll.js';
 import { ResourceCostRule } from '../models/rules/resourceCost.js';
 import { RicochetRule } from '../models/rules/ricochet.js';
@@ -152,6 +155,9 @@ export const RULE_CLASSES = {
 	diceConsumer: DiceConsumerRule,
 	dicePool: DicePoolRule,
 	grantItem: ItemGrantRule,
+	keepItem: KeepItemRule,
+	replaceFeature: ReplaceFeatureRule,
+	replaceFeatureGroup: ReplaceFeatureGroupRule,
 	grantProficiency: GrantProficiencyRule,
 	grantSpells: GrantSpellsRule,
 	fieldRestBonus: FieldRestBonusRule,

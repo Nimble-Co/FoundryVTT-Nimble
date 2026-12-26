@@ -21,24 +21,14 @@ export const REPORT: Report = {
 			level: 1,
 			auto: ['Lay on Hands', 'Radiant Judgement'],
 			pools: [],
-			subclass: [
-				{
-					group: 'Oathbreaker',
-					options: ['Aura of Suffering'],
-				},
-			],
+			subclass: [],
 			asi: null,
 		},
 		{
 			level: 2,
 			auto: ['Mana and Radiant Spellcasting', 'Paragon of Virtue', 'Zealot'],
 			pools: [],
-			subclass: [
-				{
-					group: 'Oathbreaker',
-					options: ['Dark Benediction', 'Paragon of Power'],
-				},
-			],
+			subclass: [],
 			asi: null,
 		},
 		{
@@ -72,7 +62,13 @@ export const REPORT: Report = {
 				},
 				{
 					group: 'Oathbreaker',
-					options: ['Bring Me Your Pain', 'We All Suffer'],
+					options: [
+						'Aura of Suffering',
+						'Bring Me Your Pain',
+						'Dark Benediction',
+						'Paragon of Power',
+						'We All Suffer',
+					],
 				},
 			],
 			asi: null,
@@ -317,5 +313,5 @@ export const REPORT: Report = {
 		},
 	],
 	subclasses: ['Oath Of Refuge', 'Oath Of Vengeance', 'Oathbreaker'],
-	subclassSelectLevel: 1,
+	subclassSelectLevel: 3,
 };

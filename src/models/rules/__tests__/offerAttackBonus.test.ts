@@ -260,7 +260,9 @@ describe("the Coordinated Strike! riders on an ally's attack", () => {
 	}
 
 	it('Withering Strike and its undead marks reach the ally; Juggernaut does not', () => {
-		const rules = readItem(WITHERING_STRIKE).system.rules;
+		const rules = readItem(WITHERING_STRIKE).system.rules.filter((rule: { type: string }) =>
+			['offerAttackBonus', 'applyCondition'].includes(rule.type),
+		);
 		expect(rules.map((rule: { originAttacker?: string }) => rule.originAttacker)).toEqual([
 			'anyone',
 			'anyone',

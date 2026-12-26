@@ -26,17 +26,19 @@
 		onSubItemSelect: (uuid: string) => void;
 	} = $props();
 
-	const state = createFeatureOptionPickerState(
-		() => feature,
-		() => classIdentifier,
-		() => levelingTo,
-		() => selectedOptionId,
-		() => selectedSubItemUuids,
-		() => ownedItemUuids,
-		() => classFeatureIndex,
-		(optionId) => onSelect(optionId),
-		(uuid) => onSubItemSelect(uuid),
-	);
+	const state = createFeatureOptionPickerState({
+		feature: () => feature,
+		classIdentifier: () => classIdentifier,
+		levelingTo: () => levelingTo,
+		selectedOptionId: () => selectedOptionId,
+		selectedSubItemUuids: () => selectedSubItemUuids,
+		ownedItemUuids: () => ownedItemUuids,
+		classFeatureIndex: () => classFeatureIndex,
+		featureGroupReplacements: () => new Map(),
+		pickedElsewhere: () => new Set(),
+		onSelect: (optionId) => onSelect(optionId),
+		onSubItemSelect: (uuid) => onSubItemSelect(uuid),
+	});
 
 	const optionCount = $derived(state.options.length);
 	const isSingleOption = $derived(state.isSingleOption);

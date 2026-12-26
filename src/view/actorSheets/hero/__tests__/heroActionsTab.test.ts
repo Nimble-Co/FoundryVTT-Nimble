@@ -341,6 +341,17 @@ describe('heroActionsTab', () => {
 			]);
 		});
 
+		it('leaves out a replaced feature, in Reactions and with the features that act', () => {
+			const hero = dicePoolHero();
+			for (const item of hero.items.filter(({ id }) => id === 'thatAllYouGot' || id === 'rage'))
+				Object.assign(item, { replacedBy: 'Something Better' });
+
+			const view = heroActionsTab(hero, dicePoolContext());
+
+			expect(row(view.reactionGroups, 'thatAllYouGot')).toBe(undefined);
+			expect(row(view.turnGroups, 'rage')).toBe(undefined);
+		});
+
 		it('puts the first sentence of a reaction that is not spent on its line', () => {
 			const defend = row(
 				heroActionsTab(blankHero(), heroContext()).reactionGroups,

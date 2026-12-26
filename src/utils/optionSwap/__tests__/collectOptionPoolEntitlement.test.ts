@@ -151,6 +151,125 @@ describe('collectOptionPoolEntitlement', () => {
 	});
 });
 
+describe('collectOptionPoolEntitlement, a group that a rule replaces', () => {
+	const ORDER_INSTEAD = new Map([
+		['combat-tactics', { groups: ['commanders-orders'], label: "Choose a Commander's Order" }],
+	]);
+
+	it('offers the replacing group at each level whose option names the replaced group', async () => {
+		const pools = await collectOptionPoolEntitlement(index, 'commander', 8, null, {
+			replacements: ORDER_INSTEAD,
+		});
+
+		const pool = findPool(pools, 'commanders-orders');
+		expect(findPool(pools, 'combat-tactics')).toBeUndefined();
+		expect(pool?.grantedCount).toBe(5);
+		expect(pool?.slots).toEqual([
+			{ level: 2, groups: ['commanders-orders'], count: 2, optionLabel: null },
+			{
+				level: 4,
+				groups: ['commanders-orders'],
+				count: 1,
+				optionLabel: "Choose a Commander's Order",
+			},
+			{ level: 6, groups: ['commanders-orders'], count: 1, optionLabel: null },
+			{ level: 8, groups: ['commanders-orders'], count: 1, optionLabel: null },
+		]);
+	});
+
+	it('offers no member of the replaced group, and keeps what an alternative grants outright', async () => {
+		const plain = await collectOptionPoolEntitlement(index, 'commander', 8, null);
+		const replaced = await collectOptionPoolEntitlement(index, 'commander', 8, null, {
+			replacements: ORDER_INSTEAD,
+		});
+
+		const tactics = (findPool(plain, 'combat-tactics')?.candidateUuids ?? []).filter(
+			(uuid) => !findPool(replaced, 'commanders-orders')?.candidateUuids.includes(uuid),
+		);
+		expect(tactics).toHaveLength(5);
+		expect(findPool(replaced, 'commanders-orders')?.candidateUuids).toContain(DIE);
+	});
+
+	it('offers the replacing group at each level of a second replaced group', async () => {
+		const pools = await collectOptionPoolEntitlement(index, 'commander', 14, null, {
+			replacements: new Map([
+				...ORDER_INSTEAD,
+				['weapon-mastery', { groups: ['commanders-orders'], label: "Choose a Commander's Order" }],
+			]),
+		});
+
+		expect(findPool(pools, 'weapon-mastery')).toBeUndefined();
+		const masterySlots = findPool(pools, 'commanders-orders')?.slots.filter(
+			(slot) => slot.optionLabel === "Choose a Commander's Order" && slot.level !== 4,
+		);
+		expect(masterySlots?.map((slot) => [slot.level, slot.groups])).toEqual([
+			[6, ['commanders-orders']],
+			[10, ['commanders-orders']],
+			[14, ['commanders-orders']],
+		]);
+	});
+
+	describe('a level 10 hero who holds every member of the replacing group', () => {
+		const BOTH = new Map([
+			...ORDER_INSTEAD,
+			['weapon-mastery', { groups: ['commanders-orders'], label: "Choose a Commander's Order" }],
+		]);
+		const ORDERS = [
+			'face-me',
+			'hold-the-line',
+			'i-can-do-this-all-day',
+			'move-it-move-it',
+			'reposition',
+		];
+		const orderUuids = () => {
+			const pool = [...(index.get('commander') ?? new Map()).values()]
+				.flat()
+				.filter((entry: { group: string }) => entry.group === 'commanders-orders')
+				.map((entry: { uuid: string }) => entry.uuid);
+			return [...new Set(pool)];
+		};
+		const held = (uuids: string[]): HeldFeature[] =>
+			uuids.map((uuid, i) => ({ id: `held${i}`, compendiumSource: uuid }));
+
+		it('flags nothing for the empty pick while a repeatable member is held', async () => {
+			expect(orderUuids()).toHaveLength(ORDERS.length);
+			const missing = await findMissingLevelSelections(
+				index,
+				'commander',
+				10,
+				held([...orderUuids(), DIE]),
+				[],
+				{ replacements: BOTH },
+			);
+
+			expect(missing).toEqual([]);
+		});
+
+		it('offers only the repeatable member while none is held', async () => {
+			const missing = await findMissingLevelSelections(
+				index,
+				'commander',
+				10,
+				held(orderUuids()),
+				[],
+				{ replacements: BOTH },
+			);
+
+			expect(missing.map((gap) => [gap.missingCount, gap.candidateUuids])).toEqual([[1, [DIE]]]);
+		});
+	});
+
+	it('shows a missing pick against the replacing group', async () => {
+		const missing = await findMissingLevelSelections(index, 'commander', 4, [], [], {
+			replacements: ORDER_INSTEAD,
+		});
+
+		expect(missing.map((gap) => [gap.level, gap.poolGroups, gap.missingCount])).toEqual([
+			[2, ['commanders-orders'], 3],
+		]);
+	});
+});
+
 describe('collectOptionPoolEntitlement, features that a class takes from a Feature Group', () => {
 	const TRICKS = ['Item.trickA', 'Item.trickB'];
 
@@ -176,9 +295,9 @@ describe('collectOptionPoolEntitlement, features that a class takes from a Featu
 	});
 
 	it('grants one pick at each level of a group that the class lists', async () => {
-		const [pool] = await collectOptionPoolEntitlement(sharedIndex, 'warden', 2, null, [
-			'shared-tricks',
-		]);
+		const [pool] = await collectOptionPoolEntitlement(sharedIndex, 'warden', 2, null, {
+			groupIdentifiers: ['shared-tricks'],
+		});
 
 		expect(pool.poolGroups).toEqual(['shared-tricks']);
 		expect(pool.grantedCount).toBe(2);
@@ -186,18 +305,13 @@ describe('collectOptionPoolEntitlement, features that a class takes from a Featu
 	});
 
 	it('grants nothing from a group that the class does not list', async () => {
-		expect(await collectOptionPoolEntitlement(sharedIndex, 'warden', 2, null, [])).toEqual([]);
+		expect(await collectOptionPoolEntitlement(sharedIndex, 'warden', 2, null)).toEqual([]);
 	});
 
 	it('shows a missing pick from the group', async () => {
-		const gaps = await findMissingLevelSelections(
-			sharedIndex,
-			'warden',
-			1,
-			[],
-			[],
-			['shared-tricks'],
-		);
+		const gaps = await findMissingLevelSelections(sharedIndex, 'warden', 1, [], [], {
+			groupIdentifiers: ['shared-tricks'],
+		});
 
 		expect(gaps).toMatchObject([
 			{ level: 1, poolKey: 'shared-tricks', missingCount: 1, candidateUuids: TRICKS },
@@ -206,9 +320,9 @@ describe('collectOptionPoolEntitlement, features that a class takes from a Featu
 
 	it('lets a rest swap a pick from the group', async () => {
 		const held: HeldFeature = { id: 'held', compendiumSource: TRICKS[0] };
-		const [pool] = await collectSwappableOptions(sharedIndex, 'warden', 1, [held], [], null, [
-			'shared-tricks',
-		]);
+		const [pool] = await collectSwappableOptions(sharedIndex, 'warden', 1, [held], [], null, {
+			groupIdentifiers: ['shared-tricks'],
+		});
 
 		expect(pool.candidateUuids).toEqual(TRICKS);
 	});

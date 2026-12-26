@@ -102,6 +102,7 @@ and a loose row leaves it loose. The container shows a ring while you drag over 
 		icon={row.icon}
 		tag={row.tag}
 		tagOn={row.tagOn}
+		note={row.note}
 		onequip={row.equip ? () => row.equip && perform(row.equip.intent) : undefined}
 		equipped={row.equip?.on}
 		summary={row.summary}

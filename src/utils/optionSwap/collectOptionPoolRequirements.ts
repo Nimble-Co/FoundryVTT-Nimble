@@ -3,6 +3,10 @@ import getClassFeaturesFromIndex, {
 	type ClassFeatureIndex,
 } from '#utils/classProgression/getClassFeatures.ts';
 import getSubclassFeaturesFromIndex from '#utils/classProgression/getSubclassFeatures.ts';
+import {
+	type FeatureGroupReplacements,
+	replacedOption,
+} from '#utils/optionSwap/featureGroupReplacements.ts';
 import isLevelUpOptionApplicable from '#utils/optionSwap/isLevelUpOptionApplicable.ts';
 
 /** One level's demand on one option pool: a set of feature groups a class asks a pick from. */
@@ -47,6 +51,15 @@ export interface SubclassScope {
 	featureGroup: string;
 }
 
+/** What a character's level-up options draw from, beyond the class itself. */
+export interface OptionScope {
+	/** The extra feature groups the class reads, such as a group that two classes share. */
+	groupIdentifiers?: string[];
+	subclass?: SubclassScope | null;
+	/** The groups that the character's rules name in place of the groups an option names. */
+	replacements?: FeatureGroupReplacements;
+}
+
 /** Order-independent identity for an option pool, so the same groups always resolve to one bucket. */
 export function buildOptionPoolKey(groups: readonly string[]): string {
 	return [...groups].sort().join('+');
@@ -69,8 +82,7 @@ export default async function collectOptionPoolRequirements(
 	index: ClassFeatureIndex,
 	classIdentifier: string,
 	classLevel: number,
-	groupIdentifiers: string[] = [],
-	subclass: SubclassScope | null = null,
+	{ groupIdentifiers = [], subclass = null, replacements = new Map() }: OptionScope = {},
 ): Promise<OptionPoolRequirement[]> {
 	const requirements: OptionPoolRequirement[] = [];
 
@@ -107,9 +119,9 @@ export default async function collectOptionPoolRequirements(
 			: [];
 
 		for (const feature of [...offered.optionFeatures, ...subclassFeatures]) {
-			const applicable = (feature.system.levelUpOptions ?? []).filter((option) =>
-				isLevelUpOptionApplicable(option, level),
-			);
+			const applicable = (feature.system.levelUpOptions ?? [])
+				.filter((option) => isLevelUpOptionApplicable(option, level))
+				.map((option) => replacedOption(option, replacements));
 			if (applicable.length === 0) continue;
 
 			const poolGroups = [...new Set(applicable.flatMap((option) => option.selectionGroups ?? []))];

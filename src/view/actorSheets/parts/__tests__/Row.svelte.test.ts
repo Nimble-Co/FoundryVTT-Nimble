@@ -30,4 +30,22 @@ describe('Row', () => {
 		expect(onclick).toHaveBeenCalledOnce();
 		expect(onuse).not.toHaveBeenCalled();
 	});
+
+	it('greys a row with a note, and puts the note after the name', () => {
+		const { container } = render(Row, {
+			name: 'Shield Bash!',
+			note: 'Replaced by Storm Bash',
+			summary: 'Push a creature.',
+		});
+
+		expect(container.querySelector('.row')?.classList.contains('muted')).toBe(true);
+		expect(container.querySelector('.nm .note')?.textContent).toBe('Replaced by Storm Bash');
+	});
+
+	it('is not greyed with no note', () => {
+		const { container } = render(Row, { name: 'Shield Bash!' });
+
+		expect(container.querySelector('.row')?.classList.contains('muted')).toBe(false);
+		expect(container.querySelector('.note')).toBeNull();
+	});
 });

@@ -4,7 +4,7 @@ import collectOptionPoolCandidates from '#utils/optionSwap/collectOptionPoolCand
 import collectOptionPoolRequirements, {
 	buildOptionPoolKey,
 	type OptionPoolRequirement,
-	type SubclassScope,
+	type OptionScope,
 } from '#utils/optionSwap/collectOptionPoolRequirements.ts';
 
 /** One level's offer from a pool: the groups it names, and how many picks it asks for. */
@@ -42,8 +42,9 @@ export interface OptionPoolEntitlement {
  * What a class grants a character from each of its option pools, up to `classLevel`.
  *
  * An entitlement says what the class gives. It says nothing about what a sheet holds. Two
- * characters of the same class and level have the same entitlement, however they were built.
- * A caller that wants the difference compares the entitlement to the items on the sheet.
+ * characters of the same class and level have the same entitlement, however they were built,
+ * unless a rule of one replaces a group that an option names (`scope.replacements`). A caller that
+ * wants the difference compares the entitlement to the items on the sheet.
  *
  * The offers are gathered by replaying levels 1 to `classLevel`, because a level-up option is
  * applicable at the exact levels it lists, and a pool offered at earlier levels only would
@@ -58,8 +59,7 @@ export default async function collectOptionPoolEntitlement(
 	classIdentifier: string,
 	classLevel: number,
 	allowedGroups: ReadonlySet<string> | null,
-	groupIdentifiers: string[] = [],
-	subclass: SubclassScope | null = null,
+	scope: OptionScope = {},
 ): Promise<OptionPoolEntitlement[]> {
 	if (!classIdentifier || classLevel < 1) return [];
 
@@ -67,8 +67,7 @@ export default async function collectOptionPoolEntitlement(
 		index,
 		classIdentifier,
 		classLevel,
-		groupIdentifiers,
-		subclass,
+		scope,
 	);
 
 	const buckets: OptionPoolBucket[] = [];

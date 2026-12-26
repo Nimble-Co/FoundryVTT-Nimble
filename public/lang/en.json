@@ -250,6 +250,7 @@
 					"post": "Post {name} to chat",
 					"subclass": "Subclass",
 					"exotic": "Exotic",
+					"replacedBy": "Replaced by {name}",
 					"facts": {
 						"level": "Level",
 						"boonType": "Type"
@@ -2067,6 +2068,8 @@
 			"takeAverage": "Take Average ({average})",
 			"featuresHint": "The following features are available at this level for your class.",
 			"loadingFeatures": "Loading features...",
+			"nothingLeft": "Nothing left to choose.",
+			"nothingLeftSee": "Nothing left to choose. See {feature} for other choices.",
 			"selectOption": "Select this option",
 			"deselectOption": "Deselect this option"
 		},
@@ -2281,6 +2284,9 @@
 			"diceConsumer": "Dice Consumer",
 			"dicePool": "Dice Pool",
 			"grantItem": "Item",
+			"keepItem": "Keep Item",
+			"replaceFeature": "Replace Feature",
+			"replaceFeatureGroup": "Replace Feature Group",
 			"grantProficiency": "Proficiency",
 			"grantSpells": "Spells",
 			"fieldRestBonus": "Field Rest Bonus",
@@ -3229,6 +3235,31 @@
 				},
 				"uuid": {
 					"label": "Item"
+				}
+			},
+			"keepItem": {
+				"description": "Give the creature an item while the condition is true, and take it away when the condition stops being true. An item that the player deletes comes back only when the condition starts again.",
+				"uuid": {
+					"label": "Item",
+					"hint": "The item to give. Its copy on the creature keeps a link to this rule."
+				}
+			},
+			"replaceFeature": {
+				"description": "This feature replaces another feature of the hero. While this feature is on the hero, the other feature stays on the sheet, greyed, and does nothing: it has no use, no window and no offer. The condition of this rule is not read.",
+				"feature": {
+					"label": "Replaced feature",
+					"hint": "The identifier of the feature that this one replaces. The identifier is the name in lowercase, with dashes for spaces and no punctuation, unless the feature sets its own."
+				}
+			},
+			"replaceFeatureGroup": {
+				"description": "Where an option of a level-up feature lets the hero choose from a group of features, the hero chooses from other groups. This applies at level-up, in the option swap at a rest, and in the check for missing level choices. A selection group that is not part of an option does not change. The Label, if set, replaces the words of the option.",
+				"group": {
+					"label": "Replaced group",
+					"hint": "The identifier of the selection group to replace, as the option names it."
+				},
+				"groups": {
+					"label": "Groups to choose from",
+					"hint": "The identifiers of the selection groups the hero chooses from in its place."
 				}
 			},
 			"grantProficiency": {
@@ -7029,11 +7060,10 @@
 			"deselectSubclassAriaLabel": "Deselect {subclassName}"
 		},
 		"subclassDrop": {
-			"levelTooLow": "You must be at least level 3 to select a subclass. You are currently level {level}.",
-			"missingClass": "The subclass \"{subclass}\" requires the {className} class.",
 			"alreadyHave": "You already have the \"{subclass}\" subclass.",
 			"replaceIntro": "You already have the {subclass} subclass.",
-			"replaceQuestion": "Do you want to replace it with {subclass}?"
+			"replaceQuestion": "Do you want to replace it with {subclass}?",
+			"replaceFeatures": "The features that your levels got from it go with it. Features that you added by hand stay."
 		},
 		"epicBoonSelection": {
 			"header": "Epic Boon",
@@ -7850,6 +7880,9 @@
 				"grantedSpellAdded": "Added {spell} as a Granted Spell of {feature}.",
 				"grantedSpellLinked": "{spell} is now a Granted Spell of {feature}. No second row was added.",
 				"rulesOnWhileNotEquipped": "Turned on again: {rules}. An object that is not equipped keeps these rules on.",
+				"subclassFeatureAdded": "Added {feature}, which the {subclass} subclass gives at level 3.",
+				"keptItemAdded": "Added {item}, which {feature} keeps on the hero while its condition is true.",
+				"keptItemLinked": "{item} now stays only while {feature} keeps it. No second copy was added.",
 				"gmEditedHint": "These copies do not hold the old compendium data. Possibly someone edited them. The migration did not change them, so it did not replace an edit. Change them by hand, or replace them with a new copy from the compendium.",
 				"errorsHeading": "Errors",
 				"structureStillRan": "Changes to the data structure still ran on these copies.",

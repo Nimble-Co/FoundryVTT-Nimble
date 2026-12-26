@@ -49,6 +49,7 @@ const RESTRICTED: Record<string, { data?: Record<string, unknown>; types: ItemTy
 	hitCondition: [{ types: USABLE }],
 	holdOnTarget: [{ types: USABLE }],
 	markTarget: [{ types: USABLE }],
+	replaceFeature: [{ types: ['feature'] }],
 	resourceCost: [{ types: USABLE }],
 	tableRoll: [
 		{ data: { when: 'onUse' }, types: USABLE },
