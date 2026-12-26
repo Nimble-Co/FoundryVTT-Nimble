@@ -1,7 +1,8 @@
 import { HitDiceManager } from '#managers/HitDiceManager.js';
 import { systemHookName } from '#system';
 import type { OptionSwapSubmitData } from '#types/optionSwap.d.ts';
-import { healWithHitDice } from '#utils/actor/healWithHitDice.js';
+import { fieldRestBonusesOf } from '#utils/actor/fieldRestBonuses.js';
+import { type HitDiceHealBonus, healWithHitDice } from '#utils/actor/healWithHitDice.js';
 import { getManaRecoveryTypesFromClasses, restoresManaOnRest } from '#utils/actor/manaRecovery.js';
 import { previewRecovery } from '#utils/chargePool/chargePoolPreview.js';
 import { woundsHealedOnSafeRest } from '#utils/wounds/safeRestWounds.js';
@@ -107,7 +108,7 @@ class RestManager {
 		// TODO: Call Pre Hook
 
 		// Roll hit dice and collect results
-		const { rolls, totalHealing, hitDiceSpent } = await this.#consumeHitDice();
+		const { rolls, totalHealing, hitDiceSpent, bonuses } = await this.#consumeHitDice();
 
 		// Update Documents
 		await this.#actor.update(this.#updates.actor);
@@ -204,6 +205,7 @@ class RestManager {
 					restType: makeCamp ? 'makeCamp' : 'catchBreath',
 					hitDiceSpent,
 					totalHealing,
+					bonuses,
 					wasMaximized,
 					hadAdvantage,
 					advantageSource,
@@ -223,8 +225,9 @@ class RestManager {
 		rolls: Roll[];
 		totalHealing: number;
 		hitDiceSpent: Record<string, number>;
+		bonuses: HitDiceHealBonus[];
 	}> {
-		const { selectedHitDice, makeCamp = false, activeAdvantageRuleIds = [] } = this.#data;
+		const { selectedHitDice, makeCamp = false, activeAdvantageRuleIds = [], bonusIds } = this.#data;
 
 		// Check if the actor has the maximizeHitDice flag from rules (e.g., Oozeling's Odd Constitution)
 		const maximizeFromRules =
@@ -260,13 +263,17 @@ class RestManager {
 			hitDiceSpent[size] = quantity;
 		}
 
-		const { rolled } = await healWithHitDice(this.#actor, {
+		const bonuses = fieldRestBonusesOf(this.#actor)
+			.filter((bonus) => !bonusIds || bonusIds.includes(bonus.id))
+			.map(({ label, source, amount }) => ({ label, source, amount }));
+		const heal = await healWithHitDice(this.#actor, {
 			spent: hitDiceSpent,
 			rolls,
 			applyToHP: true,
+			bonuses,
 		});
 
-		return { rolls, totalHealing: rolled, hitDiceSpent };
+		return { rolls, totalHealing: heal.rolled, hitDiceSpent, bonuses: heal.bonuses };
 	}
 
 	/** ------------------------------------------ */
@@ -373,6 +380,8 @@ declare namespace RestManager {
 		skipChatCard: boolean;
 		selectedHitDice?: Record<number, number>;
 		activeAdvantageRuleIds?: string[];
+		/** The Field Rest bonuses that the window showed ticked. Absent (no window): every bonus. */
+		bonusIds?: string[];
 		/** What the rest dialog's option swap section submitted, if it was shown. */
 		optionSwap?: OptionSwapSubmitData;
 		/** Class options and skills the character changed as part of this rest. */

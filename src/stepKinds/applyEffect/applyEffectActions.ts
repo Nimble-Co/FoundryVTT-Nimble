@@ -6,6 +6,7 @@ import {
 	applyEffectSource,
 } from '#utils/chat/applyEffectFromCard.js';
 import { NIMBLE_EFFECT_TYPE } from '../../models/activeEffect/nimbleEffectChoices.js';
+import { appliesOnUse } from './applyEffectShape.js';
 
 export const applyEffectActions: StepActions<ApplyEffectNode> = {
 	used: (card, node) => (appliedEffects(card, node.id)?.length ?? 0) > 0,
@@ -13,7 +14,7 @@ export const applyEffectActions: StepActions<ApplyEffectNode> = {
 		await applyEffectFromCard(card, node);
 	},
 	onUse: {
-		applies: (node) => node.recipient === 'self' && !node.waitsForClick,
+		applies: appliesOnUse,
 		async apply(card, node) {
 			if (appliedEffects(card, node.id)?.length) return;
 			await applyEffectFromCard(card, node);

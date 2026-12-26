@@ -46,6 +46,7 @@ interface HeroOptions {
 	hitDice?: Record<number, { current: number; temporary?: number }>;
 	maximizeHitDice?: boolean;
 	hitDiceAdvantageRules?: Array<{ id: string; label: string; condition: string }>;
+	fieldRestBonuses?: Array<{ id: string; label: string; source: string | null; amount: number }>;
 }
 
 /** A Fighter 3 (d8) / Mage 2 (d6) hero. */
@@ -60,6 +61,7 @@ function multiclassHero(options: HeroOptions = {}) {
 			bonusHitDice: [],
 			maximizeHitDice: options.maximizeHitDice ?? false,
 			hitDiceAdvantageRules: options.hitDiceAdvantageRules ?? [],
+			fieldRestBonuses: options.fieldRestBonuses ?? [],
 		},
 		resources: { mana: { current: 0, max: 0 }, inspiration: false },
 	};
@@ -225,5 +227,62 @@ describe('Field Rest heal', () => {
 		expect(heal).toMatchObject({ rolled: 7, healed: 0 });
 		expect(actor.hpWrites).toEqual([]);
 		expect(actor.system.attributes.hitDice[8].current).toBe(2);
+	});
+});
+
+describe('Field Rest bonus', () => {
+	const song = { id: 'song', label: 'Song of Rest', source: 'Lia', amount: 3 };
+
+	it('adds its HP once, not once for each die', async () => {
+		const actor = multiclassHero({ fieldRestBonuses: [song] });
+		nextFaces = { 8: [5, 4] };
+
+		await fieldRest(actor, { selectedHitDice: { 8: 2 } });
+
+		// (5 + 2) + (4 + 2) + 3
+		expect(actor.hpWrites).toEqual([26]);
+		const card = fieldRestCard();
+		expect(card.totalHealing).toBe(13);
+		expect(card.bonuses).toEqual([{ label: 'Song of Rest', source: 'Lia', amount: 3 }]);
+	});
+
+	it('heals when the dice roll 0', async () => {
+		const actor = multiclassHero({ strength: -1, fieldRestBonuses: [song] });
+		nextFaces = { 8: [1] };
+
+		await fieldRest(actor, { selectedHitDice: { 8: 1 } });
+
+		expect(actor.hpWrites).toEqual([13]);
+	});
+
+	it('gives nothing when no Hit Dice are spent', async () => {
+		const actor = multiclassHero({ fieldRestBonuses: [song] });
+
+		await fieldRest(actor, { selectedHitDice: {} });
+
+		expect(actor.hpWrites).toEqual([]);
+		expect(fieldRestCard().bonuses).toEqual([]);
+	});
+
+	it('gives only the bonuses that the window sent', async () => {
+		const ward = { id: 'ward', label: 'Ward Song', source: 'Kiri', amount: 2 };
+		const actor = multiclassHero({ fieldRestBonuses: [song, ward] });
+		nextFaces = { 8: [5] };
+
+		await fieldRest(actor, { selectedHitDice: { 8: 1 }, bonusIds: ['ward'] });
+
+		// (5 + 2) + 2
+		expect(actor.hpWrites).toEqual([19]);
+		expect(fieldRestCard().bonuses).toEqual([{ label: 'Ward Song', source: 'Kiri', amount: 2 }]);
+	});
+
+	it('gives nothing for a bonus that the window did not show', async () => {
+		const actor = multiclassHero({ fieldRestBonuses: [song] });
+		nextFaces = { 8: [5] };
+
+		await fieldRest(actor, { selectedHitDice: { 8: 1 }, bonusIds: [] });
+
+		expect(actor.hpWrites).toEqual([17]);
+		expect(fieldRestCard().bonuses).toEqual([]);
 	});
 });

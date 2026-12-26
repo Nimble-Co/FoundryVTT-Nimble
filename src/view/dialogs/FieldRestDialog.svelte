@@ -4,6 +4,7 @@
 	import type { NimbleCharacter } from '../../documents/actor/character.js';
 	import type GenericDialog from '../../documents/dialogs/GenericDialog.svelte.js';
 	import type { ResolvedOptionSwapOffer } from '#types/optionSwap.d.ts';
+	import { fieldRestBonusesOf } from '#utils/actor/fieldRestBonuses.js';
 	import { hitDiceOfCharacter } from '#utils/actor/hitDiceBySize.js';
 	import localize from '#utils/localize.ts';
 	import OptionSwapSection from './components/optionSwap/OptionSwapSection.svelte';
@@ -49,6 +50,9 @@
 			makeCamp,
 			selectedHitDice: { ...selectedHitDice },
 			activeAdvantageRuleIds,
+			bonusIds: bonuses
+				.filter((bonus) => bonusToggles[bonus.id] !== false)
+				.map((bonus) => bonus.id),
 			optionSwap: optionSwapOffer
 				? {
 						pools: optionSwapOffer.pools,
@@ -90,6 +94,9 @@
 		).filter((rule) => (rule.rollContext ?? 'fieldRest') === 'fieldRest'),
 	);
 
+	// An effect can come or go while the window is open.
+	const bonuses = $derived(fieldRestBonusesOf(actor.reactive));
+
 	// Check if hit dice are always maximized (from rules like Oozeling's Odd Constitution)
 	const alwaysMaximize = $derived(
 		(actor.system.attributes as { maximizeHitDice?: boolean }).maximizeHitDice ?? false,
@@ -113,6 +120,9 @@
 		untrack(() => Object.fromEntries(advantageRules.map((rule) => [rule.id, false]))),
 	) as Record<string, boolean>;
 
+	// A bonus is ticked until the player unticks it.
+	let bonusToggles = $state<Record<string, boolean>>({});
+
 	const totalSelected = $derived(
 		Object.entries(selectedHitDice).reduce((sum, [die, val]) => {
 			// Only count dice that still exist in hitDice
@@ -125,7 +135,9 @@
 
 	// Check if there are any modifiers to display
 	// Show modifiers section if: making camp (shows maximize), always maximize rule, or has advantage rules
-	const hasModifiers = $derived(makeCamp || alwaysMaximize || advantageRules.length > 0);
+	const hasModifiers = $derived(
+		makeCamp || alwaysMaximize || advantageRules.length > 0 || bonuses.length > 0,
+	);
 
 	// Whether to show maximize indicator (making camp or has alwaysMaximize rule)
 	const showMaximize = $derived(makeCamp || alwaysMaximize);
@@ -230,6 +242,36 @@
 						<span class="modifier-item__text">{CONFIG.NIMBLE.fieldRest.maximizeHitDice}</span>
 					</div>
 				{/if}
+
+				{#each bonuses as bonus (bonus.id)}
+					<label
+						class="modifier-item modifier-item--toggleable"
+						class:modifier-item--disabled={totalSelected === 0}
+						data-tooltip={totalSelected === 0 ? localize('NIMBLE.fieldRest.bonusNeedsDice') : null}
+					>
+						<input
+							type="checkbox"
+							class="modifier-item__checkbox"
+							checked={bonusToggles[bonus.id] !== false}
+							onchange={({ currentTarget }) => {
+								bonusToggles = { ...bonusToggles, [bonus.id]: currentTarget.checked };
+							}}
+							disabled={totalSelected === 0}
+						/>
+						<i class="modifier-item__icon fa-solid fa-heart-circle-plus"></i>
+						<span class="modifier-item__text">
+							{localize('NIMBLE.fieldRest.bonus', {
+								label: bonus.label,
+								amount: String(bonus.amount),
+							})}
+						</span>
+						{#if bonus.source}
+							<span class="modifier-item__source">
+								{localize('NIMBLE.fieldRest.bonusSource', { source: bonus.source })}
+							</span>
+						{/if}
+					</label>
+				{/each}
 
 				{#each advantageRules as rule}
 					<label

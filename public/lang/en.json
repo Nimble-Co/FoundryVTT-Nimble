@@ -641,6 +641,7 @@
 				"heading": "Effects",
 				"applyToTargets": "Apply to Targets",
 				"applyToYou": "Apply to You",
+				"applyToHeroes": "Apply to Every Hero",
 				"on": "On {names}",
 				"nowA": "On {names}, now a {form}",
 				"nowAn": "On {names}, now an {form}",
@@ -2279,6 +2280,7 @@
 			"grantItem": "Item",
 			"grantProficiency": "Proficiency",
 			"grantSpells": "Spells",
+			"fieldRestBonus": "Field Rest Bonus",
 			"healingPotionBonus": "Healing Potion Bonus",
 			"hitDiceAdvantage": "Hit Dice Advantage",
 			"incrementHitDice": "Increment Hit Dice",
@@ -3273,6 +3275,13 @@
 				"description": "Add a flat or formula-based bonus to healing received from potions.",
 				"value": {
 					"label": "Bonus"
+				}
+			},
+			"fieldRestBonus": {
+				"description": "Add HP once to the creature's next Field Rest heal when it spends 1 or more Hit Dice. The Field Rest window shows it as a ticked line with the name of the creature that gave it, and the player can untick it.",
+				"value": {
+					"label": "HP",
+					"hint": "On an effect, the system reads @ values from the creature that applies the effect, at that time. 0 or less gives nothing."
 				}
 			},
 			"hitDiceAdvantage": {
@@ -6233,7 +6242,10 @@
 			"rolled": "Rolled",
 			"advantage": "Advantage",
 			"restedWithoutSpending": "Rested without spending hit dice",
-			"manaRestored": "Mana Restored"
+			"manaRestored": "Mana Restored",
+			"bonus": "{label}: +{amount} HP",
+			"bonusSource": "({source})",
+			"bonusNeedsDice": "Spend 1 or more Hit Dice to get this HP"
 		},
 		"optionSwap": {
 			"cardHeading": "Options Changed",
@@ -6530,6 +6542,7 @@
 				"recipients": {
 					"targets": "The targets",
 					"self": "The creature that uses this",
+					"heroes": "Every hero a player owns, and the user",
 					"saversFail": "Each creature that fails",
 					"saversPass": "Each creature that saves"
 				},

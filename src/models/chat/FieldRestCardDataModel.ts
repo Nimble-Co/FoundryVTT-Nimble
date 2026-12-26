@@ -29,6 +29,15 @@ const fieldRestCardSchema = () => ({
 	hitDiceSpent: new fields.ObjectField({ required: true, nullable: false, initial: {} }),
 	// Total healing amount
 	totalHealing: new fields.NumberField({ required: true, nullable: false, initial: 0 }),
+	// HP that rules added once to the heal, such as Song of Rest
+	bonuses: new fields.ArrayField(
+		new fields.SchemaField({
+			label: new fields.StringField({ required: true, nullable: false, initial: '' }),
+			source: new fields.StringField({ required: false, nullable: true, initial: null }),
+			amount: new fields.NumberField({ required: true, nullable: false, initial: 0 }),
+		}),
+		{ required: true, nullable: false, initial: [] },
+	),
 	// Whether the dice were maximized
 	wasMaximized: new fields.BooleanField({ required: true, initial: false, nullable: false }),
 	// Whether advantage was used

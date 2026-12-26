@@ -36,6 +36,7 @@ import { DyingActionLimitRule } from '../models/rules/dyingActionLimit.js';
 import { EmptyPoolsAtEndRule } from '../models/rules/emptyPoolsAtEnd.js';
 import { EscapeDamageRule } from '../models/rules/escapeDamage.js';
 import { ExtraTargetsRule } from '../models/rules/extraTargets.js';
+import { FieldRestBonusRule } from '../models/rules/fieldRestBonus.js';
 import { ForcedMovementDistanceRule } from '../models/rules/forcedMovementDistance.js';
 import { FreeAssessRule } from '../models/rules/freeAssess.js';
 import { FreeMoveRule } from '../models/rules/freeMove.js';
@@ -152,6 +153,7 @@ export const RULE_CLASSES = {
 	grantItem: ItemGrantRule,
 	grantProficiency: GrantProficiencyRule,
 	grantSpells: GrantSpellsRule,
+	fieldRestBonus: FieldRestBonusRule,
 	healingPotionBonus: HealingPotionBonusRule,
 	hitDiceAdvantage: HitDiceAdvantageRule,
 	incrementHitDice: IncrementHitDiceRule,

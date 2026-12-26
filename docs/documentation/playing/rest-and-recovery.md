@@ -26,7 +26,9 @@ Click **Field Rest** in the rail. The rest buttons show only out of combat. The 
 
 A **Modifiers** section appears when relevant: it shows when your hit dice will be maximized (making camp, or a feature that always maximizes them), and lists any toggleable advantage options from your features. Tick one to roll those hit dice with advantage when its condition applies.
 
-Resting posts a chat card summarizing the rest type, dice spent, total healing, and whether the dice were maximized or rolled with advantage. If your class recovers mana on a field rest, mana refills too and shows on the card.
+It also lists the HP that another creature's feature adds to this rest, such as **Song of Rest: +3 HP (Lia)** after a Songweaver uses Song of Rest. That line is ticked. You get the HP once, not once for each die, and only when you spend 1 or more hit dice. Untick it when your hero did not hear the song, and you do not get the HP. The song ends at your hero's next rest, used or not.
+
+Resting posts a chat card summarizing the rest type, dice spent, total healing, and whether the dice were maximized or rolled with advantage. HP from a line such as Song of Rest shows as its own part, with the name of the creature that gave it. If your class recovers mana on a field rest, mana refills too and shows on the card.
 
 ## Safe Rest
 

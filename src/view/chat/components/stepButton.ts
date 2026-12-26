@@ -2,6 +2,8 @@ import type { Localize } from '#utils/lastsUntil/describeLastsUntil.js';
 
 const WORDS = 'NIMBLE.chat.applyEffect';
 
+const BUTTON_WORDS: Record<string, string> = { self: 'applyToYou', heroes: 'applyToHeroes' };
+
 export interface StepButton {
 	label: string;
 	disabled: boolean;
@@ -24,7 +26,7 @@ export function stepButton(input: StepButtonInput): StepButton | null {
 	if (!input.canApply) return null;
 	const { localize, hasRecipient } = input;
 	return {
-		label: localize(input.recipient === 'self' ? `${WORDS}.applyToYou` : `${WORDS}.applyToTargets`),
+		label: localize(`${WORDS}.${BUTTON_WORDS[input.recipient] ?? 'applyToTargets'}`),
 		disabled: !hasRecipient,
 		tooltip: hasRecipient
 			? null

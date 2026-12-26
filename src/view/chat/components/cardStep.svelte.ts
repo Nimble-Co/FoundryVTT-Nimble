@@ -19,7 +19,7 @@ export function createCardStep(nodeId: string, run: (card: NimbleChatMessage) =>
 		 * targets that are not larger than the step allows.
 		 */
 		rowContext(node: {
-			recipient: 'self' | 'targets' | 'savers';
+			recipient: 'self' | 'targets' | 'savers' | 'heroes';
 			largestTargetSize?: string | null;
 		}) {
 			const card = messageDocument?.reactive;
