@@ -74,6 +74,16 @@
 				"chargePoolIdentifier": "",
 				"watch": "self",
 				"reach": 0
+			},
+			{
+				"type": "replaceFeature",
+				"disabled": false,
+				"id": "rising-phoenix-replaces",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 5,
+				"feature": "i-can-do-this-all-day"
 			}
 		],
 		"activation": {

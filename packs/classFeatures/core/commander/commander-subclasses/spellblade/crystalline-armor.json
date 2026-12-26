@@ -38,6 +38,16 @@
 				"poolIdentifier": "crystalline-armor-use",
 				"poolScope": "item",
 				"cost": "1"
+			},
+			{
+				"type": "replaceFeature",
+				"disabled": false,
+				"id": "crystalline-armor-replaces",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 3,
+				"feature": "hold-the-line"
 			}
 		],
 		"activation": {
