@@ -42,6 +42,7 @@ import collectHeldPicks, {
 } from '#utils/optionSwap/collectHeldPicks.ts';
 import type { SubclassScope } from '#utils/optionSwap/collectOptionPoolRequirements.ts';
 import collectSwappableOptions from '#utils/optionSwap/collectSwappableOptions.ts';
+import { featureGroupReplacementsOf } from '#utils/optionSwap/featureGroupReplacements.ts';
 import planOptionSwap, { type OptionSwapPlan } from '#utils/optionSwap/planOptionSwap.ts';
 import resolveOptionSwapOffer from '#utils/optionSwap/resolveOptionSwapOffer.ts';
 import summarizeOptionSwap from '#utils/optionSwap/summarizeOptionSwap.ts';
@@ -1586,6 +1587,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 			this.system.levelUpHistory,
 			characterClass.system.groupIdentifiers,
 			await this.#subclassScope(characterClass.identifier),
+			featureGroupReplacementsOf(this),
 		);
 	}
 
@@ -1726,6 +1728,7 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 				offer.allowedGroups,
 				characterClass.system.groupIdentifiers,
 				await this.#subclassScope(characterClass.identifier),
+				featureGroupReplacementsOf(this),
 			);
 
 			for (const pool of collected) {

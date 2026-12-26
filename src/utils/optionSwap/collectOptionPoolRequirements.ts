@@ -3,6 +3,10 @@ import getClassFeaturesFromIndex, {
 	type ClassFeatureIndex,
 } from '#utils/classProgression/getClassFeatures.ts';
 import getSubclassFeaturesFromIndex from '#utils/classProgression/getSubclassFeatures.ts';
+import {
+	type FeatureGroupReplacements,
+	replacedOption,
+} from '#utils/optionSwap/featureGroupReplacements.ts';
 import isLevelUpOptionApplicable from '#utils/optionSwap/isLevelUpOptionApplicable.ts';
 
 /** One level's demand on one option pool: a set of feature groups a class asks a pick from. */
@@ -64,6 +68,9 @@ export function buildOptionPoolKey(groups: readonly string[]): string {
  *
  * A subclass feature's level-up option adds its picks to the pool it names. It does not name
  * the pool, so its feature name is not the heading.
+ *
+ * `replacements` swaps the groups a level-up option names for the groups the character's rules
+ * name in their place.
  */
 export default async function collectOptionPoolRequirements(
 	index: ClassFeatureIndex,
@@ -71,6 +78,7 @@ export default async function collectOptionPoolRequirements(
 	classLevel: number,
 	groupIdentifiers: string[] = [],
 	subclass: SubclassScope | null = null,
+	replacements: FeatureGroupReplacements = new Map(),
 ): Promise<OptionPoolRequirement[]> {
 	const requirements: OptionPoolRequirement[] = [];
 
@@ -107,9 +115,9 @@ export default async function collectOptionPoolRequirements(
 			: [];
 
 		for (const feature of [...offered.optionFeatures, ...subclassFeatures]) {
-			const applicable = (feature.system.levelUpOptions ?? []).filter((option) =>
-				isLevelUpOptionApplicable(option, level),
-			);
+			const applicable = (feature.system.levelUpOptions ?? [])
+				.filter((option) => isLevelUpOptionApplicable(option, level))
+				.map((option) => replacedOption(option, replacements));
 			if (applicable.length === 0) continue;
 
 			const poolGroups = [...new Set(applicable.flatMap((option) => option.selectionGroups ?? []))];
