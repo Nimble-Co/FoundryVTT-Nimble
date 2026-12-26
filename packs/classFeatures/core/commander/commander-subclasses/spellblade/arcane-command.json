@@ -103,6 +103,19 @@
 				"groups": [
 					"commanders-orders"
 				]
+			},
+			{
+				"type": "replaceFeatureGroup",
+				"disabled": false,
+				"id": "Kw7pZd4YrN9fBxGe",
+				"identifier": "",
+				"label": "Choose a Commander's Order",
+				"predicate": {},
+				"priority": 1,
+				"group": "weapon-mastery",
+				"groups": [
+					"commanders-orders"
+				]
 			}
 		],
 		"activation": {
