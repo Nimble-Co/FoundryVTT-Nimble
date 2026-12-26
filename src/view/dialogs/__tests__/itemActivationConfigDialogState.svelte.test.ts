@@ -1594,6 +1594,24 @@ describe('the activation dialog of an item with nothing to roll', () => {
 		expect(open([{ id: 'h', type: 'healing', formula: '(@will)d8' }]).rollsNow).toBe(true);
 	});
 
+	it('does not roll for damage whose dice the cost threw, such as Rising Phoenix', () => {
+		expect(open([{ id: 'd', type: 'damage', formula: '@cost.hitDiceRoll' }]).rollsNow).toBe(false);
+		expect(open([{ id: 'd', type: 'damage', formula: '(@cost.mana)d8' }]).rollsNow).toBe(true);
+		expect(open([{ id: 'd', type: 'damage', formula: '@strength' }]).rollsNow).toBe(true);
+	});
+
+	it('still sends the formula of a damage step whose dice the cost threw, as the first roll formula', () => {
+		const state = open([
+			{ id: 'd', type: 'damage', formula: '@cost.hitDiceRoll', parentContext: null },
+			{ id: 'c', type: 'damage', formula: '1d8', parentContext: null },
+		]);
+
+		expect(state.modifiedFormulas.map(({ formula }) => formula)).toEqual([
+			'@cost.hitDiceRoll',
+			'1d8',
+		]);
+	});
+
 	it('does not roll when its only damage rolls later', () => {
 		expect(open([{ id: 'd', type: 'damage', formula: '1d6', deferredRoll: true }]).rollsNow).toBe(
 			false,
@@ -1730,5 +1748,31 @@ describe('the activation dialog of an item with nothing to roll', () => {
 		gameGlobal.game.user.isGM = false;
 
 		expect(open([], { actorType: 'npc' }).canHideRoll).toBe(false);
+	});
+});
+
+describe('the activation dialog value the player adds to the roll', () => {
+	it('goes on the first damage step only, as the card rolls it', () => {
+		user.targets = new Set();
+		const state = createState({
+			actor: () => ({ rules: [], system: {}, items: [], getFlag: () => undefined }) as never,
+			item: () =>
+				({
+					type: 'feature',
+					system: {
+						activation: {
+							effects: [
+								{ id: 'fire', type: 'damage', formula: '1d10', damageType: 'fire' },
+								{ id: 'cold', type: 'damage', formula: '1d8', damageType: 'cold' },
+							],
+						},
+					},
+				}) as never,
+			hideRollsDefault: false,
+		});
+
+		state.situationalModifiers = '2';
+
+		expect(state.modifiedFormulas.map(({ formula }) => formula)).toEqual(['1d10+2', '1d8']);
 	});
 });

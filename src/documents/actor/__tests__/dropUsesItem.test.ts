@@ -1,11 +1,13 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readItem } from '../../../../tests/fixtures/packContent.js';
 import { testDependencies } from '../../../managers/ItemActivationManager.js';
 import { ResourceCostRule } from '../../../models/rules/resourceCost.js';
 import { WouldDropToZeroRule } from '../../../models/rules/wouldDropToZero.js';
 import * as giveWoundsModule from '../../../utils/actor/giveWounds.js';
+import { applyEffectFromCard } from '../../../utils/chat/applyEffectFromCard.js';
+import { extractDamageEffectsFromItem } from '../../../view/dialogs/itemActivationConfigDialogHelpers.js';
+import { NimbleChatMessage } from '../../chatMessage.js';
 import { NimbleFeatureItem } from '../../item/feature.js';
 import type { NimbleBaseActor } from '../base.svelte.js';
 import { NimbleCharacter } from '../character.js';
@@ -19,14 +21,12 @@ if (typeof Math.clamp !== 'function') {
 
 let give: ReturnType<typeof vi.fn>;
 
-const pack = JSON.parse(
-	readFileSync(
-		resolve('packs/classFeatures/core/commander/commanders-order/i-can-do-this-all-day.json'),
-		'utf8',
-	),
+const pack = readItem(
+	'packs/classFeatures/core/commander/commanders-order/i-can-do-this-all-day.json',
 );
-
-const POOL = 'i-can-do-this-all-day-use';
+const risingPhoenixPack = readItem(
+	'packs/classFeatures/core/commander/commander-subclasses/spellblade/rising-phoenix.json',
+);
 const FIVE_MINUTES = 5 * 60 * 1000;
 
 interface Player {
@@ -47,8 +47,15 @@ function online(self: Player, ...others: Player[]) {
 	globals.game.users = [self, ...others];
 }
 
-/** A Commander at `hp` of 20 HP with d10 Hit Dice, owned by the user `player`. */
-function commander({ hp = 8, hitDice = 3, charges = 1, name = 'Hero' } = {}) {
+/** A Commander at `hp` of `max` HP with d10 Hit Dice, owned by the user `player`. */
+function commander({
+	hp = 8,
+	max = 20,
+	hitDice = 3,
+	charges = 1,
+	name = 'Hero',
+	source = pack,
+} = {}) {
 	const actor = new NimbleCharacter({ _id: 'hero', name, type: 'character' } as never);
 	const contents: unknown[] = [];
 	Object.assign(actor, {
@@ -59,7 +66,7 @@ function commander({ hp = 8, hitDice = 3, charges = 1, name = 'Hero' } = {}) {
 		flags: {},
 		system: {
 			attributes: {
-				hp: { value: hp, max: 20, temp: 0 },
+				hp: { value: hp, max, temp: 0 },
 				wounds: { value: 0, max: 6 },
 				hitDice: { 10: { current: hitDice } },
 				bonusHitDice: [],
@@ -86,7 +93,7 @@ function commander({ hp = 8, hitDice = 3, charges = 1, name = 'Hero' } = {}) {
 	Object.defineProperty(actor, 'classes', {
 		value: { commander: { system: { hitDieSize: 10, classLevel: 3 } } },
 	});
-	const item = allDay(actor, contents, charges);
+	const item = allDay(actor, contents, charges, source);
 	actor.rules = [...item.rules.values()].filter(
 		(rule) => (rule as { type?: string }).type === 'wouldDropToZero',
 	) as never;
@@ -108,12 +115,15 @@ function rule(data: Record<string, unknown>, item: object) {
 	return made;
 }
 
-/** I Can Do This ALL DAY! from the pack, with `charges` uses left. */
-function allDay(actor: Hero, contents: unknown[], charges: number) {
+/** I Can Do This ALL DAY! (or another pack item) from the pack, with `charges` uses left. */
+function allDay(actor: Hero, contents: unknown[], charges: number, source: typeof pack) {
+	const POOL = (source.system.rules as Array<{ type: string; identifier: string }>).find(
+		({ type }) => type === 'chargePool',
+	)?.identifier as string;
 	const item = Object.assign(Object.create(NimbleFeatureItem.prototype), {
 		id: 'all-day',
 		uuid: 'Actor.hero.Item.all-day',
-		name: pack.name,
+		name: source.name,
 		img: 'icon.webp',
 		permission: 3,
 		tags: new Set<string>(),
@@ -121,7 +131,10 @@ function allDay(actor: Hero, contents: unknown[], charges: number) {
 		isEmbedded: true,
 		type: 'feature',
 		flags: { nimble: { chargePools: { [POOL]: { identifier: POOL, current: charges, max: 1 } } } },
-		system: structuredClone(pack.system),
+		system: structuredClone(source.system),
+		effects: new Map(
+			(source.effects as Array<{ _id: string }>).map((effect) => [effect._id, effect]),
+		),
 		getDomain: () => new Set<string>(),
 		update: vi.fn(async (changes: Record<string, unknown>) => {
 			for (const [path, value] of Object.entries(changes)) {
@@ -131,7 +144,7 @@ function allDay(actor: Hero, contents: unknown[], charges: number) {
 		_createActivationCard: vi.fn(async () => null),
 		prepareChatCardData: vi.fn(async () => ({})),
 	});
-	const rules = (pack.system.rules as Array<Record<string, unknown>>).map((data) => {
+	const rules = (source.system.rules as Array<Record<string, unknown>>).map((data) => {
 		const kept = ['resourceCost', 'wouldDropToZero'].includes(String(data.type));
 		return [data.id, kept ? rule(data, item) : { ...data, appliesTo: () => true }];
 	});
@@ -142,7 +155,7 @@ function allDay(actor: Hero, contents: unknown[], charges: number) {
 
 const hpOf = (actor: Hero) => actor.system.attributes.hp.value;
 const chargesLeft = (item: ReturnType<typeof commander>['item']) =>
-	item.flags.nimble.chargePools[POOL].current;
+	Object.values(item.flags.nimble.chargePools as Record<string, { current: number }>)[0].current;
 const d10Left = (actor: Hero) =>
 	(actor.system.attributes as unknown as { hitDice: Record<number, { current: number }> })
 		.hitDice[10].current;
@@ -161,20 +174,42 @@ const window = {
 	whileOpen: null as (() => void) | null,
 };
 
-function FakeActivationDialog(_actor: unknown, _item: unknown, _title: string, data: object) {
+/** The first damage formula, as the real window sends it with every answer. */
+function windowRollFormula(item: Item): string {
+	return extractDamageEffectsFromItem(item)[0]?.formula || '0';
+}
+
+function FakeActivationDialog(_actor: unknown, item: Item, _title: string, data: object) {
 	window.opened.push(data as Record<string, any>);
 	window.whileOpen?.();
 	let settle: (value: unknown) => void = () => undefined;
 	const promise = new Promise((done) => {
 		settle = done;
 	});
-	if (!window.waits) settle(window.answer);
+	if (!window.waits) {
+		settle(window.answer && { ...window.answer, rollFormula: windowRollFormula(item) });
+	}
 	return {
 		render: async () => undefined,
 		promise,
 		close: async () => settle(null),
 	};
 }
+
+/** A damage roll: the Roll stub, with the options a DamageRoll keeps. */
+function FakeDamageRoll(formula: string, data: Record<string, unknown>, options: object) {
+	const roll = Object.assign(new Roll(formula, data), {
+		options,
+		isCritical: false,
+		isMiss: false,
+	});
+	return Object.assign(roll, {
+		toJSON: () => ({ class: 'DamageRoll', formula, total: roll.total, options, terms: [] }),
+	});
+}
+
+/** The total of the d10 Hit Dice roll; null is 4 on each die, as every other roll is. */
+const rolled = { hitDice: null as number | null };
 
 /** How long each roll of the use takes. */
 const slowRolls = { ms: 0 };
@@ -189,15 +224,19 @@ beforeEach(() => {
 		users: globals.game.users,
 		fromUuid: globals.fromUuid,
 		ItemActivationConfigDialog: testDependencies.ItemActivationConfigDialog,
+		DamageRoll: testDependencies.DamageRoll,
+		fromUuidSync: globals.fromUuidSync,
 	};
 	give = vi.spyOn(giveWoundsModule, 'giveWounds').mockResolvedValue(null) as never;
 	window.answer = null;
 	window.waits = false;
 	slowRolls.ms = 0;
+	rolled.hitDice = null;
 	window.opened = [];
 	window.whileOpen = null;
 	confirm().mockReset().mockResolvedValue(true);
 	testDependencies.ItemActivationConfigDialog = FakeActivationDialog as never;
+	testDependencies.DamageRoll = FakeDamageRoll as never;
 	globals.game.settings = { get: (_scope: string, key: string) => key !== 'debug' };
 	globals.game.combat = null;
 	(Hooks.call as ReturnType<typeof vi.fn>).mockReturnValue(true);
@@ -205,11 +244,12 @@ beforeEach(() => {
 	globals.CONST.CHAT_MESSAGE_STYLES = { OTHER: 0 };
 	globals.CONFIG.sounds = { dice: 'dice' };
 	// Each die lands on 4.
-	vi.mocked(Roll).mockImplementation(((formula: string, data?: Record<string, unknown>) => {
+	vi.mocked(Roll).mockImplementation(((formula: string, data?: Record<string, any>) => {
 		const dice = [...formula.matchAll(/(\d+)d(\d+)/g)];
 		const total = dice.length
-			? dice.reduce((sum, [, count]) => sum + Number(count) * 4, 0)
-			: Number(formula);
+			? ((/d10\b/.test(formula) ? rolled.hitDice : null) ??
+				dice.reduce((sum, [, count]) => sum + Number(count) * 4, 0))
+			: Number(formula.replace('@cost.hitDiceRoll', String(data?.cost?.hitDiceRoll)));
 		const roll = {
 			formula,
 			data,
@@ -234,9 +274,12 @@ afterEach(() => {
 	globals.game.users = saved.users;
 	globals.fromUuid = saved.fromUuid;
 	testDependencies.ItemActivationConfigDialog = saved.ItemActivationConfigDialog as never;
+	testDependencies.DamageRoll = saved.DamageRoll as never;
+	globals.fromUuidSync = saved.fromUuidSync;
 	vi.mocked(Roll).mockReset();
 	vi.useRealTimers();
 	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
 });
 
 const confirm = () => foundry.applications.api.DialogV2.confirm as unknown as Mock;
@@ -532,5 +575,179 @@ describe('I Can Do This ALL DAY! at a drop to 0 HP, asked on the player’s clie
 
 		expect(hpOf(actor)).toBe(0);
 		expect(give).toHaveBeenCalledWith(actor, 1, { cause: 'dropToZero', source: null });
+	});
+});
+
+/** An enemy that the card's damage reaches through its token. */
+function enemy(name: string) {
+	const actor = {
+		name,
+		applyDamage: vi.fn(async (amount: number) => {
+			actor.system.attributes.hp.value -= amount;
+		}),
+		system: {
+			attributes: {
+				armor: 'none',
+				hp: { value: 30, temp: 0, max: 30 },
+				damageResistances: [],
+				damageImmunities: [],
+				damageVulnerabilities: [],
+			},
+			damageReductions: [],
+		},
+		uuid: `Actor.${name}`,
+		isOwner: true,
+		effects: [],
+		deleteEmbeddedDocuments: vi.fn(),
+		update: vi.fn(),
+	};
+	return actor;
+}
+
+/** The card of the use, as posted with these targets. */
+function cardOf(item: ReturnType<typeof commander>['item'], targets: string[]) {
+	const data = item._createActivationCard.mock.calls[0]?.[0] as {
+		flags: Record<string, unknown>;
+		system: { activation: { effects: Array<Record<string, any>> } };
+	};
+	const card = new NimbleChatMessage({
+		type: 'feature',
+		flags: data.flags,
+		speaker: { actor: 'hero' },
+		system: { targets, isCritical: false, isMiss: false, activation: data.system.activation },
+	} as unknown as ChatMessage.CreateData);
+	Object.assign(card, { update: vi.fn(async () => card) });
+	return { card, steps: data.system.activation.effects };
+}
+
+describe('Rising Phoenix at a drop to 0 HP', () => {
+	it('a use stops the drop and the Wound, and its card deals the full sum as fire damage to each target', async () => {
+		const player = user('player');
+		online(player, gm);
+		const { actor, item } = commander({ hp: 8, hitDice: 3, source: risingPhoenixPack });
+		askedHere(item);
+		window.answer = { rollMode: 0, resourceAmounts: { [costKey(item, 10)]: 3 } };
+
+		await actor.applyDamage(14);
+
+		expect(window.opened[0]).toMatchObject({ lead: 'You take 14 damage and would drop to 0 HP.' });
+		expect(hpOf(actor)).toBe(8);
+		expect(give).not.toHaveBeenCalled();
+		expect(d10Left(actor)).toBe(0);
+
+		const goblin = enemy('Goblin');
+		const ogre = enemy('Ogre');
+		const tokens: Record<string, unknown> = {
+			'Scene.s.Token.goblin': { actor: goblin },
+			'Scene.s.Token.ogre': { actor: ogre },
+		};
+		globals.fromUuidSync = vi.fn((uuid: string) => tokens[uuid] ?? null);
+		const { card, steps } = cardOf(item, Object.keys(tokens));
+		online(gm, player);
+		await card.applyAllDamage();
+
+		expect(goblin.applyDamage).toHaveBeenCalledWith(12);
+		expect(ogre.applyDamage).toHaveBeenCalledWith(12);
+		expect(steps.find((step) => step.type === 'applyEffect')).toMatchObject({
+			recipient: 'targets',
+		});
+	});
+
+	/** Rising Phoenix with these steps after its fire step. */
+	function risingPhoenixWith(...after: Array<{ type: string }>) {
+		const source = structuredClone(risingPhoenixPack);
+		const steps = source.system.activation.effects as Array<{ type: string }>;
+		steps.splice(steps.findIndex(({ type }) => type === 'damage') + 1, 0, ...after);
+		return source;
+	}
+
+	/** Two goblins that the GM's click on the card reaches. */
+	function twoGoblins(hero: Hero, item: ReturnType<typeof commander>['item']) {
+		const goblins = { 'Scene.s.Token.a': enemy('GoblinA'), 'Scene.s.Token.b': enemy('GoblinB') };
+		const lookup: Record<string, unknown> = {
+			...Object.fromEntries(Object.entries(goblins).map(([uuid, actor]) => [uuid, { actor }])),
+			'Actor.hero': hero,
+			[item.uuid as string]: {
+				uuid: item.uuid,
+				actor: hero,
+				effects: {
+					get: (id: string) => {
+						const effect = (risingPhoenixPack.effects as Array<{ _id: string; name: string }>).find(
+							({ _id }) => _id === id,
+						);
+						return effect && { name: effect.name, toObject: () => structuredClone(effect) };
+					},
+				},
+			},
+		};
+		globals.fromUuidSync = vi.fn((uuid: string) => lookup[uuid] ?? null);
+		vi.spyOn(
+			NimbleChatMessage as unknown as { getSpeakerActor(): unknown },
+			'getSpeakerActor',
+		).mockReturnValue(hero);
+		return Object.values(goblins);
+	}
+
+	/** Uses Rising Phoenix at a drop, as the real window answers: 2 Hit Dice that roll `sum`. */
+	async function useAtDrop(sum: number, options: Parameters<typeof commander>[0] = {}) {
+		const { actor, item } = commander({ hp: 8, source: risingPhoenixPack, ...options });
+		askedHere(item);
+		rolled.hitDice = sum;
+		window.answer = { rollMode: 0, resourceAmounts: { [costKey(item, 10)]: 2 } };
+		await actor.applyDamage(14);
+		const goblins = twoGoblins(actor, item);
+		const { card, steps } = cardOf(item, ['Scene.s.Token.a', 'Scene.s.Token.b']);
+		return { actor, card, steps, goblins };
+	}
+
+	it('a roll of 11 deals 11 Fire to each target from the card, and Smoldering applies', async () => {
+		const create = vi.fn(async (data: { statuses: string[] }) => ({ ...data, uuid: 'new' }));
+		const fromStatusEffect = async (status: string) => {
+			const source: Record<string, unknown> = { statuses: [status] };
+			return {
+				statuses: new Set([status]),
+				updateSource: (patch: object) => Object.assign(source, patch),
+				toObject: () => source,
+			};
+		};
+		vi.stubGlobal('ActiveEffect', { implementation: { create, fromStatusEffect } });
+		const { card, steps, goblins } = await useAtDrop(11);
+		await card.applyAllDamage();
+		await applyEffectFromCard(
+			card as never,
+			steps.find((step) => step.type === 'applyEffect') as never,
+		);
+
+		expect(steps.find((step) => step.type === 'damage')?.roll).toMatchObject({ total: 11 });
+		for (const goblin of goblins) expect(goblin.applyDamage).toHaveBeenCalledWith(11);
+		expect(create.mock.calls.map(([data]) => data.statuses)).toEqual([
+			['smoldering'],
+			['smoldering'],
+		]);
+	});
+
+	it('with max HP 11 and a roll of 22, the HP stops at 11 and each target takes 22', async () => {
+		const { actor, card, goblins } = await useAtDrop(22, { max: 11 });
+		await card.applySelfHealing();
+		await card.applyAllDamage();
+
+		expect(hpOf(actor)).toBe(11);
+		for (const goblin of goblins) expect(goblin.applyDamage).toHaveBeenCalledWith(22);
+	});
+
+	it('a second damage step after the fire step keeps its own formula', async () => {
+		const cold = {
+			id: 'cold',
+			type: 'damage',
+			damageType: 'cold',
+			formula: '1d8',
+			parentContext: null,
+			parentNode: null,
+		};
+		const { steps } = await useAtDrop(13, { source: risingPhoenixWith(cold) });
+
+		const [fire, second] = steps.filter((step) => step.type === 'damage');
+		expect(fire.roll).toMatchObject({ total: 13 });
+		expect(second.roll).toMatchObject({ formula: '1d8' });
 	});
 });

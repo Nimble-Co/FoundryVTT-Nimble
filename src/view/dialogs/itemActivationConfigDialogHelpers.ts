@@ -5,7 +5,7 @@ import type {
 	SpendablePool,
 	VariableChargeSpend,
 } from '#types/components/ItemActivationConfigDialog.d.ts';
-import type { HealingNode } from '#types/effectTree.js';
+import type { ApplyEffectNode, DamageNode, EffectNode, HealingNode } from '#types/effectTree.js';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
 import { getPools as getChargePools } from '#utils/chargePool/chargePoolSync.js';
 import { getChargeConsumers, getFixedChargeCostsByPool } from '#utils/chargePool/helpers.js';
@@ -17,6 +17,7 @@ import { getPools as getDicePools } from '#utils/dicePool/dicePoolSync.js';
 import localize from '#utils/localize.js';
 import { displayFormula } from '#utils/rolls/displayFormula.ts';
 import { flattenEffectsTree } from '../../utils/treeManipulation/flattenEffectsTree.js';
+import { rolledByTheCost } from './rollsDiceNow.ts';
 
 /**
  * Snapshot the actor's rolled dice pools that currently have rolled faces.
@@ -122,22 +123,38 @@ export function buildAutoBonusFormula(autoBonusPools: SpendablePool[]): string {
 }
 
 /**
+ * A damage step that the top line of the roll window tells, and the damage box leaves out: at the
+ * root, with no dice of its own, and it reads `@cost`, as Rising Phoenix's `@cost.hitDiceRoll`.
+ */
+function toldInTopLine(step: { parentContext?: string | null; formula?: string }): boolean {
+	return !step.parentContext && rolledByTheCost(step.formula);
+}
+
+/** A damage step of the roll window: what it rolls, and whether the top line tells it. */
+export interface WindowDamage {
+	formula: string;
+	damageType?: string;
+	toldInTopLine?: boolean;
+}
+
+/**
  * Walk the item's activation effects tree and collect top-level damage
  * effects (excluding conditional damage like criticalHit / miss / hit /
  * failedSaveBy). Also pulls damage out of savingThrow#sharedRolls.
+ *
+ * The first entry gives the window the formula it sends for the first damage roll, so a step that
+ * the top line tells stays in, marked `toldInTopLine`; only the damage box leaves it out.
  *
  * An item with no damage at all returns nothing rather than a `0` placeholder:
  * the callers that need a formula already default to `'0'`, and the dialog's
  * preview would otherwise show a bare `0` for an activation that rolls
  * healing, or nothing at all.
  */
-export function extractDamageEffectsFromItem(
-	item: Item,
-): Array<{ formula: string; damageType?: string }> {
+export function extractDamageEffectsFromItem(item: Item): WindowDamage[] {
 	const effects =
 		(item.system as { activation?: { effects?: unknown[] } } | undefined)?.activation?.effects ??
 		[];
-	const allDamageEffects: Array<{ formula: string; damageType?: string }> = [];
+	const allDamageEffects: WindowDamage[] = [];
 
 	const flattened = flattenEffectsTree(effects as Parameters<typeof flattenEffectsTree>[0]);
 	for (const effect of flattened) {
@@ -149,6 +166,7 @@ export function extractDamageEffectsFromItem(
 			allDamageEffects.push({
 				formula: (effect as { formula?: string }).formula || '0',
 				damageType: (effect as { damageType?: string }).damageType,
+				...(toldInTopLine(effect) ? { toldInTopLine: true } : {}),
 			});
 		}
 	}
@@ -181,7 +199,7 @@ export function extractDamageEffectsFromItem(
 /** The roll data of the window's damage lines: `@cost` is what the player chose to spend. */
 export function previewRollData(
 	rollData: Record<string, unknown>,
-	costs: ReadonlyArray<Pick<ResourceCost, 'kind' | 'amount'>>,
+	costs: ReadonlyArray<Pick<ResourceCost, 'kind' | 'amount' | 'dice'>>,
 ): Record<string, unknown> {
 	return { ...rollData, cost: resourceCostRollData(costs) };
 }
@@ -228,10 +246,68 @@ export function costHealingLine(item: Item, rollData: Record<string, unknown>): 
 		.join(' ');
 }
 
-/** The damage lines the roll will throw: a later step that throws no dice is left off. */
-export function damagePreviewsWithDice<T extends { formula: string }>(
+/**
+ * What the damage steps that the top line tells deal with the amounts the player chose, and the
+ * conditions the steps of the use give the targets: "Each target takes 2d10 Fire damage and is
+ * Smoldering." `firstDamage` is the window's first damage step, with what the player added to it.
+ */
+export function costDamageLine(
+	item: Item,
+	rollData: Record<string, unknown>,
+	firstDamage?: WindowDamage,
+): string {
+	const steps = flattenEffectsTree(
+		((item.system as { activation?: { effects?: EffectNode[] } })?.activation?.effects ??
+			[]) as Parameters<typeof flattenEffectsTree>[0],
+	).filter((node) => !node.parentContext) as EffectNode[];
+	const damage = steps.filter(
+		(step): step is DamageNode => step.type === 'damage' && toldInTopLine(step),
+	);
+	if (damage.length === 0) return '';
+	const effects = (
+		item as { effects?: { get(id: string): { statuses?: Iterable<string> } | undefined } }
+	).effects;
+	const conditionNames = CONFIG.NIMBLE.conditions as Record<string, string>;
+	const conditions = [
+		...new Set(
+			steps
+				.filter(
+					(step): step is ApplyEffectNode =>
+						step.type === 'applyEffect' && step.recipient === 'targets',
+				)
+				.flatMap((step) => [
+					...(effects?.get(step.effectId ?? '')?.statuses ?? []),
+					...(step.condition ? [step.condition] : []),
+				]),
+		),
+	].map((status) => localize(conditionNames[status] ?? status));
+	const damageTypes = CONFIG.NIMBLE.damageTypes as Record<string, string>;
+	const conditionList = new Intl.ListFormat(game.i18n?.lang ?? 'en', {
+		type: 'conjunction',
+	}).format(conditions);
+	return damage
+		.map((step, index) => {
+			const last = index === damage.length - 1 && conditions.length > 0;
+			const formula =
+				index === 0 && firstDamage?.toldInTopLine ? firstDamage.formula : step.formula || '0';
+			return localize(`NIMBLE.rollWindow.costDamage.${last ? 'withConditions' : 'plain'}`, {
+				formula: displayFormula(formula, rollData),
+				type: localize(damageTypes[step.damageType] ?? step.damageType),
+				conditions: conditionList,
+			});
+		})
+		.join(' ');
+}
+
+/**
+ * The damage box: the lines the roll will throw. A later step that throws no dice is left off, and
+ * so is a step that the top line tells.
+ */
+export function damagePreviewsWithDice<T extends { formula: string; toldInTopLine?: boolean }>(
 	previews: readonly T[],
 	rollData: Record<string, unknown>,
 ): T[] {
-	return stepsThatThrowDice(previews, ({ formula }) => formula, rollData);
+	return stepsThatThrowDice(previews, ({ formula }) => formula, rollData).filter(
+		(preview) => !preview.toldInTopLine,
+	);
 }

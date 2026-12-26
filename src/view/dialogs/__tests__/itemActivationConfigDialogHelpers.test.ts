@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
+import { readItem } from '../../../../tests/fixtures/packContent.js';
 import {
+	costDamageLine,
 	damagePreviewsWithDice,
 	extractDamageEffectsFromItem,
 	extractVariableChargeSpends,
@@ -202,5 +204,113 @@ describe('spendButtonLabel', () => {
 	it('is empty when the use spends no Hit Dice', () => {
 		expect(spendButtonLabel([hitDice(0)])).toBe('');
 		expect(spendButtonLabel([{ kind: 'mana', amount: 2 } as never])).toBe('');
+	});
+});
+
+describe('the roll window line of the damage that reads @cost', () => {
+	const risingPhoenix = readItem(
+		'packs/classFeatures/core/commander/commander-subclasses/spellblade/rising-phoenix.json',
+	);
+	const item = (system: object, effects: Array<{ _id: string }> = []) =>
+		({ system, effects: new Map(effects.map((effect) => [effect._id, effect])) }) as never;
+	const hitDice = (count: number) =>
+		previewRollData({}, [
+			{
+				kind: 'hitDice' as const,
+				amount: count,
+				dice: { 10: count },
+			},
+		]);
+
+	it('says the damage of Rising Phoenix and that each target is Smoldering', () => {
+		expect(costDamageLine(item(risingPhoenix.system, risingPhoenix.effects), hitDice(3))).toBe(
+			'Each target takes 3d10 Fire damage and is Smoldering.',
+		);
+	});
+
+	it('says only the damage when no step gives the targets a condition', () => {
+		const system = structuredClone(risingPhoenix.system);
+		system.activation.effects = system.activation.effects.filter(
+			(step: { type: string }) => step.type !== 'applyEffect',
+		);
+		expect(costDamageLine(item(system), hitDice(2))).toBe('Each target takes 2d10 Fire damage.');
+	});
+
+	it('says nothing for damage that does not read @cost', () => {
+		const system = structuredClone(risingPhoenix.system);
+		system.activation.effects[1].formula = '1d8';
+		expect(costDamageLine(item(system, risingPhoenix.effects), hitDice(2))).toBe('');
+	});
+});
+
+describe('a damage step that reads @cost, in the roll window', () => {
+	const risingPhoenix = readItem(
+		'packs/classFeatures/core/commander/commander-subclasses/spellblade/rising-phoenix.json',
+	);
+	const data = previewRollData({}, [{ kind: 'hitDice', amount: 2, dice: { 8: 2 } }]);
+	const fire = (formula: string, nested = {}) => ({
+		id: 'fire',
+		type: 'damage',
+		damageType: 'fire',
+		formula,
+		parentContext: null,
+		parentNode: null,
+		...nested,
+	});
+	const underASave = (step: object) => ({
+		id: 'save',
+		type: 'savingThrow',
+		savingThrowType: 'dexterity',
+		parentContext: null,
+		parentNode: null,
+		on: { failedSave: [{ ...step, parentContext: 'failedSave', parentNode: 'save' }] },
+		sharedRolls: [],
+	});
+	/** The top line and the damage box, as the window shows them. */
+	const lines = (effects: object[], itemEffects: Array<{ _id: string }> = []) => {
+		const item = {
+			system: { activation: { effects } },
+			effects: new Map(itemEffects.map((effect) => [effect._id, effect])),
+		} as never;
+		return {
+			top: costDamageLine(item, data),
+			box: damagePreviewsWithDice(extractDamageEffectsFromItem(item), data).map(
+				({ formula, damageType }) => `${damageType}: ${formula}`,
+			),
+		};
+	};
+
+	it('shows the damage of Rising Phoenix in the top line only', () => {
+		expect(lines(risingPhoenix.system.activation.effects, risingPhoenix.effects)).toEqual({
+			top: 'Each target takes 2d8 Fire damage and is Smoldering.',
+			box: [],
+		});
+	});
+
+	it('shows a step that throws its own dice in the damage box only', () => {
+		expect(lines([fire('(@cost.hitDice)d8')])).toEqual({
+			top: '',
+			box: ['fire: (@cost.hitDice)d8'],
+		});
+	});
+
+	it('shows a step under a save in the damage box only', () => {
+		expect(lines([underASave(fire('@cost.hitDiceRoll'))])).toEqual({
+			top: '',
+			box: ['fire: @cost.hitDiceRoll'],
+		});
+	});
+
+	it('shows what the player adds in the top line, and not on a later step in the damage box', () => {
+		const effects = [fire('@cost.hitDiceRoll'), { ...fire('1d8'), id: 'cold', damageType: 'cold' }];
+		const item = { system: { activation: { effects } }, effects: new Map() } as never;
+		const [first, cold] = extractDamageEffectsFromItem(item);
+
+		expect(costDamageLine(item, data, { ...first, formula: `${first.formula}+2` })).toBe(
+			'Each target takes 2d8 + 2 Fire damage.',
+		);
+		expect(
+			damagePreviewsWithDice([{ ...first, formula: `${first.formula}+2` }, cold], data),
+		).toEqual([cold]);
 	});
 });
