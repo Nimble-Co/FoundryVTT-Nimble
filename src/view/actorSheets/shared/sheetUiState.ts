@@ -22,6 +22,8 @@ export interface SheetUiState {
 	choiceStep: string | null;
 	/** id of the ConfirmBar that asks now */
 	confirm: string | null;
+	/** the Actions tab: `all`, or the id of the one group to show */
+	actionsGroup: string;
 	/** the Inventory tab is showing the party inventory */
 	partyInventory: boolean;
 	/** id of the row whose move menu is open */
@@ -40,6 +42,7 @@ export function createSheetUiState(tab: string): SheetUiState {
 		cardsStartOpen: true,
 		choiceStep: null,
 		confirm: null,
+		actionsGroup: 'all',
 		partyInventory: false,
 		menuRowId: null,
 		flash: null,
@@ -49,6 +52,8 @@ export function createSheetUiState(tab: string): SheetUiState {
 export function revealIn(ui: SheetUiState, request: RevealRequest): void {
 	ui.tab = request.tab;
 	ui.confirm = null;
+	// A choice step keeps the picked group, since a click on a feature that spends dice opens its step through here.
+	if (request.tab === 'actions' && request.step !== 'choice') ui.actionsGroup = 'all';
 	if (!request.rowId) return;
 	if (request.step === 'choice') ui.choiceStep = request.rowId;
 	if (request.flash) ui.flash = { rowId: request.rowId, serial: (ui.flash?.serial ?? 0) + 1 };
@@ -60,6 +65,14 @@ export function showTab(ui: SheetUiState, tab: string): void {
 	ui.tab = tab;
 	ui.confirm = null;
 	ui.menuRowId = null;
+}
+
+/** Picking one group closes the open choice step and the ConfirmBar. All keeps them. */
+export function setActionsGroup(ui: SheetUiState, group: string): void {
+	ui.actionsGroup = group;
+	if (group === 'all') return;
+	ui.choiceStep = null;
+	ui.confirm = null;
 }
 
 export function setPartyInventory(ui: SheetUiState, party: boolean): void {
@@ -97,7 +110,7 @@ export function toggleGroup(ui: SheetUiState, groupId: string): void {
 		: [...ui.openGroups, groupId];
 }
 
-/** Expand all gives every row id of the tab; Collapse all gives none. */
+/** Replaces the list of open rows, for Expand all and Collapse all. */
 export function setOpenRows(ui: SheetUiState, rowIds: string[]): void {
 	ui.openRows = [...rowIds];
 }

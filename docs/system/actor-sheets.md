@@ -85,14 +85,14 @@ To add an intent:
 3. Add a test in `hero/__tests__/heroPerform.test.ts` that checks the Foundry call or the dialog (for a shared intent, also in `monster/__tests__/monsterPerform.test.ts`).
 4. Give the intent from the view function that has the control.
 
-UI state is not an intent. The tab, edit mode, the open rows (`openRows`; on a tab where the text starts open, the closed rows in `closedRows`), the open choice step, the ConfirmBar that asks, the row menu (`menuRowId`) and the party list (`partyInventory`) are in `SheetUiState` (`shared/sheetUiState.ts`). A section changes that state through the functions in that file (`showTab`, `setEditing`, `askConfirm`, `closeConfirm`, `toggleRow`, `setOpenRows`, `toggleClosedRow`, `toggleChoice`, `closeChoice`, `revealIn`, `setPartyInventory`, `setMenuRow`), not with an assignment in its template. Svelte warns when a nested component writes to a prop that its parent did not bind.
+UI state is not an intent. The tab, edit mode, the open rows (`openRows`; on a tab where the text starts open, the closed rows in `closedRows`), the open choice step, the ConfirmBar that asks, the row menu (`menuRowId`), the group that the Actions tab shows (`actionsGroup`) and the party list (`partyInventory`) are in `SheetUiState` (`shared/sheetUiState.ts`). A section changes that state through the functions in that file (`showTab`, `setEditing`, `askConfirm`, `closeConfirm`, `toggleRow`, `setOpenRows`, `toggleClosedRow`, `toggleChoice`, `closeChoice`, `revealIn`, `setActionsGroup`, `setPartyInventory`, `setMenuRow`), not with an assignment in its template. Svelte warns when a nested component writes to a prop that its parent did not bind.
 
 ### `reveal()`
 
 Outside code (the heroic action macro, the dice pool spend request, drop feedback) must not reach into the sheet. It calls `sheet.reveal({ tab, rowId?, step?: 'choice', flash?: true })`:
 
-- `tab` selects the tab.
-- `rowId` with `step: 'choice'` opens the choice step of that row.
+- `tab` selects the tab. Without `step: 'choice'`, the Actions tab goes back to All.
+- `rowId` with `step: 'choice'` opens the choice step of that row. When the Actions tab hides that row, it goes back to All.
 - `rowId` with `flash: true` scrolls to the row and flashes it.
 
 The UI state is on the Application, so it exists before the sheet renders. When the sheet is closed, `reveal()` renders it.

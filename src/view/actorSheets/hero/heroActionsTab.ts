@@ -1,3 +1,4 @@
+import type { ViewOption } from '../parts/types.ts';
 import { type EndActorTransformView, endActorTransformView } from '../shared/actorTransformView.ts';
 import { placeOf } from '../shared/placeOf.ts';
 import { byName } from '../shared/rowOrder.ts';
@@ -12,6 +13,8 @@ import { splitUnusable } from './heroUnusable.ts';
 const ACTIONS = 'NIMBLE.actorSheet.hero.actions';
 
 export interface HeroActionsTabView {
+	/** All, then each group that has usable rows */
+	filter: { label: string; options: ViewOption[] };
 	/** the things that you do on your turn */
 	turnGroups: HeroRowGroup[];
 	/** the Reactions group */
@@ -135,6 +138,15 @@ export function heroActionsTab(
 	const reactions = splitUnusable(reactionGroups);
 
 	return {
+		filter: {
+			label: localize(`${ACTIONS}.filter`),
+			options: [
+				{ value: 'all', label: localize(`${ACTIONS}.all`) },
+				...[...turn.groups, ...reactions.groups]
+					.filter((group) => group.rows.length)
+					.map((group) => ({ value: group.id, label: group.label })),
+			],
+		},
 		turnGroups: turn.groups,
 		reactionGroups: reactions.groups,
 		reactionsFirst: !!combat && !combat.isTurn,

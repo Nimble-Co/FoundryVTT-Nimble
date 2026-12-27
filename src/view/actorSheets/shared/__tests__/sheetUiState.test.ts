@@ -6,6 +6,7 @@ import {
 	createSheetUiState,
 	isCardOpen,
 	revealIn,
+	setActionsGroup,
 	setCardsOpen,
 	setCardsStartOpen,
 	setEditing,
@@ -47,6 +48,19 @@ describe('revealIn', () => {
 		expect(ui.flash?.serial).not.toBe(first?.serial);
 	});
 
+	it.each([
+		[{ tab: 'actions' }, 'all'],
+		[{ tab: 'actions', rowId: 'greataxe', flash: true }, 'all'],
+		[{ tab: 'actions', rowId: 'heroic-defend', step: 'choice' }, 'reactions'],
+		[{ tab: 'spells' }, 'reactions'],
+	] as const)('after %o the group of the Actions tab is %s', (request, group) => {
+		const ui = createSheetUiState('core');
+		setActionsGroup(ui, 'reactions');
+		revealIn(ui, request);
+
+		expect(ui.actionsGroup).toBe(group);
+	});
+
 	it('closes a confirm bar that the reveal moves away from', () => {
 		const ui = createSheetUiState('core');
 		ui.confirm = 'endTurn';
@@ -57,6 +71,23 @@ describe('revealIn', () => {
 });
 
 describe('the UI state changes', () => {
+	it('closes the choice step and the ConfirmBar for one group of actions, and keeps them for All', () => {
+		const ui = createSheetUiState('actions');
+		setActionsGroup(ui, 'heroic');
+		toggleChoice(ui, 'heroic-assess');
+		askConfirm(ui, 'endTurn');
+
+		setActionsGroup(ui, 'all');
+		expect(ui).toMatchObject({
+			actionsGroup: 'all',
+			choiceStep: 'heroic-assess',
+			confirm: 'endTurn',
+		});
+
+		setActionsGroup(ui, 'features');
+		expect(ui).toMatchObject({ actionsGroup: 'features', choiceStep: null, confirm: null });
+	});
+
 	it('closes the ConfirmBar when the tab or the edit mode changes', () => {
 		const ui = createSheetUiState('core');
 		askConfirm(ui, 'endTurn');

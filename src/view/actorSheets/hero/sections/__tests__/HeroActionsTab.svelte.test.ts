@@ -7,6 +7,7 @@ import {
 	heroContext,
 	heroTurn,
 	itemState,
+	manaCaster,
 } from '../../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
 import { createSheetUiState, revealIn } from '../../../shared/sheetUiState.ts';
 import { heroActionsTab } from '../../heroActionsTab.ts';
@@ -24,8 +25,8 @@ function renderTab(
 	const ui = $state({ ...createSheetUiState('actions'), editing: options.editing ?? false });
 	const perform = vi.fn();
 	const view = heroActionsTab(actor, context);
-	render(HeroActionsTab, { view, ui, perform, columns: options.columns ?? 2 });
-	return { ui, perform };
+	const { rerender } = render(HeroActionsTab, { view, ui, perform, columns: options.columns ?? 2 });
+	return { ui, perform, show: (next: typeof view) => rerender({ view: next }) };
 }
 
 const rowOf = (id: string) => {
@@ -250,6 +251,121 @@ describe('HeroActionsTab', () => {
 
 		expect(warn.mock.calls.flat().join('\n')).not.toMatch(/ownership_invalid_mutation/);
 		warn.mockRestore();
+	});
+});
+
+describe('the filter of HeroActionsTab', () => {
+	const filter = (name: string) =>
+		within(screen.getByRole('group', { name: `${ACTIONS}.filter` })).getByRole('button', { name });
+	const headings = () => screen.getAllByRole('heading').map((heading) => heading.textContent);
+
+	it('starts on All, shows one group alone, and goes back to All', async () => {
+		renderTab();
+		const all = headings();
+		expect(filter(`${ACTIONS}.all`)).toHaveAttribute('aria-pressed', 'true');
+
+		await fireEvent.click(filter(`${ACTIONS}.groups.features`));
+		expect(headings()).toEqual([`${ACTIONS}.groups.features`]);
+		expect(filter(`${ACTIONS}.groups.features`)).toHaveAttribute('aria-pressed', 'true');
+
+		await fireEvent.click(filter(`${ACTIONS}.all`));
+		expect(headings()).toEqual(all);
+	});
+
+	it('opens and closes only the rows that show with Expand all', async () => {
+		const { ui } = renderTab();
+		ui.openRows = ['greataxe'];
+
+		await fireEvent.click(filter(`${ACTIONS}.groups.heroic`));
+		await fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
+
+		expect([...ui.openRows].sort()).toEqual(['greataxe', 'heroic-assess', 'heroic-move']);
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }));
+		expect(ui.openRows).toEqual(['greataxe']);
+	});
+
+	it('keeps the group when a choice step opens from outside in it', async () => {
+		const { ui } = renderTab(dicePoolHero(), dicePoolContext({ combat: heroTurn() }));
+		await fireEvent.click(filter(`${ACTIONS}.groups.features`));
+
+		revealIn(ui, { tab: 'actions', rowId: 'bloodlust', step: 'choice' });
+		await screen.findByRole('group', { name: `${ACTIONS}.pickDice` });
+
+		expect(headings()).toEqual([`${ACTIONS}.groups.features`]);
+	});
+
+	it('goes back to All when a choice step opens from outside in a hidden group', async () => {
+		const { ui } = renderTab(dicePoolHero(), dicePoolContext({ combat: heroTurn() }));
+		await fireEvent.click(filter(`${ACTIONS}.groups.reactions`));
+
+		revealIn(ui, { tab: 'actions', rowId: 'bloodlust', step: 'choice' });
+		const step = await screen.findByRole('group', { name: `${ACTIONS}.pickDice` });
+		expect(filter(`${ACTIONS}.all`)).toHaveAttribute('aria-pressed', 'true');
+
+		await fireEvent.click(within(step).getByRole('button', { name: `${ACTIONS}.cancel` }));
+		expect(headings()).toContain(`${ACTIONS}.groups.weapons`);
+	});
+
+	it('keeps the group while a choice step is open in it', async () => {
+		renderTab();
+		await fireEvent.click(filter(`${ACTIONS}.groups.reactions`));
+
+		await fireEvent.click(screen.getByRole('button', { name: chooseLabel(/defend/) }));
+
+		expect(within(rowOf('heroic-defend')).getByRole('group')).toBeInTheDocument();
+		expect(headings()).toEqual([`${ACTIONS}.groups.reactions`]);
+	});
+
+	it('goes back to All when outside code asks for a hidden row that is Unusable', async () => {
+		const hero = dicePoolHero({ form: { name: 'Owl', canEnd: true } });
+		hero.items = hero.items.map((item) =>
+			item.id === 'bloodlust' ? { ...item, unusable: true } : item,
+		);
+		const { ui } = renderTab(hero);
+		await fireEvent.click(filter(`${ACTIONS}.groups.reactions`));
+
+		revealIn(ui, { tab: 'actions', rowId: 'bloodlust', step: 'choice' });
+
+		await vi.waitFor(() => expect(ui.actionsGroup).toBe('all'));
+	});
+
+	it('keeps the picked die on All when the reactions come first', async () => {
+		const context = dicePoolContext({ combat: heroTurn({ isTurn: false }) });
+		const { ui } = renderTab(dicePoolHero(), context, { columns: 1 });
+		await fireEvent.click(filter(`${ACTIONS}.groups.features`));
+		revealIn(ui, { tab: 'actions', rowId: 'bloodlust', step: 'choice' });
+		const step = await screen.findByRole('group', { name: `${ACTIONS}.pickDice` });
+		await fireEvent.click(within(step).getAllByRole('button', { pressed: false })[0]);
+
+		await fireEvent.click(filter(`${ACTIONS}.all`));
+
+		expect(headings()[0]).toBe(`${ACTIONS}.groups.reactions`);
+		const shown = screen.getByRole('group', { name: `${ACTIONS}.pickDice` });
+		expect(within(shown).getAllByRole('button', { pressed: true })).toHaveLength(1);
+	});
+
+	it('closes the open choice step when you pick one group', async () => {
+		const { ui } = renderTab();
+		await fireEvent.click(screen.getByRole('button', { name: chooseLabel(/defend/) }));
+
+		await fireEvent.click(filter(`${ACTIONS}.groups.features`));
+
+		expect(ui.choiceStep).toBeNull();
+		expect(headings()).toEqual([`${ACTIONS}.groups.features`]);
+	});
+
+	it('goes back to All when combat ends, and stays there in the next combat', async () => {
+		const { ui, show } = renderTab(manaCaster(), heroContext({ combat: heroTurn() }));
+		await fireEvent.click(filter(`${ACTIONS}.groups.spells`));
+		expect(headings()).toEqual([`${ACTIONS}.groups.spells`]);
+
+		await show(heroActionsTab(manaCaster(), heroContext()));
+		await vi.waitFor(() => expect(ui.actionsGroup).toBe('all'));
+		expect(headings()).toContain(`${ACTIONS}.groups.weapons`);
+
+		await show(heroActionsTab(manaCaster(), heroContext({ combat: heroTurn() })));
+		expect(headings()).toContain(`${ACTIONS}.groups.weapons`);
 	});
 });
 
