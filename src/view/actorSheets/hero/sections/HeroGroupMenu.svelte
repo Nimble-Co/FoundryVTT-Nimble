@@ -18,7 +18,7 @@ A choice, Escape, Shift+Tab, a pointer down outside, or moving the focus away cl
 	$effect(() => {
 		// On opening, and again when the focused option goes, for example Spells when combat ends.
 		void options;
-		if (!menu || menu.contains(document.activeElement)) return;
+		if (!menu || menu.contains(menu.ownerDocument.activeElement)) return;
 		menu.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
 	});
 
