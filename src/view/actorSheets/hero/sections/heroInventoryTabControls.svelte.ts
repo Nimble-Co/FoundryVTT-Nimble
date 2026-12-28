@@ -1,11 +1,15 @@
 import type { HeroInventoryTabProps } from '#types/components/actorSheets/HeroInventoryTab.d.ts';
 import { droppedData } from '#utils/documents/droppedData.js';
+import { closeMenuFrom } from '../../shared/closeMenuFrom.ts';
 import { setOpenRows, setPartyInventory } from '../../shared/sheetUiState.ts';
 import { tabRowIds } from '../../shared/tabRowIds.ts';
 import type { HeroIntent } from '../heroIntent.ts';
 
 /** The coin menu, the list tabs, and a drop onto the inventory list. Call it while the component starts. */
-export function heroInventoryTabControls(props: () => HeroInventoryTabProps, menuId: () => string) {
+export function heroInventoryTabControls(
+	props: () => HeroInventoryTabProps,
+	giveRoot: () => HTMLElement | undefined,
+) {
 	let giveOpen = $state(false);
 	const view = $derived(props().view);
 	const ui = $derived(props().ui);
@@ -14,26 +18,9 @@ export function heroInventoryTabControls(props: () => HeroInventoryTabProps, men
 
 	$effect(() => {
 		if (!giveOpen) return;
-		const button = document.getElementById(`${menuId()}-give-coins`);
-		const menu = () => document.getElementById(`${menuId()}-give-coins-menu`);
-		const closeFrom = (event: Event) => {
-			const target = event.target;
-			if (!(target instanceof Node)) return;
-			if (button?.contains(target) || menu()?.contains(target)) return;
+		return closeMenuFrom(giveRoot(), () => {
 			giveOpen = false;
-		};
-		const onKey = (event: KeyboardEvent) => {
-			if (event.key !== 'Escape') return;
-			event.preventDefault();
-			button?.focus();
-			giveOpen = false;
-		};
-		document.addEventListener('pointerdown', closeFrom, true);
-		document.addEventListener('keydown', onKey);
-		return () => {
-			document.removeEventListener('pointerdown', closeFrom, true);
-			document.removeEventListener('keydown', onKey);
-		};
+		});
 	});
 
 	return {

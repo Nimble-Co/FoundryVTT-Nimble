@@ -13,7 +13,7 @@ The new sheets are in `src/view/actorSheets/`. They do not import from `src/view
 src/view/actorSheets/
   parts/     the parts: .svelte files and types.ts. Plain props only.
   shared/    code that both sheets use: view model, sheet UI state, adapter helpers, and the
-             components that need shared/ code (ConditionGrid, SheetPortrait)
+             components that need shared/ code (ConditionGrid, FilterMenu, SheetPortrait)
   hero/      the character sheet: Application, root component, view model, sections
   monster/   the NPC sheet: Application, root component, view model, sections
 ```
@@ -136,7 +136,7 @@ A section (`hero/sections/`, `monster/sections/`) takes a view, the UI state whe
 
 The props type of each part, section and root is in `types/components/actorSheets/<Name>.d.ts` as `<Name>Props`, as AGENTS.md asks for all components.
 
-`shared/sheetFrame.svelte.ts` has the code that both sheet roots use: `trackWidth()` (the ResizeObserver) and `flashRows()` (the flash of `reveal()`). `shared/gridKeys.ts` moves the focus in a grid of buttons with the arrow keys (the condition grid). When the script of a section is longer than 30 lines, its logic goes in a co-located `.svelte.ts` file, as `HeroRow.svelte.ts`.
+`shared/sheetFrame.svelte.ts` has the code that both sheet roots use: `trackWidth()` (the ResizeObserver) and `flashRows()` (the flash of `reveal()`). `shared/gridKeys.ts` moves the focus in a grid of buttons with the arrow keys (the condition grid, the Show menu). `shared/closeMenuFrom.ts` closes a menu on a pointer down outside it and on Escape, also in a detached window. When the script of a section is longer than 30 lines, its logic goes in a co-located `.svelte.ts` file, as `HeroRow.svelte.ts`.
 
 ## Tests
 

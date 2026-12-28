@@ -1,6 +1,6 @@
 import type { ViewOption } from '#view/actorSheets/parts/types.ts';
 
-export interface HeroGroupMenuProps {
+export interface FilterMenuProps {
 	options: ViewOption[];
 	/** the value of the option that is on */
 	value: string;
@@ -8,5 +8,7 @@ export interface HeroGroupMenuProps {
 	label: string;
 	/** the word before the name on the button: "Show" */
 	show: string;
+	/** the menu hides something: the button is highlighted */
+	filtered: boolean;
 	onchange: (value: string) => void;
 }

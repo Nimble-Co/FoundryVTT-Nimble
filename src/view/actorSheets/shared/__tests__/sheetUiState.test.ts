@@ -57,7 +57,7 @@ describe('revealIn', () => {
 		[{ tab: 'spells' }, 'reactions'],
 	] as const)('after %o the group of the Actions tab is %s', (request, group) => {
 		const ui = createSheetUiState('core');
-		setActionsGroup(ui, 'reactions');
+		setActionsGroup(ui, 'reactions', []);
 		revealIn(ui, request);
 
 		expect(ui.actionsGroup).toBe(group);

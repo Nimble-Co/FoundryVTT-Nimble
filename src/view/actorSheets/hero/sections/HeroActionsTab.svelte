@@ -8,9 +8,9 @@ The Show menu shows one group alone, over both columns. It goes back to All when
 <script lang="ts">
 	import type { HeroActionsTabProps } from '#types/components/actorSheets/HeroActionsTab.d.ts';
 	import ExpandAllButton from '../../parts/ExpandAllButton.svelte';
+	import FilterMenu from '../../shared/FilterMenu.svelte';
 	import { ALL_ACTIONS } from '../../shared/sheetUiState.ts';
 	import { heroActionsTabControls } from './heroActionsTabControls.svelte.ts';
-	import HeroGroupMenu from './HeroGroupMenu.svelte';
 	import HeroRowGroupList from './HeroRowGroupList.svelte';
 	import HeroUnusableGroup from './HeroUnusableGroup.svelte';
 
@@ -20,11 +20,12 @@ The Show menu shows one group alone, over both columns. It goes back to All when
 </script>
 
 <div class="bar">
-	<HeroGroupMenu
+	<FilterMenu
 		options={c.options}
 		value={c.shownGroup?.id ?? ALL_ACTIONS}
 		label={view.showMenu.label}
 		show={view.showMenu.show}
+		filtered={!!c.shownGroup}
 		onchange={c.pickGroup}
 	/>
 	<ExpandAllButton allOpen={c.allOpen} onclick={c.expandAll} />

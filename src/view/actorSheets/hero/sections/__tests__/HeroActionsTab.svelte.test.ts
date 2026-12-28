@@ -274,13 +274,16 @@ describe('the Show menu of HeroActionsTab', () => {
 		renderTab();
 		const all = headings();
 		expect(showButton()).toHaveTextContent(ALL);
+		expect(showButton()).not.toHaveClass('filtered');
 
 		await pick(`${ACTIONS}.groups.features`);
 		expect(headings()).toEqual([`${ACTIONS}.groups.features`]);
 		expect(showButton()).toHaveTextContent(`${ACTIONS}.groups.features`);
+		expect(showButton()).toHaveClass('filtered');
 
 		await pick(ALL);
 		expect(headings()).toEqual(all);
+		expect(showButton()).not.toHaveClass('filtered');
 	});
 
 	it('opens and closes only the rows that show with Expand all', async () => {

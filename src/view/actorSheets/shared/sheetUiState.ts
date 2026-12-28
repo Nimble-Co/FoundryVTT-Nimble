@@ -75,7 +75,7 @@ export const askIdOf = (rowId: string) => `ask:${rowId}`;
 export const removeIdOf = (rowId: string) => `remove:${rowId}`;
 
 /** Closes the choice step and the ConfirmBar of a row that the group hides, and any row menu. The other questions stay open. */
-export function setActionsGroup(ui: SheetUiState, group: string, hiddenRows: string[] = []): void {
+export function setActionsGroup(ui: SheetUiState, group: string, hiddenRows: string[]): void {
 	ui.actionsGroup = group;
 	ui.menuRowId = null;
 	if (ui.choiceStep && hiddenRows.includes(ui.choiceStep)) ui.choiceStep = null;

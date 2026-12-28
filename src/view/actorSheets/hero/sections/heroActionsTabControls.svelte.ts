@@ -41,7 +41,7 @@ export function heroActionsTabControls(props: () => HeroActionsTabProps) {
 	);
 
 	$effect(() => {
-		if (!shownGroup && ui.actionsGroup !== ALL_ACTIONS) setActionsGroup(ui, ALL_ACTIONS);
+		if (!shownGroup && ui.actionsGroup !== ALL_ACTIONS) setActionsGroup(ui, ALL_ACTIONS, []);
 	});
 
 	return {

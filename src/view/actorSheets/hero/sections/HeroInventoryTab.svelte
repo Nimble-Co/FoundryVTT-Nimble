@@ -17,10 +17,10 @@ a stored object comes out of its container.
 
 	let { view, ui, perform }: HeroInventoryTabProps = $props();
 
-	const uid = $props.id();
+	let giveRoot: HTMLElement | undefined = $state();
 	const c = heroInventoryTabControls(
 		() => ({ view, ui, perform }),
-		() => uid,
+		() => giveRoot,
 	);
 </script>
 
@@ -68,11 +68,10 @@ a stored object comes out of its container.
 	{/each}
 	{#if view.currencyGive}
 		{@const currencyGive = view.currencyGive}
-		<span class="give">
+		<span class="give" bind:this={giveRoot}>
 			<button
 				type="button"
 				form=""
-				id="{uid}-give-coins"
 				class="nimble-u-reset-button give-button"
 				aria-label={currencyGive.label}
 				data-tooltip={currencyGive.label}
@@ -84,7 +83,6 @@ a stored object comes out of its container.
 			</button>
 			{#if c.giveOpen}
 				<div
-					id="{uid}-give-coins-menu"
 					class="menu"
 					role="menu"
 					tabindex="-1"

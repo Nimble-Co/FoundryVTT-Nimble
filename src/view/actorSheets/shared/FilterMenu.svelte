@@ -1,79 +1,46 @@
 <!--
 @component
-The Show button of the Actions tab: it names the group that shows, and opens a menu of the groups.
+A button that names the one group that shows, and opens a menu of the groups. `filtered` highlights the button.
 A long name (the form's) is cut on the button and whole in the menu.
 A choice, Escape, Shift+Tab, a pointer down outside, or moving the focus away closes the menu.
 -->
 <script lang="ts">
-	import type { HeroGroupMenuProps } from '#types/components/actorSheets/HeroGroupMenu.d.ts';
-	import { moveGridFocus } from '../../shared/gridKeys.ts';
+	import type { FilterMenuProps } from '#types/components/actorSheets/FilterMenu.d.ts';
+	import { filterMenuControls } from './filterMenuControls.svelte.ts';
 
-	let { options, value, label, show, onchange }: HeroGroupMenuProps = $props();
+	let { options, value, label, show, filtered, onchange }: FilterMenuProps = $props();
 
-	let open = $state(false);
 	let root: HTMLDivElement | undefined = $state();
-	let button: HTMLButtonElement | undefined = $state();
 	let menu: HTMLDivElement | undefined = $state();
 
-	$effect(() => {
-		// On opening, and again when the focused option goes, for example Spells when combat ends.
-		void options;
-		if (!menu || menu.contains(menu.ownerDocument.activeElement)) return;
-		menu.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
-	});
-
-	$effect(() => {
-		// A detached sheet is in the document of its own window.
-		const sheetDocument = menu?.ownerDocument;
-		const onpointerdown = (event: PointerEvent) => closeFrom(event.target);
-		sheetDocument?.addEventListener('pointerdown', onpointerdown, true);
-		return () => sheetDocument?.removeEventListener('pointerdown', onpointerdown, true);
-	});
-
-	function closeFrom(target: EventTarget | null) {
-		if (target && !root?.contains(target as Node)) open = false;
-	}
-
-	function closeToButton() {
-		button?.focus();
-		open = false;
-	}
-
-	function choose(next: string) {
-		closeToButton();
-		if (next !== value) onchange(next);
-	}
-
-	function onkeydown(event: KeyboardEvent) {
-		if (!open) return;
-		const back = event.key === 'Escape' || (event.key === 'Tab' && event.shiftKey);
-		if (!back) return moveGridFocus(menu, event);
-		event.preventDefault();
-		closeToButton();
-	}
+	const c = filterMenuControls(
+		() => ({ options, value, label, show, filtered, onchange }),
+		() => root,
+		() => menu,
+	);
 </script>
 
 <div
 	class="show"
 	role="presentation"
 	bind:this={root}
-	{onkeydown}
-	onfocusout={(event) => closeFrom(event.relatedTarget)}
+	onkeydown={c.onkeydown}
+	onfocusout={c.onfocusout}
 >
 	<button
 		type="button"
 		class="nimble-u-reset-button button"
+		class:filtered
 		aria-haspopup="menu"
-		aria-expanded={open}
-		bind:this={button}
-		onclick={() => (open = !open)}
+		aria-expanded={c.open}
+		onclick={c.toggle}
 	>
 		<i class="fa-solid fa-filter"></i>
 		<span class="word">{show}</span>
 		<span class="name">{options.find((option) => option.value === value)?.label}</span>
 		<i class="fa-solid fa-chevron-down"></i>
 	</button>
-	{#if open}
+	{#if c.open}
 		<div class="menu" role="menu" aria-label={label} bind:this={menu}>
 			{#each options as option (option.value)}
 				<button
@@ -82,7 +49,7 @@ A choice, Escape, Shift+Tab, a pointer down outside, or moving the focus away cl
 					role="menuitemradio"
 					aria-checked={option.value === value}
 					tabindex="-1"
-					onclick={() => choose(option.value)}
+					onclick={() => c.choose(option.value)}
 				>
 					<i class="fa-solid fa-check"></i>{option.label}
 				</button>
@@ -111,7 +78,8 @@ A choice, Escape, Shift+Tab, a pointer down outside, or moving the focus away cl
 	}
 	.button:hover,
 	.button:focus-visible,
-	.button[aria-expanded='true'] {
+	.button[aria-expanded='true'],
+	.filtered {
 		border-color: var(--nimble-ui-highlight);
 		background: var(--nimble-ui-hover);
 		outline: none;

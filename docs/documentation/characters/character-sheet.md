@@ -56,7 +56,7 @@ All of these open a roll window first. See [Dice Rolls & Chat Cards](../playing/
 
 Everything you can do on your turn, in groups: your equipped weapons, the features and spells that you use, the heroic actions (for example Move, Assess and Unarmed Strike), and your reactions (Defend, Interpose, Help and Opportunity Attack). The arrow text of each heroic action holds its rules text. The Move row shows each Speed you have, such as "Speed 7, Fly 10".
 
-The **Show** menu at the top shows one group alone, for example only **Features**. **All** shows every group again. The menu goes back to **All** by itself when the group you picked is no longer there, or when a hotbar button opens a row that it hides.
+The **Show** menu at the top shows one group alone, for example only **Features**. **All** shows every group again. The menu goes back to **All** by itself when the group you picked is no longer there. It also goes back when a hotbar button shows the Actions tab, unless that button opens a choice step in the group you picked.
 
 Some rows ask you to choose first. Then a choice step opens under the row: Assess shows its three options and then a skill list, and Opportunity Attack lists your equipped melee weapons and Unarmed Strike. The reactions show the name of your current target. This only tells you the target. It never stops you.
 
