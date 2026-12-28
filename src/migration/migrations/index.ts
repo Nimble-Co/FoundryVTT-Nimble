@@ -118,3 +118,4 @@ export { Migration117SpellGrantsContent } from './Migration117SpellGrantsContent
 export { Migration118ShadowBlastTurnLimit } from './Migration118ShadowBlastTurnLimit.js';
 export { Migration119HitDiceFeatures } from './Migration119HitDiceFeatures.js';
 export { Migration120SubclassFeatureLevels } from './Migration120SubclassFeatureLevels.js';
+export { Migration121BrokenIcons } from './Migration121BrokenIcons.js';

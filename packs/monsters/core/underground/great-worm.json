@@ -147,7 +147,7 @@
 			"name": "Tremor Sight.",
 			"type": "monsterFeature",
 			"_id": "TZNgsrsPQnLNEWhZ",
-			"img": "icons/magic/perception/eye-ringed-glow-yellow.webp",
+			"img": "icons/magic/perception/eye-ringed-green.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",

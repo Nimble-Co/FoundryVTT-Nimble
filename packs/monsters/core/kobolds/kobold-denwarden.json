@@ -188,7 +188,7 @@
 			"name": "Hold!",
 			"type": "monsterFeature",
 			"_id": "K02yigbGXQPx7wye",
-			"img": "icons/equipment/shield/buckler-wooden-round.webp",
+			"img": "icons/equipment/shield/buckler-wooden-boss.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",

@@ -296,7 +296,7 @@
 			"name": "Crack Skulls.",
 			"type": "monsterFeature",
 			"_id": "kroggCrackSkulls",
-			"img": "icons/skills/melee/unarmed-punch-fist-yellow.webp",
+			"img": "icons/skills/melee/unarmed-punch-fist-yellow-red.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",

@@ -189,7 +189,7 @@
 			"name": "Trap!",
 			"type": "monsterFeature",
 			"_id": "iKoQtGFbjgxvXoG6",
-			"img": "icons/tools/traps/trap-jaw-green.webp",
+			"img": "icons/environment/traps/trap-jaw-green.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",

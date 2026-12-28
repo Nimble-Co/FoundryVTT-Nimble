@@ -140,7 +140,7 @@
 			"name": "Illusory Aura.",
 			"type": "monsterFeature",
 			"_id": "2pr9fr6WZQbYRsk6",
-			"img": "icons/magic/control/silhouette-aura-energy-purple.webp",
+			"img": "icons/magic/defensive/illusion-evasion-echo-purple.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",
@@ -187,7 +187,7 @@
 				{
 					"_id": "SL1skTyKyKzNzXIZ",
 					"name": "Illusory Aura suppressed",
-					"img": "icons/magic/control/silhouette-aura-energy-purple.webp",
+					"img": "icons/magic/defensive/illusion-evasion-echo-purple.webp",
 					"type": "nimble",
 					"system": {
 						"changes": [],

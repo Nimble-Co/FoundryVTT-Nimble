@@ -134,7 +134,7 @@
 			"name": "Swarm.",
 			"type": "monsterFeature",
 			"_id": "ratSwarmFeature01",
-			"img": "icons/creatures/mammals/rodent-rat-cluster-gray.webp",
+			"img": "icons/creatures/mammals/rodent-rat-diseaed-gray.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",
@@ -182,7 +182,7 @@
 			"name": "Gnaw.",
 			"type": "monsterFeature",
 			"_id": "ratSwarmGnaw0001",
-			"img": "icons/creatures/abilities/mouth-teeth-rows-purple.webp",
+			"img": "icons/creatures/abilities/mouth-teeth-rows-red.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",

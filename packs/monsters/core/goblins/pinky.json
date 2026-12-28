@@ -188,7 +188,7 @@
 			"name": "Protect Me!",
 			"type": "monsterFeature",
 			"_id": "pinkyProtectMe01",
-			"img": "icons/magic/nature/root-vine-spiral-glow-teal.webp",
+			"img": "icons/magic/nature/root-vine-spiral-thorns-teal.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",
