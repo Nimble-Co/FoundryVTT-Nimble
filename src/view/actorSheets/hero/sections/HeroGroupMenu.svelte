@@ -2,7 +2,7 @@
 @component
 The Show button of the Actions tab: it names the group that shows, and opens a menu of the groups.
 A long name (the form's) is cut on the button and whole in the menu.
-A choice, Escape, a pointer down outside, or moving the focus away closes the menu.
+A choice, Escape, Shift+Tab, a pointer down outside, or moving the focus away closes the menu.
 -->
 <script lang="ts">
 	import type { HeroGroupMenuProps } from '#types/components/actorSheets/HeroGroupMenu.d.ts';

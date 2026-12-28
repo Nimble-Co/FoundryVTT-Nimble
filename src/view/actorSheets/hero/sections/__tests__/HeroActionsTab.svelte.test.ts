@@ -419,7 +419,7 @@ describe('the Show menu of HeroActionsTab', () => {
 		await fireEvent.keyDown(options()[0], { key: 'End' });
 		expect(options().at(-1)).toHaveFocus();
 
-		await fireEvent.keyDown(options()[1], { key: 'Escape' });
+		await fireEvent.keyDown(options().at(-1)!, { key: 'Escape' });
 		expect(screen.queryByRole('menu')).toBeNull();
 		expect(showButton()).toHaveFocus();
 	});
