@@ -20,12 +20,12 @@ import planSubclassOptions, {
 } from '#utils/classProgression/planSubclassOptions.ts';
 import subclassFeatureGroup from '#utils/classProgression/subclassFeatureGroup.ts';
 import getChoicesFromCompendium from '#utils/documents/getChoicesFromCompendium.ts';
+import localize from '#utils/localize.js';
 import collectOptionPoolCandidates from '#utils/optionSwap/collectOptionPoolCandidates.ts';
 import {
 	featureGroupReplacementsOf,
 	replacedOption,
 } from '#utils/optionSwap/featureGroupReplacements.ts';
-import localize from '#utils/localize.js';
 import isLevelUpOptionApplicable from '#utils/optionSwap/isLevelUpOptionApplicable.ts';
 import { onlyCostOptionsOfNamedGrant } from '#utils/spell/featureGrantLinks.ts';
 import type { SpellIndex, SpellIndexEntry } from '#utils/spell/getSpells.js';
