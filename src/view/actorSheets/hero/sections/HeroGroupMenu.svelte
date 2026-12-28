@@ -22,8 +22,16 @@ A choice, Escape, Shift+Tab, a pointer down outside, or moving the focus away cl
 		menu.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
 	});
 
+	$effect(() => {
+		// A detached sheet is in the document of its own window.
+		const sheetDocument = menu?.ownerDocument;
+		const onpointerdown = (event: PointerEvent) => closeFrom(event.target);
+		sheetDocument?.addEventListener('pointerdown', onpointerdown, true);
+		return () => sheetDocument?.removeEventListener('pointerdown', onpointerdown, true);
+	});
+
 	function closeFrom(target: EventTarget | null) {
-		if (target instanceof Node && !root?.contains(target)) open = false;
+		if (target && !root?.contains(target as Node)) open = false;
 	}
 
 	function closeToButton() {
@@ -44,8 +52,6 @@ A choice, Escape, Shift+Tab, a pointer down outside, or moving the focus away cl
 		closeToButton();
 	}
 </script>
-
-<svelte:document onpointerdowncapture={(event) => closeFrom(event.target)} />
 
 <div
 	class="show"
