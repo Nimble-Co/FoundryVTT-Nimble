@@ -3,7 +3,7 @@
 Groups of rows under their headings. A group hint is a muted line under its rows, and its subgroups
 (the selection groups of a class) follow under quiet subheadings.
 With `flow`, the groups flow in columns about 300 px wide, and a group never breaks over two columns.
-With `split`, the rows of each group are in two columns. A row that opens does not move to the other column.
+With `split`, the rows of each group are in two columns. Rows side by side share a height, so a row that opens stays in its column.
 -->
 <script lang="ts">
 	import type { HeroRowGroupListProps } from '#types/components/actorSheets/HeroRowGroupList.d.ts';
