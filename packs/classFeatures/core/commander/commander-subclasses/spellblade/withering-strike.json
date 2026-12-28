@@ -54,6 +54,16 @@
 				"attackOrigin": "coordinated-strike",
 				"originAttacker": "anyone",
 				"manaAtLeast": 0
+			},
+			{
+				"type": "replaceFeature",
+				"disabled": false,
+				"id": "withering-strike-replaces",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 2,
+				"feature": "coordinated-strike"
 			}
 		],
 		"activation": {
@@ -86,11 +96,9 @@
 		"featureType": "class",
 		"class": "commander",
 		"group": "spellblade",
-		"gainedAtLevel": 1,
+		"gainedAtLevel": null,
 		"subclass": true,
-		"gainedAtLevels": [
-			1
-		]
+		"gainedAtLevels": []
 	},
 	"effects": [
 		{

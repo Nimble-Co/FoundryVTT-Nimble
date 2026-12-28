@@ -38,6 +38,16 @@
 				"poolIdentifier": "crystalline-armor-use",
 				"poolScope": "item",
 				"cost": "1"
+			},
+			{
+				"type": "replaceFeature",
+				"disabled": false,
+				"id": "crystalline-armor-replaces",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 3,
+				"feature": "hold-the-line"
 			}
 		],
 		"activation": {
@@ -106,11 +116,9 @@
 		"featureType": "class",
 		"class": "commander",
 		"group": "spellblade",
-		"gainedAtLevel": 1,
+		"gainedAtLevel": null,
 		"subclass": true,
-		"gainedAtLevels": [
-			1
-		]
+		"gainedAtLevels": []
 	},
 	"effects": [
 		{

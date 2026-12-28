@@ -6,7 +6,18 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "replaceFeature",
+				"disabled": false,
+				"id": "glimmering-decree-replaces",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 1,
+				"feature": "face-me"
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
@@ -82,11 +93,9 @@
 		"featureType": "class",
 		"class": "commander",
 		"group": "spellblade",
-		"gainedAtLevel": 1,
+		"gainedAtLevel": null,
 		"subclass": true,
-		"gainedAtLevels": [
-			1
-		]
+		"gainedAtLevels": []
 	},
 	"effects": [
 		{

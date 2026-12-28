@@ -588,6 +588,61 @@ describe('CharacterLevelUpDialog Component', () => {
 		expect(await screen.findByText('Trick A')).toBeTruthy();
 	});
 
+	it('submits when a choice has nothing left to offer, and says so', async () => {
+		const choice = {
+			uuid: 'Item.choice',
+			type: 'feature',
+			name: 'Choice Feature',
+			system: {
+				class: 'warrior',
+				group: 'warrior-progression',
+				gainedAtLevels: [2],
+				description: '',
+				levelUpOptions: [
+					{
+						id: 'pick',
+						label: 'Choose a trick',
+						applyAtLevels: [2],
+						selectionGroups: ['tricks'],
+						selectionCount: 1,
+						rules: [],
+					},
+				],
+			},
+		};
+		const trick = {
+			uuid: 'Item.trickA',
+			type: 'feature',
+			name: 'Trick A',
+			system: { class: 'warrior', group: 'tricks', gainedAtLevels: [2], description: '' },
+		};
+		const docs = new Map([choice, trick].map((doc) => [doc.uuid, doc]));
+		const { items, packs } = game;
+		Object.assign(game, { items: [choice, trick], packs: [] });
+		vi.stubGlobal('fromUuid', async (uuid: string) => docs.get(uuid) ?? null);
+		onTestFinished(() => {
+			Object.assign(game, { items, packs });
+			vi.unstubAllGlobals();
+		});
+
+		const document = createMockCharacterDocument({
+			items: [{ type: 'feature', name: 'Trick A', _stats: { compendiumSource: 'Item.trickA' } }],
+		});
+		render(CharacterLevelUpDialog, { props: { document, dialog: createMockDialog() } });
+		await waitForFeaturesLoaded();
+
+		expect(await screen.findByText('Choose a trick')).toBeTruthy();
+		expect(await screen.findByText('Nothing left to choose.')).toBeTruthy();
+
+		await fireEvent.click(
+			screen.getByText('Dexterity', { selector: '.nimble-stat-selection__option' }),
+		);
+		const loreRow = screen.getByText('Lore', { selector: 'th' }).closest('tr') as HTMLElement;
+		await fireEvent.click(within(loreRow).getByRole('button', { name: /increment skill points/i }));
+
+		await waitFor(() => expect(screen.getByText('Submit')).not.toBeDisabled());
+	});
+
 	describe('Level 3 Subclass Selection', () => {
 		it('should require subclass selection at level 3', async () => {
 			const document = createMockCharacterDocument({
@@ -635,6 +690,40 @@ describe('CharacterLevelUpDialog Component', () => {
 			await waitFor(() => {
 				const submitButton = screen.getByText('Submit');
 				expect(submitButton).toBeDisabled();
+			});
+		});
+
+		it('does not ask for a subclass when the hero already has one of the class', async () => {
+			const document = createMockCharacterDocument({
+				classes: {
+					warrior: {
+						system: {
+							classLevel: 2,
+							abilityScoreData: {
+								3: { statIncreaseType: 'primary' },
+							},
+							keyAbilityScores: ['strength', 'dexterity'],
+						},
+						identifier: 'warrior',
+					},
+				},
+				items: [{ type: 'subclass', name: 'Berserker', system: { parentClass: 'warrior' } }],
+			});
+			const dialog = createMockDialog();
+
+			render(CharacterLevelUpDialog, { props: { document, dialog } });
+			await new Promise((resolve) => setTimeout(resolve, 50));
+
+			await fireEvent.click(
+				screen.getByText('Dexterity', { selector: '.nimble-stat-selection__option' }),
+			);
+			const loreRow = screen.getByText('Lore', { selector: 'th' }).closest('tr')!;
+			await fireEvent.click(
+				within(loreRow).getByRole('button', { name: /increment skill points/i }),
+			);
+
+			await waitFor(() => {
+				expect(screen.getByText('Submit')).not.toBeDisabled();
 			});
 		});
 	});

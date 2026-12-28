@@ -79,6 +79,7 @@ export function itemLike(item: Item): ItemLike {
 		system: item.system as unknown as AnyRecord,
 		rules: rulesOf(item),
 		unusable: !!(item as UsableItem).unusable,
+		replacedBy: (item as UsableItem).replacedBy || undefined,
 		formId: actorTransformIdOf(item) ?? undefined,
 		grantedBy: link?.item,
 		...(item.type === 'spell' && link && item.parent

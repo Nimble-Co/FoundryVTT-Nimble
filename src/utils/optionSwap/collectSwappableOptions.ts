@@ -7,7 +7,7 @@ import collectHeldPicks, {
 import collectOptionPoolEntitlement, {
 	type OptionPoolEntitlement,
 } from '#utils/optionSwap/collectOptionPoolEntitlement.ts';
-import type { SubclassScope } from '#utils/optionSwap/collectOptionPoolRequirements.ts';
+import type { OptionScope } from '#utils/optionSwap/collectOptionPoolRequirements.ts';
 
 /** One pool of class options a character may re-pick from, with what they hold of it. */
 export interface SwappableOptionPool extends OptionPoolEntitlement {
@@ -38,16 +38,14 @@ export default async function collectSwappableOptions(
 	features: ReadonlyArray<HeldFeature>,
 	history: ReadonlyArray<HeldPickHistoryEntry>,
 	allowedGroups: ReadonlySet<string> | null,
-	groupIdentifiers: string[] = [],
-	subclass: SubclassScope | null = null,
+	scope: OptionScope = {},
 ): Promise<SwappableOptionPool[]> {
 	const entitlements = await collectOptionPoolEntitlement(
 		index,
 		classIdentifier,
 		classLevel,
 		allowedGroups,
-		groupIdentifiers,
-		subclass,
+		scope,
 	);
 	const heldByPool = collectHeldPicks(features, entitlements, history);
 

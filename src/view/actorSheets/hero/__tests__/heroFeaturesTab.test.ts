@@ -3,6 +3,7 @@ import {
 	blankHero,
 	featureHero,
 	heroContext,
+	itemState,
 	monsterAbility,
 } from '../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
 import { heroFeaturesTab } from '../heroFeaturesTab.ts';
@@ -69,6 +70,73 @@ describe('heroFeaturesTab', () => {
 			intent: { kind: 'activate', itemId: 'quickTempered' },
 		});
 		expect(row.cost).toEqual({ uses: [] });
+	});
+
+	describe('a replaced feature', () => {
+		const replacedHero = () => {
+			const hero = featureHero();
+			const feature = hero.items.find((item) => item.id === 'deathlessRage')!;
+			Object.assign(feature, { replacedBy: 'Undying Rage' });
+			feature.system = {
+				...feature.system,
+				description: 'Stay up.',
+				activation: { cost: { type: 'action', quantity: 1, isReaction: true, details: '' } },
+			};
+			return hero;
+		};
+		const context = () =>
+			heroContext({
+				itemState: {
+					deathlessRage: itemState({
+						actionCost: 1,
+						pools: [{ id: 'p', label: 'Uses', current: 1, max: 1, need: 1, per: 'encounter' }],
+					}),
+				},
+			});
+
+		it('stays in its group with a note that says what replaces it', () => {
+			const row = rowOf(heroFeaturesTab(replacedHero(), context()), 'deathlessRage');
+
+			expect(row.note).toBe(`${FEAT}.replacedBy {"name":"Undying Rage"}`);
+		});
+
+		it('has no use, no cost marks and no uses to type, but opens its text and its window', () => {
+			const row = rowOf(heroFeaturesTab(replacedHero(), context()), 'deathlessRage');
+
+			expect([row.use, row.choice, row.cost, row.fields]).toEqual([null, null, {}, []]);
+			expect(row.facts.map(([label]) => label)).not.toContain(
+				'NIMBLE.actorSheet.shared.facts.cost',
+			);
+			expect(row.facts.map(([label]) => label)).not.toContain(
+				'NIMBLE.actorSheet.shared.facts.uses',
+			);
+			expect(row.description).toBe('Stay up.');
+			expect(row.edit).toEqual({ kind: 'openItem', itemId: 'deathlessRage' });
+		});
+
+		it('shows its own line, not why a use would be refused', () => {
+			const gate = {
+				code: 'insufficientCharges' as const,
+				poolLabel: 'Uses',
+				poolMax: 1,
+				per: 'encounter' as const,
+			};
+			const blocked = heroContext({ itemState: { deathlessRage: itemState({ gate }) } });
+
+			const row = rowOf(heroFeaturesTab(replacedHero(), blocked), 'deathlessRage');
+
+			expect(row.summary).toBe('Stay up.');
+		});
+
+		it('is a normal row again when nothing replaces it', () => {
+			const hero = replacedHero();
+			Object.assign(hero.items.find((item) => item.id === 'deathlessRage')!, { replacedBy: null });
+
+			const row = rowOf(heroFeaturesTab(hero, context()), 'deathlessRage');
+
+			expect(row.note).toBeUndefined();
+			expect(row.use?.kind).toBe('act');
+		});
 	});
 
 	it('gives the heading of a selection group in Title Case when it has no name', () => {

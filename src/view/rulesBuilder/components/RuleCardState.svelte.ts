@@ -86,6 +86,9 @@ export function createRuleCardState(getInputs: () => RuleCardInputs) {
 	const predicateInActorTransform = $derived(
 		Boolean(formLayout?.some((group) => group.fields.includes('predicate'))),
 	);
+	const usesPredicate = $derived(
+		(RuleClass as unknown as { usesPredicate?: boolean } | undefined)?.usesPredicate !== false,
+	);
 
 	let showJson = $state(false);
 	let jsonDraft = $state(untrack(() => JSON.stringify(getRule(), null, 2)));
@@ -204,6 +207,9 @@ export function createRuleCardState(getInputs: () => RuleCardInputs) {
 		},
 		get predicateInActorTransform() {
 			return predicateInActorTransform;
+		},
+		get usesPredicate() {
+			return usesPredicate;
 		},
 		get showJson() {
 			return showJson;

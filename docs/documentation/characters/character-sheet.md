@@ -82,6 +82,8 @@ Your class features, subclass features, ancestry, background, and boons, grouped
 
 Everything a class gives you sits under that class. The features it hands you automatically come first, then your subclass and the features it brings, then each named set of choices the class offers under a heading of its own, taken from the name of the set. A Shadowmancer sees **Lesser Invocations** and **Greater Invocations** as separate headings under their class rather than one long list, and a class offering no such choices shows no extra headings at all. Ancestry and background keep their own sections below. In each group, the features are in the order of the level at which you got them.
 
+A feature that another feature of yours replaces stays in its group, greyed, with a note such as **Replaced by Rising Phoenix**. It has no use and gives no window or offer, and it is not on the Actions tab. You can still open its text and its window. When the feature that replaces it goes, it works again.
+
 ### Spells
 
 Your known spells. The buttons at the top group them **By tier** or **By school**. Click a spell to cast it. Spells that can be upcast open a window asking how much mana to spend, with a preview of what the extra mana buys.
