@@ -8,6 +8,7 @@ import {
 	heroTurn,
 	itemState,
 	manaCaster,
+	weaponItem,
 } from '../../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
 import { createSheetUiState, revealIn } from '../../../shared/sheetUiState.ts';
 import { heroActionsTab } from '../../heroActionsTab.ts';
@@ -254,21 +255,28 @@ describe('HeroActionsTab', () => {
 	});
 });
 
-describe('the filter of HeroActionsTab', () => {
-	const filter = (name: string) =>
-		within(screen.getByRole('group', { name: `${ACTIONS}.filter` })).getByRole('button', { name });
+describe('the Show menu of HeroActionsTab', () => {
+	const ALL = `${ACTIONS}.all`;
+	const showButton = () => screen.getByRole('button', { name: /^Show / });
+	const options = () =>
+		within(screen.getByRole('menu', { name: `${ACTIONS}.filter` })).getAllByRole('menuitemradio');
+	const names = () => options().map((option) => option.textContent?.trim());
+	const pick = async (name: string) => {
+		await fireEvent.click(showButton());
+		await fireEvent.click(screen.getByRole('menuitemradio', { name }));
+	};
 	const headings = () => screen.getAllByRole('heading').map((heading) => heading.textContent);
 
 	it('starts on All, shows one group alone, and goes back to All', async () => {
 		renderTab();
 		const all = headings();
-		expect(filter(`${ACTIONS}.all`)).toHaveAttribute('aria-pressed', 'true');
+		expect(showButton()).toHaveTextContent(ALL);
 
-		await fireEvent.click(filter(`${ACTIONS}.groups.features`));
+		await pick(`${ACTIONS}.groups.features`);
 		expect(headings()).toEqual([`${ACTIONS}.groups.features`]);
-		expect(filter(`${ACTIONS}.groups.features`)).toHaveAttribute('aria-pressed', 'true');
+		expect(showButton()).toHaveTextContent(`${ACTIONS}.groups.features`);
 
-		await fireEvent.click(filter(`${ACTIONS}.all`));
+		await pick(ALL);
 		expect(headings()).toEqual(all);
 	});
 
@@ -276,7 +284,7 @@ describe('the filter of HeroActionsTab', () => {
 		const { ui } = renderTab();
 		ui.openRows = ['greataxe'];
 
-		await fireEvent.click(filter(`${ACTIONS}.groups.heroic`));
+		await pick(`${ACTIONS}.groups.heroic`);
 		await fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
 
 		expect([...ui.openRows].sort()).toEqual(['greataxe', 'heroic-assess', 'heroic-move']);
@@ -287,7 +295,7 @@ describe('the filter of HeroActionsTab', () => {
 
 	it('keeps the group when a choice step opens from outside in it', async () => {
 		const { ui } = renderTab(dicePoolHero(), dicePoolContext({ combat: heroTurn() }));
-		await fireEvent.click(filter(`${ACTIONS}.groups.features`));
+		await pick(`${ACTIONS}.groups.features`);
 
 		revealIn(ui, { tab: 'actions', rowId: 'bloodlust', step: 'choice' });
 		await screen.findByRole('group', { name: `${ACTIONS}.pickDice` });
@@ -297,11 +305,11 @@ describe('the filter of HeroActionsTab', () => {
 
 	it('goes back to All when a choice step opens from outside in a hidden group', async () => {
 		const { ui } = renderTab(dicePoolHero(), dicePoolContext({ combat: heroTurn() }));
-		await fireEvent.click(filter(`${ACTIONS}.groups.reactions`));
+		await pick(`${ACTIONS}.groups.reactions`);
 
 		revealIn(ui, { tab: 'actions', rowId: 'bloodlust', step: 'choice' });
 		const step = await screen.findByRole('group', { name: `${ACTIONS}.pickDice` });
-		expect(filter(`${ACTIONS}.all`)).toHaveAttribute('aria-pressed', 'true');
+		expect(showButton()).toHaveTextContent(ALL);
 
 		await fireEvent.click(within(step).getByRole('button', { name: `${ACTIONS}.cancel` }));
 		expect(headings()).toContain(`${ACTIONS}.groups.weapons`);
@@ -309,7 +317,7 @@ describe('the filter of HeroActionsTab', () => {
 
 	it('keeps the group while a choice step is open in it', async () => {
 		renderTab();
-		await fireEvent.click(filter(`${ACTIONS}.groups.reactions`));
+		await pick(`${ACTIONS}.groups.reactions`);
 
 		await fireEvent.click(screen.getByRole('button', { name: chooseLabel(/defend/) }));
 
@@ -323,7 +331,7 @@ describe('the filter of HeroActionsTab', () => {
 			item.id === 'bloodlust' ? { ...item, unusable: true } : item,
 		);
 		const { ui } = renderTab(hero);
-		await fireEvent.click(filter(`${ACTIONS}.groups.reactions`));
+		await pick(`${ACTIONS}.groups.reactions`);
 
 		revealIn(ui, { tab: 'actions', rowId: 'bloodlust', step: 'choice' });
 
@@ -333,31 +341,103 @@ describe('the filter of HeroActionsTab', () => {
 	it('keeps the picked die on All when the reactions come first', async () => {
 		const context = dicePoolContext({ combat: heroTurn({ isTurn: false }) });
 		const { ui } = renderTab(dicePoolHero(), context, { columns: 1 });
-		await fireEvent.click(filter(`${ACTIONS}.groups.features`));
+		await pick(`${ACTIONS}.groups.features`);
 		revealIn(ui, { tab: 'actions', rowId: 'bloodlust', step: 'choice' });
 		const step = await screen.findByRole('group', { name: `${ACTIONS}.pickDice` });
 		await fireEvent.click(within(step).getAllByRole('button', { pressed: false })[0]);
 
-		await fireEvent.click(filter(`${ACTIONS}.all`));
+		await pick(ALL);
 
 		expect(headings()[0]).toBe(`${ACTIONS}.groups.reactions`);
 		const shown = screen.getByRole('group', { name: `${ACTIONS}.pickDice` });
 		expect(within(shown).getAllByRole('button', { pressed: true })).toHaveLength(1);
 	});
 
-	it('closes the open choice step when you pick one group', async () => {
+	it('closes the open choice step of a row that the group hides', async () => {
 		const { ui } = renderTab();
 		await fireEvent.click(screen.getByRole('button', { name: chooseLabel(/defend/) }));
 
-		await fireEvent.click(filter(`${ACTIONS}.groups.features`));
+		await pick(`${ACTIONS}.groups.features`);
 
 		expect(ui.choiceStep).toBeNull();
 		expect(headings()).toEqual([`${ACTIONS}.groups.features`]);
 	});
 
+	it.each([1, 2] as const)(
+		'keeps the picked die of a row that the group shows, in %i columns',
+		async (columns) => {
+			const { ui } = renderTab(dicePoolHero(), dicePoolContext({ combat: heroTurn() }), {
+				columns,
+			});
+			revealIn(ui, { tab: 'actions', rowId: 'bloodlust', step: 'choice' });
+			const step = await screen.findByRole('group', { name: `${ACTIONS}.pickDice` });
+			await fireEvent.click(within(step).getAllByRole('button', { pressed: false })[0]);
+
+			await pick(`${ACTIONS}.groups.features`);
+
+			expect(headings()).toEqual([`${ACTIONS}.groups.features`]);
+			const shown = screen.getByRole('group', { name: `${ACTIONS}.pickDice` });
+			expect(within(shown).getAllByRole('button', { pressed: true })).toHaveLength(1);
+		},
+	);
+
+	it('lists All and each group with rows, in the order of the list', async () => {
+		const context = heroContext({ combat: heroTurn({ isTurn: false }) });
+		renderTab(manaCaster(), context, { columns: 1 });
+		const shown = headings();
+
+		await fireEvent.click(showButton());
+
+		expect(shown[0]).toBe(`${ACTIONS}.groups.reactions`);
+		expect(names()).toEqual([ALL, ...shown]);
+	});
+
+	it('leaves out a group that has only a hint', async () => {
+		const hero = blankHero({ form: { name: 'Owl', canEnd: true, unarmedStrikeUnusable: true } });
+		hero.items = [weaponItem('sword', 'Sword', { equipped: false })];
+		renderTab(hero, heroContext());
+		expect(headings()).toContain(`${ACTIONS}.groups.weapons`);
+
+		await fireEvent.click(showButton());
+
+		expect(names()).toEqual([
+			ALL,
+			'Owl',
+			`${ACTIONS}.groups.heroic`,
+			`${ACTIONS}.groups.reactions`,
+		]);
+	});
+
+	it('works with the keyboard: starts on the option that is on, moves, and Escape gives the focus back', async () => {
+		renderTab();
+		await fireEvent.click(showButton());
+		expect(options()[0]).toHaveFocus();
+		expect(options()[0]).toHaveAttribute('aria-checked', 'true');
+
+		await fireEvent.keyDown(options()[0], { key: 'End' });
+		expect(options().at(-1)).toHaveFocus();
+
+		await fireEvent.keyDown(options()[1], { key: 'Escape' });
+		expect(screen.queryByRole('menu')).toBeNull();
+		expect(showButton()).toHaveFocus();
+	});
+
+	it('closes when the pointer or the focus goes elsewhere', async () => {
+		renderTab();
+		const elsewhere = screen.getByRole('button', { name: 'Expand all' });
+
+		await fireEvent.click(showButton());
+		await fireEvent.pointerDown(elsewhere);
+		expect(screen.queryByRole('menu')).toBeNull();
+
+		await fireEvent.click(showButton());
+		await fireEvent.focusOut(options()[0], { relatedTarget: elsewhere });
+		expect(screen.queryByRole('menu')).toBeNull();
+	});
+
 	it('goes back to All when combat ends, and stays there in the next combat', async () => {
 		const { ui, show } = renderTab(manaCaster(), heroContext({ combat: heroTurn() }));
-		await fireEvent.click(filter(`${ACTIONS}.groups.spells`));
+		await pick(`${ACTIONS}.groups.spells`);
 		expect(headings()).toEqual([`${ACTIONS}.groups.spells`]);
 
 		await show(heroActionsTab(manaCaster(), heroContext()));

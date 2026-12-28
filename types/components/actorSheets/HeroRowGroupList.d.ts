@@ -8,4 +8,6 @@ export interface HeroRowGroupListProps {
 	perform: HeroPerform;
 	/** the groups flow in columns about 300 px wide */
 	flow?: boolean;
+	/** the rows of each group are in two columns */
+	split?: boolean;
 }

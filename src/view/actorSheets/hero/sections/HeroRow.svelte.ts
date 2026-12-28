@@ -1,7 +1,14 @@
 import type { HeroRowProps } from '#types/components/actorSheets/HeroRow.d.ts';
 import { droppedData } from '#utils/documents/droppedData.js';
 import { dragDataOf, mayDrag } from '../../shared/drag.ts';
-import { askConfirm, closeConfirm, setMenuRow, toggleChoice } from '../../shared/sheetUiState.ts';
+import {
+	askConfirm,
+	askIdOf,
+	closeConfirm,
+	removeIdOf,
+	setMenuRow,
+	toggleChoice,
+} from '../../shared/sheetUiState.ts';
 import type { HeroIntent } from '../heroIntent.ts';
 
 /** The state and the handlers of one row: use, ask, drop, drag and the share menu. Call it while the component starts. */
@@ -14,8 +21,8 @@ export function heroRowControls(props: () => HeroRowProps, menuId: () => string)
 	const editing = $derived(ui.editing);
 	const use = $derived(row.use);
 	const stepOpen = $derived(!editing && !!row.choice && ui.choiceStep === row.id);
-	const askId = $derived(`ask:${row.id}`);
-	const removeId = $derived(`remove:${row.id}`);
+	const askId = $derived(askIdOf(row.id));
+	const removeId = $derived(removeIdOf(row.id));
 	const asking = $derived.by(() => {
 		if (!editing && use?.kind === 'ask' && ui.confirm === askId) return use.ask;
 		if (editing && row.remove && ui.confirm === removeId) return row.remove;

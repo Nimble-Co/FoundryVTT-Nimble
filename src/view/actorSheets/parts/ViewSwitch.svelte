@@ -1,12 +1,12 @@
 <!--
 @component
-A switch between a few options: one is on. One line is 28 px high, like Expand all.
-With `wrap`, the options that do not fit go on the next line.
+Two or three ways to show one list: one is on. It sits in the bar of a list tab, next to Expand all, and has its height (28 px).
+The Spells tab uses it: "By tier" and "By school". The choice changes only the groups, not the rows.
 -->
 <script lang="ts">
 	import type { ViewSwitchProps } from '#types/components/actorSheets/ViewSwitch.d.ts';
 
-	let { options, value = $bindable(), label, wrap = false, onchange }: ViewSwitchProps = $props();
+	let { options, value = $bindable(), label, onchange }: ViewSwitchProps = $props();
 	const on = $derived(value ?? options[0]?.value);
 
 	function pick(v: string) {
@@ -16,7 +16,7 @@ With `wrap`, the options that do not fit go on the next line.
 	}
 </script>
 
-<div class="sw" class:wrap role="group" aria-label={label}>
+<div class="sw" role="group" aria-label={label}>
 	{#each options as o (o.value)}
 		<button
 			type="button"
@@ -38,12 +38,6 @@ With `wrap`, the options that do not fit go on the next line.
 		border: 1px solid var(--nimble-ui-ring);
 		border-radius: 4px;
 	}
-	.wrap {
-		flex: 0 1 auto;
-		flex-wrap: wrap;
-		min-width: 0;
-		height: auto;
-	}
 	button {
 		display: flex;
 		align-items: center;
@@ -57,10 +51,6 @@ With `wrap`, the options that do not fit go on the next line.
 		transition:
 			color 0.14s cubic-bezier(0.2, 0.8, 0.2, 1),
 			background-color 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
-	}
-	.wrap button {
-		height: 22px;
-		max-width: 100%;
 	}
 	span {
 		overflow: hidden;

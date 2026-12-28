@@ -6,7 +6,5 @@ export interface ViewSwitchProps {
 	value?: string;
 	/** what the switch changes, for a screen reader: "Group the spells" */
 	label: string;
-	/** the options that do not fit go on the next line; without it, their labels are cut */
-	wrap?: boolean;
 	onchange?: (value: string) => void;
 }

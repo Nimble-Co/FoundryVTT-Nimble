@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
 	askConfirm,
+	askIdOf,
 	closeChoice,
 	closeConfirm,
 	createSheetUiState,
 	isCardOpen,
+	removeIdOf,
 	revealIn,
 	setActionsGroup,
 	setCardsOpen,
@@ -71,21 +73,33 @@ describe('revealIn', () => {
 });
 
 describe('the UI state changes', () => {
-	it('closes the choice step and the ConfirmBar for one group of actions, and keeps them for All', () => {
+	it('closes the choice step and the ConfirmBar of a row only when the group hides that row', () => {
 		const ui = createSheetUiState('actions');
-		setActionsGroup(ui, 'heroic');
 		toggleChoice(ui, 'heroic-assess');
-		askConfirm(ui, 'endTurn');
+		askConfirm(ui, askIdOf('rage'));
 
-		setActionsGroup(ui, 'all');
+		setActionsGroup(ui, 'heroic', ['greataxe']);
 		expect(ui).toMatchObject({
-			actionsGroup: 'all',
+			actionsGroup: 'heroic',
 			choiceStep: 'heroic-assess',
-			confirm: 'endTurn',
+			confirm: askIdOf('rage'),
 		});
 
-		setActionsGroup(ui, 'features');
-		expect(ui).toMatchObject({ actionsGroup: 'features', choiceStep: null, confirm: null });
+		setActionsGroup(ui, 'weapons', ['heroic-assess', 'rage']);
+		expect(ui).toMatchObject({ actionsGroup: 'weapons', choiceStep: null, confirm: null });
+
+		askConfirm(ui, removeIdOf('rage'));
+		setActionsGroup(ui, 'weapons', ['rage']);
+		expect(ui.confirm).toBeNull();
+	});
+
+	it.each(['endTurn', 'discardAll:fury'])('keeps the %s question when a group is picked', (id) => {
+		const ui = createSheetUiState('actions');
+		askConfirm(ui, id);
+
+		setActionsGroup(ui, 'weapons', ['fury', 'heroic-assess']);
+
+		expect(ui.confirm).toBe(id);
 	});
 
 	it('closes the ConfirmBar when the tab or the edit mode changes', () => {

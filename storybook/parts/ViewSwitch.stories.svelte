@@ -8,15 +8,6 @@
 		{ value: 'school', label: 'By school' },
 	];
 
-	const actions = [
-		{ value: 'all', label: 'All' },
-		{ value: 'weapons', label: 'Weapons' },
-		{ value: 'features', label: 'Features' },
-		{ value: 'spells', label: 'Spells' },
-		{ value: 'heroic', label: 'Heroic actions' },
-		{ value: 'reactions', label: 'Reactions' },
-	];
-
 	const { Story } = defineMeta({
 		title: 'Parts/Rows/ViewSwitch',
 		component: ViewSwitch,
@@ -26,7 +17,3 @@
 
 <Story name="Spells by tier" args={{ value: 'tier' }} />
 <Story name="Spells by school" args={{ value: 'school' }} />
-<Story
-	name="Groups of actions"
-	args={{ options: actions, value: 'all', label: 'Show one group of actions', wrap: true }}
-/>

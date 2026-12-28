@@ -179,32 +179,6 @@ describe('heroActionsTab', () => {
 		});
 	});
 
-	describe('the filter', () => {
-		const options = (view: ReturnType<typeof heroActionsTab>) =>
-			view.filter.options.map((option) => option.value);
-
-		it('has All, then each group that has rows', () => {
-			expect(options(heroActionsTab(blankHero(), heroContext()))).toEqual([
-				'all',
-				'weapons',
-				'heroic',
-				'reactions',
-			]);
-			expect(options(heroActionsTab(manaCaster(), heroContext({ combat: heroTurn() })))).toContain(
-				'spells',
-			);
-		});
-
-		it('leaves out a group that has only a hint', () => {
-			const hero = blankHero({ form: { name: 'Owl', canEnd: true, unarmedStrikeUnusable: true } });
-			hero.items = [weaponItem('sword', 'Sword', { equipped: false })];
-			const view = heroActionsTab(hero, heroContext());
-
-			expect(group(view.turnGroups, 'weapons')?.hint).toBeTruthy();
-			expect(options(view)).toEqual(['all', 'form', 'heroic', 'reactions']);
-		});
-	});
-
 	describe('weapons', () => {
 		it('shows the equipped weapons and Unarmed Strike, A to Z', () => {
 			const view = heroActionsTab(dicePoolHero(), dicePoolContext());
