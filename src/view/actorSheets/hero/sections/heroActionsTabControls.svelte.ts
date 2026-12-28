@@ -20,7 +20,8 @@ export function heroActionsTabControls(props: () => HeroActionsTabProps) {
 	);
 	const hiddenBy = (groupId: string) => {
 		const group = pickable.find(({ id }) => id === groupId);
-		const shown = group ? tabRowIds([group], null) : allRowIds;
+		if (!group) return [];
+		const shown = tabRowIds([group], null);
 		return allRowIds.filter((id) => !shown.includes(id));
 	};
 	/** null = All */
@@ -46,7 +47,7 @@ export function heroActionsTabControls(props: () => HeroActionsTabProps) {
 	return {
 		get options() {
 			return [
-				{ value: ALL_ACTIONS, label: view.filter.all },
+				{ value: ALL_ACTIONS, label: view.showMenu.all },
 				...pickable.map(({ id, label }) => ({ value: id, label })),
 			];
 		},

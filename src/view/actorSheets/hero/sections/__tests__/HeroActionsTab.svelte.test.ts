@@ -256,10 +256,12 @@ describe('HeroActionsTab', () => {
 });
 
 describe('the Show menu of HeroActionsTab', () => {
-	const ALL = `${ACTIONS}.all`;
-	const showButton = () => screen.getByRole('button', { name: /^Show / });
+	const ALL = `${ACTIONS}.showMenu.all`;
+	const showButton = () => screen.getByRole('button', { name: /showMenu\.show / });
 	const options = () =>
-		within(screen.getByRole('menu', { name: `${ACTIONS}.filter` })).getAllByRole('menuitemradio');
+		within(screen.getByRole('menu', { name: `${ACTIONS}.showMenu.label` })).getAllByRole(
+			'menuitemradio',
+		);
 	const names = () => options().map((option) => option.textContent?.trim());
 	const pick = async (name: string) => {
 		await fireEvent.click(showButton());
@@ -420,6 +422,36 @@ describe('the Show menu of HeroActionsTab', () => {
 		await fireEvent.keyDown(options()[1], { key: 'Escape' });
 		expect(screen.queryByRole('menu')).toBeNull();
 		expect(showButton()).toHaveFocus();
+	});
+
+	it('closes with Shift+Tab, back on the button', async () => {
+		renderTab();
+		await fireEvent.click(showButton());
+
+		await fireEvent.keyDown(options()[0], { key: 'Tab', shiftKey: true });
+
+		expect(screen.queryByRole('menu')).toBeNull();
+		expect(showButton()).toHaveFocus();
+	});
+
+	it('keeps the focus in the menu when the focused group goes', async () => {
+		const { show } = renderTab(manaCaster(), heroContext({ combat: heroTurn() }));
+		await fireEvent.click(showButton());
+		screen.getByRole('menuitemradio', { name: `${ACTIONS}.groups.spells` }).focus();
+
+		await show(heroActionsTab(manaCaster(), heroContext()));
+
+		expect(options()[0]).toHaveFocus();
+	});
+
+	it('puts the rows of one group in two columns on a wide tab only', async () => {
+		renderTab();
+		const split = () => rowOf('heroic-move').closest('.split');
+		expect(split()).toBeNull();
+
+		await pick(`${ACTIONS}.groups.heroic`);
+
+		expect(split()).toHaveStyle('--rows: 1');
 	});
 
 	it('closes when the pointer or the focus goes elsewhere', async () => {

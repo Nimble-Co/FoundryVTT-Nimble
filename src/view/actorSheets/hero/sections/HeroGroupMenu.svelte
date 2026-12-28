@@ -6,34 +6,41 @@ A choice, Escape, a pointer down outside, or moving the focus away closes the me
 -->
 <script lang="ts">
 	import type { HeroGroupMenuProps } from '#types/components/actorSheets/HeroGroupMenu.d.ts';
-	import localize from '#utils/localize.js';
 	import { moveGridFocus } from '../../shared/gridKeys.ts';
 
-	let { options, value, label, onchange }: HeroGroupMenuProps = $props();
+	let { options, value, label, show, onchange }: HeroGroupMenuProps = $props();
 
 	let open = $state(false);
 	let root: HTMLDivElement | undefined = $state();
 	let button: HTMLButtonElement | undefined = $state();
 	let menu: HTMLDivElement | undefined = $state();
 
-	$effect(() => menu?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
+	$effect(() => {
+		// The focused option can go while the menu is open, for example Spells when combat ends.
+		if (!options.length || !menu || menu.contains(document.activeElement)) return;
+		menu.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+	});
 
 	function closeFrom(target: EventTarget | null) {
 		if (target instanceof Node && !root?.contains(target)) open = false;
 	}
 
-	function choose(next: string) {
+	function closeToButton() {
 		button?.focus();
 		open = false;
+	}
+
+	function choose(next: string) {
+		closeToButton();
 		if (next !== value) onchange(next);
 	}
 
 	function onkeydown(event: KeyboardEvent) {
 		if (!open) return;
-		if (event.key !== 'Escape') return moveGridFocus(menu, event);
+		const back = event.key === 'Escape' || (event.key === 'Tab' && event.shiftKey);
+		if (!back) return moveGridFocus(menu, event);
 		event.preventDefault();
-		button?.focus();
-		open = false;
+		closeToButton();
 	}
 </script>
 
@@ -55,7 +62,7 @@ A choice, Escape, a pointer down outside, or moving the focus away closes the me
 		onclick={() => (open = !open)}
 	>
 		<i class="fa-solid fa-filter"></i>
-		<span class="word">{localize('NIMBLE.actorSheet.hero.actions.show')}</span>
+		<span class="word">{show}</span>
 		<span class="name">{options.find((option) => option.value === value)?.label}</span>
 		<i class="fa-solid fa-chevron-down"></i>
 	</button>

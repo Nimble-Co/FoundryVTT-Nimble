@@ -77,12 +77,14 @@ describe('the UI state changes', () => {
 		const ui = createSheetUiState('actions');
 		toggleChoice(ui, 'heroic-assess');
 		askConfirm(ui, askIdOf('rage'));
+		setMenuRow(ui, 'greataxe');
 
 		setActionsGroup(ui, 'heroic', ['greataxe']);
 		expect(ui).toMatchObject({
 			actionsGroup: 'heroic',
 			choiceStep: 'heroic-assess',
 			confirm: askIdOf('rage'),
+			menuRowId: null,
 		});
 
 		setActionsGroup(ui, 'weapons', ['heroic-assess', 'rage']);

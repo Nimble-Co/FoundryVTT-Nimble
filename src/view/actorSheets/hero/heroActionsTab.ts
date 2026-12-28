@@ -13,7 +13,7 @@ const ACTIONS = 'NIMBLE.actorSheet.hero.actions';
 
 export interface HeroActionsTabView {
 	/** the words of the Show menu */
-	filter: { label: string; all: string };
+	showMenu: { label: string; show: string; all: string };
 	/** the things that you do on your turn */
 	turnGroups: HeroRowGroup[];
 	/** the Reactions group */
@@ -137,9 +137,10 @@ export function heroActionsTab(
 	const reactions = splitUnusable(reactionGroups);
 
 	return {
-		filter: {
-			label: localize(`${ACTIONS}.filter`),
-			all: localize(`${ACTIONS}.all`),
+		showMenu: {
+			label: localize(`${ACTIONS}.showMenu.label`),
+			show: localize(`${ACTIONS}.showMenu.show`),
+			all: localize(`${ACTIONS}.showMenu.all`),
 		},
 		turnGroups: turn.groups,
 		reactionGroups: reactions.groups,

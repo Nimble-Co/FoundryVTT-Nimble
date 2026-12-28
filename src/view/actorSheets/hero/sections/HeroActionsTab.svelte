@@ -3,7 +3,7 @@
 The Actions tab: what you do on your turn (weapons, features, spells in combat, heroic actions) and the reactions.
 At a wide tab the reactions are in a second column. In one column the reactions come first when it is not your turn.
 While transformed, what the hero cannot use is in a closed group under both columns.
-The Show menu shows one group alone, over both columns. It goes back to All when the group is gone, or when a choice step is open in a group that it hides.
+The Show menu shows one group alone, over both columns. It goes back to All when the group is gone, or when a choice step opens from outside in a group that it hides.
 -->
 <script lang="ts">
 	import type { HeroActionsTabProps } from '#types/components/actorSheets/HeroActionsTab.d.ts';
@@ -23,7 +23,8 @@ The Show menu shows one group alone, over both columns. It goes back to All when
 	<HeroGroupMenu
 		options={c.options}
 		value={c.shownGroup?.id ?? ALL_ACTIONS}
-		label={view.filter.label}
+		label={view.showMenu.label}
+		show={view.showMenu.show}
 		onchange={c.pickGroup}
 	/>
 	<ExpandAllButton allOpen={c.allOpen} onclick={c.expandAll} />
@@ -46,6 +47,7 @@ The Show menu shows one group alone, over both columns. It goes back to All when
 		gap: 8px;
 		margin: 0 0 6px;
 	}
+	.lists,
 	.bottom {
 		max-width: calc(2 * var(--nimble-column, 50%) + var(--nimble-column-gap, 0px));
 	}

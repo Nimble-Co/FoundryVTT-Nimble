@@ -6,5 +6,7 @@ export interface HeroGroupMenuProps {
 	value: string;
 	/** what the menu chooses, for a screen reader: "Groups of actions" */
 	label: string;
+	/** the word before the name on the button: "Show" */
+	show: string;
 	onchange: (value: string) => void;
 }
