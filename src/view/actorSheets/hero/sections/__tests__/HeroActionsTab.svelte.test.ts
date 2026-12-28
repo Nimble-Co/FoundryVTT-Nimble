@@ -8,6 +8,7 @@ import {
 	heroTurn,
 	itemState,
 	manaCaster,
+	monsterAbility,
 	weaponItem,
 } from '../../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
 import { createSheetUiState, revealIn } from '../../../shared/sheetUiState.ts';
@@ -460,6 +461,21 @@ describe('the Show menu of HeroActionsTab', () => {
 		await pick(`${ACTIONS}.groups.heroic`);
 
 		expect(split()).toHaveStyle('--rows: 1');
+	});
+
+	it('keeps an attack sequence in one column', async () => {
+		const owlForm = { formId: 'owlForm' };
+		const hero = blankHero({ form: { id: 'owlForm', name: 'Owl', canEnd: true } });
+		hero.items = [
+			monsterAbility('sequence', 'Attack Sequence', 'attackSequence', owlForm),
+			monsterAbility('beak', 'Beak', 'action', { ...owlForm, parentItemId: 'sequence' }),
+			monsterAbility('talons', 'Talons', 'action', { ...owlForm, parentItemId: 'sequence' }),
+		];
+		renderTab(hero, heroContext());
+
+		await pick('Owl');
+
+		expect(rowOf('talons').closest('.split')).toHaveStyle('--rows: 3');
 	});
 
 	it('closes when the pointer or the focus goes elsewhere', async () => {

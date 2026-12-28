@@ -4,13 +4,22 @@ Groups of rows under their headings. A group hint is a muted line under its rows
 (the selection groups of a class) follow under quiet subheadings.
 With `flow`, the groups flow in columns about 300 px wide, and a group never breaks over two columns.
 With `split`, the rows of each group are in two columns. Rows side by side share a height, so a row that opens stays in its column.
+An indented row stays in the column of the row above it.
 -->
 <script lang="ts">
 	import type { HeroRowGroupListProps } from '#types/components/actorSheets/HeroRowGroupList.d.ts';
+	import type { HeroRowView } from '../heroRows.ts';
 	import GroupHeading from '../../parts/GroupHeading.svelte';
 	import HeroRow from './HeroRow.svelte';
 
 	let { groups, ui, perform, flow = false, split = false }: HeroRowGroupListProps = $props();
+
+	/** The rows of the first column: half of them, and the rest of an attack sequence that starts there. */
+	function firstColumn(rows: HeroRowView[]): number {
+		const half = Math.ceil(rows.length / 2);
+		const next = rows.findIndex((row, index) => index >= half && !row.indent);
+		return next < 0 ? rows.length : next;
+	}
 </script>
 
 <div class="list" class:flow>
@@ -24,7 +33,7 @@ With `split`, the rows of each group are in two columns. Rows side by side share
 				flush={index === 0}
 				editing={ui.editing}
 			/>
-			<div class:split style:--rows={split ? Math.ceil(group.rows.length / 2) : undefined}>
+			<div class:split style:--rows={split ? firstColumn(group.rows) : undefined}>
 				{#each group.rows as row (row.id)}
 					<HeroRow {row} {ui} {perform} />
 				{/each}
