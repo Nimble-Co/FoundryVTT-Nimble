@@ -4,7 +4,7 @@ export interface HeroGroupMenuProps {
 	options: ViewOption[];
 	/** the value of the option that is on */
 	value: string;
-	/** what the menu chooses, for a screen reader: "Groups of actions" */
+	/** the name of the menu, for a screen reader: "Groups of actions" */
 	label: string;
 	/** the word before the name on the button: "Show" */
 	show: string;

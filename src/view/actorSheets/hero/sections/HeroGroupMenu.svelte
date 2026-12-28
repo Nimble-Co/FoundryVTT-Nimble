@@ -16,8 +16,9 @@ A choice, Escape, a pointer down outside, or moving the focus away closes the me
 	let menu: HTMLDivElement | undefined = $state();
 
 	$effect(() => {
-		// The focused option can go while the menu is open, for example Spells when combat ends.
-		if (!options.length || !menu || menu.contains(document.activeElement)) return;
+		// On opening, and again when the focused option goes, for example Spells when combat ends.
+		void options;
+		if (!menu || menu.contains(document.activeElement)) return;
 		menu.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
 	});
 
@@ -144,6 +145,7 @@ A choice, Escape, a pointer down outside, or moving the focus away closes the me
 		font: 600 0.75rem/1.2 var(--nimble-primary-font);
 		color: var(--nimble-ui-ink);
 		text-align: left;
+		overflow-wrap: anywhere;
 	}
 	.menu button:hover,
 	.menu button:focus-visible {

@@ -3,7 +3,7 @@
 The Actions tab: what you do on your turn (weapons, features, spells in combat, heroic actions) and the reactions.
 At a wide tab the reactions are in a second column. In one column the reactions come first when it is not your turn.
 While transformed, what the hero cannot use is in a closed group under both columns.
-The Show menu shows one group alone, over both columns. It goes back to All when the group is gone, or when a choice step opens from outside in a group that it hides.
+The Show menu shows one group alone, over both columns. It goes back to All when the group is gone, when outside code shows this tab, or opens a choice step in a group that it hides.
 -->
 <script lang="ts">
 	import type { HeroActionsTabProps } from '#types/components/actorSheets/HeroActionsTab.d.ts';

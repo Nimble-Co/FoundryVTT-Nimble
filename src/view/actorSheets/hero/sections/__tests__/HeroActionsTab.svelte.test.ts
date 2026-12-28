@@ -444,7 +444,15 @@ describe('the Show menu of HeroActionsTab', () => {
 		expect(options()[0]).toHaveFocus();
 	});
 
-	it('puts the rows of one group in two columns on a wide tab only', async () => {
+	it('keeps the rows of one group in one column on a narrow tab', async () => {
+		renderTab(dicePoolHero(), dicePoolContext(), { columns: 1 });
+
+		await pick(`${ACTIONS}.groups.heroic`);
+
+		expect(rowOf('heroic-move').closest('.split')).toBeNull();
+	});
+
+	it('puts the rows of one group in two columns on a wide tab', async () => {
 		renderTab();
 		const split = () => rowOf('heroic-move').closest('.split');
 		expect(split()).toBeNull();
