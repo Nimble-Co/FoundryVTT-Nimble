@@ -9,7 +9,10 @@ import { changesCard, mayClickStep } from '#utils/chat/cardStepRun.ts';
  * creature to go to, and one click at a time. A player who may click it but cannot change
  * the card asks the GM to run it. Call it while the component starts.
  */
-export function createCardStep(nodeId: string, run: (card: NimbleChatMessage) => Promise<unknown>) {
+export function createCardStep(
+	nodeId: () => string,
+	run: (card: NimbleChatMessage) => Promise<unknown>,
+) {
 	const messageDocument = getContext<NimbleChatMessage | undefined>('messageDocument');
 	let busy = $state(false);
 
@@ -43,7 +46,7 @@ export function createCardStep(nodeId: string, run: (card: NimbleChatMessage) =>
 			busy = true;
 			try {
 				if (changesCard(messageDocument)) await run(messageDocument);
-				else await runCardAction(messageDocument, { name: 'step', nodeId });
+				else await runCardAction(messageDocument, { name: 'step', nodeId: nodeId() });
 			} finally {
 				busy = false;
 			}
