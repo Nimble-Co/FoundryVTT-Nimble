@@ -1,6 +1,6 @@
 import type { FilterMenuProps } from '#types/components/actorSheets/FilterMenu.d.ts';
-import { closeMenuFrom } from './closeMenuFrom.ts';
 import { moveGridFocus } from './gridKeys.ts';
+import { listenForMenuClose } from './listenForMenuClose.ts';
 
 /** Opens and closes the menu, and moves the focus in it. Call it while the component starts. */
 export function filterMenuControls(
@@ -14,7 +14,7 @@ export function filterMenuControls(
 		open = false;
 	};
 	const closeToButton = () => {
-		// The button that opens the menu is the first one in the root, as in closeMenuFrom().
+		// The button that opens the menu is the first one in the root, as in listenForMenuClose().
 		root()?.querySelector('button')?.focus();
 		close();
 	};
@@ -28,7 +28,7 @@ export function filterMenuControls(
 	});
 
 	$effect(() => {
-		if (open) return closeMenuFrom(root(), close);
+		if (open) return listenForMenuClose(root(), close);
 	});
 
 	return {

@@ -3,7 +3,7 @@
  * `root` holds the menu button first, then the menu. The listeners are on its own document, because a detached sheet
  * is in another window. Returns the function that removes them, so an `$effect` can return it while the menu is open.
  */
-export function closeMenuFrom(root: HTMLElement | undefined, close: () => void) {
+export function listenForMenuClose(root: HTMLElement | undefined, close: () => void) {
 	if (!root) return;
 	const sheetDocument = root.ownerDocument;
 	const onPointerDown = (event: PointerEvent) => {

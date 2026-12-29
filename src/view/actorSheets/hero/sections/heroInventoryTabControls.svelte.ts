@@ -1,6 +1,6 @@
 import type { HeroInventoryTabProps } from '#types/components/actorSheets/HeroInventoryTab.d.ts';
 import { droppedData } from '#utils/documents/droppedData.js';
-import { closeMenuFrom } from '../../shared/closeMenuFrom.ts';
+import { listenForMenuClose } from '../../shared/listenForMenuClose.ts';
 import { setOpenRows, setPartyInventory } from '../../shared/sheetUiState.ts';
 import { tabRowIds } from '../../shared/tabRowIds.ts';
 import type { HeroIntent } from '../heroIntent.ts';
@@ -21,7 +21,7 @@ export function heroInventoryTabControls(
 		// The button can go while its menu is open, when nobody is left to give to.
 		if (!root) giveOpen = false;
 		if (!giveOpen) return;
-		return closeMenuFrom(root, () => {
+		return listenForMenuClose(root, () => {
 			giveOpen = false;
 		});
 	});

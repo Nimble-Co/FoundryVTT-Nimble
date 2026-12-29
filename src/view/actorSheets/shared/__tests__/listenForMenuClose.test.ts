@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { closeMenuFrom } from '../closeMenuFrom.ts';
+import { listenForMenuClose } from '../listenForMenuClose.ts';
 
 function menuIn(sheetDocument: Document) {
 	sheetDocument.body.innerHTML =
 		'<div id="root"><button>Show</button><div role="menu"><button>All</button></div></div><p>Outside</p>';
 	const root = sheetDocument.querySelector<HTMLElement>('#root')!;
 	const close = vi.fn();
-	const stop = closeMenuFrom(root, close);
+	const stop = listenForMenuClose(root, close);
 	const send = (target: Node, event: Event) => target.dispatchEvent(event);
 	return {
 		close,
@@ -30,7 +30,7 @@ function detachedDocument(): Document {
 	return frame.contentDocument!;
 }
 
-describe('closeMenuFrom', () => {
+describe('listenForMenuClose', () => {
 	const cleanups: (() => void)[] = [];
 	afterEach(() => {
 		for (const cleanup of cleanups.splice(0)) cleanup();

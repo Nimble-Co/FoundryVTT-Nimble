@@ -1,7 +1,7 @@
 import type { HeroRowProps } from '#types/components/actorSheets/HeroRow.d.ts';
 import { droppedData } from '#utils/documents/droppedData.js';
-import { closeMenuFrom } from '../../shared/closeMenuFrom.ts';
 import { dragDataOf, mayDrag } from '../../shared/drag.ts';
+import { listenForMenuClose } from '../../shared/listenForMenuClose.ts';
 import {
 	askConfirm,
 	askIdOf,
@@ -36,7 +36,7 @@ export function heroRowControls(
 	const menuOpen = $derived(Boolean(row.share) && ui.menuRowId === row.id);
 
 	$effect(() => {
-		if (menuOpen) return closeMenuFrom(shareRoot(), () => setMenuRow(props().ui, null));
+		if (menuOpen) return listenForMenuClose(shareRoot(), () => setMenuRow(props().ui, null));
 	});
 
 	return {
