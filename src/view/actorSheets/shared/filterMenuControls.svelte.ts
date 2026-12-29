@@ -14,6 +14,7 @@ export function filterMenuControls(
 		open = false;
 	};
 	const closeToButton = () => {
+		// The button that opens the menu is the first one in the root, as in closeMenuFrom().
 		root()?.querySelector('button')?.focus();
 		close();
 	};

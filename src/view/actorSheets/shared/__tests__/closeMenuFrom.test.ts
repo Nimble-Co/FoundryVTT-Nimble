@@ -31,7 +31,9 @@ function detachedDocument(): Document {
 }
 
 describe('closeMenuFrom', () => {
+	const cleanups: (() => void)[] = [];
 	afterEach(() => {
+		for (const cleanup of cleanups.splice(0)) cleanup();
 		document.body.innerHTML = '';
 	});
 
@@ -41,6 +43,7 @@ describe('closeMenuFrom', () => {
 	])('closes on a pointer down outside and on Escape in %s', (_name, documentOf) => {
 		const sheetDocument = documentOf();
 		const menu = menuIn(sheetDocument);
+		cleanups.push(() => menu.stop?.());
 
 		menu.pointerDown(menu.option);
 		menu.pointerDown(menu.button);
@@ -50,7 +53,9 @@ describe('closeMenuFrom', () => {
 		expect(menu.close).toHaveBeenCalledTimes(1);
 
 		const heardByFoundry = vi.fn();
-		sheetDocument.defaultView!.addEventListener('keydown', heardByFoundry, { once: true });
+		const sheetWindow = sheetDocument.defaultView!;
+		sheetWindow.addEventListener('keydown', heardByFoundry);
+		cleanups.push(() => sheetWindow.removeEventListener('keydown', heardByFoundry));
 		menu.option.focus();
 		expect(menu.press(menu.option, 'Escape').defaultPrevented).toBe(true);
 		expect(menu.close).toHaveBeenCalledTimes(2);
