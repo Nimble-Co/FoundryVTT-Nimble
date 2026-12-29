@@ -24,7 +24,7 @@ The Show menu shows one group alone, over both columns. It goes back to All when
 		options={c.options}
 		value={c.shownGroup?.id ?? ALL_ACTIONS}
 		label={view.showMenu.label}
-		show={view.showMenu.show}
+		prefix={view.showMenu.show}
 		filtered={!!c.shownGroup}
 		onchange={c.pickGroup}
 	/>

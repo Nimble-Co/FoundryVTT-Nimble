@@ -7,7 +7,7 @@ export interface FilterMenuProps {
 	/** the name of the menu, for a screen reader: "Groups of actions" */
 	label: string;
 	/** the word before the name on the button: "Show" */
-	show: string;
+	prefix: string;
 	/** the menu hides something: the button is highlighted */
 	filtered: boolean;
 	onchange: (value: string) => void;

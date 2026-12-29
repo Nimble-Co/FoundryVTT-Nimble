@@ -8,13 +8,13 @@ A choice, Escape, Shift+Tab, a pointer down outside, or moving the focus away cl
 	import type { FilterMenuProps } from '#types/components/actorSheets/FilterMenu.d.ts';
 	import { filterMenuControls } from './filterMenuControls.svelte.ts';
 
-	let { options, value, label, show, filtered, onchange }: FilterMenuProps = $props();
+	let { options, value, label, prefix, filtered, onchange }: FilterMenuProps = $props();
 
 	let root: HTMLDivElement | undefined = $state();
 	let menu: HTMLDivElement | undefined = $state();
 
 	const c = filterMenuControls(
-		() => ({ options, value, label, show, filtered, onchange }),
+		() => ({ options, value, label, prefix, filtered, onchange }),
 		() => root,
 		() => menu,
 	);
@@ -36,7 +36,7 @@ A choice, Escape, Shift+Tab, a pointer down outside, or moving the focus away cl
 		onclick={c.toggle}
 	>
 		<i class="fa-solid fa-filter"></i>
-		<span class="word">{show}</span>
+		<span class="word">{prefix}</span>
 		<span class="name">{options.find((option) => option.value === value)?.label}</span>
 		<i class="fa-solid fa-chevron-down"></i>
 	</button>

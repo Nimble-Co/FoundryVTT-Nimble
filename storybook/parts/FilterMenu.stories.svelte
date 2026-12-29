@@ -13,7 +13,7 @@
 	const { Story } = defineMeta({
 		title: 'Parts/Rows/FilterMenu',
 		component: FilterMenu,
-		args: { options: groups, label: 'Groups of actions', show: 'Show', onchange: fn() },
+		args: { options: groups, label: 'Groups of actions', prefix: 'Show', onchange: fn() },
 	});
 </script>
 
