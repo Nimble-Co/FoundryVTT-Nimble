@@ -7,7 +7,10 @@
 
 	let { node }: SummonCreatureNodeProps = $props();
 
-	const step = createCardStep(node.id, (card) => summonFromCard(card, node));
+	const step = createCardStep(
+		() => node.id,
+		(card) => summonFromCard(card, node),
+	);
 
 	// A summon goes on the map rather than onto a target, so the row is offered whenever the user
 	// may change the card at all.
