@@ -12,6 +12,8 @@ import type { SummonDefinition, SummonRules } from '../summonRules.js';
 
 const rules: SummonRules = {
 	presence: 'token',
+	broughtIn: null,
+	statedEnd: '',
 	controlInCombat: 'summoner',
 	controlOutOfCombat: null,
 	turnTiming: 'summonerTurn',
@@ -29,6 +31,8 @@ const rules: SummonRules = {
 const definition: SummonDefinition = {
 	identifier: 'stompy',
 	source: 'Stompy',
+	sourceId: 'stompy-item',
+	sourceImg: '',
 	creatureUuid: 'Compendium.nimble.nimble-monsters.Actor.stompy',
 	resolvedMax: null,
 	rules,

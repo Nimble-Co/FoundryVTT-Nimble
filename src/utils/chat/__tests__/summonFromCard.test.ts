@@ -5,10 +5,14 @@ import { countForStep, definitionForStep } from '../summonFromCard.js';
 const definition = (identifier: string): SummonDefinition => ({
 	identifier,
 	source: identifier,
+	sourceId: identifier,
+	sourceImg: '',
 	creatureUuid: `Actor.${identifier}`,
 	resolvedMax: null,
 	rules: {
 		presence: null,
+		broughtIn: null,
+		statedEnd: '',
 		controlInCombat: null,
 		controlOutOfCombat: null,
 		turnTiming: null,
