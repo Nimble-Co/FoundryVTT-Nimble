@@ -9,7 +9,10 @@
 
 	let { node }: WoundNodeProps = $props();
 
-	const step = createCardStep(node.id, (card) => giveWoundsFromCard(card, node));
+	const step = createCardStep(
+		() => node.id,
+		(card) => giveWoundsFromCard(card, node),
+	);
 
 	const row = $derived.by(() => {
 		const context = step.rowContext(node);
