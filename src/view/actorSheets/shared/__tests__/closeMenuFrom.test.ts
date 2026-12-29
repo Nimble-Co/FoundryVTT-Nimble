@@ -49,10 +49,13 @@ describe('closeMenuFrom', () => {
 		menu.pointerDown(menu.outside);
 		expect(menu.close).toHaveBeenCalledTimes(1);
 
+		const heardByFoundry = vi.fn();
+		sheetDocument.defaultView!.addEventListener('keydown', heardByFoundry, { once: true });
 		menu.option.focus();
 		expect(menu.press(menu.option, 'Escape').defaultPrevented).toBe(true);
 		expect(menu.close).toHaveBeenCalledTimes(2);
 		expect(sheetDocument.activeElement).toBe(menu.button);
+		expect(heardByFoundry).not.toHaveBeenCalled();
 	});
 
 	it('ignores other keys, and stops when its cleanup runs', () => {

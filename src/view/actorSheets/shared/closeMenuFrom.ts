@@ -12,6 +12,8 @@ export function closeMenuFrom(root: HTMLElement | undefined, close: () => void) 
 	const onKey = (event: KeyboardEvent) => {
 		if (event.key !== 'Escape') return;
 		event.preventDefault();
+		// Foundry listens on the window and would close the sheet too.
+		event.stopPropagation();
 		root.querySelector('button')?.focus();
 		close();
 	};

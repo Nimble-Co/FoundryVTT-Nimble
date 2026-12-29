@@ -1,7 +1,7 @@
 <!--
 @component
-A button that names the one group that shows, and opens a menu of the groups. `filtered` highlights the button.
-A long name (the form's) is cut on the button and whole in the menu.
+A button that names the option that is on, and opens a menu of the options. `filtered` highlights the button.
+A long name is cut on the button and whole in the menu.
 A choice, Escape, Shift+Tab, a pointer down outside, or moving the focus away closes the menu.
 -->
 <script lang="ts">
@@ -83,6 +83,10 @@ A choice, Escape, Shift+Tab, a pointer down outside, or moving the focus away cl
 		border-color: var(--nimble-ui-highlight);
 		background: var(--nimble-ui-hover);
 		outline: none;
+	}
+	.filtered:focus-visible {
+		outline: 2px solid var(--nimble-ui-highlight);
+		outline-offset: 2px;
 	}
 	.button i {
 		font-size: 0.688rem;

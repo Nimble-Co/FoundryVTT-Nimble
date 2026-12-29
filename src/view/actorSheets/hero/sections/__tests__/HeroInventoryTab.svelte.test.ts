@@ -34,12 +34,10 @@ function renderTab(
 ) {
 	const ui = $state({ ...createSheetUiState('inventory'), editing });
 	const perform = vi.fn();
-	render(HeroInventoryTab, {
-		view: heroInventoryTab(actor, options.context ?? heroContext(), { party: options.party }),
-		ui,
-		perform,
-	});
-	return { ui, perform };
+	const viewOf = (context = heroContext()) =>
+		heroInventoryTab(actor, context, { party: options.party });
+	const { rerender } = render(HeroInventoryTab, { view: viewOf(options.context), ui, perform });
+	return { ui, perform, show: (context: HeroSheetContext) => rerender({ view: viewOf(context) }) };
 }
 
 const rowEl = (id: string) => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`);
@@ -286,6 +284,18 @@ describe('HeroInventoryTab', () => {
 
 			expect(screen.queryByRole('menu')).toBeNull();
 			expect(document.activeElement).toBe(button);
+		});
+
+		it('keeps the coin menu closed when its button goes and comes back', async () => {
+			const { show } = renderTab(containerHero(), false, { context: partyContext() });
+			await fireEvent.click(screen.getByRole('button', { name: `${INV}.moveCurrency` }));
+
+			await show(partyContext({ canGive: false, characters: [] }));
+			expect(screen.queryByRole('button', { name: `${INV}.moveCurrency` })).toBeNull();
+			await show(partyContext());
+
+			expect(screen.getByRole('button', { name: `${INV}.moveCurrency` })).toBeInTheDocument();
+			expect(screen.queryByRole('menu')).toBeNull();
 		});
 
 		it('hides Create Object, edits the shared coins, and ignores a drop', async () => {

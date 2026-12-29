@@ -17,8 +17,11 @@ export function heroInventoryTabControls(
 	const allOpen = $derived(rowIds.length > 0 && rowIds.every((id) => ui.openRows.includes(id)));
 
 	$effect(() => {
+		const root = giveRoot();
+		// The button can go while its menu is open, when nobody is left to give to.
+		if (!root) giveOpen = false;
 		if (!giveOpen) return;
-		return closeMenuFrom(giveRoot(), () => {
+		return closeMenuFrom(root, () => {
 			giveOpen = false;
 		});
 	});
