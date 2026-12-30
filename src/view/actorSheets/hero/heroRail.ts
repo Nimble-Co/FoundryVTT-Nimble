@@ -186,7 +186,7 @@ export interface HeroRailView {
 		mod: string;
 		rollMode: RollModeView | null;
 		intent: HeroIntent | null;
-	};
+	} | null;
 	/** null in combat */
 	rests: HeroRest[] | null;
 	/** null out of combat, and before you roll Initiative */
@@ -568,12 +568,14 @@ export function heroRail(actor: HeroActorLike, context: HeroSheetContext): HeroR
 			...poolMeters(context),
 			hitDiceMeter(actor, context),
 		].filter((meter): meter is HeroMeterView => meter !== null),
-		initiative: {
-			label: localize('NIMBLE.prompts.rollInitiative'),
-			mod: signedNumber(initiative.mod),
-			rollMode: rollModeView(initiative.defaultRollMode, format),
-			intent: context.combat?.initiativePending ? null : { kind: 'rollInitiative' },
-		},
+		initiative: context.combat?.initiativeRolled
+			? null
+			: {
+					label: localize('NIMBLE.prompts.rollInitiative'),
+					mod: signedNumber(initiative.mod),
+					rollMode: rollModeView(initiative.defaultRollMode, format),
+					intent: context.combat?.initiativePending ? null : { kind: 'rollInitiative' },
+				},
 		rests: context.combat
 			? null
 			: [

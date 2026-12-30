@@ -169,6 +169,7 @@ controls and the Inspiration seal. It stays dark in both themes.
 		gap: 5px;
 	}
 	.buttons {
+		grid-column: 2;
 		display: flex;
 		gap: 4px;
 	}

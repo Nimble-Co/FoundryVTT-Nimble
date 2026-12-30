@@ -55,12 +55,21 @@ describe('HeroRail', () => {
 		expect(perform).toHaveBeenCalledWith({ kind: 'rest', restType: 'field' });
 	});
 
-	it('hides the rests in combat and keeps Roll Initiative', () => {
-		renderRail({ combat: heroTurn() });
+	it('hides the rests in combat and offers Initiative until rolled', () => {
+		renderRail({ combat: heroTurn({ initiativeRolled: false }) });
 
 		expect(screen.queryByRole('button', { name: 'NIMBLE.prompts.fieldRest' })).toBeNull();
 		expect(screen.queryByRole('button', { name: 'NIMBLE.prompts.safeRest' })).toBeNull();
 		expect(screen.getByRole('button', { name: /prompts.rollInitiative/ })).toBeInTheDocument();
+	});
+
+	it.each([true, false])('hides Roll Initiative after rolling (isTurn = %s)', (isTurn) => {
+		renderRail({ combat: heroTurn({ isTurn }) });
+
+		expect(screen.queryByRole('button', { name: /prompts.rollInitiative/ })).toBeNull();
+		expect(
+			screen.getByRole('group', { name: 'NIMBLE.actorSheet.hero.turn.label' }),
+		).toBeInTheDocument();
 	});
 
 	it('shows Level Up in play, and Revert Last Level Up only in edit mode', async () => {

@@ -2,7 +2,7 @@
 @component
 The turn economy in combat: the actions left as a number and as cells, an extra action, what the next turn gains or loses,
 and End turn. A cell click spends or restores one action. End turn with actions left asks first, in the box.
-When it is not your turn the box is quiet and says what a reaction costs. `compact` is the one-line form of the narrow header.
+When it is not your turn the box is quiet and says what a reaction costs. `compact` is the smaller form for the narrow header.
 When the actions left go down, from the sheet or from anywhere else, the cells just spent pulse once.
 -->
 <script lang="ts">
@@ -39,53 +39,46 @@ When the actions left go down, from the sheet or from anywhere else, the cells j
 </script>
 
 <div class="box" class:off={!turn.isTurn} class:compact role="group" aria-label={turn.label}>
-	<div class="heading"><b>{turn.heading}</b></div>
-	<div class="line">
-		<span class="now">{turn.current}<span>/{turn.max}</span></span>
-		<div class="cells">
-			{#each turn.cells as cell, index (index)}
-				<button
-					type="button"
-					class="nimble-u-reset-button cell"
-					class:available={cell.available}
-					aria-label={cell.label}
-					data-tooltip={cell.label}
-					data-just-spent={justSpent.includes(index) || undefined}
-					disabled={ui.editing}
-					onclick={() => perform(cell.intent)}
-				></button>
-			{/each}
-			{#if turn.addAction}
-				{@const addAction = turn.addAction}
-				<button
-					type="button"
-					class="nimble-u-reset-button cell add"
-					aria-label={addAction.label}
-					data-tooltip={addAction.label}
-					disabled={ui.editing}
-					onclick={() => perform(addAction.intent)}
-				>
-					<i class="fa-solid fa-plus"></i>
-				</button>
-			{/if}
+	<div class="details">
+		<div class="heading"><b>{turn.heading}</b></div>
+		<div class="line">
+			<span class="now">{turn.current}<span>/{turn.max}</span></span>
+			<div class="cells">
+				{#each turn.cells as cell, index (index)}
+					<button
+						type="button"
+						class="nimble-u-reset-button cell"
+						class:available={cell.available}
+						aria-label={cell.label}
+						data-tooltip={cell.label}
+						data-just-spent={justSpent.includes(index) || undefined}
+						disabled={ui.editing}
+						onclick={() => perform(cell.intent)}
+					></button>
+				{/each}
+				{#if turn.addAction}
+					{@const addAction = turn.addAction}
+					<button
+						type="button"
+						class="nimble-u-reset-button cell add"
+						aria-label={addAction.label}
+						data-tooltip={addAction.label}
+						disabled={ui.editing}
+						onclick={() => perform(addAction.intent)}
+					>
+						<i class="fa-solid fa-plus"></i>
+					</button>
+				{/if}
+			</div>
 		</div>
-		{#if compact && turn.endTurn && ui.confirm !== 'endTurn'}
-			<button
-				type="button"
-				class="nimble-u-reset-button end"
-				disabled={ui.editing}
-				onclick={endTurn}
-			>
-				{turn.endTurn.label}
-			</button>
-		{/if}
+		{#if turn.pending}<p class="pending">{turn.pending}</p>{/if}
+		{#if turn.hint && !compact}<p class="hint">{turn.hint}</p>{/if}
 	</div>
-	{#if turn.pending}<p class="pending">{turn.pending}</p>{/if}
-	{#if turn.hint && !compact}<p class="hint">{turn.hint}</p>{/if}
 	{#if turn.endTurn}
 		{@const end = turn.endTurn}
 		{#if ui.confirm === 'endTurn' && end.question}
 			<ConfirmBar
+				footer
 				question={end.question}
 				confirmLabel={end.label}
 				cancelLabel={end.cancelLabel}
@@ -95,7 +88,7 @@ When the actions left go down, from the sheet or from anywhere else, the cells j
 				}}
 				oncancel={() => closeConfirm(ui)}
 			/>
-		{:else if !compact}
+		{:else}
 			<button
 				type="button"
 				class="nimble-u-reset-button end"
@@ -110,10 +103,7 @@ When the actions left go down, from the sheet or from anywhere else, the cells j
 
 <style>
 	.box {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		padding: 9px 10px 10px;
+		overflow: hidden;
 		border: 1px solid color-mix(in srgb, var(--nimble-ui-action) 60%, transparent);
 		border-radius: 5px;
 		background: var(--nimble-ui-action-background);
@@ -122,7 +112,13 @@ When the actions left go down, from the sheet or from anywhere else, the cells j
 		border-color: var(--nimble-ui-line);
 		background: var(--nimble-ui-well);
 	}
-	.box.compact {
+	.details {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		padding: 9px 10px 10px;
+	}
+	.compact .details {
 		gap: 6px;
 		padding: 6px 8px;
 	}
@@ -225,9 +221,10 @@ When the actions left go down, from the sheet or from anywhere else, the cells j
 		align-items: center;
 		justify-content: center;
 		gap: 7px;
+		width: 100%;
 		height: 30px;
 		padding: 0 10px;
-		border-radius: 4px;
+		border-radius: 0;
 		background: var(--nimble-ui-end-turn);
 		font-size: 0.781rem;
 		font-weight: 700;

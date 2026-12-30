@@ -179,7 +179,7 @@
 					"temporary": "+{count} temporary"
 				},
 				"turn": {
-					"keepPlaying": "Keep my turn",
+					"keepPlaying": "Continue Turn",
 					"label": "Actions"
 				},
 				"tabs": {
