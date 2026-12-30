@@ -2343,6 +2343,7 @@
 			"modifyConsumer": "Modify Consumer",
 			"modifyIncomingAttack": "Modify Incoming Attack",
 			"modifyPool": "Modify Pool",
+			"modifySummonCommand": "Modify Summon Command",
 			"modifyReroll": "Modify Reroll",
 			"changeEffect": "Change an effect",
 			"emptyPoolsAtEnd": "Empty pools at end",
@@ -3456,6 +3457,18 @@
 					"label": "Miss threshold",
 					"hint": "The highest primary die result that counts as a miss against this actor. Attacks normally miss on a 1. Set 2 to make attacks miss on a 1 and a 2. If more than one rule applies, the highest value wins."
 				}
+			},
+			"modifySummonCommand": {
+				"description": "Change the attacks of a group of summoned creatures commanded by this character.",
+				"identifier": "Summon identifier",
+				"identifierHint": "Match the identifier on the Summon rule.",
+				"faces": "Replacement damage die faces",
+				"facesHint": "Enter 10 for a d10. Leave blank to keep the original die. Applies to simple dice such as 1d12.",
+				"reach": "Extra Reach",
+				"sacrifice": "Allow maximum damage at the cost of the attacker’s life",
+				"sacrificeHint": "Each attacker may skip rolling, deal maximum damage and then die.",
+				"onMax": "Summon beside the target on a natural maximum",
+				"onMaxHint": "Choose an item with one token summon rule. Each kept maximum on the primary die grants a summon, even if minions cannot crit. Skipping the roll never triggers this."
 			},
 			"modifyPool": {
 				"description": "Override or scale an existing dice or charge pool (by identifier), typically attached to a level-up feature to upgrade die size or expand max.",
