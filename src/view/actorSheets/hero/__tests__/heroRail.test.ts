@@ -297,12 +297,12 @@ describe('heroRail', () => {
 			expect(heroRail(blankHero(), heroContext({ combat: heroTurn() })).rests).toBeNull();
 		});
 
-		it('always shows Roll Initiative with the modifier and its roll mode', () => {
+		it('shows the modifier and roll mode outside combat and before rolling Initiative', () => {
 			const hero = blankHero({
 				system: { attributes: { initiative: { mod: 3, defaultRollMode: 1 } } },
 			});
 
-			for (const combat of [null, heroTurn()]) {
+			for (const combat of [null, heroTurn({ initiativeRolled: false })]) {
 				expect(heroRail(hero, heroContext({ combat })).initiative).toMatchObject({
 					mod: '+3',
 					rollMode: { value: 1 },
@@ -314,7 +314,9 @@ describe('heroRail', () => {
 		it('makes Roll Initiative wait while a roll is on its way', () => {
 			const combat = heroTurn({ initiativeRolled: false, initiativePending: true });
 
-			expect(heroRail(blankHero(), heroContext({ combat })).initiative.intent).toBeNull();
+			expect(heroRail(blankHero(), heroContext({ combat })).initiative).toMatchObject({
+				intent: null,
+			});
 		});
 	});
 
