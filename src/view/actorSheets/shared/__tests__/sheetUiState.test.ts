@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	ALL_ACTIONS,
 	askConfirm,
 	askIdOf,
 	closeChoice,
@@ -51,8 +52,8 @@ describe('revealIn', () => {
 	});
 
 	it.each([
-		[{ tab: 'actions' }, 'all'],
-		[{ tab: 'actions', rowId: 'greataxe', flash: true }, 'all'],
+		[{ tab: 'actions' }, ALL_ACTIONS],
+		[{ tab: 'actions', rowId: 'greataxe', flash: true }, ALL_ACTIONS],
 		[{ tab: 'actions', rowId: 'heroic-defend', step: 'choice' }, 'reactions'],
 		[{ tab: 'spells' }, 'reactions'],
 	] as const)('after %o the group of the Actions tab is %s', (request, group) => {

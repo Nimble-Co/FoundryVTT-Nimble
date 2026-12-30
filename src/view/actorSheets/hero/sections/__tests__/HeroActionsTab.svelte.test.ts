@@ -11,7 +11,7 @@ import {
 	monsterAbility,
 	weaponItem,
 } from '../../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
-import { createSheetUiState, revealIn } from '../../../shared/sheetUiState.ts';
+import { ALL_ACTIONS, createSheetUiState, revealIn } from '../../../shared/sheetUiState.ts';
 import { heroActionsTab } from '../../heroActionsTab.ts';
 import type { HeroActorLike, HeroSheetContext } from '../../heroSource.ts';
 import HeroActionsTab from '../HeroActionsTab.svelte';
@@ -341,7 +341,7 @@ describe('the Show menu of HeroActionsTab', () => {
 
 		revealIn(ui, { tab: 'actions', rowId: 'bloodlust', step: 'choice' });
 
-		await vi.waitFor(() => expect(ui.actionsGroup).toBe('all'));
+		await vi.waitFor(() => expect(ui.actionsGroup).toBe(ALL_ACTIONS));
 	});
 
 	it('keeps the picked die on All when the reactions come first', async () => {
@@ -500,7 +500,7 @@ describe('the Show menu of HeroActionsTab', () => {
 		expect(headings()).toEqual([`${ACTIONS}.groups.spells`]);
 
 		await show(heroActionsTab(manaCaster(), heroContext()));
-		await vi.waitFor(() => expect(ui.actionsGroup).toBe('all'));
+		await vi.waitFor(() => expect(ui.actionsGroup).toBe(ALL_ACTIONS));
 		expect(headings()).toContain(`${ACTIONS}.groups.weapons`);
 
 		await show(heroActionsTab(manaCaster(), heroContext({ combat: heroTurn() })));

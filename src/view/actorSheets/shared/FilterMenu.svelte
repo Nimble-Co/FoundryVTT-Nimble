@@ -21,7 +21,7 @@ A choice, Escape, Shift+Tab, a pointer down outside, or moving the focus away cl
 </script>
 
 <div
-	class="show"
+	class="filter"
 	role="presentation"
 	bind:this={root}
 	onkeydown={c.onkeydown}
@@ -36,7 +36,7 @@ A choice, Escape, Shift+Tab, a pointer down outside, or moving the focus away cl
 		onclick={c.toggle}
 	>
 		<i class="fa-solid fa-filter"></i>
-		<span class="word">{prefix}</span>
+		<span class="prefix">{prefix}</span>
 		<span class="name">{options.find((option) => option.value === value)?.label}</span>
 		<i class="fa-solid fa-chevron-down"></i>
 	</button>
@@ -59,7 +59,7 @@ A choice, Escape, Shift+Tab, a pointer down outside, or moving the focus away cl
 </div>
 
 <style>
-	.show {
+	.filter {
 		position: relative;
 		min-width: 0;
 	}
@@ -91,7 +91,7 @@ A choice, Escape, Shift+Tab, a pointer down outside, or moving the focus away cl
 	.button i {
 		font-size: 0.688rem;
 	}
-	.word {
+	.prefix {
 		font-weight: 600;
 		color: var(--nimble-ui-ink-muted);
 	}
