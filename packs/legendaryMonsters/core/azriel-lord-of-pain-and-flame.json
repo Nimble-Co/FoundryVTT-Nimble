@@ -447,7 +447,7 @@
 							"id": "3NUDujUa2TRwbSEz",
 							"type": "damage",
 							"damageType": "fire",
-							"formula": "3d12",
+							"formula": "3d12+10",
 							"parentContext": null,
 							"parentNode": null,
 							"on": {

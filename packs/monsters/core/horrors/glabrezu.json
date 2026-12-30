@@ -10,9 +10,9 @@
 			"damageVulnerabilities": [],
 			"damageImmunities": [],
 			"hp": {
-				"max": 140,
+				"max": 110,
 				"temp": 0,
-				"value": 140
+				"value": 110
 			},
 			"sizeCategory": "large"
 		},
