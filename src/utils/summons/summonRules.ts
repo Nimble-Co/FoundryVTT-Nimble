@@ -72,6 +72,10 @@ export interface SummonRules {
 	controlInCombat: SummonController | null;
 	controlOutOfCombat: SummonController | null;
 	turnTiming: SummonTurnTiming | null;
+	deathSummonUuid?: string;
+	deathSummonCount?: string;
+	deathSummonRange?: number | null;
+	attackDicePerUpcast?: number | null;
 	commandCost: number | null;
 	commandsPerTurn: number | null;
 	actionsPerTurn: number | null;

@@ -5203,6 +5203,22 @@
 					"ownTurn": "A turn of its own",
 					"controllerChoice": "Whenever its controller chooses"
 				},
+				"deathSummonUuid": {
+					"label": "Summon on death",
+					"hint": "Choose an item with a token summon rule. Its creatures appear when this summon dies."
+				},
+				"deathSummonCount": {
+					"label": "Number summoned on death",
+					"hint": "Use @upcastSteps for the number of tiers above the base cast."
+				},
+				"deathSummonRange": {
+					"label": "Placement range on death",
+					"hint": "Maximum spaces from the fallen creature."
+				},
+				"attackDicePerUpcast": {
+					"label": "Attack dice per upcast",
+					"hint": "Extra dice of the same size on the summoned creature’s primary damage roll per tier above the base cast."
+				},
 				"commandCost": {
 					"label": "Commanding costs",
 					"hint": "Actions the controller spends to command it. Leave empty when the feature does not say; 0 means commanding is free, which is a different answer."

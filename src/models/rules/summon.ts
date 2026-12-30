@@ -81,6 +81,31 @@ function schema() {
 		controlInCombat: unsetChoice(SUMMON_CONTROLLERS, 'controlInCombat'),
 		controlOutOfCombat: unsetChoice(SUMMON_CONTROLLERS, 'controlOutOfCombat'),
 		turnTiming: unsetChoice(SUMMON_TURN_TIMINGS, 'turnTiming'),
+		deathSummonUuid: new fields.StringField(
+			withWidget({
+				required: true,
+				nullable: false,
+				blank: true,
+				initial: '',
+				label: 'NIMBLE.rules.summon.deathSummonUuid.label',
+				hint: 'NIMBLE.rules.summon.deathSummonUuid.hint',
+				widget: 'documentUuid',
+				documentTypes: ['Item'],
+			}),
+		),
+		deathSummonCount: new fields.StringField(
+			withWidget({
+				required: true,
+				nullable: false,
+				blank: true,
+				initial: '',
+				label: 'NIMBLE.rules.summon.deathSummonCount.label',
+				hint: 'NIMBLE.rules.summon.deathSummonCount.hint',
+				widget: 'formula',
+			}),
+		),
+		deathSummonRange: unsetCount('deathSummonRange', 0),
+		attackDicePerUpcast: unsetCount('attackDicePerUpcast', 0),
 		commandCost: unsetCount('commandCost', 0),
 		commandsPerTurn: unsetCount('commandsPerTurn', 1),
 		actionsPerTurn: unsetCount('actionsPerTurn', 0),
@@ -187,6 +212,10 @@ class SummonRule extends NimbleBaseRule<SummonRule.Schema> {
 	declare controlInCombat: SummonController | null;
 	declare controlOutOfCombat: SummonController | null;
 	declare turnTiming: SummonTurnTiming | null;
+	declare deathSummonUuid: string;
+	declare deathSummonCount: string;
+	declare deathSummonRange: number | null;
+	declare attackDicePerUpcast: number | null;
 	declare commandCost: number | null;
 	declare commandsPerTurn: number | null;
 	declare actionsPerTurn: number | null;
@@ -241,6 +270,10 @@ class SummonRule extends NimbleBaseRule<SummonRule.Schema> {
 				controlInCombat: this.controlInCombat,
 				controlOutOfCombat: this.controlOutOfCombat,
 				turnTiming: this.turnTiming,
+				deathSummonUuid: this.deathSummonUuid,
+				deathSummonCount: this.deathSummonCount,
+				deathSummonRange: this.deathSummonRange,
+				attackDicePerUpcast: this.attackDicePerUpcast,
 				commandCost: this.commandCost,
 				commandsPerTurn: this.commandsPerTurn,
 				actionsPerTurn: this.actionsPerTurn,
