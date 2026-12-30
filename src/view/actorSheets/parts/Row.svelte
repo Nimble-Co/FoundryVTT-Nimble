@@ -9,6 +9,7 @@ One thing in a list on the character sheet: an item, a spell, a feature, a react
 
 An item that you can equip gets `onequip`: the tag after the name is then a toggle, EQUIPPED or EQUIP.
 The row stays one button with the tag on top of it.
+A row with a `note` is greyed, and the note is a chip after the name: what replaces the thing.
 
 In edit mode, `fields` replaces the cost with the numbers that you type, and the row does not act. `end` is controls after the cost and before the pen. `dim` fades a row that has no window.
 -->
@@ -25,6 +26,7 @@ In edit mode, `fields` replaces the cost with the numbers that you type, and the
 		icon,
 		tag,
 		tagOn = false,
+		note,
 		onequip,
 		equipped = false,
 		summary,
@@ -86,6 +88,7 @@ In edit mode, `fields` replaces the cost with the numbers that you type, and the
 			{:else if tag}
 				<em class="tag" class:on={tagOn}>{tag}</em>
 			{/if}
+			{#if note}<span class="note">{note}</span>{/if}
 		</span>
 		{#if summary && summaryIcon}
 			<span class="sm si {summaryTone ?? ''}"
@@ -96,7 +99,7 @@ In edit mode, `fields` replaces the cost with the numbers that you type, and the
 	{#if withCost}<RowCost {...cost} />{/if}
 {/snippet}
 
-<div class="row {rowState ?? ''}" class:open class:touch class:dim>
+<div class="row {rowState ?? ''}" class:open class:touch class:dim class:muted={!!note}>
 	<div class="rw">
 		<span class="x">
 			<RowButton kind="expand" {open} {name} controls={pid} {touch} onclick={toggle} />
@@ -303,6 +306,24 @@ In edit mode, `fields` replaces the cost with the numbers that you type, and the
 		white-space: nowrap;
 		box-shadow: inset 0 0 0 1px var(--nimble-ui-ring);
 		color: var(--nimble-ui-ink-muted);
+	}
+	.note {
+		padding: 0 6px;
+		border-radius: 3px;
+		font-size: 0.719rem;
+		font-weight: 600;
+		line-height: 18px;
+		white-space: nowrap;
+		box-shadow: inset 0 0 0 1px var(--nimble-ui-ring);
+		color: var(--nimble-ui-ink-muted);
+	}
+	.muted .nm,
+	.muted .sm {
+		color: var(--nimble-ui-ink-muted);
+	}
+	.muted :global(.tile) {
+		filter: grayscale(1);
+		opacity: 0.55;
 	}
 	.tag.on {
 		box-shadow: none;

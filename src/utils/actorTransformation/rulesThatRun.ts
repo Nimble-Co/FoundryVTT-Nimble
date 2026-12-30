@@ -17,6 +17,9 @@ const NUMBER_OF_RULE: Partial<Record<string, ActorTransformNumberRow>> = {
 	damageReduction: 'defenses',
 };
 
+/** A replaced feature keeps its pools, so no stored charge is cut while it is replaced. */
+const POOL_RULES = new Set(['chargePool', 'dicePool', 'poolMaxBonus', 'modifyPool']);
+
 /**
  * Rules that always run: the numbers that are always the actor's own (ability scores, skills, Wounds and
  * Hit Dice), and the rules that shape pools, so no stored value is cut in a Form.
@@ -36,7 +39,8 @@ const ALWAYS_RUN = new Set([
 /**
  * The rules of `item` on `actor` that run now, from the item's prepared `unusable`. A part of a Form that is
  * not on has none. An Unusable item keeps only the rules of a number that the Form keeps or that is always
- * its own, and its pool rules. Data preparation gives the `form` it found; other readers leave it out.
+ * its own, and its pool rules. A replaced feature keeps only its pool rules. Data preparation gives the
+ * `form` it found; other readers leave it out.
  */
 export function rulesThatRun<Rule extends { type?: string }>(
 	actor: ActorTransformHolder | null | undefined,
@@ -46,6 +50,7 @@ export function rulesThatRun<Rule extends { type?: string }>(
 ): Rule[] {
 	if (item.unusable === ACTOR_TRANSFORM_ENDED_REASON) return [];
 	const all = [...rules];
+	if (item.replacedBy) return all.filter(({ type = '' }) => POOL_RULES.has(type));
 	if (!item.unusable) return all;
 	const numbers = (form === undefined ? currentActorTransform(actor ?? {}) : form)?.numbers;
 	return all.filter(({ type = '' }) => {

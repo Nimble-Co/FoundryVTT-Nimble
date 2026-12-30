@@ -10,12 +10,14 @@
 		selectedFeatures,
 		onSelect,
 		hideGroupName = false,
+		hiddenUuids,
 	}: FeatureGroupSelectionProps = $props();
 
 	const state = createFeatureGroupSelectionState(() => ({
 		groupName,
 		group,
 		selectedFeatures,
+		hiddenUuids,
 	}));
 </script>
 

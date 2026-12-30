@@ -2,6 +2,7 @@ import type { Snippet } from 'svelte';
 
 import type { NimbleFeatureItem } from '#documents/item/feature.js';
 import type { ClassFeatureIndex } from '#utils/classProgression/getClassFeatures.ts';
+import type { FeatureGroupReplacements } from '#utils/optionSwap/featureGroupReplacements.ts';
 
 /**
  * A selection group offered at a given level, with the number of features
@@ -84,6 +85,8 @@ export interface FeatureGroupSelectionProps {
 	 * duplicate title.
 	 */
 	hideGroupName?: boolean;
+	/** Candidates not to list, though they still count for the group. A selected one is listed. */
+	hiddenUuids?: ReadonlySet<string>;
 }
 
 export interface LevelUpFeatureOptionPickerProps {
@@ -96,6 +99,10 @@ export interface LevelUpFeatureOptionPickerProps {
 	ownedItemUuids: Set<string>;
 	/** Pre-built class-feature index, reused to resolve the option's sub-item pool. */
 	classFeatureIndex: ClassFeatureIndex | null;
+	/** The groups the character's rules offer in place of a group an option names. */
+	featureGroupReplacements?: FeatureGroupReplacements;
+	/** Items another picker of the same window picked. They are not offered here. */
+	pickedElsewhere?: ReadonlySet<string>;
 	onSelect: (optionId: string) => void;
 	onSubItemSelect: (uuid: string) => void;
 }
@@ -110,6 +117,7 @@ export interface LevelUpClassFeatureSelectionProps {
 	ownedItemUuids: Set<string>;
 	/** Pre-built class-feature index, forwarded to each option picker for sub-item lookups. */
 	classFeatureIndex: ClassFeatureIndex | null;
+	featureGroupReplacements?: FeatureGroupReplacements;
 	loading?: boolean;
 }
 

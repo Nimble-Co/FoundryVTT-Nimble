@@ -10,6 +10,7 @@ stubSchemaFieldRenderGlobals();
 type RuleClassLike = {
 	defineSchema: () => Record<string, foundry.data.fields.DataField.Any>;
 	formLayout?: unknown;
+	usesPredicate?: boolean;
 };
 
 const updateRule = vi.fn().mockResolvedValue(undefined);
@@ -562,24 +563,29 @@ describe('RuleCard without a form layout', () => {
 		);
 	});
 
-	it.each(others)('%s keeps the flat field list and the condition in Advanced', (type) => {
-		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-		const RuleClass = CONFIG.NIMBLE.ruleDataModels[type] as unknown as RuleClassLike;
-		const rule = initialRule(type);
-		const schema = RuleClass.defineSchema();
-		const editable = Object.keys(schema).filter(
-			(name) => !FIXED_FIELDS.has(name) && isFieldShown(schema[name], rule),
-		);
+	it.each(others)(
+		'%s keeps the flat field list, and the condition in Advanced when it uses one',
+		(type) => {
+			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+			const RuleClass = CONFIG.NIMBLE.ruleDataModels[type] as unknown as RuleClassLike;
+			const rule = initialRule(type);
+			const schema = RuleClass.defineSchema();
+			const editable = Object.keys(schema).filter(
+				(name) => !FIXED_FIELDS.has(name) && isFieldShown(schema[name], rule),
+			);
 
-		const { container } = render(RuleCard, { rule, manager });
-		const body = bodyOf(container);
+			const { container } = render(RuleCard, { rule, manager });
+			const body = bodyOf(container);
 
-		expect(body.querySelector('.nimble-rule-form')).toBeFalsy();
-		expect(body.querySelectorAll(':scope > .nimble-field-row')).toHaveLength(editable.length);
-		const advanced = container.querySelector('.nimble-rule-card__advanced') as HTMLElement;
-		expect(advanced.querySelector('.nimble-predicate-builder')).toBeTruthy();
-		warnSpy.mockRestore();
-	});
+			expect(body.querySelector('.nimble-rule-form')).toBeFalsy();
+			expect(body.querySelectorAll(':scope > .nimble-field-row')).toHaveLength(editable.length);
+			const advanced = container.querySelector('.nimble-rule-card__advanced') as HTMLElement;
+			expect(!!advanced.querySelector('.nimble-predicate-builder')).toBe(
+				RuleClass.usesPredicate !== false,
+			);
+			warnSpy.mockRestore();
+		},
+	);
 });
 
 describe('RuleCard with no form layout (Use an item for free)', () => {

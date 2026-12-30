@@ -1,6 +1,6 @@
 <!--
 @component
-Roll Initiative, in all states: it rolls in combat, adds the hero first when the auto-add setting is on,
+Roll Initiative until the combatant has rolled: it rolls in combat, adds the hero first when the auto-add setting is on,
 and rolls to chat out of combat. It waits while a roll is on its way.
 -->
 <script lang="ts">
@@ -10,16 +10,18 @@ and rolls to chat out of combat. It waits while a roll is on its way.
 	let { initiative, editing, perform }: HeroInitiativeProps = $props();
 </script>
 
-<button
-	type="button"
-	class="nimble-u-reset-button initiative"
-	aria-busy={!initiative.intent}
-	disabled={editing || !initiative.intent}
-	onclick={() => initiative.intent && perform(initiative.intent)}
->
-	<i class="fa-solid fa-dice-d20"></i>{initiative.label}
-	<span class="mod">{initiative.mod}<RollModeMark mode={initiative.rollMode} /></span>
-</button>
+{#if initiative}
+	<button
+		type="button"
+		class="nimble-u-reset-button initiative"
+		aria-busy={!initiative.intent}
+		disabled={editing || !initiative.intent}
+		onclick={() => initiative?.intent && perform(initiative.intent)}
+	>
+		<i class="fa-solid fa-dice-d20"></i>{initiative.label}
+		<span class="mod">{initiative.mod}<RollModeMark mode={initiative.rollMode} /></span>
+	</button>
+{/if}
 
 <style>
 	.initiative {

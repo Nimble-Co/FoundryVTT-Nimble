@@ -57,6 +57,7 @@ function createActor(
 		items: {
 			has: (id: string) => items.some((item) => item.id === id),
 			find: (predicate: (item: ItemFixture) => boolean) => items.find(predicate),
+			[Symbol.iterator]: () => items[Symbol.iterator](),
 		},
 		canStoreDroppedObjectInContainer: vi.fn(() => options.canStore ?? true),
 		createEmbeddedDocuments: vi.fn(async (_type: string, sources: Record<string, unknown>[]) =>
@@ -147,22 +148,21 @@ describe('routeItemDrop', () => {
 				system: { parentClass: 'berserker', identifier: 'mountainheart' },
 			});
 
-		it('refuses a subclass below level 3', async () => {
+		it('creates a subclass on a character below level 3', async () => {
 			const actor = createActor('character', {
 				level: 2,
 				classes: { berserker: { identifier: 'berserker' } },
 			});
 
-			expect(await drop(actor, subclass())).toEqual({ kind: 'refused' });
-			expect(globals().ui.notifications.warn).toHaveBeenCalledWith(
-				'You must be at least level 3 to select a subclass. You are currently level 2.',
-			);
+			expect((await drop(actor, subclass())).kind).toBe('created');
+			expect(createdSources(actor).map((source) => source.type)).toEqual(['subclass']);
 		});
 
-		it('refuses a subclass of a class the character does not have', async () => {
+		it('creates a subclass of a class the character does not have', async () => {
 			const actor = createActor('character', { level: 3 });
 
-			expect(await drop(actor, subclass())).toEqual({ kind: 'refused' });
+			expect((await drop(actor, subclass())).kind).toBe('created');
+			expect(createdSources(actor).map((source) => source.type)).toEqual(['subclass']);
 		});
 
 		it('creates a subclass that matches a class of a level 3 character', async () => {

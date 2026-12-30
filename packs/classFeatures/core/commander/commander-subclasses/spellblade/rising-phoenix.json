@@ -74,6 +74,16 @@
 				"chargePoolIdentifier": "",
 				"watch": "self",
 				"reach": 0
+			},
+			{
+				"type": "replaceFeature",
+				"disabled": false,
+				"id": "rising-phoenix-replaces",
+				"identifier": "",
+				"label": "",
+				"predicate": {},
+				"priority": 5,
+				"feature": "i-can-do-this-all-day"
 			}
 		],
 		"activation": {
@@ -146,11 +156,9 @@
 		"featureType": "class",
 		"class": "commander",
 		"group": "spellblade",
-		"gainedAtLevel": 1,
+		"gainedAtLevel": null,
 		"subclass": true,
-		"gainedAtLevels": [
-			1
-		]
+		"gainedAtLevels": []
 	},
 	"effects": [
 		{

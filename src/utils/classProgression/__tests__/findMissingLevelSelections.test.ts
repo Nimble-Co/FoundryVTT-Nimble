@@ -282,8 +282,7 @@ describe('Master of Forms (2): the 2 more Chimeric Boons of a Circle of Fang & C
 			level,
 			boonHoldings(held),
 			[],
-			[],
-			{ index: subclassIndex, featureGroup: subclass },
+			{ subclass: { index: subclassIndex, featureGroup: subclass } },
 		);
 		return findGap(gaps, 'chimeric-boon');
 	}
@@ -316,8 +315,7 @@ describe('Master of Forms (2): the 2 more Chimeric Boons of a Circle of Fang & C
 			boonHoldings(6),
 			[],
 			null,
-			[],
-			{ index: subclassIndex, featureGroup: FANG },
+			{ subclass: { index: subclassIndex, featureGroup: FANG } },
 		);
 		const boons = pools.find((pool) => pool.poolKey === 'chimeric-boon');
 

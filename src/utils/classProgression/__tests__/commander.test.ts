@@ -59,7 +59,7 @@ const EXPECTED = {
 	caster: false,
 	manaFormula: '',
 	subclassCount: 3,
-	subclassSelectLevel: 1,
+	subclassSelectLevel: 3,
 };
 
 /** Deduped union of every feature the report lists under `auto` at any level. */

@@ -17,7 +17,7 @@ The rail is always visible, whatever tab is open:
 - **HP** and **Temp HP.** Your current, maximum, and temporary hit points. Click a number to type a new one. The HP plate shows when you are Bloodied (half HP or less) or Dying (0 HP).
 - **Wounds.** A meter with one segment per wound that your character can take. Click a segment to add or remove a wound.
 - **Armor and speed.** Your armor value and your walking speed.
-- **Roll Initiative.** Rolls initiative. If a combat is running, this also handles joining it. The roll posts an [Initiative card](../playing/dice-and-chat.md#the-initiative-card) that tells how many actions you start with.
+- **Roll Initiative.** Rolls initiative. If a combat is running, this also handles joining it. Once you roll in combat, the action tracker replaces this button. The roll posts an [Initiative card](../playing/dice-and-chat.md#the-initiative-card) that tells how many actions you start with.
 - **Field Rest** and **Safe Rest.** Only out of combat. See [Rest & Recovery](../playing/rest-and-recovery.md).
 - **Actions.** During combat, a box shows if it is your turn and your actions left. See [The action tracker](#the-action-tracker).
 - **Meters.** Hit Dice, mana (only if your class uses mana), dice pools, and the resource pools of your features. See [Dice pools and charges](#dice-pools-and-charges).
@@ -31,7 +31,9 @@ The sheet opens out of edit mode, so you cannot change your hero by accident. Cl
 
 ### The action tracker
 
-When you are in a combat, the **Actions** box in the rail shows your actions as pips. Click a pip to spend or recover an action. When it is not your turn, a reaction spends 1 action, and you start your next turn with the actions that are left. If you end your turn with actions left, the box asks first.
+When you are in a combat, the **Actions** box in the rail shows your actions as pips. Click a pip to spend or recover an action. When it is not your turn, a reaction spends 1 action, and you start your next turn with the actions that are left.
+
+On your turn, **End Turn** fills the bottom of the box. If you have actions left, choose **End Turn** again to confirm or **Continue Turn** to keep playing.
 
 ### The narrow form
 
@@ -83,6 +85,8 @@ A count above one asks how many. Moving an equipped object says it will be unequ
 Your class features, subclass features, ancestry, background, and boons, grouped by category. Click a feature to use it, or to post its details to chat. While you have an effect that a feature gave, such as Raging, its row shows **Active**. A click on the row still uses the feature, for example to Rage again.
 
 Everything a class gives you sits under that class. The features it hands you automatically come first, then your subclass and the features it brings, then each named set of choices the class offers under a heading of its own, taken from the name of the set. A Shadowmancer sees **Lesser Invocations** and **Greater Invocations** as separate headings under their class rather than one long list, and a class offering no such choices shows no extra headings at all. Ancestry and background keep their own sections below. In each group, the features are in the order of the level at which you got them.
+
+A feature that another feature of yours replaces stays in its group, greyed, with a note such as **Replaced by Rising Phoenix**. It has no use and gives no window or offer, and it is not on the Actions tab. You can still open its text and its window. When the feature that replaces it goes, it works again.
 
 ### Spells
 
