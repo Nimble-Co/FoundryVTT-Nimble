@@ -58,6 +58,7 @@ export type LastsUntilCheck =
 	| {
 			type: 'event';
 			event: LastsUntilEvent;
+			restType?: string;
 			actor: object | null;
 			itemUuid?: string | null;
 			effectName?: string | null;
@@ -243,7 +244,11 @@ function eventMomentReached(
 		if (check.type !== 'combatEnd' || !combatEndRelates(subject, check)) return false;
 		return countReached(moment, subject, index);
 	}
-	if (check.type !== 'event' || check.event !== moment.event) return false;
+	if (check.type !== 'event') return false;
+	if (moment.event === 'safeRest' || moment.event === 'fieldRest') {
+		const type = moment.event === 'safeRest' ? 'safe' : 'field';
+		if (check.event !== 'rest' || check.restType !== type) return false;
+	} else if (check.event !== moment.event) return false;
 
 	if (moment.event === 'effectEnds') {
 		return check.actor === subject.holder && sameName(check.effectName, moment.effectName);

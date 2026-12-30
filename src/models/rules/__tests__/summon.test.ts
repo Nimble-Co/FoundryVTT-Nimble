@@ -70,6 +70,7 @@ describe('SummonRule', () => {
 				'onSceneChange',
 				'whenUncommanded',
 				'maxActive',
+				'usePools',
 				'atCap',
 				'endConditions',
 			]) {

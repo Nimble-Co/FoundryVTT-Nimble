@@ -405,6 +405,15 @@ describe('event moments', () => {
 		...fields,
 	});
 
+	it.each(['safe', 'field'])('checks the configured ending for a %s rest', (restType) => {
+		const check = event({ actor: holder, event: 'rest', restType });
+		for (const ending of ['rest', 'safeRest', 'fieldRest'] as const) {
+			expect(
+				momentReached(moment({ kind: 'event', who: 'holder', event: ending }), subject(), check),
+			).toBe(ending === 'rest' || ending === `${restType}Rest`);
+		}
+	});
+
 	it('"until they attack" ends when the holder attacks, not the source', () => {
 		const theyAttack = moment({ kind: 'event', who: 'holder', event: 'attack' });
 

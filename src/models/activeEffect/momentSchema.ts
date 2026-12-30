@@ -1,3 +1,4 @@
+import { withWidget } from '../rules/_widgetOption.js';
 import {
 	CLOCKS,
 	EVENT_SUBJECTS,
@@ -40,7 +41,7 @@ const choice = <Choice extends string>(
 	});
 
 /** One moment that ends the effect. Fields that belong to another kind stay null or blank. */
-const momentSchema = () =>
+const momentSchema = (forRule = false) =>
 	new fields.SchemaField({
 		kind: choice(LASTS_UNTIL_KINDS, 'turn', 'kind'),
 		boundary: nullableChoice(TURN_BOUNDARIES, 'boundary'),
@@ -56,7 +57,21 @@ const momentSchema = () =>
 		}),
 		units: nullableChoice(TIME_UNITS, 'units'),
 		who: nullableChoice(EVENT_SUBJECTS, 'who'),
-		event: nullableChoice(LASTS_UNTIL_EVENTS, 'event'),
+		event: forRule
+			? new fields.StringField({
+					required: true,
+					nullable: true,
+					initial: null,
+					...momentLabels('event'),
+					choices: () =>
+						Object.fromEntries(
+							LASTS_UNTIL_EVENTS.map((event) => [
+								event,
+								`NIMBLE.rules.changeEffect.moments.choices.${event}`,
+							]),
+						),
+				})
+			: nullableChoice(LASTS_UNTIL_EVENTS, 'event'),
 		effectName: new fields.StringField({
 			required: true,
 			nullable: false,
@@ -68,12 +83,15 @@ const momentSchema = () =>
 			{ required: true, nullable: false, initial: () => [], ...momentLabels('damageTypes') },
 		),
 		/** The condition rows of "only if a condition is true". Empty: in every case. */
-		predicate: new fields.ObjectField({
-			required: true,
-			nullable: false,
-			initial: () => ({}),
-			...momentLabels('predicate'),
-		}),
+		predicate: new fields.ObjectField(
+			withWidget({
+				widget: 'predicate',
+				required: true,
+				nullable: false,
+				initial: () => ({}),
+				...momentLabels('predicate'),
+			}),
+		),
 	});
 
 export { choice, momentSchema };

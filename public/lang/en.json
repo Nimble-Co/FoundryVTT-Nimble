@@ -1606,6 +1606,8 @@
 					"effectEnds": "{effect} ended on {name}",
 					"wounded": "{name} is Bloodied",
 					"rest": "{name} rested",
+					"safeRest": "{name} took a Safe Rest",
+					"fieldRest": "{name} took a Field Rest",
 					"chargeGained": "{name} gained a charge",
 					"nextRoll": "{name} made a roll",
 					"nextDamage": "{name} dealt damage",
@@ -1627,6 +1629,8 @@
 				"loseConcentration": "It is no longer Concentrating",
 				"wounded": "It is Bloodied",
 				"rest": "It rests",
+				"safeRest": "It takes a Safe Rest",
+				"fieldRest": "It takes a Field Rest",
 				"chargeGained": "It gains a charge"
 			}
 		},
@@ -3561,6 +3565,8 @@
 						"wounded": "You are Bloodied",
 						"chargeGained": "You gain a charge",
 						"rest": "You rest",
+						"safeRest": "You take a Safe Rest",
+						"fieldRest": "You take a Field Rest",
 						"combatEnd": "Combat ends",
 						"gain": "You gain a condition or a named effect",
 						"applyEffect": "You apply a condition or a named effect",
@@ -5228,6 +5234,17 @@
 					"doNothing": "Nothing",
 					"gmDecides": "The GM decides"
 				},
+				"unit": "Meter label",
+				"unitHint": "Only changes the meter. Choose which options spend a use under Activation Options.",
+				"perHeal": "Per heal",
+				"perAttack": "Per attack",
+				"perUse": "Per use",
+				"usePools": "Use pools",
+				"usePoolsHint": "Each cast starts with fresh pools. Enter the pool identifier on each option that spends a use.",
+				"poolIdentifier": "Pool identifier",
+				"numberOfUses": "Number of Uses",
+				"numberOfUsesHint": "A number or formula. @castManaSpent is the total Mana paid. @upcastSteps is the number of tiers above base. Per-tier bonuses are added after this formula.",
+				"dismissWhenEmpty": "Dismiss when the last use is spent",
 				"maxActive": {
 					"label": "How many at once",
 					"hint": "A number or formula capping how many of this creature may be in play, such as min(@int, @level). Leave empty for no cap."
@@ -5707,6 +5724,8 @@
 				"wounded": { "base": "are Bloodied", "third": "is Bloodied" },
 				"chargeGained": { "base": "gain a charge", "third": "gains a charge" },
 				"rest": { "base": "rest", "third": "rests" },
+				"safeRest": { "base": "take a Safe Rest", "third": "takes a Safe Rest" },
+				"fieldRest": { "base": "take a Field Rest", "third": "takes a Field Rest" },
 				"combatEnd": { "base": "end", "third": "ends" },
 				"gain": { "base": "gain {name}", "third": "gains {name}" },
 				"applyEffect": { "base": "apply {name}", "third": "applies {name}" },

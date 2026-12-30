@@ -79,6 +79,7 @@ export interface SummonRules {
 	onSceneChange: SummonSceneChange | null;
 	whenUncommanded: SummonUncommanded | null;
 	maxActive: string;
+	usePools?: SummonUsePoolRule[];
 	atCap: SummonAtCap;
 	endConditions: Moment[];
 }
@@ -98,6 +99,13 @@ export interface SummonDefinition {
 	/** `maxActive` resolved against the summoner, or null when the feature sets no cap. */
 	resolvedMax: number | null;
 	rules: SummonRules;
+}
+
+export interface SummonUsePoolRule {
+	unit?: 'heal' | 'attack' | 'use';
+	identifier: string;
+	max: string;
+	dismissWhenEmpty: boolean;
 }
 
 /** Accumulator path on `actor.system` holding every summon this creature can make. */

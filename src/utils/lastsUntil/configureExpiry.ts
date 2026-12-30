@@ -12,6 +12,8 @@ const HOLDER_EVENTS: LastsUntilEvent[] = [
 	'loseConcentration',
 	'wounded',
 	'rest',
+	'safeRest',
+	'fieldRest',
 	'chargeGained',
 ];
 

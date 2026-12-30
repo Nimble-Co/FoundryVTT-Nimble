@@ -293,8 +293,8 @@ function onCreateChatMessage(
 	fireEvent('nextRoll', roller, {}, card);
 }
 
-function onRest(payload: { actor?: Actor | null }): void {
-	fireEvent('rest', payload?.actor ?? null);
+function onRest(payload: { actor?: Actor | null; restType?: string }): void {
+	fireEvent('rest', payload?.actor ?? null, { restType: payload?.restType });
 }
 
 function onChargeChanged(payload: {

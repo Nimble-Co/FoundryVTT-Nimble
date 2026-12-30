@@ -17,6 +17,7 @@ import {
 	type SummonSceneChange,
 	type SummonTurnTiming,
 	type SummonUncommanded,
+	type SummonUsePoolRule,
 } from '../../utils/summons/summonRules.js';
 import { momentSchema } from '../activeEffect/momentSchema.js';
 import { withWidget } from './_widgetOption.js';
@@ -97,6 +98,51 @@ function schema() {
 				widget: 'formula',
 			}),
 		),
+		usePools: new fields.ArrayField(
+			new fields.SchemaField({
+				identifier: new fields.StringField({
+					required: true,
+					nullable: false,
+					initial: '',
+					label: 'NIMBLE.rules.summon.poolIdentifier',
+				}),
+				max: new fields.StringField(
+					withWidget({
+						required: true,
+						nullable: false,
+						initial: '1',
+						widget: 'formula',
+						label: 'NIMBLE.rules.summon.numberOfUses',
+						hint: 'NIMBLE.rules.summon.numberOfUsesHint',
+					}),
+				),
+				unit: new fields.StringField({
+					required: true,
+					nullable: false,
+					initial: 'use',
+					label: 'NIMBLE.rules.summon.unit',
+					hint: 'NIMBLE.rules.summon.unitHint',
+					choices: () => ({
+						use: 'NIMBLE.rules.summon.perUse',
+						attack: 'NIMBLE.rules.summon.perAttack',
+						heal: 'NIMBLE.rules.summon.perHeal',
+					}),
+				}),
+				dismissWhenEmpty: new fields.BooleanField({
+					required: true,
+					nullable: false,
+					initial: false,
+					label: 'NIMBLE.rules.summon.dismissWhenEmpty',
+				}),
+			}),
+			{
+				required: true,
+				nullable: false,
+				initial: () => [],
+				label: 'NIMBLE.rules.summon.usePools',
+				hint: 'NIMBLE.rules.summon.usePoolsHint',
+			},
+		),
 		atCap: new fields.StringField({
 			required: true,
 			nullable: false,
@@ -107,7 +153,7 @@ function schema() {
 			label: 'NIMBLE.rules.summon.atCap.label',
 			hint: 'NIMBLE.rules.summon.atCap.hint',
 		}),
-		endConditions: new fields.ArrayField(momentSchema(), {
+		endConditions: new fields.ArrayField(momentSchema(true), {
 			required: true,
 			nullable: false,
 			initial: () => [],
@@ -148,6 +194,7 @@ class SummonRule extends NimbleBaseRule<SummonRule.Schema> {
 	declare onSceneChange: SummonSceneChange | null;
 	declare whenUncommanded: SummonUncommanded | null;
 	declare maxActive: string;
+	declare usePools: Required<SummonUsePoolRule>[];
 	declare atCap: SummonAtCap;
 
 	static override defineSchema(): SummonRule.Schema {
@@ -201,6 +248,7 @@ class SummonRule extends NimbleBaseRule<SummonRule.Schema> {
 				onSceneChange: this.onSceneChange,
 				whenUncommanded: this.whenUncommanded,
 				maxActive: this.maxActive,
+				usePools: this.usePools,
 				atCap: this.atCap,
 				endConditions: [...this.endConditions] as SummonDefinition['rules']['endConditions'],
 			},
