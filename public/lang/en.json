@@ -5232,6 +5232,12 @@
 					"label": "Attack dice per upcast",
 					"hint": "Extra dice of the same size on the summoned creature’s primary damage roll per tier above the base cast."
 				},
+				"commandMode": {
+					"label": "Minion attacks",
+					"hint": "Group matching attacks into one command or activate each minion separately. If blank, a stated command cost groups attacks and an empty cost keeps them separate.",
+					"group": "One command for the group",
+					"individual": "One minion at a time"
+				},
 				"commandCost": {
 					"label": "Commanding costs",
 					"hint": "Actions the controller spends to command it. Leave empty when the feature does not say; 0 means commanding is free, which is a different answer."

@@ -7,12 +7,17 @@ Nimble publishes no general summoning rule. Every feature that brings a creature
 - **Controlled in combat by** → `The summoner`
 - **Controlled out of combat by** → leave empty
 - **Commanding costs** → `1`
+- **Minion attacks** → `One command for the group`
 - **Commands per turn** → `1`
 - **How many at once** → `min(@int, @level)`
 - **At the cap** → `Refuse the summon`
 - **Ends when** → a line for *combat ends*
 
 Commanding a shadow minion costs an action and can be done once a turn, and the spell commands every minion at once rather than one of them. Out-of-combat control is left empty because the spell never says: the minions simply leave.
+
+For your own group, put a **Summon** rule on the feature or spell, choose a token minion and set **Minion attacks** to **One command for the group**. Give the minion an action with a damage roll and reach. Its walking speed sets how far it can move. Each selected attacker can have one target, and attacks against the same target share a roll card. The command costs actions once, even across several targets. Choose **One minion at a time** for separate activations. Existing rules with this field blank group attacks when a command cost is set, including zero.
+
+Use **Modify Summon Command** on a feature with the same summon identifier to change the damage die or reach, offer maximum damage at the cost of a minion’s life, or summon another creature beside a target on a natural maximum.
 
 **Example: the Beastmaster's companion.** A companion with no token at all.
 

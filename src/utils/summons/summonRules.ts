@@ -40,6 +40,8 @@ export const SUMMON_SCENE_CHANGES = ['persist', 'end'] as const;
 /** What the creature does on a turn it is given no command. */
 export const SUMMON_UNCOMMANDED = ['doNothing', 'gmDecides'] as const;
 
+export const SUMMON_COMMAND_MODES = ['group', 'individual'] as const;
+export type SummonCommandMode = (typeof SUMMON_COMMAND_MODES)[number];
 export type SummonPresence = (typeof SUMMON_PRESENCES)[number];
 export type SummonBroughtIn = (typeof SUMMON_BROUGHT_IN)[number];
 export type SummonController = (typeof SUMMON_CONTROLLERS)[number];
@@ -76,6 +78,7 @@ export interface SummonRules {
 	deathSummonCount?: string;
 	deathSummonRange?: number | null;
 	attackDicePerUpcast?: number | null;
+	commandMode?: SummonCommandMode | null;
 	commandCost: number | null;
 	commandsPerTurn: number | null;
 	actionsPerTurn: number | null;

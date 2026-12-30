@@ -67,6 +67,7 @@ describe('SummonRule', () => {
 				'deathSummonCount',
 				'deathSummonRange',
 				'attackDicePerUpcast',
+				'commandMode',
 				'commandCost',
 				'commandsPerTurn',
 				'actionsPerTurn',
@@ -91,6 +92,7 @@ describe('SummonRule', () => {
 				'controlInCombat',
 				'controlOutOfCombat',
 				'turnTiming',
+				'commandMode',
 				'commandCost',
 				'commandsPerTurn',
 				'actionsPerTurn',
@@ -160,13 +162,16 @@ describe('SummonRule', () => {
 
 		it('keeps a stated command cost of 0 distinct from an unstated one', () => {
 			const actor = createMockActor();
-			const free = createRule({ commandCost: 0 }, actor);
+			const free = createRule({ commandMode: 'group', commandCost: 0 }, actor);
 			free.afterPrepareData();
 
 			const unstated = createMockActor();
 			createRule({ commandCost: null }, unstated).afterPrepareData();
 
-			expect(publishedSummons(actor)[0].rules.commandCost).toBe(0);
+			expect(publishedSummons(actor)[0].rules).toMatchObject({
+				commandMode: 'group',
+				commandCost: 0,
+			});
 			expect(publishedSummons(unstated)[0].rules.commandCost).toBeNull();
 		});
 

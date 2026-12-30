@@ -1,6 +1,7 @@
 import {
 	SUMMON_AT_CAP,
 	SUMMON_BROUGHT_IN,
+	SUMMON_COMMAND_MODES,
 	SUMMON_CONTROLLERS,
 	SUMMON_DISPOSITIONS,
 	SUMMON_PRESENCES,
@@ -10,6 +11,7 @@ import {
 	SUMMONS_PATH,
 	type SummonAtCap,
 	type SummonBroughtIn,
+	type SummonCommandMode,
 	type SummonController,
 	type SummonDefinition,
 	type SummonDisposition,
@@ -106,6 +108,7 @@ function schema() {
 		),
 		deathSummonRange: unsetCount('deathSummonRange', 0),
 		attackDicePerUpcast: unsetCount('attackDicePerUpcast', 0),
+		commandMode: unsetChoice(SUMMON_COMMAND_MODES, 'commandMode'),
 		commandCost: unsetCount('commandCost', 0),
 		commandsPerTurn: unsetCount('commandsPerTurn', 1),
 		actionsPerTurn: unsetCount('actionsPerTurn', 0),
@@ -216,6 +219,7 @@ class SummonRule extends NimbleBaseRule<SummonRule.Schema> {
 	declare deathSummonCount: string;
 	declare deathSummonRange: number | null;
 	declare attackDicePerUpcast: number | null;
+	declare commandMode: SummonCommandMode | null;
 	declare commandCost: number | null;
 	declare commandsPerTurn: number | null;
 	declare actionsPerTurn: number | null;
@@ -274,6 +278,7 @@ class SummonRule extends NimbleBaseRule<SummonRule.Schema> {
 				deathSummonCount: this.deathSummonCount,
 				deathSummonRange: this.deathSummonRange,
 				attackDicePerUpcast: this.attackDicePerUpcast,
+				commandMode: this.commandMode,
 				commandCost: this.commandCost,
 				commandsPerTurn: this.commandsPerTurn,
 				actionsPerTurn: this.actionsPerTurn,

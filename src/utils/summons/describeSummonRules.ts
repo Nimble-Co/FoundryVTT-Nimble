@@ -43,6 +43,7 @@ export default function describeSummonRules(
 		choiceLine('controlInCombat', rules.controlInCombat),
 		choiceLine('controlOutOfCombat', rules.controlOutOfCombat),
 		choiceLine('turnTiming', rules.turnTiming),
+		...(rules.commandMode ? [choiceLine('commandMode', rules.commandMode)] : []),
 		countLine('commandCost', rules.commandCost),
 		countLine('commandsPerTurn', rules.commandsPerTurn),
 		countLine('actionsPerTurn', rules.actionsPerTurn),
