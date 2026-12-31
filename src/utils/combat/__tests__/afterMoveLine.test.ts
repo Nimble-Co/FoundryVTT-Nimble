@@ -238,6 +238,40 @@ describe('afterMoveWarning', () => {
 		expect(afterMoveWarning(check as never, hero as never, 'Hero')).toBeNull();
 	});
 
+	it('counts a creature next to an ally of the user as Distracted', () => {
+		const { add } = makeScene();
+		const hero = add('hero', 5, 5, { disposition: 1 });
+		add('guard', 6, 5);
+		const check = line('adjacentToCondition', { afterMoveStatus: 'distracted' });
+		expect(afterMoveWarning(check as never, hero as never, 'Hero')).not.toBeNull();
+
+		add('fighter', 7, 5, { disposition: 1 });
+		expect(afterMoveWarning(check as never, hero as never, 'Hero')).toBeNull();
+	});
+
+	it('still warns next to a dead creature that an ally of the user is next to', () => {
+		const { add } = makeScene();
+		const hero = add('hero', 5, 5, { disposition: 1 });
+		add('guard', 6, 5, { statuses: ['dead'] });
+		add('fighter', 7, 5, { disposition: 1 });
+		const check = line('adjacentToCondition', { afterMoveStatus: 'distracted' });
+
+		expect(afterMoveWarning(check as never, hero as never, 'Hero')).not.toBeNull();
+	});
+
+	it('still warns next to only allies, or for another condition', () => {
+		const { add } = makeScene();
+		const hero = add('hero', 5, 5, { disposition: 1 });
+		add('fighter', 6, 5, { disposition: 1 });
+		add('cleric', 7, 5, { disposition: 1 });
+		const distracted = line('adjacentToCondition', { afterMoveStatus: 'distracted' });
+		expect(afterMoveWarning(distracted as never, hero as never, 'Hero')).not.toBeNull();
+
+		add('guard', 5, 4);
+		const prone = line('adjacentToCondition', { afterMoveStatus: 'prone' });
+		expect(afterMoveWarning(prone as never, hero as never, 'Hero')).not.toBeNull();
+	});
+
 	it('measures from where the tokens stop, not from where their movement animation is', () => {
 		const { add } = makeScene();
 		const quarry = { quarry: [{ actorUuid: 'Actor.wolf', tokenUuid: null, name: 'Wolf' }] };

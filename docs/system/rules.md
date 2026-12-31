@@ -276,6 +276,7 @@ When no target is selected, bonuses with `targetCondition` are excluded. Bonuses
 
 - An empty predicate passes. A set predicate fails when `other` is null or absent, for example an attack with no target.
 - The domain is `buildTargetDomain(owner, other)`: the other creature's `target:*` tags (`getTargetDomain()`) plus the marks the owner put on it (`target:<flagKey>`).
+- `target:distracted` also passes when an ally of the owner is adjacent to the other creature (`isDistractedByAdjacency` in `src/utils/combat/isDistractedByAdjacency.ts`). It is measured on the scene's tokens at that moment, only when the tag decides the test, and it is never put on the creature. `targetCondition` does not have it.
 - The owner's domain and the item's domain are added without their `target:*` tags, so the owner's own target tags can not leak in. This is what lets one predicate mix the two sides, for example `{ "$or": ["target:distracted", "feature:supreme-execution"] }`.
 
 Who the other creature is depends on the side (`otherCreature()` in `src/utils/reroll/rerollEntries.ts`): the one target for `roller` and `ally` (`soleTarget`: none with 2 or more targets, so a rule that tests it does not run), and the attacker for `target`. So a `target`-side rule still tests `target:` tags, here of the one who rolled. `primaryDieBonus` passes the sole target of the attack.

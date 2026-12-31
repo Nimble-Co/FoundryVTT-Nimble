@@ -1,10 +1,28 @@
 import type { OtherCreature } from '#types/otherCreature.d.ts';
 import { Predicate, type RawPredicate } from '../../etc/Predicate.js';
 import { buildTargetDomain } from '../../utils/actor/conditionalBonuses.js';
+import { sideTokenOf } from '../../utils/actor/isEnemyAttacker.js';
+import {
+	isDistractedByAdjacency,
+	type SceneToken,
+} from '../../utils/combat/isDistractedByAdjacency.js';
+
+const DISTRACTED_TAG = 'target:distracted';
 
 interface RuleOwner {
+	uuid?: string | null;
 	getDomain(): Set<string>;
 	getFlag(scope: string, key: string): unknown;
+}
+
+/** `isDistractedByAdjacency` for two actors. False when they have no tokens on the same scene. */
+function hasAdjacentAlly(owner: RuleOwner | null | undefined, other: OtherCreature): boolean {
+	const token = sideTokenOf(other as Parameters<typeof sideTokenOf>[0]) as SceneToken | null;
+	if (!owner?.uuid || !token) return false;
+	const ownerToken = [...(token.parent?.tokens ?? [])].find(
+		(each) => each.actor?.uuid === owner.uuid,
+	);
+	return !!ownerToken && isDistractedByAdjacency(ownerToken, token);
 }
 
 /**
@@ -12,7 +30,9 @@ interface RuleOwner {
  * creature is" predicate asks for. The test sees the other creature's
  * `target:` tags with the marks the owner put on it, and the owner's and the
  * item's own tags without their `target:` tags. An empty predicate always
- * passes; a set one fails when there is no other creature.
+ * passes; a set one fails when there is no other creature. The tokens are
+ * measured only when `target:distracted` would make the predicate pass; no
+ * predicate can ask for a tag to be absent.
  */
 function otherCreatureMatches(
 	raw: Predicate | RawPredicate | null | undefined,
@@ -27,7 +47,9 @@ function otherCreatureMatches(
 	for (const tag of [...(owner?.getDomain() ?? []), ...itemDomain]) {
 		if (!tag.startsWith('target:')) domain.add(tag);
 	}
-	return predicate.test(domain);
+	if (predicate.test(domain)) return true;
+	domain.add(DISTRACTED_TAG);
+	return predicate.test(domain) && hasAdjacentAlly(owner, other);
 }
 
 /** `otherCreatureMatches` for a rule: its actor is the owner, its parent gives the item tags. */

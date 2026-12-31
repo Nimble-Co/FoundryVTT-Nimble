@@ -152,7 +152,7 @@ A **Change Die** row sets one die to a value, or adds a number, with no roll. Pi
 In combat, an attack card that hits a hero has a **Reactions** section: a button for each hero hit, and for each ally who can Interpose (one target only). It opens the Defend window. Each row shows its cost and the damage you take:
 
 - **Defend:** your Armor comes off the damage. It costs 1 more action in armor or a shield you are not proficient with.
-- **Interpose:** an ally within 2 spaces (or the range of an Interpose feature) becomes the target and takes the full damage. Move the tokens yourself.
+- **Interpose:** an ally within 2 spaces (or the range of an Interpose feature) becomes the target and takes the full damage. Both tokens must be Friendly: a hero gets no Interpose for a Neutral or Secret token. Move the tokens yourself.
 - **Interpose and Defend:** you become the target, and your Armor comes off.
 
 A window asks first when your reaction is spent, when you have no actions, or on your turn. Features that act when you Defend show there too. An attack back asks before the Defend is written. Choosing to attack rolls the damage on a card that targets the attacker. The GM applies it from that card, and the attacker's armor applies. Skipping the attack still lets the Defend happen. A move the feature still leaves to the table stays a line on the card.

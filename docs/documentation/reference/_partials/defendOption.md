@@ -17,7 +17,7 @@ The Defend Option rule is something the owner can do with a Defend. It shows in 
 5. The hero Interposes, and then Defends with the ticks the hero has now, at the Armor after the item.
 :::
 - **Second Defend**: the owner can Defend one more time in a round, until their next turn begins.
-- **When an Ally Defends**: a button on the card for the owner after an ally within **Range** Defends. **Range** is a formula, so `@auraReach` follows the owner's aura.
+- **When an Ally Defends**: a button on the card for the owner after an ally within **Range** Defends. A Neutral or Secret token is never an ally. **Range** is a formula, so `@auraReach` follows the owner's aura.
 
 **Damage** sets what the Defend does to the damage: the attack misses or no damage (the owner takes none), or half the damage in place of the Armor (rounds up). **More armor** adds a formula to the Armor. With several options on one Defend, the order is fixed: a miss or no damage, then half or the Armor, then the rest.
 
