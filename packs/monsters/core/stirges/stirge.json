@@ -227,7 +227,7 @@
 			"name": "Evasive Flier.",
 			"type": "monsterFeature",
 			"_id": "Hw9VKOXVZ0IXq6Jh",
-			"img": "icons/creatures/abilities/wing-membrane-red.webp",
+			"img": "icons/creatures/abilities/wing-batlike-red-pink.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",
@@ -275,7 +275,7 @@
 			"name": "Latched On.",
 			"type": "monsterFeature",
 			"_id": "WWERg03Wz4zCzT3f",
-			"img": "icons/creatures/abilities/wing-membrane-red.webp",
+			"img": "icons/creatures/abilities/wing-batlike-red-pink.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",

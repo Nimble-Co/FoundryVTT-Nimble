@@ -183,7 +183,7 @@
 			"name": "Summon Briarbanes.",
 			"type": "monsterFeature",
 			"_id": "greenSummonBriar1",
-			"img": "icons/magic/nature/root-vine-barred.webp",
+			"img": "icons/magic/nature/root-vine-entwined-thorns.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",
@@ -233,7 +233,7 @@
 			"name": "Root.",
 			"type": "monsterFeature",
 			"_id": "greenRootAction01",
-			"img": "icons/magic/nature/root-vine-caduceus.webp",
+			"img": "icons/magic/nature/root-vine-entangle-foot-green.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",
@@ -371,7 +371,7 @@
 			"name": "Thorn Shot.",
 			"type": "monsterFeature",
 			"_id": "greenThornShot01",
-			"img": "icons/magic/nature/thorns-vines-barrage.webp",
+			"img": "icons/magic/acid/projectile-needles-salvo-green.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",

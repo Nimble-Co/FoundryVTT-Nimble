@@ -188,7 +188,7 @@
 			"name": "Claws & Whip (2x).",
 			"type": "monsterFeature",
 			"_id": "9PcHHd8gVg1pv6sz",
-			"img": "icons/skills/melee/whip-bolt-blue.webp",
+			"img": "icons/weapons/misc/whip-red-yellow.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",

@@ -139,7 +139,7 @@
 			"name": "Fiercely Jealous.",
 			"type": "monsterFeature",
 			"_id": "lindFierceJealous",
-			"img": "icons/commodities/treasure/egg-gold.webp",
+			"img": "icons/commodities/treasure/egg-ornate-green-gold.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",
@@ -279,7 +279,7 @@
 			"name": "Constrict.",
 			"type": "monsterFeature",
 			"_id": "lindConstrict0001",
-			"img": "icons/creatures/reptiles/snake-hissing-green.webp",
+			"img": "icons/creatures/reptiles/snake-fangs-bite-green.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",
