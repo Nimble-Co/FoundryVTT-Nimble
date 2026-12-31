@@ -349,7 +349,7 @@
 			"name": "Reel In.",
 			"type": "monsterFeature",
 			"_id": "flytrapReelIn001",
-			"img": "icons/skills/melee/strike-hooked-above.webp",
+			"img": "icons/magic/nature/root-vine-hand-strike.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",

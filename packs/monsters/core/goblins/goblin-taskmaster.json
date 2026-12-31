@@ -209,7 +209,7 @@
 			"name": "Meat Shield.",
 			"type": "monsterFeature",
 			"_id": "E9oFUhnyB7PssXIs",
-			"img": "icons/equipment/shield/buckler-wooden-round.webp",
+			"img": "icons/equipment/shield/buckler-wooden-boss.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",

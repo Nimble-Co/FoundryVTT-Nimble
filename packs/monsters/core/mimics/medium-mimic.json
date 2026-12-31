@@ -140,7 +140,7 @@
 			"name": "Ambusher.",
 			"type": "monsterFeature",
 			"_id": "7EOfLjgwc31LzG2l",
-			"img": "icons/creatures/slimes/slime-face-melting-yellow-brown.webp",
+			"img": "icons/creatures/slimes/slime-face-melting-green.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",
@@ -189,7 +189,7 @@
 			"name": "Sticky.",
 			"type": "monsterFeature",
 			"_id": "er06GOmoIK7cRZmo",
-			"img": "icons/creatures/slimes/slime-face-melting-yellow-brown.webp",
+			"img": "icons/creatures/slimes/slime-face-melting-green.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",

@@ -329,7 +329,7 @@
 			"name": "Coiling Strike.",
 			"type": "monsterFeature",
 			"_id": "iUPaVF4MDEPoq7JR",
-			"img": "icons/creatures/reptiles/snake-tail-green.webp",
+			"img": "icons/creatures/reptiles/serpent-horned-green.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",

@@ -188,7 +188,7 @@
 			"name": "Wax Grip.",
 			"type": "monsterFeature",
 			"_id": "waxGripAction001",
-			"img": "icons/magic/death/hand-undead-skeleton-fire-yellow.webp",
+			"img": "icons/magic/death/hand-undead-skeleton-fire-green.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",

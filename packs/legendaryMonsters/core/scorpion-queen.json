@@ -187,7 +187,7 @@
 			"name": "Vulnerable Underbelly.",
 			"type": "monsterFeature",
 			"_id": "scorpBelly000001",
-			"img": "icons/skills/wounds/injury-triangle-flesh.webp",
+			"img": "icons/skills/wounds/injury-triple-slash-bleed.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",
@@ -307,7 +307,7 @@
 			"name": "Claw.",
 			"type": "monsterFeature",
 			"_id": "scorpClaw0000001",
-			"img": "icons/creatures/claws/claw-hooked-black.webp",
+			"img": "icons/creatures/claws/pincer-crab-brown.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",
@@ -420,7 +420,7 @@
 			"name": "Venom Stinger.",
 			"type": "monsterFeature",
 			"_id": "scorpStinger0001",
-			"img": "icons/commodities/biological/stinger-insect-green.webp",
+			"img": "icons/creatures/abilities/stinger-poison-scorpion-brown.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",

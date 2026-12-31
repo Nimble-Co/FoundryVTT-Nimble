@@ -140,7 +140,7 @@
 			"name": "Protect Master!",
 			"type": "monsterFeature",
 			"_id": "ratProtectMaster1",
-			"img": "icons/creatures/mammals/rodent-rat-leaping.webp",
+			"img": "icons/creatures/mammals/rodent-rat-green.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",
@@ -232,7 +232,7 @@
 			"name": "Filthblast.",
 			"type": "monsterFeature",
 			"_id": "ratFilthblast0001",
-			"img": "icons/magic/acid/projectile-bolts-smoke-green.webp",
+			"img": "icons/magic/acid/projectile-smoke-glowing.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",
@@ -306,7 +306,7 @@
 			"name": "Feeding time.",
 			"type": "monsterFeature",
 			"_id": "ratFeedingTime01",
-			"img": "icons/creatures/mammals/rodent-rat-smelling.webp",
+			"img": "icons/creatures/mammals/rodent-rat-diseaed-gray.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",

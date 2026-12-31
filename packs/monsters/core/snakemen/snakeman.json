@@ -140,7 +140,7 @@
 			"name": "Coiling strike.",
 			"type": "monsterFeature",
 			"_id": "QOaXFOO39SzKnszc",
-			"img": "icons/creatures/reptiles/snake-tail-green.webp",
+			"img": "icons/creatures/reptiles/serpent-horned-green.webp",
 			"system": {
 				"macro": "",
 				"identifier": "",
@@ -359,7 +359,7 @@
 				"subtype": "action"
 			},
 			"_id": "HAwzrIkXLFFxeQTY",
-			"img": "icons/creatures/reptiles/snake-tail-green.webp",
+			"img": "icons/magic/acid/projectile-smoke-glowing.webp",
 			"effects": [],
 			"folder": null,
 			"sort": 0,
