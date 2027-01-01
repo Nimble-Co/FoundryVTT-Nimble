@@ -193,6 +193,7 @@ Feature rules can then use this in their conditions (the Condition box), with te
 Details worth knowing:
 
 - "Enemies" is decided by token disposition: hostile tokens count non-hostile tokens as enemies, and vice versa.
+- "Allies", for a rule that counts adjacent allies, are two Friendly tokens or two Hostile tokens. A Neutral or Secret token is never an ally.
 - Whether corner-to-corner counts as adjacent follows Foundry's **Grid Diagonals** core setting, so it matches the ruler and every other measurement.
 - Adjacency is measured between token footprints, so a Large or bigger creature is adjacent when any of its spaces is.
 - The setting is a world setting, applies to the whole table, and requires a reload when changed.

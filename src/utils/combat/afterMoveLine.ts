@@ -1,11 +1,15 @@
-import type { MeasurableTokenDocument, OfferCard, TokenPosition } from '#types/movement.js';
+import type { MeasurableTokenDocument, OfferCard } from '#types/movement.js';
 import type { AfterMoveCheck } from '../../models/rules/grantActivation.js';
 import { readToggledEffects } from '../actor/toggledEffects.js';
 import localize from '../localize.js';
+import { areAllies } from '../movement/alliesWithin.js';
 import { relationOf } from '../movement/matchMovementTrigger.js';
 import { speakerTokenUuid } from '../movement/movementOffers.js';
 import { spacesBetween } from '../movement/spacesBetween.js';
+import { stopPosition } from '../movement/stopPosition.js';
 import { flattenEffectsTree } from '../treeManipulation/flattenEffectsTree.js';
+import { isDistractedByAdjacency, type SceneToken } from './isDistractedByAdjacency.js';
+import { isOut } from './isOut.js';
 
 const WARNINGS = 'NIMBLE.chat.grantedActionOffers.afterMoveWarnings';
 
@@ -39,30 +43,11 @@ export function afterMoveLineShown(card: OfferCard, tracking: boolean): boolean 
 	);
 }
 
-interface CheckedToken {
-	id?: string | null;
-	hidden?: boolean;
-	_source?: Partial<TokenPosition>;
-	actor?: {
-		uuid?: string;
-		statuses?: Set<string>;
-		getFlag?: (scope: string, key: string) => unknown;
-	} | null;
-	parent?: { tokens?: Iterable<CheckedToken> } | null;
+interface CheckedToken extends SceneToken {
+	actor?: (SceneToken['actor'] & { getFlag?: (scope: string, key: string) => unknown }) | null;
 }
 
-/** Where a token stops. A movement animation writes its frames into the document's position. */
-function stopPosition(token: CheckedToken): TokenPosition | undefined {
-	const source = token._source;
-	if (typeof source?.x !== 'number' || typeof source.y !== 'number') return undefined;
-	const position: TokenPosition = { x: source.x, y: source.y };
-	for (const key of ['elevation', 'width', 'height'] as const) {
-		if (typeof source[key] === 'number') position[key] = source[key];
-	}
-	return position;
-}
-
-function adjacentTokens(mover: CheckedToken): CheckedToken[] {
+function adjacentTokens(mover: CheckedToken): SceneToken[] {
 	return [...(mover.parent?.tokens ?? [])].filter(
 		(token) =>
 			token !== mover &&
@@ -83,6 +68,22 @@ function markedUuids(mover: CheckedToken, flagKey: string): Set<string> {
 	if (!actor?.getFlag) return new Set();
 	const entries = readToggledEffects(actor as { getFlag: typeof actor.getFlag & {} })[flagKey];
 	return new Set((Array.isArray(entries) ? entries : []).map((entry) => entry.actorUuid));
+}
+
+/**
+ * Whether a creature next to the mover has the condition, or is Distracted because an ally of the
+ * mover is next to it. A defeated creature or an ally of the mover passes only with the condition
+ * itself: a stop next to two allies side by side must still warn.
+ */
+function hasCondition(mover: CheckedToken, token: SceneToken, status: string): boolean {
+	if (!token.actor) return false;
+	if (token.actor.statuses?.has(status)) return true;
+	return (
+		status === 'distracted' &&
+		!isOut(token.actor, token.combatant?.isDefeated) &&
+		!areAllies(mover as unknown as TokenDocument, token as unknown as TokenDocument) &&
+		isDistractedByAdjacency(mover, token)
+	);
 }
 
 function conditionName(statusId: string): string {
@@ -123,7 +124,7 @@ export function afterMoveWarning(
 		case 'adjacentToCondition': {
 			const status = line.afterMoveStatus;
 			if (!status) return null;
-			const found = adjacent.some((token) => token.actor?.statuses?.has(status));
+			const found = adjacent.some((token) => hasCondition(mover, token, status));
 			return found
 				? null
 				: localize(`${WARNINGS}.adjacentToCondition`, { name, condition: conditionName(status) });

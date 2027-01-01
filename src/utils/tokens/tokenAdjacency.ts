@@ -1,4 +1,5 @@
 import type { MeasurableTokenDocument, TokenPosition } from '#types/movement.js';
+import { areAllies as areDocumentAllies } from '../movement/alliesWithin.js';
 import { spacesBetween } from '../movement/spacesBetween.js';
 
 export const ADJACENCY_QUALIFIER = {
@@ -45,15 +46,9 @@ function areEnemies(tokenA: Token.Implementation, tokenB: Token.Implementation):
 	);
 }
 
-// FRIENDLY, NEUTRAL, and SECRET all count as the non-HOSTILE side.
 // Self-exclusion is handled by callers' t !== token filters.
 function areAllies(tokenA: Token.Implementation, tokenB: Token.Implementation): boolean {
-	const dispA = tokenA.document.disposition;
-	const dispB = tokenB.document.disposition;
-
-	return (
-		(dispA === CONST.TOKEN_DISPOSITIONS.HOSTILE) === (dispB === CONST.TOKEN_DISPOSITIONS.HOSTILE)
-	);
+	return areDocumentAllies(tokenA.document, tokenB.document);
 }
 
 function countAdjacentEnemies(

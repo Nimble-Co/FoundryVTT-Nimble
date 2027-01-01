@@ -18,6 +18,14 @@ A condition, such as Prone or Frightened, is a status on a character or monster.
 
 Blinded uses Foundry's blindness. A Blinded token sees only its own space, so through that token you see no other token. A detection mode other than sight still works, if the GM adds one to the token. Nimble gives Blindsight no detection mode. A creature that fights in the dark is Blinded, unless a light or Darkvision lets it see. The GM applies that Blinded.
 
+## Distracted
+
+A feature that asks for a Distracted creature, such as Vicious Opportunist, also counts a creature that is next to an ally of the feature's owner. The system measures this when the roll is made, and again when you use the feature. The creature gets no icon, because it is Distracted only for that hero.
+
+- The ally is another creature on the owner's side: both tokens are Friendly, or both are Hostile. A Neutral or Secret token is never an ally. A hidden or defeated ally does not count.
+- When the creature is Taunted by an ally or cannot see the hero, set Distracted by hand. A Distracted set by hand always counts.
+- How'd YOU get here?! uses the same test for its warning after the teleport.
+
 ## Conditions that change a roll
 
 Some conditions give advantage or disadvantage. The roll window lists each one under **Situational Modifiers** as a tick with its name and the creature, for example "Blinded (Goblin)". The tick is on when the window opens, and the slider already counts it. Take the tick off when the condition does not apply. A roll with no window uses every tick that would start on. A roll has no window when an item skips it, when you hold Alt, from a macro, for a minion group attack, and for initiative from the combat tracker.

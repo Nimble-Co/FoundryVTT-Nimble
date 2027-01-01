@@ -58,6 +58,7 @@ function makeToken(
 const HOSTILE = CONST.TOKEN_DISPOSITIONS.HOSTILE;
 const FRIENDLY = CONST.TOKEN_DISPOSITIONS.FRIENDLY;
 const NEUTRAL = CONST.TOKEN_DISPOSITIONS.NEUTRAL;
+const SECRET = CONST.TOKEN_DISPOSITIONS.SECRET;
 
 describe('countAdjacentEnemies', () => {
 	describe('with the default diagonal rule', () => {
@@ -160,10 +161,25 @@ describe('countAdjacentAllies', () => {
 		expect(countAdjacentAllies(monster, [monster, other])).toBe(1);
 	});
 
-	it('counts an adjacent neutral token as an ally of a friendly token', () => {
+	it('counts an adjacent friendly token as an ally of a friendly token', () => {
 		const hero = makeToken(0, 0, FRIENDLY);
-		const neutral = makeToken(1, 0, NEUTRAL);
-		expect(countAdjacentAllies(hero, [hero, neutral])).toBe(1);
+		const ally = makeToken(1, 0, FRIENDLY);
+		expect(countAdjacentAllies(hero, [hero, ally])).toBe(1);
+	});
+
+	it('does not count an adjacent neutral or secret token as an ally', () => {
+		const hero = makeToken(1, 0, FRIENDLY);
+		const neutral = makeToken(0, 0, NEUTRAL);
+		const secret = makeToken(2, 0, SECRET);
+		expect(countAdjacentAllies(hero, [hero, neutral, secret])).toBe(0);
+	});
+
+	it.each([
+		['neutral', NEUTRAL],
+		['secret', SECRET],
+	])('does not count two adjacent %s tokens as allies', (_name, disposition) => {
+		const token = makeToken(0, 0, disposition);
+		expect(countAdjacentAllies(token, [token, makeToken(1, 0, disposition)])).toBe(0);
 	});
 
 	it('does not count an adjacent hostile token as an ally of a friendly token', () => {
