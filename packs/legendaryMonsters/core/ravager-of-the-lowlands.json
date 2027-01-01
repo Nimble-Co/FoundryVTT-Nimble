@@ -327,7 +327,7 @@
 							"id": "NoaOWOqHmyAoXPS8",
 							"type": "damage",
 							"damageType": "piercing",
-							"formula": "1d20+20",
+							"formula": "1d12+20",
 							"parentContext": null,
 							"parentNode": null,
 							"on": {

@@ -209,7 +209,7 @@
 							"id": "kpQKH3SkVbFBI2Ya",
 							"type": "damage",
 							"damageType": "bludgeoning",
-							"formula": "3d6",
+							"formula": "3d6+6",
 							"parentContext": null,
 							"parentNode": null,
 							"on": {
