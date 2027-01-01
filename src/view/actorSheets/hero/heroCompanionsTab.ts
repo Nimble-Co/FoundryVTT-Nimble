@@ -257,8 +257,8 @@ export function heroCompanionsTab(
 		groups.push({
 			id: 'availableToSummon',
 			label: localize(`${COMP}.groups.availableToSummon`),
-			rows: summons.map((summon) => ({
-				id: summon.identifier || summon.source,
+			rows: summons.map((summon, index) => ({
+				id: `${summon.sourceId}:${summon.identifier}:${index}`,
 				name: summon.source,
 				img: summon.sourceImg,
 				subtitle: availableSubtitle(summon, actor, context),

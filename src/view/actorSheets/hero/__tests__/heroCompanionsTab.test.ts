@@ -86,6 +86,21 @@ describe('heroCompanionsTab', () => {
 		]);
 	});
 
+	it('keeps copies of the same summon distinct and activates the chosen item', () => {
+		const hero = heroWith({
+			system: {
+				...blankHero().system,
+				summons: [summon({ sourceId: 'first' }), summon({ sourceId: 'second' })],
+			},
+		});
+		const rows = groupOf(hero, 'availableToSummon')?.rows ?? [];
+		expect(new Set(rows.map((row) => row.id)).size).toBe(2);
+		expect(rows.map((row) => row.actions[0].intent)).toEqual([
+			{ kind: 'activate', itemId: 'first' },
+			{ kind: 'activate', itemId: 'second' },
+		]);
+	});
+
 	it('lists a summon the hero could make before anyone has made it', () => {
 		const hero = heroWith({
 			system: { ...blankHero().system, summons: [summon()] },
