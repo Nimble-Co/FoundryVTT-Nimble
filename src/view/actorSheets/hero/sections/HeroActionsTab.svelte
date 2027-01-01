@@ -3,47 +3,52 @@
 The Actions tab: what you do on your turn (weapons, features, spells in combat, heroic actions) and the reactions.
 At a wide tab the reactions are in a second column. In one column the reactions come first when it is not your turn.
 While transformed, what the hero cannot use is in a closed group under both columns.
+The Show menu shows one group alone, over both columns. It goes back to All when that group is gone. It also goes back when outside code shows this tab, unless that code opens a choice step in the group.
 -->
 <script lang="ts">
 	import type { HeroActionsTabProps } from '#types/components/actorSheets/HeroActionsTab.d.ts';
 	import ExpandAllButton from '../../parts/ExpandAllButton.svelte';
-	import { setOpenRows } from '../../shared/sheetUiState.ts';
-	import { tabRowIds } from '../../shared/tabRowIds.ts';
+	import FilterMenu from '../../shared/FilterMenu.svelte';
+	import { ALL_ACTIONS } from '../../shared/sheetUiState.ts';
+	import { heroActionsTabControls } from './heroActionsTabControls.svelte.ts';
 	import HeroRowGroupList from './HeroRowGroupList.svelte';
 	import HeroUnusableGroup from './HeroUnusableGroup.svelte';
 
 	let { view, ui, perform, columns }: HeroActionsTabProps = $props();
 
-	const rowIds = $derived(tabRowIds([...view.turnGroups, ...view.reactionGroups], view.unusable));
-	const allOpen = $derived(rowIds.length > 0 && rowIds.every((id) => ui.openRows.includes(id)));
-	const lists = $derived(
-		columns === 1 && view.reactionsFirst
-			? [view.reactionGroups, view.turnGroups]
-			: [view.turnGroups, view.reactionGroups],
-	);
+	const c = heroActionsTabControls(() => ({ view, ui, perform, columns }));
 </script>
 
 <div class="bar">
-	<ExpandAllButton {allOpen} onclick={() => setOpenRows(ui, allOpen ? [] : rowIds)} />
+	<FilterMenu
+		options={c.options}
+		value={c.shownGroup?.id ?? ALL_ACTIONS}
+		label={view.showMenu.label}
+		prefix={view.showMenu.show}
+		filtered={!!c.shownGroup}
+		onchange={c.pickGroup}
+	/>
+	<ExpandAllButton allOpen={c.allOpen} onclick={c.expandAll} />
 </div>
-<div class="lists" class:two={columns === 2}>
-	{#each lists as groups, index (index)}
-		<HeroRowGroupList {groups} {ui} {perform} />
+<div class="lists" class:two={columns === 2 && !c.shownGroup}>
+	{#each c.lists as { id, groups } (id)}
+		<HeroRowGroupList {groups} {ui} {perform} split={columns === 2 && !!c.shownGroup} />
 	{/each}
 </div>
 <div class="bottom">
-	<HeroUnusableGroup group={view.unusable} {ui} {perform} />
+	<HeroUnusableGroup group={c.shownGroup ? null : view.unusable} {ui} {perform} />
 </div>
 
 <style>
 	.bar {
 		max-width: calc(2 * var(--nimble-column, 50%) + var(--nimble-column-gap, 0px));
 		display: flex;
-		justify-content: flex-end;
+		justify-content: space-between;
 		align-items: center;
 		gap: 8px;
 		margin: 0 0 6px;
 	}
+	.lists,
 	.bottom {
 		max-width: calc(2 * var(--nimble-column, 50%) + var(--nimble-column-gap, 0px));
 	}

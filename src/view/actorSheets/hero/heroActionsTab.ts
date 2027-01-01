@@ -12,6 +12,8 @@ import { splitUnusable } from './heroUnusable.ts';
 const ACTIONS = 'NIMBLE.actorSheet.hero.actions';
 
 export interface HeroActionsTabView {
+	/** the words of the Show menu */
+	showMenu: { label: string; show: string; all: string };
 	/** the things that you do on your turn */
 	turnGroups: HeroRowGroup[];
 	/** the Reactions group */
@@ -136,6 +138,11 @@ export function heroActionsTab(
 	const reactions = splitUnusable(reactionGroups);
 
 	return {
+		showMenu: {
+			label: localize(`${ACTIONS}.showMenu.label`),
+			show: localize(`${ACTIONS}.showMenu.show`),
+			all: localize(`${ACTIONS}.showMenu.all`),
+		},
 		turnGroups: turn.groups,
 		reactionGroups: reactions.groups,
 		reactionsFirst: !!combat && !combat.isTurn,

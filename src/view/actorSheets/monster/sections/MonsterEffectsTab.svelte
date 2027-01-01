@@ -16,6 +16,7 @@ The arrow keys, Home and End move the focus in the condition grid.
 	import ConditionGrid from '../../shared/ConditionGrid.svelte';
 	import {
 		askConfirm,
+		askIdOf,
 		closeConfirm,
 		setOpenRows,
 		toggleGroup,
@@ -31,7 +32,7 @@ The arrow keys, Home and End move the focus in the condition grid.
 
 	function use(row: EffectRowView) {
 		if (row.use?.kind === 'act') void perform(row.use.intent);
-		else if (row.use?.kind === 'ask') askConfirm(ui, `ask:${row.id}`);
+		else if (row.use?.kind === 'ask') askConfirm(ui, askIdOf(row.id));
 	}
 
 	function confirm(row: EffectRowView) {
@@ -46,7 +47,7 @@ The arrow keys, Home and End move the focus in the condition grid.
 	</div>
 {/if}
 {#snippet effectRow(row: EffectRowView)}
-	{@const asking = row.use?.kind === 'ask' && ui.confirm === `ask:${row.id}` ? row.use.ask : null}
+	{@const asking = row.use?.kind === 'ask' && ui.confirm === askIdOf(row.id) ? row.use.ask : null}
 	<div data-row-id={row.id}>
 		<Row
 			id="{uid}-{row.id}"

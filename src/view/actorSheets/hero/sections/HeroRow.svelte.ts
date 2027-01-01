@@ -1,11 +1,22 @@
 import type { HeroRowProps } from '#types/components/actorSheets/HeroRow.d.ts';
 import { droppedData } from '#utils/documents/droppedData.js';
 import { dragDataOf, mayDrag } from '../../shared/drag.ts';
-import { askConfirm, closeConfirm, setMenuRow, toggleChoice } from '../../shared/sheetUiState.ts';
+import { listenForMenuClose } from '../../shared/listenForMenuClose.ts';
+import {
+	askConfirm,
+	askIdOf,
+	closeConfirm,
+	removeIdOf,
+	setMenuRow,
+	toggleChoice,
+} from '../../shared/sheetUiState.ts';
 import type { HeroIntent } from '../heroIntent.ts';
 
 /** The state and the handlers of one row: use, ask, drop, drag and the share menu. Call it while the component starts. */
-export function heroRowControls(props: () => HeroRowProps, menuId: () => string) {
+export function heroRowControls(
+	props: () => HeroRowProps,
+	shareRoot: () => HTMLElement | undefined,
+) {
 	let pointerType: string | null = null;
 	let dropOver = $state(false);
 
@@ -14,8 +25,8 @@ export function heroRowControls(props: () => HeroRowProps, menuId: () => string)
 	const editing = $derived(ui.editing);
 	const use = $derived(row.use);
 	const stepOpen = $derived(!editing && !!row.choice && ui.choiceStep === row.id);
-	const askId = $derived(`ask:${row.id}`);
-	const removeId = $derived(`remove:${row.id}`);
+	const askId = $derived(askIdOf(row.id));
+	const removeId = $derived(removeIdOf(row.id));
 	const asking = $derived.by(() => {
 		if (!editing && use?.kind === 'ask' && ui.confirm === askId) return use.ask;
 		if (editing && row.remove && ui.confirm === removeId) return row.remove;
@@ -25,27 +36,7 @@ export function heroRowControls(props: () => HeroRowProps, menuId: () => string)
 	const menuOpen = $derived(Boolean(row.share) && ui.menuRowId === row.id);
 
 	$effect(() => {
-		if (!menuOpen) return;
-		const button = document.getElementById(`${menuId()}-menu-button`);
-		const menu = () => document.getElementById(`${menuId()}-menu`);
-		const closeFrom = (event: Event) => {
-			const target = event.target;
-			if (!(target instanceof Node)) return;
-			if (button?.contains(target) || menu()?.contains(target)) return;
-			setMenuRow(props().ui, null);
-		};
-		const onKey = (event: KeyboardEvent) => {
-			if (event.key !== 'Escape') return;
-			event.preventDefault();
-			button?.focus();
-			setMenuRow(props().ui, null);
-		};
-		document.addEventListener('pointerdown', closeFrom, true);
-		document.addEventListener('keydown', onKey);
-		return () => {
-			document.removeEventListener('pointerdown', closeFrom, true);
-			document.removeEventListener('keydown', onKey);
-		};
+		if (menuOpen) return listenForMenuClose(shareRoot(), () => setMenuRow(props().ui, null));
 	});
 
 	return {

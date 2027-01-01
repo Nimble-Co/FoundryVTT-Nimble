@@ -13,7 +13,7 @@ The new sheets are in `src/view/actorSheets/`. They do not import from `src/view
 src/view/actorSheets/
   parts/     the parts: .svelte files and types.ts. Plain props only.
   shared/    code that both sheets use: view model, sheet UI state, adapter helpers, and the
-             components that need shared/ code (ConditionGrid, SheetPortrait)
+             components that need shared/ code (ConditionGrid, FilterMenu, SheetPortrait)
   hero/      the character sheet: Application, root component, view model, sections
   monster/   the NPC sheet: Application, root component, view model, sections
 ```
@@ -85,14 +85,14 @@ To add an intent:
 3. Add a test in `hero/__tests__/heroPerform.test.ts` that checks the Foundry call or the dialog (for a shared intent, also in `monster/__tests__/monsterPerform.test.ts`).
 4. Give the intent from the view function that has the control.
 
-UI state is not an intent. The tab, edit mode, the open rows (`openRows`; on a tab where the text starts open, the closed rows in `closedRows`), the open choice step, the ConfirmBar that asks, the row menu (`menuRowId`) and the party list (`partyInventory`) are in `SheetUiState` (`shared/sheetUiState.ts`). A section changes that state through the functions in that file (`showTab`, `setEditing`, `askConfirm`, `closeConfirm`, `toggleRow`, `setOpenRows`, `toggleClosedRow`, `toggleChoice`, `closeChoice`, `revealIn`, `setPartyInventory`, `setMenuRow`), not with an assignment in its template. Svelte warns when a nested component writes to a prop that its parent did not bind.
+UI state is not an intent. The tab, edit mode, the open rows (`openRows`; on a tab where the text starts open, the closed rows in `closedRows`), the open choice step, the ConfirmBar that asks, the row menu (`menuRowId`), the group that the Actions tab shows (`actionsGroup`) and the party list (`partyInventory`) are in `SheetUiState` (`shared/sheetUiState.ts`). A section changes that state through the functions in that file (`showTab`, `setEditing`, `askConfirm`, `closeConfirm`, `toggleRow`, `setOpenRows`, `toggleClosedRow`, `toggleChoice`, `closeChoice`, `revealIn`, `setActionsGroup`, `setPartyInventory`, `setMenuRow`), not with an assignment in its template. Svelte warns when a nested component writes to a prop that its parent did not bind.
 
 ### `reveal()`
 
 Outside code (the heroic action macro, the dice pool spend request, drop feedback) must not reach into the sheet. It calls `sheet.reveal({ tab, rowId?, step?: 'choice', flash?: true })`:
 
-- `tab` selects the tab.
-- `rowId` with `step: 'choice'` opens the choice step of that row.
+- `tab` selects the tab. Without `step: 'choice'`, the Actions tab goes back to All.
+- `rowId` with `step: 'choice'` opens the choice step of that row. When the Actions tab hides that row, it goes back to All.
 - `rowId` with `flash: true` scrolls to the row and flashes it.
 
 The UI state is on the Application, so it exists before the sheet renders. When the sheet is closed, `reveal()` renders it.
@@ -136,7 +136,7 @@ A section (`hero/sections/`, `monster/sections/`) takes a view, the UI state whe
 
 The props type of each part, section and root is in `types/components/actorSheets/<Name>.d.ts` as `<Name>Props`, as AGENTS.md asks for all components.
 
-`shared/sheetFrame.svelte.ts` has the code that both sheet roots use: `trackWidth()` (the ResizeObserver) and `flashRows()` (the flash of `reveal()`). `shared/gridKeys.ts` moves the focus in a grid of buttons with the arrow keys (the condition grid). When the script of a section is longer than 30 lines, its logic goes in a co-located `.svelte.ts` file, as `HeroRow.svelte.ts`.
+`shared/sheetFrame.svelte.ts` has the code that both sheet roots use: `trackWidth()` (the ResizeObserver) and `flashRows()` (the flash of `reveal()`). `shared/gridKeys.ts` moves the focus in a grid of buttons with the arrow keys (the condition grid, the Show menu). `shared/listenForMenuClose.ts` listens for a pointer down outside an open menu and for Escape, and closes it, also in a detached window. When the script of a section is longer than 30 lines, its logic goes in a co-located `.svelte.ts` file, as `HeroRow.svelte.ts`.
 
 ## Tests
 

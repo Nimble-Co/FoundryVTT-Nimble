@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+	ALL_ACTIONS,
 	askConfirm,
+	askIdOf,
 	closeChoice,
 	closeConfirm,
 	createSheetUiState,
 	isCardOpen,
+	removeIdOf,
 	revealIn,
+	setActionsGroup,
 	setCardsOpen,
 	setCardsStartOpen,
 	setEditing,
@@ -47,6 +51,19 @@ describe('revealIn', () => {
 		expect(ui.flash?.serial).not.toBe(first?.serial);
 	});
 
+	it.each([
+		[{ tab: 'actions' }, ALL_ACTIONS],
+		[{ tab: 'actions', rowId: 'greataxe', flash: true }, ALL_ACTIONS],
+		[{ tab: 'actions', rowId: 'heroic-defend', step: 'choice' }, 'reactions'],
+		[{ tab: 'spells' }, 'reactions'],
+	] as const)('after %o the group of the Actions tab is %s', (request, group) => {
+		const ui = createSheetUiState('core');
+		setActionsGroup(ui, 'reactions', []);
+		revealIn(ui, request);
+
+		expect(ui.actionsGroup).toBe(group);
+	});
+
 	it('closes a confirm bar that the reveal moves away from', () => {
 		const ui = createSheetUiState('core');
 		ui.confirm = 'endTurn';
@@ -57,6 +74,37 @@ describe('revealIn', () => {
 });
 
 describe('the UI state changes', () => {
+	it('closes the choice step and the ConfirmBar of a row only when the group hides that row', () => {
+		const ui = createSheetUiState('actions');
+		toggleChoice(ui, 'heroic-assess');
+		askConfirm(ui, askIdOf('rage'));
+		setMenuRow(ui, 'greataxe');
+
+		setActionsGroup(ui, 'heroic', ['greataxe']);
+		expect(ui).toMatchObject({
+			actionsGroup: 'heroic',
+			choiceStep: 'heroic-assess',
+			confirm: askIdOf('rage'),
+			menuRowId: null,
+		});
+
+		setActionsGroup(ui, 'weapons', ['heroic-assess', 'rage']);
+		expect(ui).toMatchObject({ actionsGroup: 'weapons', choiceStep: null, confirm: null });
+
+		askConfirm(ui, removeIdOf('rage'));
+		setActionsGroup(ui, 'weapons', ['rage']);
+		expect(ui.confirm).toBeNull();
+	});
+
+	it.each(['endTurn', 'discardAll:fury'])('keeps the %s question when a group is picked', (id) => {
+		const ui = createSheetUiState('actions');
+		askConfirm(ui, id);
+
+		setActionsGroup(ui, 'weapons', ['fury', 'heroic-assess']);
+
+		expect(ui.confirm).toBe(id);
+	});
+
 	it('closes the ConfirmBar when the tab or the edit mode changes', () => {
 		const ui = createSheetUiState('core');
 		askConfirm(ui, 'endTurn');

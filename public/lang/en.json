@@ -212,6 +212,11 @@
 						"yourTurn": "when it is not your turn, 1 action each",
 						"notYourTurn": "it is not your turn now"
 					},
+					"showMenu": {
+						"label": "Groups of actions",
+						"show": "Show",
+						"all": "All"
+					},
 					"equipHint": "Equip a weapon in the Inventory to attack with it.",
 					"cast": "Cast {name}",
 					"chooseUse": "{name}. You choose first",

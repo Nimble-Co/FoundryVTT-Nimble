@@ -6,6 +6,9 @@ export interface RevealRequest {
 	flash?: boolean;
 }
 
+/** The `actionsGroup` that shows every group of the Actions tab. */
+export const ALL_ACTIONS = 'all';
+
 /** The state of a sheet that is not on the actor. It lives on the Application, so it exists before mount. */
 export interface SheetUiState {
 	tab: string;
@@ -22,6 +25,8 @@ export interface SheetUiState {
 	choiceStep: string | null;
 	/** id of the ConfirmBar that asks now */
 	confirm: string | null;
+	/** the Actions tab: `ALL_ACTIONS`, or the id of the one group to show */
+	actionsGroup: string;
 	/** the Inventory tab is showing the party inventory */
 	partyInventory: boolean;
 	/** id of the row whose move menu is open */
@@ -40,6 +45,7 @@ export function createSheetUiState(tab: string): SheetUiState {
 		cardsStartOpen: true,
 		choiceStep: null,
 		confirm: null,
+		actionsGroup: ALL_ACTIONS,
 		partyInventory: false,
 		menuRowId: null,
 		flash: null,
@@ -49,6 +55,8 @@ export function createSheetUiState(tab: string): SheetUiState {
 export function revealIn(ui: SheetUiState, request: RevealRequest): void {
 	ui.tab = request.tab;
 	ui.confirm = null;
+	// A choice step keeps the picked group, since a click on a feature that spends dice opens its step through here.
+	if (request.tab === 'actions' && request.step !== 'choice') ui.actionsGroup = ALL_ACTIONS;
 	if (!request.rowId) return;
 	if (request.step === 'choice') ui.choiceStep = request.rowId;
 	if (request.flash) ui.flash = { rowId: request.rowId, serial: (ui.flash?.serial ?? 0) + 1 };
@@ -60,6 +68,19 @@ export function showTab(ui: SheetUiState, tab: string): void {
 	ui.tab = tab;
 	ui.confirm = null;
 	ui.menuRowId = null;
+}
+
+/** The ids of the two ConfirmBars of a row: before it acts, and before it is removed. */
+export const askIdOf = (rowId: string) => `ask:${rowId}`;
+export const removeIdOf = (rowId: string) => `remove:${rowId}`;
+
+/** Closes the choice step and the ConfirmBar of a row that the group hides, and any row menu. The other questions stay open. */
+export function setActionsGroup(ui: SheetUiState, group: string, hiddenRows: string[]): void {
+	ui.actionsGroup = group;
+	ui.menuRowId = null;
+	if (ui.choiceStep && hiddenRows.includes(ui.choiceStep)) ui.choiceStep = null;
+	if (hiddenRows.some((id) => ui.confirm === askIdOf(id) || ui.confirm === removeIdOf(id)))
+		ui.confirm = null;
 }
 
 export function setPartyInventory(ui: SheetUiState, party: boolean): void {
@@ -97,7 +118,7 @@ export function toggleGroup(ui: SheetUiState, groupId: string): void {
 		: [...ui.openGroups, groupId];
 }
 
-/** Expand all gives every row id of the tab; Collapse all gives none. */
+/** Replaces the list of open rows, for Expand all and Collapse all. */
 export function setOpenRows(ui: SheetUiState, rowIds: string[]): void {
 	ui.openRows = [...rowIds];
 }

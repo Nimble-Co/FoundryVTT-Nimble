@@ -22,9 +22,10 @@ and a loose row leaves it loose. The container shows a ring while you drag over 
 	let { row, ui, perform }: HeroRowProps = $props();
 
 	const uid = $props.id();
+	let shareRoot: HTMLElement | undefined = $state();
 	const c = heroRowControls(
 		() => ({ row, ui, perform }),
-		() => uid,
+		() => shareRoot,
 	);
 	const quantityField = $derived(row.fields.find((field) => field.kind === 'quantity'));
 </script>
@@ -153,10 +154,9 @@ and a loose row leaves it loose. The container shows a ring while you drag over 
 				</span>
 			{/if}
 			{#if row.share}
-				<span class="share">
+				<span class="share" bind:this={shareRoot}>
 					<button
 						type="button"
-						id="{uid}-menu-button"
 						class="nimble-u-reset-button more"
 						aria-label={row.share.label}
 						aria-haspopup="menu"
@@ -169,7 +169,6 @@ and a loose row leaves it loose. The container shows a ring while you drag over 
 					{#if c.menuOpen}
 						{@const share = row.share}
 						<div
-							id="{uid}-menu"
 							class="menu"
 							role="menu"
 							tabindex="-1"
