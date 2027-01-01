@@ -119,3 +119,4 @@ export { Migration118ShadowBlastTurnLimit } from './Migration118ShadowBlastTurnL
 export { Migration119HitDiceFeatures } from './Migration119HitDiceFeatures.js';
 export { Migration120SubclassFeatureLevels } from './Migration120SubclassFeatureLevels.js';
 export { Migration121BrokenIcons } from './Migration121BrokenIcons.js';
+export { Migration122MonsterValues } from './Migration122MonsterValues.js';
