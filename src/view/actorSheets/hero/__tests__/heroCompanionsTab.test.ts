@@ -353,6 +353,19 @@ describe('heroCompanionsTab', () => {
 		});
 	});
 
+	it('reserves capacity for pending tokens without counting them twice after placement', () => {
+		const hero = heroWith({
+			system: { ...blankHero().system, summons: [summon()] },
+			activeSummons: [
+				inPlay({ count: 2 }),
+				inPlay({ id: 'pending', count: 0, pendingCount: 1, hasTokens: false }),
+			],
+		});
+		expect(groupOf(hero, 'availableToSummon')).toBeUndefined();
+		hero.activeSummons[1] = inPlay({ id: 'pending', count: 1 });
+		expect(groupOf(hero, 'availableToSummon')).toBeUndefined();
+	});
+
 	it('says how many more a capped summon may call while some are out', () => {
 		const hero = heroWith({
 			system: { ...blankHero().system, summons: [summon()] },
