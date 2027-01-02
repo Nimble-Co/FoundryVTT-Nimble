@@ -49,6 +49,7 @@ the scene or takes it off, and unlinks it without touching the world actor.
 								type="button"
 								form=""
 								class="nimble-u-reset-button action"
+								class:place={action.intent.kind === 'placePendingSummon'}
 								onclick={() => perform(action.intent)}
 							>
 								<i class={action.icon}></i>{action.label}
@@ -73,7 +74,7 @@ the scene or takes it off, and unlinks it without touching the world actor.
 						<HeroRow row={command} {ui} {perform} />
 					{/each}
 				{/if}
-				<article class="row">
+				<article class="row" class:pending={group.id === 'pendingSummons'}>
 					<header class="face">
 						{#snippet tile()}
 							{#if row.img}
@@ -140,7 +141,7 @@ the scene or takes it off, and unlinks it without touching the world actor.
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		margin: 0 0 6px;
+		margin: 0 0 12px;
 	}
 	.create {
 		display: flex;
@@ -169,33 +170,40 @@ the scene or takes it off, and unlinks it without touching the world actor.
 		color: var(--nimble-ui-ink-dim, var(--nimble-ui-ink-muted));
 	}
 	.group {
-		margin: 0 0 10px;
+		margin: 0 0 14px;
 	}
 	.heading {
 		display: flex;
 		align-items: center;
-		gap: 6px;
-		margin: 0 0 4px;
-		font: 900 0.688rem/1 var(--nimble-primary-font);
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--nimble-ui-ink-muted);
+		gap: 7px;
+		margin: 0 0 6px;
+		font: 700 0.9375rem/1.2 var(--nimble-primary-font);
+		color: var(--nimble-ui-ink);
+	}
+	.heading::after {
+		content: '';
+		flex: 1;
+		height: 1px;
+		margin-left: 3px;
+		background: var(--nimble-ui-line);
+	}
+	.heading .count {
+		font-size: 0.75rem;
+		color: var(--nimble-ui-own);
 	}
 	.summon-group {
 		display: flex;
 		align-items: center;
 		gap: 6px;
-		margin: 8px 0 4px;
-		font: 800 0.8125rem/1 var(--nimble-primary-font);
+		margin: 0 0 4px;
+		padding-inline-start: 8px;
+		border-inline-start: 2px solid var(--nimble-ui-line);
+		font: 700 0.8125rem/1.3 var(--nimble-primary-font);
+		color: var(--nimble-ui-ink-muted);
 
 		button {
 			margin-left: auto;
 		}
-	}
-	.count {
-		font-weight: 700;
-		letter-spacing: 0;
-		color: var(--nimble-ui-own);
 	}
 	.note {
 		margin: 0 0 6px;
@@ -207,6 +215,15 @@ the scene or takes it off, and unlinks it without touching the world actor.
 		margin: 0 0 4px;
 		border: 1px solid var(--nimble-ui-line);
 		border-radius: 4px;
+	}
+	.pending {
+		border-color: color-mix(in srgb, var(--nimble-ui-warn) 60%, transparent);
+		background: linear-gradient(
+			95deg,
+			color-mix(in srgb, var(--nimble-ui-warn) 9%, transparent),
+			color-mix(in srgb, var(--nimble-ui-warn) 2%, transparent)
+		);
+		box-shadow: inset 3px 0 var(--nimble-ui-warn);
 	}
 	.face {
 		display: flex;
@@ -322,6 +339,22 @@ the scene or takes it off, and unlinks it without touching the world actor.
 	.action:focus-visible {
 		box-shadow: inset 0 0 0 1px var(--nimble-ui-own);
 		outline: none;
+	}
+	.action.place {
+		min-height: 28px;
+		gap: 6px;
+		padding: 3px 10px;
+		font-size: 0.75rem;
+		color: var(--nimble-ui-tile-ink);
+		background: var(--nimble-ui-warn);
+		box-shadow:
+			0 0 4px color-mix(in srgb, var(--nimble-ui-warn) 30%, transparent),
+			0 0 13px color-mix(in srgb, var(--nimble-ui-warn) 46%, transparent);
+	}
+	.place:hover,
+	.place:focus-visible {
+		outline: 2px solid var(--nimble-ui-ink);
+		outline-offset: 2px;
 	}
 	.action i {
 		font-size: 0.625rem;
