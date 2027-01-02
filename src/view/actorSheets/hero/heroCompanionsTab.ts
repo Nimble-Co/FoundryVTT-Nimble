@@ -266,7 +266,7 @@ function summonRow(
 			summon.creatureImg,
 		),
 		subtitle:
-			summon.manaSpent !== undefined
+			summon.manaSpent !== undefined && summon.manaSpent > 0
 				? format('NIMBLE.summons.heals.cost', { mana: String(summon.manaSpent) })
 				: format(`${COMP}.summonedBy`, { source: summon.sourceName }),
 		usePools: summon.usePools,
