@@ -55,6 +55,7 @@ import { claimInterpose, releaseInterpose } from './claimInterpose.js';
 import { offerDefendOptionAttacks } from './defendOptionAttack.js';
 import {
 	cardRerollFor,
+	defendChoiceText,
 	defendOptionEffect,
 	defendOptionsOf,
 	defendOptionUse,
@@ -248,9 +249,13 @@ function tickDetail(
 	pick: DefendOptionPick,
 	card: NimbleChatMessage,
 	token: string | null,
-): string {
+) {
 	const cost = useCostParts(tickCost(pick.rule, card, token), actor).join(', ');
-	return [cost, (pick.rule.reminder ?? '').trim()].filter(Boolean).join('. ');
+	const choice = defendChoiceText(actor, pick.rule);
+	return {
+		defenseChoice: choice !== null,
+		detail: [cost, choice ?? (pick.rule.reminder ?? '').trim()].filter(Boolean).join('. '),
+	};
 }
 
 /** What the window shows for one hero, and what each row does. Exported for tests. */
@@ -502,7 +507,7 @@ export function defendWindowPlan(card: NimbleChatMessage, reactor: DefendReactor
 			ticks: [...ticks.values()].map((pick) => ({
 				id: pick.key,
 				label: pick.label,
-				detail: tickDetail(actor, pick, card, reactor.targetTokenUuid),
+				...tickDetail(actor, pick, card, reactor.targetTokenUuid),
 			})),
 			takesWith: (optionId, tickIds) => {
 				const row = rows.get(optionId);
@@ -996,7 +1001,14 @@ export async function openDefendWindow(
 	}
 
 	const taken = [...(row.pick ? [row.pick.rule] : []), ...usedTicks.map((pick) => pick.rule)];
-	await offerDefendOptionAttacks({ rules: taken, actor, card });
+	await offerDefendOptionAttacks({
+		rules: taken,
+		actor,
+		card,
+		selected: usedTicks
+			.filter((pick) => data.ticks.some((tick) => tick.id === pick.key && tick.defenseChoice))
+			.map((pick) => pick.rule),
+	});
 	const effect = row.whole ? effectOf(row, []) : defendOptionEffect(taken);
 	const defenderName = shownNameOf(defendedToken, actor);
 	await requestDefend({

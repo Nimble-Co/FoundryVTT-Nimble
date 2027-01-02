@@ -159,6 +159,42 @@ afterEach(() => {
 });
 
 describe('Defend options on the card', () => {
+	it('posts a named miss card once, only after accepting the defense', async () => {
+		const create = vi.fn();
+		Object.assign(globalThis, { ChatMessage: { create, getSpeaker: () => ({ actor: 'pip' }) } });
+		const actor = {
+			...pip,
+			rules: [
+				{
+					type: 'defendOption',
+					way: 'withDefend',
+					outcome: 'miss',
+					label: 'Protect Me!',
+					id: paidUse.ruleId,
+					parentDocument: sandItem,
+					reminder: 'Move away.',
+				},
+			],
+		};
+		(globalThis as unknown as Globals).fromUuidSync.mockImplementation((uuid) =>
+			uuid === pip.uuid ? actor : null,
+		);
+		const defense = request({ outcome: 'miss', options: [paidUse] });
+		expect(await requestDefend(defense)).toBe(true);
+		expect(await requestDefend(defense)).toBe(false);
+		expect(create).toHaveBeenCalledOnce();
+		expect(create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				type: 'reaction',
+				system: expect.objectContaining({
+					defendLabel: 'Protect Me!',
+					armorValue: null,
+					defendNote: 'NIMBLE.chat.defend.standaloneMiss',
+				}),
+			}),
+		);
+	});
+
 	it('writes the option effect on the Defend', async () => {
 		await requestDefend(
 			request({

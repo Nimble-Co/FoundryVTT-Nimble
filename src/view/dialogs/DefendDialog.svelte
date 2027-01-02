@@ -14,6 +14,13 @@ the damage the hero takes with it.
 
 	let optionId = $state(untrack(() => data.picked ?? data.options[0]?.id ?? ''));
 	let tickIds = $state<string[]>([]);
+	let defense = $state('');
+	const choices = $derived(
+		data.ticks.filter((tick) => tick.defenseChoice && picked?.defend && rowTicks.includes(tick.id)),
+	);
+	const extras = $derived(data.ticks.filter((tick) => !tick.defenseChoice));
+	const selected = $derived(choices.find((tick) => tick.id === defense));
+	const applied = $derived(selected ? [...tickIds, selected.id] : tickIds);
 	const picked = $derived(data.options.find((option) => option.id === optionId));
 	const rowTicks = $derived(picked?.tickIds ?? []);
 	const interposeTakesTicks = $derived(
@@ -21,7 +28,9 @@ the damage the hero takes with it.
 	);
 
 	function takesFor(option: (typeof data.options)[number]): number | null {
-		return option.tickIds.length > 0 ? data.takesWith(option.id, tickIds) : option.takes;
+		return option.tickIds.length > 0
+			? data.takesWith(option.id, option.id === optionId ? applied : tickIds)
+			: option.takes;
 	}
 
 	function onConfirm() {
@@ -30,7 +39,7 @@ the damage the hero takes with it.
 			optionId: picked.id,
 			defend: picked.defend,
 			interposeEntryId: picked.interposeEntryId,
-			ticks: ticksOfRow(picked, tickIds),
+			ticks: ticksOfRow(picked, applied),
 		});
 	}
 </script>
@@ -39,7 +48,9 @@ the damage the hero takes with it.
 	title={data.heading}
 	icon="fa-solid fa-shield-halved"
 	rollIcon="fa-solid fa-shield-halved"
-	rollLabel={picked?.confirm ?? ''}
+	rollLabel={selected
+		? localize('NIMBLE.chat.defend.useDefense', { label: selected.label })
+		: (picked?.confirm ?? '')}
 	rollDisabledReason={picked ? picked.blocked : localize('NIMBLE.chat.defend.nothingToDo')}
 	oncancel={() => dialog.close()}
 	onroll={onConfirm}
@@ -59,6 +70,9 @@ the damage the hero takes with it.
 					value={option.id}
 					disabled={option.blocked !== ''}
 					bind:group={optionId}
+					onchange={() => {
+						defense = '';
+					}}
 				/>
 				<span class="option__text">
 					<b>{option.title}</b>
@@ -84,7 +98,26 @@ the damage the hero takes with it.
 		{/each}
 	</div>
 
-	{#if data.ticks.length > 0}
+	{#if choices.length}
+		<section class="ticks">
+			<h5 class="lb">{localize('NIMBLE.chat.defend.chooseDefense')}</h5>
+			<label class="check tick">
+				<input type="radio" name="defense" value="" bind:group={defense} />
+				<b>{localize('NIMBLE.chat.defend.normalDefend')}</b>
+			</label>
+			{#each choices as choice (choice.id)}
+				<label class="check tick">
+					<input type="radio" name="defense" value={choice.id} bind:group={defense} />
+					<span class="tick__text">
+						<b>{localize('NIMBLE.chat.defend.useDefense', { label: choice.label })}</b>
+						<small>{choice.detail}</small>
+					</span>
+				</label>
+			{/each}
+		</section>
+	{/if}
+
+	{#if extras.length > 0}
 		<section class="ticks">
 			<h5 class="lb">
 				{localize(
@@ -93,7 +126,7 @@ the damage the hero takes with it.
 						: 'NIMBLE.chat.defend.whenYouDefend',
 				)}
 			</h5>
-			{#each data.ticks as tick (tick.id)}
+			{#each extras as tick (tick.id)}
 				{@const fitsRow = rowTicks.includes(tick.id)}
 				<label
 					class="check tick"

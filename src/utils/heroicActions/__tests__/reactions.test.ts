@@ -99,7 +99,7 @@ describe('heroic reactions', () => {
 					if (used)
 						expect(heroicGlobals().ChatMessage.create.mock.calls[0][0].system).toMatchObject(
 							protectedHero
-								? { armorValue: null, defendNote: expect.any(String) }
+								? { armorValue: null, defendLabel: 'Protect Me!', defendNote: expect.any(String) }
 								: { armorValue: 15 },
 						);
 				} finally {

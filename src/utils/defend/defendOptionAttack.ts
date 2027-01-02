@@ -14,6 +14,8 @@ export async function offerDefendOptionAttacks(input: {
 	rules: readonly DefendOptionRule[];
 	actor: Actor.Implementation;
 	card: ChatMessage | null;
+	/** These attacks were explicitly chosen in the Defend dialog. */
+	selected?: readonly DefendOptionRule[];
 }): Promise<void> {
 	const attacks = input.rules.flatMap((rule) => {
 		const formula = rule.attackOffer();
@@ -22,22 +24,24 @@ export async function offerDefendOptionAttacks(input: {
 	if (attacks.length === 0 || !input.card) return;
 
 	const target = attackerTarget(input.card);
-	if (!target.actor || !target.tokenUuid) return;
 
 	for (const { rule, formula } of attacks) {
 		const name = rule.label || rule.parentDocument.name;
-		const confirmed = await foundry.applications.api.DialogV2.confirm({
-			window: { title: localize(`${TEXT}.title`) },
-			content: `<p>${localize(`${TEXT}.message`, {
-				name,
-				attacker: target.actor.name ?? '',
-				formula,
-			})}</p>`,
-			yes: { label: localize(`${TEXT}.yes`) },
-			no: { label: localize(`${TEXT}.no`) },
-			rejectClose: false,
-		});
-		if (confirmed !== true) continue;
+		if (!input.selected?.includes(rule)) {
+			if (!target.actor || !target.tokenUuid) continue;
+			const confirmed = await foundry.applications.api.DialogV2.confirm({
+				window: { title: localize(`${TEXT}.title`) },
+				content: `<p>${localize(`${TEXT}.message`, {
+					name,
+					attacker: target.actor.name ?? '',
+					formula,
+				})}</p>`,
+				yes: { label: localize(`${TEXT}.yes`) },
+				no: { label: localize(`${TEXT}.no`) },
+				rejectClose: false,
+			});
+			if (confirmed !== true) continue;
+		}
 		await dealDefendOptionAttack({
 			actor: input.actor,
 			formula,
