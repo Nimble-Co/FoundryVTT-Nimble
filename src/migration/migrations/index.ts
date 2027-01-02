@@ -124,3 +124,4 @@ export { Migration123SpiritInPlay } from './Migration123SpiritInPlay.js';
 export { Migration124ChooseOneEffect } from './Migration124ChooseOneEffect.js';
 export { Migration125SpiritUses } from './Migration125SpiritUses.js';
 export { Migration126GreaterShadow } from './Migration126GreaterShadow.js';
+export { Migration127SummonCommands } from './Migration127SummonCommands.js';
