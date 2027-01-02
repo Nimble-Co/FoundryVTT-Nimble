@@ -51,7 +51,7 @@
 				"label": "Stompy",
 				"predicate": {},
 				"priority": 1,
-				"creatureUuid": "",
+				"creatureUuid": "Compendium.nimble.nimble-monsters.Actor.IgYU71pcSwJv7tP5",
 				"presence": "token",
 				"controlInCombat": null,
 				"controlOutOfCombat": null,
@@ -94,7 +94,17 @@
 				"quantity": 1,
 				"type": "none"
 			},
-			"effects": [],
+			"effects": [
+				{
+					"id": "3pxfyiYb1A3LqXaW",
+					"type": "summonCreature",
+					"summonIdentifier": "stompy",
+					"count": "",
+					"text": "Summon Stompy",
+					"parentContext": null,
+					"parentNode": null
+				}
+			],
 			"showDescription": true,
 			"targets": {
 				"count": 1,

@@ -1,7 +1,7 @@
 {
 	"name": "Shadow Minion",
 	"type": "minion",
-	"folder": "a7664c2052fa54b0",
+	"folder": "e9dbe513f5ad32b9",
 	"img": "icons/creatures/magical/spirit-undead-ghost-purple.webp",
 	"system": {
 		"attributes": {
@@ -13,7 +13,7 @@
 		},
 		"description": "<p>Summoned by Summon Shadow. Follows the normal minion rules: 1 HP, no damage bonus, and does not crit.</p>",
 		"details": {
-			"creatureType": "Shadows",
+			"creatureType": "Summons",
 			"level": "1"
 		},
 		"savingThrows": {
