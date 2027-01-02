@@ -5593,9 +5593,14 @@
 				"use": "Last use dismisses the summon"
 			},
 			"ends": {
-				"heal": "Ends after the last heal",
-				"attack": "Ends after the last attack",
-				"use": "Ends after the last use"
+				"after": "Ends after {events}.",
+				"heal": "the last heal",
+				"attack": "the last attack",
+				"use": "the last use",
+				"recast": "a recast",
+				"reuse": "another use of {name}",
+				"safeRest": "a Safe Rest",
+				"fieldRest": "a Field Rest"
 			},
 			"heals": {
 				"ended": "That summon is no longer in play. Choose an action again.",
