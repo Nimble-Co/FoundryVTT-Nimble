@@ -35,6 +35,7 @@ export interface HeroRowAsk {
 	label: string;
 	question: string;
 	confirmLabel: string;
+	cancelLabel?: string;
 	intent: HeroIntent;
 }
 
@@ -340,6 +341,7 @@ function usesOf(state: HeroItemState, context: HeroSheetContext): RowUses[] {
 		max: pool.max,
 		hideMax: pool.hideMax,
 		per: perWord(pool.per, context),
+		...(pool.hideMax && !pool.per ? { label: pool.label } : {}),
 		need: pool.need,
 	}));
 }
@@ -351,7 +353,7 @@ function usesFacts(state: HeroItemState, context: HeroSheetContext): [string, st
 		const data = { left: String(pool.current), max: String(pool.max) };
 		if (pool.hideMax) {
 			return [
-				label,
+				pool.label || label,
 				per
 					? context.format(`${SHARED}.countBack`, { ...data, per })
 					: context.format(`${SHARED}.countLeft`, data),
@@ -454,7 +456,7 @@ export function itemRow(
 	actor: HeroActorLike,
 	item: ItemLike,
 	context: HeroSheetContext,
-	options: { withTier?: boolean; withSpend?: boolean } = {},
+	options: { withTier?: boolean; withSpend?: boolean; showChargeCost?: boolean } = {},
 ): HeroRowView {
 	const { localize, format } = context;
 	const { withSpend = true } = options;
@@ -513,11 +515,33 @@ export function itemRow(
 	}
 
 	const factsOnly = weapon || ((spell || attack) && lead.length > 0);
-	const summary = reason || rowLine(lead, factsOnly ? '' : firstSentence(description, name));
+	const charges = state.pools.flatMap((pool) =>
+		options.showChargeCost && pool.sharedCost
+			? [
+					format(
+						pool.sharedCost === 1
+							? 'NIMBLE.actorSheet.shared.oneChargeCost'
+							: 'NIMBLE.actorSheet.shared.manyChargeCost',
+						{
+							pool: pool.label,
+							count: String(pool.sharedCost),
+						},
+					),
+				]
+			: [],
+	);
+	const shortOnShared =
+		charges.length > 0 &&
+		gate?.code === 'insufficientCharges' &&
+		state.pools.some((pool) => pool.sharedCost && pool.label === gate.poolLabel);
+	const summary =
+		[shortOnShared ? '' : reason, ...charges].filter(Boolean).join(' · ') ||
+		rowLine(lead, factsOnly ? '' : firstSentence(description, name));
 
 	const facts: [string, string][] = [];
 	const costWords = [
 		state.actionCost ? actionWords(state.actionCost, context) : localize(`${SHARED}.free`),
+		...charges,
 		manaCost ? format(`${SHARED}.mana`, { cost: String(manaCost) }) : '',
 	].filter(Boolean);
 	if (withSpend) facts.push([localize(`${SHARED}.facts.cost`), costWords.join(', ')]);
@@ -569,7 +593,7 @@ export function itemRow(
 			value: pool.current,
 			max: pool.max,
 			hideMax: pool.hideMax,
-			per: perWord(pool.per, context) ?? '',
+			per: perWord(pool.per, context) ?? (pool.hideMax ? pool.label : ''),
 		})),
 	};
 }

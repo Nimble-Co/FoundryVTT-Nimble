@@ -131,6 +131,7 @@ export interface ItemActivationConfigDialogProps {
 	actorTransformQuestions?: ActorTransformQuestion[];
 	/** A rule makes the use free of its use limits, so it spends no charge. */
 	freeOfUses?: boolean;
+	confirmedShortfalls?: readonly import('#utils/chargePool/types.js').ChargeShortfall[];
 	/** A cast can change the attack dice before the window opens. */
 	preparedEffects?: EffectNode[];
 	/** A line at the top that says why the window opened, such as a drop to 0 HP. */

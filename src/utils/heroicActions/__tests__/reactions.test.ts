@@ -63,6 +63,51 @@ describe('heroic reactions', () => {
 			expect(openOnNewestCardMock).not.toHaveBeenCalled();
 		});
 
+		it.each([
+			[null, false, false],
+			['normal', true, false],
+			['Item.companion:protect', true, true],
+		] as const)(
+			'resolves the standalone Defend choice %s before spending',
+			async (choice, used, protectedHero) => {
+				const { actor, useHeroicReactions } = inCombat();
+				const option = {
+					id: 'protect',
+					label: 'Protect Me!',
+					type: 'defendOption',
+					way: 'withDefend',
+					attackDelivery: 'any',
+					outcome: 'miss',
+					reminder: 'Move away.',
+					optionCost: { chargePoolIdentifier: '' },
+					appliesTo: () => true,
+					attackOffer: () => null,
+					parentDocument: { uuid: 'Item.companion' },
+				};
+				Object.assign(actor, { rules: [option] });
+				const wait = vi.fn().mockResolvedValue(choice);
+				vi.stubGlobal('foundry', {
+					...foundry,
+					utils: { ...foundry.utils, escapeHTML: (text: string) => text },
+					applications: { api: { DialogV2: { wait } } },
+				});
+				try {
+					expect(await reactions.useChatReaction(actor, 'defend')).toBe(used);
+					expect(wait).toHaveBeenCalledOnce();
+					expect(useHeroicReactions).toHaveBeenCalledTimes(used ? 1 : 0);
+					expect(ChatMessage.create).toHaveBeenCalledTimes(used ? 1 : 0);
+					if (used)
+						expect(heroicGlobals().ChatMessage.create.mock.calls[0][0].system).toMatchObject(
+							protectedHero
+								? { armorValue: null, defendNote: expect.any(String) }
+								: { armorValue: 15 },
+						);
+				} finally {
+					vi.unstubAllGlobals();
+				}
+			},
+		);
+
 		it('uses Defend and posts the defend card with the armor value', async () => {
 			const { actor, combatant, useHeroicReactions } = inCombat();
 

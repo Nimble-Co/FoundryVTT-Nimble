@@ -96,6 +96,11 @@ export type HeroIntent =
 	| { kind: 'editSummonImage'; identifier: string; current: string }
 	| { kind: 'dismissSummon'; summonId: string; name: string }
 	| { kind: 'selectSummonTokens'; summonId: string | string[] }
+	| {
+			kind: 'confirmCompanionUse';
+			itemId: string;
+			shortfalls: readonly import('#utils/chargePool/types.js').ChargeShortfall[];
+	  }
 	| { kind: 'useSummonAbility'; itemId: string; summonId: string }
 	| { kind: 'beginSummon'; itemId: string }
 	| { kind: 'chooseBeastSize'; itemId: string }

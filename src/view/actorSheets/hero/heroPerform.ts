@@ -521,6 +521,9 @@ export function createHeroPerform(actor: NimbleCharacter, sheet: HeroPerformShee
 			case 'selectSummonTokens':
 				selectSummonTokens(actor as never, intent.summonId);
 				return;
+			case 'confirmCompanionUse':
+				await actor.activateItem(intent.itemId, { confirmedShortfalls: intent.shortfalls });
+				return;
 			case 'useSummonAbility':
 				await actor.activateItem(intent.itemId, { summonId: intent.summonId });
 				return;

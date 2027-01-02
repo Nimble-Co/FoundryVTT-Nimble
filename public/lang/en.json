@@ -334,6 +334,8 @@
 					"numbered": "{name} {number}",
 					"dismiss": "Dismiss",
 					"dismissTitle": "Dismiss summon",
+					"confirmShortfall": "{costs} Use {name} anyway? You’ll spend any available charges.",
+					"useAnyway": "Use anyway",
 					"dismissQuestion": "Dismiss {name}? This ends the entire summon and discards any remaining uses.",
 					"open": "Open sheet",
 					"placePending": "Place Token",
@@ -500,6 +502,9 @@
 					"fieldRest": "Field Rest",
 					"safeRest": "Safe Rest"
 				},
+				"chargeCount": "{pool} requires {required}. You have {available}.",
+				"oneChargeCost": "Costs 1 {pool} charge",
+				"manyChargeCost": "Costs {count} {pool} charges",
 				"reason": {
 					"usedThis": "Used this {per}",
 					"noUsesUntil": "No uses left until the next {per}",
@@ -1239,6 +1244,9 @@
 				"outOfRange": "{label}: the ally is more than {spaces} spaces away.",
 				"tickNotNow": "{label} cannot be used now.",
 				"whenYouDefend": "When you Defend",
+				"normalDefend": "Defend normally",
+				"standaloneMiss": "{label} The attack misses. {reminder}",
+				"standaloneAttack": "{label} Strike back for {formula} damage before you Defend.",
 				"whenYouInterposeOrDefend": "When you Interpose or Defend",
 				"tickNotForRow": "The row you picked cannot use this.",
 				"nothingToDo": "There is nothing to do against this attack.",

@@ -49,6 +49,7 @@
 		diceDivision,
 		actorTransformQuestions,
 		freeOfUses,
+		confirmedShortfalls,
 		preparedEffects,
 		lead,
 		leadIcon,
@@ -70,6 +71,7 @@
 		sharesOneAttack: untrack(() => sharesOneAttack),
 		actorTransformQuestions: untrack(() => actorTransformQuestions),
 		freeOfUses: untrack(() => freeOfUses),
+		confirmedShortfalls: untrack(() => confirmedShortfalls),
 		preparedEffects: untrack(() => preparedEffects),
 	});
 	const BUTTONS = {

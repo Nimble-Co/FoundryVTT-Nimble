@@ -531,6 +531,62 @@ describe('heroCompanionsTab in play', () => {
 		source.system.companionName = 'Moss';
 		source.system.companionKind = 'Lynx';
 		hero.items.push(throat);
+		const shortfalls = [
+			{ poolId: 'shared', label: 'Thrill of the Hunt', required: 1, available: 0 },
+		];
+		const low = heroContext();
+		low.itemState[throat.id] = {
+			actionCost: 0,
+			active: false,
+			diceConsumers: [],
+			pools: [
+				{
+					id: 'attack',
+					label: 'Go for the Throat!',
+					max: 1,
+					current: 1,
+					need: 1,
+					per: 'encounter',
+				},
+				{
+					id: 'shared',
+					label: 'Thrill of the Hunt',
+					sharedCost: size === 'large' ? 2 : 1,
+					hideMax: true,
+					max: 10,
+					current: 0,
+					need: 1,
+					per: null,
+				},
+			],
+			gate: {
+				code: 'insufficientCharges',
+				poolLabel: 'Thrill of the Hunt',
+				poolMax: 10,
+				per: null,
+				shortfalls,
+			},
+		};
+		const attack = heroActionsTab(hero, low)
+			.turnGroups.flatMap((group) => group.rows)
+			.find((entry) => entry.id === throat.id);
+		expect(attack?.cost.uses).toMatchObject([
+			{ left: 1, max: 1 },
+			{ left: 0, label: 'Thrill of the Hunt' },
+		]);
+		expect(attack?.state).toBeUndefined();
+		expect(attack?.summary).toContain(size === 'large' ? 'manyChargeCost' : 'oneChargeCost');
+		expect(attack?.summary).toContain('Thrill of the Hunt');
+		expect(attack?.use).toMatchObject({
+			kind: 'ask',
+			ask: { intent: { kind: 'confirmCompanionUse', shortfalls } },
+		});
+		expect(
+			heroCompanionsTab(hero, low)
+				.groups.find((group) => group.id === 'available')
+				?.rows[0].abilities?.find((entry) => entry.id === throat.id)?.use,
+		).toEqual(attack?.use);
+
 		for (const combat of [null, heroTurn()]) {
 			const context = heroContext({ combat });
 			const card = heroCompanionsTab(hero, context).groups.find(
@@ -549,6 +605,19 @@ describe('heroCompanionsTab in play', () => {
 			]);
 			for (const ability of card.abilities!) {
 				expect(ability.description).toBeTruthy();
+				if (ability.id === protect.id) {
+					expect(ability.use).toBeNull();
+					expect(actions.some((entry) => entry.id === protect.id)).toBe(false);
+					const defend = heroActionsTab(hero, context)
+						.reactionGroups.flatMap((group) => group.rows)
+						.find((entry) => entry.id === 'heroic-defend');
+					expect(
+						defend?.facts.some(
+							([name, text]) => name === 'Protect Me!' && text === ability.description,
+						),
+					).toBe(size !== 'large');
+					continue;
+				}
 				expect(actions.filter((row) => row.id === ability.id)).toMatchObject([
 					{ name: ability.name, use: ability.use },
 				]);

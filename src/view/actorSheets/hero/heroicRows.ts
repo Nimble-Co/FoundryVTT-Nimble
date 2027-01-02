@@ -240,6 +240,14 @@ function reactionRow(
 }
 
 /** Defend, Interpose, Opportunity Attack and Help. */
-export function reactionRows(actor: HeroActorLike, context: HeroSheetContext): HeroRowView[] {
-	return BUILT_IN_HEROIC_REACTIONS.map((definition) => reactionRow(definition, actor, context));
+export function reactionRows(
+	actor: HeroActorLike,
+	context: HeroSheetContext,
+	defendFacts: [string, string][] = [],
+): HeroRowView[] {
+	return BUILT_IN_HEROIC_REACTIONS.map((definition) => {
+		const row = reactionRow(definition, actor, context);
+		if (definition.reactionKey === 'defend') row.facts.push(...defendFacts);
+		return row;
+	});
 }

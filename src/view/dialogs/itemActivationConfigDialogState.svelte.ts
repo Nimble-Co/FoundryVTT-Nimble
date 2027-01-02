@@ -104,6 +104,7 @@ export interface CreateItemActivationConfigDialogStateOptions {
 	actorTransformQuestions?: readonly ActorTransformQuestion[];
 	/** A rule makes the use free of its use limits, so it spends no charge. */
 	freeOfUses?: boolean;
+	confirmedShortfalls?: readonly import('#utils/chargePool/types.js').ChargeShortfall[];
 	/** A cast can change the attack dice before the window opens. */
 	preparedEffects?: EffectNode[];
 }
@@ -160,9 +161,14 @@ export function createItemActivationConfigDialogState(
 	let dualWieldExtraDieOn = $state<'activated' | 'other'>('activated');
 
 	const spendsCharges = isResourceSpendingAutomationEnabled() && !options.freeOfUses;
-	const costsBeforeFreeUse = spendsCharges ? fixedChargeCostsOf(actor, item) : [];
+	const { confirmedShortfalls } = options;
+	const costsBeforeFreeUse = spendsCharges
+		? fixedChargeCostsOf(actor, item, { confirmedShortfalls })
+		: [];
 	const fixedChargeCosts = $derived(
-		freeUse && spendsCharges ? fixedChargeCostsOf(actor, item, { freeUse }) : costsBeforeFreeUse,
+		freeUse && spendsCharges
+			? fixedChargeCostsOf(actor, item, { freeUse, confirmedShortfalls })
+			: costsBeforeFreeUse,
 	);
 	const held = heldChangeChoice(actor, item, options.ignoresDisadvantage, {
 		get: () => selectedRollMode,
@@ -443,7 +449,7 @@ export function createItemActivationConfigDialogState(
 		spendablePools.length > 0 || offeredChargePools.length > 0 || autoBonusPools.length > 0,
 	);
 	const chargeCosts = $derived([
-		...fixedChargeCosts,
+		...fixedChargeCosts.filter((cost) => cost.amount > 0),
 		...(spendsCharges ? chosenCharges : [])
 			.filter((charge) => !charge.hidden)
 			.map((charge) => ({ label: charge.label, amount: 1, current: charge.current })),

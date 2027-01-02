@@ -2042,6 +2042,9 @@ class ItemActivationManager {
 				...this.#castTierOptions,
 				actorTransformQuestions,
 				...(this.summon?.upcastSteps ? { preparedEffects: this.#activation.effects } : {}),
+				...(this.#options.confirmedShortfalls
+					? { confirmedShortfalls: this.#options.confirmedShortfalls }
+					: {}),
 				...(this.#free?.of.includes('uses') ? { freeOfUses: true } : {}),
 				...(question
 					? {
@@ -2275,6 +2278,7 @@ namespace ItemActivationManager {
 	export interface ActivationOptions {
 		/** The active cast selected on Companions when several creatures share a rule. */
 		summonId?: string;
+		confirmedShortfalls?: readonly import('#utils/chargePool/types.js').ChargeShortfall[];
 		/** Whether to execute the item's custom macro after activation. */
 		executeMacro?: boolean;
 		/** Skip dialogs and use provided/default values directly. */

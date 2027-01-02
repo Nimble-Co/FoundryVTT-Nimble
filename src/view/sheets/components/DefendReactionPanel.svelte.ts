@@ -1,5 +1,6 @@
 import type { ReactionPanelStateOptions } from '#types/components/ReactionPanel.d.ts';
 import { openDefendWindowOnNewestCard } from '#utils/defend/openDefendWindow.js';
+import { standaloneDefend } from '#utils/defend/standaloneDefend.js';
 import { refuseIfCannotUse } from '#utils/heroicActions/cannotUse.js';
 import showReactionConfirmation from '#utils/incomingReactions/showReactionConfirmation.js';
 import localize from '#utils/localize.js';
@@ -60,15 +61,13 @@ export function createDefendPanelState(options: ReactionPanelStateOptions) {
 				isActiveTurn,
 			});
 			if (!confirmed) return;
-
-			const reactionUsed = await getOnUseReaction()({ force: true });
-			if (!reactionUsed) return;
-		} else {
-			const reactionUsed = await getOnUseReaction()();
-			if (!reactionUsed) return;
 		}
 
 		const actor = getActor();
+		const changes = await standaloneDefend(actor as Actor.Implementation, () =>
+			isDisabled ? getOnUseReaction()({ force: true }) : getOnUseReaction()(),
+		);
+		if (!changes) return;
 		const currentArmorValue = actor.reactive.system.attributes.armor.value ?? 0;
 		const chatData = {
 			author: game.user?.id,
@@ -82,6 +81,7 @@ export function createDefendPanelState(options: ReactionPanelStateOptions) {
 				rollMode: 0,
 				reactionType: 'defend',
 				armorValue: currentArmorValue,
+				...changes,
 				targets: [],
 			},
 		};

@@ -61,12 +61,12 @@ function attackerTarget(card: ChatMessage): {
 	return { actor, tokenUuid: token?.uuid ?? findActorToken(actor)?.uuid ?? null };
 }
 
-async function dealDefendOptionAttack(input: {
+export async function dealDefendOptionAttack(input: {
 	actor: Actor.Implementation;
 	formula: string;
 	name: string;
 	image: string;
-	targetUuid: string;
+	targetUuid: string | null;
 }): Promise<void> {
 	const roll = new DamageRoll(input.formula, input.actor.getRollData() as DamageRoll.Data);
 	await roll.evaluate();
@@ -102,7 +102,7 @@ async function dealDefendOptionAttack(input: {
 			isCritical: roll.isCritical === true,
 			isMiss: roll.isMiss === true,
 			activation: { effects: [node] },
-			targets: [input.targetUuid],
+			targets: input.targetUuid ? [input.targetUuid] : [],
 		},
 		type: 'feature',
 	} as unknown as ChatMessage.CreateData);

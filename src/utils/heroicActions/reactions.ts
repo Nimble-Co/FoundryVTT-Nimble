@@ -3,6 +3,7 @@ import type { DefendWay } from '#types/defend.d.ts';
 import { getActiveCombatForCurrentScene } from '#utils/combat/combatState.js';
 import { collectInterposeOffers, spendLineCharges } from '#utils/combat/grantedActionOffers.js';
 import { openDefendWindowOnNewestCard } from '#utils/defend/openDefendWindow.js';
+import { standaloneDefend } from '#utils/defend/standaloneDefend.js';
 import { getHeroicReactionUsageState } from '#utils/incomingReactions/getHeroicReactionUsageState.js';
 import {
 	getHeroicReactionAvailability,
@@ -105,14 +106,14 @@ export async function checkReactionConfirmation(
 
 /**
  * Resolves combat state, confirms the reaction with the user if needed,
- * and uses the heroic reaction. Returns { force } on success, or null if
+ * and uses the heroic reaction. Returns the Defend card changes on success, or null if
  * the reaction should not proceed.
  */
 async function resolveAndUseReaction(
 	actor: NimbleCharacter,
 	reactionKeys: HeroicReactionKey[],
 	reactionName: string,
-): Promise<{ force: boolean } | null> {
+): Promise<{ defendNote?: string; armorValue?: null } | null> {
 	const { combat, combatantId } = findCombatant(actor);
 
 	if (!combat?.useHeroicReactions || !combatantId) {
@@ -123,14 +124,11 @@ async function resolveAndUseReaction(
 	const { confirmed, force } = await checkReactionConfirmation(actor, reactionKeys, reactionName);
 	if (!confirmed) return null;
 
-	const reactionUsed = await combat.useHeroicReactions(
-		combatantId,
-		reactionKeys,
-		force ? { force: true } : undefined,
-	);
-	if (!reactionUsed) return null;
-
-	return { force };
+	const spend = () =>
+		combat.useHeroicReactions!(combatantId, reactionKeys, force ? { force: true } : undefined);
+	if (reactionKeys.length === 1 && reactionKeys[0] === 'defend')
+		return standaloneDefend(actor as Actor.Implementation, spend);
+	return (await spend()) ? {} : null;
 }
 
 /** Builds the common chat message data for a reaction. */
@@ -210,12 +208,14 @@ async function executeChatReaction(
 	config: ReactionChatConfig,
 ): Promise<boolean> {
 	const reactionName = localize(config.localizationKey);
-	if (!(await resolveAndUseReaction(actor, config.reactionKeys, reactionName))) return false;
+	const changes = await resolveAndUseReaction(actor, config.reactionKeys, reactionName);
+	if (!changes) return false;
 
 	const targetUuids = getTargetedTokens(actor.id ?? '').map((t) => t.document.uuid ?? '');
 
 	for (const msg of config.messages) {
 		const system = msg.buildSystem(actor, targetUuids);
+		if (msg.type === 'defend') Object.assign(system, changes);
 		await ChatMessage.create(
 			buildReactionChatData(actor, msg.type, system) as ChatMessage.CreateData,
 		);

@@ -213,6 +213,7 @@ and a loose row leaves it loose. The container shows a ring while you drag over 
 				<ConfirmBar
 					question={c.asking.question}
 					confirmLabel={c.asking.confirmLabel}
+					cancelLabel={c.asking.cancelLabel}
 					onconfirm={c.confirm}
 					oncancel={() => closeConfirm(ui)}
 				/>

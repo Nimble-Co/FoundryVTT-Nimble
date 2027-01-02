@@ -112,10 +112,35 @@ export function heroActionsTab(
 			entry.features.map((item) => [item, entry.label] as const),
 		),
 	);
+	const defendFacts: [string, string][] = [];
+	for (const [item, label] of companionFeatures) {
+		if (
+			item.unusable ||
+			!item.rules.some(
+				(rule) =>
+					rule.active &&
+					rule.type === 'defendOption' &&
+					rule.fields.way === 'withDefend' &&
+					!rule.fields.withInterpose,
+			)
+		)
+			continue;
+		const option = companionFeatureRow(actor, item, context, label);
+		defendFacts.push([option.name, option.description ?? '']);
+	}
 	const actionFeatures = shown.filter((item) => {
 		if (item.type !== 'feature') return false;
 		const place = placeOf(item);
-		return place === 'action' || (place === 'passive' && companionFeatures.has(item));
+		if (place !== 'passive') return place === 'action';
+		return (
+			companionFeatures.has(item) &&
+			!item.rules.some(
+				(rule) =>
+					rule.type === 'defendOption' ||
+					rule.type === 'pendingWound' ||
+					(rule.type === 'freeMove' && rule.fields.trigger === 'onWound'),
+			)
+		);
 	});
 	const reactionItems = shown.filter(
 		(item) =>
@@ -193,7 +218,7 @@ export function heroActionsTab(
 			note: reactionsNote(context),
 			now: !!combat && !combat.isTurn,
 			rows: byName([
-				...reactionRows(actor, context),
+				...reactionRows(actor, context, defendFacts),
 				...reactionItems.map(row),
 				...spells.filter(isReactionSpell).map(row),
 			]),

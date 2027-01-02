@@ -3,7 +3,7 @@ import type { SummonDefinition } from '#utils/summons/summonRules.js';
 import { toSnapshotId } from '../../../migration/compendiumSourceId.ts';
 import { placeOf } from '../shared/placeOf.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
-import { type HeroRowView, itemRow } from './heroRows.ts';
+import { type HeroRowView, itemRow, itemStateOf } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
 
 interface PermanentCompanion {
@@ -68,8 +68,40 @@ export function companionFeatureRow(
 		actor,
 		{ ...item, name: companionAbilityName(item.name, companionLabel) },
 		context,
+		{ showChargeCost: true },
 	);
-	if (placeOf(item) !== 'passive') return row;
+	if (placeOf(item) !== 'passive') {
+		const gate = itemStateOf(context, item).gate;
+		const shortfalls = gate?.shortfalls;
+		if (row.use?.kind !== 'blocked' || gate?.code !== 'insufficientCharges' || !shortfalls?.length)
+			return row;
+		const costs = shortfalls
+			.map(({ label, required, available }) =>
+				context.format('NIMBLE.actorSheet.shared.chargeCount', {
+					pool: label,
+					required: String(required),
+					available: String(available),
+				}),
+			)
+			.join(' ');
+		return {
+			...row,
+			state: undefined,
+			use: {
+				kind: 'ask',
+				ask: {
+					label: row.use.label,
+					question: context.format('NIMBLE.actorSheet.hero.companions.confirmShortfall', {
+						costs,
+						name: row.name,
+					}),
+					confirmLabel: context.localize('NIMBLE.actorSheet.hero.companions.useAnyway'),
+					cancelLabel: context.localize('NIMBLE.ui.cancel'),
+					intent: { kind: 'confirmCompanionUse', itemId: item.id, shortfalls },
+				},
+			},
+		};
+	}
 	return {
 		...row,
 		cost: { uses: row.cost.uses },

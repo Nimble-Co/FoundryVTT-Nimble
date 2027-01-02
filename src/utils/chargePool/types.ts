@@ -174,7 +174,15 @@ type ChargeConsumerState = {
 	oncePerTurn?: true;
 };
 
+export interface ChargeShortfall {
+	poolId: string;
+	label: string;
+	required: number;
+	available: number;
+}
+
 type ChargeContext = {
+	confirmedShortfalls?: readonly ChargeShortfall[];
 	isMiss?: boolean;
 	isCritical?: boolean;
 	/** The player ticked a use with no charge: consumers that allow it spend nothing. */
@@ -232,6 +240,7 @@ type ChargeRecoveryGiven = ChargeRecoveryGivenEntry[];
 type ChargeValidationResult = {
 	ok: boolean;
 	failure?: ChargeValidationFailure;
+	shortfalls?: ChargeShortfall[];
 	consumption?: ChargeConsumptionDetail[];
 	recoveryGiven?: ChargeRecoveryGiven;
 };

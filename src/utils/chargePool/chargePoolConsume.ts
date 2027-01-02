@@ -89,7 +89,7 @@ function shortPool(tally: PoolTally, pools: ChargePoolMap): ChargeValidationFail
  */
 function validateItemChargeConsumption(
 	item: Item | null | undefined,
-	{ freeUse = false, freeOfUses = false }: { freeUse?: boolean; freeOfUses?: boolean } = {},
+	{ freeUse = false, freeOfUses = false, confirmedShortfalls }: ChargeContext = {},
 ): ChargeValidationResult {
 	if (!item || freeOfUses) return { ok: true };
 	const ruleBackedItem = item as RuleBackedItem;
@@ -116,7 +116,11 @@ function validateItemChargeConsumption(
 	const pools = buildEffectiveChargePoolMap(actor);
 	// Variable consumers are validated too, against their minimum: an item whose
 	// only cost is "spend any amount" still has nothing to do on an empty pool.
-	const consumers = getChargeConsumers(actor, ruleBackedItem, { includeVariable: true, freeUse });
+	const consumers = getChargeConsumers(actor, ruleBackedItem, {
+		includeVariable: true,
+		freeUse,
+		confirmedShortfalls,
+	});
 	if (spendsTurnUse(consumers) && usedThisTurn(actor, itemTurnUseKey(item.uuid))) {
 		return {
 			ok: false,
@@ -150,7 +154,17 @@ function validateItemChargeConsumption(
 	}
 
 	const short = shortPool(required, pools);
-	if (short) return { ok: false, failure: short };
+	if (short) {
+		// A variable spend still needs a valid player choice. Only fixed costs can be confirmed.
+		if (consumers.some((consumer) => consumer.variable)) return { ok: false, failure: short };
+		const shortfalls = [...required].flatMap(([poolId, cost]) => {
+			const { current, label } = pools[poolId];
+			return current < cost.required
+				? [{ poolId, label, required: cost.required, available: current }]
+				: [];
+		});
+		return { ok: false, failure: short, shortfalls };
+	}
 
 	return { ok: true };
 }
@@ -167,7 +181,10 @@ async function consumeOnResolvedItemUse(
 	const currentPools = buildEffectiveChargePoolMap(actor);
 	const consumers = context.freeOfUses
 		? []
-		: getChargeConsumers(actor, ruleBackedItem, { freeUse: context.freeUse === true });
+		: getChargeConsumers(actor, ruleBackedItem, {
+				freeUse: context.freeUse === true,
+				confirmedShortfalls: context.confirmedShortfalls,
+			});
 
 	const consumption: ChargeConsumptionDetail[] = [];
 	const consumptionByPoolId = new Map<string, ChargeConsumptionDetail>();

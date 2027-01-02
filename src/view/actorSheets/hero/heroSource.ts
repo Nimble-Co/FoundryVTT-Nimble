@@ -131,6 +131,8 @@ export interface ItemPoolLike {
 	max: number;
 	/** the book gives no cap: show the count alone */
 	hideMax?: boolean;
+	/** Fixed charges drawn from a shared resource, separate from the item’s own uses. */
+	sharedCost?: number;
 	/** the charges that one use of the item spends */
 	need: number;
 	per: PoolRecovery | null;
@@ -138,6 +140,7 @@ export interface ItemPoolLike {
 
 /** Why the charge gate (`validateItemChargeConsumption`) stops a use. */
 export interface ChargeGateLike {
+	shortfalls?: readonly import('#utils/chargePool/types.js').ChargeShortfall[];
 	code:
 		| 'poolMissing'
 		| 'insufficientCharges'

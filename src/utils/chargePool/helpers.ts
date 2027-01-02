@@ -25,6 +25,7 @@ import type {
 	ChargeRecoveryGiven,
 	ChargeRecoveryMode,
 	ChargeRecoveryTrigger,
+	ChargeShortfall,
 	ModifyPoolRuleLike,
 	NumericInput,
 	PoolMaxBonusRuleLike,
@@ -686,7 +687,12 @@ function getChargeConsumers(
 	{
 		includeVariable = false,
 		freeUse = false,
-	}: { includeVariable?: boolean; freeUse?: boolean } = {},
+		confirmedShortfalls,
+	}: {
+		includeVariable?: boolean;
+		freeUse?: boolean;
+		confirmedShortfalls?: readonly ChargeShortfall[];
+	} = {},
 ): ChargeConsumerState[] {
 	const sourceItemId = normalizeIdentifier(item.id);
 	if (sourceItemId.length < 1) return [];
@@ -760,6 +766,22 @@ function getChargeConsumers(
 		});
 	}
 
+	// The player approved only these deficits. Still pay every available charge, and
+	// let normal validation refuse a larger shortfall if costs changed during the roll.
+	if (confirmedShortfalls?.length) {
+		const pools = buildEffectiveChargePoolMap(actor);
+		for (const { poolId, required, available } of confirmedShortfalls) {
+			const pool = pools[poolId];
+			if (!pool || pool.current < available) continue;
+			const fixed = consumers.filter((entry) => !entry.variable && entry.poolId === poolId);
+			if (fixed.reduce((sum, entry) => sum + entry.cost, 0) !== required) continue;
+			let remaining = pool.current;
+			for (const entry of fixed) {
+				entry.cost = Math.min(remaining, entry.cost);
+				remaining -= entry.cost;
+			}
+		}
+	}
 	return consumers;
 }
 

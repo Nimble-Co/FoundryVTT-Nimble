@@ -25,6 +25,7 @@ export interface ReactionConfig {
 export interface ReactionSystemData {
 	reactionType: string;
 	armorValue: number | null;
+	defendNote?: string;
 	weaponName: string | null;
 	weaponDamage: string | null;
 	actorName: string;
@@ -57,6 +58,7 @@ export function createReactionCardState(
 	const chatMessage = $derived.by(() => {
 		switch (reactionType) {
 			case 'defend':
+				if (system.defendNote) return system.defendNote;
 				return localize('NIMBLE.ui.heroicActions.reactions.defend.chatMessage', {
 					name: actorName,
 					armor: String(armorValue ?? 0),

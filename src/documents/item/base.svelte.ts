@@ -553,6 +553,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		const useContext = {
 			activation: chosen.activation,
 			freeUse: chosen.freeUse,
+			...(options.confirmedShortfalls ? { confirmedShortfalls: options.confirmedShortfalls } : {}),
 			...(chosen.free ? { free: chosen.free } : {}),
 			...this._useContext(chosen),
 		};
