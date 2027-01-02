@@ -9,10 +9,26 @@ export interface EffectChoice {
 	label: string;
 }
 
-function labelOfNode(node: EffectNode): string {
+type RollData = Record<string, unknown>;
+
+function valueAt(data: RollData, path: string): unknown {
+	return path.split('.').reduce<unknown>((at, key) => (at as RollData | undefined)?.[key], data);
+}
+
+/** The formula with the creature's numbers in it, so the player reads 1d6+2 rather than 1d6+@will. */
+function shownFormula(formula: string | undefined, rollData: RollData | undefined): string {
+	const text = formula ?? '';
+	if (!rollData) return text;
+	return text.replace(/@([\w.]+)/g, (token, path: string) => {
+		const value = valueAt(rollData, path);
+		return typeof value === 'number' || typeof value === 'string' ? String(value) : token;
+	});
+}
+
+function labelOfNode(node: EffectNode, rollData?: RollData): string {
 	if (node.type === 'damage') {
 		return localize('NIMBLE.activation.effectChoice.damage', {
-			formula: node.formula ?? '',
+			formula: shownFormula(node.formula, rollData),
 			damageType: node.damageType ? getDamageTypeLabel(node.damageType) : '',
 		}).trim();
 	}
@@ -22,7 +38,7 @@ function labelOfNode(node: EffectNode): string {
 			node.healingType === 'tempHealing'
 				? 'NIMBLE.activation.effectChoice.tempHealing'
 				: 'NIMBLE.activation.effectChoice.healing';
-		return localize(key, { formula: node.formula ?? '' });
+		return localize(key, { formula: shownFormula(node.formula, rollData) });
 	}
 
 	const kind = stepShapeOf(node)?.label() ?? node.type;
@@ -35,8 +51,10 @@ function isRoot(node: EffectNode): boolean {
 }
 
 /** The steps at the top of the tree, as the window offers them to the player. */
-export function rootEffectChoices(effects: EffectNode[]): EffectChoice[] {
-	return (effects ?? []).filter(isRoot).map((node) => ({ id: node.id, label: labelOfNode(node) }));
+export function rootEffectChoices(effects: EffectNode[], rollData?: RollData): EffectChoice[] {
+	return (effects ?? [])
+		.filter(isRoot)
+		.map((node) => ({ id: node.id, label: labelOfNode(node, rollData) }));
 }
 
 /** The tree with only the chosen root and its subtree. An id no root has keeps the tree whole. */

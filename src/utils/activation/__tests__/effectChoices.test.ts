@@ -58,6 +58,21 @@ describe('rootEffectChoices', () => {
 		]);
 	});
 
+	it('shows the formula with the roll data filled in', () => {
+		const [choice] = rootEffectChoices(nodes({ ...heal, formula: '1d6+@will' }), {
+			will: 2,
+			abilities: { will: { mod: 2 } },
+		});
+
+		expect(choice.label).toBe('Heal: 1d6+2');
+	});
+
+	it('leaves a token alone that the roll data does not have', () => {
+		const [choice] = rootEffectChoices(nodes({ ...heal, formula: '1d6+@key' }), { will: 2 });
+
+		expect(choice.label).toBe('Heal: 1d6+@key');
+	});
+
 	it('leaves out a step that hangs under another one', () => {
 		const outcome = { id: 'outcome', type: 'damageOutcome', parentNode: 'attack' };
 
