@@ -13,8 +13,10 @@ import {
 } from '../../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
 import { ALL_ACTIONS, createSheetUiState, revealIn } from '../../../shared/sheetUiState.ts';
 import { heroActionsTab } from '../../heroActionsTab.ts';
+import { heroCompanionsTab } from '../../heroCompanionsTab.ts';
 import type { HeroActorLike, HeroSheetContext } from '../../heroSource.ts';
 import HeroActionsTab from '../HeroActionsTab.svelte';
+import HeroCompanionsTab from '../HeroCompanionsTab.svelte';
 
 const ACTIONS = 'NIMBLE.actorSheet.hero.actions';
 const REACTIONS = 'NIMBLE.ui.heroicActions.reactions';
@@ -40,6 +42,70 @@ const rowOf = (id: string) => {
 const chooseLabel = (name: RegExp) => new RegExp(`${ACTIONS}.chooseUse.*${name.source}`);
 
 describe('HeroActionsTab', () => {
+	it.each([
+		['Actions', heroTurn(), null, 'commandUsed'],
+		['Companions', heroTurn(), null, 'commandUsed'],
+		['Actions', heroTurn({ isTurn: false }), 'slot', 'commandTurn'],
+		['Companions', heroTurn({ actions: { current: 0 } }), 'slot', 'commandCost'],
+		['Actions', null, 'slot', 'commandCombat'],
+	] as const)(
+		'opens the command from %s and explains the restriction (case %#)',
+		async (tab, combat, turnKey, reason) => {
+			const actor = blankHero();
+			const context = heroContext({ combat });
+			const identifier = 'shadow-minion';
+			const members = ['a', 'b'].map((tokenId) => ({ tokenId, castId: tokenId, itemId: 'strike' }));
+			actor.activeSummons = members.map(({ castId }) => ({
+				id: castId,
+				summonIdentifier: identifier,
+				sourceName: 'Summon Shadow',
+				creatureName: 'Shadow Minion',
+				creatureImg: '',
+				presence: 'token',
+				hasTokens: true,
+				count: 1,
+				sceneId: 'here',
+				sceneName: 'Here',
+				onThisScene: true,
+			}));
+			actor.minionCommands = [
+				{
+					identifier,
+					sourceId: 'spell',
+					name: 'Shadow Minion',
+					img: '',
+					attack: 'Strike',
+					formula: '1d12',
+					walk: 6,
+					reach: 1,
+					cost: 1,
+					limit: 1,
+					ownTurn: true,
+					turnKey,
+					members,
+				},
+			];
+			const perform = vi.fn();
+			const ui = $state(createSheetUiState('actions'));
+			if (tab === 'Actions')
+				render(HeroActionsTab, { view: heroActionsTab(actor, context), ui, perform, columns: 1 });
+			else render(HeroCompanionsTab, { view: heroCompanionsTab(actor, context), ui, perform });
+			const row = within(rowOf('command-shadow-minion-a-Strike'));
+			expect(row.getByText(`NIMBLE.actorSheet.hero.companions.${reason}`)).toBeInTheDocument();
+			const use = row.getByRole('button', {
+				name: /^NIMBLE\.actorSheet\.hero\.companions\.commandAttack/,
+			});
+			expect(use).not.toHaveAttribute('aria-disabled', 'true');
+			await fireEvent.click(use);
+			expect(perform).toHaveBeenCalledWith({
+				kind: 'commandMinions',
+				identifier,
+				attack: 'Strike',
+				tokenId: 'a',
+			});
+		},
+	);
+
 	it('sends the intent of a row', async () => {
 		const { perform } = renderTab();
 

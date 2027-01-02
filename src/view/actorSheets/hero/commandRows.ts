@@ -1,3 +1,4 @@
+import { commandRestriction } from './commandRestriction.ts';
 import { actionCost, type HeroRowView, itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
 
@@ -17,16 +18,11 @@ export function commandRows(
 			);
 		})
 		.map((command) => {
-			const { identifier, attack, walk, formula, cost, turnKey, ownTurn, limit } = command;
+			const { identifier, attack, walk, formula, cost, turnKey, limit } = command;
 			const source = actor.items.find((item) => item.id === command.sourceId);
 			const name = format(`${words}.commandAttack`, { name: command.name });
-			const reason = !turnKey
-				? 'commandUsed'
-				: ownTurn && !combat?.isTurn
-					? 'commandTurn'
-					: cost !== null && (combat?.actions.current ?? 0) < cost
-						? 'commandCost'
-						: null;
+			const restriction = commandRestriction(command, combat);
+			const reason = restriction ? localize(`${words}.${restriction}`) : '';
 			const summary = [
 				cost === null
 					? format(`${words}.singleAttack`, { reach: String(command.reach), formula })
@@ -45,23 +41,25 @@ export function commandRows(
 				id: `command-${identifier}-${command.members[0].tokenId}-${attack}`,
 				name,
 				img: command.img,
-				summary,
+				summary: reason || summary,
+				summaryTone: reason ? 'warn' : undefined,
 				description: source ? itemRow(actor, source, context).description : undefined,
 				cost: cost === null ? {} : actionCost(cost, context),
 				facts: [],
 				state: !turnKey ? 'used' : undefined,
-				use: reason
-					? { kind: 'blocked', label: name, reason: localize(`${words}.${reason}`) }
-					: {
-							kind: 'act',
-							label: name,
-							intent: {
-								kind: 'commandMinions',
-								identifier,
-								attack,
-								tokenId: command.members[0].tokenId,
+				use:
+					reason && cost === null
+						? { kind: 'blocked', label: name, reason }
+						: {
+								kind: 'act',
+								label: name,
+								intent: {
+									kind: 'commandMinions',
+									identifier,
+									attack,
+									tokenId: command.members[0].tokenId,
+								},
 							},
-						},
 				choice: null,
 				edit: null,
 				drag: null,

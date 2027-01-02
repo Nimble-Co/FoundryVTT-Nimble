@@ -1,3 +1,4 @@
+import { registerCombatStateHooks } from '#utils/combat/combatState.js';
 import localize from '#utils/localize.ts';
 import { tokenHoverIn, tokenHoverOut } from '#utils/tokens/tokenHoverHighlight.js';
 import { getCurrentUserTargetTokenIds } from '#utils/tokens/tokenTargetLookup.js';
@@ -7,7 +8,15 @@ import type { MinionCommand } from './minionCommands.ts';
 const words = 'NIMBLE.actorSheet.hero.companions';
 const label = (key: string, data?: Record<string, string>) => localize(`${words}.${key}`, data);
 
-export async function chooseMinionAttacks(command: MinionCommand): Promise<MinionAssignment[]> {
+export interface CommandWindow {
+	dialog?: { bringToFront(): void };
+}
+
+export async function chooseMinionAttacks(
+	command: MinionCommand,
+	restriction: () => string,
+	session: CommandWindow,
+): Promise<MinionAssignment[]> {
 	const escapeHtml = foundry.utils.escapeHTML;
 	const ids = command.members.map((member) => member.tokenId);
 	const controlled = ids.filter((id) => canvas.tokens?.get(id)?.controlled);
@@ -47,9 +56,12 @@ export async function chooseMinionAttacks(command: MinionCommand): Promise<Minio
  </div>
  ${targets.length > 1 ? `<button type="button" data-split>${escapeHtml(label('splitTargets'))}</button>` : ''}
  <div style="max-height:45vh;overflow:auto">${rows}</div>
- <strong data-summary aria-live="polite"></strong>`;
+ <strong data-summary aria-live="polite"></strong>
+ <div role="status" data-restriction></div>`;
 	let assignments: MinionAssignment[] = [];
-	function render(_event: Event, dialog: { element: HTMLElement }) {
+	let unsubscribe: (() => void) | undefined;
+	function render(_event: Event, dialog: { element: HTMLElement; bringToFront(): void }) {
+		session.dialog = dialog;
 		const root = dialog.element;
 		const all = root.querySelector<HTMLInputElement>('input[name=all]')!;
 		const same = root.querySelector<HTMLSelectElement>('select[name=same]')!;
@@ -79,12 +91,14 @@ export async function chooseMinionAttacks(command: MinionCommand): Promise<Minio
 			const missingTarget =
 				!!command.summonOnMaxUuid &&
 				assignments.some((entry) => !entry.targetId && !entry.sacrifice);
-			if (attack) attack.disabled = !assignments.length || missingTarget;
+			const reason = restriction();
+			root.querySelector<HTMLElement>('[data-restriction]')!.textContent = reason;
+			if (attack) attack.disabled = !!reason || !assignments.length || missingTarget;
 			root.querySelector<HTMLElement>('[data-summary]')!.textContent =
 				groupMinionAttacks(assignments, command.formula)
 					.map((group) => `${names.get(group.targetId)} · ${group.formula}`)
 					.join('   /   ') + (missingTarget ? ` · ${label('requireTarget')}` : '');
-			if (!select) return;
+			if (!select || reason) return;
 			canvas.tokens?.releaseAll();
 			for (const { tokenId } of assignments)
 				canvas.tokens?.get(tokenId)?.control({ releaseOthers: false });
@@ -105,20 +119,26 @@ export async function chooseMinionAttacks(command: MinionCommand): Promise<Minio
 			}
 			refresh(event.target === all || controls.some((entry) => entry.include === event.target));
 		});
+		unsubscribe?.();
+		unsubscribe = registerCombatStateHooks(() => refresh());
 		split();
 	}
-	const confirmed = await foundry.applications.api.DialogV2.wait({
-		window: { title: label('commandAttack', { name: command.name }) },
-		position: { width: command.sacrificeLabel ? 580 : 460 },
-		content,
-		render,
-		buttons: [
-			{ action: 'attack', label: label('rollAttacks'), callback: () => true },
-			{ action: 'cancel', label: localize('NIMBLE.ui.cancel'), callback: () => false },
-		],
-		modal: false,
-		rejectClose: false,
-	} as never);
-	tokenHoverOut(null);
-	return confirmed === true ? assignments : [];
+	try {
+		const confirmed = await foundry.applications.api.DialogV2.wait({
+			window: { title: label('commandAttack', { name: command.name }) },
+			position: { width: command.sacrificeLabel ? 580 : 460 },
+			content,
+			render,
+			buttons: [
+				{ action: 'attack', label: label('rollAttacks'), callback: () => true },
+				{ action: 'cancel', label: localize('NIMBLE.ui.cancel'), callback: () => false },
+			],
+			modal: false,
+			rejectClose: false,
+		} as never);
+		return confirmed === true ? assignments : [];
+	} finally {
+		unsubscribe?.();
+		tokenHoverOut(null);
+	}
 }

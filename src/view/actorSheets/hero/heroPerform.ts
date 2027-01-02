@@ -47,7 +47,8 @@ import { setPartyItemQuantity } from '../../../documents/actor/partyInventoryHol
 import { AUTO_ADD_CHARACTER_TO_COMBAT_ON_INITIATIVE_ROLL_SETTING_KEY } from '../../../settings/initiativeSettings.js';
 import { isSheetIntent } from '../shared/sheetIntent.ts';
 import { performSheetIntent } from '../shared/sheetPerform.ts';
-import { chooseMinionAttacks } from './chooseMinionAttacks.ts';
+import { type CommandWindow, chooseMinionAttacks } from './chooseMinionAttacks.ts';
+import { commandRestriction } from './commandRestriction.ts';
 import { giveCurrency } from './giveCurrency.ts';
 import { groupMinionAttacks } from './groupMinionAttacks.ts';
 import { combatantOf, mayAddAction } from './heroActions.ts';
@@ -116,13 +117,19 @@ async function mutateActions(
 	});
 }
 
-const commanding = new WeakSet<NimbleCharacter>();
+const commanding = new WeakMap<NimbleCharacter, CommandWindow>();
 
 async function commandMinions(
 	actor: NimbleCharacter,
 	intent: { identifier: string; attack: string; tokenId: string },
 ): Promise<void> {
-	if (commanding.has(actor)) return;
+	const open = commanding.get(actor);
+	if (open) {
+		open.dialog?.bringToFront();
+		return;
+	}
+	const words = 'NIMBLE.actorSheet.hero.companions';
+	const changed = () => ui.notifications?.warn(localize(`${words}.changed`));
 	const read = () =>
 		minionCommands(actor).find(
 			(command) =>
@@ -131,22 +138,41 @@ async function commandMinions(
 				command.members.some((member) => member.tokenId === intent.tokenId),
 		);
 	const command = read();
-	if (!command?.turnKey) return;
-	commanding.add(actor);
+	if (!command) {
+		changed();
+		return;
+	}
+	const restriction = (current: typeof command | undefined) => {
+		if (!current) return localize(`${words}.changed`);
+		const found = combatantOf(actor.id);
+		const reason = commandRestriction(
+			current,
+			found
+				? {
+						isTurn:
+							found.combat.started === true &&
+							getActiveCombatant(found.combat)?.actorId === actor.id,
+						actions: getCombatantBaseActions(found.combatant),
+					}
+				: null,
+		);
+		return reason ? localize(`${words}.${reason}`) : '';
+	};
+	const session: CommandWindow = {};
+	commanding.set(actor, session);
 	try {
-		const assignments = command.cost === null ? null : await chooseMinionAttacks(command);
+		const assignments =
+			command.cost === null
+				? null
+				: await chooseMinionAttacks(command, () => restriction(read()), session);
 		if (assignments && !assignments.length) return;
 		const current = read();
-		if (!current?.turnKey) return;
-		const found = combatantOf(actor.id);
-		if (
-			current.ownTurn &&
-			(!found?.combat.started || getActiveCombatant(found.combat)?.actorId !== actor.id)
-		)
+		const reason = restriction(current);
+		if (reason || !current?.turnKey) {
+			ui.notifications?.warn(reason);
 			return;
+		}
 		const { cost, turnKey } = current;
-		if (cost !== null && (!found || getCombatantBaseActions(found.combatant).current < cost))
-			return;
 		let spent = false;
 		const spend = async () => {
 			if (spent) return;
@@ -168,11 +194,8 @@ async function commandMinions(
 				await spend();
 			return;
 		}
-		const changed = () =>
-			ui.notifications?.warn(localize('NIMBLE.actorSheet.hero.companions.changed'));
 		if (
 			current.formula !== command.formula ||
-			current.turnKey !== command.turnKey ||
 			current.cost !== command.cost ||
 			assignments.some(
 				({ tokenId, targetId, sacrifice }) =>
