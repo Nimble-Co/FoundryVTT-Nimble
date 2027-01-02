@@ -291,7 +291,7 @@ export function createLevelUpState(
 				// The completion check and sub-item picker read the same index.
 				companionLabels.clear();
 				for (const item of featureItems(getDocument())) {
-					if (!item.system?.subclass || !item.system.levelUpOptions?.length) continue;
+					if (!item.system?.levelUpOptions?.some((option) => option.companion)) continue;
 					const { base } = companionOptions(item.system.levelUpOptions, [...ownedFeatureUuids]);
 					const choice = base?.companion;
 					if (!base || !choice?.group) continue;
