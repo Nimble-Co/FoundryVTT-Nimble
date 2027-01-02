@@ -27,6 +27,16 @@ export interface HeroActionsTabView {
 
 const isReactionSpell = (spell: ItemLike) => placeOf(spell) === 'reaction';
 
+function shownOutsideCombat(actor: HeroActorLike, item: ItemLike): boolean {
+	const summons = actor.system.summons?.filter((summon) => summon.sourceId === item.id);
+	if (!summons?.length) return item.type !== 'spell';
+
+	return summons.some(
+		({ rules }) =>
+			!rules.endConditions.some((end) => end.kind === 'event' && end.event === 'combatEnd'),
+	);
+}
+
 function hiddenSummonActions(actor: HeroActorLike): Set<string> {
 	const hidden = new Set<string>();
 	for (const { itemId, summonIdentifier } of actor.system.summonNeeds ?? []) {
@@ -106,7 +116,7 @@ function endActorTransformRow({
 	};
 }
 
-/** The form's own group while transformed, then equipped weapons, Unarmed Strike, the features that act, spells in combat, the heroic actions and the reactions. Unusable things are in their own group, and a replaced feature is not here. */
+/** The form's own group while transformed, then equipped weapons, Unarmed Strike, the features that act, summoning spells and other spells in combat, the heroic actions and the reactions. Unusable things are in their own group, and a replaced feature is not here. */
 export function heroActionsTab(
 	actor: HeroActorLike,
 	context: HeroSheetContext,
@@ -117,7 +127,10 @@ export function heroActionsTab(
 	const equipped = weapons.filter(isEquipped);
 	const usableWeapons = weapons.filter((item) => !item.unusable);
 	const hidden = hiddenSummonActions(actor);
-	const shown = actor.items.filter((item) => !item.replacedBy && !hidden.has(item.id));
+	const shown = actor.items.filter(
+		(item) =>
+			!item.replacedBy && !hidden.has(item.id) && (combat || shownOutsideCombat(actor, item)),
+	);
 	const actionFeatures = shown.filter(
 		(item) => item.type === 'feature' && placeOf(item) === 'action',
 	);
@@ -136,7 +149,7 @@ export function heroActionsTab(
 			indent: indent || undefined,
 		};
 	};
-	const spells = combat ? shown.filter((item) => item.type === 'spell') : [];
+	const spells = shown.filter((item) => item.type === 'spell');
 
 	const endActorTransform = endActorTransformView(actor.form, localize);
 

@@ -66,7 +66,9 @@ Only equipped weapons are offered as attacks, here and in the opportunity attack
 
 A weapon whose Strength requirement you do not meet still shows up and can still be used. Its row shows a warning icon and "Not enough Strength". Hover that warning for the Strength it asks for and the Strength you have.
 
-In combat, the Shepherd sees the **Lifebinding Spirit** spell on Actions until they summon the spirit. Its attack or heal feature then takes the spell’s place. When the spirit is dismissed or the summon ends, the feature disappears and the spell returns.
+Summoning spells and features appear on Actions outside combat unless their Summon rule says the creature disappears when combat ends. For example, **Summon Shadow** only appears here in combat. You can always find your spells on the Spells tab.
+
+From level 2, the Shepherd sees **Lifebinding Spirit** on Actions both in and out of combat until they summon the spirit. Its attack or heal feature then takes the spell’s place. When the spirit is dismissed or the summon ends, the feature disappears and the spell returns.
 
 You can drag an action from here to the macro hotbar for one-click access; see [Macros & the Hotbar](../gm/macros.md).
 
