@@ -3,6 +3,7 @@ import {
 	validateItemChargeConsumption,
 } from '#utils/chargePool/chargePoolConsume.js';
 import { notifyChargeFailure } from '#utils/chargePool/notifyChargeFailure.js';
+import createSummonPools from './createSummonPools.js';
 import summonCreature, { endSummon } from './summonCreature.js';
 import type { SummonDefinition } from './summonRules.js';
 
@@ -13,6 +14,7 @@ interface SummoningItem {
 
 interface SummoningActor {
 	id?: string | null;
+	getRollData?(): Record<string, unknown>;
 	getFlag?(scope: string, key: string): unknown;
 	setFlag?(scope: string, key: string, value: unknown): Promise<unknown>;
 	system?: { summons?: SummonDefinition[] };
@@ -41,6 +43,11 @@ export default async function beginSummon(actor: SummoningActor, itemId: string)
 
 	const cast = await summonCreature({
 		summoner: actor,
+		usePools: createSummonPools(definition, {
+			...actor.getRollData?.(),
+			castManaSpent: 0,
+			upcastSteps: 0,
+		}),
 		definition,
 		sourceUuid: item.uuid,
 		sourceName: item.name || definition.source,

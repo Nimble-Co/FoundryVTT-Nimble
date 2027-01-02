@@ -42,9 +42,12 @@ export default function resolveActiveSummons(
 			presence: summon.presence ?? null,
 			hasTokens: summon.tokenIds.length > 0,
 			count: present,
+			usePools: summon.usePools,
+			endConditions: summon.endConditions,
+			manaSpent: summon.manaSpent,
 			sceneId: summon.sceneId,
 			sceneName: scene?.name ?? '',
-			onThisScene: summon.sceneId === currentSceneId,
+			onThisScene: summon.presence === 'anchored' || summon.sceneId === currentSceneId,
 		};
 	});
 }

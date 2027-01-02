@@ -86,6 +86,18 @@ describe('beginSummon', () => {
 		expect(endSummon).not.toHaveBeenCalled();
 	});
 
+	it('starts a friend with the configured uses even without a spell card', async () => {
+		const { default: beginSummon } = await import('../beginSummon.js');
+		const hero = actor();
+		hero.system.summons[0].rules.usePools = [
+			{ identifier: 'help', max: '@will', dismissWhenEmpty: false },
+		];
+		await beginSummon({ ...hero, getRollData: () => ({ will: 4 }) }, 'gran-gran');
+		expect(summonCreature.mock.calls[0][0].usePools).toEqual([
+			{ identifier: 'help', remaining: 4, max: 4, unit: 'use', dismissWhenEmpty: false },
+		]);
+	});
+
 	it('leaves the charge when the cast does not happen', async () => {
 		summonCreature.mockResolvedValue(null);
 		const { default: beginSummon } = await import('../beginSummon.js');

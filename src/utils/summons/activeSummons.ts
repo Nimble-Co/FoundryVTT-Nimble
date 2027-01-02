@@ -1,6 +1,6 @@
 import { SYSTEM_ID } from '#system';
 import type { ScalingDelta } from '#types/spellScaling.js';
-import type { SummonAtCap } from './summonRules.js';
+import type { SummonAtCap, SummonPresence } from './summonRules.js';
 
 export const ACTIVE_SUMMONS_FLAG = 'activeSummons';
 
@@ -27,10 +27,17 @@ export interface ActiveSummon {
 	sourceUuid: string;
 	sourceName: string;
 	creatureUuid: string;
+	/** how this creature exists on the map, recorded at the cast so a later rule change cannot
+	 * strand a summon that was placed under the old one */
+	presence: SummonPresence | null;
+	/** how many creatures this cast brought in, which is the token count when it placed any */
+	count: number;
 	sceneId: string;
 	tokenIds: string[];
 	/** world actors created for this cast, so ending it can delete them with the tokens */
 	actorIds?: string[];
+	/** the effect whose ending ends this cast, when the feature states an ending */
+	lifetimeEffectId: string | null;
 	usePools?: SummonPool[];
 	endConditions?: import('./summonRules.js').SummonRules['endConditions'];
 	appliedDeltas?: ScalingDelta[];
@@ -60,11 +67,11 @@ export function activeSummonsOf(actor: FlagHolder | null | undefined): ActiveSum
 	return Array.isArray(stored) ? stored.filter(isActiveSummon) : [];
 }
 
-/** How many creatures one Summon rule currently has out, counted in tokens rather than casts. */
+/** How many creatures one Summon rule currently has out, counted in creatures rather than casts. */
 export function countOfSummon(summons: readonly ActiveSummon[], identifier: string): number {
 	return summons
 		.filter((summon) => summon.summonIdentifier === identifier)
-		.reduce((total, summon) => total + summon.tokenIds.length, 0);
+		.reduce((total, summon) => total + summon.count, 0);
 }
 
 export type CapDecision =
@@ -103,7 +110,7 @@ export function decideAtCap(
 	for (const summon of oldestFirst) {
 		if (freed >= overBy) break;
 		replace.push(summon);
-		freed += summon.tokenIds.length;
+		freed += summon.count;
 	}
 
 	if (atCap === 'replaceOldest') return { kind: 'place', replace };
