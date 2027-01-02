@@ -38,6 +38,8 @@ export interface ItemLike {
 	grantedBy?: string;
 	/** a Granted Spell: the mana a cast at its grant's tier costs; absent = the spell tier */
 	castMana?: number;
+	/** the compendium document this item was granted from, when level-up recorded one */
+	compendiumSource?: string;
 }
 
 export interface EffectLike {

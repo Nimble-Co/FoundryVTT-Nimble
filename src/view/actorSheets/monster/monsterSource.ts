@@ -11,7 +11,7 @@ import type {
 } from '../shared/sheetSource.ts';
 
 /** The three actor types that the NPC sheet shows. */
-export type MonsterType = 'npc' | 'soloMonster' | 'minion';
+export type MonsterType = 'npc' | 'soloMonster' | 'minion' | 'companion';
 
 export interface MonsterSave {
 	mod: number;
@@ -44,10 +44,20 @@ export interface MonsterActorLike {
 			damageResistances: string[];
 			damageImmunities: string[];
 			damageVulnerabilities: string[];
+			/** companions only: the Wounds track they have and other monsters do not */
+			wounds?: { value: number; max: number };
+			/** companions only: hit points per level, which is how their stat blocks print them */
+			hpPerLevel?: number;
 		};
 		conditionImmunities: string[];
 		/** `level` is a string: "1/3" is a level */
-		details: { level: string; creatureType: string; isFlunky: boolean };
+		details: {
+			level: string;
+			creatureType: string;
+			isFlunky: boolean;
+			/** companions only: whether this joined as an Adventuring Companion, a sidekick or a pet */
+			kind?: string;
+		};
 		/** the notes, as HTML */
 		description: string;
 		currency: Record<string, number>;

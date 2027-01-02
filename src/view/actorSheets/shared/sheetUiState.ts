@@ -29,6 +29,8 @@ export interface SheetUiState {
 	actionsGroup: string;
 	/** the Inventory tab is showing the party inventory */
 	partyInventory: boolean;
+	/** the Features tab is showing the companions */
+	featuresCompanions: boolean;
 	/** id of the row whose move menu is open */
 	menuRowId: string | null;
 	/** a new serial flashes the row again */
@@ -47,6 +49,7 @@ export function createSheetUiState(tab: string): SheetUiState {
 		confirm: null,
 		actionsGroup: ALL_ACTIONS,
 		partyInventory: false,
+		featuresCompanions: false,
 		menuRowId: null,
 		flash: null,
 	};
@@ -85,6 +88,12 @@ export function setActionsGroup(ui: SheetUiState, group: string, hiddenRows: str
 
 export function setPartyInventory(ui: SheetUiState, party: boolean): void {
 	ui.partyInventory = party;
+	ui.confirm = null;
+	ui.menuRowId = null;
+}
+
+export function setFeaturesCompanions(ui: SheetUiState, companions: boolean): void {
+	ui.featuresCompanions = companions;
 	ui.confirm = null;
 	ui.menuRowId = null;
 }
