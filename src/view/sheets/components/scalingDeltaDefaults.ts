@@ -32,6 +32,8 @@ export function applyOperationDefaults(
 	momentTargets: ApplyEffectMomentNumbers[] = [],
 ) {
 	delta.operation = operation;
+	delta.poolIdentifier = null;
+	if (operation === 'addUses') delta.targetEffectId = null;
 	delta.ruleId = null;
 	delta.ruleField = null;
 	delta.formula = null;

@@ -1,7 +1,21 @@
 import { SYSTEM_ID } from '#system';
+import type { ScalingDelta } from '#types/spellScaling.js';
 import type { SummonAtCap } from './summonRules.js';
 
 export const ACTIVE_SUMMONS_FLAG = 'activeSummons';
+
+export type UseUnit = 'heal' | 'attack' | 'use';
+
+export interface OptionUses {
+	unit?: UseUnit;
+	remaining: number;
+	max: number;
+}
+
+export interface SummonPool extends OptionUses {
+	identifier: string;
+	dismissWhenEmpty: boolean;
+}
 
 /** One cast that brought creatures into play. Each cast is tracked on its own. */
 export interface ActiveSummon {
@@ -17,6 +31,11 @@ export interface ActiveSummon {
 	tokenIds: string[];
 	/** world actors created for this cast, so ending it can delete them with the tokens */
 	actorIds?: string[];
+	usePools?: SummonPool[];
+	endConditions?: import('./summonRules.js').SummonRules['endConditions'];
+	appliedDeltas?: ScalingDelta[];
+	upcastSteps?: number;
+	manaSpent?: number;
 	/** world time at the cast, so the oldest cast can be found again */
 	castAt: number;
 }

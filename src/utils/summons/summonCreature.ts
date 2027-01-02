@@ -26,7 +26,8 @@ interface SummonableActor {
 	getTokenDocument?(data?: Record<string, unknown>): Promise<{ toObject(): object }>;
 }
 
-export interface SummonRequest {
+export interface SummonRequest
+	extends Pick<ActiveSummon, 'usePools' | 'appliedDeltas' | 'upcastSteps' | 'manaSpent'> {
 	summoner: SummonerActor;
 	definition: SummonDefinition;
 	sourceUuid: string;
@@ -194,6 +195,12 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 
 	const cast: ActiveSummon = {
 		id: newId(),
+		endConditions: definition.rules.endConditions,
+		...(request.usePools ? { usePools: request.usePools } : {}),
+		...(request.upcastSteps
+			? { upcastSteps: request.upcastSteps, appliedDeltas: request.appliedDeltas }
+			: {}),
+		...(request.manaSpent !== undefined ? { manaSpent: request.manaSpent } : {}),
 		summonIdentifier: definition.identifier,
 		sourceUuid,
 		sourceName,

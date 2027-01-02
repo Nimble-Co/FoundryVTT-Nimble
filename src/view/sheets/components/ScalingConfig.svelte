@@ -25,6 +25,8 @@
 
 	const operationOptions = [
 		{ label: t('operations.addFlatDamage'), value: 'addFlatDamage' },
+		{ label: t('operations.addFlatHealing'), value: 'addFlatHealing' },
+		{ label: t('operations.addUses'), value: 'addUses' },
 		{ label: t('operations.addDice'), value: 'addDice' },
 		{ label: t('operations.addReach'), value: 'addReach' },
 		{ label: t('operations.addRange'), value: 'addRange' },
@@ -42,7 +44,13 @@
 	const diceFaceOptions = [4, 6, 8, 10, 12, 20];
 
 	// Operations that can target a specific effect node
-	const targetableOperations = new Set(['addFlatDamage', 'addDice', 'addDC', 'increaseDieSize']);
+	const targetableOperations = new Set([
+		'addFlatDamage',
+		'addFlatHealing',
+		'addDice',
+		'addDC',
+		'increaseDieSize',
+	]);
 
 	let effectNodes = $derived(flattenEffectsTree(item.reactive.system.activation?.effects ?? []));
 
@@ -251,6 +259,21 @@
 						type="number"
 						value={delta.value ?? 0}
 						onchange={({ target }) => onUpdate(index, 'value', Number(target.value))}
+					/>
+				</label>
+			{/if}
+
+			{#if delta.operation === 'addUses'}
+				<label class="nimble-field" data-field-variant="stacked">
+					<span class="nimble-heading" data-heading-variant="field"
+						>{localize('NIMBLE.rules.summon.poolIdentifier')}</span
+					>
+					<input
+						type="text"
+						value={delta.poolIdentifier ?? ''}
+						placeholder={t('onlyPool')}
+						onchange={({ target }) =>
+							onUpdate(index, 'poolIdentifier', target.value.trim() || null)}
 					/>
 				</label>
 			{/if}

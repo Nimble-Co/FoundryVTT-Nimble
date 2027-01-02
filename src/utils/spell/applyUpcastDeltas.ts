@@ -235,6 +235,14 @@ export function applyUpcastDeltas(context: UpcastContext): AppliedUpcastData {
  */
 function applyDelta(activationData: any, delta: ScalingDelta, upcastSteps: number): void {
 	switch (delta.operation) {
+		case 'addUses':
+			// The selected deltas travel on the card. Its summon step creates the pools.
+			break;
+		case 'addFlatHealing': {
+			const healing = findEffectNode(activationData.effects, 'healing', delta.targetEffectId);
+			if (healing && delta.value) healing.formula += `+${delta.value * upcastSteps}`;
+			break;
+		}
 		case 'addFlatDamage': {
 			// Find damage effect (optionally by targetEffectId)
 			const damageNode = findEffectNode(activationData.effects, 'damage', delta.targetEffectId);

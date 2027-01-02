@@ -29,6 +29,14 @@ const definition = (identifier: string): SummonDefinition => ({
 });
 
 describe('definitionForStep', () => {
+	it('prefers the item on the card when two items define the same summon', () => {
+		const first = definition('shadow');
+		const second = { ...first, sourceId: 'second' };
+		expect(definitionForStep([first, second], 'shadow', 'second')).toBe(second);
+		expect(definitionForStep([first, second], '', 'second')).toBe(second);
+		expect(definitionForStep([first, second], 'shadow')).toBeNull();
+	});
+
 	it('uses the rule the step names', () => {
 		const summons = [definition('summon-shadow'), definition('greater-shadow')];
 

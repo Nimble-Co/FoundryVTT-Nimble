@@ -10,6 +10,7 @@
 	import ItemHeader from './components/ItemHeader.svelte';
 	import ItemActivationConfigTab from './pages/ItemActivationConfigTab.svelte';
 	import ItemEffectsTab from './pages/ItemEffectsTab.svelte';
+	import ItemRulesTab from './pages/ItemRulesTab.svelte';
 	import ItemMacroTab from './pages/ItemMacroTab.svelte';
 	import SpellConfigTab from './pages/SpellConfigTab.svelte';
 	import SpellDescriptionTab from './pages/SpellDescriptionTab.svelte';
@@ -50,6 +51,12 @@
 			icon: 'fa-solid fa-heart-pulse',
 			tooltip: 'NIMBLE.itemEffectsTab.tab',
 			name: 'effects',
+		},
+		{
+			component: ItemRulesTab,
+			icon: 'fa-solid fa-bolt',
+			tooltip: 'NIMBLE.spellConfig.rulesTab',
+			name: 'rules',
 		},
 		{
 			component: ItemMacroTab,

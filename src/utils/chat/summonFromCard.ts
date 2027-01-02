@@ -1,5 +1,7 @@
 import type { SummonCreatureNode } from '#types/effectTree.js';
+import type { UpcastResult } from '#types/spellScaling.js';
 import getDeterministicBonus from '../../dice/getDeterministicBonus.js';
+import createSummonPools from '../summons/createSummonPools.js';
 import summonCreature from '../summons/summonCreature.js';
 import type { SummonDefinition } from '../summons/summonRules.js';
 import { SUMMONS_PATH } from '../summons/summonRules.js';
@@ -14,11 +16,14 @@ import { cardItem, cardUser, type EffectCard } from './applyEffectFromCard.js';
 export function definitionForStep(
 	summons: readonly SummonDefinition[],
 	identifier: string,
+	sourceId?: string | null,
 ): SummonDefinition | null {
-	if (identifier) {
-		return summons.find((summon) => summon.identifier === identifier) ?? null;
-	}
-	return summons.length === 1 ? summons[0] : null;
+	const matches = identifier
+		? summons.filter((summon) => summon.identifier === identifier)
+		: summons;
+	const owned = matches.filter((summon) => summon.sourceId === sourceId);
+	const candidates = owned.length ? owned : matches;
+	return candidates.length === 1 ? candidates[0] : null;
 }
 
 /** How many creatures this use brings in. A formula that will not resolve brings in one. */
@@ -37,21 +42,31 @@ export async function summonFromCard(card: EffectCard, node: SummonCreatureNode)
 
 	const summons = ((summoner as { system?: Record<string, unknown> }).system?.[SUMMONS_PATH] ??
 		[]) as SummonDefinition[];
-	const definition = definitionForStep(summons, node.summonIdentifier);
+	const item = cardItem(card);
+	const definition = definitionForStep(summons, node.summonIdentifier, item?.id);
 	if (!definition) {
 		ui.notifications?.warn('NIMBLE.summons.noRule', { localize: true });
 		return;
 	}
 
-	const item = cardItem(card);
+	const spell = card.system as { castManaSpent?: number; upcast?: UpcastResult } | undefined;
+	const manaSpent = spell?.castManaSpent;
+	const upcastSteps = spell?.upcast?.upcastSteps ?? 0;
+	const appliedDeltas = spell?.upcast?.appliedDeltas ?? [];
+	const rollData = {
+		...(summoner as { getRollData?(): Record<string, unknown> }).getRollData?.(),
+		castManaSpent: manaSpent ?? 0,
+		upcastSteps,
+	};
 	await summonCreature({
+		usePools: createSummonPools(definition, rollData, appliedDeltas),
+		appliedDeltas,
+		upcastSteps,
+		manaSpent,
 		summoner: summoner as never,
 		definition,
 		sourceUuid: (item as { uuid?: string } | null)?.uuid ?? '',
 		sourceName: (item as { name?: string | null } | null)?.name ?? definition.source,
-		count: countForStep(
-			node.count,
-			(summoner as { getRollData?(): Record<string, unknown> }).getRollData?.() ?? {},
-		),
+		count: countForStep(node.count, rollData),
 	});
 }
