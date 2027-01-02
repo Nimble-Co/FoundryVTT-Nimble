@@ -9,6 +9,8 @@ const reactionCardSchema = () => ({
 		nullable: false,
 		choices: ['defend', 'interpose', 'opportunity', 'help'],
 	}),
+	defendLabel: new fields.StringField({ required: false, initial: '' }),
+	defendNote: new fields.StringField({ required: false, initial: '' }),
 	armorValue: new fields.NumberField({ required: false, initial: null, nullable: true }),
 	weaponName: new fields.StringField({ required: false, initial: null, nullable: true }),
 	weaponDamage: new fields.StringField({ required: false, initial: null, nullable: true }),

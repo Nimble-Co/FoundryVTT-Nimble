@@ -2,6 +2,7 @@
 export type PoolKind = 'mana' | 'dice' | 'charges' | 'uses' | 'count';
 
 export interface RowUses {
+	label?: string;
 	left: number;
 	max: number;
 	/** the book gives no cap: show the count alone */

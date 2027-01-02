@@ -160,6 +160,63 @@ function createMockActor(params: {
 }
 
 describe('ChargePoolService', () => {
+	it('confirms only missing charges, spends the rest and refuses a newly depleted pool', async () => {
+		const actor = createMockActor({
+			items: [
+				{
+					id: 'companion',
+					name: 'Companion attack',
+					rules: [
+						{
+							type: 'chargePool',
+							id: 'uses',
+							identifier: 'uses',
+							scope: 'item',
+							max: '1',
+							initial: 'max',
+						},
+						{
+							type: 'chargePool',
+							id: 'shared',
+							identifier: 'shared',
+							scope: 'actor',
+							max: '1',
+							initial: 'max',
+						},
+						{
+							type: 'chargeConsumer',
+							id: 'use',
+							poolIdentifier: 'uses',
+							poolScope: 'item',
+							cost: '1',
+						},
+						{
+							type: 'chargeConsumer',
+							id: 'pay',
+							poolIdentifier: 'shared',
+							poolScope: 'actor',
+							cost: '2',
+						},
+					],
+				},
+			],
+		});
+		const item = actor.items.contents[0] as unknown as Item.Implementation;
+		const { shortfalls } = validateItemChargeConsumption(item);
+		expect(shortfalls).toMatchObject([{ required: 2, available: 1 }]);
+		const approval = { confirmedShortfalls: shortfalls };
+		expect(validateItemChargeConsumption(item, approval).ok).toBe(true);
+		const spent = await consumeOnResolvedItemUse(item, approval);
+		expect(spent.consumption?.map((entry) => entry.change)).toEqual([-1, -1]);
+		expect((await consumeOnResolvedItemUse(item, approval)).ok).toBe(false);
+		const again = validateItemChargeConsumption(item);
+		expect(again.shortfalls).toHaveLength(2);
+		expect(
+			(await consumeOnResolvedItemUse(item, { confirmedShortfalls: again.shortfalls })).ok,
+		).toBe(true);
+		expect(validateItemChargeConsumption(item).ok).toBe(false);
+	});
+
 	it('mock correctly stores item flags', async () => {
 		const actor = createMockActor({
 			items: [

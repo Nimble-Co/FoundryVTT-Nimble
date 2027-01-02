@@ -35,6 +35,9 @@ describe('monsterAbilitiesTab', () => {
 				replaces: 'attack',
 				checkSkill: 'influence',
 				checkDc: 10,
+				range: 6,
+				whoMayUse: 'any',
+				usesPerCreature: 1,
 				usesLeft: 1,
 			},
 		];

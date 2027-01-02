@@ -7,6 +7,7 @@ import {
 	itemState,
 	manaCaster,
 	objectItem,
+	shepherd,
 	spellItem,
 } from '../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
 import { itemRow, rangeWords, rowLine, spendIntent } from '../heroRows.ts';
@@ -272,6 +273,39 @@ describe('itemRow', () => {
 
 			expect(itemRow(hero, item(hero, 'rage'), context).use).toMatchObject({
 				reason: `${SHARED}.reason.notEnough {"pool":"Charges"}`,
+			});
+		});
+	});
+
+	describe('a feature that waits on a summon', () => {
+		it('is out with the feature that summons it named, and nothing to click', () => {
+			const hero = shepherd(false);
+			const view = itemRow(hero, item(hero, 'spiritHeal'), heroContext());
+
+			const reason = 'NIMBLE.summons.needs.notInPlay {"source":"Lifebinding Spirit"}';
+			expect(view.state).toBe('out');
+			expect(view.summary).toBe(reason);
+			expect(view.use).toBeNull();
+			expect(view.choice).toBeNull();
+		});
+
+		it('uses the chosen image on the summoning spell and the linked action', () => {
+			const hero = shepherd(true);
+			hero.flags.summonImages = { 'id-lifebinding-spirit': 'icons/owl.webp' };
+			for (const id of ['spirit', 'spiritHeal']) {
+				expect(itemRow(hero, item(hero, id), heroContext()).img).toBe('icons/owl.webp');
+			}
+		});
+
+		it('is usable once the summon is in play', () => {
+			const hero = shepherd(true);
+			const view = itemRow(hero, item(hero, 'spiritHeal'), heroContext());
+
+			expect(view.state).toBeUndefined();
+			expect(view.use).toEqual({
+				kind: 'act',
+				label: 'NIMBLE.actorSheet.parts.row.use {"name":"Lifebinding Spirit"}',
+				intent: { kind: 'activate', itemId: 'spiritHeal' },
 			});
 		});
 	});

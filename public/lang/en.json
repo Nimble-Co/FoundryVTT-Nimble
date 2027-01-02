@@ -221,6 +221,14 @@
 					},
 					"nearbyNote": "These abilities are available while you’re within range.",
 					"nearbyFrom": "From {source}",
+					"nearbyActor": "the acting creature",
+					"nearbyLevel": "Summoner’s level",
+					"nearbyTotal": "{skill} check total",
+					"nearbyDamage": "{formula} · {type}",
+					"nearbyRange": "{who} within {range} spaces",
+					"nearbyAdjacent": "{who} within 1 space",
+					"nearbyOnce": "Once per creature",
+					"nearbyUses": "{count} per creature",
 					"replaces": {
 						"attack": "Instead of an attack",
 						"action": "1 action",
@@ -259,7 +267,9 @@
 				},
 				"companions": {
 					"groups": {
+						"pendingSummons": "Pending summons",
 						"activeSummons": "Active summons",
+						"available": "Available",
 						"availableToSummon": "Available to summon",
 						"partyCompanions": "Party companions",
 						"petsAndSidekicks": "Pets and sidekicks"
@@ -280,10 +290,58 @@
 					"onScene": "on this scene",
 					"offScene": "not placed",
 					"summonedBy": "Summoned by {source}",
+					"chooseSize": "Choose companion size",
 					"changeImage": "Change image for {name}",
 					"selectTokens": "Select tokens",
+					"selectAll": "Select All",
+					"commandAttack": "{name} Attack",
+					"commandUsed": "All commands used this turn.",
+					"commandCombat": "Add the summoner to combat to command these minions.",
+					"commandStart": "Start combat to command these minions.",
+					"commandCost": "You need more actions to command these minions.",
+					"commandTurn": "Command these minions on your turn.",
+					"commandLimit": "{limit}/turn",
+					"singleAttack": "Reach {reach} · {formula}",
+					"moveAttack": "Move {walk} · Reach {reach} · {attack} × {count} ({formula} each)",
+					"moveFirst": "Move each minion up to {walk} spaces",
+					"each": "{formula} each",
+					"attacking": "{count} attacking",
+					"pickAttackers": "Choose at least one attacker.",
+					"attackRoll": "Attack roll",
+					"noTarget": "No target",
+					"allAttack": "All attackers",
+					"useTarget": "Use targeted token for checked attackers",
+					"useSelected": "Use selected token for checked attackers",
+					"emptyTarget": "Target a token on the map, then use the crosshairs.",
+					"emptySelection": "Select a token on the map, then use the plus button.",
+					"pickOne": "Choose one token",
+					"manualPlacement": "For rolls without a target, place any new summons beside the target manually.",
+					"clearTargets": "Clear targets",
+					"removeTarget": "Remove {target} from {name}",
+					"chooseAttacker": "Include {name}",
+					"chooseTarget": "Use targeted token for {name}",
+					"sacrificeFor": "{ability} for {name}",
+					"review": "Confirm {ability}",
+					"consequence": "These minions deal maximum damage and then die.",
+					"confirmAttack": "Attack and sacrifice {count}",
+					"back": "Back to command",
+					"sacrifice": "{name} · Max damage, then die",
+					"changed": "Attackers or targets changed. Open the command again.",
+					"rollAttacks": "Attack",
+					"groupNames": {
+						"shadow-minion": "Shadow Minions"
+					},
+					"numbered": "{name} {number}",
 					"dismiss": "Dismiss",
+					"dismissTitle": "Dismiss summon",
+					"confirmShortfall": "{costs} Use {name} anyway? You’ll spend any available charges.",
+					"useAnyway": "Use anyway",
+					"dismissQuestion": "Dismiss {name}? This ends the entire summon and discards any remaining uses.",
 					"open": "Open sheet",
+					"placePending": "Place Token",
+					"awaitingPlacement": "Ready to place",
+					"adjacentTo": "Adjacent to {name}",
+					"fromDeath": "Within {range} spaces of the fallen creature",
 					"placeToken": "Place",
 					"removeToken": "Remove",
 					"unlink": "Unlink",
@@ -444,6 +502,9 @@
 					"fieldRest": "Field Rest",
 					"safeRest": "Safe Rest"
 				},
+				"chargeCount": "{pool} requires {required}. You have {available}.",
+				"oneChargeCost": "Costs 1 {pool} charge",
+				"manyChargeCost": "Costs {count} {pool} charges",
 				"reason": {
 					"usedThis": "Used this {per}",
 					"noUsesUntil": "No uses left until the next {per}",
@@ -1184,6 +1245,12 @@
 				"outOfRange": "{label}: the ally is more than {spaces} spaces away.",
 				"tickNotNow": "{label} cannot be used now.",
 				"whenYouDefend": "When you Defend",
+				"chooseDefense": "How do you want to defend?",
+				"normalDefend": "Defend normally",
+				"useDefense": "Use {label}",
+				"normalEffect": "Reduce the damage by your Armor ({armor}).",
+				"standaloneMiss": "The attack misses. {reminder}",
+				"standaloneAttack": "Strike back for {formula} damage first, then Defend normally.",
 				"whenYouInterposeOrDefend": "When you Interpose or Defend",
 				"tickNotForRow": "The row you picked cannot use this.",
 				"nothingToDo": "There is nothing to do against this attack.",
@@ -2466,7 +2533,8 @@
 			"reroll": "Reroll",
 			"moreFeaturesToChoose": "More Features to Choose",
 			"offerToNearby": "Nearby Ability",
-			"summon": "Summon"
+			"summon": "Summon",
+			"needsSummon": "Needs a Summon"
 		},
 		"rules": {
 			"abilityBonus": {
@@ -5279,6 +5347,8 @@
 					"label": "Against DC",
 					"hint": "A number or formula. Empty rolls the check with no DC, for the table to judge."
 				},
+				"sheetText": "Sheet description",
+				"sheetTextHint": "Shown above the outcomes and damage. Leave blank to use the item description.",
 				"successText": "On a successful check",
 				"failureText": "On a failed check",
 				"resultHint": "Instructions to show on the card. Use {actor} for the creature making the check.",
@@ -5294,6 +5364,15 @@
 					"attack": "An attack",
 					"action": "An action",
 					"free": "Nothing"
+				}
+			},
+			"needsSummon": {
+				"scale": "Apply the summoning spell’s upcast changes",
+				"scaleHint": "Use the die size, extra dice, damage and healing configured for the cast on this feature’s rolls.",
+				"description": "The item only works while a creature this Summon rule brought in is in play. The row says so until then.",
+				"summonIdentifier": {
+					"label": "Needs this summon in play",
+					"hint": "The identifier of the Summon rule, on this item or another one the creature holds."
 				}
 			},
 			"summon": {
@@ -5487,6 +5566,12 @@
 		},
 		"summons": {
 			"place": "Place",
+			"adjacent": "Place this token adjacent to the target.",
+			"tooFar": "Place this token within {range} spaces of the fallen creature.",
+			"dismissed": "Dismissed",
+			"placed": "Placed",
+			"summon": "Summon",
+			"summoned": "Summoned",
 			"noScene": "Open a scene before summoning a creature.",
 			"noCreature": "This summon has no creature set. Add one to its Summon rule.",
 			"noRule": "This step does not say which Summon rule to use, and the item has more than one.",
@@ -5497,7 +5582,10 @@
 			},
 			"askGm": "Ask the GM",
 			"noCap": "No limit",
-			"cap": "Up to {count}"
+			"cap": "Up to {count}",
+			"needs": {
+				"notInPlay": "No summon from {source} in play"
+			}
 		},
 		"useOptions": {
 			"none": "None",

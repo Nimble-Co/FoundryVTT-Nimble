@@ -1,3 +1,4 @@
+import type { NearbyAbility } from '#utils/companions/nearbyOffers.js';
 import type { SummonPool } from './activeSummons.js';
 import type { SummonPresence } from './summonRules.js';
 
@@ -13,8 +14,12 @@ export interface ActiveSummonLike {
 	presence: SummonPresence | null;
 	/** the cast put tokens on the scene */
 	hasTokens: boolean;
+	nearbyAbilities?: NearbyAbility[];
 	/** how many of the creature this cast still has out */
 	count: number;
+	pendingCount?: number;
+	placementRange?: number | null;
+	adjacentTarget?: string;
 	usePools?: SummonPool[];
 	endConditions?: import('./summonRules.js').SummonRules['endConditions'];
 	manaSpent?: number;

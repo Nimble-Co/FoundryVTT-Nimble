@@ -21,7 +21,11 @@ import type {
 	ItemPoolLike,
 } from './heroSource.ts';
 
-const triggersOf = (pool: ChargePoolState) => (pool.recoveries ?? []).map((entry) => entry.trigger);
+const triggersOf = (pool: ChargePoolState) =>
+	(pool.recoveries ?? [])
+		// Clearing a pool at encounter end doesn't give any uses back.
+		.filter((entry) => entry.mode === 'refresh' || !(Number(entry.value) <= 0))
+		.map((entry) => entry.trigger);
 
 function poolsOf(actor: NimbleCharacter, item: Item, all: ChargePoolState[]): ItemPoolLike[] {
 	const document = actor as unknown as Actor.Implementation;
@@ -30,20 +34,23 @@ function poolsOf(actor: NimbleCharacter, item: Item, all: ChargePoolState[]): It
 		item as unknown as RuleBackedItem,
 		{ includeVariable: true },
 	);
-	return getPoolsForItem(document, item.id ?? '', all).map((pool) => ({
-		id: pool.id,
-		label: pool.label,
-		current: pool.current,
-		max: pool.max,
-		hideMax: pool.hideMax,
-		need: Math.max(
-			1,
-			consumers
-				.filter((consumer) => consumer.poolId === pool.id)
-				.reduce((sum, consumer) => sum + consumer.cost, 0),
-		),
-		per: recoveryOf(triggersOf(pool)),
-	}));
+	return getPoolsForItem(document, item.id ?? '', all).map((pool) => {
+		const spends = consumers.filter((consumer) => consumer.poolId === pool.id);
+		const total = spends.reduce((sum, consumer) => sum + consumer.cost, 0);
+		return {
+			id: pool.id,
+			label: pool.label,
+			current: pool.current,
+			max: pool.max,
+			hideMax: pool.hideMax,
+			need: Math.max(1, total),
+			sharedCost:
+				pool.scope === 'actor' && spends.every((entry) => !entry.variable && !entry.allowFree)
+					? total
+					: undefined,
+			per: recoveryOf(triggersOf(pool)),
+		};
+	});
 }
 
 function gateOf(item: Item, all: ChargePoolState[]): ChargeGateLike | null {
@@ -55,6 +62,7 @@ function gateOf(item: Item, all: ChargePoolState[]): ChargeGateLike | null {
 	const pool = all.find((entry) => entry.identifier === failure.poolIdentifier);
 	return {
 		code: failure.code as ChargeGateLike['code'],
+		shortfalls: result.shortfalls,
 		poolLabel: pool?.label ?? failure.poolLabel,
 		poolMax: pool?.max ?? 0,
 		per: pool ? recoveryOf(triggersOf(pool)) : null,

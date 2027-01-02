@@ -6,7 +6,18 @@
 	"system": {
 		"macro": "",
 		"identifier": "lifebinding-spirit",
-		"rules": [],
+		"rules": [
+			{
+				"type": "needsSummon",
+				"disabled": false,
+				"id": "ImUwDuskN11RIHLv",
+				"identifier": "",
+				"label": "Spirit in play",
+				"predicate": {},
+				"priority": 1,
+				"summonIdentifier": "lifebinding-spirit"
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
@@ -67,7 +78,7 @@
 				"width": 1
 			}
 		},
-		"description": "<p>Action: Summon a spirit companion that follows you and is immune to harm. It lasts until you cast this spell again, take a Safe Rest, or it heals a number of times equal to the mana spent summoning it.</p><p>Action: It attacks or heals a creature within Reach 4. It attacks for 1d6+WIL radiant damage (ignoring armor), or heals for the same amount.</p><p><strong>Upcasting:</strong> Increment its die size by 1 (max d12), +1 healing use.</p>",
+		"description": "<p>Action: It attacks or heals a creature within Reach 4. It attacks for 1d6+WIL radiant damage (ignoring armor), or heals for the same amount.</p><p>Action: Summon a spirit companion that follows you and is immune to harm. It lasts until you cast this spell again, take a Safe Rest, or it heals a number of times equal to the mana spent summoning it.</p><p><strong>Upcasting:</strong> Increment its die size by 1 (max d12), +1 healing use.</p>",
 		"featureType": "class",
 		"class": "shepherd",
 		"group": "shepherd-progression",

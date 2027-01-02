@@ -3,6 +3,8 @@ import type { EffectNode } from '#types/effectTree.js';
 import { deliveryOfAttack } from '#utils/damage/attackDelivery.js';
 import { stepsThatThrowDice, withDiceCountsWorkedOut } from '#utils/damage/firstDiceOf.js';
 import { userItemDescription } from '#utils/documents/userItemDescription.js';
+import { summonImageOf } from '#utils/summons/summonImage.js';
+import { missingSummonOf } from '#utils/summons/summonNeeds.js';
 import { childListsOf } from '#utils/treeManipulation/stepChildren.js';
 import type { RowUses, ViewOption } from '../parts/types.ts';
 import type { DragDescriptor } from '../shared/drag.ts';
@@ -33,6 +35,7 @@ export interface HeroRowAsk {
 	label: string;
 	question: string;
 	confirmLabel: string;
+	cancelLabel?: string;
 	intent: HeroIntent;
 }
 
@@ -224,6 +227,20 @@ function gateReason(gate: ChargeGateLike, context: HeroSheetContext): string {
 	return format(`${SHARED}.reason.cannotPay`, { pool: gate.poolLabel });
 }
 
+/**
+ * The hero as the summon check reads them: it takes the casts off the actor's flag, and the sheet
+ * has them resolved already, with the creatures that died taken off the count.
+ */
+function summonHolder(actor: HeroActorLike) {
+	const casts = actor.activeSummons.map(({ id, summonIdentifier, count }) => ({
+		id,
+		summonIdentifier,
+		count,
+		tokenIds: [],
+	}));
+	return { getFlag: () => casts, system: actor.system };
+}
+
 type TreeNode = Record<string, unknown>;
 
 /** Every node of an activation effect tree, each child list included, except the lists that `skip` names. */
@@ -324,6 +341,7 @@ function usesOf(state: HeroItemState, context: HeroSheetContext): RowUses[] {
 		max: pool.max,
 		hideMax: pool.hideMax,
 		per: perWord(pool.per, context),
+		...(pool.hideMax && !pool.per ? { label: pool.label } : {}),
 		need: pool.need,
 	}));
 }
@@ -335,7 +353,7 @@ function usesFacts(state: HeroItemState, context: HeroSheetContext): [string, st
 		const data = { left: String(pool.current), max: String(pool.max) };
 		if (pool.hideMax) {
 			return [
-				label,
+				pool.label || label,
 				per
 					? context.format(`${SHARED}.countBack`, { ...data, per })
 					: context.format(`${SHARED}.countLeft`, data),
@@ -423,12 +441,22 @@ function weaponPropertyWords(item: ItemLike, context: HeroSheetContext): string[
 	);
 }
 
+function itemImage(actor: HeroActorLike, item: ItemLike): string | undefined {
+	const linked = actor.system.summonNeeds?.find((need) => need.itemId === item.id);
+	const identifier =
+		linked?.summonIdentifier ??
+		actor.system.summons?.find((summon) => summon.sourceId === item.id)?.identifier;
+	return (
+		(identifier && summonImageOf(actor.flags.summonImages, identifier)) || item.img || undefined
+	);
+}
+
 /** A row for an item of the hero: a weapon, a feature or a spell. */
 export function itemRow(
 	actor: HeroActorLike,
 	item: ItemLike,
 	context: HeroSheetContext,
-	options: { withTier?: boolean; withSpend?: boolean } = {},
+	options: { withTier?: boolean; withSpend?: boolean; showChargeCost?: boolean } = {},
 ): HeroRowView {
 	const { localize, format } = context;
 	const { withSpend = true } = options;
@@ -466,10 +494,17 @@ export function itemRow(
 	).filter(Boolean);
 
 	const gate = state.gate;
-	const reason = gate ? gateReason(gate, context) : '';
+	const missingSummon = missingSummonOf(summonHolder(actor), item.id);
+	const reason = missingSummon
+		? format('NIMBLE.summons.needs.notInPlay', { source: missingSummon.source })
+		: gate
+			? gateReason(gate, context)
+			: '';
 
-	let use: HeroRowUse;
-	if (gate) {
+	let use: HeroRowUse | null;
+	if (missingSummon) {
+		use = null;
+	} else if (gate) {
 		use = { kind: 'blocked', label: `${name}. ${reason}`, reason };
 	} else {
 		use = {
@@ -480,11 +515,33 @@ export function itemRow(
 	}
 
 	const factsOnly = weapon || ((spell || attack) && lead.length > 0);
-	const summary = reason || rowLine(lead, factsOnly ? '' : firstSentence(description, name));
+	const charges = state.pools.flatMap((pool) =>
+		options.showChargeCost && pool.sharedCost
+			? [
+					format(
+						pool.sharedCost === 1
+							? 'NIMBLE.actorSheet.shared.oneChargeCost'
+							: 'NIMBLE.actorSheet.shared.manyChargeCost',
+						{
+							pool: pool.label,
+							count: String(pool.sharedCost),
+						},
+					),
+				]
+			: [],
+	);
+	const shortOnShared =
+		charges.length > 0 &&
+		gate?.code === 'insufficientCharges' &&
+		state.pools.some((pool) => pool.sharedCost && pool.label === gate.poolLabel);
+	const summary =
+		[shortOnShared ? '' : reason, ...charges].filter(Boolean).join(' · ') ||
+		rowLine(lead, factsOnly ? '' : firstSentence(description, name));
 
 	const facts: [string, string][] = [];
 	const costWords = [
 		state.actionCost ? actionWords(state.actionCost, context) : localize(`${SHARED}.free`),
+		...charges,
 		manaCost ? format(`${SHARED}.mana`, { cost: String(manaCost) }) : '',
 	].filter(Boolean);
 	if (withSpend) facts.push([localize(`${SHARED}.facts.cost`), costWords.join(', ')]);
@@ -498,7 +555,7 @@ export function itemRow(
 	return {
 		id: item.id,
 		name,
-		img: item.img || undefined,
+		img: itemImage(actor, item),
 		tag: state.active ? localize(`${SHARED}.active`) : undefined,
 		tagOn: state.active || undefined,
 		summary: summary || undefined,
@@ -517,9 +574,9 @@ export function itemRow(
 		description: description || undefined,
 		descriptionHtml: context.enrichedDescriptions[item.id],
 		facts,
-		state: state.active ? 'active' : gate ? 'out' : undefined,
+		state: state.active ? 'active' : gate || missingSummon ? 'out' : undefined,
 		use,
-		choice: diceStep(item, state, context),
+		choice: missingSummon ? null : diceStep(item, state, context),
 		edit: { kind: 'openItem', itemId: item.id },
 		drag: { kind: 'item', uuid: item.uuid },
 		unusable: item.unusable || undefined,
@@ -536,7 +593,7 @@ export function itemRow(
 			value: pool.current,
 			max: pool.max,
 			hideMax: pool.hideMax,
-			per: perWord(pool.per, context) ?? '',
+			per: perWord(pool.per, context) ?? (pool.hideMax ? pool.label : ''),
 		})),
 	};
 }

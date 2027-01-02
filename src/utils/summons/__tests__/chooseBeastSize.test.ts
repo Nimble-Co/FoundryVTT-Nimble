@@ -19,6 +19,7 @@ function actor(held: string[] = []) {
 						{ id: 'small', label: 'Small companion', rules: [{ type: 'grantItem', uuid: SMALL }] },
 						{
 							id: 'small-swap',
+							releases: { group: 'tricks', count: 2 },
 							label: 'Small companion, and swap',
 							rules: [
 								{ type: 'grantItem', uuid: SMALL },
@@ -50,6 +51,7 @@ describe('chooseBeastSize', () => {
 
 		await chooseBeastSize(hero as never, 'beast');
 
+		expect(wait.mock.calls.at(-1)?.[0].content).not.toContain('small-swap');
 		expect(hero.created).toEqual([{ name: SMALL, _stats: { compendiumSource: SMALL } }]);
 	});
 

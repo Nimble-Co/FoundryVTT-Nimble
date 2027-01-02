@@ -49,6 +49,8 @@
 		diceDivision,
 		actorTransformQuestions,
 		freeOfUses,
+		confirmedShortfalls,
+		preparedEffects,
 		lead,
 		leadIcon,
 		note,
@@ -69,6 +71,8 @@
 		sharesOneAttack: untrack(() => sharesOneAttack),
 		actorTransformQuestions: untrack(() => actorTransformQuestions),
 		freeOfUses: untrack(() => freeOfUses),
+		confirmedShortfalls: untrack(() => confirmedShortfalls),
+		preparedEffects: untrack(() => preparedEffects),
 	});
 	const BUTTONS = {
 		roll: { label: 'NIMBLE.rollWindow.roll', icon: undefined },

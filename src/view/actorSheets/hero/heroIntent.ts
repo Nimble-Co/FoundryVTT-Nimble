@@ -94,12 +94,21 @@ export type HeroIntent =
 	| { kind: 'placeCompanion'; uuid: string }
 	| { kind: 'removeCompanionToken'; uuid: string }
 	| { kind: 'editSummonImage'; identifier: string; current: string }
-	| { kind: 'dismissSummon'; summonId: string }
-	| { kind: 'selectSummonTokens'; summonId: string }
+	| { kind: 'dismissSummon'; summonId: string; name: string }
+	| { kind: 'selectSummonTokens'; summonId: string | string[] }
+	| {
+			kind: 'confirmCompanionUse';
+			itemId: string;
+			shortfalls: readonly import('#utils/chargePool/types.js').ChargeShortfall[];
+	  }
+	| { kind: 'useSummonAbility'; itemId: string; summonId: string }
 	| { kind: 'beginSummon'; itemId: string }
 	| { kind: 'chooseBeastSize'; itemId: string }
+	| { kind: 'commandMinions'; identifier: string; attack: string; tokenId: string }
+	| { kind: 'placePendingSummon'; summonId: string }
 	| { kind: 'placeSummon'; summonId: string }
 	| { kind: 'useNearbyOffer'; offerId: string }
+	| { kind: 'chooseOfferUser'; offerId: string; itemUuid: string; name: string }
 	| { kind: 'exportPdf' }
 	| { kind: 'exportJson' }
 	| { kind: 'setSpellsBy'; value: SpellsBy }

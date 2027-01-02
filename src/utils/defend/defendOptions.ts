@@ -54,6 +54,30 @@ function fittingOptions(
 		.map((rule) => ({ key: ruleKey(rule), label: ruleLabel(rule), rule }));
 }
 
+/** A choice that makes sense even when there is no incoming attack card. */
+export function defendChoiceText(
+	actor: Actor.Implementation,
+	rule: DefendOptionRule,
+): string | null {
+	if (
+		rule.way !== 'withDefend' ||
+		rule.withInterpose ||
+		rule.alsoInterpose ||
+		rule.useItem ||
+		rule.useReroll ||
+		rule.attackerEffectId ||
+		rule.wholeRound ||
+		rule.armorBonus
+	)
+		return null;
+	if (rule.outcome === 'miss')
+		return localize('NIMBLE.chat.defend.standaloneMiss', { reminder: rule.reminder ?? '' }).trim();
+	if (rule.outcome !== 'none' || !rule.attackFormula?.trim()) return null;
+	return localize('NIMBLE.chat.defend.standaloneAttack', {
+		formula: Roll.replaceFormulaData(rule.attackFormula, actor.getRollData()),
+	});
+}
+
 /** The enabled Defend options of a way that fit this attack. Costs the hero cannot pay are left out. */
 export function defendOptionsOf(
 	actor: Actor.Implementation | null | undefined,

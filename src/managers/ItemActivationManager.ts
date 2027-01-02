@@ -39,6 +39,8 @@ import type { ActivationEvents } from '#utils/chat/activationEvents.js';
 import { type FreeUseReason, freeUseReasonText } from '#utils/chat/freeUseReason.js';
 import type { OfferCheck } from '#utils/companions/offerSkillCheck.js';
 import type { RaisedFace } from '#utils/dicePool/types.js';
+import { type ActiveSummon, activeSummonsOf } from '#utils/summons/activeSummons.js';
+import { summonNeedOf } from '#utils/summons/summonNeeds.js';
 import { DamageRoll } from '../dice/DamageRoll.js';
 import type { NimbleRoll } from '../dice/NimbleRoll.js';
 import ItemActivationConfigDialog from '../documents/dialogs/ItemActivationConfigDialog.svelte.js';
@@ -145,6 +147,7 @@ import { checkFormulaReferences } from '../utils/rolls/formulaReferences.js';
 import { freeAttackNote } from '../utils/rolls/freeAttackNote.js';
 import { fixSaveDCs } from '../utils/rolls/saveNodeDC.js';
 import {
+	applySummonScaling,
 	applyUpcastDeltas,
 	UpcastError,
 	type UpcastErrorCode,
@@ -264,6 +267,9 @@ interface Choices {
  */
 class ItemActivationManager {
 	#item: NimbleBaseItem;
+
+	/** The cast the player saw when the window opened, even if it is later replaced. */
+	readonly summon?: ActiveSummon;
 
 	#options: ItemActivationManager.ActivationOptions;
 
@@ -580,6 +586,17 @@ class ItemActivationManager {
 		this.#activation = foundry.utils.deepClone(
 			(item.system as { activation?: Record<string, unknown> }).activation ?? {},
 		);
+		const need = summonNeedOf(item.actor as never, item.id ?? '');
+		if (!need) return;
+		this.summon = activeSummonsOf(item.actor).find(
+			(cast) =>
+				cast.summonIdentifier === need.summonIdentifier &&
+				cast.count > 0 &&
+				(options.summonId === undefined || cast.id === options.summonId),
+		);
+		const steps = this.summon?.upcastSteps ?? 0;
+		if (!steps || !need.scaleWithSummon) return;
+		applySummonScaling(this.#activation.effects ?? [], this.summon?.appliedDeltas ?? [], steps);
 	}
 
 	/**
@@ -2024,6 +2041,10 @@ class ItemActivationManager {
 				highestTier: this.#free?.highestTier,
 				...this.#castTierOptions,
 				actorTransformQuestions,
+				...(this.summon?.upcastSteps ? { preparedEffects: this.#activation.effects } : {}),
+				...(this.#options.confirmedShortfalls
+					? { confirmedShortfalls: this.#options.confirmedShortfalls }
+					: {}),
 				...(this.#free?.of.includes('uses') ? { freeOfUses: true } : {}),
 				...(question
 					? {
@@ -2255,6 +2276,9 @@ namespace ItemActivationManager {
 	 * Options for configuring item activation behavior.
 	 */
 	export interface ActivationOptions {
+		/** The active cast selected on Companions when several creatures share a rule. */
+		summonId?: string;
+		confirmedShortfalls?: readonly import('#utils/chargePool/types.js').ChargeShortfall[];
 		/** Whether to execute the item's custom macro after activation. */
 		executeMacro?: boolean;
 		/** Skip dialogs and use provided/default values directly. */

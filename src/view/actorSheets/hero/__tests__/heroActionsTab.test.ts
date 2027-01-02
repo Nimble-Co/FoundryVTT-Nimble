@@ -3,12 +3,16 @@ import {
 	blankHero,
 	dicePoolContext,
 	dicePoolHero,
+	featureItem,
 	heroContext,
 	heroTurn,
 	manaCaster,
 	monsterAbility,
+	shepherd,
+	spellItem,
 	weaponItem,
 } from '../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
+import { moment } from '../../../../../tests/fixtures/lastsUntil.ts';
 import { heroActionsTab } from '../heroActionsTab.ts';
 import type { HeroRowGroup, HeroRowView } from '../heroRows.ts';
 
@@ -33,6 +37,9 @@ describe('heroActionsTab', () => {
 				replaces: 'attack',
 				checkSkill: 'influence',
 				checkDc: 10,
+				range: 6,
+				whoMayUse: 'any',
+				usesPerCreature: 1,
 				usesLeft: 1,
 			},
 		];
@@ -40,12 +47,59 @@ describe('heroActionsTab', () => {
 		expect(group(turnGroups, 'nearby')?.rows).toMatchObject([
 			{
 				fields: [],
-				facts: [],
+				summary: expect.stringContaining('checkVsDC'),
+				facts: [
+					['NIMBLE.actorSheet.shared.facts.range', expect.stringContaining('nearbyRange')],
+					['NIMBLE.actorSheet.shared.facts.uses', expect.stringContaining('nearbyOnce')],
+				],
 				use: {
 					kind: 'act',
 					label: expect.stringContaining("Stompy's Stomp"),
 					intent: { kind: 'useNearbyOffer', offerId: 'token:stomp' },
 				},
+			},
+		]);
+	});
+
+	it('keeps the group planner available after the last command of a turn', () => {
+		const command = {
+			identifier: 'wisps',
+			sourceId: 'custom',
+			name: 'Wisp',
+			img: '',
+			attack: 'Spark',
+			formula: '2d4',
+			walk: 7,
+			reach: 1,
+			cost: 2,
+			limit: 1,
+			grouped: true,
+			ownTurn: true,
+			turnKey: 'slot',
+			members: ['one', 'two'].map((tokenId) => ({ tokenId, itemId: 'spark', castId: tokenId })),
+		};
+		const hero = blankHero();
+		hero.minionCommands = [command];
+		const current = () =>
+			group(
+				heroActionsTab(
+					hero,
+					heroContext({ combat: heroTurn({ isTurn: true, actions: { current: 3 } }) }),
+				).turnGroups,
+				'features',
+			)?.rows;
+		expect(current()).toMatchObject([
+			{
+				cost: { actions: 2 },
+				use: { kind: 'act', intent: { kind: 'commandMinions', identifier: 'wisps' } },
+			},
+		]);
+		hero.minionCommands = [{ ...command, turnKey: null }];
+		expect(current()).toMatchObject([
+			{
+				state: 'used',
+				summary: 'NIMBLE.actorSheet.hero.companions.commandUsed',
+				use: { kind: 'act', intent: { kind: 'commandMinions' } },
 			},
 		]);
 	});
@@ -274,7 +328,87 @@ describe('heroActionsTab', () => {
 	});
 
 	describe('spells', () => {
-		it('shows the spells only in combat', () => {
+		it.each([
+			{ where: 'in combat', combat: heroTurn() },
+			{ where: 'outside combat', combat: null },
+		])('swaps Lifebinding Spirit for its action until dismissal $where', ({ combat }) => {
+			const hero = shepherd(false);
+			hero.items.push(spellItem('light', 'Light'));
+			hero.system.summons![0].rules.endConditions = [
+				moment({ kind: 'event', event: 'useAgain' }),
+				moment({ kind: 'event', event: 'safeRest' }),
+			];
+			const context = heroContext({ combat });
+			const actions = () => heroActionsTab(hero, context).turnGroups;
+
+			expect(row(actions(), 'spirit')).toBeDefined();
+			expect(row(actions(), 'spiritHeal')).toBeUndefined();
+
+			hero.activeSummons = shepherd(true).activeSummons;
+			const summoned = actions();
+			expect(row(summoned, 'spirit')).toBeUndefined();
+			expect(row(summoned, 'spiritHeal')?.use).toMatchObject({ kind: 'act' });
+			expect(!!row(summoned, 'light')).toBe(!!combat);
+
+			hero.activeSummons = [];
+			expect(row(actions(), 'spiritHeal')).toBeUndefined();
+			expect(row(actions(), 'spirit')?.use).toMatchObject({ kind: 'act' });
+		});
+
+		it('keeps the spell available when only another summon is in play', () => {
+			const hero = shepherd(true);
+			hero.activeSummons[0].summonIdentifier = 'greater-shadow';
+			const { turnGroups } = heroActionsTab(hero, heroContext({ combat: heroTurn() }));
+
+			expect(row(turnGroups, 'spirit')).toBeDefined();
+			expect(row(turnGroups, 'spiritHeal')).toBeUndefined();
+		});
+
+		it('uses each summon’s combat end condition to decide which spells to show', () => {
+			const hero = shepherd(false);
+			const spirit = hero.system.summons![0];
+			hero.items.push(spellItem('shadow', 'Summon Shadow'));
+			hero.system.summons!.push({
+				...spirit,
+				sourceId: 'shadow',
+				source: 'Summon Shadow',
+				identifier: 'shadow-minion',
+				rules: {
+					...spirit.rules,
+					endConditions: [moment({ kind: 'event', event: 'combatEnd' })],
+				},
+			});
+
+			const spells = (context: ReturnType<typeof heroContext>) =>
+				names(group(heroActionsTab(hero, context).turnGroups, 'spells')?.rows);
+			expect(spells(heroContext())).toEqual(['Lifebinding Spirit']);
+			expect(spells(heroContext({ combat: heroTurn() }))).toEqual([
+				'Lifebinding Spirit',
+				'Summon Shadow',
+			]);
+		});
+
+		it('keeps a homebrew feature on Actions if any of its summons lasts beyond combat', () => {
+			const hero = shepherd(false);
+			const summons = hero.system.summons!;
+			const familiar = { ...summons[0], sourceId: 'call', identifier: 'familiar' };
+			hero.items.push(featureItem('call', 'Call Ally', { cost: { type: 'action' } }));
+			summons.push({
+				...familiar,
+				identifier: 'guardian',
+				rules: {
+					...familiar.rules,
+					endConditions: [moment({ kind: 'event', event: 'combatEnd' })],
+				},
+			});
+
+			const actions = () => heroActionsTab(hero, heroContext()).turnGroups;
+			expect(row(actions(), 'call')).toBeUndefined();
+			summons.push(familiar);
+			expect(row(actions(), 'call')).toBeDefined();
+		});
+
+		it('shows ordinary spells only in combat', () => {
 			expect(group(heroActionsTab(manaCaster(), heroContext()).turnGroups, 'spells')).toBe(
 				undefined,
 			);

@@ -1,3 +1,4 @@
+import type { EffectNode } from '#types/effectTree.js';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
 import type { UseOptionGroup } from '#types/useOption.d.ts';
 import type { ConditionRollMode } from '#types/conditionRollMode.d.ts';
@@ -130,6 +131,9 @@ export interface ItemActivationConfigDialogProps {
 	actorTransformQuestions?: ActorTransformQuestion[];
 	/** A rule makes the use free of its use limits, so it spends no charge. */
 	freeOfUses?: boolean;
+	confirmedShortfalls?: readonly import('#utils/chargePool/types.js').ChargeShortfall[];
+	/** A cast can change the attack dice before the window opens. */
+	preparedEffects?: EffectNode[];
 	/** A line at the top that says why the window opened, such as a drop to 0 HP. */
 	lead?: string;
 	/** The Font Awesome classes of an icon before the lead line. */

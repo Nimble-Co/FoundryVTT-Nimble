@@ -34,9 +34,12 @@ export function fixedChargesOwed(item: Item, use: Record<string, unknown>): Map<
 	const owed = new Map<string, number>();
 	const { actor } = item;
 	if (!isResourceSpendingAutomationEnabled() || actor?.type !== 'character') return owed;
-	const { freeUse, freeOfUses } = chargeUseOf(item, use);
+	const { freeUse, freeOfUses, confirmedShortfalls } = chargeUseOf(item, use);
 	if (freeOfUses) return owed;
-	for (const { poolId, cost } of getChargeConsumers(actor as never, item as never, { freeUse })) {
+	for (const { poolId, cost } of getChargeConsumers(actor as never, item as never, {
+		freeUse,
+		confirmedShortfalls,
+	})) {
 		owed.set(poolId, (owed.get(poolId) ?? 0) + cost);
 	}
 	return owed;

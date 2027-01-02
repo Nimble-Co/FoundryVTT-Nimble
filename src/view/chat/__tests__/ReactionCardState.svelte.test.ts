@@ -36,6 +36,16 @@ function createState(reactionType: string, speakerActor: unknown) {
 const freeLabel = () => game.i18n.localize('NIMBLE.activationCosts.free');
 const oneActionLabel = () => `1 ${game.i18n.localize('NIMBLE.activationCosts.action')}`;
 
+it('shows the chosen defense and its movement reminder instead of armor reduction', () => {
+	const message = createMessageDocument('defend', null);
+	const defendNote = 'The attack misses. Move up to half your speed away.';
+	Object.assign(message.reactive.system, { defendNote, defendLabel: 'Protect Me!' });
+	const state = createReactionCardState(() => message as never);
+	expect(state.reactionConfig.title).toBe('Protect Me!');
+	expect(state.chatMessage).toBe(defendNote);
+	expect(state.armorValue).toBeNull();
+});
+
 describe('createReactionCardState costLabel', () => {
 	it('prices the opportunity card by the opportunityAttack reaction', () => {
 		const rules = [reactionCostRule('opportunityAttack', 0)];

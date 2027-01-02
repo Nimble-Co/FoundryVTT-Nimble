@@ -50,6 +50,14 @@ function schema() {
 				widget: 'formula',
 			}),
 		),
+		sheetText: new fields.StringField({
+			required: true,
+			nullable: false,
+			blank: true,
+			initial: '',
+			label: 'NIMBLE.rules.offerToNearby.sheetText',
+			hint: 'NIMBLE.rules.offerToNearby.sheetTextHint',
+		}),
 		successText: new fields.StringField({
 			required: true,
 			nullable: false,
@@ -119,6 +127,7 @@ class OfferToNearbyRule extends NimbleBaseRule<OfferToNearbyRule.Schema> {
 	declare whoMayUse: OfferWhoMayUse;
 	declare checkSkill: SkillKeyType | null;
 	declare checkDc: string;
+	declare sheetText: string;
 	declare successText: string;
 	declare failureText: string;
 	declare useOnPlacement: boolean;

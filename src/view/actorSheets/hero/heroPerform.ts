@@ -1,4 +1,5 @@
 import type { NimbleCharacter } from '#documents/actor/character.js';
+import type { NimbleMinion } from '#documents/actor/minion.js';
 import {
 	getCombatantAdditionalActions,
 	getCombatantBaseActions,
@@ -10,8 +11,11 @@ import { getActorMaxActionBonus } from '#utils/actor/actorHealthState.js';
 import { refuseUnusable } from '#utils/actorTransformation/refuseUnusable.js';
 import { rollChargeDie } from '#utils/chargePool/chargePoolRoll.js';
 import { requestAdvanceCombatTurn } from '#utils/combat/combatTurnActions.js';
+import { getActiveCombatant } from '#utils/combat/combatTurnSync.js';
 import { initiativeRollLock } from '#utils/combat/initiativeRollLock.js';
+import { markTurnUse } from '#utils/combat/perTurnUse.js';
 import { queueCombatantMutationWithFreshDocument } from '#utils/combat/queueCombatantMutationWithFreshDocument.js';
+import chooseOfferUser from '#utils/companions/chooseOfferUser.js';
 import {
 	chooseCompanion,
 	createCompanion,
@@ -37,14 +41,17 @@ import beginSummon from '#utils/summons/beginSummon.js';
 import chooseBeastSize from '#utils/summons/chooseBeastSize.js';
 import placeNarrativeSummon from '#utils/summons/placeNarrativeSummon.js';
 import selectSummonTokens from '#utils/summons/selectSummonTokens.js';
-import { endSummon } from '#utils/summons/summonCreature.js';
+import { endSummon, placePendingSummon } from '#utils/summons/summonCreature.js';
 import { summonImageKey } from '#utils/summons/summonImage.js';
 import { openPdfExportDialog } from '#view/dialogs/openPdfExportDialog.ts';
 import { setPartyItemQuantity } from '../../../documents/actor/partyInventoryHolder.ts';
 import { AUTO_ADD_CHARACTER_TO_COMBAT_ON_INITIATIVE_ROLL_SETTING_KEY } from '../../../settings/initiativeSettings.js';
 import { isSheetIntent } from '../shared/sheetIntent.ts';
 import { performSheetIntent } from '../shared/sheetPerform.ts';
+import { type CommandWindow, chooseMinionAttacks } from './chooseMinionAttacks.ts';
+import { commandRestriction } from './commandRestriction.ts';
 import { giveCurrency } from './giveCurrency.ts';
+import { groupMinionAttacks } from './groupMinionAttacks.ts';
 import { combatantOf, mayAddAction } from './heroActions.ts';
 import type {
 	HeroConfigureTarget,
@@ -52,6 +59,8 @@ import type {
 	HeroPerform,
 	HeroSettingsField,
 } from './heroIntent.ts';
+import { minionCommands } from './minionCommands.ts';
+import { rollCommandGroup } from './rollCommandGroup.ts';
 import { transferObject } from './transferObject.ts';
 
 type CombatWithLateJoin = Combat & {
@@ -107,6 +116,109 @@ async function mutateActions(
 			if (data) await current.update(data);
 		},
 	});
+}
+
+const commanding = new WeakMap<NimbleCharacter, CommandWindow>();
+
+async function commandMinions(
+	actor: NimbleCharacter,
+	intent: { identifier: string; attack: string; tokenId: string },
+): Promise<void> {
+	const open = commanding.get(actor);
+	if (open) {
+		open.dialog?.bringToFront();
+		return;
+	}
+	const words = 'NIMBLE.actorSheet.hero.companions';
+	const changed = () => ui.notifications?.warn(localize(`${words}.changed`));
+	const read = () =>
+		minionCommands(actor).find(
+			(command) =>
+				command.identifier === intent.identifier &&
+				command.attack === intent.attack &&
+				command.members.some((member) => member.tokenId === intent.tokenId),
+		);
+	const command = read();
+	if (!command) {
+		changed();
+		return;
+	}
+	const restriction = (current: typeof command | undefined) => {
+		if (!current) return localize(`${words}.changed`);
+		const found = combatantOf(actor.id);
+		if (found && current.ownTurn && !found.combat.started) return localize(`${words}.commandStart`);
+		const reason = commandRestriction(
+			current,
+			found
+				? {
+						isTurn:
+							found.combat.started === true &&
+							getActiveCombatant(found.combat)?.actorId === actor.id,
+						actions: getCombatantBaseActions(found.combatant),
+					}
+				: null,
+		);
+		return reason ? localize(`${words}.${reason}`) : '';
+	};
+	const session: CommandWindow = {};
+	commanding.set(actor, session);
+	try {
+		const assignments = !command.grouped
+			? null
+			: await chooseMinionAttacks(command, () => restriction(read()), session);
+		if (assignments && !assignments.length) return;
+		const current = read();
+		const reason = restriction(current);
+		if (reason || !current?.turnKey) {
+			ui.notifications?.warn(reason);
+			return;
+		}
+		const { cost, turnKey } = current;
+		let spent = false;
+		const spend = async () => {
+			if (spent) return;
+			spent = true;
+			if (current.limit !== null) await markTurnUse(actor, turnKey);
+			if (cost)
+				await mutateActions(actor, (combatant) => ({
+					'system.actions.base.current': Math.max(
+						0,
+						getCombatantBaseActions(combatant).current - cost,
+					),
+				}));
+		};
+		if (!assignments) {
+			const member = current.members[0];
+			selectSummonTokens(actor as never, member.castId);
+			const minion = canvas.scene?.tokens.get(member.tokenId)?.actor as NimbleMinion | undefined;
+			if (minion?.isOwner && (await minion.activateItem(member.itemId, { fastForward: false })))
+				await spend();
+			return;
+		}
+		if (
+			current.grouped !== command.grouped ||
+			current.formula !== command.formula ||
+			current.cost !== command.cost ||
+			assignments.some(
+				({ tokenId, targetId, sacrifice }) =>
+					!current.members.some((member) => member.tokenId === tokenId) ||
+					!canvas.scene?.tokens.get(tokenId)?.actor?.isOwner ||
+					(targetId && !canvas.tokens?.get(targetId)?.isVisible) ||
+					(sacrifice && !current.sacrificeLabel),
+			)
+		) {
+			changed();
+			return;
+		}
+		for (const group of groupMinionAttacks(assignments, current.formula)) {
+			if (!(await rollCommandGroup(actor, current, group, spend))) {
+				changed();
+				return;
+			}
+		}
+	} finally {
+		commanding.delete(actor);
+	}
 }
 
 const initiativeRolling = new WeakSet<NimbleCharacter>();
@@ -368,6 +480,9 @@ export function createHeroPerform(actor: NimbleCharacter, sheet: HeroPerformShee
 			case 'removeCompanionToken':
 				await removeCompanionToken(intent.uuid);
 				return;
+			case 'chooseOfferUser':
+				await chooseOfferUser(intent.itemUuid, intent.name, intent.offerId);
+				return;
 			case 'useNearbyOffer':
 				await useNearbyOffer(actor as never, intent.offerId);
 				return;
@@ -386,17 +501,40 @@ export function createHeroPerform(actor: NimbleCharacter, sheet: HeroPerformShee
 				await picker.browse();
 				return;
 			}
-			case 'dismissSummon':
-				await endSummon(actor as never, intent.summonId);
+			case 'dismissSummon': {
+				const words = 'NIMBLE.actorSheet.hero.companions';
+				const question = localize(`${words}.dismissQuestion`, { name: intent.name });
+				const confirmed = await foundry.applications.api.DialogV2.confirm({
+					window: { title: localize(`${words}.dismissTitle`) },
+					content: `<p>${foundry.utils.escapeHTML(question)}</p>`,
+					yes: { label: localize(`${words}.dismiss`) },
+					no: { label: localize('NIMBLE.ui.cancel') },
+					rejectClose: false,
+					modal: true,
+				});
+				if (confirmed === true) await endSummon(actor as never, intent.summonId);
+				return;
+			}
+			case 'commandMinions':
+				await commandMinions(actor, intent);
 				return;
 			case 'selectSummonTokens':
 				selectSummonTokens(actor as never, intent.summonId);
+				return;
+			case 'confirmCompanionUse':
+				await actor.activateItem(intent.itemId, { confirmedShortfalls: intent.shortfalls });
+				return;
+			case 'useSummonAbility':
+				await actor.activateItem(intent.itemId, { summonId: intent.summonId });
 				return;
 			case 'beginSummon':
 				await beginSummon(actor as never, intent.itemId);
 				return;
 			case 'chooseBeastSize':
 				await chooseBeastSize(actor as never, intent.itemId);
+				return;
+			case 'placePendingSummon':
+				await placePendingSummon(actor as never, intent.summonId);
 				return;
 			case 'placeSummon':
 				await placeNarrativeSummon(actor as never, intent.summonId);

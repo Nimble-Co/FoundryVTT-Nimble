@@ -66,6 +66,10 @@ Only equipped weapons are offered as attacks, here and in the opportunity attack
 
 A weapon whose Strength requirement you do not meet still shows up and can still be used. Its row shows a warning icon and "Not enough Strength". Hover that warning for the Strength it asks for and the Strength you have.
 
+Summoning spells and features appear on Actions outside combat unless their Summon rule says the creature disappears when combat ends. For example, **Summon Shadow** only appears here in combat. You can always find your spells on the Spells tab.
+
+From level 2, the Shepherd sees **Lifebinding Spirit** on Actions both in and out of combat until they summon the spirit. Its attack or heal feature then takes the spell’s place. You can also click its ability under **Features → Companions → Active summons**. When the spirit is dismissed or the summon ends, the feature disappears and the spell returns.
+
 You can drag an action from here to the macro hotbar for one-click access; see [Macros & the Hotbar](../gm/macros.md).
 
 ### Inventory
@@ -92,13 +96,25 @@ A feature that another feature of yours replaces stays in its group, greyed, wit
 
 The Features tab has two lists: **Features** and **Companions**. The Companions list holds the creatures that fight alongside you.
 
-**Available to summon** lists what your features and spells can bring into play, whether or not any of them are out. Friends, the beast companion, and the spirit are on this list before you summon them. **Summon** on a spell, or on Stompy, uses that feature: it posts the card, spends what the feature costs, and asks where a token goes. **Summon** on a friend who is not placed spends that friend's use and keeps them off the map for the time the feature states. A friend the feature says you may place gets **Place** after you summon them. The beast is chosen as Small, Medium, or Large from its row, and it is not placed. Each entry shows the rules that feature states. A rule the feature leaves unsaid stays off the row. The time a summon lasts stays on this row, and the Effects tab keeps its own list for the hero's effects.
+**Available** shows a Beastmaster’s permanent companion. Choose one size at level 3. Small grants Keen Eyes, Medium grants Ferocious, and Large grants Alpha Protector. In **Level Up**, expand a size to read its abilities. Choose or type an animal and give it a name. Each level 2 Thrill of the Hunt pick starts on **Keep**. You can replace either or both with **Go for the Throat!** or **Protect Me!**, once each. A replaced ability leaves your sheet. Later Thrill of the Hunt choices include any companion abilities you still lack. The companion’s abilities also appear on **Actions**.
 
-Not every companion stands on the map. Some ride your own token as a small badge at its corner, and some are not on the map at all — the rules abstract their position away, so there is nothing to place and nothing to collide with. Which of the three a creature is comes from the feature that brings it in, and you can tell at a glance: a companion that takes no square has no **Place** button.
+**Available to summon** lists what your features and spells can bring into play, whether or not any of them are out. **Summon** on a spell, or on Stompy, uses that feature: it posts the card, spends what the feature costs, and asks where a token goes. **Summon** on a friend who is not placed spends that friend's use and keeps them off the map for the time the feature states. A friend the feature says you may place gets **Place** after you summon them. Each entry shows the rules that feature states. A rule the feature leaves unsaid stays off the row. The time a summon lasts stays on this row, and the Effects tab keeps its own list for the hero's effects.
+
+Not every companion stands on the map. Some ride your own token as a small badge at its corner, and some are not on the map at all — the rules abstract their position away, so there is nothing to place and nothing to collide with. Which of the three a creature is comes from the feature that brings it in, and you can tell at a glance: a companion that takes no square has no **Place** button. One of those is in play as soon as its card posts: the row on the card reads **Summoned**, with nothing to click.
 
 To change the image of a companion that rides on your token, click its picture in **Available to summon** or **Active summons**. Choose an image in Foundry’s file browser or upload one if you have permission. The picture belongs to this hero and stays on the token badge each time you summon that companion.
 
-**Active summons** holds the creatures you have out on the scene you are looking at, one row per cast rather than one per creature, so three shadow minions from a single casting are one row reading **×3**. Each row selects that cast's tokens on the map or dismisses the whole cast.
+**Pending summons** lists casts that still need a square. Choose **Place Token** here or **Place** on the original chat card. Right-click the map to cancel placement and come back later. Placing a token spends nothing extra. Confirming **Dismiss** ends the cast.
+
+**Active summons** holds the creatures you have out on the scene you are looking at, one row per cast rather than one per creature, so three shadow minions from a single casting are one row reading **×3**. Click an ability beneath the summon to use it. Its arrow shows or hides the details, and the pencil opens the original feature for editing. Choose **Dismiss** in the header and confirm to end the entire cast. Cancelling leaves the summon in play.
+
+**Select tokens** selects a cast’s creatures on the current map. **Select All** selects the entire group. In combat, choose **Shadow Minion Attack** here or on Actions. Choose your attackers, move them up to six spaces and assign each a target. You can target several tokens before opening the command to split the group evenly. Click **Attack** to post one card per target. For example, six minions in pairs roll **2d12** against each of three targets. A miss applies only to that minion. The command costs one action in total, once per turn.
+
+**Shadow Magus** changes each regular minion’s attack from 1d12 at Reach 1 to **1d10 at Reach 5**. Check **Shadow Rush** next to any attacker to deal its maximum and kill it after attacking. **Swarming Shadows** grants a pending minion for each natural maximum rolled. Place it adjacent to that attack’s target. Shadow Rush skips the roll, so it cannot trigger Swarming Shadows.
+
+For homebrew, add **Modify Summon Command** to the summoner’s feature and enter the Summon rule’s identifier. You can change the die and Reach, allow sacrifices, or choose an item to summon beside the target on a natural maximum.
+
+A **Greater Shadow** has its own Reach 1 attack for 5d12. When it dies, five Shadow Minions appear under **Pending summons**. Place each within eight spaces of where it fell. Each tier above four adds one d12 to the attack and one minion on death. Dismissing a Greater Shadow ends the summon without triggering the split.
 
 **Party companions** holds Adventuring Companions, which belong to the party rather than to one hero, so any hero can decide when one takes its action. **Pets and sidekicks** holds the creatures that are yours.
 

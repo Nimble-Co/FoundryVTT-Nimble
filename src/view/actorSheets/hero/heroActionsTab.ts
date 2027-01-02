@@ -1,14 +1,16 @@
-import type { NearbyOffer } from '#utils/companions/nearbyOffers.js';
 import { type EndActorTransformView, endActorTransformView } from '../shared/actorTransformView.ts';
 import { placeOf } from '../shared/placeOf.ts';
 import { byName } from '../shared/rowOrder.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
 import { type UnusableGroupView, unusableGroup } from '../shared/unusableGroup.ts';
+import { commandRows } from './commandRows.ts';
 import { assessRow, moveRow, reactionRows, unarmedStrikeRow } from './heroicRows.ts';
 import { monsterAbilitiesOf, type PlacedAbility } from './heroMonsterAbilities.ts';
 import { type HeroRowGroup, type HeroRowView, isEquipped, isWeapon, itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
 import { splitUnusable } from './heroUnusable.ts';
+import { nearbyOfferRow } from './nearbyOfferRow.ts';
+import { companionFeatureRow, permanentCompanions } from './permanentCompanions.ts';
 
 const ACTIONS = 'NIMBLE.actorSheet.hero.actions';
 
@@ -27,30 +29,39 @@ export interface HeroActionsTabView {
 
 const isReactionSpell = (spell: ItemLike) => placeOf(spell) === 'reaction';
 
-/**
- * A row for something a nearby creature is offering. It is not one of this hero's items, so it
- * carries the creature's name rather than pretending the hero owns it.
- */
-function nearbyOfferRow(offer: NearbyOffer, context: HeroSheetContext): HeroRowView {
-	const { localize, format } = context;
+function shownOutsideCombat(actor: HeroActorLike, item: ItemLike): boolean {
+	const summons = actor.system.summons?.filter((summon) => summon.sourceId === item.id);
+	if (!summons?.length) return item.type !== 'spell';
 
-	return {
-		id: offer.offerId,
-		name: offer.name,
-		img: offer.img,
-		summary: format(`${ACTIONS}.nearbyFrom`, { source: offer.sourceName }),
-		cost: { text: localize(`${ACTIONS}.replaces.${offer.replaces}`) },
-		use: {
-			kind: 'act',
-			label: format('NIMBLE.actorSheet.parts.row.use', { name: offer.name }),
-			intent: { kind: 'useNearbyOffer', offerId: offer.offerId },
-		},
-		facts: [],
-		choice: null,
-		edit: null,
-		drag: null,
-		fields: [],
-	};
+	return summons.some(
+		({ rules }) =>
+			!rules.endConditions.some((end) => end.kind === 'event' && end.event === 'combatEnd'),
+	);
+}
+
+function hiddenSummonActions(actor: HeroActorLike): Set<string> {
+	const hidden = new Set<string>();
+	for (const { itemId, summonIdentifier } of actor.system.summonNeeds ?? []) {
+		const inPlay = actor.activeSummons.some(
+			(cast) => cast.summonIdentifier === summonIdentifier && cast.count > 0,
+		);
+		if (!inPlay) {
+			hidden.add(itemId);
+			continue;
+		}
+
+		// A single companion's action takes the place of the item that summoned it.
+		for (const summon of actor.system.summons ?? []) {
+			if (
+				summon.identifier === summonIdentifier &&
+				summon.resolvedMax === 1 &&
+				summon.sourceId !== itemId
+			) {
+				hidden.add(summon.sourceId);
+			}
+		}
+	}
+	return hidden;
 }
 
 function reactionsNote(context: HeroSheetContext): string {
@@ -81,7 +92,7 @@ function endActorTransformRow({
 	};
 }
 
-/** The form's own group while transformed, then equipped weapons, Unarmed Strike, the features that act, spells in combat, the heroic actions and the reactions. Unusable things are in their own group, and a replaced feature is not here. */
+/** The form's own group while transformed, then equipped weapons, Unarmed Strike, the features that act, summoning spells and other spells in combat, the heroic actions and the reactions. Unusable things are in their own group, and a replaced feature is not here. */
 export function heroActionsTab(
 	actor: HeroActorLike,
 	context: HeroSheetContext,
@@ -91,10 +102,46 @@ export function heroActionsTab(
 	const weapons = actor.items.filter(isWeapon);
 	const equipped = weapons.filter(isEquipped);
 	const usableWeapons = weapons.filter((item) => !item.unusable);
-	const shown = actor.items.filter((item) => !item.replacedBy);
-	const actionFeatures = shown.filter(
-		(item) => item.type === 'feature' && placeOf(item) === 'action',
+	const hidden = hiddenSummonActions(actor);
+	const shown = actor.items.filter(
+		(item) =>
+			!item.replacedBy && !hidden.has(item.id) && (combat || shownOutsideCombat(actor, item)),
 	);
+	const companionFeatures = new Map(
+		permanentCompanions(actor).flatMap((entry) =>
+			entry.features.map((item) => [item, entry.label] as const),
+		),
+	);
+	const defendFacts: [string, string][] = [];
+	for (const [item, label] of companionFeatures) {
+		if (
+			item.unusable ||
+			!item.rules.some(
+				(rule) =>
+					rule.active &&
+					rule.type === 'defendOption' &&
+					rule.fields.way === 'withDefend' &&
+					!rule.fields.withInterpose,
+			)
+		)
+			continue;
+		const option = companionFeatureRow(actor, item, context, label);
+		defendFacts.push([option.name, option.description ?? '']);
+	}
+	const actionFeatures = shown.filter((item) => {
+		if (item.type !== 'feature') return false;
+		const place = placeOf(item);
+		if (place !== 'passive') return place === 'action';
+		return (
+			companionFeatures.has(item) &&
+			!item.rules.some(
+				(rule) =>
+					rule.type === 'defendOption' ||
+					rule.type === 'pendingWound' ||
+					(rule.type === 'freeMove' && rule.fields.trigger === 'onWound'),
+			)
+		);
+	});
 	const reactionItems = shown.filter(
 		(item) =>
 			['feature', 'object', 'monsterFeature'].includes(item.type) && placeOf(item) === 'reaction',
@@ -110,7 +157,7 @@ export function heroActionsTab(
 			indent: indent || undefined,
 		};
 	};
-	const spells = combat ? actor.items.filter((item) => item.type === 'spell') : [];
+	const spells = shown.filter((item) => item.type === 'spell');
 
 	const endActorTransform = endActorTransformView(actor.form, localize);
 
@@ -135,7 +182,17 @@ export function heroActionsTab(
 		{
 			id: 'features',
 			label: localize(`${ACTIONS}.groups.features`),
-			rows: [...byName(actionFeatures.map(row)), ...monsterActions.others.map(abilityRow)],
+			rows: [
+				...byName(
+					actionFeatures.map((item) =>
+						companionFeatures.has(item)
+							? companionFeatureRow(actor, item, context, companionFeatures.get(item)!)
+							: row(item),
+					),
+				),
+				...monsterActions.others.map(abilityRow),
+				...commandRows(actor, context),
+			],
 		},
 		{
 			id: 'spells',
@@ -161,7 +218,7 @@ export function heroActionsTab(
 			note: reactionsNote(context),
 			now: !!combat && !combat.isTurn,
 			rows: byName([
-				...reactionRows(actor, context),
+				...reactionRows(actor, context, defendFacts),
 				...reactionItems.map(row),
 				...spells.filter(isReactionSpell).map(row),
 			]),

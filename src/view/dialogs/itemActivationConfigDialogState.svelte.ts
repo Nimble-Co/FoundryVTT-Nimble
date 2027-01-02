@@ -10,6 +10,7 @@ import type {
 } from '#types/components/ItemActivationConfigDialog.d.ts';
 import type { AppliedTicks } from '#types/conditionRollMode.d.ts';
 import type { DualWieldOffer } from '#types/dualWield.d.ts';
+import type { EffectNode } from '#types/effectTree.js';
 import type { MaxDamageChoice, MaxDamageOffer } from '#types/maxDamage.d.ts';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
 import type { UseOptionGroup } from '#types/useOption.d.ts';
@@ -103,6 +104,9 @@ export interface CreateItemActivationConfigDialogStateOptions {
 	actorTransformQuestions?: readonly ActorTransformQuestion[];
 	/** A rule makes the use free of its use limits, so it spends no charge. */
 	freeOfUses?: boolean;
+	confirmedShortfalls?: readonly import('#utils/chargePool/types.js').ChargeShortfall[];
+	/** A cast can change the attack dice before the window opens. */
+	preparedEffects?: EffectNode[];
 }
 
 export function createItemActivationConfigDialogState(
@@ -157,9 +161,14 @@ export function createItemActivationConfigDialogState(
 	let dualWieldExtraDieOn = $state<'activated' | 'other'>('activated');
 
 	const spendsCharges = isResourceSpendingAutomationEnabled() && !options.freeOfUses;
-	const costsBeforeFreeUse = spendsCharges ? fixedChargeCostsOf(actor, item) : [];
+	const { confirmedShortfalls } = options;
+	const costsBeforeFreeUse = spendsCharges
+		? fixedChargeCostsOf(actor, item, { confirmedShortfalls })
+		: [];
 	const fixedChargeCosts = $derived(
-		freeUse && spendsCharges ? fixedChargeCostsOf(actor, item, { freeUse }) : costsBeforeFreeUse,
+		freeUse && spendsCharges
+			? fixedChargeCostsOf(actor, item, { freeUse, confirmedShortfalls })
+			: costsBeforeFreeUse,
 	);
 	const held = heldChangeChoice(actor, item, options.ignoresDisadvantage, {
 		get: () => selectedRollMode,
@@ -440,7 +449,7 @@ export function createItemActivationConfigDialogState(
 		spendablePools.length > 0 || offeredChargePools.length > 0 || autoBonusPools.length > 0,
 	);
 	const chargeCosts = $derived([
-		...fixedChargeCosts,
+		...fixedChargeCosts.filter((cost) => cost.amount > 0),
 		...(spendsCharges ? chosenCharges : [])
 			.filter((charge) => !charge.hidden)
 			.map((charge) => ({ label: charge.label, amount: 1, current: charge.current })),
@@ -528,7 +537,7 @@ export function createItemActivationConfigDialogState(
 	);
 
 	const baseDamageEffects = $derived.by(() => {
-		const effects = extractDamageEffectsFromItem(options.item());
+		const effects = extractDamageEffectsFromItem(options.item(), options.preparedEffects);
 		if (!chosenWeapon || !effects[0]) return effects;
 		const [first, ...others] = effects;
 		return [

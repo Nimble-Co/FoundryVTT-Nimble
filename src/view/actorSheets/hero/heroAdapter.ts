@@ -58,6 +58,8 @@ import type {
 	RolledValue,
 } from './heroSource.ts';
 
+import { minionCommands } from './minionCommands.ts';
+
 const POOL_HOOKS = [
 	systemHookName('dicePool.changed'),
 	systemHookName('dicePool.refilled'),
@@ -151,6 +153,7 @@ function actorLike(actor: NimbleCharacter): HeroActorLike {
 			},
 			// The Companions tab lists what the features can summon before anything is placed.
 			summons: [...(system.summons ?? [])],
+			summonNeeds: [...(system.summonNeeds ?? [])],
 		},
 		flags: {
 			summonImages: flags?.summonImages,
@@ -163,6 +166,7 @@ function actorLike(actor: NimbleCharacter): HeroActorLike {
 		},
 		companions: resolveCompanions(source as Parameters<typeof resolveCompanions>[0]),
 		nearbyOffers: collectNearbyOffers(source as Parameters<typeof collectNearbyOffers>[0]),
+		minionCommands: minionCommands(actor),
 		activeSummons: resolveActiveSummons(source as Parameters<typeof resolveActiveSummons>[0]),
 		items: source.items.map((item) => itemLike(item)),
 		// item effects live on their item, so `actor.effects` alone would leave them out

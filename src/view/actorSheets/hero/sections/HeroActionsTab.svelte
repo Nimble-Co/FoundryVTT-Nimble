@@ -1,6 +1,6 @@
 <!--
 @component
-The Actions tab: what you do on your turn (weapons, features, spells in combat, heroic actions) and the reactions.
+The Actions tab: what you do on your turn (weapons, features, summoning spells and other spells in combat, heroic actions) and the reactions.
 At a wide tab the reactions are in a second column. In one column the reactions come first when it is not your turn.
 While transformed, what the hero cannot use is in a closed group under both columns.
 The Show menu shows one group alone, over both columns. It goes back to All when that group is gone. It also goes back when outside code shows this tab, unless that code opens a choice step in the group.

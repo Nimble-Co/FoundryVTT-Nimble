@@ -6,6 +6,7 @@ import type { NearbyOffer } from '#utils/companions/nearbyOffers.js';
 import type { CannotUseEntry } from '#utils/heroicActions/cannotUse.js';
 import type { HeroicReactionKey } from '#utils/incomingReactions/heroicActions.js';
 import type { ActiveSummonLike } from '#utils/summons/activeSummonLike.js';
+import type { SummonNeed } from '#utils/summons/summonNeeds.js';
 import type { SummonDefinition } from '#utils/summons/summonRules.js';
 import type { MonsterArmorType } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import type { ActorTransformLike } from '../shared/actorTransformView.ts';
@@ -28,6 +29,7 @@ export interface RolledValue {
 }
 
 export interface HeroActorLike {
+	minionCommands?: import('./minionCommands.ts').MinionCommand[];
 	id: string;
 	name: string;
 	/** the stored name: the one that you edit */
@@ -75,6 +77,8 @@ export interface HeroActorLike {
 		details: { age: string; height: string; weight: string; gender: string; notes: string };
 		/** what this hero's features can summon, published by their Summon rules */
 		summons?: SummonDefinition[];
+		/** the items that only work while a Summon rule of theirs has a creature in play */
+		summonNeeds?: SummonNeed[];
 	};
 	/** the companion actors this hero has linked, resolved from the uuids on its flag */
 	companions: CompanionLike[];
@@ -127,6 +131,8 @@ export interface ItemPoolLike {
 	max: number;
 	/** the book gives no cap: show the count alone */
 	hideMax?: boolean;
+	/** Fixed charges drawn from a shared resource, separate from the item’s own uses. */
+	sharedCost?: number;
 	/** the charges that one use of the item spends */
 	need: number;
 	per: PoolRecovery | null;
@@ -134,6 +140,7 @@ export interface ItemPoolLike {
 
 /** Why the charge gate (`validateItemChargeConsumption`) stops a use. */
 export interface ChargeGateLike {
+	shortfalls?: readonly import('#utils/chargePool/types.js').ChargeShortfall[];
 	code:
 		| 'poolMissing'
 		| 'insufficientCharges'

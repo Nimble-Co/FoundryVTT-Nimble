@@ -178,6 +178,21 @@ describe('ItemActivationManager.getData (rolls)', () => {
 		);
 	});
 
+	it('uses the cast selected on Companions for a shared ability', () => {
+		Object.assign(mockItem, { id: 'bite' });
+		Object.assign(mockActor.system, {
+			summonNeeds: [{ itemId: 'bite', summonIdentifier: 'wolf' }],
+		});
+		Object.assign(mockActor, {
+			getFlag: () =>
+				['first', 'second'].map((id) => ({ id, summonIdentifier: 'wolf', tokenIds: [], count: 1 })),
+		});
+		const ability = mockItem as unknown as ConstructorParameters<typeof ItemActivationManager>[0];
+		expect(new ItemActivationManager(ability, { summonId: 'second' }).summon?.id).toBe('second');
+		expect(new ItemActivationManager(ability, { summonId: 'gone' }).summon).toBeUndefined();
+		expect(new ItemActivationManager(ability, {}).summon?.id).toBe('first');
+	});
+
 	describe('Item types that return empty array', () => {
 		it.each([['ancestry'], ['background'], ['boon'], ['class'], ['subclass']])(
 			'should return empty array for %s item type',

@@ -79,6 +79,7 @@ import { ModifyRerollRule } from '../models/rules/modifyReroll.js';
 import { ModifySummonCommandRule } from '../models/rules/modifySummonCommand.js';
 import { MoreFeaturesToChooseRule } from '../models/rules/moreFeaturesToChoose.js';
 import { MovementTriggerRule } from '../models/rules/movementTrigger.js';
+import { NeedsSummonRule } from '../models/rules/needsSummon.js';
 import { NoteRule } from '../models/rules/note.js';
 import { OfferAttackBonusRule } from '../models/rules/offerAttackBonus.js';
 import { OfferToNearbyRule } from '../models/rules/offerToNearby.js';
@@ -212,6 +213,7 @@ export const RULE_CLASSES = {
 	modifySummonCommand: ModifySummonCommandRule,
 	modifyReroll: ModifyRerollRule,
 	movementTrigger: MovementTriggerRule,
+	needsSummon: NeedsSummonRule,
 	note: NoteRule,
 	optionSwap: OptionSwapRule,
 	poolGainMessage: PoolGainMessageRule,

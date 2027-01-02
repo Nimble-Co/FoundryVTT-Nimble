@@ -231,6 +231,31 @@ export function applyUpcastDeltas(context: UpcastContext): AppliedUpcastData {
 }
 
 /**
+ * A linked action uses the same roll operations as a direct spell. With no explicit target,
+ * apply the operation to each alternative, since only the chosen one will roll.
+ */
+export function applySummonScaling(
+	effects: EffectNode[],
+	deltas: ScalingDelta[],
+	steps: number,
+): void {
+	for (const delta of deltas) {
+		if (
+			delta.operation !== 'increaseDieSize' &&
+			delta.operation !== 'addDice' &&
+			delta.operation !== 'addFlatHealing' &&
+			delta.operation !== 'addFlatDamage'
+		)
+			continue;
+		for (const node of effects) {
+			if (node.parentNode || (node.type !== 'damage' && node.type !== 'healing')) continue;
+			if (delta.targetEffectId && delta.targetEffectId !== node.id) continue;
+			applyDelta({ effects: [node] }, { ...delta, targetEffectId: node.id }, steps);
+		}
+	}
+}
+
+/**
  * Applies a single delta to activation data, scaled by upcastSteps
  */
 function applyDelta(activationData: any, delta: ScalingDelta, upcastSteps: number): void {

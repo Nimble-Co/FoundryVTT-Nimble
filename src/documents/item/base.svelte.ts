@@ -71,6 +71,7 @@ import {
 	KEPT_ITEM_PATH,
 	keptItemLinkOf,
 } from '../../utils/keptItems/keptItemLink.js';
+import localize from '../../utils/localize.js';
 import { canHideRoll } from '../../utils/rolls/canHideRoll.js';
 import { NO_DICE_SO_NICE_FLAGS } from '../../utils/rolls/showDiceAnimation.js';
 import { CASTER_SAVE_FLAG, casterSaveOf } from '../../utils/spell/casterTarget.js';
@@ -79,6 +80,8 @@ import {
 	grantedSpellLinkOf,
 	isGrantedSpellCreate,
 } from '../../utils/spell/grantedSpellLink.js';
+import { missingSummonOf } from '../../utils/summons/summonNeeds.js';
+import summonUnplacedForMessage from '../../utils/summons/summonUnplacedForMessage.js';
 import { prepareStepUses, type StepUses } from '../../utils/useItemStep/prepareStepUses.js';
 
 /** What the activation card needs to know of the use beyond its data. */
@@ -480,11 +483,12 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		return chatCard;
 	}
 
-	/** Self healing and the area of a use, once its card or Inline Use exists. */
+	/** Self healing, the area and the summons of a use, once its card or Inline Use exists. */
 	private async _afterUseCard(chatCard: ChatMessage): Promise<void> {
 		await (chatCard as unknown as { applySelfHealing?(): Promise<void> })
 			.applySelfHealing?.()
 			.catch((error) => console.error(error));
+		await summonUnplacedForMessage(chatCard as never).catch((error) => console.error(error));
 		// Begin AoE placement immediately; the card's place button remains as
 		// the retry path. Reported rather than swallowed: Foundry installs no
 		// unhandled-rejection handler, so without this a failure here leaves
@@ -513,6 +517,13 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		options: ItemActivationManager.ActivationOptions = {},
 	): Promise<PreparedUse | null> {
 		if (refuseUnusable(this.actor, this)) return null;
+		const missingSummon = missingSummonOf(this.actor as never, this.id ?? '');
+		if (missingSummon) {
+			ui.notifications?.warn(
+				localize('NIMBLE.summons.needs.notInPlay', { source: missingSummon.source }),
+			);
+			return null;
+		}
 		if (options?.executeMacro) return this.#prepareMacro();
 		const actorTransformQuestions = await actorTransformCreatureQuestions(this);
 		if (!actorTransformQuestions) return null;
@@ -523,6 +534,8 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			this as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 			options,
 		);
+		// A dismissed row must never redirect this use to another cast of the same summon.
+		if (options.summonId !== undefined && !manager.summon) return null;
 		const choices = await manager.choose(actorTransformQuestions);
 		if (!choices) return null;
 		// A Form can start while the window is open.
@@ -540,6 +553,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		const useContext = {
 			activation: chosen.activation,
 			freeUse: chosen.freeUse,
+			...(options.confirmedShortfalls ? { confirmedShortfalls: options.confirmedShortfalls } : {}),
 			...(chosen.free ? { free: chosen.free } : {}),
 			...this._useContext(chosen),
 		};
