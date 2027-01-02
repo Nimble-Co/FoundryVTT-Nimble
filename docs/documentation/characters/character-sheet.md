@@ -66,7 +66,7 @@ Only equipped weapons are offered as attacks, here and in the opportunity attack
 
 A weapon whose Strength requirement you do not meet still shows up and can still be used. Its row shows a warning icon and "Not enough Strength". Hover that warning for the Strength it asks for and the Strength you have.
 
-A feature whose action belongs to a creature you summon, such as the spirit's heal, reads "No summon from Lifebinding Spirit in play" and cannot be used until that summon is out.
+In combat, the Shepherd sees the **Lifebinding Spirit** spell on Actions until they summon the spirit. Its attack or heal feature then takes the spell’s place. When the spirit is dismissed or the summon ends, the feature disappears and the spell returns.
 
 You can drag an action from here to the macro hotbar for one-click access; see [Macros & the Hotbar](../gm/macros.md).
 

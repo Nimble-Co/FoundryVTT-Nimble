@@ -27,6 +27,31 @@ export interface HeroActionsTabView {
 
 const isReactionSpell = (spell: ItemLike) => placeOf(spell) === 'reaction';
 
+function hiddenSummonActions(actor: HeroActorLike): Set<string> {
+	const hidden = new Set<string>();
+	for (const { itemId, summonIdentifier } of actor.system.summonNeeds ?? []) {
+		const inPlay = actor.activeSummons.some(
+			(cast) => cast.summonIdentifier === summonIdentifier && cast.count > 0,
+		);
+		if (!inPlay) {
+			hidden.add(itemId);
+			continue;
+		}
+
+		// A single companion's action takes the place of the item that summoned it.
+		for (const summon of actor.system.summons ?? []) {
+			if (
+				summon.identifier === summonIdentifier &&
+				summon.resolvedMax === 1 &&
+				summon.sourceId !== itemId
+			) {
+				hidden.add(summon.sourceId);
+			}
+		}
+	}
+	return hidden;
+}
+
 /**
  * A row for something a nearby creature is offering. It is not one of this hero's items, so it
  * carries the creature's name rather than pretending the hero owns it.
@@ -91,7 +116,8 @@ export function heroActionsTab(
 	const weapons = actor.items.filter(isWeapon);
 	const equipped = weapons.filter(isEquipped);
 	const usableWeapons = weapons.filter((item) => !item.unusable);
-	const shown = actor.items.filter((item) => !item.replacedBy);
+	const hidden = hiddenSummonActions(actor);
+	const shown = actor.items.filter((item) => !item.replacedBy && !hidden.has(item.id));
 	const actionFeatures = shown.filter(
 		(item) => item.type === 'feature' && placeOf(item) === 'action',
 	);
@@ -110,7 +136,7 @@ export function heroActionsTab(
 			indent: indent || undefined,
 		};
 	};
-	const spells = combat ? actor.items.filter((item) => item.type === 'spell') : [];
+	const spells = combat ? shown.filter((item) => item.type === 'spell') : [];
 
 	const endActorTransform = endActorTransformView(actor.form, localize);
 

@@ -1,3 +1,5 @@
+import type { ActiveSummonLike } from '#utils/summons/activeSummonLike.js';
+import type { SummonDefinition } from '#utils/summons/summonRules.js';
 import type {
 	HeroActorLike,
 	HeroCombatState,
@@ -286,6 +288,60 @@ export function featureItem(
 			activation: activation({ type: 'none', ...options.cost }),
 		},
 		rules: options.rules ?? [],
+	});
+}
+
+export function shepherd(summoned: boolean): HeroActorLike {
+	const spiritRule: SummonDefinition = {
+		identifier: 'lifebinding-spirit',
+		source: 'Lifebinding Spirit',
+		sourceId: 'spirit',
+		sourceImg: '',
+		creatureUuid: 'Actor.spirit',
+		resolvedMax: 1,
+		rules: {
+			presence: 'anchored',
+			broughtIn: 'action',
+			statedEnd: '',
+			controlInCombat: 'summoner',
+			controlOutOfCombat: null,
+			turnTiming: 'summonerTurn',
+			commandCost: null,
+			commandsPerTurn: null,
+			actionsPerTurn: null,
+			disposition: 'friendly',
+			onSceneChange: null,
+			whenUncommanded: null,
+			maxActive: '1',
+			atCap: 'replaceOldest',
+			endConditions: [],
+		},
+	};
+
+	const inPlay: ActiveSummonLike = {
+		id: 'cast1',
+		summonIdentifier: 'lifebinding-spirit',
+		sourceName: 'Lifebinding Spirit',
+		creatureName: 'Lifebinding Spirit',
+		creatureImg: '',
+		presence: 'anchored',
+		hasTokens: false,
+		count: 1,
+		sceneId: 'scene1',
+		sceneName: 'Ruins of Vaskal',
+		onThisScene: true,
+	};
+
+	return blankHero({
+		system: {
+			summons: [spiritRule],
+			summonNeeds: [{ itemId: 'spiritHeal', summonIdentifier: spiritRule.identifier }],
+		},
+		activeSummons: summoned ? [inPlay] : [],
+		items: [
+			spellItem(spiritRule.sourceId, spiritRule.source, { tier: 1 }),
+			featureItem('spiritHeal', spiritRule.source, { cost: { type: 'action', quantity: 1 } }),
+		],
 	});
 }
 

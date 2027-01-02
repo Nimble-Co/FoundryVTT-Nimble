@@ -7,6 +7,8 @@ import {
 	heroTurn,
 	manaCaster,
 	monsterAbility,
+	shepherd,
+	spellItem,
 	weaponItem,
 } from '../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
 import { heroActionsTab } from '../heroActionsTab.ts';
@@ -274,6 +276,35 @@ describe('heroActionsTab', () => {
 	});
 
 	describe('spells', () => {
+		it('swaps the Lifebinding Spirit spell for its action until the spirit is dismissed', () => {
+			const hero = shepherd(false);
+			hero.items.push(spellItem('light', 'Light'));
+			const context = heroContext({ combat: heroTurn() });
+			const actions = () => heroActionsTab(hero, context).turnGroups;
+
+			expect(row(actions(), 'spirit')).toBeDefined();
+			expect(row(actions(), 'spiritHeal')).toBeUndefined();
+
+			hero.activeSummons = shepherd(true).activeSummons;
+			const summoned = actions();
+			expect(row(summoned, 'spirit')).toBeUndefined();
+			expect(row(summoned, 'spiritHeal')?.use).toMatchObject({ kind: 'act' });
+			expect(row(summoned, 'light')).toBeDefined();
+
+			hero.activeSummons = [];
+			expect(row(actions(), 'spiritHeal')).toBeUndefined();
+			expect(row(actions(), 'spirit')?.use).toMatchObject({ kind: 'act' });
+		});
+
+		it('keeps the spell available when only another summon is in play', () => {
+			const hero = shepherd(true);
+			hero.activeSummons[0].summonIdentifier = 'greater-shadow';
+			const { turnGroups } = heroActionsTab(hero, heroContext({ combat: heroTurn() }));
+
+			expect(row(turnGroups, 'spirit')).toBeDefined();
+			expect(row(turnGroups, 'spiritHeal')).toBeUndefined();
+		});
+
 		it('shows the spells only in combat', () => {
 			expect(group(heroActionsTab(manaCaster(), heroContext()).turnGroups, 'spells')).toBe(
 				undefined,
