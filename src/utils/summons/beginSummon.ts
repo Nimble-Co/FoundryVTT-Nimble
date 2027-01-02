@@ -28,7 +28,11 @@ interface SummoningActor {
  * creature in, then spends the charge, and puts the charge back by ending the cast when the
  * spend does not land.
  */
-export default async function beginSummon(actor: SummoningActor, itemId: string): Promise<void> {
+export default async function beginSummon(
+	actor: SummoningActor,
+	itemId: string,
+	{ repeat = false } = {},
+): Promise<void> {
 	const item = actor.items.get(itemId);
 	const definition = actor.system?.summons?.find((summon) => summon.sourceId === itemId);
 	if (!item || !definition) return;
@@ -36,7 +40,8 @@ export default async function beginSummon(actor: SummoningActor, itemId: string)
 	if (presence === 'abstracted' || broughtIn === 'permanent') return;
 
 	const check = validateItemChargeConsumption(item as Item);
-	if (!check.ok) {
+	const waived = repeat && check.failure?.code === 'insufficientCharges';
+	if (!check.ok && !waived) {
 		if (check.failure) notifyChargeFailure(item.name ?? '', check.failure);
 		return;
 	}
@@ -53,7 +58,7 @@ export default async function beginSummon(actor: SummoningActor, itemId: string)
 		sourceName: item.name || definition.source,
 		count: 1,
 	});
-	if (!cast) return;
+	if (!cast || waived) return;
 
 	const spent = await consumeOnResolvedItemUse(item as Item);
 	if (!spent.ok) {

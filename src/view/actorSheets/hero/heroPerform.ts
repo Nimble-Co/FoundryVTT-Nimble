@@ -43,6 +43,7 @@ import placeNarrativeSummon from '#utils/summons/placeNarrativeSummon.js';
 import selectSummonTokens from '#utils/summons/selectSummonTokens.js';
 import { endSummon, placePendingSummon } from '#utils/summons/summonCreature.js';
 import { summonImageKey } from '#utils/summons/summonImage.js';
+import type { SummonDefinition } from '#utils/summons/summonRules.js';
 import { openPdfExportDialog } from '#view/dialogs/openPdfExportDialog.ts';
 import { setPartyItemQuantity } from '../../../documents/actor/partyInventoryHolder.ts';
 import { AUTO_ADD_CHARACTER_TO_COMBAT_ON_INITIATIVE_ROLL_SETTING_KEY } from '../../../settings/initiativeSettings.js';
@@ -59,6 +60,7 @@ import type {
 	HeroPerform,
 	HeroSettingsField,
 } from './heroIntent.ts';
+import { gateOf } from './heroItemState.ts';
 import { minionCommands } from './minionCommands.ts';
 import { rollCommandGroup } from './rollCommandGroup.ts';
 import { transferObject } from './transferObject.ts';
@@ -527,6 +529,36 @@ export function createHeroPerform(actor: NimbleCharacter, sheet: HeroPerformShee
 			case 'useSummonAbility':
 				await actor.activateItem(intent.itemId, { summonId: intent.summonId });
 				return;
+			case 'repeatSummon': {
+				const item = actor.items.get(intent.itemId);
+				const system = actor.system as typeof actor.system & { summons?: SummonDefinition[] };
+				const summon = system.summons?.find((entry) => entry.sourceId === intent.itemId);
+				if (!item || !summon || !gateOf(item)?.canRepeatSummon) return;
+				const words = 'NIMBLE.actorSheet.hero.companions';
+				const question = localize(`${words}.repeatWarning`, { name: summon.source });
+				const confirmed = await foundry.applications.api.DialogV2.confirm({
+					window: { title: localize(`${words}.repeatTitle`) },
+					content: `<p>${foundry.utils.escapeHTML(question)}</p>`,
+					yes: { label: localize(`${words}.repeatConfirm`) },
+					no: { label: localize('NIMBLE.ui.cancel') },
+					rejectClose: false,
+					modal: true,
+				});
+				if (confirmed !== true || !gateOf(item)?.canRepeatSummon) return;
+				if (summon.rules.presence === 'none' || summon.rules.presence === 'optional') {
+					await beginSummon(actor as never, intent.itemId, { repeat: true });
+				} else {
+					await actor.activateItem(intent.itemId, {
+						free: {
+							of: ['uses'],
+							spendsAction: true,
+							aimed: true,
+							reason: { key: `${words}.repeatReason` },
+						},
+					});
+				}
+				return;
+			}
 			case 'beginSummon':
 				await beginSummon(actor as never, intent.itemId);
 				return;

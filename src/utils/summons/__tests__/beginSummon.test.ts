@@ -98,6 +98,22 @@ describe('beginSummon', () => {
 		]);
 	});
 
+	it('allows a confirmed repeat without refilling or spending another use', async () => {
+		const { default: beginSummon } = await import('../beginSummon.js');
+		validateItemChargeConsumption.mockReturnValue({
+			ok: false,
+			failure: { code: 'insufficientCharges' },
+		});
+		await beginSummon(actor(), 'gran-gran');
+		expect(summonCreature).not.toHaveBeenCalled();
+		await beginSummon(actor(), 'gran-gran', { repeat: true });
+		expect(summonCreature).toHaveBeenCalledOnce();
+		expect(consumeOnResolvedItemUse).not.toHaveBeenCalled();
+		validateItemChargeConsumption.mockReturnValue({ ok: false, failure: { code: 'poolMissing' } });
+		await beginSummon(actor(), 'gran-gran', { repeat: true });
+		expect(summonCreature).toHaveBeenCalledOnce();
+	});
+
 	it('leaves the charge when the cast does not happen', async () => {
 		summonCreature.mockResolvedValue(null);
 		const { default: beginSummon } = await import('../beginSummon.js');

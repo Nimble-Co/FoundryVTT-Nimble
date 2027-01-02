@@ -103,6 +103,7 @@ export type HeroIntent =
 	  }
 	| { kind: 'useSummonAbility'; itemId: string; summonId: string }
 	| { kind: 'beginSummon'; itemId: string }
+	| { kind: 'repeatSummon'; itemId: string }
 	| { kind: 'chooseBeastSize'; itemId: string }
 	| { kind: 'commandMinions'; identifier: string; attack: string; tokenId: string }
 	| { kind: 'placePendingSummon'; summonId: string }
