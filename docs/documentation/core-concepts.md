@@ -8,18 +8,19 @@ Almost everything in the Nimble system comes down to two kinds of thing: **thing
 
 ## Things that live in your world
 
-These appear in the **Actors** sidebar tab and can be placed on the map as tokens. There are four kinds:
+These appear in the **Actors** sidebar tab and can be placed on the map as tokens. The **Create Actor** window offers five choices.
 
 | Kind | Use it for |
 | --- | --- |
-| **Character** | Player heroes. The full sheet, with the works: ancestry, background, class, leveling, inventory, spells, mana, and hit dice. |
-| **NPC** | The GM's standard creatures, meaning most monsters and NPCs. A lean stat-block-style sheet built for running fights, not for leveling. |
+| **Player Character** | Player heroes. The full sheet, with the works: ancestry, background, class, leveling, inventory, spells, mana, and hit dice. |
+| **Standard** | The GM's standard creatures, meaning most monsters and NPCs. A lean stat-block-style sheet built for running fights, not for leveling. |
 | **Minion** | Weak creatures fielded in numbers. Like NPCs, but built for swarms: the system can group minions together in combat and roll their attacks as a group. |
 | **Solo Monster** | Boss-type creatures designed to fight a whole party alone, such as the legendary monsters. |
+| **[Companion](gm/monsters.md#companions)** | An adventuring companion, sidekick, or pet. Companions start friendly and have a Wounds track and optional hit points per level. |
 
 Everything in the **Nimble Monsters** pack is an NPC or a minion; everything in **Nimble Legendary Monsters** is a solo monster.
 
-![The Create Actor window showing the four actor kinds](/images/documentation/create-actor-type.png)
+![The Create Actor window showing five actor types with Companion at the bottom](/images/documentation/create-actor-type.png)
 
 ### Transformations
 
