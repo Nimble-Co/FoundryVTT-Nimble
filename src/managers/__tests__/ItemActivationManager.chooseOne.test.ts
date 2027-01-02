@@ -111,8 +111,8 @@ describe('ItemActivationManager: an activation that asks for one of its effects'
 		await use(lifebindingSpirit({ skipRollDialog: true }));
 
 		expect(choicesOffered()?.effectChoices).toEqual([
-			{ id: 'attack', label: 'Attack: 1d6+@will Radiant' },
-			{ id: 'heal', label: 'Heal: 1d6+@will' },
+			{ id: 'attack', label: 'Attack: 1d6+3 Radiant' },
+			{ id: 'heal', label: 'Heal: 1d6+3' },
 		]);
 	});
 
