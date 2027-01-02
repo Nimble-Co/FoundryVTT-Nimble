@@ -4,6 +4,7 @@ import { getPrimaryDamageFormulaFromActivationEffects } from '#utils/activationE
 import { usedThisTurn } from '#utils/combat/perTurnUse.js';
 import { activeSummonsOf } from '#utils/summons/activeSummons.js';
 import type { SummonDefinition } from '#utils/summons/summonRules.js';
+import type { SummonCommandModifier } from '../../../models/rules/modifySummonCommand.js';
 
 export interface MinionCommand {
 	identifier: string;
@@ -18,6 +19,8 @@ export interface MinionCommand {
 	limit: number | null;
 	turnKey: string | null;
 	ownTurn: boolean;
+	sacrificeLabel?: string;
+	summonOnMaxUuid?: string;
 	members: { castId: string; tokenId: string; itemId: string }[];
 }
 
@@ -25,7 +28,10 @@ export interface MinionCommand {
 export function minionCommands(actor: NimbleCharacter): MinionCommand[] {
 	const scene = canvas?.scene;
 	if (!scene) return [];
-	const definitions = (actor.system as { summons?: SummonDefinition[] }).summons ?? [];
+	const { summons: definitions = [], summonCommandModifiers = [] } = actor.system as {
+		summons?: SummonDefinition[];
+		summonCommandModifiers?: SummonCommandModifier[];
+	};
 	const commands = new Map<string, MinionCommand>();
 	for (const cast of activeSummonsOf(actor)) {
 		if (cast.sceneId !== scene.id || !cast.tokenIds.length) continue;
@@ -33,6 +39,10 @@ export function minionCommands(actor: NimbleCharacter): MinionCommand[] {
 		const rules = cast.command ?? definition?.rules;
 		if (!rules || rules.controlInCombat === 'gm') continue;
 		const identifier = cast.summonIdentifier;
+		const modifiers =
+			rules.commandCost == null
+				? []
+				: summonCommandModifiers.filter((entry) => entry.summonIdentifier === identifier);
 		const sourceId = definition?.sourceId ?? '';
 		for (const tokenId of cast.tokenIds) {
 			const token = scene.tokens.get(tokenId);
@@ -70,6 +80,17 @@ export function minionCommands(actor: NimbleCharacter): MinionCommand[] {
 						ownTurn: rules.turnTiming === 'summonerTurn',
 						members: [],
 					};
+					for (const modifier of modifiers) {
+						command.reach += modifier.reachBonus;
+						if (modifier.dieFaces)
+							command.formula = command.formula.replace(
+								/^(\d*)d\d+$/i,
+								(_match, count) => `${count}d${modifier.dieFaces}`,
+							);
+						if (modifier.sacrificeLabel) command.sacrificeLabel = modifier.sacrificeLabel;
+						if (modifier.summonOnMaxUuid) command.summonOnMaxUuid = modifier.summonOnMaxUuid;
+					}
+					command.reach = Math.max(0, command.reach);
 					commands.set(key, command);
 				}
 				if (!command.members.some((entry) => entry.tokenId === tokenId))

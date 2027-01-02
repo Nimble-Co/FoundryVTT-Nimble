@@ -47,7 +47,9 @@ import { setPartyItemQuantity } from '../../../documents/actor/partyInventoryHol
 import { AUTO_ADD_CHARACTER_TO_COMBAT_ON_INITIATIVE_ROLL_SETTING_KEY } from '../../../settings/initiativeSettings.js';
 import { isSheetIntent } from '../shared/sheetIntent.ts';
 import { performSheetIntent } from '../shared/sheetPerform.ts';
+import { chooseMinionAttacks } from './chooseMinionAttacks.ts';
 import { giveCurrency } from './giveCurrency.ts';
+import { groupMinionAttacks } from './groupMinionAttacks.ts';
 import { combatantOf, mayAddAction } from './heroActions.ts';
 import type {
 	HeroConfigureTarget,
@@ -56,6 +58,7 @@ import type {
 	HeroSettingsField,
 } from './heroIntent.ts';
 import { minionCommands } from './minionCommands.ts';
+import { rollCommandGroup } from './rollCommandGroup.ts';
 import { transferObject } from './transferObject.ts';
 
 type CombatWithLateJoin = Combat & {
@@ -131,22 +134,8 @@ async function commandMinions(
 	if (!command?.turnKey) return;
 	commanding.add(actor);
 	try {
-		selectSummonTokens(
-			actor as never,
-			command.members.map((member) => member.castId),
-		);
-		if (command.cost !== null) {
-			const words = 'NIMBLE.actorSheet.hero.companions';
-			const confirmed = await foundry.applications.api.DialogV2.confirm({
-				window: { title: localize(`${words}.commandAttack`, { name: command.name }) },
-				content: `<p>${foundry.utils.escapeHTML(localize(`${words}.moveFirst`, { walk: String(command.walk) }))}</p>`,
-				yes: { label: localize(`${words}.rollAttacks`) },
-				no: { label: localize('NIMBLE.ui.cancel') },
-				rejectClose: false,
-				modal: false,
-			});
-			if (confirmed !== true) return;
-		}
+		const assignments = command.cost === null ? null : await chooseMinionAttacks(command);
+		if (assignments && !assignments.length) return;
 		const current = read();
 		if (!current?.turnKey) return;
 		const found = combatantOf(actor.id);
@@ -155,17 +144,14 @@ async function commandMinions(
 			(!found?.combat.started || getActiveCombatant(found.combat)?.actorId !== actor.id)
 		)
 			return;
-		const cost = current.cost;
+		const { cost, turnKey } = current;
 		if (cost !== null && (!found || getCombatantBaseActions(found.combatant).current < cost))
 			return;
 		let spent = false;
-		for (const member of current.members) {
-			const minion = canvas.scene?.tokens.get(member.tokenId)?.actor as NimbleMinion | undefined;
-			if (!minion?.isOwner) continue;
-			const card = await minion.activateItem(member.itemId, { fastForward: cost !== null });
-			if (!card || spent) continue;
+		const spend = async () => {
+			if (spent) return;
 			spent = true;
-			if (current.limit !== null) await markTurnUse(actor, current.turnKey);
+			if (current.limit !== null) await markTurnUse(actor, turnKey);
 			if (cost)
 				await mutateActions(actor, (combatant) => ({
 					'system.actions.base.current': Math.max(
@@ -173,6 +159,37 @@ async function commandMinions(
 						getCombatantBaseActions(combatant).current - cost,
 					),
 				}));
+		};
+		if (!assignments) {
+			const member = current.members[0];
+			selectSummonTokens(actor as never, member.castId);
+			const minion = canvas.scene?.tokens.get(member.tokenId)?.actor as NimbleMinion | undefined;
+			if (minion?.isOwner && (await minion.activateItem(member.itemId, { fastForward: false })))
+				await spend();
+			return;
+		}
+		const changed = () =>
+			ui.notifications?.warn(localize('NIMBLE.actorSheet.hero.companions.changed'));
+		if (
+			current.formula !== command.formula ||
+			current.turnKey !== command.turnKey ||
+			current.cost !== command.cost ||
+			assignments.some(
+				({ tokenId, targetId, sacrifice }) =>
+					!current.members.some((member) => member.tokenId === tokenId) ||
+					!canvas.scene?.tokens.get(tokenId)?.actor?.isOwner ||
+					(targetId && !canvas.tokens?.get(targetId)?.isVisible) ||
+					(sacrifice && !current.sacrificeLabel),
+			)
+		) {
+			changed();
+			return;
+		}
+		for (const group of groupMinionAttacks(assignments, current.formula)) {
+			if (!(await rollCommandGroup(actor, current, group, spend))) {
+				changed();
+				return;
+			}
 		}
 	} finally {
 		commanding.delete(actor);

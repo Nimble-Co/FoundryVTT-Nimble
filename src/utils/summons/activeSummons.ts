@@ -36,7 +36,13 @@ export interface ActiveSummon {
 	pendingPlacement?: {
 		messageId?: string;
 		stepId?: string;
-		origin?: { sceneId: string; x: number; y: number; range: number | null };
+		origin?: {
+			sceneId: string;
+			x: number;
+			y: number;
+			range: number | null;
+			adjacentTo?: { name: string; width: number; height: number };
+		};
 		extraDice?: number;
 		disposition: SummonDisposition | null;
 		remaining: number;

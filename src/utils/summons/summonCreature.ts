@@ -382,8 +382,16 @@ async function placeTokens(
 		const origin = pending?.origin;
 		if (origin && origin.range !== null) {
 			const grid = canvas.scene!.grid;
-			const distance = grid.measurePath([origin, spot], {}).distance / grid.distance;
-			if (distance > origin.range) {
+			if (origin.adjacentTo) {
+				const { width: targetWidth, height: targetHeight } = origin.adjacentTo;
+				const dx = (spot.x - origin.x) / grid.size;
+				const dy = (spot.y - origin.y) / grid.size;
+				const gap = Math.max(dx - targetWidth, -dx - width, dy - targetHeight, -dy - height);
+				if (Math.abs(gap) > 0.001) {
+					ui.notifications?.warn(localize('NIMBLE.summons.adjacent'));
+					break;
+				}
+			} else if (grid.measurePath([origin, spot], {}).distance / grid.distance > origin.range) {
 				ui.notifications?.warn(localize('NIMBLE.summons.tooFar', { range: String(origin.range) }));
 				break;
 			}

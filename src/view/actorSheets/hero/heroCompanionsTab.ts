@@ -411,8 +411,9 @@ export function heroCompanionsTab(
 				id: cast.id,
 				name: cast.creatureName,
 				img: cast.creatureImg,
-				subtitle:
-					cast.placementRange != null
+				subtitle: cast.adjacentTarget
+					? context.format(`${COMP}.adjacentTo`, { name: cast.adjacentTarget })
+					: cast.placementRange != null
 						? context.format(`${COMP}.fromDeath`, { range: String(cast.placementRange) })
 						: cast.sourceName === cast.creatureName
 							? localize(`${COMP}.awaitingPlacement`)

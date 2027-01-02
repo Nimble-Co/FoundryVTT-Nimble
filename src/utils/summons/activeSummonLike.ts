@@ -17,6 +17,7 @@ export interface ActiveSummonLike {
 	count: number;
 	pendingCount?: number;
 	placementRange?: number | null;
+	adjacentTarget?: string;
 	usePools?: SummonPool[];
 	endConditions?: import('./summonRules.js').SummonRules['endConditions'];
 	manaSpent?: number;

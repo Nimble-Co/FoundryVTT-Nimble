@@ -16,7 +16,6 @@ export function commandRows(
 				command.members[0].castId === scope.castId && (!scope.grouped || command.cost === null)
 			);
 		})
-		.filter((command) => combat || command.cost === null)
 		.map((command) => {
 			const { identifier, attack, walk, formula, cost, turnKey, ownTurn, limit } = command;
 			const source = actor.items.find((item) => item.id === command.sourceId);
@@ -33,6 +32,7 @@ export function commandRows(
 					? format(`${words}.singleAttack`, { reach: String(command.reach), formula })
 					: format(`${words}.moveAttack`, {
 							walk: String(walk),
+							reach: String(command.reach),
 							count: String(command.members.length),
 							formula,
 							attack: attack.replace(/\.$/, ''),

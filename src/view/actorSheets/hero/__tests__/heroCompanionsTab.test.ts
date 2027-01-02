@@ -92,6 +92,21 @@ describe('heroCompanionsTab', () => {
 		);
 	});
 
+	it('identifies the target of a pending summon on a maximum roll', () => {
+		const hero = heroWith({
+			activeSummons: [
+				inPlay({
+					pendingCount: 1,
+					count: 0,
+					hasTokens: false,
+					placementRange: 1,
+					adjacentTarget: 'Rusk',
+				}),
+			],
+		});
+		expect(groupOf(hero, 'pendingSummons')?.rows[0].subtitle).toContain('Rusk');
+	});
+
 	it('keeps the hero’s image on an anchored summon before, during and after a cast', () => {
 		const spirit = summon({
 			identifier: 'spirit',

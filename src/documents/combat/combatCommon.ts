@@ -123,6 +123,7 @@ function resolveTargetUuids(targetTokenIds: string[]): string[] {
 function mapGroupAttackRows(rollEntries: MinionGroupAttackRollEntry[]) {
 	return rollEntries.map((entry) => ({
 		memberCombatantId: entry.memberCombatantId,
+		...(entry.memberTokenUuid ? { memberTokenUuid: entry.memberTokenUuid } : {}),
 		memberName: entry.memberName,
 		memberImage: entry.memberImage,
 		actionId: entry.actionId,
@@ -161,16 +162,20 @@ export function buildNcsGroupAttackChatData(params: {
 	unsupportedWarnings: string[];
 	speakerCombatant: Combatant.Implementation | undefined;
 	speakerAlias: string;
+	speakerToken?: TokenDocument.Implementation;
 }): Record<string, unknown> {
-	const speakerImage = resolveGroupAttackSpeakerImage(params.speakerCombatant);
-	const speakerPermissions = resolveGroupAttackSpeakerPermissions(params.speakerCombatant);
+	const speakerImage =
+		params.speakerToken?.texture.src ?? resolveGroupAttackSpeakerImage(params.speakerCombatant);
+	const speakerPermissions =
+		params.speakerToken?.actor?.permission ??
+		resolveGroupAttackSpeakerPermissions(params.speakerCombatant);
 	const targetUuids = resolveTargetUuids(params.targetTokenIds);
 	return {
 		author: game.user?.id,
 		flavor: `${params.speakerAlias} attacks ${params.targetName}`,
 		speaker: ChatMessage.getSpeaker({
-			actor: params.speakerCombatant?.actor,
-			token: params.speakerCombatant?.token,
+			actor: params.speakerToken?.actor ?? params.speakerCombatant?.actor,
+			token: params.speakerToken ?? params.speakerCombatant?.token,
 			alias: params.speakerAlias,
 		}),
 		style: CONST.CHAT_MESSAGE_STYLES.OTHER,

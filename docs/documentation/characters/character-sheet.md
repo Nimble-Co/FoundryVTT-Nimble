@@ -106,7 +106,11 @@ To change the image of a companion that rides on your token, click its picture i
 
 **Active summons** holds the creatures you have out on the scene you are looking at, one row per cast rather than one per creature, so three shadow minions from a single casting are one row reading **×3**. Click an ability beneath the summon to use it. Its arrow shows or hides the details, and the pencil opens the original feature for editing. Choose **Dismiss** in the header and confirm to end the entire cast. Cancelling leaves the summon in play.
 
-**Select tokens** selects a cast’s creatures on the current map. **Select All** selects the entire group. In combat, choose **Shadow Minion Attack** here or on Actions. Move the selected minions up to six spaces, choose a target and click **Attack**. Each minion rolls its own d12. The command costs one action for the group and can be used once per turn.
+**Select tokens** selects a cast’s creatures on the current map. **Select All** selects the entire group. In combat, choose **Shadow Minion Attack** here or on Actions. Choose your attackers, move them up to six spaces and assign each a target. You can target several tokens before opening the command to split the group evenly. Click **Attack** to post one card per target. For example, six minions in pairs roll **2d12** against each of three targets. A miss applies only to that minion. The command costs one action in total, once per turn.
+
+**Shadow Magus** changes each regular minion’s attack from 1d12 at Reach 1 to **1d10 at Reach 5**. Check **Shadow Rush** next to any attacker to deal its maximum and kill it after attacking. **Swarming Shadows** grants a pending minion for each natural maximum rolled. Place it adjacent to that attack’s target. Shadow Rush skips the roll, so it cannot trigger Swarming Shadows.
+
+For homebrew, add **Modify Summon Command** to the summoner’s feature and enter the Summon rule’s identifier. You can change the die and Reach, allow sacrifices, or choose an item to summon beside the target on a natural maximum.
 
 A **Greater Shadow** has its own Reach 1 attack for 5d12. When it dies, five Shadow Minions appear under **Pending summons**. Place each within eight spaces of where it fell. Each tier above four adds one d12 to the attack and one minion on death. Dismissing a Greater Shadow ends the summon without triggering the split.
 

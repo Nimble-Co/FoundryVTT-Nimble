@@ -51,12 +51,20 @@ function combatantById(id: string): Member | null {
 function groupAttackers(card: AttackCard): CardAttacker[] {
 	const rows = ((card.system as { rows?: unknown[] } | undefined)?.rows ?? []) as Array<{
 		memberCombatantId?: string;
+		memberTokenUuid?: string;
 		actionId?: string;
 		isMiss?: boolean;
 	}>;
 	const attackers: CardAttacker[] = [];
 	for (const row of rows) {
-		const member = row.memberCombatantId ? combatantById(row.memberCombatantId) : null;
+		const token = row.memberTokenUuid
+			? (fromUuidSync(row.memberTokenUuid) as AttackerToken | null)
+			: null;
+		const member = token
+			? { token, actor: token.actor as MemberActor }
+			: row.memberCombatantId
+				? combatantById(row.memberCombatantId)
+				: null;
 		const actor = member?.actor;
 		if (!actor?.uuid) continue;
 		const action = row.actionId ? actor.items?.get(row.actionId) : null;

@@ -101,6 +101,7 @@ export interface ActorWithActivateItem extends ConditionCreature {
 }
 
 export interface MinionGroupAttackRollEntry {
+	memberTokenUuid?: string;
 	memberCombatantId: string;
 	memberName: string;
 	memberImage: string | null;

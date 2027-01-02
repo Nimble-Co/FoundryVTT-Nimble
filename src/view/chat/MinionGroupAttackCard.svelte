@@ -19,6 +19,7 @@
 
 	interface MinionGroupAttackRow {
 		memberCombatantId?: string;
+		memberTokenUuid?: string;
 		memberName?: string;
 		memberImage?: string | null;
 		actionId?: string;
@@ -42,11 +43,13 @@
 		game.i18n.format(key as never, data);
 
 	let subheading = $derived(
-		groupLabel.length > 0
-			? i18nFormat('NIMBLE.nimbleCombatSystemWindow.chat.subheading', {
-					groupLabel: groupLabel.toUpperCase(),
-				})
-			: undefined,
+		rows[0]?.memberTokenUuid
+			? groupLabel
+			: groupLabel.length > 0
+				? i18nFormat('NIMBLE.nimbleCombatSystemWindow.chat.subheading', {
+						groupLabel: groupLabel.toUpperCase(),
+					})
+				: undefined,
 	);
 
 	const heading = $derived(i18nLocalize('NIMBLE.nimbleCombatSystemWindow.chat.heading'));

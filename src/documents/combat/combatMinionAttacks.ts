@@ -1,10 +1,8 @@
 import type { ConditionCreature } from '#types/conditionRollMode.d.ts';
-import type { FormulaActor, FormulaOwner } from '#types/formulaReferences.d.ts';
 import type { HeldChange } from '#types/heldChange.d.ts';
 import { pendingCardLines } from '#utils/chat/cardEvents.js';
-import { heldChosenOf } from '#utils/heldChange/heldChoice.js';
 import { fireAttackEvents } from '#utils/lastsUntil/lastsUntilEvents.js';
-import { DamageRoll } from '../../dice/DamageRoll.js';
+import type { DamageRoll } from '../../dice/DamageRoll.js';
 import {
 	getPrimaryDamageFormulaFromActivationEffects,
 	getUnsupportedActivationEffectTypes,
@@ -12,13 +10,8 @@ import {
 import { getCombatantImage } from '../../utils/combat/combatantImage.js';
 import { isCombatantDead } from '../../utils/combat/isCombatantDead.js';
 import resolveMinionAttackActionCost from '../../utils/combat/resolveMinionAttackActionCost.js';
-import { type AttackActivation, deliveryOfAttack } from '../../utils/damage/attackDelivery.js';
-import { attackHeldPlanOf } from '../../utils/heldChange/attackHeldPlan.js';
 import { firstTargetActor, type heldChangesForAttack } from '../../utils/heldChange/heldChange.js';
 import { isMinionCombatant } from '../../utils/minions/minionGrouping.js';
-import { withConditionSources } from '../../utils/rolls/appliedConditionRollModes.js';
-import { attackConditionLines } from '../../utils/rolls/attackConditionLines.js';
-import { checkFormulaReferences } from '../../utils/rolls/formulaReferences.js';
 import { soleTarget } from '../../utils/tokens/soleTarget.js';
 import {
 	getCurrentUserTargetTokenIds,
@@ -49,6 +42,7 @@ import type {
 	ResolvedMinionAttackActionContext,
 	ResolvedMinionGroupAttackTargets,
 } from './combatTypes.js';
+import { rollMinionDamage } from './rollMinionDamage.js';
 
 function resolveCombatantsByIds(combat: Combat, ids: string[]): Combatant.Implementation[] {
 	const seen = new Set<string>();
@@ -200,7 +194,9 @@ function isMinionAttackRollOutcome(
 }
 
 export function buildMinionAttackRollEntry(params: {
-	member: Combatant.Implementation;
+	member: Combatant.Implementation | null;
+	memberToken?: TokenDocument.Implementation;
+	memberName?: string;
 	memberId: string;
 	selectedActionId: string;
 	selectedAction: ItemLike;
@@ -219,8 +215,11 @@ export function buildMinionAttackRollEntry(params: {
 
 	return {
 		memberCombatantId: params.memberId,
-		memberName: params.member.name ?? params.memberId,
-		memberImage: getCombatantImage(params.member),
+		...(params.memberToken?.uuid ? { memberTokenUuid: params.memberToken.uuid } : {}),
+		memberName: params.memberName ?? params.member?.name ?? params.memberId,
+		memberImage: params.member
+			? getCombatantImage(params.member)
+			: (params.memberToken?.texture.src ?? null),
 		actionId: params.selectedActionId,
 		actionName: params.selectedAction.name ?? params.selectedActionId,
 		actionImage:
@@ -263,54 +262,7 @@ async function rollSingleMinionAttack(params: {
 			);
 		}
 
-		const rollData =
-			typeof resolvedActionContext.actor.getRollData === 'function'
-				? resolvedActionContext.actor.getRollData(resolvedActionContext.selectedAction)
-				: {};
-		const conditions = attackConditionLines(
-			resolvedActionContext.actor,
-			resolvedActionContext.selectedAction.system?.activation,
-			params.soleTargetActor,
-			resolvedActionContext.selectedAction,
-		).filter((line) => line.on);
-		const held = attackHeldPlanOf({
-			attacker: resolvedActionContext.actor as never,
-			target: params.targetActor,
-			area: false,
-			attack: true,
-			delivery: deliveryOfAttack(
-				resolvedActionContext.selectedAction.system?.activation as AttackActivation | undefined,
-				resolvedActionContext.actor,
-				resolvedActionContext.selectedAction,
-			),
-			// Only the conditions give a minion group attack disadvantage.
-			noDisadvantageToIgnore: !conditions.some((line) => line.step < 0),
-			// No window opens, so with Feature Effects off no change is ticked.
-			chosen: heldChosenOf(),
-		});
-		checkFormulaReferences(
-			formula,
-			resolvedActionContext.actor as FormulaActor,
-			{ item: resolvedActionContext.selectedAction as FormulaOwner['item'] },
-			{ rollData },
-		);
-		const rollOptions: DamageRoll.Options = {
-			canCrit: false,
-			canMiss: true,
-			rollMode: 0,
-			primaryDieValue: 0,
-			primaryDieModifier: held.primaryDieBonus,
-			...(conditions.length > 0
-				? {
-						rollModeSources: withConditionSources([0], conditions),
-						conditionRollModes: conditions,
-					}
-				: {}),
-		};
-		held.applyToRoll(rollOptions);
-		const damageRoll = new DamageRoll(formula, rollData as DamageRoll.Data, rollOptions);
-		await damageRoll.evaluate();
-		await held.spend(params.usedUp);
+		const { damageRoll, held } = await rollMinionDamage(params, resolvedActionContext, formula);
 
 		const actionCost = resolveMinionAttackActionCost(resolvedActionContext.selectedAction);
 		return {

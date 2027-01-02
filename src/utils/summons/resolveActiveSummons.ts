@@ -44,6 +44,7 @@ export default function resolveActiveSummons(
 			count: present,
 			pendingCount: summon.pendingPlacement?.remaining,
 			placementRange: summon.pendingPlacement?.origin?.range,
+			adjacentTarget: summon.pendingPlacement?.origin?.adjacentTo?.name,
 			usePools: summon.usePools,
 			endConditions: summon.endConditions,
 			manaSpent: summon.manaSpent,
