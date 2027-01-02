@@ -10,6 +10,7 @@ import { type HeroRowGroup, type HeroRowView, isEquipped, isWeapon, itemRow } fr
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
 import { splitUnusable } from './heroUnusable.ts';
 import { nearbyOfferRow } from './nearbyOfferRow.ts';
+import { companionFeatureRow, permanentCompanions } from './permanentCompanions.ts';
 
 const ACTIONS = 'NIMBLE.actorSheet.hero.actions';
 
@@ -106,9 +107,12 @@ export function heroActionsTab(
 		(item) =>
 			!item.replacedBy && !hidden.has(item.id) && (combat || shownOutsideCombat(actor, item)),
 	);
-	const actionFeatures = shown.filter(
-		(item) => item.type === 'feature' && placeOf(item) === 'action',
-	);
+	const companionFeatures = new Set(permanentCompanions(actor).flatMap((entry) => entry.features));
+	const actionFeatures = shown.filter((item) => {
+		if (item.type !== 'feature') return false;
+		const place = placeOf(item);
+		return place === 'action' || (place === 'passive' && companionFeatures.has(item));
+	});
 	const reactionItems = shown.filter(
 		(item) =>
 			['feature', 'object', 'monsterFeature'].includes(item.type) && placeOf(item) === 'reaction',
@@ -150,7 +154,11 @@ export function heroActionsTab(
 			id: 'features',
 			label: localize(`${ACTIONS}.groups.features`),
 			rows: [
-				...byName(actionFeatures.map(row)),
+				...byName(
+					actionFeatures.map((item) =>
+						companionFeatures.has(item) ? companionFeatureRow(actor, item, context) : row(item),
+					),
+				),
 				...monsterActions.others.map(abilityRow),
 				...commandRows(actor, context),
 			],

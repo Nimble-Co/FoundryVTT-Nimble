@@ -4,12 +4,16 @@ import describeSummonRules from '#utils/summons/describeSummonRules.js';
 import { summonImageOf } from '#utils/summons/summonImage.js';
 import type { SummonDefinition, SummonRules } from '#utils/summons/summonRules.js';
 import { placeOf } from '../shared/placeOf.ts';
-import type { ItemLike } from '../shared/sheetSource.ts';
 import { commandRows } from './commandRows.ts';
 import type { HeroIntent } from './heroIntent.ts';
 import { type HeroRowView, itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
 import { nearbyOfferRow } from './nearbyOfferRow.ts';
+import {
+	companionFeatureRow,
+	isPermanentCompanion,
+	permanentCompanions,
+} from './permanentCompanions.ts';
 
 const COMP = 'NIMBLE.actorSheet.hero.companions';
 
@@ -59,45 +63,6 @@ export interface HeroCompanionsTabView {
 	empty: string | null;
 }
 
-const PLAIN_SIZES = new Set(['small', 'medium', 'large']);
-const SIZE_IDS = new Set([...PLAIN_SIZES, 'small-swap', 'medium-swap', 'large-swap']);
-
-interface SizeOption {
-	id?: string;
-	label?: string;
-	releases?: unknown;
-	rules?: { type?: string; uuid?: string }[];
-}
-
-function sizeOptions(item: ItemLike | undefined): SizeOption[] {
-	const stored = item?.system.levelUpOptions;
-	if (!Array.isArray(stored)) return [];
-	return stored.filter((option): option is SizeOption => !!option && typeof option === 'object');
-}
-
-function grantUuid(rule: { type?: string; uuid?: string }): string | null {
-	return rule.type === 'grantItem' && rule.uuid ? rule.uuid : null;
-}
-
-/** The size already on the sheet, preferring the label that does not replace other choices. */
-function chosenBeastLabel(actor: HeroActorLike, item: ItemLike | undefined): string | null {
-	const options = sizeOptions(item).filter((option) => SIZE_IDS.has(option.id ?? ''));
-	const held = new Set(
-		actor.items.flatMap((heldItem) =>
-			heldItem.compendiumSource ? [heldItem.compendiumSource] : [],
-		),
-	);
-	const matched = options.filter((option) =>
-		(option.rules ?? []).some((rule) => {
-			const uuid = grantUuid(rule);
-			return uuid !== null && held.has(uuid);
-		}),
-	);
-	const plain = matched.find((option) => PLAIN_SIZES.has(option.id ?? '') && !option.releases);
-	const chosen = plain ?? matched.find((option) => PLAIN_SIZES.has(option.id ?? '')) ?? matched[0];
-	return chosen && typeof chosen.label === 'string' && chosen.label ? chosen.label : null;
-}
-
 function durationPhrase(rules: SummonRules, context: HeroSheetContext): string | null {
 	const time = rules.endConditions.find(
 		(moment) => moment.kind === 'time' && moment.value && moment.units,
@@ -119,16 +84,11 @@ function durationPhrase(rules: SummonRules, context: HeroSheetContext): string |
 
 function availableSubtitle(
 	summon: SummonDefinition,
-	actor: HeroActorLike,
+	_actor: HeroActorLike,
 	context: HeroSheetContext,
 ): string {
 	const { localize, format } = context;
 	const parts: string[] = [];
-	if (summon.rules.presence === 'abstracted') {
-		const item = actor.items.find((entry) => entry.id === summon.sourceId);
-		const size = chosenBeastLabel(actor, item);
-		if (size) parts.push(size);
-	}
 	if (summon.rules.broughtIn) {
 		parts.push(localize(`NIMBLE.rules.summon.broughtIn.${summon.rules.broughtIn}`));
 	}
@@ -145,7 +105,7 @@ function availableSubtitle(
 
 function availableActions(
 	summon: SummonDefinition,
-	actor: HeroActorLike,
+	_actor: HeroActorLike,
 	context: HeroSheetContext,
 ): CompanionAction[] {
 	if (!summon.sourceId) return [];
@@ -157,13 +117,8 @@ function availableActions(
 		intent: { kind: 'activate', itemId: summon.sourceId },
 	};
 	const presence = summon.rules.presence;
-	if (presence === 'abstracted') {
-		const item = actor.items.find((entry) => entry.id === summon.sourceId);
-		if (chosenBeastLabel(actor, item)) return [];
-		const canChoose = sizeOptions(item).some((option) => PLAIN_SIZES.has(option.id ?? ''));
-		if (!canChoose) return [];
-		return [{ ...summoning, intent: { kind: 'chooseBeastSize', itemId: summon.sourceId } }];
-	}
+	if (presence === 'abstracted') return [];
+
 	if (presence === 'none' || presence === 'optional') {
 		return [{ ...summoning, intent: { kind: 'beginSummon', itemId: summon.sourceId } }];
 	}
@@ -452,7 +407,45 @@ export function heroCompanionsTab(
 		});
 	}
 
-	const summons = actor.system.summons ?? [];
+	const permanent = permanentCompanions(actor);
+	if (permanent.length) {
+		groups.push({
+			id: 'available',
+			label: localize(`${COMP}.groups.available`),
+			rows: permanent.map(({ summon, label, features, canChooseSize }, index) => ({
+				id: `${summon.sourceId}:${summon.identifier}:${index}`,
+				name: label,
+				img: summon.sourceImg,
+				subtitle: [
+					label !== summon.source ? summon.source : '',
+					localize('NIMBLE.rules.summon.broughtIn.permanent'),
+				]
+					.filter(Boolean)
+					.join(' · '),
+				count: null,
+				facts: [],
+				actions: canChooseSize
+					? [
+							{
+								id: 'chooseSize',
+								label: localize(`${COMP}.chooseSize`),
+								icon: 'fa-solid fa-paw',
+								intent: { kind: 'chooseBeastSize', itemId: summon.sourceId },
+							},
+						]
+					: [],
+				abilities: features
+					.filter((item) => !item.unusable)
+					.map((item) => ({
+						...companionFeatureRow(actor, item, context),
+						drag: null,
+						remove: undefined,
+					})),
+			})),
+		});
+	}
+
+	const summons = (actor.system.summons ?? []).filter((summon) => !isPermanentCompanion(summon));
 	if (summons.length) {
 		groups.push({
 			id: 'availableToSummon',

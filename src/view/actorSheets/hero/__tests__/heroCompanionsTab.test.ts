@@ -8,8 +8,10 @@ import {
 	blankHero,
 	featureItem,
 	heroContext,
+	heroTurn,
 	shepherd,
 } from '../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
+import { heroActionsTab } from '../heroActionsTab.ts';
 import { heroCompanionsTab } from '../heroCompanionsTab.ts';
 import type { HeroActorLike } from '../heroSource.ts';
 
@@ -469,13 +471,81 @@ describe('heroCompanionsTab in play', () => {
 			items: [feature, { ...feature, id: 'keen', compendiumSource: 'Item.small' }],
 		});
 
-		expect(groupOf(choosing, 'availableToSummon')?.rows[0].actions[0].intent).toEqual({
+		expect(groupOf(choosing, 'availableToSummon')).toBeUndefined();
+		expect(groupOf(choosing, 'available')?.rows[0].actions[0].intent).toEqual({
 			kind: 'chooseBeastSize',
 			itemId: 'beast',
 		});
-		const row = groupOf(chosen, 'availableToSummon')?.rows[0];
+		const row = groupOf(chosen, 'available')?.rows[0];
 		expect(row?.actions).toEqual([]);
-		expect(row?.subtitle.startsWith('Small companion')).toBe(true);
+		expect(row?.name).toBe('Small companion');
+	});
+
+	it.each([
+		['small', 'Small companion', 'small-keen-eyes'],
+		['medium', 'Medium companion', 'medium-ferocious'],
+		['large', 'Large companion', 'large-alpha-protector'],
+	])('shows only the owned %s companion abilities on both tabs', (size, label, base) => {
+		const pack = (file: string) => {
+			const data = JSON.parse(
+				readFileSync(
+					`packs/classFeatures/core/hunter/hunter-subclasses/beastmaster/${file}.json`,
+					'utf8',
+				),
+			);
+			return {
+				...featureItem(file, data.name),
+				system: data.system,
+				compendiumSource: `Compendium.nimble.nimble-class-features.Item.${data._id}`,
+				rules: data.system.rules.map((rule: { type: string; id: string }) => ({
+					type: rule.type,
+					id: rule.id,
+					active: true,
+					fields: rule,
+				})),
+			};
+		};
+		const source = pack('beastmaster');
+		const beast = summon({
+			source: source.name,
+			sourceId: source.id,
+			identifier: 'beast-companion',
+			resolvedMax: null,
+			rules: source.system.rules[0],
+		});
+		const hero = heroWith({
+			system: { ...blankHero().system, summons: [beast, summon()] },
+			items: [source, pack(base)],
+		});
+		const throat = pack(`${size}-go-for-the-throat`);
+		const protect = pack(`${size}-protect-me`);
+		expect(groupOf(hero, 'available')?.rows[0].abilities?.map((row) => row.id)).toEqual([base]);
+		expect(groupOf(hero, 'availableToSummon')?.rows.map((row) => row.name)).toEqual([
+			'Summon Shadow',
+		]);
+		hero.items.push(throat, protect);
+		for (const combat of [null, heroTurn()]) {
+			const context = heroContext({ combat });
+			const card = heroCompanionsTab(hero, context).groups.find(
+				(group) => group.id === 'available',
+			)!.rows[0];
+			expect(card.name).toBe(label);
+			expect(card.actions).toEqual([]);
+			const actions = heroActionsTab(hero, context).turnGroups.flatMap((group) => group.rows);
+			expect(card.abilities?.map((row) => row.id)).toEqual([base, throat.id, protect.id]);
+			for (const ability of card.abilities!) {
+				expect(ability.description).toBeTruthy();
+				expect(actions.filter((row) => row.id === ability.id)).toMatchObject([
+					{ use: ability.use },
+				]);
+				if (ability.id === throat.id || ability.id === 'small-keen-eyes') {
+					expect(ability.use).toMatchObject({
+						kind: 'act',
+						intent: { kind: 'activate', itemId: ability.id },
+					});
+				} else expect(ability.use).toBeNull();
+			}
+		}
 	});
 
 	it('offers Place when the player may put a summon down', () => {

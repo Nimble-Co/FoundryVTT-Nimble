@@ -82,12 +82,12 @@ export default async function chooseBeastSize(actor: BeastActor, itemId: string)
 		})
 		.join('');
 	const chosen = (await foundry.applications.api.DialogV2.wait({
-		window: { title: localize('NIMBLE.actorSheet.hero.companions.summon') },
+		window: { title: localize('NIMBLE.actorSheet.hero.companions.chooseSize') },
 		content: `<select name="size">${markup}</select>`,
 		buttons: [
 			{
 				action: 'choose',
-				label: localize('NIMBLE.actorSheet.hero.companions.summon'),
+				label: localize('NIMBLE.actorSheet.hero.companions.chooseSize'),
 				default: true,
 				callback: (_event: Event, button: HTMLButtonElement) => {
 					const field = button.form?.elements.namedItem('size') as { value?: string } | null;
