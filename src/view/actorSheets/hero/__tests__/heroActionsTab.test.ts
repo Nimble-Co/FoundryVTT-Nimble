@@ -54,6 +54,49 @@ describe('heroActionsTab', () => {
 		]);
 	});
 
+	it('keeps the group planner available after the last command of a turn', () => {
+		const command = {
+			identifier: 'wisps',
+			sourceId: 'custom',
+			name: 'Wisp',
+			img: '',
+			attack: 'Spark',
+			formula: '2d4',
+			walk: 7,
+			reach: 1,
+			cost: 2,
+			limit: 1,
+			grouped: true,
+			ownTurn: true,
+			turnKey: 'slot',
+			members: ['one', 'two'].map((tokenId) => ({ tokenId, itemId: 'spark', castId: tokenId })),
+		};
+		const hero = blankHero();
+		hero.minionCommands = [command];
+		const current = () =>
+			group(
+				heroActionsTab(
+					hero,
+					heroContext({ combat: heroTurn({ isTurn: true, actions: { current: 3 } }) }),
+				).turnGroups,
+				'features',
+			)?.rows;
+		expect(current()).toMatchObject([
+			{
+				cost: { actions: 2 },
+				use: { kind: 'act', intent: { kind: 'commandMinions', identifier: 'wisps' } },
+			},
+		]);
+		hero.minionCommands = [{ ...command, turnKey: null }];
+		expect(current()).toMatchObject([
+			{
+				state: 'used',
+				summary: 'NIMBLE.actorSheet.hero.companions.commandUsed',
+				use: { kind: 'act', intent: { kind: 'commandMinions' } },
+			},
+		]);
+	});
+
 	describe('the form', () => {
 		it('has its own group first while transformed, with End transformation for free', () => {
 			const [form] = heroActionsTab(
