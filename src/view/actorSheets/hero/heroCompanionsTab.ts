@@ -1,4 +1,5 @@
 import type { CompanionLike } from '#utils/companions/companionLike.js';
+import { CARD_SELF_READER, describeLastsUntil } from '#utils/lastsUntil/describeLastsUntil.js';
 import type { ActiveSummonLike } from '#utils/summons/activeSummonLike.js';
 import describeSummonRules from '#utils/summons/describeSummonRules.js';
 import { summonImageOf } from '#utils/summons/summonImage.js';
@@ -37,6 +38,8 @@ export interface CompanionRowView {
 	img: string;
 	editImage?: { label: string; intent: HeroIntent };
 	subtitle: string;
+	usePools?: ActiveSummonLike['usePools'];
+	duration?: string;
 	/** how many of this creature are in play, for a row that stands for several */
 	count: number | null;
 	facts: CompanionFact[];
@@ -211,7 +214,24 @@ function summonRow(
 			summon.creatureName,
 			summon.creatureImg,
 		),
-		subtitle: format(`${COMP}.summonedBy`, { source: summon.sourceName }),
+		subtitle:
+			summon.manaSpent !== undefined
+				? format('NIMBLE.summons.heals.cost', { mana: String(summon.manaSpent) })
+				: format(`${COMP}.summonedBy`, { source: summon.sourceName }),
+		usePools: summon.usePools,
+		duration: [
+			...(summon.usePools ?? [])
+				.filter((pool) => pool.dismissWhenEmpty)
+				.map((pool) => localize(`NIMBLE.summons.ends.${pool.unit ?? 'use'}`)),
+			describeLastsUntil({
+				moments: summon.endConditions ?? [],
+				reader: CARD_SELF_READER,
+				localize,
+				format,
+			}),
+		]
+			.filter(Boolean)
+			.join(' · '),
 		count: summon.count,
 		abilities,
 		facts: [],
