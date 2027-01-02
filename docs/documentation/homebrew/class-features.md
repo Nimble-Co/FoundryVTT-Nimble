@@ -73,6 +73,25 @@ The character sheet now shows **2/2 Safe Rest** next to the feature. Each use sp
 
 To share one pool between features, such as a resource for the whole class, set **Scope** to **actor** on the Charge Pool. Add a Charge Consumer to each feature that spends from it, with the same **Pool Identifier** and **Pool Scope** set to **actor**. For dice pools and more, read [Rules: Resources](../reference/rules-resource.md).
 
+## Let players choose friends
+
+Create a class feature for each friend. Give them the same **Class Identifier**, **Group Identifier** (for example, `cloud-kin`), and **Gained At Levels**. Leave **Subclass Feature** off for the friends themselves.
+
+1. On each friend's **Rules** tab, add **Summon**. Choose when the friend arrives, whether it gets a token, and what makes it leave. For a limit per friend, use a separate item-scoped Charge Pool and Charge Consumer on each feature.
+2. For a friend that costs actions, set that cost on **Activation** and add a **Summon Creature** step under **On use**. Match its identifier to the Summon rule. For a friend who offers an ability to nearby creatures, put **Nearby Ability** on the summoned creature's ability. Set its range, who can use it, and whether it also fires on placement.
+3. Create a separate class feature for the list at the level players learn it. In **Config → Level-up choices**, click **Add a friend list**. Give it a name, enter `cloud-kin` under **Friend groups**, and set the number of friends to choose. Click **Save choices**.
+
+Use several group identifiers in one list to let players mix and match. Add another list on the same feature to offer an alternative. Leave **Offer at levels** blank to use all the levels on the parent feature.
+
+## Give a character a permanent companion
+
+Create the companion's abilities as separate features. Leave their **Gained At Levels** blank if only the companion should grant them.
+
+1. On the parent class or subclass feature, open **Config → Level-up choices** and click **Add a companion type**. Name the choice and pick an image. For a wind sprite, you could label the creature field *Form* and suggest `Moth, Dragonfly`. Players can also enter their own form and name.
+2. Drag at least one feature from Items or a compendium into **Included abilities**. Each type needs a distinct set of grants so the sheet can tell which one the player chose.
+3. For optional trades, drop features into **Optional abilities**. Enter the group identifier of the abilities the character can give up and the number of earliest picks eligible for replacement. Each trade replaces one pick. Players can keep all of their earlier abilities.
+4. Add any other companion types and click **Save choices**. If the feature has no Summon rule, this creates one for a single permanent companion. On an existing rule, choose **Stays with you** and **Not on the map**.
+
 ## What the Config tab does
 
 The **+** buttons fill in these fields for you. If you make a feature in the **Items** sidebar, fill them in yourself.
