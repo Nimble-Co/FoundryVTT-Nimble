@@ -133,6 +133,8 @@ describe('Nimble effect data model', () => {
 			'wounded',
 			'chargeGained',
 			'rest',
+			'safeRest',
+			'fieldRest',
 			'combatEnd',
 			'gain',
 			'applyEffect',

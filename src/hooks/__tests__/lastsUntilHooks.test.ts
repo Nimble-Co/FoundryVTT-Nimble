@@ -471,12 +471,10 @@ describe('events', () => {
 		});
 	});
 
-	it('a rest is a rest of that creature', () => {
+	it.each(['field', 'safe'])('reports a %s rest to configured endings', (restType) => {
 		const actor = { name: 'Tessa' };
-
-		hook(systemHookName('rest'))({ actor, restType: 'safe' });
-
-		expect(fireEventMock).toHaveBeenCalledWith('rest', actor);
+		hook(systemHookName('rest'))({ actor, restType });
+		expect(fireEventMock).toHaveBeenCalledWith('rest', actor, { restType });
 	});
 
 	it('the events every client sees are checked only on the active GM', () => {

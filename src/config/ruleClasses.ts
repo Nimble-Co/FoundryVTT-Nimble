@@ -76,6 +76,7 @@ import { ModifyConsumerRule } from '../models/rules/modifyConsumer.js';
 import { ModifyIncomingAttackRule } from '../models/rules/modifyIncomingAttack.js';
 import { ModifyPoolRule } from '../models/rules/modifyPool.js';
 import { ModifyRerollRule } from '../models/rules/modifyReroll.js';
+import { ModifySummonCommandRule } from '../models/rules/modifySummonCommand.js';
 import { MoreFeaturesToChooseRule } from '../models/rules/moreFeaturesToChoose.js';
 import { MovementTriggerRule } from '../models/rules/movementTrigger.js';
 import { NoteRule } from '../models/rules/note.js';
@@ -103,6 +104,7 @@ import { SkillPointMoveRule } from '../models/rules/skillPointMove.js';
 import { SkillRollModeRule } from '../models/rules/skillRollMode.js';
 import { SpeedBonusRule } from '../models/rules/speedBonus.js';
 import { SpellManaCostRule } from '../models/rules/spellManaCost.js';
+import { SummonRule } from '../models/rules/summon.js';
 import { TableRollRule } from '../models/rules/tableRoll.js';
 import { TableRollOptionsRule } from '../models/rules/tableRollOptions.js';
 import { TagsRule } from '../models/rules/tags.js';
@@ -205,6 +207,7 @@ export const RULE_CLASSES = {
 	modifyIncomingAttack: ModifyIncomingAttackRule,
 	modifyConsumer: ModifyConsumerRule,
 	modifyPool: ModifyPoolRule,
+	modifySummonCommand: ModifySummonCommandRule,
 	modifyReroll: ModifyRerollRule,
 	movementTrigger: MovementTriggerRule,
 	note: NoteRule,
@@ -221,6 +224,7 @@ export const RULE_CLASSES = {
 	skillRollMode: SkillRollModeRule,
 	speedBonus: SpeedBonusRule,
 	spellManaCost: SpellManaCostRule,
+	summon: SummonRule,
 	tags: TagsRule,
 	turnDamage: TurnDamageRule,
 	useItemFree: UseItemFreeRule,

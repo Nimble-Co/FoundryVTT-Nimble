@@ -43,6 +43,8 @@ export const LASTS_UNTIL_EVENTS = [
 	'wounded',
 	'chargeGained',
 	'rest',
+	'safeRest',
+	'fieldRest',
 	'combatEnd',
 	'gain',
 	'applyEffect',
