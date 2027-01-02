@@ -79,6 +79,11 @@ describe('Shadow Rush damage', () => {
 		expect(await packRuleFailures(shadowMagus)).toEqual([]);
 		expect(shadowRush.system.rules).toEqual([
 			expect.objectContaining({ type: 'chargePool', hidden: true, showAsResource: false }),
+			expect.objectContaining({
+				type: 'modifySummonCommand',
+				summonIdentifier: 'shadow-minion',
+				sacrifice: true,
+			}),
 		]);
 	});
 });

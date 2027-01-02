@@ -52,6 +52,11 @@ describe('the Max Damage rules of the pack items', () => {
 
 		expect(item.system.rules).toEqual([
 			expect.objectContaining({ type: 'chargePool', identifier: 'shadow-minion-die' }),
+			expect.objectContaining({
+				type: 'modifySummonCommand',
+				summonIdentifier: 'shadow-minion',
+				sacrifice: true,
+			}),
 		]);
 		expect(damage).toMatchObject({
 			formula: '@pools.shadow-minion-die.faces',
