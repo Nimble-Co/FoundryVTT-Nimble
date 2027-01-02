@@ -1,5 +1,7 @@
 import type { DeepPartial } from 'fvtt-types/utils';
 import { SvelteApplicationMixin } from '#lib/SvelteApplicationMixin.svelte.js';
+import type { ActorCreationDialogProps } from '#types/components/ActorCreationDialog.d.ts';
+import localize from '#utils/localize.ts';
 import NimbleNexusImportDialog from '../../import/nimbleNexus/NimbleNexusImportDialog.svelte.js';
 import ActorCreationDialogComponent from '../../view/dialogs/ActorCreationDialog.svelte';
 import CharacterCreationDialog from './CharacterCreationDialog.svelte.js';
@@ -17,7 +19,7 @@ export default class ActorCreationDialog extends SvelteApplicationMixin(Applicat
 
 	protected root;
 
-	protected props: { dialog: ActorCreationDialog };
+	protected props: ActorCreationDialogProps;
 
 	constructor(data = {}, { parent = null, pack = null, ..._options } = {}) {
 		const width = 508;
@@ -59,7 +61,7 @@ export default class ActorCreationDialog extends SvelteApplicationMixin(Applicat
 		} as foundry.applications.api.ApplicationV2.RenderContext;
 	}
 
-	async submitActorType(actorType: 'base' | 'character' | 'npc' | 'soloMonster' | 'minion') {
+	async submitActorType(actorType: keyof typeof CONFIG.NIMBLE.actorTypeBanners) {
 		const { documentClasses } = CONFIG.NIMBLE.Actor;
 
 		if (actorType === 'character') {
@@ -67,8 +69,12 @@ export default class ActorCreationDialog extends SvelteApplicationMixin(Applicat
 			const characterCreationDialog = new CharacterCreationDialog({}, { folder });
 			characterCreationDialog.render(true);
 		} else {
-			(documentClasses as unknown as Record<string, typeof Actor>)[actorType].create(
-				{ name: 'New Actor', type: actorType, ...this.data } as object as Actor.CreateData,
+			const name =
+				actorType === 'companion'
+					? localize('NIMBLE.actorSheet.hero.companions.newCompanion')
+					: 'New Actor';
+			await (documentClasses as unknown as Record<string, typeof Actor>)[actorType].create(
+				{ name, ...this.data, type: actorType } as object as Actor.CreateData,
 				{ pack: this.pack, parent: this.parentDocument, renderSheet: true } as object,
 			);
 		}

@@ -6,9 +6,9 @@ title: "Creating a Character"
 
 There are three ways to get a playable character into your world: the guided character creator, building one by hand from the compendiums, or importing an existing character. Most players should start with the creator. It walks you through every decision in order and wires everything up for you.
 
-To begin, create a new Actor from the sidebar and pick **Character** from the type list. This opens the Character Creation Helper.
+To begin, create a new Actor from the sidebar and pick **Player Character** from the type list. This opens the Character Creation Helper.
 
-![The actor type selection window showing Character, NPC, Solo Monster, and Minion cards plus the import buttons](/images/documentation/create-actor-type.png)
+![The actor type selection window showing Player Character, Solo Monster, Standard, Minion, and Companion cards plus the import buttons](/images/documentation/create-actor-type.png)
 
 ## The guided character creator
 
