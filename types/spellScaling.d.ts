@@ -2,6 +2,8 @@ export type ScalingMode = 'none' | 'upcast' | 'upcastChoice';
 
 export type ScalingOperation =
 	| 'addFlatDamage'
+	| 'addFlatHealing'
+	| 'addUses'
 	| 'addDice'
 	| 'addReach'
 	| 'addRange'
@@ -22,6 +24,7 @@ export interface DiceValue {
 
 export interface ScalingDelta {
 	operation: ScalingOperation;
+	poolIdentifier?: string | null;
 	value: number | null;
 	dice: DiceValue | null;
 	condition: string | null;

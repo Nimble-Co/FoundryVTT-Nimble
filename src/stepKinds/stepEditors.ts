@@ -9,6 +9,7 @@ import NoteEditor from './note/NoteEditor.svelte';
 import PoolEditor from './pool/PoolEditor.svelte';
 import SavingThrowEditor from './savingThrow/SavingThrowEditor.svelte';
 import { stepKindLookup } from './stepShapes.js';
+import SummonCreatureEditor from './summonCreature/SummonCreatureEditor.svelte';
 import UseItemEditor from './useItem/UseItemEditor.svelte';
 import WoundEditor from './wound/WoundEditor.svelte';
 
@@ -26,6 +27,7 @@ export const STEP_EDITORS: { readonly [T in StepType]: StepComponent } = {
 	note: NoteEditor,
 	pool: PoolEditor,
 	savingThrow: SavingThrowEditor,
+	summonCreature: SummonCreatureEditor,
 	useItem: UseItemEditor,
 	wound: WoundEditor,
 };

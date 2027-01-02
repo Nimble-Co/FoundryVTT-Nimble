@@ -46,8 +46,9 @@ interface UseCardSystem {
 
 /**
  * Whether the card of a use would have something to click or read: a target, a damage, healing or
- * save step, an Apply Effect, Wound or End Conditions step for targets, a move, a note, a Use an
- * Item button or text, or an area to place. Self Apply Effect, Wound and End Conditions steps and pool steps need no card.
+ * save step, an Apply Effect, Wound or End Conditions step for targets, a move, a note, a Summon
+ * Creature step, a Use an Item button or text, or an area to place. Self Apply Effect, Wound and
+ * End Conditions steps and pool steps need no card.
  */
 export function useCardHasSomethingToClick(system: UseCardSystem | null | undefined): boolean {
 	if ((system?.targets?.length ?? 0) > 0) return true;

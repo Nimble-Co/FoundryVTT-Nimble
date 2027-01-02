@@ -173,7 +173,12 @@ function sumOfMana(costs: readonly ResourceCost[]): number {
 	}, 0);
 }
 
-const damageOrHealingOps = new Set(['addFlatDamage', 'addDice', 'increaseDieSize']);
+const damageOrHealingOps = new Set([
+	'addFlatDamage',
+	'addFlatHealing',
+	'addDice',
+	'increaseDieSize',
+]);
 
 export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogStateOptions) {
 	const {
@@ -665,6 +670,11 @@ export function createSpellUpcastDialogState(options: CreateSpellUpcastDialogSta
 	function formatDeltaPreview(delta: ScalingDelta, amount: string | number) {
 		const label = isHealingSpell ? effectTypes.healing : `${spell.school} ${effectTypes.damage}`;
 		const operations = {
+			addFlatHealing: `+${amount} ${effectTypes.healing}`,
+			addUses: localize('NIMBLE.spells.spellUpcastDialog.addUses', {
+				amount: String(amount),
+				pool: delta.poolIdentifier ?? '',
+			}).trim(),
 			addFlatDamage: `+${amount} ${label}`,
 			addDice: `+${amount} ${label}`,
 			addReach: `+${amount} ${spellProperties.reach}`,

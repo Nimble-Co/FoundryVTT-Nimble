@@ -251,11 +251,14 @@
 				},
 				"companions": {
 					"groups": {
+						"activeSummons": "Active summons",
+						"otherScenes": "Other scenes",
 						"availableToSummon": "Available to summon",
 						"partyCompanions": "Party companions",
 						"petsAndSidekicks": "Pets and sidekicks"
 					},
 					"notes": {
+						"otherScenes": "Still in play, on a scene you are not looking at. They keep running on their own terms.",
 						"partyCompanions": "An Adventuring Companion belongs to the party. Any hero can decide when it takes its action."
 					},
 					"facts": {
@@ -270,6 +273,9 @@
 					"subtitle": "{kind} · {where}",
 					"onScene": "on this scene",
 					"offScene": "not placed",
+					"summonedBy": "Summoned by {source}",
+					"selectTokens": "Select tokens",
+					"dismiss": "Dismiss",
 					"open": "Open sheet",
 					"placeToken": "Place",
 					"removeToken": "Remove",
@@ -5398,6 +5404,15 @@
 			}
 		},
 		"summons": {
+			"place": "Place",
+			"noScene": "Open a scene before summoning a creature.",
+			"noCreature": "This summon has no creature set. Add one to its Summon rule.",
+			"noRule": "This step does not say which Summon rule to use, and the item has more than one.",
+			"atCap": {
+				"title": "Already at the limit",
+				"over": "This would put you {count} over the limit. Replace the oldest to make room?",
+				"blocked": "You are already at the limit for this summon, by {count}."
+			},
 			"askGm": "Ask the GM",
 			"noCap": "No limit",
 			"cap": "Up to {count}"
@@ -5686,6 +5701,7 @@
 					"upcastManaCost": "Upcast mana cost: {upcastCost} (Total)"
 				},
 				"chooseEnhancement": "Choose Enhancement",
+				"addUses": "+{amount} uses {pool}",
 				"increaseDieSize": "Die size +{steps}",
 				"increaseDieSizeCapped": "Die size +{steps} (max d{maxFaces})",
 				"raiseEffectRule": "{rule}: +{amount} {field}",
@@ -7038,6 +7054,15 @@
 					"actionMaximizeDie": "Maximize lowest die"
 				}
 			},
+			"summonCreature": "Summon Creature",
+			"summonCreatureNode": {
+				"delete": "Delete this Summon Creature step",
+				"summonIdentifier": "Summon rule",
+				"summonIdentifierHint": "The identifier of the Summon rule on this item. Leave empty when the item has only one.",
+				"count": "How many",
+				"countHint": "A number or formula, such as @int. Empty brings in one.",
+				"text": "Text on the button"
+			},
 			"useItem": "Use an Item",
 			"useItemNode": {
 				"delete": "Delete Use an Item",
@@ -7448,6 +7473,7 @@
 			}
 		},
 		"spellConfig": {
+			"rulesTab": "Rules",
 			"identifier": "Identifier",
 			"spellProperties": "Spell Properties",
 			"spellTier": "Spell Tier",
@@ -7493,6 +7519,7 @@
 				"targetEffectHint": "Add effects in the Activation tab to select targets here.",
 				"steps": "Steps",
 				"maxDie": "Max Die",
+				"onlyPool": "Only pool on summon",
 				"maxDieNone": "No maximum",
 				"effectRule": "Rule",
 				"ruleField": "Number",
@@ -7503,6 +7530,8 @@
 				"noEffectMoments": "Add an Apply Effect node in the Activation tab whose effect lasts a count of turns or a time, to pick that moment here.",
 				"operations": {
 					"addFlatDamage": "Flat Damage",
+					"addFlatHealing": "Flat Healing",
+					"addUses": "Number of Uses",
 					"addDice": "Dice",
 					"addReach": "Reach",
 					"addRange": "Range",

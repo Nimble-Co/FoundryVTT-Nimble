@@ -49,6 +49,8 @@ const schema = () => ({
 						nullable: false,
 						choices: [
 							'addFlatDamage',
+							'addFlatHealing',
+							'addUses',
 							'addDice',
 							'addReach',
 							'addRange',
@@ -84,6 +86,11 @@ const schema = () => ({
 						{ required: false, nullable: true, initial: null },
 					),
 					condition: new fields.StringField({ required: false, nullable: true, initial: null }),
+					poolIdentifier: new fields.StringField({
+						required: false,
+						nullable: true,
+						initial: null,
+					}),
 					targetEffectId: new fields.StringField({
 						required: false,
 						nullable: true,
@@ -124,6 +131,8 @@ const schema = () => ({
 								nullable: false,
 								choices: [
 									'addFlatDamage',
+									'addFlatHealing',
+									'addUses',
 									'addDice',
 									'addReach',
 									'addRange',
@@ -159,6 +168,11 @@ const schema = () => ({
 								{ required: false, nullable: true, initial: null },
 							),
 							condition: new fields.StringField({
+								required: false,
+								nullable: true,
+								initial: null,
+							}),
+							poolIdentifier: new fields.StringField({
 								required: false,
 								nullable: true,
 								initial: null,

@@ -31,6 +31,7 @@ import type { ItemActorTransformation } from '../../models/activeEffect/nimbleEf
 import { APPLIED_EFFECTS_FLAG, appliedRecord } from './appliedEffectsFlag.js';
 
 interface CardItem {
+	id?: string | null;
 	uuid: string;
 	name?: string | null;
 	actor?: CardActor | null;

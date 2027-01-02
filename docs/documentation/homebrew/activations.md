@@ -45,7 +45,7 @@ On monster features only, an **Attack Type** dropdown (None / Reach / Range) and
 
 ## The On use sub-tab: the step tree
 
-The steps that run when the item is used form a tree. Click the **+** button next to **On use** to add a top-level entry: **Damage**, **Healing**, **Apply Effect**, **End Conditions**, **Move**, **Pool**, **Save** or **Wound**. Damage and Save entries can hold child entries that run on a given outcome.
+The steps that run when the item is used form a tree. Click the **+** button next to **On use** to add a top-level entry: **Damage**, **Healing**, **Apply Effect**, **End Conditions**, **Move**, **Pool**, **Save**, **Summon Creature** or **Wound**. Damage and Save entries can hold child entries that run on a given outcome.
 
 [Rolls and Saves](activation-steps.md) and [Effects, Moves and Items](activation-steps-effects.md) cover the fields of each step type. In short:
 
@@ -56,6 +56,7 @@ The steps that run when the item is used form a tree. Click the **+** button nex
 - [Use an Item](activation-steps-effects.md#use-an-item) uses another item of the same creature, before the card or from a button on it.
 - [Move](activation-steps-effects.md#move) gives a move for free or Forced Movement.
 - [Pool](activation-steps-effects.md#pool) changes a dice pool or a charge pool.
+- **Summon Creature** brings a creature into play when the use resolves.
 
 ## Build A: the Frostbrand Dagger
 
