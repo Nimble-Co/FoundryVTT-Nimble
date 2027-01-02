@@ -1,3 +1,5 @@
+import type { SummonPresence } from './summonRules.js';
+
 /** One cast in play, as the sheet reads it. */
 export interface ActiveSummonLike {
 	id: string;
@@ -6,6 +8,10 @@ export interface ActiveSummonLike {
 	sourceName: string;
 	creatureName: string;
 	creatureImg: string;
+	/** how the feature says this creature exists on the map */
+	presence: SummonPresence | null;
+	/** the cast put tokens on the scene */
+	hasTokens: boolean;
 	/** how many of the creature this cast still has out */
 	count: number;
 	sceneId: string;

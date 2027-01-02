@@ -33,7 +33,9 @@ import { useChatReaction, useOpportunityAttack } from '#utils/heroicActions/reac
 import { strikeUnarmed } from '#utils/heroicActions/unarmedStrike.js';
 import localize from '#utils/localize.js';
 import { requestPartyCurrency } from '#utils/partyInventory/requestItemTransfer.ts';
+import beginSummon from '#utils/summons/beginSummon.js';
 import chooseBeastSize from '#utils/summons/chooseBeastSize.js';
+import placeNarrativeSummon from '#utils/summons/placeNarrativeSummon.js';
 import selectSummonTokens from '#utils/summons/selectSummonTokens.js';
 import { endSummon } from '#utils/summons/summonCreature.js';
 import { openPdfExportDialog } from '#view/dialogs/openPdfExportDialog.ts';
@@ -350,9 +352,6 @@ export function createHeroPerform(actor: NimbleCharacter, sheet: HeroPerformShee
 			case 'chooseCompanion':
 				await chooseCompanion(actor);
 				return;
-			case 'chooseBeastSize':
-				await chooseBeastSize(actor as never, intent.itemId);
-				return;
 			case 'linkCompanion':
 				await linkCompanion(actor, intent.uuid);
 				return;
@@ -376,6 +375,15 @@ export function createHeroPerform(actor: NimbleCharacter, sheet: HeroPerformShee
 				return;
 			case 'selectSummonTokens':
 				selectSummonTokens(actor as never, intent.summonId);
+				return;
+			case 'beginSummon':
+				await beginSummon(actor as never, intent.itemId);
+				return;
+			case 'chooseBeastSize':
+				await chooseBeastSize(actor as never, intent.itemId);
+				return;
+			case 'placeSummon':
+				await placeNarrativeSummon(actor as never, intent.summonId);
 				return;
 			case 'dropItem':
 				await sheet.dropItem(intent.data, intent.containerId);

@@ -26,17 +26,21 @@ export default function resolveActiveSummons(
 		const present = summon.tokenIds.length
 			? summon.tokenIds.filter((id) => scene?.tokens?.get?.(id)).length
 			: summon.count;
-		const creature = fromUuidSync(summon.creatureUuid) as {
-			name?: string | null;
-			img?: string | null;
-		} | null;
+		const creature = summon.creatureUuid
+			? (fromUuidSync(summon.creatureUuid) as { name?: string | null; img?: string | null } | null)
+			: null;
+		const source = summon.sourceUuid
+			? (fromUuidSync(summon.sourceUuid) as { name?: string | null; img?: string | null } | null)
+			: null;
 
 		return {
 			id: summon.id,
 			summonIdentifier: summon.summonIdentifier,
 			sourceName: summon.sourceName,
-			creatureName: creature?.name ?? summon.sourceName,
-			creatureImg: creature?.img ?? '',
+			creatureName: creature?.name || source?.name || summon.sourceName,
+			creatureImg: creature?.img || source?.img || '',
+			presence: summon.presence ?? null,
+			hasTokens: summon.tokenIds.length > 0,
 			count: present,
 			sceneId: summon.sceneId,
 			sceneName: scene?.name ?? '',

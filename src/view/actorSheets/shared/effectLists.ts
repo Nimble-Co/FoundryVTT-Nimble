@@ -18,7 +18,7 @@ export function effectLists(
 ): EffectLists {
 	const conditionIds = new Set(Object.keys(conditionLabels));
 	const plain = effects.filter(
-		(effect) => !effect.statuses.some((status) => conditionIds.has(status)),
+		(effect) => !effect.bookkeeping && !effect.statuses.some((status) => conditionIds.has(status)),
 	);
 	const active = plain.filter((effect) => effect.temporary);
 	return {

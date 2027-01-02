@@ -17,6 +17,8 @@
 				"priority": 1,
 				"creatureUuid": "",
 				"presence": "abstracted",
+				"broughtIn": "permanent",
+				"statedEnd": "",
 				"controlInCombat": null,
 				"controlOutOfCombat": null,
 				"turnTiming": null,
