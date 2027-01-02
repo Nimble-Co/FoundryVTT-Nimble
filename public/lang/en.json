@@ -566,7 +566,8 @@
 						"npc": "Level {level} {size} {type}",
 						"flunky": "Level {level} {size} {type} Flunky",
 						"soloMonster": "Level {level} Solo {size} {type}",
-						"minion": "Level {level} {size} {type} Minion"
+						"minion": "Level {level} {size} {type} Minion",
+						"companion": "Level {level} {size} {type} Companion"
 					},
 					"hp": {
 						"healthy": "Hit Points",
