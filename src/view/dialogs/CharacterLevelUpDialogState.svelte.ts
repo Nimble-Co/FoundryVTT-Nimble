@@ -1,5 +1,9 @@
 import type { NimbleFeatureItem } from '#documents/item/feature.js';
-import type { ClassFeatureResult } from '#types/components/ClassFeatureSelection.d.ts';
+import type {
+	ClassFeatureResult,
+	CompanionPicker,
+	CompanionSelection,
+} from '#types/components/ClassFeatureSelection.d.ts';
 import type { ExpandableDocumentItem } from '#types/components/ExpandableDocumentList.d.ts';
 import type { EpicBoonChoice, SubclassChoice } from '#types/components/LevelUpChoices.d.ts';
 import type { OnlyCostOption } from '#types/components/LevelUpSpellCard.d.ts';
@@ -16,10 +20,11 @@ import getSubclassChoices from '#utils/classProgression/getSubclassChoices.ts';
 import getSubclassFeaturesFromIndex from '#utils/classProgression/getSubclassFeatures.ts';
 import planSubclassOptions, {
 	type ChoiceFeature,
-	type ReleasedPick,
+	earliestOfGroup,
 } from '#utils/classProgression/planSubclassOptions.ts';
 import subclassFeatureGroup from '#utils/classProgression/subclassFeatureGroup.ts';
 import getChoicesFromCompendium from '#utils/documents/getChoicesFromCompendium.ts';
+import formatGroupName from '#utils/formatGroupName.ts';
 import collectOptionPoolCandidates from '#utils/optionSwap/collectOptionPoolCandidates.ts';
 import {
 	featureGroupReplacementsOf,
@@ -30,6 +35,7 @@ import { onlyCostOptionsOfNamedGrant } from '#utils/spell/featureGrantLinks.ts';
 import type { SpellIndex, SpellIndexEntry } from '#utils/spell/getSpells.js';
 import { buildSpellIndex } from '#utils/spell/getSpells.ts';
 import { getSpellsFromIndex } from '#utils/spell/getSpellsFromIndex.ts';
+import companionOptions from '#utils/summons/companionOptions.ts';
 import type { SchoolSelectionGroup, SpellSelectionGroup } from './characterCreation/types.js';
 import { EPIC_BOON_LEVEL, SUBCLASS_LEVEL } from './const/levelUpConstants.ts';
 import { collectKnownSchools, collectSpellGrants, type RulesArray } from './spellGrantUtils.ts';
@@ -142,6 +148,29 @@ export function createLevelUpState(
 	// rather than re-scanning the compendium packs.
 	let classFeatureIndex: ClassFeatureIndex | null = $state(null);
 	let selectedClassFeatures: Map<string, NimbleFeatureItem[]> = $state(new Map());
+	let companions = $state(new Map<string, CompanionSelection>());
+	const companion: CompanionPicker = {
+		get: (uuid) => companions.get(uuid),
+		update(uuid, value) {
+			companions = new Map(companions).set(uuid, value);
+		},
+		picks(choice) {
+			const document = getDocument();
+			const owned = featureItems(document);
+			const group =
+				owned.find((item) =>
+					item.system?.levelUpOptions?.some((option) =>
+						option.selectionGroups?.includes(choice.group),
+					),
+				)?.name ?? formatGroupName(choice.group);
+			const picks = earliestOfGroup(owned, document.system?.levelUpHistory ?? [], choice);
+			const items = picks.flatMap(({ id, level, uuid }) => {
+				const name = owned.find((item) => item.id === id)?.name;
+				return name && uuid ? [{ id, level, name }] : [];
+			});
+			return { group, items };
+		},
+	};
 	let selectedFeatureOptions: Map<string, string> = $state(new Map());
 	let selectedOptionSubItems: Map<string, string[]> = $state(new Map());
 	let featuresLoading = $state(true);
@@ -242,6 +271,22 @@ export function createLevelUpState(
 					selectionGroups: rawFeatures.selectionGroups,
 					optionFeatures: [...rawFeatures.optionFeatures, ...plan.optionFeatures],
 				};
+				// Extend only the dialog's pick list, after resolving automatic grants.
+				// The completion check and sub-item picker read the same index.
+				for (const item of featureItems(getDocument())) {
+					if (!item.system?.subclass || !item.system.levelUpOptions?.length) continue;
+					const { base } = companionOptions(item.system.levelUpOptions, [...ownedFeatureUuids]);
+					const choice = base?.companion;
+					if (!choice?.group) continue;
+					const levels = classIndex.get(choice.group) ?? new Map();
+					const entries = choice.abilities.map((uuid) => ({
+						uuid,
+						group: choice.group,
+						selectionCountByLevel: {},
+					}));
+					levels.set(levelingTo, [...(levels.get(levelingTo) ?? []), ...entries]);
+					classIndex.set(choice.group, levels);
+				}
 				classFeatureIndex = classIndex;
 				featuresLoading = false;
 			})
@@ -515,6 +560,7 @@ export function createLevelUpState(
 
 	// Actions
 	function submit() {
+		const plan = subclassPlan();
 		getDialog().submit({
 			selectedAbilityScore: selectedAbilityScores,
 			selectedSubclass,
@@ -525,10 +571,13 @@ export function createLevelUpState(
 				? {
 						autoGrant: classFeatures.autoGrant.map((f) => f.uuid),
 						selected: selectedClassFeatures,
-						grantedOptionItems: computeGrantedOptionItems(),
+						grantedOptionItems: [...computeGrantedOptionItems(), ...plan.exchanged],
+						companionProfiles: new Map(
+							[...companions].map(([uuid, { name, creature }]) => [uuid, { name, creature }]),
+						),
 					}
 				: undefined,
-			releasedFeatures: featuresToRelease(),
+			releasedFeatures: plan.release,
 			spellUuids: getGrantedSpellUuids(),
 			schoolChoices: new Map(
 				schoolSelections.flatMap((group) => {
@@ -554,16 +603,16 @@ export function createLevelUpState(
 		return (document.items ?? []).filter((item) => item.type === 'feature');
 	}
 
-	function featuresToRelease(): ReleasedPick[] {
-		if (!classFeatures) return [];
+	function subclassPlan() {
 		const document = getDocument();
 		return planSubclassOptions({
-			incoming: classFeatures.optionFeatures,
+			incoming: classFeatures?.optionFeatures ?? [],
+			exchanges: new Map([...companions].map(([uuid, value]) => [uuid, value.swaps])),
 			owned: featureItems(document),
 			level: levelingTo,
 			selectedOptions: selectedFeatureOptions,
 			history: document.system?.levelUpHistory ?? [],
-		}).release;
+		});
 	}
 
 	function getSubmitButtonTooltip() {
@@ -616,11 +665,14 @@ export function createLevelUpState(
 		get classFeatures() {
 			return classFeatures;
 		},
+		companion,
 		get replacedFeatureNames() {
 			const owned = featureItems(getDocument());
-			return featuresToRelease()
-				.map((pick) => owned.find((item) => item.id === pick.id)?.name)
-				.filter(Boolean);
+			const { release, exchanged } = subclassPlan();
+			if (exchanged.length) return '';
+			return release
+				.flatMap((pick) => owned.find((item) => item.id === pick.id)?.name ?? [])
+				.join(', ');
 		},
 		get featuresLoading() {
 			return featuresLoading;

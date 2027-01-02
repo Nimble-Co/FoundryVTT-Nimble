@@ -18,7 +18,15 @@ export interface OptionReleases {
 	count: number;
 }
 
+export interface CompanionChoice extends OptionReleases {
+	abilities: string[];
+	creatures: string[];
+	image: string;
+}
+
 interface ChoiceOption {
+	companion?: CompanionChoice | null;
+	selectionGroups?: string[];
 	id: string;
 	applyAtLevels?: number[];
 	rules?: ReadonlyArray<Record<string, unknown>>;
@@ -55,8 +63,10 @@ export default function planSubclassOptions<T extends ChoiceFeature>(input: {
 	owned: readonly ChoiceFeature[];
 	level: number;
 	selectedOptions?: ReadonlyMap<string, string>;
+	/** For each parent feature, map an owned pick id to its new ability uuid. */
+	exchanges?: ReadonlyMap<string, ReadonlyMap<string, string>>;
 	history: readonly HistoryEntry[];
-}): { optionFeatures: T[]; autoGrant: T[]; release: ReleasedPick[] } {
+}): { optionFeatures: T[]; autoGrant: T[]; release: ReleasedPick[]; exchanged: string[] } {
 	const sources = choiceSources(input.incoming, input.owned);
 	const granted = grantedUuids(sources);
 	const optionFeatures: T[] = [];
@@ -76,6 +86,7 @@ export default function planSubclassOptions<T extends ChoiceFeature>(input: {
 
 	// Option ids are local to a feature. A different feature or an earlier level can reuse them.
 	const release: ReleasedPick[] = [];
+	const exchanged: string[] = [];
 	for (const feature of optionFeatures) {
 		const selected = feature.uuid && input.selectedOptions?.get(feature.uuid);
 		if (!selected) continue;
@@ -84,12 +95,26 @@ export default function planSubclassOptions<T extends ChoiceFeature>(input: {
 				candidate.id === selected &&
 				isLevelUpOptionApplicable({ applyAtLevels: candidate.applyAtLevels ?? [] }, input.level),
 		);
+		const companion = option?.companion;
+		if (companion && feature.uuid) {
+			const swaps = input.exchanges?.get(feature.uuid);
+			const eligible = earliestOfGroup(input.owned, input.history, companion);
+			for (const pick of eligible) {
+				const uuid = swaps?.get(pick.id);
+				if (!uuid || !pick.uuid || !companion.abilities.includes(uuid)) continue;
+				if (exchanged.includes(uuid) || release.some((other) => other.id === pick.id)) continue;
+				if (input.owned.some((item) => item._stats?.compendiumSource === uuid)) continue;
+				release.push(pick);
+				exchanged.push(uuid);
+			}
+			continue;
+		}
 		const cost = option?.releases;
 		if (!cost?.group || cost.count <= 0) continue;
 		const remaining = input.owned.filter((item) => !release.some((pick) => pick.id === item.id));
 		release.push(...earliestOfGroup(remaining, input.history, cost));
 	}
-	return { optionFeatures, autoGrant, release };
+	return { optionFeatures, autoGrant, release, exchanged };
 }
 
 /** Subclass features that carry the choice, incoming first, each object once. */
@@ -117,6 +142,7 @@ function grantedUuids(sources: readonly ChoiceFeature[]): Set<string> {
 	const uuids = new Set<string>();
 	for (const feature of sources) {
 		for (const option of feature.system?.levelUpOptions ?? []) {
+			for (const uuid of option.companion?.abilities ?? []) uuids.add(uuid);
 			for (const rule of option.rules ?? []) {
 				const uuid = grantUuid(rule);
 				if (uuid) uuids.add(uuid);
@@ -127,7 +153,7 @@ function grantedUuids(sources: readonly ChoiceFeature[]): Set<string> {
 }
 
 /** The owned features of a group, by the level that granted them, then by id. */
-function earliestOfGroup(
+export function earliestOfGroup(
 	owned: readonly ChoiceFeature[],
 	history: readonly HistoryEntry[],
 	releases: OptionReleases,

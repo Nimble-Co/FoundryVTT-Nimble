@@ -12,6 +12,7 @@
 
 	let {
 		classFeatures,
+		companion,
 		classIdentifier,
 		levelingTo,
 		selectedFeatures = $bindable(),
@@ -91,6 +92,7 @@
 		{#if hasOptionFeatures}
 			{#each classFeatures?.optionFeatures ?? [] as feature (feature.uuid)}
 				<LevelUpFeatureOptionPicker
+					{companion}
 					{feature}
 					{classIdentifier}
 					{levelingTo}

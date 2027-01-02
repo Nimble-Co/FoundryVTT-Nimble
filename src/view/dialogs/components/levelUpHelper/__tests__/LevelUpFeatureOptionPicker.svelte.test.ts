@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { render, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { NimbleFeatureItem } from '#documents/item/feature.js';
@@ -479,5 +479,93 @@ describe('LevelUpFeatureOptionPicker, nothing left to offer', () => {
 			await findByText('Nothing left to choose. See Arcane Command for other choices.'),
 		).toBeTruthy();
 		expect(queryByRole('button', { name: /^Select / })).toBeNull();
+	});
+});
+
+describe('Companion level-up choices', () => {
+	it('renders one expandable row per size with the configured abilities and an independent trade', async () => {
+		const root = join(
+			process.cwd(),
+			'packs/classFeatures/core/hunter/hunter-subclasses/beastmaster',
+		);
+		const load = (file: string) => JSON.parse(readFileSync(join(root, `${file}.json`), 'utf8'));
+		const feature = load('beastmaster');
+		feature.uuid = 'Item.beast';
+		const companion = {
+			picks: () => ({
+				group: 'Thrill of the Hunt',
+				items: [
+					{ id: 'a', name: 'Decoy', level: 2 },
+					{ id: 'b', name: 'Fleet Feet', level: 2 },
+				],
+			}),
+			get: () => undefined,
+			update: vi.fn(),
+		};
+		const docs = new Map<string, NimbleFeatureItem>();
+		for (const key of [
+			'small-keen-eyes',
+			'medium-ferocious',
+			'large-alpha-protector',
+			...['small', 'medium', 'large'].flatMap((size) => [
+				`${size}-protect-me`,
+				`${size}-go-for-the-throat`,
+			]),
+		]) {
+			const doc = load(key);
+			docs.set(doc._id, doc);
+		}
+		vi.stubGlobal('fromUuid', async (uuid: string) => docs.get(uuid.split('.').at(-1)!));
+		onTestFinished(() => {
+			vi.unstubAllGlobals();
+		});
+		const onSelect = vi.fn();
+		const props = {
+			feature,
+			companion,
+			classIdentifier: 'hunter',
+			levelingTo: 3,
+			selectedOptionId: null as string | null,
+			selectedSubItemUuids: [],
+			ownedItemUuids: new Set<string>(),
+			classFeatureIndex: null,
+			onSelect,
+			onSubItemSelect: vi.fn(),
+		};
+		const { container, getByText, rerender } = render(LevelUpFeatureOptionPicker, {
+			props,
+		});
+		await waitFor(() =>
+			expect(container.querySelectorAll('.feature-row.selectable')).toHaveLength(3),
+		);
+		for (const [size, ability] of [
+			['Small', 'Keen Eyes'],
+			['Medium', 'Ferocious'],
+			['Large', 'Alpha Protector'],
+		]) {
+			const label = getByText(`${size} companion`);
+			await fireEvent.click(label);
+			expect(getByText(ability)).toBeTruthy();
+			expect(getByText('Go for the Throat!')).toBeTruthy();
+			expect(getByText('Protect Me!')).toBeTruthy();
+			expect(label.closest('.feature-row')?.getAttribute('aria-expanded')).toBe('true');
+			await fireEvent.click(label);
+		}
+		expect(onSelect).not.toHaveBeenCalled();
+		await fireEvent.click(container.querySelector('.feature-row.selectable .select-button')!);
+		expect(onSelect).toHaveBeenCalledWith('small');
+		await rerender({ selectedOptionId: 'small' });
+		const picks = container.querySelectorAll('select');
+		expect(picks).toHaveLength(2);
+		expect(picks[0].value).toBe('');
+		expect(container.querySelector('datalist option[value="Hawk"]')).toBeTruthy();
+		const attack = feature.system.levelUpOptions[0].companion.abilities[0];
+		await fireEvent.change(picks[1], { target: { value: attack } });
+		expect(companion.update).toHaveBeenLastCalledWith(
+			feature.uuid,
+			expect.objectContaining({ swaps: new Map([['b', attack]]) }),
+		);
+		await fireEvent.click(container.querySelectorAll('.feature-row.selectable .select-button')[1]);
+		expect(onSelect).toHaveBeenLastCalledWith('medium');
 	});
 });

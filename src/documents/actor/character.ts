@@ -218,6 +218,7 @@ interface LevelUpDialogData {
 		autoGrant: string[];
 		selected: Map<string, NimbleFeatureItem[]>;
 		grantedOptionItems?: string[];
+		companionProfiles?: Map<string, { name: string; creature: string }>;
 	};
 	spellUuids: string[];
 	/** The schools the player chose, by the id of the school choice rule. */
@@ -263,6 +264,13 @@ async function levelUpFeatureSources(
 	}
 	for (const uuid of classFeatures.grantedOptionItems ?? []) {
 		const source = await sourceFromUuid(uuid);
+		const profile = classFeatures.companionProfiles?.get(uuid);
+		if (profile && source)
+			source.system = {
+				...(source.system as object),
+				companionName: profile.name.trim(),
+				companionKind: profile.creature.trim(),
+			};
 		if (source) sources.push(source);
 	}
 	return sources;

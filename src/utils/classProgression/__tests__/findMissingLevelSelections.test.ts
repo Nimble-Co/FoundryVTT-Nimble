@@ -104,10 +104,17 @@ describe('findMissingLevelSelections', () => {
 				level: 2,
 				missingCount: 2,
 			});
-			held.push(
-				heldFeature('attack', source('Go for the Throat!')),
-				heldFeature('protect', source('Protect Me!')),
+			held.push(heldFeature('attack', source('Go for the Throat!')));
+			const gap = findGap(await gaps(3), 'thrill-of-the-hunt');
+			expect(gap?.missingCount).toBe(1);
+			expect(gap?.candidateUuids).toContain(source('Protect Me!'));
+			expect(gap?.candidateUuids).not.toContain(source('Go for the Throat!'));
+			held.push(heldFeature('kept', poolMembers('thrill-of-the-hunt')[1]));
+			expect(await gaps(3)).toEqual([]);
+			expect(findGap(await gaps(4), 'thrill-of-the-hunt')?.candidateUuids).toContain(
+				source('Protect Me!'),
 			);
+			held[2] = heldFeature('protect', source('Protect Me!'));
 			expect(await gaps(3)).toEqual([]);
 			expect(findGap(await gaps(4), 'thrill-of-the-hunt')).toMatchObject({
 				level: 4,
@@ -115,8 +122,8 @@ describe('findMissingLevelSelections', () => {
 			});
 			const pools = await collectSwappableOptions(index, 'hunter', 4, held, [], null, scope);
 			expect(pools.find((pool) => pool.poolKey === 'thrill-of-the-hunt')).toMatchObject({
-				levels: [4],
-				grantedCount: 1,
+				levels: [2, 4],
+				grantedCount: 3,
 			});
 			held.push(heldFeature('later', poolMembers('thrill-of-the-hunt')[0]));
 			expect(await gaps(4)).toEqual([]);

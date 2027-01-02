@@ -8,6 +8,7 @@ import {
 	replacedOption,
 } from '#utils/optionSwap/featureGroupReplacements.ts';
 import isLevelUpOptionApplicable from '#utils/optionSwap/isLevelUpOptionApplicable.ts';
+import companionOptions from '#utils/summons/companionOptions.ts';
 import { toSnapshotId } from '../../migration/compendiumSourceId.ts';
 import type { HeldFeature } from './collectHeldPicks.ts';
 
@@ -94,9 +95,8 @@ export default async function collectOptionPoolRequirements(
 	}: OptionScope = {},
 ): Promise<OptionPoolRequirement[]> {
 	const requirements: OptionPoolRequirement[] = [];
-	const held = new Set(
-		heldFeatures.map((item) => toSnapshotId(item.compendiumSource ?? undefined)),
-	);
+	const sources = heldFeatures.flatMap((item) => item.compendiumSource ?? []);
+	const held = new Set(sources.map(toSnapshotId));
 	const traded = new Set<string>();
 
 	for (let level = 1; level <= classLevel; level++) {
@@ -136,6 +136,17 @@ export default async function collectOptionPoolRequirements(
 				.filter((option) => isLevelUpOptionApplicable(option, level))
 				.map((option) => replacedOption(option, replacements));
 			if (applicable.length === 0) continue;
+
+			// A companion ability occupies the same slot as a regular pick, whether
+			// selected in an exchange or at a later level. Only the owned size qualifies.
+			const companion = applicable.some((option) => option.companion)
+				? companionOptions(applicable, sources).base?.companion
+				: undefined;
+			if (companion) {
+				const pool = requirements.find((entry) => entry.poolGroups.includes(companion.group));
+				pool?.extraCandidateUuids.push(...companion.abilities);
+				continue;
+			}
 
 			// The full grant set distinguishes a trade from a plain choice sharing the same base ability.
 			// Retire the earliest slots only. Later levels still offer their own picks.

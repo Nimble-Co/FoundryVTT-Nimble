@@ -28,7 +28,7 @@
 	const subclasses = $derived(state.subclasses);
 	const epicBoons = $derived(state.epicBoons);
 	const classFeatures = $derived(state.classFeatures);
-	const replacedFeatureNames = $derived(state.replacedFeatureNames);
+	const replaced = $derived(state.replacedFeatureNames);
 	const featuresLoading = $derived(state.featuresLoading);
 	const autoGrantedSpells = $derived(state.autoGrantedSpells);
 	const isComplete = $derived(state.isComplete);
@@ -67,6 +67,7 @@
 	{/if}
 
 	<LevelUpClassFeatureSelection
+		companion={state.companion}
 		{classFeatures}
 		classIdentifier={characterClass?.identifier ?? ''}
 		{levelingTo}
@@ -79,11 +80,9 @@
 		loading={featuresLoading}
 	/>
 
-	{#if !featuresLoading && replacedFeatureNames.length}
+	{#if !featuresLoading && replaced}
 		<p class="nimble-hint" role="status">
-			{localize('NIMBLE.levelUpDialog.replacesFeatures', {
-				features: replacedFeatureNames.join(', '),
-			})}
+			{localize('NIMBLE.levelUpDialog.replacesFeatures', { features: replaced })}
 		</p>
 	{/if}
 
