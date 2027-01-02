@@ -55,18 +55,28 @@
 	<div class="profile">
 		<div class="animal">
 			<label
-				>{localize('NIMBLE.levelUpDialog.animal')}
+				>{option.config.creatureLabel || localize('NIMBLE.levelUpDialog.animal')}
 				{#if custom}
 					<input
 						type="text"
 						bind:this={customInput}
 						value={picker.selection.creature}
-						placeholder={localize('NIMBLE.levelUpDialog.customAnimal')}
+						placeholder={localize(
+							option.config.creatureLabel
+								? 'NIMBLE.levelUpDialog.customKind'
+								: 'NIMBLE.levelUpDialog.customAnimal',
+						)}
 						oninput={(e) => picker.update({ creature: e.currentTarget.value })}
 					/>
 				{:else}
 					<select value={picker.selection.creature} onchange={(e) => chooseAnimal(e.currentTarget)}>
-						<option disabled value="">{localize('NIMBLE.levelUpDialog.animalHint')}</option>
+						<option disabled value=""
+							>{localize(
+								option.config.creatureLabel
+									? 'NIMBLE.levelUpDialog.kindHint'
+									: 'NIMBLE.levelUpDialog.animalHint',
+							)}</option
+						>
 						{#each option.config.creatures as animal}
 							<option value={animal}>{animal}</option>
 						{/each}
@@ -82,7 +92,11 @@
 						picker.update({ creature: '' });
 					}}
 				>
-					{localize('NIMBLE.levelUpDialog.animalList')}
+					{localize(
+						option.config.creatureLabel
+							? 'NIMBLE.levelUpDialog.kindList'
+							: 'NIMBLE.levelUpDialog.animalList',
+					)}
 				</button>
 			{/if}
 		</div>

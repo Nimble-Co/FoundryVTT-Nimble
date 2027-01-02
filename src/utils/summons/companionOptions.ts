@@ -52,6 +52,7 @@ export default function companionOptions(stored: unknown, sources: readonly stri
 			base.companion = {
 				...legacy.releases,
 				image: '',
+				creatureLabel: '',
 				creatures: [],
 				abilities: legacy.grants.filter((uuid) => !base.grants.includes(uuid)),
 			};
