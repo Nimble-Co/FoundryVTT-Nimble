@@ -40,24 +40,6 @@ describe('startSummonLifetime', () => {
 		expect(id).toBe('spirit1');
 	});
 
-	it('names the item as the origin of the effect, so a recast ends it', async () => {
-		const { applyEffectHere, startSummonLifetime } = await loadLifetime();
-		vi.mocked(applyEffectHere).mockResolvedValue({
-			effectUuid: 'Actor.hero.ActiveEffect.spirit1',
-			actorName: 'Briar',
-		});
-		const update = vi.fn(async () => undefined);
-		const holder = {
-			...summoner,
-			effects: { get: (id: string) => (id === 'spirit1' ? { update } : undefined) },
-		};
-
-		await startSummonLifetime(holder, 'cast-1', 'Lifebinding Spirit', [untilRest], 'Item.spirit');
-
-		expect(vi.mocked(applyEffectHere).mock.calls[0][1]).not.toHaveProperty('sourceItemUuid');
-		expect(update).toHaveBeenCalledWith({ origin: 'Item.spirit' });
-	});
-
 	it('stores nothing when the feature states no ending', async () => {
 		const { applyEffectHere, startSummonLifetime } = await loadLifetime();
 

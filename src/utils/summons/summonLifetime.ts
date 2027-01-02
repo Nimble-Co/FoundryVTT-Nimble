@@ -8,7 +8,6 @@ export const SUMMON_LIFETIME_FLAG = 'summonLifetime';
 interface LifetimeHolder {
 	uuid: string;
 	name?: string | null;
-	effects?: { get?(id: string): { update?(data: object): Promise<unknown> } | undefined };
 }
 
 /**
@@ -18,16 +17,15 @@ interface LifetimeHolder {
  * than teaching the summon code to watch for combat ending, a rest or a recast, the cast carries
  * an effect that already ends at those moments. When the effect goes, so does the summon.
  *
- * The item is the effect's origin, so "until you use this again" can recognise the recast. It is
- * set after creation: applied with an origin, a second cast would fold into the first's effect,
- * and every cast needs its own.
+ * The effect carries no origin on purpose. With one, a second cast would fold into the first's
+ * effect, and the used-again event, run after the card posts, would end the new cast's own
+ * effect. A recast is ended by summonCreature instead.
  */
 export async function startSummonLifetime(
 	summoner: LifetimeHolder,
 	summonId: string,
 	sourceName: string,
 	endConditions: readonly Moment[],
-	sourceUuid = '',
 ): Promise<string | null> {
 	if (!endConditions.length) return null;
 
@@ -46,9 +44,7 @@ export async function startSummonLifetime(
 	);
 
 	const id = applied?.effectUuid.split('.').pop() ?? '';
-	if (!id) return null;
-	if (sourceUuid) await summoner.effects?.get?.(id)?.update?.({ origin: sourceUuid });
-	return id;
+	return id.length > 0 ? id : null;
 }
 
 /** The cast an ended effect was keeping alive, when it was keeping one. */
