@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('../../companions/useNearbyOffer.js', () => ({
+	usePlacementAbilities: vi.fn(async () => undefined),
+}));
+
 vi.mock('../../companions/applyCompanionControl.js', () => ({
 	grantCompanionControl: vi.fn(async () => undefined),
 }));
@@ -145,6 +149,7 @@ afterEach(() => {
 describe('summonCreature', () => {
 	it('reserves capacity at cast time, keeps a cancelled placement and resumes without recasting', async () => {
 		const { summonCreature, pickTokenSpot, placePendingSummon } = await loadSummon();
+		const { usePlacementAbilities } = await import('../../companions/useNearbyOffer.js');
 		vi.stubGlobal('fromUuid', async () => compendiumCreature());
 		const { scene } = installScene();
 		const hero = summoner();
@@ -169,6 +174,7 @@ describe('summonCreature', () => {
 		vi.mocked(pickTokenSpot).mockResolvedValueOnce(null);
 		await placePendingSummon(hero, id);
 		expect(hero.getFlag()).toEqual([cast]);
+		expect(usePlacementAbilities).not.toHaveBeenCalled();
 		(Actor as unknown as { create: unknown }).create = vi.fn(async () => ({
 			id: 'world',
 			getTokenDocument: async () => ({ toObject: () => ({}) }),
@@ -188,6 +194,9 @@ describe('summonCreature', () => {
 		]);
 		expect(hero.getFlag()).not.toMatchObject([{ pendingPlacement: expect.anything() }]);
 		expect(scene.createEmbeddedDocuments).toHaveBeenCalledTimes(2);
+		expect(usePlacementAbilities).toHaveBeenCalledTimes(2);
+		expect(usePlacementAbilities).toHaveBeenNthCalledWith(1, hero, ['token-1']);
+		expect(usePlacementAbilities).toHaveBeenNthCalledWith(2, hero, ['token-2']);
 	});
 
 	it('grants the configured creatures only once when both damage and defeat report the same death', async () => {

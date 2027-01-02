@@ -347,6 +347,7 @@ export async function placePendingSummon(summoner: SummonerActor, id: string): P
 		);
 		if (!remaining) await recordPlacement(pending, 'placed');
 		for (const uuid of placed.granted) await grantCompanionControl(uuid, summoner.id ?? '');
+		await usePlacementAbilities(summoner, placed.tokenIds);
 	} finally {
 		placing.delete(id);
 	}
