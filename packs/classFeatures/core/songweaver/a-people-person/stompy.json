@@ -68,12 +68,12 @@
 				"atCap": "block",
 				"endConditions": [
 					{
-						"kind": "time",
-						"boundary": null,
-						"clock": null,
-						"span": null,
-						"value": 1,
-						"units": "rounds",
+						"kind": "turn",
+						"boundary": "end",
+						"clock": "holder",
+						"span": "nextTurn",
+						"value": null,
+						"units": null,
 						"who": null,
 						"event": null,
 						"effectName": "",
@@ -119,7 +119,7 @@
 				"width": 1
 			}
 		},
-		"description": "<p>3 actions: Summon a huge hill giant for 1 round. As he enters the battlefield adjacent to you, use</p><p><strong>Stompy's Stomp</strong>: Make a DC 10 Influence check. On a success, he moves 6 spaces in a direction you choose; on a failure, he moves towards YOU instead (\"YOU NOT FRIEND!\"). The card deals damage equal to your level plus that check. Choose everyone in his path and apply it. ANY creature within 6 spaces of Stompy can use this ability once instead of an attack.</p>",
+		"description": "<p>3 actions: Summon a huge hill giant for 1 round. In combat, he leaves at the end of your next turn. As he enters the battlefield adjacent to you, use</p><p><strong>Stompy's Stomp</strong>: Make a DC 10 Influence check. On a success, he moves 6 spaces in a direction you choose; on a failure, he moves towards YOU instead (\"YOU NOT FRIEND!\"). The card deals damage equal to your level plus that check. Choose everyone in his path and apply it. ANY creature within 6 spaces of Stompy can use this ability once instead of an attack.</p>",
 		"featureType": "class",
 		"class": "songweaver",
 		"group": "a-people-person",
