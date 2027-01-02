@@ -152,6 +152,7 @@ function actorLike(actor: NimbleCharacter): HeroActorLike {
 			summons: [...(system.summons ?? [])],
 		},
 		flags: {
+			summonImages: flags?.summonImages,
 			showPassiveSkillScores: flags?.showPassiveSkillScores === true,
 			...portraitFlags(flags),
 			spellsBy: flags?.spellsBy === 'school' ? 'school' : 'tier',
@@ -328,6 +329,7 @@ export function createHeroSource(actor: NimbleCharacter, extras: HeroSourceExtra
 				getUnarmedDamageFormula(actor as unknown as Parameters<typeof getUnarmedDamageFormula>[0]),
 			),
 			formula,
+			canEditSummonImage: actor.isOwner === true,
 			userIsGm: game.user?.isGM === true,
 			party: partyOf(actor),
 		};

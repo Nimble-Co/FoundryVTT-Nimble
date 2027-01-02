@@ -74,6 +74,41 @@ const groupOf = (actor: HeroActorLike, id: string) =>
 	heroCompanionsTab(actor, heroContext()).groups.find((group) => group.id === id);
 
 describe('heroCompanionsTab', () => {
+	it('keeps the hero’s image on an anchored summon before, during and after a cast', () => {
+		const spirit = summon({
+			identifier: 'spirit',
+			rules: { ...summon().rules, presence: 'anchored' },
+		});
+		const hero = heroWith({
+			system: { ...blankHero().system, summons: [spirit] },
+			flags: { summonImages: { 'id-spirit': 'icons/owl.webp' } },
+		});
+		const context = heroContext({ canEditSummonImage: true });
+		const row = () => heroCompanionsTab(hero, context).groups[0].rows[0];
+		const expected = {
+			img: 'icons/owl.webp',
+			editImage: {
+				intent: { kind: 'editSummonImage', identifier: 'spirit', current: 'icons/owl.webp' },
+			},
+		};
+		expect(row()).toMatchObject(expected);
+		hero.activeSummons = [
+			inPlay({ presence: 'anchored', summonIdentifier: 'spirit', hasTokens: false, count: 1 }),
+		];
+		expect(row()).toMatchObject(expected);
+		expect(groupOf(hero, 'activeSummons')?.rows[0].editImage).toBeUndefined();
+		hero.activeSummons = [];
+		expect(row()).toMatchObject(expected);
+	});
+
+	it('leaves token summons with their own creature art', () => {
+		const hero = heroWith({ activeSummons: [inPlay()] });
+		const row = heroCompanionsTab(hero, heroContext({ canEditSummonImage: true })).groups[0]
+			.rows[0];
+		expect(row.img).toBe(inPlay().creatureImg);
+		expect(row.editImage).toBeUndefined();
+	});
+
 	it('says so when the hero has no companions and nothing to summon', () => {
 		expect(heroCompanionsTab(blankHero(), heroContext()).empty).toBeTruthy();
 		expect(groupIds(blankHero())).toEqual([]);

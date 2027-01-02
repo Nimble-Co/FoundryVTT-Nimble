@@ -38,6 +38,7 @@ import chooseBeastSize from '#utils/summons/chooseBeastSize.js';
 import placeNarrativeSummon from '#utils/summons/placeNarrativeSummon.js';
 import selectSummonTokens from '#utils/summons/selectSummonTokens.js';
 import { endSummon } from '#utils/summons/summonCreature.js';
+import { summonImageKey } from '#utils/summons/summonImage.js';
 import { openPdfExportDialog } from '#view/dialogs/openPdfExportDialog.ts';
 import { setPartyItemQuantity } from '../../../documents/actor/partyInventoryHolder.ts';
 import { AUTO_ADD_CHARACTER_TO_COMBAT_ON_INITIATIVE_ROLL_SETTING_KEY } from '../../../settings/initiativeSettings.js';
@@ -370,6 +371,21 @@ export function createHeroPerform(actor: NimbleCharacter, sheet: HeroPerformShee
 			case 'useNearbyOffer':
 				await useNearbyOffer(actor as never, intent.offerId);
 				return;
+			case 'editSummonImage': {
+				if (!actor.isOwner || !intent.identifier) return;
+				const picker = new foundry.applications.apps.FilePicker.implementation({
+					type: 'image',
+					current: intent.current || undefined,
+					callback: async (path) => {
+						if (!path || path === intent.current) return;
+						await actor.update({
+							[`flags.${SYSTEM_ID}.summonImages.${summonImageKey(intent.identifier)}`]: path,
+						});
+					},
+				});
+				await picker.browse();
+				return;
+			}
 			case 'dismissSummon':
 				await endSummon(actor as never, intent.summonId);
 				return;

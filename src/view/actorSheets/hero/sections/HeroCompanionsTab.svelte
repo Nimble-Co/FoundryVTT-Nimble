@@ -43,10 +43,27 @@ the scene or takes it off, and unlinks it without touching the world actor.
 			{#each group.rows as row (row.id)}
 				<article class="row">
 					<header class="face">
-						{#if row.img}
-							<img class="tile" src={row.img} alt="" />
+						{#snippet tile()}
+							{#if row.img}
+								<img class="tile" src={row.img} alt="" />
+							{:else}
+								<span class="tile placeholder"><i class="fa-solid fa-paw"></i></span>
+							{/if}
+						{/snippet}
+						{#if row.editImage}
+							{@const edit = row.editImage}
+							<button
+								type="button"
+								class="nimble-u-reset-button image"
+								aria-label={edit.label}
+								data-tooltip={edit.label}
+								onclick={() => perform(edit.intent)}
+							>
+								{@render tile()}
+								<i class="fa-solid fa-camera" aria-hidden="true"></i>
+							</button>
 						{:else}
-							<span class="tile placeholder"><i class="fa-solid fa-paw"></i></span>
+							{@render tile()}
 						{/if}
 						<span class="text">
 							<span class="name">
@@ -151,6 +168,27 @@ the scene or takes it off, and unlinks it without touching the world actor.
 		display: flex;
 		align-items: center;
 		gap: 8px;
+	}
+	.image {
+		display: grid;
+		position: relative;
+		flex: none;
+		border-radius: 4px;
+		cursor: pointer;
+	}
+	.image i {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		background: rgb(0 0 0 / 55%);
+		border-radius: inherit;
+		color: white;
+		opacity: 0;
+	}
+	.image:hover i,
+	.image:focus-visible i {
+		opacity: 1;
 	}
 	.tile {
 		width: 28px;

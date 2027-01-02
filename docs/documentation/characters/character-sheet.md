@@ -96,6 +96,8 @@ The Features tab has two lists: **Features** and **Companions**. The Companions 
 
 Not every companion stands on the map. Some ride your own token as a small badge at its corner, and some are not on the map at all — the rules abstract their position away, so there is nothing to place and nothing to collide with. Which of the three a creature is comes from the feature that brings it in, and you can tell at a glance: a companion that takes no square has no **Place** button.
 
+To change the image of a companion that rides on your token, click its picture in **Available to summon** or **Active summons**. Choose an image in Foundry’s file browser or upload one if you have permission. The picture belongs to this hero and stays on the token badge each time you summon that companion.
+
 **Active summons** holds the creatures you have out on the scene you are looking at, one row per cast rather than one per creature, so three shadow minions from a single casting are one row reading **×3**. Each row selects that cast's tokens on the map or dismisses the whole cast.
 
 **Party companions** holds Adventuring Companions, which belong to the party rather than to one hero, so any hero can decide when one takes its action. **Pets and sidekicks** holds the creatures that are yours.

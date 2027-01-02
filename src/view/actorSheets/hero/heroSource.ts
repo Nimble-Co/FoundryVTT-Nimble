@@ -83,6 +83,7 @@ export interface HeroActorLike {
 	/** what creatures standing near this one are offering it right now */
 	nearbyOffers: NearbyOffer[];
 	flags: PortraitFlags & {
+		summonImages?: unknown;
 		showPassiveSkillScores?: boolean;
 		/** the groups of the Spells tab; none = by tier */
 		spellsBy?: SpellsBy;
@@ -207,6 +208,7 @@ export interface HeroSheetContext {
 	enrichedDescriptions: Record<string, string>;
 	/** the current user is a GM (sees the real description of an unidentified object) */
 	userIsGm: boolean;
+	canEditSummonImage?: boolean;
 	/** the party's shared inventory, and who this user may move objects for */
 	party: {
 		currency: Record<string, number>;

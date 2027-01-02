@@ -1,6 +1,7 @@
 import type { CompanionLike } from '#utils/companions/companionLike.js';
 import type { ActiveSummonLike } from '#utils/summons/activeSummonLike.js';
 import describeSummonRules from '#utils/summons/describeSummonRules.js';
+import { summonImageOf } from '#utils/summons/summonImage.js';
 import type { SummonDefinition, SummonRules } from '#utils/summons/summonRules.js';
 import type { ItemLike } from '../shared/sheetSource.ts';
 import type { HeroIntent } from './heroIntent.ts';
@@ -26,6 +27,7 @@ export interface CompanionRowView {
 	id: string;
 	name: string;
 	img: string;
+	editImage?: { label: string; intent: HeroIntent };
 	subtitle: string;
 	/** how many of this creature are in play, for a row that stands for several */
 	count: number | null;
@@ -162,7 +164,31 @@ function availableActions(
 	return [summoning];
 }
 
-function summonRow(summon: ActiveSummonLike, context: HeroSheetContext): CompanionRowView {
+function summonImage(
+	actor: HeroActorLike,
+	context: HeroSheetContext,
+	identifier: string,
+	anchored: boolean,
+	name: string,
+	fallback: string,
+): Pick<CompanionRowView, 'img' | 'editImage'> {
+	if (!anchored || !identifier) return { img: fallback };
+	const img = summonImageOf(actor.flags.summonImages, identifier) ?? fallback;
+	if (!context.canEditSummonImage) return { img };
+	return {
+		img,
+		editImage: {
+			label: context.format(`${COMP}.changeImage`, { name }),
+			intent: { kind: 'editSummonImage', identifier, current: img },
+		},
+	};
+}
+
+function summonRow(
+	actor: HeroActorLike,
+	summon: ActiveSummonLike,
+	context: HeroSheetContext,
+): CompanionRowView {
 	const { localize, format } = context;
 	const actions: CompanionAction[] = [];
 	if (summon.hasTokens) {
@@ -190,7 +216,14 @@ function summonRow(summon: ActiveSummonLike, context: HeroSheetContext): Compani
 	return {
 		id: summon.id,
 		name: summon.creatureName,
-		img: summon.creatureImg,
+		...summonImage(
+			actor,
+			context,
+			summon.summonIdentifier,
+			summon.presence === 'anchored',
+			summon.creatureName,
+			summon.creatureImg,
+		),
 		subtitle: format(`${COMP}.summonedBy`, { source: summon.sourceName }),
 		count: summon.count,
 		facts: [],
@@ -294,7 +327,7 @@ export function heroCompanionsTab(
 		groups.push({
 			id: 'activeSummons',
 			label: localize(`${COMP}.groups.activeSummons`),
-			rows: here.map((summon) => summonRow(summon, context)),
+			rows: here.map((summon) => summonRow(actor, summon, context)),
 		});
 	}
 
@@ -306,7 +339,14 @@ export function heroCompanionsTab(
 			rows: summons.map((summon, index) => ({
 				id: `${summon.sourceId}:${summon.identifier}:${index}`,
 				name: summon.source,
-				img: summon.sourceImg,
+				...summonImage(
+					actor,
+					context,
+					summon.identifier,
+					summon.rules.presence === 'anchored',
+					summon.source,
+					summon.sourceImg,
+				),
 				subtitle: availableSubtitle(summon, actor, context),
 				count: null,
 				facts: describeSummonRules(summon.rules, summon.resolvedMax)

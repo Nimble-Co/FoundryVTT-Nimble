@@ -1,4 +1,6 @@
+import { SYSTEM_ID } from '#system';
 import { activeSummonsOf } from '#utils/summons/activeSummons.js';
+import { summonImageOf } from '#utils/summons/summonImage.js';
 
 const ANCHORED_COMPANION_KEY = '_nimbleAnchoredCompanion';
 
@@ -20,7 +22,7 @@ function imageOf(uuid: string): string | null {
 	return img.length > 0 ? img : null;
 }
 
-/** The badge for the first anchored summon in play: the creature's art, or the feature's. */
+/** The badge for the first anchored summon in play: the hero's choice, then the creature or feature art. */
 function anchoredArtOf(token: TokenWithCompanion): string | null {
 	const actor = token.actor as FlagReader;
 	if (!actor) return null;
@@ -28,7 +30,11 @@ function anchoredArtOf(token: TokenWithCompanion): string | null {
 	const anchored = activeSummonsOf(actor).find((summon) => summon.presence === 'anchored');
 	if (!anchored) return null;
 
-	return imageOf(anchored.creatureUuid) ?? imageOf(anchored.sourceUuid);
+	return (
+		summonImageOf(actor.getFlag?.(SYSTEM_ID, 'summonImages'), anchored.summonIdentifier) ??
+		imageOf(anchored.creatureUuid) ??
+		imageOf(anchored.sourceUuid)
+	);
 }
 
 function removeAnchoredCompanion(token: TokenWithCompanion): void {
