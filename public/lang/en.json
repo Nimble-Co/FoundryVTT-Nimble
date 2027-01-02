@@ -2143,6 +2143,7 @@
 			"takeAverage": "Take Average ({average})",
 			"featuresHint": "The following features are available at this level for your class.",
 			"loadingFeatures": "Loading features...",
+			"replacesFeatures": "This choice replaces {features}.",
 			"nothingLeft": "Nothing left to choose.",
 			"nothingLeftSee": "Nothing left to choose. See {feature} for other choices.",
 			"selectOption": "Select this option",

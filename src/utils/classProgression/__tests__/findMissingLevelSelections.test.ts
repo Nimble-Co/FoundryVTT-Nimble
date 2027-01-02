@@ -84,6 +84,45 @@ function findGap(gaps: MissingLevelSelection[], poolKey: string) {
 }
 
 describe('findMissingLevelSelections', () => {
+	it.each([
+		['Small', 'Keen Eyes'],
+		['Medium', 'Ferocious'],
+		['Large', 'Alpha Protector'],
+	])(
+		'counts the %s companion trade against only the original Hunter choices',
+		async (size, base) => {
+			const scope = {
+				subclass: { index: await buildSubclassFeatureIndex(), featureGroup: 'beastmaster' },
+			};
+			// The fixture index uses world ids, while the option grants point at compendium items.
+			const source = (name: string) =>
+				`Compendium.nimble.nimble-class-features.${featureUuid(`${size} - ${name}`)}`;
+			const held = [heldFeature('base', source(base))];
+			const gaps = (level: number) =>
+				findMissingLevelSelections(index, 'hunter', level, held, [], scope);
+			expect(findGap(await gaps(3), 'thrill-of-the-hunt')).toMatchObject({
+				level: 2,
+				missingCount: 2,
+			});
+			held.push(
+				heldFeature('attack', source('Go for the Throat!')),
+				heldFeature('protect', source('Protect Me!')),
+			);
+			expect(await gaps(3)).toEqual([]);
+			expect(findGap(await gaps(4), 'thrill-of-the-hunt')).toMatchObject({
+				level: 4,
+				missingCount: 1,
+			});
+			const pools = await collectSwappableOptions(index, 'hunter', 4, held, [], null, scope);
+			expect(pools.find((pool) => pool.poolKey === 'thrill-of-the-hunt')).toMatchObject({
+				levels: [4],
+				grantedCount: 1,
+			});
+			held.push(heldFeature('later', poolMembers('thrill-of-the-hunt')[0]));
+			expect(await gaps(4)).toEqual([]);
+		},
+	);
+
 	it('reports no gap for a level 9 Commander holding every pick their levels grant', async () => {
 		const gaps = await findMissingLevelSelections(index, 'commander', 9, commanderHoldings(), []);
 

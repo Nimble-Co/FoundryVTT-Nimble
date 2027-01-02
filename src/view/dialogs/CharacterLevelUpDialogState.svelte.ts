@@ -181,6 +181,7 @@ export function createLevelUpState(
 	// Reading selectedSubclass synchronously ensures Svelte tracks it as a dependency.
 	$effect(() => {
 		const currentSelectedSubclass = selectedSubclass;
+		let cancelled = false;
 
 		if (!characterClass) {
 			featuresLoading = false;
@@ -222,11 +223,11 @@ export function createLevelUpState(
 						)
 					: [];
 
+				if (cancelled) return;
 				const plan = planSubclassOptions({
 					incoming: subclassFeatures,
 					owned: featureItems(getDocument()),
 					level: levelingTo,
-					optionIds: [],
 					history: [],
 				});
 
@@ -245,9 +246,13 @@ export function createLevelUpState(
 				featuresLoading = false;
 			})
 			.catch((err) => {
+				if (cancelled) return;
 				console.warn('Nimble | Failed to load class features:', err);
 				featuresLoading = false;
 			});
+		return () => {
+			cancelled = true;
+		};
 	});
 
 	// Process spell grants when class features and spell index are ready
@@ -408,7 +413,8 @@ export function createLevelUpState(
 			const selectedOption = (feature.system.levelUpOptions ?? [])
 				.filter((o) => isLevelUpOptionApplicable(o, levelingTo))
 				.find((o) => o.id === selectedOptionId);
-			if ((selectedOption?.selectionGroups?.length ?? 0) > 0) {
+			if (!selectedOption) return false;
+			if ((selectedOption.selectionGroups?.length ?? 0) > 0) {
 				// A pick with nothing left to offer does not hold the level up back.
 				const required = Math.min(
 					selectedOption?.selectionCount ?? 1,
@@ -499,7 +505,8 @@ export function createLevelUpState(
 				result.push(...subItemUuids);
 			} else {
 				for (const rule of option.rules) {
-					if (rule.type === 'grantItem' && rule.uuid) result.push(rule.uuid as string);
+					if (rule.type === 'grantItem' && !rule.disabled && rule.uuid)
+						result.push(rule.uuid as string);
 				}
 			}
 		}
@@ -554,7 +561,7 @@ export function createLevelUpState(
 			incoming: classFeatures.optionFeatures,
 			owned: featureItems(document),
 			level: levelingTo,
-			optionIds: [...selectedFeatureOptions.values()],
+			selectedOptions: selectedFeatureOptions,
 			history: document.system?.levelUpHistory ?? [],
 		}).release;
 	}
@@ -608,6 +615,12 @@ export function createLevelUpState(
 		},
 		get classFeatures() {
 			return classFeatures;
+		},
+		get replacedFeatureNames() {
+			const owned = featureItems(getDocument());
+			return featuresToRelease()
+				.map((pick) => owned.find((item) => item.id === pick.id)?.name)
+				.filter(Boolean);
 		},
 		get featuresLoading() {
 			return featuresLoading;

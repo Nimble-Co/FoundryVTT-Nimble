@@ -59,7 +59,7 @@ export default async function findMissingLevelSelections(
 		classIdentifier,
 		classLevel,
 		null,
-		scope,
+		{ ...scope, heldFeatures: features },
 	);
 	const heldByPool = collectHeldPicks(features, entitlements, history);
 

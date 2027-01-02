@@ -22,14 +22,14 @@
 				"controlInCombat": null,
 				"controlOutOfCombat": null,
 				"turnTiming": null,
-				"commandCost": 1,
+				"commandCost": null,
 				"commandsPerTurn": null,
 				"actionsPerTurn": null,
 				"disposition": "friendly",
 				"onSceneChange": null,
 				"whenUncommanded": null,
-				"maxActive": "",
-				"atCap": "ask",
+				"maxActive": "1",
+				"atCap": "block",
 				"endConditions": []
 			}
 		],

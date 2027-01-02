@@ -54,7 +54,7 @@ export default function planSubclassOptions<T extends ChoiceFeature>(input: {
 	incoming: readonly T[];
 	owned: readonly ChoiceFeature[];
 	level: number;
-	optionIds: readonly string[];
+	selectedOptions?: ReadonlyMap<string, string>;
 	history: readonly HistoryEntry[];
 }): { optionFeatures: T[]; autoGrant: T[]; release: ReleasedPick[] } {
 	const sources = choiceSources(input.incoming, input.owned);
@@ -74,11 +74,21 @@ export default function planSubclassOptions<T extends ChoiceFeature>(input: {
 		autoGrant.push(feature);
 	}
 
-	const release = chosenOptions(sources, input.optionIds).flatMap((option) =>
-		option.releases?.group && option.releases.count > 0
-			? earliestOfGroup(input.owned, input.history, option.releases)
-			: [],
-	);
+	// Option ids are local to a feature. A different feature or an earlier level can reuse them.
+	const release: ReleasedPick[] = [];
+	for (const feature of optionFeatures) {
+		const selected = feature.uuid && input.selectedOptions?.get(feature.uuid);
+		if (!selected) continue;
+		const option = feature.system?.levelUpOptions?.find(
+			(candidate) =>
+				candidate.id === selected &&
+				isLevelUpOptionApplicable({ applyAtLevels: candidate.applyAtLevels ?? [] }, input.level),
+		);
+		const cost = option?.releases;
+		if (!cost?.group || cost.count <= 0) continue;
+		const remaining = input.owned.filter((item) => !release.some((pick) => pick.id === item.id));
+		release.push(...earliestOfGroup(remaining, input.history, cost));
+	}
 	return { optionFeatures, autoGrant, release };
 }
 
@@ -94,15 +104,6 @@ function choiceSources(
 		sources.push(feature);
 	}
 	return sources;
-}
-
-function chosenOptions(
-	sources: readonly ChoiceFeature[],
-	optionIds: readonly string[],
-): ChoiceOption[] {
-	return sources.flatMap((feature) =>
-		(feature.system?.levelUpOptions ?? []).filter((option) => optionIds.includes(option.id)),
-	);
 }
 
 function grantUuid(rule: Record<string, unknown>): string | null {

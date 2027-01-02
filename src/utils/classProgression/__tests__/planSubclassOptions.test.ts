@@ -83,12 +83,26 @@ function thrillPicks(...picks: Array<[string, number]>) {
 }
 
 describe('Beastmaster companion choice', () => {
+	it('configures one permanent animal with costs on the individual abilities', () => {
+		const feature = items.find((item) => item.name === 'Beastmaster');
+		expect(feature?.system).toMatchObject({
+			rules: [
+				{
+					type: 'summon',
+					presence: 'abstracted',
+					broughtIn: 'permanent',
+					maxActive: '1',
+					atCap: 'block',
+					commandCost: null,
+				},
+			],
+		});
+	});
 	it('offers the size choice when the subclass is taken, and does not auto-grant every size', () => {
 		const plan = planSubclassOptions({
 			incoming: atLevel(3),
 			owned: [],
 			level: 3,
-			optionIds: [],
 			history: [],
 		});
 
@@ -109,7 +123,7 @@ describe('Beastmaster companion choice', () => {
 		const plan = planSubclassOptions({
 			incoming: atLevel(3),
 			level: 3,
-			optionIds: [optionId],
+			selectedOptions: new Map([[beastmaster!.uuid!, optionId]]),
 			...thrillPicks(['shot', 2], ['trap', 2]),
 		});
 		expect(plan.release).toEqual([]);
@@ -132,7 +146,7 @@ describe('Beastmaster companion choice', () => {
 			const plan = planSubclassOptions({
 				incoming: atLevel(3),
 				level: 3,
-				optionIds: ['other', optionId],
+				selectedOptions: new Map([[beastmaster!.uuid!, optionId]]),
 				...thrillPicks(['later', 4], ['second', 2], ['first', 2]),
 			});
 			expect(plan.release).toEqual([
@@ -156,7 +170,6 @@ describe('Beastmaster companion choice', () => {
 			incoming: atLevel(7),
 			owned: beastmaster ? [beastmaster] : [],
 			level: 7,
-			optionIds: [],
 			history: [],
 		});
 
@@ -174,7 +187,6 @@ describe('Beastmaster companion choice', () => {
 			incoming: [...atLevel(3), other],
 			owned: [],
 			level: 3,
-			optionIds: [],
 			history: [],
 		});
 
@@ -208,10 +220,26 @@ describe('planSubclassOptions releases', () => {
 			incoming: [swap],
 			owned,
 			level: 3,
-			optionIds: ['trade'],
+			selectedOptions: new Map([[swap.uuid!, 'trade']]),
 			history,
 		});
 		expect(plan.release).toEqual([{ id: 'old', uuid: `${PACK}old`, level: 2 }]);
+	});
+
+	it('does not charge an option from another feature or a different level', () => {
+		for (const [uuid, level] of [
+			['Item.other', 3],
+			[swap.uuid!, 4],
+		] as const) {
+			const plan = planSubclassOptions({
+				incoming: [swap],
+				owned,
+				level,
+				history,
+				selectedOptions: new Map([[uuid, 'trade']]),
+			});
+			expect(plan.release).toEqual([]);
+		}
 	});
 
 	it('releases nothing for an option that names no group', () => {
@@ -219,7 +247,7 @@ describe('planSubclassOptions releases', () => {
 			incoming: [swap],
 			owned,
 			level: 3,
-			optionIds: ['keep'],
+			selectedOptions: new Map([[swap.uuid!, 'keep']]),
 			history,
 		});
 		expect(plan.release).toEqual([]);
@@ -230,7 +258,7 @@ describe('planSubclassOptions releases', () => {
 			incoming: [swap],
 			owned: [{ id: 'homebrew', system: { group: 'tricks' } }],
 			level: 3,
-			optionIds: ['trade'],
+			selectedOptions: new Map([[swap.uuid!, 'trade']]),
 			history: [{ level: 2, grantedFeatureIds: ['homebrew'] }],
 		});
 		expect(plan.release).toEqual([{ id: 'homebrew', uuid: '', level: 2 }]);
