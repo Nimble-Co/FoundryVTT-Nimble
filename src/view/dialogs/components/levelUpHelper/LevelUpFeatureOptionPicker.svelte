@@ -1,12 +1,10 @@
 <script lang="ts">
-	import type {
-		CompanionSelection,
-		LevelUpFeatureOptionPickerProps,
-	} from '#types/components/ClassFeatureSelection.d.ts';
+	import type { LevelUpFeatureOptionPickerProps } from '#types/components/ClassFeatureSelection.d.ts';
 
 	import FeatureCard from '../characterCreator/FeatureCard.svelte';
 	import FeatureGroupSelection from '../characterCreator/FeatureGroupSelection.svelte';
 	import localize from '#utils/localize.js';
+	import LevelUpCompanion from './LevelUpCompanion.svelte';
 	import { createFeatureOptionPickerState } from './LevelUpFeatureOptionPicker.svelte.ts';
 
 	let {
@@ -38,18 +36,6 @@
 		onSubItemSelect: (uuid) => onSubItemSelect(uuid),
 	});
 
-	const selection: CompanionSelection = $derived(
-		companion?.get(feature.uuid ?? '') ?? { name: '', creature: '', swaps: new Map() },
-	);
-	function update(patch: Partial<CompanionSelection>) {
-		if (feature.uuid) companion?.update(feature.uuid, { ...selection, ...patch });
-	}
-	function replacePick(id: string, uuid: string) {
-		const swaps = new Map(selection.swaps);
-		if (uuid) swaps.set(id, uuid);
-		else swaps.delete(id);
-		update({ swaps });
-	}
 	const options = $derived(picker.options);
 	const isSingleOption = $derived(picker.isSingleOption);
 	const selectedOption = $derived(picker.selectedOption);
@@ -69,115 +55,49 @@
 
 	<div class="feature-option-picker__body">
 		{#if picker.previews}
-			<span class="feature-option-picker__hint"
-				>{localize('NIMBLE.classFeatureSelection.chooseOne')}</span
-			>
 			{#await picker.previews}
 				<p class="nimble-hint">{localize('NIMBLE.levelUpDialog.loadingFeatures')}</p>
 			{:then rows}
 				{@const selected = rows.find((row) => row.choice.id === selectedOptionId)}
-				<ul class="feature-option-picker__list">
-					{#each rows as row (row.choice.id)}
-						<FeatureCard
-							feature={row.abilities[0].grant}
-							label={row.choice.label}
-							image={row.config.image}
-							isSelected={selected === row}
-							onSelect={() => {
-								update({ creature: '', swaps: new Map() });
-								onSelect(row.choice.id);
-							}}
-						>
-							{#snippet details()}
-								{#each row.abilities as ability (ability.uuid)}
-									<div class="grant">
-										{#if ability.img}<img alt="" src={ability.img} />{/if}
-										<div>
-											<strong>{ability.name}</strong>
-											{#if ability.extra}<small
-													>{localize('NIMBLE.levelUpDialog.optionalAbility')}</small
-												>{/if}
-											<div>{@html ability.description}</div>
-										</div>
-									</div>
-								{/each}
-							{/snippet}
-						</FeatureCard>
-					{/each}
-				</ul>
-				{#if selected && companion}
-					{@const picks = companion.picks(selected.config)}
-					{@const animals = 'animals-' + feature.uuid}
-					<strong
-						>{localize('NIMBLE.levelUpDialog.companionGranted', {
-							abilities: selected.abilities
-								.filter((a) => !a.extra)
-								.map((a) => a.name)
-								.join(', '),
-						})}</strong
+				{#if selected && companion && feature.uuid}
+					<LevelUpCompanion
+						featureUuid={feature.uuid}
+						{companion}
+						option={selected}
+						{levelingTo}
+						{ownedItemUuids}
+						{onSelect}
+					/>
+				{:else}
+					<span class="feature-option-picker__hint"
+						>{localize('NIMBLE.classFeatureSelection.chooseOne')}</span
 					>
-					<div class="profile">
-						<label
-							>{localize('NIMBLE.levelUpDialog.animal')}
-							<input
-								type="text"
-								list={animals}
-								placeholder={localize('NIMBLE.levelUpDialog.animalHint')}
-								value={selection.creature}
-								oninput={(e) => update({ creature: e.currentTarget.value })}
-							/>
-						</label>
-						<datalist id={animals}>
-							{#each selected.config.creatures as animal (animal)}
-								<option value={animal}></option>
-							{/each}
-						</datalist>
-						<label
-							>{localize('NIMBLE.levelUpDialog.companionName')}
-							<input
-								type="text"
-								value={selection.name}
-								oninput={(e) => update({ name: e.currentTarget.value })}
-							/>
-						</label>
-					</div>
-					{#if picks.items.length && selected.config.abilities.length}
-						<p class="advice">
-							{localize('NIMBLE.levelUpDialog.companionChoices', { group: picks.group })}
-						</p>
-						{#each picks.items as pick (pick.id)}
-							{@const current = selection.swaps.get(pick.id) ?? ''}
-							<label class="exchange">
-								<span
-									>{pick.level === Number.MAX_SAFE_INTEGER
-										? pick.name
-										: localize('NIMBLE.levelUpDialog.earlierPick', {
-												level: String(pick.level),
-												name: pick.name,
-											})}</span
-								>
-								<select
-									value={current}
-									onchange={(event) => replacePick(pick.id, event.currentTarget.value)}
-								>
-									<option value=""
-										>{localize('NIMBLE.levelUpDialog.keepAbility', { name: pick.name })}</option
-									>
-									{#each selected.abilities.filter((a) => a.extra) as ability (ability.uuid)}
-										<option
-											value={ability.uuid}
-											disabled={ownedItemUuids.has(ability.uuid) ||
-												(ability.uuid !== current &&
-													[...selection.swaps.values()].includes(ability.uuid))}
-											>{localize('NIMBLE.levelUpDialog.takeInstead', {
-												name: ability.name,
-											})}</option
-										>
+					<ul class="feature-option-picker__list">
+						{#each rows as row (row.choice.id)}
+							<FeatureCard
+								feature={row.abilities[0].grant}
+								label={row.choice.label}
+								image={row.config.image}
+								isSelected={selected === row}
+								onSelect={() => onSelect(row.choice.id)}
+							>
+								{#snippet details()}
+									{#each row.abilities as ability (ability.uuid)}
+										<div class="grant">
+											{#if ability.img}<img alt="" src={ability.img} />{/if}
+											<div>
+												<strong>{ability.name}</strong>
+												{#if ability.extra}<small
+														>{localize('NIMBLE.levelUpDialog.optionalAbility')}</small
+													>{/if}
+												<div>{@html ability.description}</div>
+											</div>
+										</div>
 									{/each}
-								</select>
-							</label>
+								{/snippet}
+							</FeatureCard>
 						{/each}
-					{/if}
+					</ul>
 				{/if}
 			{:catch}
 				<p role="alert">{localize('NIMBLE.optionSwap.grantFailed')}</p>
@@ -320,29 +240,6 @@
 		:global(p) {
 			margin: 0.15rem 0;
 		}
-	}
-	.profile,
-	.exchange {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-		align-items: center;
-		gap: 0.75rem;
-		font-size: 0.9375rem;
-	}
-	.profile input,
-	.exchange select {
-		width: 100%;
-		min-width: 0;
-	}
-	.profile input {
-		margin-top: 0.25rem;
-	}
-	.advice {
-		border-top: 1px solid var(--nimble-card-border-color);
-		padding-top: 0.625rem;
-		font-size: 0.9375rem;
-		line-height: 1.4;
-		margin: 0.25rem 0 0;
 	}
 	.sub-items-loading {
 		margin: 0;

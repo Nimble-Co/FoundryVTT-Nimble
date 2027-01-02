@@ -48,9 +48,11 @@ interface ClassItemShape {
 
 /** A sheet item reduced to the fields level-up reads. */
 interface LevelUpItem extends ChoiceFeature {
+	img?: string;
 	type: string;
 	name?: string;
 	system?: ChoiceFeature['system'] & {
+		description?: string;
 		rules?: Array<{ type: string; [key: string]: unknown }>;
 		school?: string;
 		parentClass?: string;
@@ -170,8 +172,17 @@ export function createLevelUpState(
 				)?.name ?? formatGroupName(choice.group);
 			const picks = earliestOfGroup(owned, document.system?.levelUpHistory ?? [], choice);
 			const items = picks.flatMap(({ id, level, uuid }) => {
-				const name = owned.find((item) => item.id === id)?.name;
-				return name && uuid ? [{ id, level, name }] : [];
+				const item = owned.find((feature) => feature.id === id);
+				if (!item?.name || !uuid) return [];
+				return [
+					{
+						id,
+						level,
+						name: item.name,
+						img: item.img,
+						description: item.system?.description ?? '',
+					},
+				];
 			});
 			return { group, items };
 		},
@@ -466,6 +477,11 @@ export function createLevelUpState(
 				.filter((o) => isLevelUpOptionApplicable(o, levelingTo))
 				.find((o) => o.id === selectedOptionId);
 			if (!selectedOption) return false;
+			if (
+				selectedOption.companion?.creatures.length &&
+				!companions.get(feature.uuid ?? '')?.creature.trim()
+			)
+				return false;
 			if ((selectedOption.selectionGroups?.length ?? 0) > 0) {
 				// A pick with nothing left to offer does not hold the level up back.
 				const required = Math.min(

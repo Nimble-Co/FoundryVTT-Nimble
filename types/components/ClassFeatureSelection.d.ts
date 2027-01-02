@@ -105,10 +105,23 @@ export interface CompanionPicker {
 	abilityLabel: (feature: NimbleFeatureItem) => string | undefined;
 	picks: (choice: CompanionChoice) => {
 		group: string;
-		items: { id: string; name: string; level: number }[];
+		items: { id: string; name: string; level: number; img?: string; description: string }[];
 	};
 	get: (uuid: string) => CompanionSelection | undefined;
 	update: (uuid: string, value: CompanionSelection) => void;
+}
+
+export interface LevelUpCompanionProps {
+	featureUuid: string;
+	companion: CompanionPicker;
+	option: {
+		choice: { id: string; label: string };
+		config: CompanionChoice;
+		abilities: { uuid: string; name: string; img?: string; extra: boolean; description: string }[];
+	};
+	levelingTo: number;
+	ownedItemUuids: ReadonlySet<string>;
+	onSelect: (optionId: string) => void;
 }
 
 export interface LevelUpFeatureOptionPickerProps {
