@@ -1,25 +1,23 @@
-<script>
-	import localize from '../../utils/localize.js';
-	import { PARTY_INVENTORY_TYPE } from '../../utils/partyInventory/partyInventoryType.js';
+<script lang="ts">
+	import type { ActorCreationDialogProps } from '#types/components/ActorCreationDialog.d.ts';
+	import localize from '#utils/localize.ts';
 
-	let { dialog } = $props();
-	const { Actor, actorImport, actorTypeBanners } = CONFIG.NIMBLE;
-	const { documentClasses } = Actor;
-
-	delete documentClasses.base;
+	let { dialog }: ActorCreationDialogProps = $props();
+	const { actorImport, actorTypeBanners } = CONFIG.NIMBLE;
+	const actorTypes = Object.keys(actorTypeBanners) as (keyof typeof actorTypeBanners)[];
 </script>
 
 <article>
 	<ul class="nimble-actor-type-list">
-		{#each Object.keys(documentClasses).filter((actorType) => actorType !== PARTY_INVENTORY_TYPE) as actorType}
+		{#each actorTypes as actorType (actorType)}
 			{@const actorTypeName = localize(`TYPES.Actor.${actorType}`)}
 
-			<li class="nimble-actor-type-list__option nimble-card">
+			<li class="nimble-actor-type-list__option nimble-card" data-actor-type={actorType}>
 				<button
 					class="nimble-card__button"
 					onclick={() => dialog.submitActorType.call(dialog, actorType)}
 				>
-					<img class="nimble-card__img" src={actorTypeBanners[actorType]} alt={actorTypeName} />
+					<img class="nimble-card__img" src={actorTypeBanners[actorType]} alt="" />
 
 					<h3 class="nimble-card__title nimble-heading" data-heading-variant="section">
 						{actorTypeName}
@@ -55,23 +53,31 @@
 <style lang="scss">
 	article {
 		padding: 1rem;
-		height: 100%;
 	}
 
 	.nimble-actor-type-list {
 		display: grid;
 		grid-template-columns: repeat(2, 1fr);
-		grid-auto-rows: minmax(0, 1fr);
+		grid-auto-rows: clamp(7rem, calc(30vh - 3.5rem), 16.5rem);
 		gap: 0.5rem;
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		height: 100%;
 
 		&__option {
 			height: 100%;
 			min-height: 0;
 			padding: 0;
+
+			&:last-child:nth-child(odd) {
+				grid-column: 1 / -1;
+				justify-self: center;
+				--nimble-card-width: calc(50% - 0.25rem);
+			}
+
+			&[data-actor-type='companion'] .nimble-card__img {
+				object-position: center 14%;
+			}
 
 			button {
 				width: 100%;
