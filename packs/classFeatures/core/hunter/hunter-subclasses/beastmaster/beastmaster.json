@@ -6,7 +6,31 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "summon",
+				"disabled": false,
+				"id": "CdXj8TorWJC9MGu9",
+				"identifier": "beast-companion",
+				"label": "Animal Companion",
+				"predicate": {},
+				"priority": 1,
+				"creatureUuid": "",
+				"presence": "abstracted",
+				"controlInCombat": null,
+				"controlOutOfCombat": null,
+				"turnTiming": null,
+				"commandCost": 1,
+				"commandsPerTurn": null,
+				"actionsPerTurn": null,
+				"disposition": "friendly",
+				"onSceneChange": null,
+				"whenUncommanded": null,
+				"maxActive": "",
+				"atCap": "ask",
+				"endConditions": []
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {

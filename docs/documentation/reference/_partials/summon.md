@@ -9,7 +9,7 @@ Nimble publishes no general summoning rule. Every feature that brings a creature
 - **Commanding costs** → `1`
 - **Minion attacks** → `One command for the group`
 - **Commands per turn** → `1`
-- **How many at once** → `min(@int, @level)`
+- **How many at once** → `min(@intelligence, @level)`
 - **At the cap** → `Refuse the summon`
 - **Ends when** → a line for *combat ends*
 

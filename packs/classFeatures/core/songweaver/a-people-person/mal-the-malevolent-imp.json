@@ -74,6 +74,29 @@
 				"skills": [
 					"influence"
 				]
+			},
+			{
+				"type": "summon",
+				"disabled": false,
+				"id": "Tb6TXK5UJsCjhybT",
+				"identifier": "mal-the-malevolent-imp",
+				"label": "Mal, the Malevolent Imp",
+				"predicate": {},
+				"priority": 1,
+				"creatureUuid": "",
+				"presence": null,
+				"controlInCombat": null,
+				"controlOutOfCombat": null,
+				"turnTiming": null,
+				"commandCost": null,
+				"commandsPerTurn": null,
+				"actionsPerTurn": null,
+				"disposition": "friendly",
+				"onSceneChange": null,
+				"whenUncommanded": null,
+				"maxActive": "",
+				"atCap": "ask",
+				"endConditions": []
 			}
 		],
 		"activation": {

@@ -6,7 +6,45 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "summon",
+				"disabled": false,
+				"id": "vmGNKbS84OzIun34",
+				"identifier": "shadow-minion",
+				"label": "Shadow Minion",
+				"predicate": {},
+				"priority": 1,
+				"creatureUuid": "Compendium.nimble.nimble-monsters.Actor.DeQIlbhIdyatvuc3",
+				"presence": "token",
+				"controlInCombat": "summoner",
+				"controlOutOfCombat": null,
+				"turnTiming": "summonerTurn",
+				"commandCost": 1,
+				"commandsPerTurn": 1,
+				"actionsPerTurn": null,
+				"disposition": "friendly",
+				"onSceneChange": null,
+				"whenUncommanded": null,
+				"maxActive": "min(@intelligence, @level)",
+				"atCap": "ask",
+				"endConditions": [
+					{
+						"kind": "event",
+						"boundary": null,
+						"clock": null,
+						"span": null,
+						"value": null,
+						"units": null,
+						"who": "holder",
+						"event": "combatEnd",
+						"effectName": "",
+						"damageTypes": [],
+						"predicate": {}
+					}
+				]
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
@@ -20,7 +58,17 @@
 				"quantity": 1,
 				"type": "none"
 			},
-			"effects": [],
+			"effects": [
+				{
+					"id": "q3Ehgq7hecIJkXYi",
+					"type": "summonCreature",
+					"summonIdentifier": "shadow-minion",
+					"count": "",
+					"text": "Summon a shadow minion",
+					"parentContext": null,
+					"parentNode": null
+				}
+			],
 			"showDescription": true,
 			"targets": {
 				"count": 1,
