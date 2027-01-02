@@ -6,6 +6,7 @@ import type { NearbyOffer } from '#utils/companions/nearbyOffers.js';
 import type { CannotUseEntry } from '#utils/heroicActions/cannotUse.js';
 import type { HeroicReactionKey } from '#utils/incomingReactions/heroicActions.js';
 import type { ActiveSummonLike } from '#utils/summons/activeSummonLike.js';
+import type { SummonNeed } from '#utils/summons/summonNeeds.js';
 import type { SummonDefinition } from '#utils/summons/summonRules.js';
 import type { MonsterArmorType } from '../../../models/activeEffect/nimbleEffectChoices.js';
 import type { ActorTransformLike } from '../shared/actorTransformView.ts';
@@ -75,6 +76,8 @@ export interface HeroActorLike {
 		details: { age: string; height: string; weight: string; gender: string; notes: string };
 		/** what this hero's features can summon, published by their Summon rules */
 		summons?: SummonDefinition[];
+		/** the items that only work while a Summon rule of theirs has a creature in play */
+		summonNeeds?: SummonNeed[];
 	};
 	/** the companion actors this hero has linked, resolved from the uuids on its flag */
 	companions: CompanionLike[];

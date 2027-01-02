@@ -3,6 +3,7 @@ import type { EffectNode } from '#types/effectTree.js';
 import { deliveryOfAttack } from '#utils/damage/attackDelivery.js';
 import { stepsThatThrowDice, withDiceCountsWorkedOut } from '#utils/damage/firstDiceOf.js';
 import { userItemDescription } from '#utils/documents/userItemDescription.js';
+import { missingSummonOf } from '#utils/summons/summonNeeds.js';
 import { childListsOf } from '#utils/treeManipulation/stepChildren.js';
 import type { RowUses, ViewOption } from '../parts/types.ts';
 import type { DragDescriptor } from '../shared/drag.ts';
@@ -222,6 +223,20 @@ function gateReason(gate: ChargeGateLike, context: HeroSheetContext): string {
 	if (gate.code === 'poolMissing')
 		return format(`${SHARED}.reason.poolMissing`, { pool: gate.poolLabel });
 	return format(`${SHARED}.reason.cannotPay`, { pool: gate.poolLabel });
+}
+
+/**
+ * The hero as the summon check reads them: it takes the casts off the actor's flag, and the sheet
+ * has them resolved already, with the creatures that died taken off the count.
+ */
+function summonHolder(actor: HeroActorLike) {
+	const casts = actor.activeSummons.map(({ id, summonIdentifier, count }) => ({
+		id,
+		summonIdentifier,
+		count,
+		tokenIds: [],
+	}));
+	return { getFlag: () => casts, system: actor.system };
 }
 
 type TreeNode = Record<string, unknown>;
@@ -466,10 +481,17 @@ export function itemRow(
 	).filter(Boolean);
 
 	const gate = state.gate;
-	const reason = gate ? gateReason(gate, context) : '';
+	const missingSummon = missingSummonOf(summonHolder(actor), item.id);
+	const reason = missingSummon
+		? format('NIMBLE.summons.needs.notInPlay', { source: missingSummon.source })
+		: gate
+			? gateReason(gate, context)
+			: '';
 
-	let use: HeroRowUse;
-	if (gate) {
+	let use: HeroRowUse | null;
+	if (missingSummon) {
+		use = null;
+	} else if (gate) {
 		use = { kind: 'blocked', label: `${name}. ${reason}`, reason };
 	} else {
 		use = {
@@ -517,9 +539,9 @@ export function itemRow(
 		description: description || undefined,
 		descriptionHtml: context.enrichedDescriptions[item.id],
 		facts,
-		state: state.active ? 'active' : gate ? 'out' : undefined,
+		state: state.active ? 'active' : gate || missingSummon ? 'out' : undefined,
 		use,
-		choice: diceStep(item, state, context),
+		choice: missingSummon ? null : diceStep(item, state, context),
 		edit: { kind: 'openItem', itemId: item.id },
 		drag: { kind: 'item', uuid: item.uuid },
 		unusable: item.unusable || undefined,

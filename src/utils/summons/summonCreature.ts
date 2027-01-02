@@ -11,7 +11,21 @@ import {
 	withoutSummon,
 } from './activeSummons.js';
 import { startSummonLifetime } from './summonLifetime.js';
-import type { SummonDefinition } from './summonRules.js';
+import type { SummonDefinition, SummonPresence } from './summonRules.js';
+
+/**
+ * A token takes a square. An anchored spirit rides its summoner, an abstracted beast is never
+ * on the map, and a narrative friend is not placed unless the player later chooses to.
+ * An unset presence still asks for a square, because "not stated" is not "not placed".
+ */
+export function takesASquare(presence: SummonPresence | null | undefined): boolean {
+	return (
+		presence !== 'anchored' &&
+		presence !== 'abstracted' &&
+		presence !== 'none' &&
+		presence !== 'optional'
+	);
+}
 
 interface SummonerActor {
 	id?: string | null;
@@ -155,17 +169,10 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 	}
 
 	const { presence } = definition.rules;
-	// A token takes a square. An anchored spirit rides its summoner, an abstracted beast is never
-	// on the map, and a narrative friend is not placed unless the player later chooses to.
-	// An unset presence still asks for a square, because "not stated" is not "not placed".
-	const takesASquare =
-		presence !== 'anchored' &&
-		presence !== 'abstracted' &&
-		presence !== 'none' &&
-		presence !== 'optional';
+	const needsASquare = takesASquare(presence);
 
 	const creature = (await fromUuid(definition.creatureUuid)) as SummonableActor | null;
-	if (takesASquare && !creature?.getTokenDocument) {
+	if (needsASquare && !creature?.getTokenDocument) {
 		ui.notifications?.warn('NIMBLE.summons.noCreature', { localize: true });
 		return null;
 	}
@@ -195,10 +202,10 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 
 	for (const old of decision.replace) await endSummon(summoner, old.id);
 
-	const placed = takesASquare
+	const placed = needsASquare
 		? await placeTokens(scene, creature as SummonableActor, definition, count)
 		: { tokenIds: [], actorIds: [], granted: [] };
-	if (takesASquare && !placed.tokenIds.length) return null;
+	if (needsASquare && !placed.tokenIds.length) return null;
 
 	const castId = newId();
 	const cast: ActiveSummon = {
@@ -214,7 +221,7 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 		sourceName,
 		creatureUuid: definition.creatureUuid,
 		presence: presence ?? null,
-		count: takesASquare ? placed.tokenIds.length : count,
+		count: needsASquare ? placed.tokenIds.length : count,
 		sceneId: scene.id ?? '',
 		tokenIds: placed.tokenIds,
 		actorIds: placed.actorIds,

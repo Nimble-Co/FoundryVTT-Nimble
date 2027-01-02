@@ -1,8 +1,32 @@
-import { describe, expect, it } from 'vitest';
-import type { SummonDefinition } from '#utils/summons/summonRules.js';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SYSTEM_ID } from '#system';
+import type { SummonCreatureNode } from '#types/effectTree.js';
+import type { ActiveSummon } from '#utils/summons/activeSummons.js';
+import type { SummonDefinition, SummonPresence } from '#utils/summons/summonRules.js';
 import { countForStep, definitionForStep } from '../summonFromCard.js';
 
-const definition = (identifier: string): SummonDefinition => ({
+const cast = vi.fn(
+	async (_request: unknown): Promise<ActiveSummon | null> => ({ id: 'cast-1' }) as ActiveSummon,
+);
+
+// Setup loads these modules through init, so a hoisted vi.mock would miss them.
+let summonFromCard: typeof import('../summonFromCard.js').summonFromCard;
+let summonedFromStep: typeof import('../summonFromCard.js').summonedFromStep;
+let stepTakesASquare: typeof import('../summonFromCard.js').stepTakesASquare;
+
+beforeAll(async () => {
+	vi.resetModules();
+	vi.doMock('../../summons/summonCreature.js', async (importOriginal) => ({
+		...(await importOriginal<typeof import('../../summons/summonCreature.js')>()),
+		default: cast,
+	}));
+	({ summonFromCard, summonedFromStep, stepTakesASquare } = await import('../summonFromCard.js'));
+});
+
+const definition = (
+	identifier: string,
+	presence: SummonPresence | null = null,
+): SummonDefinition => ({
 	identifier,
 	source: identifier,
 	sourceId: identifier,
@@ -10,7 +34,7 @@ const definition = (identifier: string): SummonDefinition => ({
 	creatureUuid: `Actor.${identifier}`,
 	resolvedMax: null,
 	rules: {
-		presence: null,
+		presence,
 		broughtIn: null,
 		statedEnd: '',
 		controlInCombat: null,
@@ -83,5 +107,93 @@ describe('countForStep', () => {
 
 	it('falls back to one when the formula will not resolve', () => {
 		expect(countForStep('@missing', {})).toBe(1);
+	});
+});
+
+function summonStep(summonIdentifier: string, id = 'step-1'): SummonCreatureNode {
+	return {
+		id,
+		type: 'summonCreature',
+		summonIdentifier,
+		count: '',
+		text: '',
+		parentContext: null,
+		parentNode: null,
+	};
+}
+
+function card(summons: SummonDefinition[]) {
+	const used = {
+		id: 'message-1',
+		flags: { [SYSTEM_ID]: {} } as Record<string, Record<string, unknown>>,
+		system: {},
+		update: vi.fn(async (data: Record<string, unknown>) => {
+			for (const [path, value] of Object.entries(data)) {
+				const key = path.split('.').slice(2).join('.');
+				foundry.utils.setProperty(used.flags[SYSTEM_ID], key, value);
+			}
+			return used;
+		}),
+	};
+	used.flags[SYSTEM_ID].itemUuid = 'Actor.shepherd.Item.spirit';
+	vi.stubGlobal('fromUuidSync', () => ({
+		uuid: 'Actor.shepherd.Item.spirit',
+		name: 'Lifebinding Spirit',
+		actor: { id: 'shepherd', system: { summons } },
+	}));
+	return used;
+}
+
+beforeEach(() => {
+	cast.mockClear();
+});
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+});
+
+describe('summonFromCard', () => {
+	it('records the cast on the card under the step that brought it in', async () => {
+		const spirit = definition('lifebinding-spirit', 'anchored');
+		const used = card([spirit]);
+
+		await summonFromCard(used, summonStep('lifebinding-spirit'));
+
+		expect(cast).toHaveBeenCalledTimes(1);
+		expect(used.update).toHaveBeenCalledWith({
+			[`flags.${SYSTEM_ID}.summonedSteps.step-1`]: 'cast-1',
+		});
+		expect(summonedFromStep(used, 'step-1')).toBe('cast-1');
+		expect(summonedFromStep(used, 'step-2')).toBeNull();
+	});
+
+	it('writes nothing when the summon did not happen', async () => {
+		cast.mockResolvedValueOnce(null);
+		const used = card([definition('lifebinding-spirit', 'anchored')]);
+
+		await summonFromCard(used, summonStep('lifebinding-spirit'));
+
+		expect(used.update).not.toHaveBeenCalled();
+		expect(summonedFromStep(used, 'step-1')).toBeNull();
+	});
+});
+
+describe('stepTakesASquare', () => {
+	it('is false for an anchored spirit, which rides its summoner', () => {
+		const used = card([definition('lifebinding-spirit', 'anchored')]);
+
+		expect(stepTakesASquare(used, summonStep('lifebinding-spirit'))).toBe(false);
+	});
+
+	it('is true for a creature that stands on the map', () => {
+		const used = card([definition('summon-shadow', 'token')]);
+
+		expect(stepTakesASquare(used, summonStep('summon-shadow'))).toBe(true);
+	});
+
+	it('is true when the step names a rule the summoner does not have', () => {
+		const used = card([definition('lifebinding-spirit', 'anchored')]);
+
+		expect(stepTakesASquare(used, summonStep('spark-buddy'))).toBe(true);
 	});
 });

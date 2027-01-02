@@ -151,6 +151,7 @@ function actorLike(actor: NimbleCharacter): HeroActorLike {
 			},
 			// The Companions tab lists what the features can summon before anything is placed.
 			summons: [...(system.summons ?? [])],
+			summonNeeds: [...(system.summonNeeds ?? [])],
 		},
 		flags: {
 			summonImages: flags?.summonImages,

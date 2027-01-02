@@ -66,6 +66,8 @@ Only equipped weapons are offered as attacks, here and in the opportunity attack
 
 A weapon whose Strength requirement you do not meet still shows up and can still be used. Its row shows a warning icon and "Not enough Strength". Hover that warning for the Strength it asks for and the Strength you have.
 
+A feature whose action belongs to a creature you summon, such as the spirit's heal, reads "No summon from Lifebinding Spirit in play" and cannot be used until that summon is out.
+
 You can drag an action from here to the macro hotbar for one-click access; see [Macros & the Hotbar](../gm/macros.md).
 
 ### Inventory
@@ -94,7 +96,7 @@ The Features tab has two lists: **Features** and **Companions**. The Companions 
 
 **Available to summon** lists what your features and spells can bring into play, whether or not any of them are out. Friends, the beast companion, and the spirit are on this list before you summon them. **Summon** on a spell, or on Stompy, uses that feature: it posts the card, spends what the feature costs, and asks where a token goes. **Summon** on a friend who is not placed spends that friend's use and keeps them off the map for the time the feature states. A friend the feature says you may place gets **Place** after you summon them. The beast is chosen as Small, Medium, or Large from its row, and it is not placed. Each entry shows the rules that feature states. A rule the feature leaves unsaid stays off the row. The time a summon lasts stays on this row, and the Effects tab keeps its own list for the hero's effects.
 
-Not every companion stands on the map. Some ride your own token as a small badge at its corner, and some are not on the map at all — the rules abstract their position away, so there is nothing to place and nothing to collide with. Which of the three a creature is comes from the feature that brings it in, and you can tell at a glance: a companion that takes no square has no **Place** button.
+Not every companion stands on the map. Some ride your own token as a small badge at its corner, and some are not on the map at all — the rules abstract their position away, so there is nothing to place and nothing to collide with. Which of the three a creature is comes from the feature that brings it in, and you can tell at a glance: a companion that takes no square has no **Place** button. One of those is in play as soon as its card posts: the row on the card reads **Summoned**, with nothing to click.
 
 To change the image of a companion that rides on your token, click its picture in **Available to summon** or **Active summons**. Choose an image in Foundry’s file browser or upload one if you have permission. The picture belongs to this hero and stays on the token badge each time you summon that companion.
 

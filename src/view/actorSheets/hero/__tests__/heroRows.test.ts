@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import type { ActiveSummonLike } from '#utils/summons/activeSummonLike.js';
+import type { SummonDefinition } from '#utils/summons/summonRules.js';
 import {
+	blankHero,
 	dicePoolContext,
 	dicePoolHero,
 	heroContext,
+	heroItem,
 	heroTurn,
 	itemState,
 	manaCaster,
@@ -272,6 +276,81 @@ describe('itemRow', () => {
 
 			expect(itemRow(hero, item(hero, 'rage'), context).use).toMatchObject({
 				reason: `${SHARED}.reason.notEnough {"pool":"Charges"}`,
+			});
+		});
+	});
+
+	describe('a feature that waits on a summon', () => {
+		const spiritRule: SummonDefinition = {
+			identifier: 'lifebinding-spirit',
+			source: 'Lifebinding Spirit',
+			sourceId: 'spirit',
+			sourceImg: '',
+			creatureUuid: 'Actor.spirit',
+			resolvedMax: 1,
+			rules: {
+				presence: 'anchored',
+				broughtIn: 'action',
+				statedEnd: '',
+				controlInCombat: 'summoner',
+				controlOutOfCombat: null,
+				turnTiming: 'summonerTurn',
+				commandCost: null,
+				commandsPerTurn: null,
+				actionsPerTurn: null,
+				disposition: 'friendly',
+				onSceneChange: null,
+				whenUncommanded: null,
+				maxActive: '1',
+				atCap: 'replaceOldest',
+				endConditions: [],
+			},
+		};
+
+		const inPlay: ActiveSummonLike = {
+			id: 'cast1',
+			summonIdentifier: 'lifebinding-spirit',
+			sourceName: 'Lifebinding Spirit',
+			creatureName: 'Lifebinding Spirit',
+			creatureImg: '',
+			presence: 'anchored',
+			hasTokens: false,
+			count: 1,
+			sceneId: 'scene1',
+			sceneName: 'Ruins of Vaskal',
+			onThisScene: true,
+		};
+
+		const shepherd = (activeSummons: ActiveSummonLike[]) =>
+			blankHero({
+				system: {
+					summons: [spiritRule],
+					summonNeeds: [{ itemId: 'spiritHeal', summonIdentifier: 'lifebinding-spirit' }],
+				},
+				activeSummons,
+				items: [heroItem({ id: 'spiritHeal', type: 'feature', name: 'Spirit Heal' })],
+			});
+
+		it('is out with the feature that summons it named, and nothing to click', () => {
+			const hero = shepherd([]);
+			const view = itemRow(hero, item(hero, 'spiritHeal'), heroContext());
+
+			const reason = 'NIMBLE.summons.needs.notInPlay {"source":"Lifebinding Spirit"}';
+			expect(view.state).toBe('out');
+			expect(view.summary).toBe(reason);
+			expect(view.use).toBeNull();
+			expect(view.choice).toBeNull();
+		});
+
+		it('is usable once the summon is in play', () => {
+			const hero = shepherd([inPlay]);
+			const view = itemRow(hero, item(hero, 'spiritHeal'), heroContext());
+
+			expect(view.state).toBeUndefined();
+			expect(view.use).toEqual({
+				kind: 'act',
+				label: 'NIMBLE.actorSheet.parts.row.use {"name":"Spirit Heal"}',
+				intent: { kind: 'activate', itemId: 'spiritHeal' },
 			});
 		});
 	});

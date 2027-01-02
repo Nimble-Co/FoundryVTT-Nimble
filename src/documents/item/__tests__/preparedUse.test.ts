@@ -521,6 +521,38 @@ describe('a use of an Unusable item', () => {
 	});
 });
 
+describe('a use of an item that needs a summon in play', () => {
+	function needsSpirit(actor: Hero) {
+		const item = feature(actor);
+		Object.assign(actor.system, {
+			summonNeeds: [{ itemId: item.id, summonIdentifier: 'spirit' }],
+			summons: [{ identifier: 'spirit', source: 'Lifebinding Spirit' }],
+		});
+		return item;
+	}
+
+	it('is refused, naming what summons it, while nothing of its is in play', async () => {
+		const actor = hero({ mana: 5 });
+
+		expect(await needsSpirit(actor).prepareUse()).toBeNull();
+
+		expect(notices()).toEqual(['No summon from Lifebinding Spirit in play']);
+		expect(dialog.opened).toEqual([]);
+	});
+
+	it('goes ahead once a cast of that summon is in play', async () => {
+		const actor = hero({ mana: 5 });
+		const item = needsSpirit(actor);
+		actor.getFlag = (() => [
+			{ id: 'cast1', summonIdentifier: 'spirit', count: 1, tokenIds: ['t1'] },
+		]) as typeof actor.getFlag;
+
+		expect(await item.prepareUse()).not.toBeNull();
+
+		expect(notices()).toEqual([]);
+	});
+});
+
 describe('a use of an item whose effect is a transformation', () => {
 	/** Fire Bolt also puts Beastshift on its target, which turns it into `creatureUuid`. */
 	function shiftingSpell(actor: Hero, creatureUuid: string) {

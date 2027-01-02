@@ -6,7 +6,18 @@
 	"system": {
 		"macro": "",
 		"identifier": "lifebinding-spirit",
-		"rules": [],
+		"rules": [
+			{
+				"type": "needsSummon",
+				"disabled": false,
+				"id": "ImUwDuskN11RIHLv",
+				"identifier": "",
+				"label": "Spirit in play",
+				"predicate": {},
+				"priority": 1,
+				"summonIdentifier": "lifebinding-spirit"
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {
