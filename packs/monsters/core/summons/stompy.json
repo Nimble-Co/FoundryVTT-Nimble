@@ -181,7 +181,29 @@
 						"quantity": 1,
 						"type": "action"
 					},
-					"effects": [],
+					"effects": [
+						{
+							"id": "m4StompDmgR8kQ2n",
+							"type": "damage",
+							"damageType": "",
+							"formula": "@summonerLevel + @checkTotal",
+							"parentContext": null,
+							"parentNode": null,
+							"on": {
+								"hit": [
+									{
+										"id": "p6StompOutC3vN7w",
+										"type": "damageOutcome",
+										"outcome": "fullDamage",
+										"parentContext": "hit",
+										"parentNode": "m4StompDmgR8kQ2n"
+									}
+								]
+							},
+							"canCrit": false,
+							"canMiss": false
+						}
+					],
 					"showDescription": true,
 					"targets": {
 						"count": 1,
@@ -194,7 +216,7 @@
 						"width": 1
 					}
 				},
-				"description": "<p>Make a DC 10 Influence check. On a success, he moves 6 spaces in a direction you choose; on a failure, he moves towards YOU instead (\"YOU NOT FRIEND!\"). He deals everything in his path damage equal to LVL+Influence check.</p><p>ANY creature within 6 spaces of Stompy can use this ability once instead of an attack.</p>",
+				"description": "<p>Make a DC 10 Influence check. On a success, he moves 6 spaces in a direction you choose; on a failure, he moves towards YOU instead (\"YOU NOT FRIEND!\"). The card deals damage equal to the summoning Songweaver's level plus that check. Choose everyone in his path and apply it.</p><p>ANY creature within 6 spaces of Stompy can use this ability once instead of an attack.</p>",
 				"subtype": "action"
 			},
 			"effects": [],

@@ -12,6 +12,26 @@ interface CheckRoller {
 	): Promise<unknown>;
 }
 
+/** What the offered check came to. `unrolled` is a creature with no skill to roll. */
+export type OfferCheckResult =
+	| { kind: 'rolled'; total: number }
+	| { kind: 'cancelled' }
+	| { kind: 'unrolled' };
+
+function totalOf(card: unknown): number | null {
+	if (!card || typeof card !== 'object') return null;
+	const record = card as {
+		total?: unknown;
+		roll?: { total?: unknown };
+		rolls?: Array<{ total?: unknown }>;
+	};
+	const candidates = [record.rolls?.[0]?.total, record.roll?.total, record.total];
+	for (const candidate of candidates) {
+		if (typeof candidate === 'number' && Number.isFinite(candidate)) return candidate;
+	}
+	return null;
+}
+
 /**
  * Rolls the check an offered ability asks for, from the creature taking it up.
  *
@@ -27,13 +47,16 @@ export default async function offerSkillCheck(
 	skill: SkillKeyType,
 	dc: number | null,
 	sourceName: string,
-): Promise<boolean> {
+): Promise<OfferCheckResult> {
 	const roll = roller.rollSkillCheckToChat ?? roller.rollSkillCheck;
-	if (!roll) return false;
+	if (!roll) return { kind: 'unrolled' };
 
-	await roll.call(roller, skill, {
+	const card = await roll.call(roller, skill, {
 		dc,
 		checkHint: localize('NIMBLE.companions.offerCheckHint', { source: sourceName }),
 	});
-	return true;
+	const total = totalOf(card);
+	// A closed dialog posts nothing. The offer stays available.
+	if (total == null) return { kind: 'cancelled' };
+	return { kind: 'rolled', total };
 }
