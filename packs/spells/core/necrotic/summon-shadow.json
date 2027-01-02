@@ -20,6 +20,7 @@
 				"controlInCombat": "summoner",
 				"controlOutOfCombat": null,
 				"turnTiming": "summonerTurn",
+				"commandMode": "group",
 				"commandCost": 1,
 				"commandsPerTurn": 1,
 				"actionsPerTurn": null,
