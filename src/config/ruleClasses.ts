@@ -88,10 +88,12 @@ import { PoolEmptyEffectRule } from '../models/rules/poolEmptyEffect.js';
 import { PoolGainMessageRule } from '../models/rules/poolGainMessage.js';
 import { PoolMaxBonusRule } from '../models/rules/poolMaxBonus.js';
 import { PrimaryDieBonusRule } from '../models/rules/primaryDieBonus.js';
+import { RemoveSpellsRule } from '../models/rules/removeSpells.js';
 import { ReplaceFeatureRule } from '../models/rules/replaceFeature.js';
 import { ReplaceFeatureGroupRule } from '../models/rules/replaceFeatureGroup.js';
 import { RerollRule } from '../models/rules/reroll.js';
 import { ResourceCostRule } from '../models/rules/resourceCost.js';
+import { RestrictSpellSchoolsRule } from '../models/rules/restrictSpellSchools.js';
 import { RicochetRule } from '../models/rules/ricochet.js';
 import { SafeRestWoundsRule } from '../models/rules/safeRestWounds.js';
 import { SaveOnEventRule } from '../models/rules/saveOnEvent.js';
@@ -213,6 +215,8 @@ export const RULE_CLASSES = {
 	poolMaxBonus: PoolMaxBonusRule,
 	primaryDieBonus: PrimaryDieBonusRule,
 	reroll: RerollRule,
+	removeSpells: RemoveSpellsRule,
+	restrictSpellSchools: RestrictSpellSchoolsRule,
 	savingThrowBonus: SavingThrowBonusRule,
 	savingThrowRollMode: SavingThrowRollModeRule,
 	situationalRollMode: SituationalRollModeRule,
