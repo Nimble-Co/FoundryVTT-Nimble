@@ -523,18 +523,22 @@ describe('heroCompanionsTab in play', () => {
 		expect(groupOf(hero, 'availableToSummon')?.rows.map((row) => row.name)).toEqual([
 			'Summon Shadow',
 		]);
-		expect(groupOf(hero, 'available')?.rows[0].actions[0].intent).toEqual({
-			kind: 'tradeCompanionAbilities',
-			itemId: source.id,
-			optionId: `${size}-swap`,
-		});
-		hero.items.push(throat, protect);
+		expect(groupOf(hero, 'available')?.rows[0].actions).toEqual([]);
+		hero.items.push(protect);
+		const row = groupOf(hero, 'available')?.rows[0];
+		expect(row?.abilities?.map((item) => item.id)).toEqual([base, protect.id]);
+		expect(row?.img).toMatch(/^icons\/creatures\//);
+		source.system.companionName = 'Moss';
+		source.system.companionKind = 'Lynx';
+		hero.items.push(throat);
 		for (const combat of [null, heroTurn()]) {
 			const context = heroContext({ combat });
 			const card = heroCompanionsTab(hero, context).groups.find(
 				(group) => group.id === 'available',
 			)!.rows[0];
-			expect(card.name).toBe(label);
+			expect(card.name).toBe('Moss');
+			expect(card.subtitle).toContain(label);
+			expect(card.subtitle).toContain('Lynx');
 			expect(card.actions).toEqual([]);
 			const actions = heroActionsTab(hero, context).turnGroups.flatMap((group) => group.rows);
 			expect(card.abilities?.map((row) => row.id)).toEqual([base, throat.id, protect.id]);

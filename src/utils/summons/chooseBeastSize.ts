@@ -39,7 +39,7 @@ function heldSources(actor: BeastActor): Set<string> {
  */
 export default async function chooseBeastSize(actor: BeastActor, itemId: string): Promise<void> {
 	const feature = actor.items.get?.(itemId);
-	const { choices, chosen: current } = companionOptions(feature?.system?.levelUpOptions, [
+	const { choices, base: current } = companionOptions(feature?.system?.levelUpOptions, [
 		...heldSources(actor),
 	]);
 	if (current || !choices.length) return;
@@ -87,7 +87,7 @@ export default async function chooseBeastSize(actor: BeastActor, itemId: string)
 	}
 	if (
 		sources.length &&
-		!companionOptions(feature?.system?.levelUpOptions, [...heldSources(actor)]).chosen
+		!companionOptions(feature?.system?.levelUpOptions, [...heldSources(actor)]).base
 	) {
 		await actor.createEmbeddedDocuments('Item', sources, { renderSheet: false });
 	}

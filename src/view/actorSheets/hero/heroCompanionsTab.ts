@@ -412,45 +412,40 @@ export function heroCompanionsTab(
 		groups.push({
 			id: 'available',
 			label: localize(`${COMP}.groups.available`),
-			rows: permanent.map(({ summon, label, features, canChooseSize, trades }, index) => ({
-				id: `${summon.sourceId}:${summon.identifier}:${index}`,
-				name: label,
-				img: summon.sourceImg,
-				subtitle: [
-					label !== summon.source ? summon.source : '',
-					localize('NIMBLE.rules.summon.broughtIn.permanent'),
-				]
-					.filter(Boolean)
-					.join(' · '),
-				count: null,
-				facts: [],
-				actions: canChooseSize
-					? [
-							{
-								id: 'chooseSize',
-								label: localize(`${COMP}.chooseSize`),
-								icon: 'fa-solid fa-paw',
-								intent: { kind: 'chooseBeastSize', itemId: summon.sourceId },
-							},
-						]
-					: trades.map((trade) => ({
-							id: trade.id,
-							label: trades.length === 1 ? localize(`${COMP}.trade`) : trade.label,
-							icon: 'fa-solid fa-arrow-right-arrow-left',
-							intent: {
-								kind: 'tradeCompanionAbilities' as const,
-								itemId: summon.sourceId,
-								optionId: trade.id,
-							},
+			rows: permanent.map(
+				({ summon, label, features, canChooseSize, name, creature, image }, index) => ({
+					id: `${summon.sourceId}:${summon.identifier}:${index}`,
+					name: name || label,
+					...summonImage(actor, context, summon.identifier, true, name || label, image),
+					subtitle: [
+						name ? label : '',
+						creature,
+						label !== summon.source ? summon.source : '',
+						localize('NIMBLE.rules.summon.broughtIn.permanent'),
+					]
+						.filter(Boolean)
+						.join(' · '),
+					count: null,
+					facts: [],
+					actions: canChooseSize
+						? [
+								{
+									id: 'chooseSize',
+									label: localize(`${COMP}.chooseSize`),
+									icon: 'fa-solid fa-paw',
+									intent: { kind: 'chooseBeastSize', itemId: summon.sourceId },
+								},
+							]
+						: [],
+					abilities: features
+						.filter((item) => !item.unusable)
+						.map((item) => ({
+							...companionFeatureRow(actor, item, context, label),
+							drag: null,
+							remove: undefined,
 						})),
-				abilities: features
-					.filter((item) => !item.unusable)
-					.map((item) => ({
-						...companionFeatureRow(actor, item, context, label),
-						drag: null,
-						remove: undefined,
-					})),
-			})),
+				}),
+			),
 		});
 	}
 

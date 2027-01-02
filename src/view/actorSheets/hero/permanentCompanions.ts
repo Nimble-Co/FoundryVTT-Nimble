@@ -10,7 +10,9 @@ interface PermanentCompanion {
 	summon: SummonDefinition;
 	label: string;
 	canChooseSize: boolean;
-	trades: { id: string; label: string }[];
+	name: string;
+	creature: string;
+	image: string;
 	features: ItemLike[];
 }
 
@@ -38,17 +40,17 @@ export function permanentCompanions(actor: HeroActorLike): PermanentCompanion[] 
 		})
 		.map((summon) => {
 			const source = actor.items.find((item) => item.id === summon.sourceId);
-			const { choices, base, chosen, trades } = companionOptions(source?.system.levelUpOptions, [
-				...grants.keys(),
-			]);
-			const features = (chosen?.grants ?? []).flatMap(
-				(uuid) => grants.get(toSnapshotId(uuid) ?? uuid) ?? [],
-			);
+			const { choices, base } = companionOptions(source?.system.levelUpOptions, [...grants.keys()]);
+			const abilities = [...(base?.grants ?? []), ...(base?.companion?.abilities ?? [])];
+			const features = abilities.flatMap((uuid) => grants.get(toSnapshotId(uuid) ?? uuid) ?? []);
 			return {
 				summon,
 				label: base?.label || summon.source,
-				canChooseSize: !chosen && choices.length > 0,
-				trades,
+				canChooseSize: !base && choices.length > 0,
+				name: typeof source?.system.companionName === 'string' ? source.system.companionName : '',
+				creature:
+					typeof source?.system.companionKind === 'string' ? source.system.companionKind : '',
+				image: base?.companion?.image || summon.sourceImg,
 				features,
 			};
 		});
