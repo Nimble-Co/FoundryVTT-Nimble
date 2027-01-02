@@ -81,7 +81,9 @@ Minions are deliberately lightweight: no hit point tracking on the sheet, and th
 
 ## Companions
 
-A **Companion** is an NPC that joins the party: an Adventuring Companion, a sidekick, or a pet. It plays from a stat block the way a monster does, with two things a monster has not got.
+A **Companion** is an NPC that joins the party as an Adventuring Companion, a sidekick, or a pet. It uses a monster stat block and starts with a friendly token.
+
+Choose **Actors → Create Actor → Companion** to create one in the world. To link a new companion to a hero right away, open **Features → Companions** on the hero's sheet and choose **Create**. Use **Link** for a companion you already created.
 
 Its hit points are **per level**, because that is the only way the published companions print them: Grace, Lightbearer is 6/LVL, so at level 3 she has 18. Set **Hit points per level** on the Settings tab and the maximum follows the companion's level on its own. Leave it at 0 and the maximum stays whatever you typed, which is what a pet with flat hit points wants.
 
