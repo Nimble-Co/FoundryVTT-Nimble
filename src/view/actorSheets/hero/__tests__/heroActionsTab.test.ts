@@ -388,6 +388,26 @@ describe('heroActionsTab', () => {
 			]);
 		});
 
+		it('hides a blocked summon while pending or placed but permits other choices and replacements', () => {
+			const hero = shepherd(true);
+			const cast = hero.activeSummons[0];
+			const summon = hero.system.summons![0];
+			hero.system.summonNeeds = [];
+			summon.rules.endConditions = [];
+			summon.rules.atCap = 'block';
+			summon.sourceId = 'call';
+			hero.items.push(featureItem('call', 'Call Ally', { cost: { type: 'action' } }));
+			const call = () => row(heroActionsTab(hero, heroContext()).turnGroups, 'call');
+			expect(call()).toBeUndefined();
+			hero.activeSummons = [{ ...cast, count: 0, pendingCount: 1 }];
+			expect(call()).toBeUndefined();
+			summon.rules.atCap = 'replaceOldest';
+			expect(call()?.use?.kind).toBe('act');
+			summon.rules.atCap = 'block';
+			hero.system.summons!.push({ ...summon, identifier: 'another' });
+			expect(call()?.use?.kind).toBe('act');
+		});
+
 		it('keeps a homebrew feature on Actions if any of its summons lasts beyond combat', () => {
 			const hero = shepherd(false);
 			const summons = hero.system.summons!;
