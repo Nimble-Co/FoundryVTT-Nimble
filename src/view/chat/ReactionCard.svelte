@@ -96,7 +96,11 @@
 
 	{#if chatMessage}
 		<div class="reaction-card__message">
-			{@html chatMessage}
+			{#if reactionType === 'defend' && state.defendNote}
+				{chatMessage}
+			{:else}
+				{@html chatMessage}
+			{/if}
 		</div>
 	{/if}
 

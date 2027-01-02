@@ -24,6 +24,8 @@ export interface DefendOption {
 
 /** A "When you Defend" option: a tick under the rows. */
 export interface DefendTick {
+	/** Shown as an alternative to a normal Defend. */
+	defenseChoice?: boolean;
 	id: string;
 	label: string;
 	/** What it does or costs, under the label. Empty for none. */

@@ -112,6 +112,20 @@ describe('offerDefendOptionAttacks', () => {
 		globals().game.user.isGM = isGMBefore;
 	});
 
+	it('rolls an explicitly selected counterattack against the attacker without asking again', async () => {
+		const selected = rule('1d4+@level');
+		await offerDefendOptionAttacks({
+			rules: [selected],
+			selected: [selected],
+			actor: { name: 'Hero', getRollData: () => ({ level: 3 }) } as unknown as Actor.Implementation,
+			card: card(),
+		});
+		expect(confirm()).not.toHaveBeenCalled();
+		expect(created).toMatchObject([
+			{ type: 'feature', system: { name: 'Protect Me!', targets: [TARGET] } },
+		]);
+	});
+
 	it('asks nothing when the formula is empty', async () => {
 		await offerDefendOptionAttacks({
 			rules: [rule(null), rule('   ')],

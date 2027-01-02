@@ -6,6 +6,7 @@ import type {
 	WholeRoundDefend,
 } from '#types/defend.d.ts';
 import { cardOf as findCard } from '#utils/chat/inlineUses.js';
+import { ruleLabel, rulesOfType } from '../actor/actorRules.js';
 import { CONDITION_REPLACED_OPTION } from '../actor/applyConditionToActor.js';
 import { applyEffectHere, payloadFromEffect } from '../actor/applyEffectToActor.js';
 import { itemEffectOf } from '../actor/itemEffectOf.js';
@@ -14,6 +15,7 @@ import { queueCardWrite, runReaction } from '../chat/reactionRun.js';
 import { giveBack } from '../cost/costLedger.js';
 import { giveBackReactions } from '../incomingReactions/giveBackReactions.js';
 import localize from '../localize.js';
+import { defendChoiceText } from './defendOptions.js';
 import { cardTakesDefends, damageAppliedTo, defendsOf } from './defendRecords.js';
 import {
 	EXTRA_DEFEND_FLAG,
@@ -89,7 +91,45 @@ async function writeDefend(request: DefendRequest, userId: string): Promise<stri
 	await addFullBlockLines(card as never, record);
 	await affectAttacker(card, record);
 	await setRoundMarks(record, request);
+	if (record.outcome === 'miss') await postMissDefense(card, record);
 	return null;
+}
+
+/** Only the GM who accepted the Defend announces it, even for a remote player. */
+async function postMissDefense(card: DefendCard, record: DefendRecord): Promise<void> {
+	const actor = fromUuidSync(record.actorUuid) as
+		| (Actor.Implementation & { rules?: unknown })
+		| null;
+	if (!actor) return;
+	const rule = rulesOfType(actor, 'defendOption').find(
+		(candidate) =>
+			candidate.outcome === 'miss' &&
+			record.options.some(
+				(use) => use.itemUuid === candidate.parentDocument?.uuid && use.ruleId === candidate.id,
+			),
+	);
+	if (!rule) return;
+	const defendNote = defendChoiceText(actor, rule);
+	if (!defendNote) return;
+	await ChatMessage.create({
+		author: record.userId,
+		speaker: ChatMessage.getSpeaker({ actor }),
+		whisper: card.whisper,
+		blind: card.blind,
+		type: 'reaction',
+		system: {
+			actorName: actor.name,
+			actorType: actor.type,
+			image: actor.img,
+			permissions: actor.permission,
+			rollMode: 0,
+			reactionType: 'defend',
+			armorValue: null,
+			defendLabel: ruleLabel(rule),
+			defendNote,
+			targets: [],
+		},
+	} as unknown as ChatMessage.CreateData);
 }
 
 async function setRoundMarks(record: DefendRecord, request: DefendRequest): Promise<void> {
