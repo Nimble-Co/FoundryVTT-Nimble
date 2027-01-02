@@ -1,5 +1,6 @@
 import { SYSTEM_ID } from '#system';
 import type { MeasurableTokenDocument, TokenPosition } from '#types/movement.js';
+import { userItemDescription } from '#utils/documents/userItemDescription.js';
 import type { OfferToNearbyRule } from '../../models/rules/offerToNearby.js';
 import { rulesOfType } from '../actor/actorRules.js';
 import { areAllies } from '../movement/alliesWithin.js';
@@ -35,9 +36,19 @@ export function offerUsageOf(actor: OfferActor | null | undefined): OfferUsage {
 export function nearbyAbilityOf(
 	token: TokenDocument,
 	rule: OfferToNearbyRule,
+	range = rule.resolvedRange(),
 ): NearbyAbility | null {
 	const item = rule.item;
 	if (!item?.uuid) return null;
+	const { activation } = (item.system ?? {}) as {
+		activation?: { effects?: { type: string; formula?: string; damageType?: string }[] };
+	};
+	const damage: NearbyAbility['damage'] = [];
+	// Conditional damage belongs to its branch, not the guaranteed damage line.
+	for (const effect of activation?.effects ?? []) {
+		if (effect?.type === 'damage' && effect.formula)
+			damage.push({ formula: effect.formula, damageType: effect.damageType ?? '' });
+	}
 	return {
 		// Foundry expands dots in flag keys into nested objects.
 		offerId: `${token.id}:${item.uuid.replaceAll('.', '-')}`,
@@ -48,6 +59,13 @@ export function nearbyAbilityOf(
 		replaces: rule.replaces,
 		checkSkill: rule.checkSkill,
 		checkDc: rule.resolvedCheckDc(),
+		successText: rule.successText,
+		failureText: rule.failureText,
+		range,
+		whoMayUse: rule.whoMayUse,
+		usesPerCreature: rule.usesPerCreature,
+		description: rule.sheetText?.trim() || (item.system ? userItemDescription(item) : ''),
+		damage,
 	};
 }
 
@@ -101,15 +119,11 @@ export default function collectNearbyOffers(
 		);
 
 		for (const [index, rule] of rules.entries()) {
-			const ability = nearbyAbilityOf(offering, rule);
+			if (distance > ranges[index]) continue;
+			const ability = nearbyAbilityOf(offering, rule, ranges[index]);
 			if (!ability) continue;
 			candidates.push({
 				...ability,
-				range: ranges[index],
-				whoMayUse: rule.whoMayUse,
-				usesPerCreature: rule.usesPerCreature,
-				successText: rule.successText,
-				failureText: rule.failureText,
 				distance,
 				isAlly: areAllies(offering as TokenDocument, myToken),
 				isHero: actor.type === 'character',

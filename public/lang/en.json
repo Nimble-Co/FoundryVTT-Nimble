@@ -221,6 +221,14 @@
 					},
 					"nearbyNote": "These abilities are available while you’re within range.",
 					"nearbyFrom": "From {source}",
+					"nearbyActor": "the acting creature",
+					"nearbyLevel": "Summoner’s level",
+					"nearbyTotal": "{skill} check total",
+					"nearbyDamage": "{formula} · {type}",
+					"nearbyRange": "{who} within {range} spaces",
+					"nearbyAdjacent": "{who} within 1 space",
+					"nearbyOnce": "Once per creature",
+					"nearbyUses": "{count} per creature",
 					"replaces": {
 						"attack": "Instead of an attack",
 						"action": "1 action",
@@ -5322,6 +5330,8 @@
 					"label": "Against DC",
 					"hint": "A number or formula. Empty rolls the check with no DC, for the table to judge."
 				},
+				"sheetText": "Sheet description",
+				"sheetTextHint": "Shown above the outcomes and damage. Leave blank to use the item description.",
 				"successText": "On a successful check",
 				"failureText": "On a failed check",
 				"resultHint": "Instructions to show on the card. Use {actor} for the creature making the check.",

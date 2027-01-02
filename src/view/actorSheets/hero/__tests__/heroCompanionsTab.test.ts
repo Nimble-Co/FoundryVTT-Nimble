@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { CompanionLike } from '#utils/companions/companionLike.js';
 import type { ActiveSummonLike } from '#utils/summons/activeSummonLike.js';
@@ -93,6 +94,9 @@ describe('heroCompanionsTab', () => {
 			replaces: 'attack',
 			checkSkill: 'influence',
 			resolvedCheckDc: () => 10,
+			resolvedRange: () => 6,
+			whoMayUse: 'any',
+			usesPerCreature: 1,
 		};
 		const token = { id: 'giant', name: 'Stompy', actor: { rules: [rule] } };
 		const tokens = new Map([[token.id, token]]);
@@ -134,6 +138,25 @@ describe('heroCompanionsTab', () => {
 					},
 				},
 			]);
+			// A placed creature can have a blank item description. Its rules still describe the action.
+			const giant = JSON.parse(readFileSync('packs/monsters/core/summons/stompy.json', 'utf8'));
+			const stomp = giant.items.find((entry: { name: string }) => entry.name === "Stompy's Stomp");
+			Object.assign(item.system, stomp.system, { description: '' });
+			Object.assign(rule, stomp.system.rules[0]);
+			hero.activeSummons = summons();
+			const [expanded] = actions()!;
+			expect(expanded.summary).toContain('checkVsDC');
+			expect(expanded.description).toContain('Everyone in Stompy’s path');
+			expect(expanded.facts).toEqual([
+				['NIMBLE.ui.heroicActions.assess.success', expect.stringContaining('6 spaces')],
+				['NIMBLE.ui.heroicActions.assess.failure', expect.stringContaining('YOU NOT FRIEND!')],
+				['NIMBLE.actorSheet.shared.facts.damage', expect.stringContaining('bludgeoning')],
+				['NIMBLE.actorSheet.shared.facts.range', expect.stringContaining('nearbyRange')],
+				['NIMBLE.actorSheet.shared.facts.uses', expect.stringContaining('nearbyOnce')],
+			]);
+			expect(expanded.facts[2][1]).toContain('nearbyLevel');
+			expect(expanded.facts[2][1]).toContain('influence');
+			expect(JSON.stringify(expanded.facts)).not.toMatch(/[{]actor[}]|@summonerLevel|@checkTotal/);
 			tokens.clear();
 			hero.activeSummons = summons();
 			expect(actions()).toBeUndefined();

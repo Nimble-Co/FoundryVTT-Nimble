@@ -1,6 +1,5 @@
 import { rulesOfType } from '#utils/actor/actorRules.js';
 import { nearbyAbilityOf } from '#utils/companions/collectNearbyOffers.js';
-import { userItemDescription } from '#utils/documents/userItemDescription.js';
 import type { ActiveSummonLike } from './activeSummonLike.js';
 import { activeSummonsOf } from './activeSummons.js';
 
@@ -35,13 +34,9 @@ export default function resolveActiveSummons(
 			if (summon.sceneId !== currentSceneId || (token.hidden && !game.user?.isGM)) continue;
 			for (const rule of rulesOfType(token.actor as never, 'offerToNearby')) {
 				const ability = nearbyAbilityOf(token, rule);
-				if (
-					!ability ||
-					!rule.item ||
-					nearbyAbilities.some((entry) => entry.offerId === ability.offerId)
-				)
+				if (!ability || nearbyAbilities.some((entry) => entry.offerId === ability.offerId))
 					continue;
-				nearbyAbilities.push({ ...ability, description: userItemDescription(rule.item) });
+				nearbyAbilities.push(ability);
 			}
 		}
 		const creature = summon.creatureUuid

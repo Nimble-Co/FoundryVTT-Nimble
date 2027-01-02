@@ -165,6 +165,7 @@
 						"whoMayUse": "any",
 						"checkSkill": "influence",
 						"checkDc": "10",
+						"sheetText": "Everyone in Stompy’s path takes damage whether the check succeeds or fails.",
 						"successText": "Move Stompy 6 spaces in the direction {actor} chooses.",
 						"failureText": "Move Stompy toward {actor}. “YOU NOT FRIEND!”",
 						"usesPerCreature": 1,

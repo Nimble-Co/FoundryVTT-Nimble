@@ -37,6 +37,9 @@ describe('heroActionsTab', () => {
 				replaces: 'attack',
 				checkSkill: 'influence',
 				checkDc: 10,
+				range: 6,
+				whoMayUse: 'any',
+				usesPerCreature: 1,
 				usesLeft: 1,
 			},
 		];
@@ -44,7 +47,11 @@ describe('heroActionsTab', () => {
 		expect(group(turnGroups, 'nearby')?.rows).toMatchObject([
 			{
 				fields: [],
-				facts: [],
+				summary: expect.stringContaining('checkVsDC'),
+				facts: [
+					['NIMBLE.actorSheet.shared.facts.range', expect.stringContaining('nearbyRange')],
+					['NIMBLE.actorSheet.shared.facts.uses', expect.stringContaining('nearbyOnce')],
+				],
 				use: {
 					kind: 'act',
 					label: expect.stringContaining("Stompy's Stomp"),
