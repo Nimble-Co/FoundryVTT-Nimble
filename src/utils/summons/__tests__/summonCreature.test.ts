@@ -8,6 +8,10 @@ vi.mock('../../../canvas/pickTokenSpot.js', () => ({
 	default: vi.fn(async () => ({ x: 200, y: 300 })),
 }));
 
+vi.mock('../summonLifetime.js', () => ({
+	startSummonLifetime: vi.fn(async () => null),
+}));
+
 import type { SummonDefinition, SummonRules } from '../summonRules.js';
 
 const rules: SummonRules = {
