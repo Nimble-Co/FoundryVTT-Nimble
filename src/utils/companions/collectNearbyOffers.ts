@@ -6,6 +6,7 @@ import { areAllies } from '../movement/alliesWithin.js';
 import { spacesBetween } from '../movement/spacesBetween.js';
 import {
 	availableNearbyOffers,
+	type NearbyAbility,
 	type NearbyOffer,
 	type NearbyOfferCandidate,
 	type OfferUsage,
@@ -28,6 +29,26 @@ export function offerUsageOf(actor: OfferActor | null | undefined): OfferUsage {
 			([, value]) => typeof value === 'number',
 		),
 	) as OfferUsage;
+}
+
+/** The ability belongs to the source token even when nobody can use it right now. */
+export function nearbyAbilityOf(
+	token: TokenDocument,
+	rule: OfferToNearbyRule,
+): NearbyAbility | null {
+	const item = rule.item;
+	if (!item?.uuid) return null;
+	return {
+		// Foundry expands dots in flag keys into nested objects.
+		offerId: `${token.id}:${item.uuid.replaceAll('.', '-')}`,
+		itemUuid: item.uuid,
+		name: item.name ?? '',
+		img: item.img ?? '',
+		sourceName: token.name ?? '',
+		replaces: rule.replaces,
+		checkSkill: rule.checkSkill,
+		checkDc: rule.resolvedCheckDc(),
+	};
 }
 
 function positionOf(token: TokenDocument): TokenPosition {
@@ -80,30 +101,19 @@ export default function collectNearbyOffers(
 		);
 
 		for (const [index, rule] of rules.entries()) {
-			const item = (rule as unknown as { item?: { uuid?: string; name?: string; img?: string } })
-				.item;
-			if (!item?.uuid) continue;
-
-			// Foundry expands dots in flag keys into nested objects.
-			const offerId = `${offering.id}:${item.uuid.replaceAll('.', '-')}`;
+			const ability = nearbyAbilityOf(offering, rule);
+			if (!ability) continue;
 			candidates.push({
-				offerId,
-				itemUuid: item.uuid,
-				name: item.name ?? '',
-				img: item.img ?? '',
-				sourceName: (offering as { name?: string | null }).name ?? '',
+				...ability,
 				range: ranges[index],
 				whoMayUse: rule.whoMayUse,
 				usesPerCreature: rule.usesPerCreature,
-				replaces: rule.replaces,
-				checkSkill: rule.checkSkill,
-				checkDc: rule.resolvedCheckDc(),
 				successText: rule.successText,
 				failureText: rule.failureText,
 				distance,
 				isAlly: areAllies(offering as TokenDocument, myToken),
 				isHero: actor.type === 'character',
-				usedCount: usage[offerId] ?? 0,
+				usedCount: usage[ability.offerId] ?? 0,
 			});
 		}
 	}

@@ -35,7 +35,7 @@ export interface NearbyOfferCandidate {
 	usedCount: number;
 }
 
-export interface NearbyOffer {
+export interface NearbyAbility {
 	offerId: string;
 	itemUuid: string;
 	name: string;
@@ -44,6 +44,9 @@ export interface NearbyOffer {
 	replaces: OfferReplaces;
 	checkSkill: string | null;
 	checkDc: number | null;
+}
+
+export interface NearbyOffer extends NearbyAbility {
 	successText?: string;
 	failureText?: string;
 	usesLeft: number;

@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CompanionLike } from '#utils/companions/companionLike.js';
 import type { ActiveSummonLike } from '#utils/summons/activeSummonLike.js';
+import resolveActiveSummons from '#utils/summons/resolveActiveSummons.js';
 import type { SummonDefinition } from '#utils/summons/summonRules.js';
 import {
 	blankHero,
@@ -79,27 +80,66 @@ const groupOf = (actor: HeroActorLike, id: string) =>
 	heroCompanionsTab(actor, heroContext()).groups.find((group) => group.id === id);
 
 describe('heroCompanionsTab', () => {
-	it('shows the same nearby action only under the token offering it', () => {
-		const hero = heroWith({
-			activeSummons: [inPlay({ tokenIds: ['giant'], count: 1 })],
-			nearbyOffers: ['giant', 'other'].map((id) => ({
-				offerId: `${id}:stomp`,
-				itemUuid: 'Item.stomp',
-				name: 'Stomp',
-				img: '',
-				sourceName: 'Stompy',
-				replaces: 'attack' as const,
-				checkSkill: 'influence',
-				checkDc: 10,
-				usesLeft: 1,
-			})),
-		});
-		const actions = () => groupOf(hero, 'activeSummons')?.rows[0].abilities;
-		expect(actions()).toMatchObject([
-			{ use: { kind: 'act', intent: { kind: 'useNearbyOffer', offerId: 'giant:stomp' } } },
-		]);
-		hero.nearbyOffers = [];
-		expect(actions()).toEqual([]);
+	it('keeps the placed summon’s expandable ability when the hero cannot use it personally', () => {
+		const item = {
+			uuid: 'Item.stomp',
+			name: "Stompy's Stomp",
+			img: 'giant.webp',
+			system: { description: '<p>Move 6 spaces.</p>' },
+		};
+		const rule = {
+			type: 'offerToNearby',
+			item,
+			replaces: 'attack',
+			checkSkill: 'influence',
+			resolvedCheckDc: () => 10,
+		};
+		const token = { id: 'giant', name: 'Stompy', actor: { rules: [rule] } };
+		const tokens = new Map([[token.id, token]]);
+		const scene = { id: 'scene1', tokens };
+		const cast = {
+			id: 'cast1',
+			summonIdentifier: 'giant',
+			sceneId: scene.id,
+			tokenIds: [token.id],
+			count: 1,
+		};
+		vi.stubGlobal('canvas', { scene });
+		vi.stubGlobal('game', { scenes: new Map([[scene.id, scene]]), user: { isGM: false } });
+		try {
+			const summons = () => resolveActiveSummons({ getFlag: () => [cast] });
+			const hero = heroWith({ activeSummons: summons() });
+			const actions = () => groupOf(hero, 'activeSummons')?.rows[0].abilities;
+			const ability = hero.activeSummons[0].nearbyAbilities![0];
+			hero.nearbyOffers = [{ ...ability, usesLeft: 1 }];
+			expect(actions()).toMatchObject([
+				{
+					name: "Stompy's Stomp",
+					img: 'giant.webp',
+					description: 'Move 6 spaces.',
+					use: { kind: 'act', intent: { kind: 'useNearbyOffer', offerId: 'giant:Item-stomp' } },
+				},
+			]);
+			hero.nearbyOffers = [{ ...ability, offerId: 'other:Item-stomp', usesLeft: 1 }];
+			expect(actions()).toMatchObject([
+				{ use: { intent: { kind: 'chooseOfferUser', offerId: 'giant:Item-stomp' } } },
+			]);
+			hero.nearbyOffers = [];
+			expect(actions()).toMatchObject([
+				{
+					description: 'Move 6 spaces.',
+					use: {
+						kind: 'act',
+						intent: { kind: 'chooseOfferUser', itemUuid: item.uuid, offerId: 'giant:Item-stomp' },
+					},
+				},
+			]);
+			tokens.clear();
+			hero.activeSummons = summons();
+			expect(actions()).toBeUndefined();
+		} finally {
+			vi.unstubAllGlobals();
+		}
 	});
 
 	it('offers placement and dismissal before a token exists', () => {

@@ -15,6 +15,7 @@ import { getActiveCombatant } from '#utils/combat/combatTurnSync.js';
 import { initiativeRollLock } from '#utils/combat/initiativeRollLock.js';
 import { markTurnUse } from '#utils/combat/perTurnUse.js';
 import { queueCombatantMutationWithFreshDocument } from '#utils/combat/queueCombatantMutationWithFreshDocument.js';
+import chooseOfferUser from '#utils/companions/chooseOfferUser.js';
 import {
 	chooseCompanion,
 	createCompanion,
@@ -478,6 +479,9 @@ export function createHeroPerform(actor: NimbleCharacter, sheet: HeroPerformShee
 				return;
 			case 'removeCompanionToken':
 				await removeCompanionToken(intent.uuid);
+				return;
+			case 'chooseOfferUser':
+				await chooseOfferUser(intent.itemUuid, intent.name, intent.offerId);
 				return;
 			case 'useNearbyOffer':
 				await useNearbyOffer(actor as never, intent.offerId);

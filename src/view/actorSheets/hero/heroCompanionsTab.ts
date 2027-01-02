@@ -4,6 +4,7 @@ import describeSummonRules from '#utils/summons/describeSummonRules.js';
 import { summonImageOf } from '#utils/summons/summonImage.js';
 import type { SummonDefinition, SummonRules } from '#utils/summons/summonRules.js';
 import { placeOf } from '../shared/placeOf.ts';
+import { plainText } from '../shared/plainText.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
 import { commandRows } from './commandRows.ts';
 import type { HeroIntent } from './heroIntent.ts';
@@ -199,10 +200,22 @@ function summonRow(
 	const { localize, format } = context;
 	const actions: CompanionAction[] = [];
 	const abilities = commandRows(actor, context, { castId: summon.id, grouped });
-	for (const offer of actor.nearbyOffers) {
-		if (summon.tokenIds?.some((id) => offer.offerId.startsWith(`${id}:`))) {
-			abilities.push(nearbyOfferRow(offer, context));
+	for (const ability of summon.nearbyAbilities ?? []) {
+		const { offerId, itemUuid, name, checkSkill, checkDc } = ability;
+		const canUse = actor.nearbyOffers.some((offer) => offer.offerId === offerId);
+		const row = nearbyOfferRow(
+			ability,
+			context,
+			canUse ? undefined : { kind: 'chooseOfferUser', offerId, itemUuid, name },
+		);
+		row.description = plainText(ability.description);
+		if (checkSkill && checkDc != null) {
+			row.summary = format('NIMBLE.ui.heroicActions.assess.checkVsDC', {
+				skill: localize(`NIMBLE.skills.${checkSkill}`),
+				dc: String(checkDc),
+			});
 		}
+		abilities.push(row);
 	}
 	for (const need of actor.system.summonNeeds ?? []) {
 		if (need.summonIdentifier !== summon.summonIdentifier) continue;

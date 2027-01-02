@@ -103,6 +103,7 @@ export type HeroIntent =
 	| { kind: 'placePendingSummon'; summonId: string }
 	| { kind: 'placeSummon'; summonId: string }
 	| { kind: 'useNearbyOffer'; offerId: string }
+	| { kind: 'chooseOfferUser'; offerId: string; itemUuid: string; name: string }
 	| { kind: 'exportPdf' }
 	| { kind: 'exportJson' }
 	| { kind: 'setSpellsBy'; value: SpellsBy }
