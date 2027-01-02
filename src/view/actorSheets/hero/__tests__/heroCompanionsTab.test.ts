@@ -510,7 +510,7 @@ describe('heroCompanionsTab in play', () => {
 			source: source.name,
 			sourceId: source.id,
 			identifier: 'beast-companion',
-			resolvedMax: null,
+			resolvedMax: Number(source.system.rules[0].maxActive),
 			rules: source.system.rules[0],
 		});
 		const hero = heroWith({
@@ -523,6 +523,11 @@ describe('heroCompanionsTab in play', () => {
 		expect(groupOf(hero, 'availableToSummon')?.rows.map((row) => row.name)).toEqual([
 			'Summon Shadow',
 		]);
+		expect(groupOf(hero, 'available')?.rows[0].actions[0].intent).toEqual({
+			kind: 'tradeCompanionAbilities',
+			itemId: source.id,
+			optionId: `${size}-swap`,
+		});
 		hero.items.push(throat, protect);
 		for (const combat of [null, heroTurn()]) {
 			const context = heroContext({ combat });
@@ -533,10 +538,15 @@ describe('heroCompanionsTab in play', () => {
 			expect(card.actions).toEqual([]);
 			const actions = heroActionsTab(hero, context).turnGroups.flatMap((group) => group.rows);
 			expect(card.abilities?.map((row) => row.id)).toEqual([base, throat.id, protect.id]);
+			expect(card.abilities?.map((ability) => ability.name)).toEqual([
+				pack(base).name.split(' - ')[1],
+				'Go for the Throat!',
+				'Protect Me!',
+			]);
 			for (const ability of card.abilities!) {
 				expect(ability.description).toBeTruthy();
 				expect(actions.filter((row) => row.id === ability.id)).toMatchObject([
-					{ use: ability.use },
+					{ name: ability.name, use: ability.use },
 				]);
 				if (ability.id === throat.id || ability.id === 'small-keen-eyes') {
 					expect(ability.use).toMatchObject({

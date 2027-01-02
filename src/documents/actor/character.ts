@@ -33,7 +33,9 @@ import findMissingLevelSelections, {
 	type MissingLevelSelection,
 } from '#utils/classProgression/findMissingLevelSelections.ts';
 import { buildClassFeatureIndex } from '#utils/classProgression/getClassFeatures.ts';
-import type { ReleasedPick } from '#utils/classProgression/planSubclassOptions.ts';
+import planSubclassOptions, {
+	type ReleasedPick,
+} from '#utils/classProgression/planSubclassOptions.ts';
 import subclassFeatureGroup from '#utils/classProgression/subclassFeatureGroup.ts';
 import localize from '#utils/localize.js';
 import collectHeldPicks, {
@@ -51,6 +53,7 @@ import resolveOptionSwapOffer from '#utils/optionSwap/resolveOptionSwapOffer.ts'
 import summarizeOptionSwap from '#utils/optionSwap/summarizeOptionSwap.ts';
 import { getHighestSpellTier } from '#utils/spell/getHighestSpellTier.ts';
 import { GRANTED_SPELL_CREATE } from '#utils/spell/grantedSpellLink.ts';
+import companionOptions, { companionAbilityName } from '#utils/summons/companionOptions.ts';
 import CharacterMetaConfigDialog from '#view/dialogs/CharacterMetaConfigDialog.svelte';
 import getDeterministicBonus from '../../dice/getDeterministicBonus.ts';
 import { NimbleRoll } from '../../dice/NimbleRoll.js';
@@ -1901,6 +1904,102 @@ export class NimbleCharacter extends NimbleBaseActor<'character'> {
 		return plan;
 	}
 
+	/** Apply the same configured replacement as Level Up to an existing companion. */
+	async tradeCompanionAbilities(itemId: string, optionId: string): Promise<void> {
+		if (!this.isOwner || refuseWhileActorTransformed(this)) return;
+		const words = 'NIMBLE.actorSheet.hero.companions';
+		const planTrade = () => {
+			const parent = this.items.get(itemId);
+			if (parent?.type !== 'feature') return null;
+			const owned = this.items.filter((item) => item.isType('feature'));
+			const sources = owned.flatMap((item) => item._stats?.compendiumSource ?? []);
+			const { trades, base, has } = companionOptions(parent.system.levelUpOptions, sources);
+			const trade = trades.find((choice) => choice.id === optionId);
+			if (!trade || !base) return null;
+			const level = trade.levels[0] ?? parent.system.gainedAtLevel;
+			if (
+				!level ||
+				!Object.values(this.classes).some((entry) => entry && entry.system.classLevel >= level)
+			)
+				return null;
+			const history = this.system.levelUpHistory;
+			const { release } = planSubclassOptions({
+				incoming: [parent],
+				owned,
+				selectedOptions: new Map([[parent.uuid, optionId]]),
+				level,
+				history,
+			});
+			// A missing initial pick is an open slot. Never take a later level's choice to fill it.
+			const dropped = release.filter(
+				(pick) => pick.level < level || pick.level === Number.MAX_SAFE_INTEGER,
+			);
+			const grants = trade.grants.filter((uuid) => !has(uuid));
+			return { level, dropped, grants, label: base.label };
+		};
+		const plan = planTrade();
+		if (!plan || !plan.grants.length) return;
+		const grants: Item.CreateData[] = [];
+		const names: string[] = [];
+		for (const uuid of plan.grants) {
+			const feature = await fromUuid(uuid as `Item.${string}`);
+			if (feature?.type !== 'feature') {
+				ui.notifications?.error(localize('NIMBLE.optionSwap.grantFailed'));
+				return;
+			}
+			const source = feature.toObject();
+			source._stats.compendiumSource = uuid;
+			grants.push(source as object as Item.CreateData);
+			names.push(companionAbilityName(feature.name, plan.label));
+		}
+		const previous = plan.dropped.map((pick) => this.items.get(pick.id)?.name);
+		const question = localize(`${words}.${previous.length ? 'tradeConfirm' : 'tradeOpen'}`, {
+			old: previous.join(', '),
+		});
+		const confirmed = await foundry.applications.api.DialogV2.confirm({
+			window: { title: localize(`${words}.trade`) },
+			content: `<p>${foundry.utils.escapeHTML(question)}</p><ul>${names.map((name) => `<li>${foundry.utils.escapeHTML(name)}</li>`).join('')}</ul>`,
+			yes: { label: localize(`${words}.trade`) },
+			no: { label: localize('NIMBLE.ui.cancel') },
+			rejectClose: false,
+			modal: true,
+		});
+		if (confirmed !== true) return;
+		if (JSON.stringify(planTrade()) !== JSON.stringify(plan)) {
+			ui.notifications?.warn(localize(`${words}.tradeChanged`));
+			return;
+		}
+		const removed = plan.dropped.map((pick) => this.items.get(pick.id)!.toObject());
+		const ids = new Set(plan.dropped.map((pick) => pick.id));
+		const history = this.system.levelUpHistory;
+		let created: unknown[] = [];
+		try {
+			created = (await this.createEmbeddedDocuments('Item', grants, { renderSheet: false })) ?? [];
+			if (created.length !== grants.length) throw new Error('Incomplete companion trade');
+			const added = created.map((doc) => (doc as { id: string }).id);
+			const updated = history.map((entry) => {
+				const grantedFeatureIds = entry.grantedFeatureIds.filter((id) => !ids.has(id));
+				if (entry.level !== plan.level) return { ...entry, grantedFeatureIds };
+				const released = plan.dropped
+					.filter((pick) => pick.uuid)
+					.map(({ uuid, level }) => ({ uuid, level }));
+				return {
+					...entry,
+					grantedFeatureIds: [...grantedFeatureIds, ...added],
+					releasedFeatures: [...(entry.releasedFeatures ?? []), ...released],
+				};
+			});
+			if (ids.size) await this.deleteEmbeddedDocuments('Item', [...ids]);
+			if ([...ids].some((id) => this.items.get(id)))
+				throw new Error('Incomplete companion replacement');
+			const updates: Record<string, unknown> = { 'system.levelUpHistory': updated };
+			await this.update(updates);
+		} catch (error) {
+			console.error('Nimble | companion trade failed', error);
+			await this.#undoOptionSwap(created, removed);
+			ui.notifications?.error(localize('NIMBLE.optionSwap.swapFailed'));
+		}
+	}
 	/**
 	 * Puts the character back as they were after a swap failed mid-write.
 	 *

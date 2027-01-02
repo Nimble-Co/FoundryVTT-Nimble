@@ -412,7 +412,7 @@ export function heroCompanionsTab(
 		groups.push({
 			id: 'available',
 			label: localize(`${COMP}.groups.available`),
-			rows: permanent.map(({ summon, label, features, canChooseSize }, index) => ({
+			rows: permanent.map(({ summon, label, features, canChooseSize, trades }, index) => ({
 				id: `${summon.sourceId}:${summon.identifier}:${index}`,
 				name: label,
 				img: summon.sourceImg,
@@ -433,11 +433,20 @@ export function heroCompanionsTab(
 								intent: { kind: 'chooseBeastSize', itemId: summon.sourceId },
 							},
 						]
-					: [],
+					: trades.map((trade) => ({
+							id: trade.id,
+							label: trades.length === 1 ? localize(`${COMP}.trade`) : trade.label,
+							icon: 'fa-solid fa-arrow-right-arrow-left',
+							intent: {
+								kind: 'tradeCompanionAbilities' as const,
+								itemId: summon.sourceId,
+								optionId: trade.id,
+							},
+						})),
 				abilities: features
 					.filter((item) => !item.unusable)
 					.map((item) => ({
-						...companionFeatureRow(actor, item, context),
+						...companionFeatureRow(actor, item, context, label),
 						drag: null,
 						remove: undefined,
 					})),

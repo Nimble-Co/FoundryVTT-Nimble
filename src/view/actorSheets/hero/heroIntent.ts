@@ -98,6 +98,7 @@ export type HeroIntent =
 	| { kind: 'selectSummonTokens'; summonId: string | string[] }
 	| { kind: 'useSummonAbility'; itemId: string; summonId: string }
 	| { kind: 'beginSummon'; itemId: string }
+	| { kind: 'tradeCompanionAbilities'; itemId: string; optionId: string }
 	| { kind: 'chooseBeastSize'; itemId: string }
 	| { kind: 'commandMinions'; identifier: string; attack: string; tokenId: string }
 	| { kind: 'placePendingSummon'; summonId: string }

@@ -1,18 +1,5 @@
 import localize from '#utils/localize.js';
-
-const PLAIN_SIZES = ['small', 'medium', 'large'] as const;
-const SIZE_IDS = new Set<string>([...PLAIN_SIZES, 'small-swap', 'medium-swap', 'large-swap']);
-
-interface GrantRule {
-	type?: string;
-	uuid?: string;
-}
-
-interface SizeOption {
-	id?: string;
-	label?: string;
-	rules?: GrantRule[];
-}
+import companionOptions from './companionOptions.ts';
 
 interface HeldItem {
 	_stats?: { compendiumSource?: string | null };
@@ -35,18 +22,6 @@ interface Copyable {
 	toObject(): { _id?: string; _stats?: Record<string, unknown> };
 }
 
-function optionsOf(item: { system?: { levelUpOptions?: unknown } } | undefined): SizeOption[] {
-	const stored = item?.system?.levelUpOptions;
-	if (!Array.isArray(stored)) return [];
-	return stored.filter((option): option is SizeOption => !!option && typeof option === 'object');
-}
-
-function grantUuids(option: SizeOption): string[] {
-	return (option.rules ?? [])
-		.filter((rule) => rule.type === 'grantItem' && typeof rule.uuid === 'string' && rule.uuid)
-		.map((rule) => rule.uuid as string);
-}
-
 function heldSources(actor: BeastActor): Set<string> {
 	const sources = new Set<string>();
 	for (const item of actor.items.contents ?? []) {
@@ -64,15 +39,10 @@ function heldSources(actor: BeastActor): Set<string> {
  */
 export default async function chooseBeastSize(actor: BeastActor, itemId: string): Promise<void> {
 	const feature = actor.items.get?.(itemId);
-	const options = optionsOf(feature);
-	const held = heldSources(actor);
-	const sizeOptions = options.filter((option) => SIZE_IDS.has(option.id ?? ''));
-	if (sizeOptions.some((option) => grantUuids(option).some((uuid) => held.has(uuid)))) return;
-
-	const choices = options.filter((option) =>
-		(PLAIN_SIZES as readonly string[]).includes(option.id ?? ''),
-	);
-	if (!choices.length) return;
+	const { choices, chosen: current } = companionOptions(feature?.system?.levelUpOptions, [
+		...heldSources(actor),
+	]);
+	if (current || !choices.length) return;
 
 	const markup = choices
 		.map((option) => {
@@ -104,7 +74,7 @@ export default async function chooseBeastSize(actor: BeastActor, itemId: string)
 	if (!option) return;
 
 	const sources: object[] = [];
-	for (const uuid of grantUuids(option)) {
+	for (const uuid of option.grants) {
 		const granted = (await fromUuid(uuid)) as Copyable | null;
 		if (!granted?.toObject) {
 			ui.notifications?.error(localize('NIMBLE.optionSwap.grantFailed'));
@@ -115,7 +85,10 @@ export default async function chooseBeastSize(actor: BeastActor, itemId: string)
 		source._stats = { ...source._stats, compendiumSource: uuid };
 		sources.push(source);
 	}
-	if (sources.length) {
+	if (
+		sources.length &&
+		!companionOptions(feature?.system?.levelUpOptions, [...heldSources(actor)]).chosen
+	) {
 		await actor.createEmbeddedDocuments('Item', sources, { renderSheet: false });
 	}
 }

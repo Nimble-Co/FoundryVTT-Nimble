@@ -527,6 +527,9 @@ export function createHeroPerform(actor: NimbleCharacter, sheet: HeroPerformShee
 			case 'beginSummon':
 				await beginSummon(actor as never, intent.itemId);
 				return;
+			case 'tradeCompanionAbilities':
+				await actor.tradeCompanionAbilities(intent.itemId, intent.optionId);
+				return;
 			case 'chooseBeastSize':
 				await chooseBeastSize(actor as never, intent.itemId);
 				return;

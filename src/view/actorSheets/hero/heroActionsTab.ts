@@ -107,7 +107,11 @@ export function heroActionsTab(
 		(item) =>
 			!item.replacedBy && !hidden.has(item.id) && (combat || shownOutsideCombat(actor, item)),
 	);
-	const companionFeatures = new Set(permanentCompanions(actor).flatMap((entry) => entry.features));
+	const companionFeatures = new Map(
+		permanentCompanions(actor).flatMap((entry) =>
+			entry.features.map((item) => [item, entry.label] as const),
+		),
+	);
 	const actionFeatures = shown.filter((item) => {
 		if (item.type !== 'feature') return false;
 		const place = placeOf(item);
@@ -156,7 +160,9 @@ export function heroActionsTab(
 			rows: [
 				...byName(
 					actionFeatures.map((item) =>
-						companionFeatures.has(item) ? companionFeatureRow(actor, item, context) : row(item),
+						companionFeatures.has(item)
+							? companionFeatureRow(actor, item, context, companionFeatures.get(item)!)
+							: row(item),
 					),
 				),
 				...monsterActions.others.map(abilityRow),

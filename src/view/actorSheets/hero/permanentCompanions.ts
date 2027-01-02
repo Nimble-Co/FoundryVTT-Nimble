@@ -1,23 +1,18 @@
+import companionOptions, { companionAbilityName } from '#utils/summons/companionOptions.ts';
 import type { SummonDefinition } from '#utils/summons/summonRules.js';
+import { toSnapshotId } from '../../../migration/compendiumSourceId.ts';
 import { placeOf } from '../shared/placeOf.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
 import { type HeroRowView, itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
 
-interface CompanionOption {
-	id: string;
-	label: string;
-	rules?: { type?: string; uuid?: string; disabled?: boolean }[];
-}
-
 interface PermanentCompanion {
 	summon: SummonDefinition;
 	label: string;
 	canChooseSize: boolean;
+	trades: { id: string; label: string }[];
 	features: ItemLike[];
 }
-
-const PLAIN_SIZES = new Set(['small', 'medium', 'large']);
 
 export function isPermanentCompanion(summon: SummonDefinition): boolean {
 	return summon.rules.broughtIn === 'permanent' && summon.rules.presence === 'abstracted';
@@ -31,36 +26,32 @@ export function permanentCompanions(actor: HeroActorLike): PermanentCompanion[] 
 	const grants = new Map<string, ItemLike>();
 	for (const item of actor.items) {
 		if (item.type === 'feature' && item.compendiumSource && !item.replacedBy)
-			grants.set(item.compendiumSource, item);
+			grants.set(toSnapshotId(item.compendiumSource) ?? item.compendiumSource, item);
 	}
-	return permanent.map((summon) => {
-		const source = actor.items.find((item) => item.id === summon.sourceId);
-		const stored = source?.system.levelUpOptions;
-		const options: CompanionOption[] = Array.isArray(stored)
-			? stored.filter((option) => typeof option?.id === 'string' && Array.isArray(option.rules))
-			: [];
-		let chosen: CompanionOption | undefined;
-		let owned: ItemLike[] = [];
-		for (const option of options) {
-			const features = (option.rules ?? []).flatMap((rule) => {
-				if (rule.type !== 'grantItem' || rule.disabled || !rule.uuid) return [];
-				const held = grants.get(rule.uuid);
-				return held ? [held] : [];
-			});
-			if (features.length > owned.length) {
-				chosen = option;
-				owned = features;
-			}
-		}
-		const size = chosen?.id.replace(/-swap$/, '');
-		const base = options.find((option) => option.id === size);
-		return {
-			summon,
-			label: base?.label || chosen?.label || summon.source,
-			canChooseSize: !chosen && options.some((option) => PLAIN_SIZES.has(option.id)),
-			features: [...new Set(owned)],
-		};
-	});
+	const counts = new Map<string, number>();
+	return permanent
+		.filter((summon) => {
+			if (!summon.identifier || summon.resolvedMax === null) return true;
+			const count = counts.get(summon.identifier) ?? 0;
+			counts.set(summon.identifier, count + 1);
+			return count < summon.resolvedMax;
+		})
+		.map((summon) => {
+			const source = actor.items.find((item) => item.id === summon.sourceId);
+			const { choices, base, chosen, trades } = companionOptions(source?.system.levelUpOptions, [
+				...grants.keys(),
+			]);
+			const features = (chosen?.grants ?? []).flatMap(
+				(uuid) => grants.get(toSnapshotId(uuid) ?? uuid) ?? [],
+			);
+			return {
+				summon,
+				label: base?.label || summon.source,
+				canChooseSize: !chosen && choices.length > 0,
+				trades,
+				features,
+			};
+		});
 }
 
 /** Defend and wound options fire at their own prompts. Show their details and charges without
@@ -69,8 +60,13 @@ export function companionFeatureRow(
 	actor: HeroActorLike,
 	item: ItemLike,
 	context: HeroSheetContext,
+	companionLabel: string,
 ): HeroRowView {
-	const row = itemRow(actor, item, context);
+	const row = itemRow(
+		actor,
+		{ ...item, name: companionAbilityName(item.name, companionLabel) },
+		context,
+	);
 	if (placeOf(item) !== 'passive') return row;
 	return {
 		...row,
