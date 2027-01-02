@@ -1,0 +1,17 @@
+Most rules act on the creature that holds them. This one acts on everybody else: it offers the item to the creatures standing near its holder, and they see it among their own actions for as long as they are close enough.
+
+Nothing is copied onto anybody. Being in range is the whole qualification, worked out from where the tokens are each time a sheet is read, so a creature that walks into range gains the offer and one that walks out loses it with nothing left behind to tidy up. The item is still used from the creature making the offer, so its formulas read that creature rather than the one taking it up.
+
+**Example: Stompy's Stomp.** The Songweaver's hill giant, whose signature move the whole battlefield can set off.
+
+- **Label** → `Stompy's Stomp`
+- **Within** → `6`
+- **Offered to** → `Any creature`
+- **Uses each** → `1`
+- **Costs them** → `An attack`
+
+The book says "ANY creature within 6 spaces of Stompy can use this ability once instead of an attack", and **Any creature** means exactly that: an enemy standing next to Stompy can set him off too, which is usually the moment the table starts enjoying itself.
+
+::: details "Once" counts per creature, per summoning
+Each creature gets its own count, so six heroes around Stompy means six Stomps, not one. The count is tied to the summoned creature rather than to the feature, so summoning Stompy again at the next Safe Rest gives everybody a fresh use.
+:::
