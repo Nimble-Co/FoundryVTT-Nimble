@@ -161,6 +161,7 @@
 						"predicate": {},
 						"priority": 1,
 						"range": "6",
+						"useOnPlacement": true,
 						"whoMayUse": "any",
 						"checkSkill": "influence",
 						"checkDc": "10",

@@ -279,12 +279,12 @@ describe('Songweaver - pack data', () => {
 		});
 	});
 
-	it("dismisses Stompy at the end of the Songweaver's next turn", () => {
+	it("dismisses Stompy at the start of the Songweaver's next turn", () => {
 		const [summon] = rulesOf('Stompy', 'summon');
 		expect(summon.endConditions).toEqual([
 			expect.objectContaining({
 				kind: 'turn',
-				boundary: 'end',
+				boundary: 'start',
 				span: 'nextTurn',
 				clock: 'holder',
 				value: null,

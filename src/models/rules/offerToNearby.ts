@@ -66,6 +66,13 @@ function schema() {
 			label: 'NIMBLE.rules.offerToNearby.failureText',
 			hint: 'NIMBLE.rules.offerToNearby.resultHint',
 		}),
+		useOnPlacement: new fields.BooleanField({
+			required: true,
+			nullable: false,
+			initial: false,
+			label: 'NIMBLE.rules.offerToNearby.useOnPlacement',
+			hint: 'NIMBLE.rules.offerToNearby.useOnPlacementHint',
+		}),
 		usesPerCreature: new fields.NumberField({
 			required: true,
 			nullable: false,
@@ -114,6 +121,7 @@ class OfferToNearbyRule extends NimbleBaseRule<OfferToNearbyRule.Schema> {
 	declare checkDc: string;
 	declare successText: string;
 	declare failureText: string;
+	declare useOnPlacement: boolean;
 	declare usesPerCreature: number;
 	declare replaces: OfferReplaces;
 

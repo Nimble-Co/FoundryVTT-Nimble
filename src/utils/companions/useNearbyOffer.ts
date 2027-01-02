@@ -1,13 +1,14 @@
 import type { ItemActivationManager } from '#managers/ItemActivationManager.js';
 import { SYSTEM_ID } from '#system';
 import type { SkillKeyType } from '#types/skillKey.js';
+import { rulesOfType } from '#utils/actor/actorRules.js';
 import { keyedQueue } from '#utils/keyedQueue.js';
 import localize from '#utils/localize.js';
 import { resultOfCheckRoll } from '#utils/rolls/checkResult.js';
 import summonerOfToken from '#utils/summons/summonerOfToken.js';
 import type { NimbleRoll } from '../../dice/NimbleRoll.js';
 import collectNearbyOffers, { OFFER_USAGE_FLAG, offerUsageOf } from './collectNearbyOffers.js';
-import { usageAfterTaking } from './nearbyOffers.js';
+import { type NearbyOffer, usageAfterTaking } from './nearbyOffers.js';
 import offerDamageRollData from './offerDamageRollData.js';
 import offerSkillCheck, { type OfferCheck } from './offerSkillCheck.js';
 
@@ -31,13 +32,36 @@ interface OfferedItem {
 }
 
 export default async function useNearbyOffer(actor: OfferUser, offerId: string): Promise<void> {
-	await offers.run(actor.uuid ?? actor.id ?? offerId, () => takeOffer(actor, offerId));
+	await offers.run(actor.uuid ?? actor.id ?? offerId, async () => {
+		const offer = collectNearbyOffers(actor as never).find((entry) => entry.offerId === offerId);
+		if (offer) await takeOffer(actor, offer);
+	});
 }
 
-async function takeOffer(actor: OfferUser, offerId: string): Promise<void> {
-	const offer = collectNearbyOffers(actor as never).find((entry) => entry.offerId === offerId);
-	if (!offer) return;
+/** Run only on the placing client, after the cast links each new token to its summoner. */
+export async function usePlacementAbilities(
+	actor: OfferUser,
+	tokenIds: readonly string[],
+): Promise<void> {
+	for (const id of tokenIds) {
+		const token = canvas.scene?.tokens.get(id);
+		if (!token?.actor) continue;
+		const items = new Set(
+			rulesOfType(token.actor as { rules?: unknown }, 'offerToNearby')
+				.filter((rule) => rule.useOnPlacement && !rule.disabled)
+				.map((rule) => rule.item?.uuid),
+		);
+		if (!items.size) continue;
+		await offers.run(actor.uuid ?? actor.id ?? id, async () => {
+			for (const offer of collectNearbyOffers(actor as never, token)) {
+				if (items.has(offer.itemUuid)) await takeOffer(actor, offer);
+			}
+		});
+	}
+}
 
+async function takeOffer(actor: OfferUser, offer: NearbyOffer): Promise<void> {
+	const { offerId } = offer;
 	const item = (await fromUuid(offer.itemUuid)) as OfferedItem | null;
 	if (!item) return;
 

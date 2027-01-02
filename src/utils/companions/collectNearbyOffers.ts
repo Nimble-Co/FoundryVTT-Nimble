@@ -52,6 +52,7 @@ function tokenOf(actorId: string): TokenDocument | null {
  */
 export default function collectNearbyOffers(
 	actor: OfferActor & { id?: string | null },
+	source?: TokenDocument,
 ): NearbyOffer[] {
 	if (typeof canvas === 'undefined' || !canvas?.scene) return [];
 	const myToken = actor.token ?? tokenOf(actor.id ?? '');
@@ -60,7 +61,7 @@ export default function collectNearbyOffers(
 	const usage = offerUsageOf(actor);
 	const candidates: NearbyOfferCandidate[] = [];
 
-	for (const token of canvas?.scene?.tokens ?? []) {
+	for (const token of source ? [source] : canvas.scene.tokens) {
 		const offering = token as TokenDocument & { id?: string | null; actor?: OfferActor | null };
 		if (offering.id === myToken.id || (offering.hidden && !game.user?.isGM)) continue;
 		const sourceActor = offering.actor;

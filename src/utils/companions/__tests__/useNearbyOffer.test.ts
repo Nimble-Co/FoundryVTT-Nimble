@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '#system';
 
+// The shared setup loads the summon flow before this test installs its roll mocks.
+vi.hoisted(() => vi.resetModules());
+
 vi.mock('../collectNearbyOffers.js', () => ({
 	default: vi.fn(),
 	OFFER_USAGE_FLAG: 'nearbyOfferUses',
@@ -13,7 +16,7 @@ vi.mock('../offerSkillCheck.js', () => ({
 
 import collectNearbyOffers from '../collectNearbyOffers.js';
 import offerSkillCheck from '../offerSkillCheck.js';
-import useNearbyOffer from '../useNearbyOffer.js';
+import useNearbyOffer, { usePlacementAbilities } from '../useNearbyOffer.js';
 
 const OFFER_ID = 'stompy-token:Item.stomp';
 
@@ -58,6 +61,29 @@ describe('useNearbyOffer', () => {
 				},
 			},
 		}));
+	});
+
+	it('starts only the placed creature’s configured ability for its summoner', async () => {
+		const summoner = { ...hero('Lyra', 9, ['new']), setFlag };
+		setWorldActors([summoner]);
+		const rule = { type: 'offerToNearby', item: { uuid: offer.itemUuid }, useOnPlacement: true };
+		const token = { id: 'new', actor: { rules: [rule] } };
+		vi.stubGlobal('canvas', { scene: { tokens: new Map([['new', token]]) } });
+		vi.mocked(collectNearbyOffers).mockReturnValue([
+			{ ...offer, offerId: 'new:other', itemUuid: 'Item.other' },
+			{ ...offer, offerId: 'new:stomp' },
+		] as never);
+		vi.mocked(offerSkillCheck).mockResolvedValue({ kind: 'rolled', total: 12 });
+		await usePlacementAbilities(summoner, ['new']);
+		expect(collectNearbyOffers).toHaveBeenCalledWith(summoner, token);
+		expect(offerSkillCheck).toHaveBeenCalledExactlyOnceWith(summoner, 'influence', 10, offer.name);
+		expect(activate).toHaveBeenCalledWith(
+			expect.objectContaining({ rollData: { summonerLevel: 9, checkTotal: 12 } }),
+		);
+		expect(setFlag).toHaveBeenCalledWith(SYSTEM_ID, 'nearbyOfferUses', { 'new:stomp': 1 });
+		rule.useOnPlacement = false;
+		await usePlacementAbilities(summoner, ['new']);
+		expect(activate).toHaveBeenCalledTimes(1);
 	});
 
 	it('deals the summoning Songweaver level plus the taker check, even when an enemy takes it', async () => {

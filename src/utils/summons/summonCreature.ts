@@ -2,6 +2,7 @@ import { SYSTEM_ID } from '#system';
 import localize from '#utils/localize.js';
 import pickTokenSpot from '../../canvas/pickTokenSpot.js';
 import { grantCompanionControl } from '../companions/applyCompanionControl.js';
+import { usePlacementAbilities } from '../companions/useNearbyOffer.js';
 import {
 	ACTIVE_SUMMONS_FLAG,
 	type ActiveSummon,
@@ -228,6 +229,7 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 
 	await summoner.setFlag?.(SYSTEM_ID, ACTIVE_SUMMONS_FLAG, [...activeSummonsOf(summoner), cast]);
 	for (const uuid of placed.granted) await grantCompanionControl(uuid, summoner.id ?? '');
+	if (placed.tokenIds.length) await usePlacementAbilities(summoner, placed.tokenIds);
 
 	return cast;
 }

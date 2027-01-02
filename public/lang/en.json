@@ -5269,6 +5269,8 @@
 				"successText": "On a successful check",
 				"failureText": "On a failed check",
 				"resultHint": "Instructions to show on the card. Use {actor} for the creature making the check.",
+				"useOnPlacement": "Use when summoned",
+				"useOnPlacementHint": "When the token is placed, prompt the summoner to use this ability as part of the summon. The usual range and use limits apply.",
 				"usesPerCreature": {
 					"label": "Uses each",
 					"hint": "How many times each creature can use this ability."
