@@ -97,6 +97,9 @@ describe('turn moments', () => {
 		const applied = subject({ combatant: 'goblin', round: 1 });
 
 		expect(momentReached(endOfTheirNextTurn, applied, turnEnd(GOBLIN, 1))).toBe(false);
+		expect(momentReached(endOfTheirNextTurn, applied, roundEnd(1))).toBe(false);
+		expect(momentReached(endOfTheirNextTurn, applied, turnEnd(TESSA, 2))).toBe(false);
+		expect(momentReached(endOfTheirNextTurn, applied, turnStart(GOBLIN, 2))).toBe(false);
 		expect(momentReached(endOfTheirNextTurn, applied, turnEnd(GOBLIN, 2))).toBe(true);
 	});
 

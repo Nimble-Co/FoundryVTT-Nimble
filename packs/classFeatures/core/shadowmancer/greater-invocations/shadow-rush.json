@@ -23,6 +23,20 @@
 				"showAsResource": false,
 				"hideMax": false,
 				"recoveries": []
+			},
+			{
+				"type": "modifySummonCommand",
+				"disabled": false,
+				"id": "rushCommand",
+				"identifier": "",
+				"label": "Shadow Rush",
+				"predicate": {},
+				"priority": 1,
+				"summonIdentifier": "shadow-minion",
+				"dieFaces": null,
+				"reachBonus": 0,
+				"sacrifice": true,
+				"summonOnMaxUuid": ""
 			}
 		],
 		"activation": {

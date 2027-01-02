@@ -1,5 +1,9 @@
 import type { NimbleFeatureItem } from '#documents/item/feature.js';
-import type { ClassFeatureResult } from '#types/components/ClassFeatureSelection.d.ts';
+import type {
+	ClassFeatureResult,
+	CompanionPicker,
+	CompanionSelection,
+} from '#types/components/ClassFeatureSelection.d.ts';
 import type { ExpandableDocumentItem } from '#types/components/ExpandableDocumentList.d.ts';
 import type { EpicBoonChoice, SubclassChoice } from '#types/components/LevelUpChoices.d.ts';
 import type { OnlyCostOption } from '#types/components/LevelUpSpellCard.d.ts';
@@ -16,10 +20,11 @@ import getSubclassChoices from '#utils/classProgression/getSubclassChoices.ts';
 import getSubclassFeaturesFromIndex from '#utils/classProgression/getSubclassFeatures.ts';
 import planSubclassOptions, {
 	type ChoiceFeature,
-	type ReleasedPick,
+	earliestOfGroup,
 } from '#utils/classProgression/planSubclassOptions.ts';
 import subclassFeatureGroup from '#utils/classProgression/subclassFeatureGroup.ts';
 import getChoicesFromCompendium from '#utils/documents/getChoicesFromCompendium.ts';
+import formatGroupName from '#utils/formatGroupName.ts';
 import collectOptionPoolCandidates from '#utils/optionSwap/collectOptionPoolCandidates.ts';
 import {
 	featureGroupReplacementsOf,
@@ -30,6 +35,7 @@ import { onlyCostOptionsOfNamedGrant } from '#utils/spell/featureGrantLinks.ts';
 import type { SpellIndex, SpellIndexEntry } from '#utils/spell/getSpells.js';
 import { buildSpellIndex } from '#utils/spell/getSpells.ts';
 import { getSpellsFromIndex } from '#utils/spell/getSpellsFromIndex.ts';
+import companionOptions, { companionAbilityName } from '#utils/summons/companionOptions.ts';
 import type { SchoolSelectionGroup, SpellSelectionGroup } from './characterCreation/types.js';
 import { EPIC_BOON_LEVEL, SUBCLASS_LEVEL } from './const/levelUpConstants.ts';
 import { collectKnownSchools, collectSpellGrants, type RulesArray } from './spellGrantUtils.ts';
@@ -42,9 +48,11 @@ interface ClassItemShape {
 
 /** A sheet item reduced to the fields level-up reads. */
 interface LevelUpItem extends ChoiceFeature {
+	img?: string;
 	type: string;
 	name?: string;
 	system?: ChoiceFeature['system'] & {
+		description?: string;
 		rules?: Array<{ type: string; [key: string]: unknown }>;
 		school?: string;
 		parentClass?: string;
@@ -142,6 +150,43 @@ export function createLevelUpState(
 	// rather than re-scanning the compendium packs.
 	let classFeatureIndex: ClassFeatureIndex | null = $state(null);
 	let selectedClassFeatures: Map<string, NimbleFeatureItem[]> = $state(new Map());
+	let companions = $state(new Map<string, CompanionSelection>());
+	const companionLabels = new Map<string, string>();
+	const companion: CompanionPicker = {
+		abilityLabel(feature) {
+			const label = feature.uuid && companionLabels.get(feature.uuid);
+			return label ? companionAbilityName(feature.name, label) : undefined;
+		},
+		get: (uuid) => companions.get(uuid),
+		update(uuid, value) {
+			companions = new Map(companions).set(uuid, value);
+		},
+		picks(choice) {
+			const document = getDocument();
+			const owned = featureItems(document);
+			const group =
+				owned.find((item) =>
+					item.system?.levelUpOptions?.some((option) =>
+						option.selectionGroups?.includes(choice.group),
+					),
+				)?.name ?? formatGroupName(choice.group);
+			const picks = earliestOfGroup(owned, document.system?.levelUpHistory ?? [], choice);
+			const items = picks.flatMap(({ id, level, uuid }) => {
+				const item = owned.find((feature) => feature.id === id);
+				if (!item?.name || !uuid) return [];
+				return [
+					{
+						id,
+						level,
+						name: item.name,
+						img: item.img,
+						description: item.system?.description ?? '',
+					},
+				];
+			});
+			return { group, items };
+		},
+	};
 	let selectedFeatureOptions: Map<string, string> = $state(new Map());
 	let selectedOptionSubItems: Map<string, string[]> = $state(new Map());
 	let featuresLoading = $state(true);
@@ -181,6 +226,7 @@ export function createLevelUpState(
 	// Reading selectedSubclass synchronously ensures Svelte tracks it as a dependency.
 	$effect(() => {
 		const currentSelectedSubclass = selectedSubclass;
+		let cancelled = false;
 
 		if (!characterClass) {
 			featuresLoading = false;
@@ -222,11 +268,11 @@ export function createLevelUpState(
 						)
 					: [];
 
+				if (cancelled) return;
 				const plan = planSubclassOptions({
 					incoming: subclassFeatures,
 					owned: featureItems(getDocument()),
 					level: levelingTo,
-					optionIds: [],
 					history: [],
 				});
 
@@ -241,13 +287,35 @@ export function createLevelUpState(
 					selectionGroups: rawFeatures.selectionGroups,
 					optionFeatures: [...rawFeatures.optionFeatures, ...plan.optionFeatures],
 				};
+				// Extend only the dialog's pick list, after resolving automatic grants.
+				// The completion check and sub-item picker read the same index.
+				companionLabels.clear();
+				for (const item of featureItems(getDocument())) {
+					if (!item.system?.levelUpOptions?.some((option) => option.companion)) continue;
+					const { base } = companionOptions(item.system.levelUpOptions, [...ownedFeatureUuids]);
+					const choice = base?.companion;
+					if (!base || !choice?.group) continue;
+					for (const uuid of choice.abilities) companionLabels.set(uuid, base.label);
+					const levels = classIndex.get(choice.group) ?? new Map();
+					const entries = choice.abilities.map((uuid) => ({
+						uuid,
+						group: choice.group,
+						selectionCountByLevel: {},
+					}));
+					levels.set(levelingTo, [...(levels.get(levelingTo) ?? []), ...entries]);
+					classIndex.set(choice.group, levels);
+				}
 				classFeatureIndex = classIndex;
 				featuresLoading = false;
 			})
 			.catch((err) => {
+				if (cancelled) return;
 				console.warn('Nimble | Failed to load class features:', err);
 				featuresLoading = false;
 			});
+		return () => {
+			cancelled = true;
+		};
 	});
 
 	// Process spell grants when class features and spell index are ready
@@ -408,7 +476,13 @@ export function createLevelUpState(
 			const selectedOption = (feature.system.levelUpOptions ?? [])
 				.filter((o) => isLevelUpOptionApplicable(o, levelingTo))
 				.find((o) => o.id === selectedOptionId);
-			if ((selectedOption?.selectionGroups?.length ?? 0) > 0) {
+			if (!selectedOption) return false;
+			if (
+				selectedOption.companion?.creatures.length &&
+				!companions.get(feature.uuid ?? '')?.creature.trim()
+			)
+				return false;
+			if ((selectedOption.selectionGroups?.length ?? 0) > 0) {
 				// A pick with nothing left to offer does not hold the level up back.
 				const required = Math.min(
 					selectedOption?.selectionCount ?? 1,
@@ -499,7 +573,8 @@ export function createLevelUpState(
 				result.push(...subItemUuids);
 			} else {
 				for (const rule of option.rules) {
-					if (rule.type === 'grantItem' && rule.uuid) result.push(rule.uuid as string);
+					if (rule.type === 'grantItem' && !rule.disabled && rule.uuid)
+						result.push(rule.uuid as string);
 				}
 			}
 		}
@@ -508,6 +583,7 @@ export function createLevelUpState(
 
 	// Actions
 	function submit() {
+		const plan = subclassPlan();
 		getDialog().submit({
 			selectedAbilityScore: selectedAbilityScores,
 			selectedSubclass,
@@ -518,10 +594,13 @@ export function createLevelUpState(
 				? {
 						autoGrant: classFeatures.autoGrant.map((f) => f.uuid),
 						selected: selectedClassFeatures,
-						grantedOptionItems: computeGrantedOptionItems(),
+						grantedOptionItems: [...computeGrantedOptionItems(), ...plan.exchanged],
+						companionProfiles: new Map(
+							[...companions].map(([uuid, { name, creature }]) => [uuid, { name, creature }]),
+						),
 					}
 				: undefined,
-			releasedFeatures: featuresToRelease(),
+			releasedFeatures: plan.release,
 			spellUuids: getGrantedSpellUuids(),
 			schoolChoices: new Map(
 				schoolSelections.flatMap((group) => {
@@ -547,16 +626,16 @@ export function createLevelUpState(
 		return (document.items ?? []).filter((item) => item.type === 'feature');
 	}
 
-	function featuresToRelease(): ReleasedPick[] {
-		if (!classFeatures) return [];
+	function subclassPlan() {
 		const document = getDocument();
 		return planSubclassOptions({
-			incoming: classFeatures.optionFeatures,
+			incoming: classFeatures?.optionFeatures ?? [],
+			exchanges: new Map([...companions].map(([uuid, value]) => [uuid, value.swaps])),
 			owned: featureItems(document),
 			level: levelingTo,
-			optionIds: [...selectedFeatureOptions.values()],
+			selectedOptions: selectedFeatureOptions,
 			history: document.system?.levelUpHistory ?? [],
-		}).release;
+		});
 	}
 
 	function getSubmitButtonTooltip() {
@@ -608,6 +687,15 @@ export function createLevelUpState(
 		},
 		get classFeatures() {
 			return classFeatures;
+		},
+		companion,
+		get replacedFeatureNames() {
+			const owned = featureItems(getDocument());
+			const { release, exchanged } = subclassPlan();
+			if (exchanged.length) return '';
+			return release
+				.flatMap((pick) => owned.find((item) => item.id === pick.id)?.name ?? [])
+				.join(', ');
 		},
 		get featuresLoading() {
 			return featuresLoading;

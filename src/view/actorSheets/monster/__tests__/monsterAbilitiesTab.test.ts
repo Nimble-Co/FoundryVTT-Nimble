@@ -23,6 +23,27 @@ const cardOf = (view: ReturnType<typeof monsterAbilitiesTab>, id: string) => {
 };
 
 describe('monsterAbilitiesTab', () => {
+	it('lets an NPC make its own check for a nearby ability', () => {
+		const actor = goblin();
+		actor.nearbyOffers = [
+			{
+				offerId: 'token:stomp',
+				itemUuid: 'Item.stomp',
+				name: 'Stomp',
+				img: '',
+				sourceName: 'Stompy',
+				replaces: 'attack',
+				checkSkill: 'influence',
+				checkDc: 10,
+				usesLeft: 1,
+			},
+		];
+		const view = monsterAbilitiesTab(actor, monsterContext());
+		expect(view.nearby?.entries).toMatchObject([
+			{ name: 'Stomp', intent: { kind: 'useNearbyOffer', offerId: 'token:stomp' } },
+		]);
+	});
+
 	it('groups the abilities as Features, Actions, Bloodied and Last Stand, and leaves out an empty group', () => {
 		expect(layout(monsterAbilitiesTab(soloMonster(), monsterContext()))).toEqual([
 			['action', ['sequence:Actions', 'card:Move & Smack', 'card:Grab & Throw']],

@@ -1,5 +1,8 @@
 import type { WeaponAttack } from '#types/weaponAttack.d.ts';
-import type { OptionReleases } from '#utils/classProgression/planSubclassOptions.ts';
+import type {
+	CompanionChoice,
+	OptionReleases,
+} from '#utils/classProgression/planSubclassOptions.ts';
 import { NimbleBaseItemData } from './BaseItemDataModel.js';
 import { activation } from './common.js';
 
@@ -42,6 +45,8 @@ const schema = () => ({
 		nullable: false,
 		initial: {},
 	}),
+	companionName: new fields.StringField({ initial: '', nullable: false }),
+	companionKind: new fields.StringField({ initial: '', nullable: false }),
 	levelUpOptions: new fields.ArrayField(
 		new fields.SchemaField({
 			id: new fields.StringField({ required: true, nullable: false, initial: '' }),
@@ -65,6 +70,17 @@ const schema = () => ({
 			applyAtLevels: new fields.ArrayField(
 				new fields.NumberField({ required: true, nullable: false, integer: true }),
 				{ required: false, nullable: false, initial: () => [] },
+			),
+			companion: new fields.SchemaField(
+				{
+					group: new fields.StringField({ initial: '', nullable: false }),
+					count: new fields.NumberField({ initial: 0, integer: true, min: 0, nullable: false }),
+					abilities: new fields.ArrayField(new fields.StringField({ nullable: false })),
+					creatureLabel: new fields.StringField({ initial: '', nullable: false }),
+					creatures: new fields.ArrayField(new fields.StringField({ nullable: false })),
+					image: new fields.StringField({ initial: '', nullable: false }),
+				},
+				{ required: false, nullable: true, initial: null },
 			),
 			releases: new fields.SchemaField(
 				{
@@ -113,6 +129,8 @@ class NimbleFeatureData extends NimbleBaseItemData<
 
 	declare selectionCountByLevel: Record<string, number>;
 
+	declare companionName: string;
+	declare companionKind: string;
 	declare levelUpOptions: Array<{
 		id: string;
 		label: string;
@@ -120,6 +138,7 @@ class NimbleFeatureData extends NimbleBaseItemData<
 		selectionGroups: string[];
 		selectionCount: number;
 		applyAtLevels: number[];
+		companion: CompanionChoice | null;
 		releases: OptionReleases;
 	}>;
 

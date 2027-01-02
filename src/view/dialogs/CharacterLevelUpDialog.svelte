@@ -10,6 +10,7 @@
 	import SubclassSelection from './components/levelUpHelper/SubclassSelection.svelte';
 	import { createLevelUpState } from './CharacterLevelUpDialogState.svelte.ts';
 	import { EPIC_BOON_LEVEL } from './const/levelUpConstants.ts';
+	import localize from '#utils/localize.js';
 	import { featureGroupReplacementsOf } from '#utils/optionSwap/featureGroupReplacements.ts';
 
 	let { document, dialog }: CharacterLevelUpDialogProps = $props();
@@ -27,6 +28,7 @@
 	const subclasses = $derived(state.subclasses);
 	const epicBoons = $derived(state.epicBoons);
 	const classFeatures = $derived(state.classFeatures);
+	const replaced = $derived(state.replacedFeatureNames);
 	const featuresLoading = $derived(state.featuresLoading);
 	const autoGrantedSpells = $derived(state.autoGrantedSpells);
 	const isComplete = $derived(state.isComplete);
@@ -65,6 +67,7 @@
 	{/if}
 
 	<LevelUpClassFeatureSelection
+		companion={state.companion}
 		{classFeatures}
 		classIdentifier={characterClass?.identifier ?? ''}
 		{levelingTo}
@@ -76,6 +79,12 @@
 		featureGroupReplacements={featureGroupReplacementsOf(document)}
 		loading={featuresLoading}
 	/>
+
+	{#if !featuresLoading && replaced}
+		<p class="nimble-hint" role="status">
+			{localize('NIMBLE.levelUpDialog.replacesFeatures', { features: replaced })}
+		</p>
+	{/if}
 
 	<LevelUpSpellGrants
 		actor={document}

@@ -19,6 +19,7 @@ interface PackItem {
 			id: string;
 			applyAtLevels?: number[];
 			rules?: Array<{ type?: string; uuid?: string }>;
+			companion?: import('../planSubclassOptions.ts').CompanionChoice;
 			releases?: { group: string; count: number };
 		}>;
 	};
@@ -83,12 +84,26 @@ function thrillPicks(...picks: Array<[string, number]>) {
 }
 
 describe('Beastmaster companion choice', () => {
+	it('configures one permanent animal with costs on the individual abilities', () => {
+		const feature = items.find((item) => item.name === 'Beastmaster');
+		expect(feature?.system).toMatchObject({
+			rules: [
+				{
+					type: 'summon',
+					presence: 'abstracted',
+					broughtIn: 'permanent',
+					maxActive: '1',
+					atCap: 'block',
+					commandCost: null,
+				},
+			],
+		});
+	});
 	it('offers the size choice when the subclass is taken, and does not auto-grant every size', () => {
 		const plan = planSubclassOptions({
 			incoming: atLevel(3),
 			owned: [],
 			level: 3,
-			optionIds: [],
 			history: [],
 		});
 
@@ -109,41 +124,65 @@ describe('Beastmaster companion choice', () => {
 		const plan = planSubclassOptions({
 			incoming: atLevel(3),
 			level: 3,
-			optionIds: [optionId],
+			selectedOptions: new Map([[beastmaster!.uuid!, optionId]]),
 			...thrillPicks(['shot', 2], ['trap', 2]),
 		});
 		expect(plan.release).toEqual([]);
 	});
 
-	it.each([
-		['small-swap', ['Small - Go for the Throat!', 'Small - Keen Eyes', 'Small - Protect Me!']],
-		['medium-swap', ['Medium - Ferocious', 'Medium - Go for the Throat!', 'Medium - Protect Me!']],
-		[
-			'large-swap',
-			['Large - Alpha Protector', 'Large - Go for the Throat!', 'Large - Protect Me!'],
-		],
-	])(
-		'%s grants that size and releases the first two Thrill of the Hunt picks',
-		(optionId, names) => {
-			expect(namesFor(grantsOf(optionId))).toEqual(names);
-			expect(
-				beastmaster?.system?.levelUpOptions?.find((option) => option.id === optionId)?.releases,
-			).toEqual({ group: 'thrill-of-the-hunt', count: 2 });
-			const plan = planSubclassOptions({
-				incoming: atLevel(3),
-				level: 3,
-				optionIds: ['other', optionId],
-				...thrillPicks(['later', 4], ['second', 2], ['first', 2]),
-			});
-			expect(plan.release).toEqual([
-				{ id: 'first', uuid: `${PACK}first`, level: 2 },
-				{ id: 'second', uuid: `${PACK}second`, level: 2 },
+	it.each(['small', 'medium', 'large'])(
+		'exchanges either or both original picks for %s abilities',
+		(size) => {
+			const parent = beastmaster!.uuid!;
+			const choice = beastmaster!.system!.levelUpOptions!.find((o) => o.id === size)!.companion!;
+			expect(choice).toMatchObject({ group: 'thrill-of-the-hunt', count: 2 });
+			const [attack, protect] = choice.abilities;
+			const prefix = size[0].toUpperCase() + size.slice(1);
+			expect(namesFor([attack, protect])).toEqual([
+				`${prefix} - Go for the Throat!`,
+				`${prefix} - Protect Me!`,
 			]);
+			const plan = (swaps: [string, string][]) =>
+				planSubclassOptions({
+					incoming: atLevel(3),
+					level: 3,
+					selectedOptions: new Map([[parent, size]]),
+					exchanges: new Map([[parent, new Map(swaps)]]),
+					...thrillPicks(['later', 4], ['second', 2], ['first', 2]),
+				});
+			expect(plan([['second', attack]])).toMatchObject({
+				release: [{ id: 'second', level: 2 }],
+				exchanged: [attack],
+			});
+			expect(
+				plan([
+					['first', protect],
+					['second', attack],
+				]),
+			).toMatchObject({
+				release: [
+					{ id: 'first', level: 2 },
+					{ id: 'second', level: 2 },
+				],
+				exchanged: [protect, attack],
+			});
+			expect(
+				plan([
+					['first', protect],
+					['second', protect],
+				]),
+			).toMatchObject({ release: [{ id: 'first' }], exchanged: [protect] });
+			expect(
+				plan([
+					['later', attack],
+					['second', 'foreign'],
+				]),
+			).toMatchObject({ release: [], exchanged: [] });
 		},
 	);
 
 	it('does not grant Medium or Large features before level 3', () => {
-		for (const optionId of ['medium', 'medium-swap', 'large', 'large-swap']) {
+		for (const optionId of ['medium', 'large']) {
 			for (const uuid of grantsOf(optionId)) {
 				const item = items.find((candidate) => `${PACK}${candidate._id}` === uuid);
 				expect(item?.system.gainedAtLevel ?? 0).toBeGreaterThanOrEqual(3);
@@ -156,7 +195,6 @@ describe('Beastmaster companion choice', () => {
 			incoming: atLevel(7),
 			owned: beastmaster ? [beastmaster] : [],
 			level: 7,
-			optionIds: [],
 			history: [],
 		});
 
@@ -174,7 +212,6 @@ describe('Beastmaster companion choice', () => {
 			incoming: [...atLevel(3), other],
 			owned: [],
 			level: 3,
-			optionIds: [],
 			history: [],
 		});
 
@@ -208,10 +245,26 @@ describe('planSubclassOptions releases', () => {
 			incoming: [swap],
 			owned,
 			level: 3,
-			optionIds: ['trade'],
+			selectedOptions: new Map([[swap.uuid!, 'trade']]),
 			history,
 		});
 		expect(plan.release).toEqual([{ id: 'old', uuid: `${PACK}old`, level: 2 }]);
+	});
+
+	it('does not charge an option from another feature or a different level', () => {
+		for (const [uuid, level] of [
+			['Item.other', 3],
+			[swap.uuid!, 4],
+		] as const) {
+			const plan = planSubclassOptions({
+				incoming: [swap],
+				owned,
+				level,
+				history,
+				selectedOptions: new Map([[uuid, 'trade']]),
+			});
+			expect(plan.release).toEqual([]);
+		}
 	});
 
 	it('releases nothing for an option that names no group', () => {
@@ -219,7 +272,7 @@ describe('planSubclassOptions releases', () => {
 			incoming: [swap],
 			owned,
 			level: 3,
-			optionIds: ['keep'],
+			selectedOptions: new Map([[swap.uuid!, 'keep']]),
 			history,
 		});
 		expect(plan.release).toEqual([]);
@@ -230,7 +283,7 @@ describe('planSubclassOptions releases', () => {
 			incoming: [swap],
 			owned: [{ id: 'homebrew', system: { group: 'tricks' } }],
 			level: 3,
-			optionIds: ['trade'],
+			selectedOptions: new Map([[swap.uuid!, 'trade']]),
 			history: [{ level: 2, grantedFeatureIds: ['homebrew'] }],
 		});
 		expect(plan.release).toEqual([{ id: 'homebrew', uuid: '', level: 2 }]);

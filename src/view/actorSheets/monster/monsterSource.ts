@@ -1,4 +1,5 @@
 import type { SaveKeyType } from '#types/saveKey.js';
+import type { NearbyOffer } from '#utils/companions/nearbyOffers.js';
 import type { ActorTransformLike } from '../shared/actorTransformView.ts';
 import type { PoolRecovery } from '../shared/poolRecovery.ts';
 import type { PortraitFlags } from '../shared/portrait.ts';
@@ -67,6 +68,7 @@ export interface MonsterActorLike {
 		automaticallyExecuteAvailableMacros?: boolean;
 	};
 	items: MonsterItemLike[];
+	nearbyOffers?: NearbyOffer[];
 	effects: EffectLike[];
 }
 

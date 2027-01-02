@@ -6,7 +6,22 @@
 	"system": {
 		"macro": "",
 		"identifier": "",
-		"rules": [],
+		"rules": [
+			{
+				"type": "modifySummonCommand",
+				"disabled": false,
+				"id": "swarmCommand",
+				"identifier": "",
+				"label": "Swarming Shadows",
+				"predicate": {},
+				"priority": 1,
+				"summonIdentifier": "shadow-minion",
+				"dieFaces": null,
+				"reachBonus": 0,
+				"sacrifice": false,
+				"summonOnMaxUuid": "Compendium.nimble.nimble-spells.Item.ho2KADcmQWWTeYR0"
+			}
+		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
 			"cost": {

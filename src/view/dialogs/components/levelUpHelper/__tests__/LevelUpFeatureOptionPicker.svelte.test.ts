@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { render, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { NimbleFeatureItem } from '#documents/item/feature.js';
+import type { CompanionSelection } from '#types/components/ClassFeatureSelection.d.ts';
 import type { ClassFeatureIndex } from '#utils/classProgression/getClassFeatures.ts';
 import FeatureOptionPickerStateHarness from '../../../../../../tests/harnesses/FeatureOptionPickerStateHarness.svelte';
 // @ts-expect-error - Svelte component default export is provided by the Svelte compiler
@@ -479,5 +480,140 @@ describe('LevelUpFeatureOptionPicker, nothing left to offer', () => {
 			await findByText('Nothing left to choose. See Arcane Command for other choices.'),
 		).toBeTruthy();
 		expect(queryByRole('button', { name: /^Select / })).toBeNull();
+	});
+});
+
+describe('Companion level-up choices', () => {
+	it('renders one expandable row per size with the configured abilities and an independent trade', async () => {
+		const root = join(
+			process.cwd(),
+			'packs/classFeatures/core/hunter/hunter-subclasses/beastmaster',
+		);
+		const load = (file: string) => JSON.parse(readFileSync(join(root, `${file}.json`), 'utf8'));
+		const feature = load('beastmaster');
+		feature.uuid = 'Item.beast';
+		const companion = {
+			abilityLabel: () => undefined,
+			picks: () => ({
+				group: 'Thrill of the Hunt',
+				items: [
+					{ id: 'a', name: 'Decoy', level: 2, description: '<p>Dodge a blow.</p>' },
+					{ id: 'b', name: 'Fleet Feet', level: 2, description: '<p>Run fast.</p>' },
+				],
+			}),
+			get: () => undefined,
+			update: vi.fn(),
+		};
+		const docs = new Map<string, NimbleFeatureItem>();
+		for (const key of [
+			'small-keen-eyes',
+			'medium-ferocious',
+			'large-alpha-protector',
+			...['small', 'medium', 'large'].flatMap((size) => [
+				`${size}-protect-me`,
+				`${size}-go-for-the-throat`,
+			]),
+		]) {
+			const doc = load(key);
+			docs.set(doc._id, doc);
+		}
+		vi.stubGlobal('fromUuid', async (uuid: string) => docs.get(uuid.split('.').at(-1)!));
+		onTestFinished(() => {
+			vi.unstubAllGlobals();
+		});
+		const onSelect = vi.fn();
+		const props = {
+			feature,
+			companion,
+			classIdentifier: 'hunter',
+			levelingTo: 3,
+			selectedOptionId: null as string | null,
+			selectedSubItemUuids: [],
+			ownedItemUuids: new Set<string>(),
+			classFeatureIndex: null,
+			onSelect,
+			onSubItemSelect: vi.fn(),
+		};
+		const { container, getByText, rerender } = render(LevelUpFeatureOptionPicker, {
+			props,
+		});
+		await waitFor(() =>
+			expect(container.querySelectorAll('.feature-row.selectable')).toHaveLength(3),
+		);
+		for (const [size, ability] of [
+			['Small', 'Keen Eyes'],
+			['Medium', 'Ferocious'],
+			['Large', 'Alpha Protector'],
+		]) {
+			const label = getByText(`${size} companion`);
+			await fireEvent.click(label);
+			expect(getByText(ability)).toBeTruthy();
+			expect(getByText('Go for the Throat!')).toBeTruthy();
+			expect(getByText('Protect Me!')).toBeTruthy();
+			expect(label.closest('.feature-row')?.getAttribute('aria-expanded')).toBe('true');
+			await fireEvent.click(label);
+		}
+		expect(onSelect).not.toHaveBeenCalled();
+		await fireEvent.click(container.querySelector('.feature-row.selectable .select-button')!);
+		expect(onSelect).toHaveBeenCalledWith('small');
+		await rerender({ selectedOptionId: 'small' });
+		expect(container.querySelectorAll('.feature-row.selectable')).toHaveLength(0);
+		expect(container.textContent).not.toContain('Medium companion');
+		const refresh = async () => {
+			const value: CompanionSelection = companion.update.mock.lastCall![1];
+			await rerender({ companion: { ...companion, get: () => value } });
+			return value;
+		};
+		const animal = container.querySelector<HTMLSelectElement>('.animal select')!;
+		expect(animal.value).toBe('');
+		expect(animal.querySelector('option[value="Hawk"]')).toBeTruthy();
+		await fireEvent.change(animal, { target: { selectedIndex: animal.options.length - 1 } });
+		const custom = container.querySelector<HTMLInputElement>('.animal input')!;
+		expect(custom.value).toBe('');
+		await fireEvent.input(custom, { target: { value: 'Owl' } });
+		expect((await refresh()).creature).toBe('Owl');
+		await fireEvent.click(container.querySelector('.animal button')!);
+		expect((await refresh()).creature).toBe('');
+		const list = container.querySelector<HTMLSelectElement>('.animal select')!;
+		await fireEvent.change(list, { target: { value: 'Hawk' } });
+		expect((await refresh()).creature).toBe('Hawk');
+		const name = container.querySelector<HTMLInputElement>('.profile > label input')!;
+		expect(name.value).toBe('');
+		await fireEvent.input(name, { target: { value: 'Ash' } });
+		expect((await refresh()).name).toBe('Ash');
+
+		const summaries = container.querySelectorAll('summary');
+		expect(summaries).toHaveLength(5);
+		expect(summaries[0].textContent).toContain('Decoy');
+		expect(summaries[1].textContent).toContain('Fleet Feet');
+		await fireEvent.click(summaries[0]);
+		expect(getByText('Dodge a blow.')).toBeTruthy();
+		expect(summaries[2].querySelector('.included')).toBeTruthy();
+		const [attack, protect] = feature.system.levelUpOptions[0].companion.abilities;
+		const menus = container.querySelectorAll('.replace select');
+		expect(menus).toHaveLength(2);
+		const swap = async (index: number, value: string) => {
+			await fireEvent.change(menus[index], { target: { value } });
+			return (await refresh()).swaps;
+		};
+		expect(await swap(0, 'b')).toEqual(new Map([['b', attack]]));
+		expect(summaries[3].querySelector('.selected')).toBeTruthy();
+		expect(menus[1].querySelector('option[value="b"]:disabled')).toBeTruthy();
+		expect(await swap(1, 'a')).toEqual(
+			new Map([
+				['b', attack],
+				['a', protect],
+			]),
+		);
+		expect(await swap(0, '')).toEqual(new Map([['a', protect]]));
+		expect(summaries[3].querySelector('.selected')).toBeNull();
+		expect(menus[1].querySelector('option[value="b"]:disabled')).toBeNull();
+		expect(await swap(1, 'b')).toEqual(new Map([['b', protect]]));
+		await fireEvent.click(container.querySelector('.companion .size')!);
+		expect(onSelect).toHaveBeenLastCalledWith('small');
+		await rerender({ selectedOptionId: null });
+		expect(container.querySelectorAll('.feature-row.selectable')).toHaveLength(3);
+		await fireEvent.click(container.querySelectorAll('.feature-row.selectable .select-button')[1]);
+		expect(onSelect).toHaveBeenLastCalledWith('medium');
 	});
 });

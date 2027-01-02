@@ -27,7 +27,7 @@ export default async function subclassFeaturesByLevel(input: {
 
 	for (let level = SUBCLASS_LEVEL; level <= input.classLevel; level++) {
 		const incoming = await getSubclassFeaturesFromIndex(index, input.classIdentifier, group, level);
-		const plan = planSubclassOptions({ incoming, owned, level, optionIds: [], history: [] });
+		const plan = planSubclassOptions({ incoming, owned, level, history: [] });
 		const features = plan.autoGrant.filter((feature) => !given.has(feature.uuid ?? ''));
 		for (const feature of features) given.add(feature.uuid ?? '');
 		owned.push(...features);

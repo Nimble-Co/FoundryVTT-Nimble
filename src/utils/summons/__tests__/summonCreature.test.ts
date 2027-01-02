@@ -8,6 +8,10 @@ vi.mock('../../../canvas/pickTokenSpot.js', () => ({
 	default: vi.fn(async () => ({ x: 200, y: 300 })),
 }));
 
+vi.mock('../summonLifetime.js', () => ({
+	startSummonLifetime: vi.fn(async () => null),
+}));
+
 import type { SummonDefinition, SummonRules } from '../summonRules.js';
 
 const rules: SummonRules = {
@@ -248,5 +252,84 @@ describe('summonCreature', () => {
 
 		expect(cast).toBeNull();
 		expect(create).not.toHaveBeenCalled();
+	});
+
+	it('records a friend that is not placed without creating an actor', async () => {
+		const { summonCreature } = await loadSummon();
+		const create = vi.fn();
+		(Actor as unknown as { create: typeof create }).create = create;
+		installScene();
+
+		const cast = await summonCreature({
+			summoner: summoner(),
+			definition: {
+				...definition,
+				creatureUuid: '',
+				rules: { ...rules, presence: 'none', broughtIn: 'rest' },
+			},
+			sourceUuid: 'Item.gran-gran',
+			sourceName: 'Gran Gran',
+			count: 1,
+		});
+
+		expect(cast?.tokenIds).toEqual([]);
+		expect(cast?.actorIds).toEqual([]);
+		expect(cast?.count).toBe(1);
+		expect(create).not.toHaveBeenCalled();
+	});
+
+	it('ends the earlier cast of a feature that lasts until it is used again', async () => {
+		const { summonCreature } = await loadSummon();
+		installScene();
+		(globalThis as unknown as { fromUuid: unknown }).fromUuid = async () => null;
+		const old = {
+			id: 'old-spirit',
+			summonIdentifier: 'spirit',
+			sourceUuid: 'Item.spirit',
+			sourceName: 'Lifebinding Spirit',
+			creatureUuid: '',
+			presence: 'anchored' as const,
+			count: 1,
+			sceneId: 'scene-1',
+			tokenIds: [],
+			actorIds: [],
+			lifetimeEffectId: null,
+			castAt: 1,
+		};
+		const shadow = { ...old, id: 'shadow', summonIdentifier: 'shadow' };
+		let stored: unknown = [old, shadow];
+		const holder = {
+			id: 'hero-1',
+			getFlag: () => stored,
+			setFlag: async (_scope: string, _key: string, value: unknown) => {
+				stored = value;
+			},
+		};
+		const untilUsedAgain = {
+			kind: 'event' as const,
+			boundary: null,
+			clock: null,
+			span: null,
+			value: null,
+			units: null,
+			who: 'holder' as const,
+			event: 'useAgain' as const,
+			effectName: '',
+		};
+
+		const cast = await summonCreature({
+			summoner: holder,
+			definition: {
+				...definition,
+				identifier: 'spirit',
+				creatureUuid: '',
+				rules: { ...rules, presence: 'anchored', endConditions: [untilUsedAgain as never] },
+			},
+			sourceUuid: 'Item.spirit',
+			sourceName: 'Lifebinding Spirit',
+			count: 1,
+		});
+
+		expect((stored as { id: string }[]).map((entry) => entry.id)).toEqual(['shadow', cast?.id]);
 	});
 });

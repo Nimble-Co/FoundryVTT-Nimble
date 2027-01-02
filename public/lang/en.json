@@ -205,6 +205,7 @@
 						"weapons": "Weapons",
 						"features": "Features",
 						"spells": "Spells",
+						"nearby": "Nearby",
 						"heroic": "Heroic actions",
 						"reactions": "Reactions"
 					},
@@ -217,6 +218,13 @@
 						"label": "Groups of actions",
 						"show": "Show",
 						"all": "All"
+					},
+					"nearbyNote": "These abilities are available while you’re within range.",
+					"nearbyFrom": "From {source}",
+					"replaces": {
+						"attack": "Instead of an attack",
+						"action": "1 action",
+						"free": "Free"
 					},
 					"equipHint": "Equip a weapon in the Inventory to attack with it.",
 					"cast": "Cast {name}",
@@ -252,13 +260,11 @@
 				"companions": {
 					"groups": {
 						"activeSummons": "Active summons",
-						"otherScenes": "Other scenes",
 						"availableToSummon": "Available to summon",
 						"partyCompanions": "Party companions",
 						"petsAndSidekicks": "Pets and sidekicks"
 					},
 					"notes": {
-						"otherScenes": "Still in play, on a scene you are not looking at. They keep running on their own terms.",
 						"partyCompanions": "An Adventuring Companion belongs to the party. Any hero can decide when it takes its action."
 					},
 					"facts": {
@@ -274,6 +280,7 @@
 					"onScene": "on this scene",
 					"offScene": "not placed",
 					"summonedBy": "Summoned by {source}",
+					"changeImage": "Change image for {name}",
 					"selectTokens": "Select tokens",
 					"dismiss": "Dismiss",
 					"open": "Open sheet",
@@ -2137,6 +2144,28 @@
 			"takeAverage": "Take Average ({average})",
 			"featuresHint": "The following features are available at this level for your class.",
 			"loadingFeatures": "Loading features...",
+			"replacesFeatures": "This choice replaces {features}.",
+			"optionalAbility": "Optional",
+			"animal": "Animal",
+			"animalHint": "Select an animal",
+			"kindHint": "Choose a type",
+			"customKind": "Enter a custom type",
+			"kindList": "Back to the list",
+			"otherAnimal": "Other",
+			"customAnimal": "Enter an animal",
+			"animalList": "Back to list",
+			"companionName": "Companion name (optional)",
+			"yourCompanion": "Your companion",
+			"companionAbilities": "Companion abilities",
+			"abilities": "Abilities",
+			"includedAbility": "Included",
+			"selectedAbility": "Selected",
+			"replaces": "Replaces",
+			"replacesLabel": "Which ability does {name} replace?",
+			"noReplacement": "None",
+			"companionChoices": "Instead of your first two {group} abilities, you can choose {first} and {second} to use with your companion.",
+			"companionTrades": "You can trade an ability from {group} for each optional companion ability you choose.",
+			"earlierPick": "Level {level} · {name}",
 			"nothingLeft": "Nothing left to choose.",
 			"nothingLeftSee": "Nothing left to choose. See {feature} for other choices.",
 			"selectOption": "Select this option",
@@ -2436,6 +2465,7 @@
 			"unarmedDamage": "Unarmed Damage",
 			"reroll": "Reroll",
 			"moreFeaturesToChoose": "More Features to Choose",
+			"offerToNearby": "Nearby Ability",
 			"summon": "Summon"
 		},
 		"rules": {
@@ -5228,6 +5258,44 @@
 					"hint": "Added to How many on the form. A number or a formula."
 				}
 			},
+			"offerToNearby": {
+				"description": "Make this ability available to creatures within range. Moving out of range removes it from their sheets.",
+				"range": {
+					"label": "Within",
+					"hint": "Maximum distance in spaces. Enter a number or formula."
+				},
+				"whoMayUse": {
+					"label": "Available to",
+					"hint": "Choose who can use this ability. Any creature includes enemies.",
+					"any": "Any creature",
+					"allies": "Allies",
+					"heroes": "Heroes"
+				},
+				"checkSkill": {
+					"label": "Asks for a check",
+					"hint": "The skill the acting creature rolls. Leave empty for no check."
+				},
+				"checkDc": {
+					"label": "Against DC",
+					"hint": "A number or formula. Empty rolls the check with no DC, for the table to judge."
+				},
+				"successText": "On a successful check",
+				"failureText": "On a failed check",
+				"resultHint": "Instructions to show on the card. Use {actor} for the creature making the check.",
+				"useOnPlacement": "Use when summoned",
+				"useOnPlacementHint": "When the token is placed, prompt the summoner to use this ability as part of the summon. The usual range and use limits apply.",
+				"usesPerCreature": {
+					"label": "Uses each",
+					"hint": "How many times each creature can use this ability."
+				},
+				"replaces": {
+					"label": "Costs them",
+					"hint": "What the acting creature spends to use this ability.",
+					"attack": "An attack",
+					"action": "An action",
+					"free": "Nothing"
+				}
+			},
 			"summon": {
 				"description": "Describe a creature this feature brings into play: who drives it, what commanding it costs, when it acts, how many may be out at once and what ends it. Nimble has no general summoning rule, so every box left empty stays a question for the GM rather than becoming a default.",
 				"creatureUuid": {
@@ -5342,7 +5410,7 @@
 				"dismissWhenEmpty": "Dismiss when the last use is spent",
 				"maxActive": {
 					"label": "How many at once",
-					"hint": "A number or formula capping how many of this creature may be in play, such as min(@int, @level). Leave empty for no cap."
+					"hint": "A number or formula capping how many of this creature may be in play, such as min(@intelligence, @level). Leave empty for no cap."
 				},
 				"atCap": {
 					"label": "At the cap",
@@ -5402,6 +5470,20 @@
 				"label": "Only if",
 				"hint": "Conditions that have to be true for this line to end anything."
 			}
+		},
+		"companions": {
+			"checkBy": "{skill} check by {actor}",
+			"offerSuccess": "Success · DC {dc}",
+			"offerFailure": "Failure · DC {dc}",
+			"offerDamage": "Summoner level {level} + {skill} {total}",
+			"chooseUser": "Who is using {name}?",
+			"noUser": "No eligible creature you control is within range.",
+			"offerCheckHint": "Roll {skill} to use {ability}.",
+			"offerCheckWithDc": "Roll {skill} against DC {dc} to use {ability}.",
+			"missingSummoner": "{source} deals damage from the level of the hero who summoned it, and that hero could not be found.",
+			"judgedCheckTitle": "{source}: check total",
+			"judgedCheckLabel": "What did the check total?",
+			"judgedCheckOk": "Use this total"
 		},
 		"summons": {
 			"place": "Place",
@@ -6694,6 +6776,45 @@
 			"vulnerable": "Vulnerable"
 		},
 		"featureSheet": {
+			"choices": {
+				"title": "Level-up choices",
+				"edit": "Edit choices",
+				"save": "Save choices",
+				"remove": "Remove this choice",
+				"addFriends": "Add a friend list",
+				"addCompanion": "Add a companion type",
+				"newFriends": "New friend list",
+				"newCompanion": "New companion type",
+				"label": "Name shown at level up",
+				"levels": "Offer at levels (comma separated)",
+				"allLevels": "Every level that grants this feature",
+				"friendsHint": "Give each friend a class feature with a Summon rule. Enter the friends’ group identifiers here. Players choose from those groups when they gain this feature.",
+				"groups": "Friend groups (comma separated)",
+				"count": "How many friends can the player choose?",
+				"companionHint": "Players choose one companion type. Give each type a distinct set of included features so the sheet can recognize it.",
+				"newSummon": "Saving adds a Summon rule for one permanent companion without a map token. You can edit it in Rules.",
+				"creatureLabel": "Creature field label",
+				"creatures": "Creature suggestions (comma separated)",
+				"examples": "Fox, owl, lynx",
+				"image": "Companion image",
+				"browse": "Browse",
+				"included": "Included abilities",
+				"dropFeature": "Drop a feature the companion always grants",
+				"optional": "Optional abilities",
+				"dropOptional": "Drop an optional feature",
+				"tradeHint": "Players can trade earlier abilities for these, one for one. Unchosen abilities also become options when the group is offered again.",
+				"tradeGroup": "Group identifier for earlier abilities",
+				"tradeCount": "How many of the earliest picks can be traded?",
+				"missingLabel": "Give each choice a name.",
+				"invalidLevel": "Enter levels from 1 to 20 separated by commas, or leave the levels blank.",
+				"missingGroup": "Enter a friend group and a whole number of picks greater than zero.",
+				"missingGrant": "Drop at least one included feature onto each companion type.",
+				"duplicate": "An ability can only appear once on the same companion.",
+				"ambiguous": "Give each companion at least one included feature that distinguishes it from the other choices.",
+				"missingTrade": "For optional abilities, enter a group and a whole number of earlier picks greater than zero.",
+				"changed": "These choices changed while you were editing. Cancel and reopen them to see the latest version.",
+				"needsSummon": "In Rules, set the Summon rule to a permanent companion without a map token."
+			},
 			"selectionCountByLevel": "Selection Count By Level",
 			"selectionCountByLevelPlaceholder": "e.g. 2: 2  (overrides default of 1)"
 		},
@@ -7060,7 +7181,7 @@
 				"summonIdentifier": "Summon rule",
 				"summonIdentifierHint": "The identifier of the Summon rule on this item. Leave empty when the item has only one.",
 				"count": "How many",
-				"countHint": "A number or formula, such as @int. Empty brings in one.",
+				"countHint": "A number or formula, such as @intelligence. Empty brings in one.",
 				"text": "Text on the button"
 			},
 			"useItem": "Use an Item",

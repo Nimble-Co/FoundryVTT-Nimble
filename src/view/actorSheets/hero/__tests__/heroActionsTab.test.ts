@@ -21,6 +21,35 @@ const row = (groups: HeroRowGroup[], id: string) =>
 	groups.flatMap((entry) => entry.rows).find((entry) => entry.id === id);
 
 describe('heroActionsTab', () => {
+	it('renders an actionable row for an ability offered by a nearby token', () => {
+		const hero = blankHero();
+		hero.nearbyOffers = [
+			{
+				offerId: 'token:stomp',
+				itemUuid: 'Item.stomp',
+				name: "Stompy's Stomp",
+				img: '',
+				sourceName: 'Stompy',
+				replaces: 'attack',
+				checkSkill: 'influence',
+				checkDc: 10,
+				usesLeft: 1,
+			},
+		];
+		const { turnGroups } = heroActionsTab(hero, heroContext());
+		expect(group(turnGroups, 'nearby')?.rows).toMatchObject([
+			{
+				fields: [],
+				facts: [],
+				use: {
+					kind: 'act',
+					label: expect.stringContaining("Stompy's Stomp"),
+					intent: { kind: 'useNearbyOffer', offerId: 'token:stomp' },
+				},
+			},
+		]);
+	});
+
 	describe('the form', () => {
 		it('has its own group first while transformed, with End transformation for free', () => {
 			const [form] = heroActionsTab(

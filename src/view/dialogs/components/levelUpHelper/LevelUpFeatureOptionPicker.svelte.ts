@@ -6,6 +6,7 @@ import {
 } from '#utils/optionSwap/featureGroupReplacements.ts';
 import isLevelUpOptionApplicable from '#utils/optionSwap/isLevelUpOptionApplicable.ts';
 
+import companionOptions, { companionAbilityName } from '#utils/summons/companionOptions.ts';
 import loadOptionSubItems from './LevelUpFeatureOptionPicker.utils.ts';
 
 /**
@@ -49,7 +50,34 @@ export function createFeatureOptionPickerState({
 			.filter((opt) => isLevelUpOptionApplicable(opt, getLevelingTo()))
 			.map((opt) => replacedOption(opt, getFeatureGroupReplacements())),
 	);
-	const isSingleOption = $derived(options.length === 1);
+	const previews = $derived.by(() => {
+		if (!options.length || !options.every((option) => option.companion)) return null;
+		const { choices } = companionOptions(options, []);
+		return Promise.all(
+			choices.map(async (choice) => {
+				const config = choice.companion!;
+				const abilities = await Promise.all(
+					[...choice.grants, ...config.abilities].map(async (uuid) => {
+						const item = await fromUuid(uuid as `Item.${string}`);
+						if (item?.type !== 'feature') throw new Error(`Missing feature ${uuid}`);
+						const grant = item as NimbleFeatureItem;
+						return {
+							grant,
+							uuid,
+							name: companionAbilityName(grant.name, choice.label),
+							img: grant.img,
+							extra: !choice.grants.includes(uuid),
+							description: await foundry.applications.ux.TextEditor.implementation.enrichHTML(
+								grant.system.description ?? '',
+							),
+						};
+					}),
+				);
+				return { choice, config, abilities };
+			}),
+		);
+	});
+	const isSingleOption = $derived(options.length === 1 && !previews);
 	const selectedOption = $derived(options.find((o) => o.id === getSelectedOptionId()) ?? null);
 	const subSelectionCount = $derived(selectedOption?.selectionCount ?? 1);
 	const hasSubSelection = $derived((selectedOption?.selectionGroups?.length ?? 0) > 0);
@@ -132,6 +160,9 @@ export function createFeatureOptionPickerState({
 	});
 
 	return {
+		get previews() {
+			return previews;
+		},
 		get options() {
 			return options;
 		},

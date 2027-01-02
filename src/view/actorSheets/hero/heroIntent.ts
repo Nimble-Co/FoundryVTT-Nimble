@@ -88,14 +88,18 @@ export type HeroIntent =
 	| { kind: 'dropItem'; data: Record<string, unknown>; containerId: string | null }
 	| { kind: 'createCompanion' }
 	| { kind: 'chooseCompanion' }
-	| { kind: 'chooseBeastSize'; itemId: string }
 	| { kind: 'linkCompanion'; uuid: string }
 	| { kind: 'unlinkCompanion'; uuid: string }
 	| { kind: 'openCompanion'; uuid: string }
 	| { kind: 'placeCompanion'; uuid: string }
 	| { kind: 'removeCompanionToken'; uuid: string }
+	| { kind: 'editSummonImage'; identifier: string; current: string }
 	| { kind: 'dismissSummon'; summonId: string }
 	| { kind: 'selectSummonTokens'; summonId: string }
+	| { kind: 'beginSummon'; itemId: string }
+	| { kind: 'chooseBeastSize'; itemId: string }
+	| { kind: 'placeSummon'; summonId: string }
+	| { kind: 'useNearbyOffer'; offerId: string }
 	| { kind: 'exportPdf' }
 	| { kind: 'exportJson' }
 	| { kind: 'setSpellsBy'; value: SpellsBy }

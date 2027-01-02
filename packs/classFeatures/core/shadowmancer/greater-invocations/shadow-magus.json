@@ -19,6 +19,20 @@
 				"poolIdentifier": "shadow-minion-die",
 				"dieSize": "d10",
 				"maxDelta": null
+			},
+			{
+				"type": "modifySummonCommand",
+				"disabled": false,
+				"id": "magusCommand",
+				"identifier": "",
+				"label": "Shadow Magus",
+				"predicate": {},
+				"priority": 1,
+				"summonIdentifier": "shadow-minion",
+				"dieFaces": 10,
+				"reachBonus": 4,
+				"sacrifice": false,
+				"summonOnMaxUuid": ""
 			}
 		],
 		"activation": {

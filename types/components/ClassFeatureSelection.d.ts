@@ -2,6 +2,7 @@ import type { Snippet } from 'svelte';
 
 import type { NimbleFeatureItem } from '#documents/item/feature.js';
 import type { ClassFeatureIndex } from '#utils/classProgression/getClassFeatures.ts';
+import type { CompanionChoice } from '#utils/classProgression/planSubclassOptions.ts';
 import type { FeatureGroupReplacements } from '#utils/optionSwap/featureGroupReplacements.ts';
 
 /**
@@ -57,6 +58,10 @@ export interface ClassFeatureSelectionProps {
 }
 
 export interface FeatureCardProps {
+	/** A choice can display several granted features under one selectable row. */
+	label?: string;
+	details?: Snippet;
+	image?: string;
 	feature: NimbleFeatureItem;
 	isSelected?: boolean;
 	isDisabled?: boolean;
@@ -73,6 +78,7 @@ export interface FeatureCardProps {
 }
 
 export interface FeatureGroupSelectionProps {
+	featureLabel?: (feature: NimbleFeatureItem) => string | undefined;
 	/** Key the group is stored under, used as the heading when it has no `displayName`. */
 	groupName: string;
 	/** The group to render, carrying its candidates, selection bounds, and display options. */
@@ -89,7 +95,37 @@ export interface FeatureGroupSelectionProps {
 	hiddenUuids?: ReadonlySet<string>;
 }
 
+export interface CompanionSelection {
+	name: string;
+	creature: string;
+	swaps: Map<string, string>;
+}
+
+export interface CompanionPicker {
+	abilityLabel: (feature: NimbleFeatureItem) => string | undefined;
+	picks: (choice: CompanionChoice) => {
+		group: string;
+		items: { id: string; name: string; level: number; img?: string; description: string }[];
+	};
+	get: (uuid: string) => CompanionSelection | undefined;
+	update: (uuid: string, value: CompanionSelection) => void;
+}
+
+export interface LevelUpCompanionProps {
+	featureUuid: string;
+	companion: CompanionPicker;
+	option: {
+		choice: { id: string; label: string };
+		config: CompanionChoice;
+		abilities: { uuid: string; name: string; img?: string; extra: boolean; description: string }[];
+	};
+	levelingTo: number;
+	ownedItemUuids: ReadonlySet<string>;
+	onSelect: (optionId: string) => void;
+}
+
 export interface LevelUpFeatureOptionPickerProps {
+	companion?: CompanionPicker;
 	feature: NimbleFeatureItem;
 	/** The character's class. The feature may have none. */
 	classIdentifier: string;
@@ -108,6 +144,7 @@ export interface LevelUpFeatureOptionPickerProps {
 }
 
 export interface LevelUpClassFeatureSelectionProps {
+	companion?: CompanionPicker;
 	classFeatures: ClassFeatureResult | null;
 	classIdentifier: string;
 	levelingTo: number;

@@ -45,7 +45,7 @@ export default async function collectSwappableOptions(
 		classIdentifier,
 		classLevel,
 		allowedGroups,
-		scope,
+		{ ...scope, heldFeatures: features },
 	);
 	const heldByPool = collectHeldPicks(features, entitlements, history);
 

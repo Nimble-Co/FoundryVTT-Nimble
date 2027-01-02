@@ -279,6 +279,20 @@ describe('Songweaver - pack data', () => {
 		});
 	});
 
+	it("dismisses Stompy at the start of the Songweaver's next turn", () => {
+		const [summon] = rulesOf('Stompy', 'summon');
+		expect(summon.endConditions).toEqual([
+			expect.objectContaining({
+				kind: 'turn',
+				boundary: 'start',
+				span: 'nextTurn',
+				clock: 'holder',
+				value: null,
+				units: null,
+			}),
+		]);
+	});
+
 	describe.each([
 		{ name: 'Stompy', poolIdentifier: 'stompy-uses', actions: 3 },
 		{ name: 'Gran Gran (NOT a hag)', poolIdentifier: 'gran-gran-uses', actions: 1 },

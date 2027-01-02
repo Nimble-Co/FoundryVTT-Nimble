@@ -8,6 +8,9 @@ import {
 	replacedOption,
 } from '#utils/optionSwap/featureGroupReplacements.ts';
 import isLevelUpOptionApplicable from '#utils/optionSwap/isLevelUpOptionApplicable.ts';
+import companionOptions from '#utils/summons/companionOptions.ts';
+import { toSnapshotId } from '../../migration/compendiumSourceId.ts';
+import type { HeldFeature } from './collectHeldPicks.ts';
 
 /** One level's demand on one option pool: a set of feature groups a class asks a pick from. */
 export interface OptionPoolRequirement {
@@ -53,6 +56,8 @@ export interface SubclassScope {
 
 /** What a character's level-up options draw from, beyond the class itself. */
 export interface OptionScope {
+	/** Items that show which configured trades the player took, even on imported sheets. */
+	heldFeatures?: readonly HeldFeature[];
 	/** The extra feature groups the class reads, such as a group that two classes share. */
 	groupIdentifiers?: string[];
 	subclass?: SubclassScope | null;
@@ -82,9 +87,17 @@ export default async function collectOptionPoolRequirements(
 	index: ClassFeatureIndex,
 	classIdentifier: string,
 	classLevel: number,
-	{ groupIdentifiers = [], subclass = null, replacements = new Map() }: OptionScope = {},
+	{
+		groupIdentifiers = [],
+		subclass = null,
+		replacements = new Map(),
+		heldFeatures = [],
+	}: OptionScope = {},
 ): Promise<OptionPoolRequirement[]> {
 	const requirements: OptionPoolRequirement[] = [];
+	const sources = heldFeatures.flatMap((item) => item.compendiumSource ?? []);
+	const held = new Set(sources.map(toSnapshotId));
+	const traded = new Set<string>();
 
 	for (let level = 1; level <= classLevel; level++) {
 		// An empty owned set asks the resolver what the level demands, independent of what the
@@ -124,6 +137,35 @@ export default async function collectOptionPoolRequirements(
 				.map((option) => replacedOption(option, replacements));
 			if (applicable.length === 0) continue;
 
+			// A companion ability occupies the same slot as a regular pick, whether
+			// selected in an exchange or at a later level. Only the owned size qualifies.
+			const companion = applicable.some((option) => option.companion)
+				? companionOptions(applicable, sources).base?.companion
+				: undefined;
+			if (companion) {
+				const pool = requirements.find((entry) => entry.poolGroups.includes(companion.group));
+				pool?.extraCandidateUuids.push(...companion.abilities);
+				continue;
+			}
+
+			// The full grant set distinguishes a trade from a plain choice sharing the same base ability.
+			// Retire the earliest slots only. Later levels still offer their own picks.
+			for (const option of applicable) {
+				const cost = option.releases;
+				if (!feature.uuid || !cost?.group || !cost.count || traded.has(feature.uuid)) continue;
+				const grants = grantedUuids((option.rules ?? []).filter((rule) => !rule.disabled));
+				if (!grants.length || !grants.every((uuid) => held.has(toSnapshotId(uuid)))) continue;
+				let remaining = cost.count;
+				for (const earlier of requirements) {
+					if (earlier.level >= level || !earlier.poolGroups.includes(cost.group)) continue;
+					const used = Math.min(remaining, earlier.requiredCount);
+					earlier.requiredCount -= used;
+					remaining -= used;
+					if (!remaining) break;
+				}
+				traded.add(feature.uuid);
+			}
+
 			const poolGroups = [...new Set(applicable.flatMap((option) => option.selectionGroups ?? []))];
 			// Alternatives that only grant items have nothing to draw a pool from.
 			if (poolGroups.length === 0) continue;
@@ -147,5 +189,5 @@ export default async function collectOptionPoolRequirements(
 		}
 	}
 
-	return requirements;
+	return requirements.filter((requirement) => requirement.requiredCount > 0);
 }

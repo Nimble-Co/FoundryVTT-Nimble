@@ -33,7 +33,7 @@ const boons = () =>
 
 async function levelUpTo15(subclass: string) {
 	const incoming = await getSubclassFeaturesFromIndex(subclassIndex, 'stormshifter', subclass, 15);
-	return planSubclassOptions({ incoming, owned: [], level: 15, optionIds: [], history: [] });
+	return planSubclassOptions({ incoming, owned: [], level: 15, history: [] });
 }
 
 describe('a Stormshifter level up to 15', () => {

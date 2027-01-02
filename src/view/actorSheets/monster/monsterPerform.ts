@@ -1,3 +1,6 @@
+import { rulesOfType } from '#utils/actor/actorRules.js';
+import chooseOfferUser from '#utils/companions/chooseOfferUser.js';
+import useNearbyOffer from '#utils/companions/useNearbyOffer.js';
 import localize from '#utils/localize.js';
 import { isSheetIntent } from '../shared/sheetIntent.ts';
 import { performSheetIntent } from '../shared/sheetPerform.ts';
@@ -39,11 +42,23 @@ function sortUpdate(update: MonsterSortUpdate): Record<string, unknown> {
 /** The Foundry dispatcher of the NPC sheet: the only place where its intents act. */
 export function createMonsterPerform(actor: MonsterDocument): MonsterPerform {
 	return async (intent: MonsterIntent): Promise<void> => {
+		if (intent.kind === 'activate') {
+			const rule = rulesOfType(actor, 'offerToNearby').find(
+				(entry) => entry.item?.id === intent.itemId && entry.checkSkill,
+			);
+			if (rule?.item) {
+				await chooseOfferUser(rule.item.uuid, rule.item.name ?? '');
+				return;
+			}
+		}
 		if (isSheetIntent(intent)) {
 			await performSheetIntent(actor, intent);
 			return;
 		}
 		switch (intent.kind) {
+			case 'useNearbyOffer':
+				await useNearbyOffer(actor as never, intent.offerId);
+				return;
 			case 'setMaxHp':
 				await actor.setMaxHP(intent.value);
 				return;

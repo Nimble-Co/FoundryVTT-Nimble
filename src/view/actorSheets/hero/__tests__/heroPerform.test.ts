@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NimbleCharacter } from '#documents/actor/character.js';
+import { SYSTEM_ID } from '#system';
 import { UNUSABLE_REASON, type UnusableReason } from '#utils/actorTransformation/unusableReason.js';
 import type { HeroIntent } from '../heroIntent.ts';
 
@@ -162,6 +163,42 @@ beforeEach(() => {
 });
 
 describe('createHeroPerform', () => {
+	it('saves only a selected image to the owner’s summon flag', async () => {
+		let select!: (path: string) => Promise<void>;
+		const browse = vi.fn();
+		class Picker {
+			constructor(options: { type: string; current: string; callback: typeof select }) {
+				expect(options).toMatchObject({ type: 'image', current: 'icons/default.webp' });
+				select = options.callback;
+			}
+			browse = browse;
+		}
+		vi.stubGlobal('foundry', {
+			...foundry,
+			applications: { apps: { FilePicker: { implementation: Picker } } },
+		});
+		try {
+			const intent = {
+				kind: 'editSummonImage',
+				identifier: 'spirit.bird',
+				current: 'icons/default.webp',
+			} as const;
+			await perform(intent);
+			expect(browse).not.toHaveBeenCalled();
+			Object.assign(actor, { isOwner: true });
+			await perform(intent);
+			expect(browse).toHaveBeenCalledOnce();
+			await select('');
+			expect(actor.update).not.toHaveBeenCalled();
+			await select('icons/owl.webp');
+			expect(actor.update).toHaveBeenCalledWith({
+				[`flags.${SYSTEM_ID}.summonImages.id-spirit%2Ebird`]: 'icons/owl.webp',
+			});
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
 	it.each([
 		[{ kind: 'setHp', value: 7 }, 'setCurrentHP', [7]],
 		[{ kind: 'setTempHp', value: 3 }, 'setTempHP', [3]],

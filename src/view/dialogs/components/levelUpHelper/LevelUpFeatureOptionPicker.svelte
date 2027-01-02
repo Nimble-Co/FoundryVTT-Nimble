@@ -4,10 +4,12 @@
 	import FeatureCard from '../characterCreator/FeatureCard.svelte';
 	import FeatureGroupSelection from '../characterCreator/FeatureGroupSelection.svelte';
 	import localize from '#utils/localize.js';
+	import LevelUpCompanion from './LevelUpCompanion.svelte';
 	import { createFeatureOptionPickerState } from './LevelUpFeatureOptionPicker.svelte.ts';
 
 	let {
 		feature,
+		companion,
 		classIdentifier,
 		levelingTo,
 		selectedOptionId,
@@ -20,7 +22,7 @@
 		onSubItemSelect,
 	}: LevelUpFeatureOptionPickerProps = $props();
 
-	const state = createFeatureOptionPickerState({
+	const picker = createFeatureOptionPickerState({
 		feature: () => feature,
 		classIdentifier: () => classIdentifier,
 		levelingTo: () => levelingTo,
@@ -34,16 +36,16 @@
 		onSubItemSelect: (uuid) => onSubItemSelect(uuid),
 	});
 
-	const options = $derived(state.options);
-	const isSingleOption = $derived(state.isSingleOption);
-	const selectedOption = $derived(state.selectedOption);
-	const subSelectionCount = $derived(state.subSelectionCount);
-	const hasSubSelection = $derived(state.hasSubSelection);
-	const loadedSubItems = $derived(state.loadedSubItems);
-	const subItemsLoading = $derived(state.subItemsLoading);
-	const selectedSubItems = $derived(state.selectedSubItems);
-	const isExhausted = $derived(state.isExhausted);
-	const replacementSource = $derived(state.replacementSource);
+	const options = $derived(picker.options);
+	const isSingleOption = $derived(picker.isSingleOption);
+	const selectedOption = $derived(picker.selectedOption);
+	const subSelectionCount = $derived(picker.subSelectionCount);
+	const hasSubSelection = $derived(picker.hasSubSelection);
+	const loadedSubItems = $derived(picker.loadedSubItems);
+	const subItemsLoading = $derived(picker.subItemsLoading);
+	const selectedSubItems = $derived(picker.selectedSubItems);
+	const isExhausted = $derived(picker.isExhausted);
+	const replacementSource = $derived(picker.replacementSource);
 </script>
 
 <div class="feature-option-picker">
@@ -52,7 +54,55 @@
 	</ul>
 
 	<div class="feature-option-picker__body">
-		{#if isSingleOption}
+		{#if picker.previews}
+			{#await picker.previews}
+				<p class="nimble-hint">{localize('NIMBLE.levelUpDialog.loadingFeatures')}</p>
+			{:then rows}
+				{@const selected = rows.find((row) => row.choice.id === selectedOptionId)}
+				{#if selected && companion && feature.uuid}
+					<LevelUpCompanion
+						featureUuid={feature.uuid}
+						{companion}
+						option={selected}
+						{levelingTo}
+						{ownedItemUuids}
+						{onSelect}
+					/>
+				{:else}
+					<span class="feature-option-picker__hint"
+						>{localize('NIMBLE.classFeatureSelection.chooseOne')}</span
+					>
+					<ul class="feature-option-picker__list">
+						{#each rows as row (row.choice.id)}
+							<FeatureCard
+								feature={row.abilities[0].grant}
+								label={row.choice.label}
+								image={row.config.image}
+								isSelected={selected === row}
+								onSelect={() => onSelect(row.choice.id)}
+							>
+								{#snippet details()}
+									{#each row.abilities as ability (ability.uuid)}
+										<div class="grant">
+											{#if ability.img}<img alt="" src={ability.img} />{/if}
+											<div>
+												<strong>{ability.name}</strong>
+												{#if ability.extra}<small
+														>{localize('NIMBLE.levelUpDialog.optionalAbility')}</small
+													>{/if}
+												<div>{@html ability.description}</div>
+											</div>
+										</div>
+									{/each}
+								{/snippet}
+							</FeatureCard>
+						{/each}
+					</ul>
+				{/if}
+			{:catch}
+				<p role="alert">{localize('NIMBLE.optionSwap.grantFailed')}</p>
+			{/await}
+		{:else if isSingleOption}
 			<span class="feature-option-picker__hint">{options[0].label}</span>
 		{:else}
 			<span class="feature-option-picker__hint">
@@ -98,6 +148,7 @@
 				</p>
 			{:else if loadedSubItems.length > 0}
 				<FeatureGroupSelection
+					featureLabel={companion?.abilityLabel}
 					groupName={selectedOption?.selectionGroups?.join('-') ?? 'selection'}
 					group={{ features: loadedSubItems, selectionCount: subSelectionCount }}
 					selectedFeatures={selectedSubItems}
@@ -163,6 +214,33 @@
 		}
 	}
 
+	.grant {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.625rem;
+		padding-top: 0.6rem;
+		font-size: 0.875rem;
+		line-height: 1.4;
+		img {
+			width: 1.75rem;
+			height: 1.75rem;
+			border-radius: 4px;
+			border: 0;
+		}
+		strong {
+			font-size: 0.95rem;
+		}
+		small {
+			margin-inline-start: 0.5rem;
+			color: var(--nimble-medium-text-color);
+		}
+		:global(hr) {
+			display: none;
+		}
+		:global(p) {
+			margin: 0.15rem 0;
+		}
+	}
 	.sub-items-loading {
 		margin: 0;
 	}

@@ -17,6 +17,7 @@ import { getPools as getChargePools } from '#utils/chargePool/chargePoolSync.js'
 import { registerCombatStateHooks } from '#utils/combat/combatState.js';
 import { getActiveCombatant } from '#utils/combat/combatTurnSync.js';
 import { initiativeRollLock } from '#utils/combat/initiativeRollLock.js';
+import collectNearbyOffers from '#utils/companions/collectNearbyOffers.js';
 import resolveCompanions from '#utils/companions/resolveCompanions.js';
 import { getUnarmedDamageFormula } from '#utils/damage/attackUtils.js';
 import { getPools as getDicePools } from '#utils/dicePool/dicePoolSync.js';
@@ -46,6 +47,7 @@ import {
 import { portraitFlags } from '../shared/portrait.ts';
 import { sheetActorTransform } from '../shared/sheetActorTransform.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
+import { watchNearbyOffers } from '../shared/watchNearbyOffers.ts';
 import { baseMaxActions, combatantOf, mayAddAction } from './heroActions.ts';
 import { heroItemStates } from './heroItemState.ts';
 import type {
@@ -151,6 +153,7 @@ function actorLike(actor: NimbleCharacter): HeroActorLike {
 			summons: [...(system.summons ?? [])],
 		},
 		flags: {
+			summonImages: flags?.summonImages,
 			showPassiveSkillScores: flags?.showPassiveSkillScores === true,
 			...portraitFlags(flags),
 			spellsBy: flags?.spellsBy === 'school' ? 'school' : 'tier',
@@ -159,6 +162,7 @@ function actorLike(actor: NimbleCharacter): HeroActorLike {
 			automaticallyExecuteAvailableMacros: flags?.automaticallyExecuteAvailableMacros !== false,
 		},
 		companions: resolveCompanions(source as Parameters<typeof resolveCompanions>[0]),
+		nearbyOffers: collectNearbyOffers(source as Parameters<typeof collectNearbyOffers>[0]),
 		activeSummons: resolveActiveSummons(source as Parameters<typeof resolveActiveSummons>[0]),
 		items: source.items.map((item) => itemLike(item)),
 		// item effects live on their item, so `actor.effects` alone would leave them out
@@ -285,6 +289,10 @@ function partyOf(actor: NimbleCharacter): HeroSheetContext['party'] {
 
 /** Builds the plain view-model input of the character sheet from `actor.reactive`. */
 export function createHeroSource(actor: NimbleCharacter, extras: HeroSourceExtras) {
+	let nearby: ReturnType<typeof collectNearbyOffers> = [];
+	const subscribeNearby = createSubscriber((update) =>
+		watchNearbyOffers(actor as Parameters<typeof collectNearbyOffers>[0], () => nearby, update),
+	);
 	const subscribeCombat = createSubscriber(registerCombatStateHooks);
 	const subscribePools = createSubscriber((update) => registerRedrawHooks(POOL_HOOKS, update));
 	const subscribeParty = createSubscriber((update) =>
@@ -295,7 +303,9 @@ export function createHeroSource(actor: NimbleCharacter, extras: HeroSourceExtra
 		subscribeCombat();
 		subscribePools();
 		subscribeParty();
+		subscribeNearby();
 		const hero = actorLike(actor);
+		nearby = hero.nearbyOffers ?? [];
 		const rollData = actor.getRollData();
 		const formula = (text: string) => Roll.replaceFormulaData(text, rollData, { missing: '0' });
 		const context: HeroSheetContext = {
@@ -326,6 +336,7 @@ export function createHeroSource(actor: NimbleCharacter, extras: HeroSourceExtra
 				getUnarmedDamageFormula(actor as unknown as Parameters<typeof getUnarmedDamageFormula>[0]),
 			),
 			formula,
+			canEditSummonImage: actor.isOwner === true,
 			userIsGm: game.user?.isGM === true,
 			party: partyOf(actor),
 		};

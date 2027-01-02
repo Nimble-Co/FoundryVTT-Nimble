@@ -2,6 +2,7 @@ import type { AbilityKeyType } from '#types/abilityKey.js';
 import type { SaveKeyType } from '#types/saveKey.js';
 import type { SkillKeyType } from '#types/skillKey.js';
 import type { CompanionLike } from '#utils/companions/companionLike.js';
+import type { NearbyOffer } from '#utils/companions/nearbyOffers.js';
 import type { CannotUseEntry } from '#utils/heroicActions/cannotUse.js';
 import type { HeroicReactionKey } from '#utils/incomingReactions/heroicActions.js';
 import type { ActiveSummonLike } from '#utils/summons/activeSummonLike.js';
@@ -79,7 +80,10 @@ export interface HeroActorLike {
 	companions: CompanionLike[];
 	/** the casts this hero has in play, one entry per cast */
 	activeSummons: ActiveSummonLike[];
+	/** what creatures standing near this one are offering it right now */
+	nearbyOffers: NearbyOffer[];
 	flags: PortraitFlags & {
+		summonImages?: unknown;
 		showPassiveSkillScores?: boolean;
 		/** the groups of the Spells tab; none = by tier */
 		spellsBy?: SpellsBy;
@@ -204,6 +208,7 @@ export interface HeroSheetContext {
 	enrichedDescriptions: Record<string, string>;
 	/** the current user is a GM (sees the real description of an unidentified object) */
 	userIsGm: boolean;
+	canEditSummonImage?: boolean;
 	/** the party's shared inventory, and who this user may move objects for */
 	party: {
 		currency: Record<string, number>;

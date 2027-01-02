@@ -92,6 +92,10 @@ export interface MonsterAbilityGroup {
 
 export interface MonsterAbilitiesTabView {
 	groups: MonsterAbilityGroup[];
+	nearby: {
+		label: string;
+		entries: { id: string; name: string; img: string; source: string; intent: MonsterIntent }[];
+	} | null;
 	/** the line when the monster has no abilities */
 	empty: string;
 	/** while transformed: the abilities that the monster cannot use, which you can still read, edit and delete */
@@ -282,6 +286,20 @@ export function monsterAbilitiesTab(
 	}).filter((group) => group.entries.length > 0 || group.end);
 	return {
 		groups,
+		nearby: actor.nearbyOffers?.length
+			? {
+					label: localize('NIMBLE.actorSheet.hero.actions.groups.nearby'),
+					entries: actor.nearbyOffers.map((offer) => ({
+						id: offer.offerId,
+						name: offer.name,
+						img: offer.img,
+						source: context.format('NIMBLE.actorSheet.hero.actions.nearbyFrom', {
+							source: offer.sourceName,
+						}),
+						intent: { kind: 'useNearbyOffer', offerId: offer.offerId },
+					})),
+				}
+			: null,
 		unusable: unusableGroup(unusable, 'abilities', actor.form, context),
 		empty: context.localize(`${ABILITIES}.empty`),
 		cardIds: [

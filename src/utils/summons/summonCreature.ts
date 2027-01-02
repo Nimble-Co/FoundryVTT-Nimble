@@ -2,6 +2,7 @@ import { SYSTEM_ID } from '#system';
 import localize from '#utils/localize.js';
 import pickTokenSpot from '../../canvas/pickTokenSpot.js';
 import { grantCompanionControl } from '../companions/applyCompanionControl.js';
+import { usePlacementAbilities } from '../companions/useNearbyOffer.js';
 import {
 	ACTIVE_SUMMONS_FLAG,
 	type ActiveSummon,
@@ -9,6 +10,7 @@ import {
 	decideAtCap,
 	withoutSummon,
 } from './activeSummons.js';
+import { startSummonLifetime } from './summonLifetime.js';
 import type { SummonDefinition } from './summonRules.js';
 
 interface SummonerActor {
@@ -85,6 +87,18 @@ interface CombatLike {
 	deleteEmbeddedDocuments?(type: string, ids: string[]): Promise<unknown>;
 }
 
+/** Takes back the effect that was keeping the cast alive, when it still exists. */
+async function removeLifetimeEffect(
+	summoner: SummonerActor,
+	effectId: string | null,
+): Promise<void> {
+	if (!effectId) return;
+	const effects = (
+		summoner as { effects?: { get?(id: string): { delete?(): Promise<unknown> } | undefined } }
+	).effects;
+	await effects?.get?.(effectId)?.delete?.();
+}
+
 /** Ends one cast: its creatures leave, and it stops counting against the cap. */
 export async function endSummon(summoner: SummonerActor, summonId: string): Promise<void> {
 	const summons = activeSummonsOf(summoner);
@@ -92,7 +106,22 @@ export async function endSummon(summoner: SummonerActor, summonId: string): Prom
 	if (!ending) return;
 
 	await removeCast(ending);
-	await summoner.setFlag?.(SYSTEM_ID, ACTIVE_SUMMONS_FLAG, withoutSummon(summons, summonId));
+	await removeLifetimeEffect(summoner, ending.lifetimeEffectId);
+	// Deleting the lifetime effect can itself end this cast. Keep any newer casts.
+	const current = activeSummonsOf(summoner);
+	if (current.some((cast) => cast.id === summonId)) {
+		await summoner.setFlag?.(SYSTEM_ID, ACTIVE_SUMMONS_FLAG, withoutSummon(current, summonId));
+	}
+}
+
+/** "Until you use this again": this cast is that use. */
+function endsOnRecast(definition: SummonDefinition): boolean {
+	return definition.rules.endConditions.some(
+		(moment) =>
+			moment.kind === 'event' &&
+			moment.event === 'useAgain' &&
+			(moment.who ?? 'holder') === 'holder',
+	);
 }
 
 async function confirmOverCap(overBy: number): Promise<boolean> {
@@ -125,10 +154,26 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 		return null;
 	}
 
+	const { presence } = definition.rules;
+	// A token takes a square. An anchored spirit rides its summoner, an abstracted beast is never
+	// on the map, and a narrative friend is not placed unless the player later chooses to.
+	// An unset presence still asks for a square, because "not stated" is not "not placed".
+	const takesASquare =
+		presence !== 'anchored' &&
+		presence !== 'abstracted' &&
+		presence !== 'none' &&
+		presence !== 'optional';
+
 	const creature = (await fromUuid(definition.creatureUuid)) as SummonableActor | null;
-	if (!creature?.getTokenDocument) {
+	if (takesASquare && !creature?.getTokenDocument) {
 		ui.notifications?.warn('NIMBLE.summons.noCreature', { localize: true });
 		return null;
+	}
+
+	if (endsOnRecast(definition)) {
+		for (const old of activeSummonsOf(summoner)) {
+			if (old.summonIdentifier === definition.identifier) await endSummon(summoner, old.id);
+		}
 	}
 
 	const summons = activeSummonsOf(summoner);
@@ -150,13 +195,68 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 
 	for (const old of decision.replace) await endSummon(summoner, old.id);
 
+	const placed = takesASquare
+		? await placeTokens(scene, creature as SummonableActor, definition, count)
+		: { tokenIds: [], actorIds: [], granted: [] };
+	if (takesASquare && !placed.tokenIds.length) return null;
+
+	const castId = newId();
+	const cast: ActiveSummon = {
+		id: castId,
+		endConditions: definition.rules.endConditions,
+		...(request.usePools ? { usePools: request.usePools } : {}),
+		...(request.upcastSteps
+			? { upcastSteps: request.upcastSteps, appliedDeltas: request.appliedDeltas }
+			: {}),
+		...(request.manaSpent !== undefined ? { manaSpent: request.manaSpent } : {}),
+		summonIdentifier: definition.identifier,
+		sourceUuid,
+		sourceName,
+		creatureUuid: definition.creatureUuid,
+		presence: presence ?? null,
+		count: takesASquare ? placed.tokenIds.length : count,
+		sceneId: scene.id ?? '',
+		tokenIds: placed.tokenIds,
+		actorIds: placed.actorIds,
+		lifetimeEffectId: await startSummonLifetime(
+			summoner as never,
+			castId,
+			sourceName,
+			definition.rules.endConditions,
+		),
+		castAt: Number(game.time?.worldTime ?? 0),
+	};
+
+	await summoner.setFlag?.(SYSTEM_ID, ACTIVE_SUMMONS_FLAG, [...activeSummonsOf(summoner), cast]);
+	for (const uuid of placed.granted) await grantCompanionControl(uuid, summoner.id ?? '');
+	if (placed.tokenIds.length) await usePlacementAbilities(summoner, placed.tokenIds);
+
+	return cast;
+}
+
+interface PlacedCreatures {
+	tokenIds: string[];
+	actorIds: string[];
+	granted: string[];
+}
+
+/** Asks for a square per creature, and stops early when the user gives up. */
+async function placeTokens(
+	scene: {
+		id?: string | null;
+		createEmbeddedDocuments(type: string, data: object[]): Promise<unknown>;
+	},
+	creature: SummonableActor,
+	definition: SummonDefinition,
+	count: number,
+): Promise<PlacedCreatures> {
 	const width = Number(creature.prototypeToken?.width ?? 1);
 	const height = Number(creature.prototypeToken?.height ?? 1);
 	const tokenIds: string[] = [];
 	const actorIds: string[] = [];
 	const granted: string[] = [];
 
-	for (let placed = 0; placed < count; placed += 1) {
+	for (let index = 0; index < count; index += 1) {
 		const spot = await pickTokenSpot(width, height);
 		if (!spot) break;
 
@@ -179,42 +279,20 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 			break;
 		}
 
-		const [created] = await scene.createEmbeddedDocuments('Token', [token.toObject()]);
-		const id = (created as { id?: string } | undefined)?.id;
-		if (!id) {
+		const [created] = (await scene.createEmbeddedDocuments('Token', [token.toObject()])) as {
+			id?: string;
+		}[];
+		if (!created?.id) {
 			await summoned.delete?.();
 			break;
 		}
 
-		tokenIds.push(id);
+		tokenIds.push(created.id);
 		actorIds.push(summoned.id);
 		if (summoned.uuid) granted.push(summoned.uuid);
 	}
 
-	if (!tokenIds.length) return null;
-
-	const cast: ActiveSummon = {
-		id: newId(),
-		endConditions: definition.rules.endConditions,
-		...(request.usePools ? { usePools: request.usePools } : {}),
-		...(request.upcastSteps
-			? { upcastSteps: request.upcastSteps, appliedDeltas: request.appliedDeltas }
-			: {}),
-		...(request.manaSpent !== undefined ? { manaSpent: request.manaSpent } : {}),
-		summonIdentifier: definition.identifier,
-		sourceUuid,
-		sourceName,
-		creatureUuid: definition.creatureUuid,
-		sceneId: scene.id ?? '',
-		tokenIds,
-		actorIds,
-		castAt: Number(game.time?.worldTime ?? 0),
-	};
-
-	await summoner.setFlag?.(SYSTEM_ID, ACTIVE_SUMMONS_FLAG, [...activeSummonsOf(summoner), cast]);
-	for (const uuid of granted) await grantCompanionControl(uuid, summoner.id ?? '');
-
-	return cast;
+	return { tokenIds, actorIds, granted };
 }
 
 /**

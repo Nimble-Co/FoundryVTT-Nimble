@@ -63,7 +63,7 @@ async function reachedFeatures(
 			group,
 			level,
 		)) as unknown as FeatureDoc[];
-		const plan = planSubclassOptions({ incoming, owned, level, optionIds: [], history: [] });
+		const plan = planSubclassOptions({ incoming, owned, level, history: [] });
 
 		for (const feature of [...plan.autoGrant, ...plan.optionFeatures]) {
 			if (!reached.has(feature._id)) reached.set(feature._id, level);

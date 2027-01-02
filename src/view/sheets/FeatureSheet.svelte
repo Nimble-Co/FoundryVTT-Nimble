@@ -3,6 +3,7 @@
 	import localize from '../../utils/localize.js';
 	import updateDocumentImage from '../handlers/updateDocumentImage.js';
 
+	import FeatureChoices from './components/FeatureChoices.svelte';
 	import IdentifierField from './components/IdentifierField.svelte';
 	import Editor from './components/Editor.svelte';
 	import ItemActivationConfigTab from './pages/ItemActivationConfigTab.svelte';
@@ -142,6 +143,7 @@
 						featureState.updateSelectionCountByLevel((target as HTMLInputElement).value)}
 				/>
 			</div>
+			<FeatureChoices {item} />
 		{/if}
 	</section>
 {/snippet}

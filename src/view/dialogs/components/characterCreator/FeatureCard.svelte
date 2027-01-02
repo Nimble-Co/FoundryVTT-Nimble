@@ -9,6 +9,9 @@
 
 	let {
 		feature,
+		label,
+		image,
+		details,
 		isSelected = false,
 		isDisabled = false,
 		onSelect,
@@ -17,12 +20,13 @@
 		trailing,
 	}: FeatureCardProps = $props();
 
+	const title = $derived(label ?? feature.name);
 	const state = createFeatureCardState(() => feature);
 
 	// Whether this card is in selectable mode
 	const isSelectable = $derived(!!onSelect);
 	// Only expandable when there's actual description text to reveal
-	const isExpandable = $derived(state.hasDescription);
+	const isExpandable = $derived(!!details || state.hasDescription);
 
 	function handleRowClick() {
 		// Clicking the row toggles expansion only when there's a description to show
@@ -37,7 +41,9 @@
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
-		if (e.key === 'Enter') {
+		if (e.target !== e.currentTarget) return;
+		if (e.key === 'Enter' || e.key === ' ') {
+			e.preventDefault();
 			handleRowClick();
 		}
 	}
@@ -57,6 +63,7 @@
 		class:selectable={isSelectable}
 		class:disabled={isDisabled}
 		role={isExpandable ? 'button' : undefined}
+		aria-expanded={isExpandable ? state.isExpanded : undefined}
 		tabindex={isExpandable ? 0 : undefined}
 		onclick={handleRowClick}
 		onkeydown={handleKeydown}
@@ -67,12 +74,12 @@
 
 		<img
 			class="feature-row__img"
-			src={feature.img || 'icons/svg/item-bag.svg'}
-			alt={feature.name}
+			src={image || feature.img || 'icons/svg/item-bag.svg'}
+			alt={label ? '' : feature.name}
 		/>
 
 		<h4 class="feature-row__name nimble-heading" data-heading-variant="item">
-			{feature.name}
+			{title}
 		</h4>
 
 		{#if showSourceLabel}
@@ -94,10 +101,10 @@
 							: localize('NIMBLE.classFeatureSelection.selectFeature')}
 						ariaLabel={isSelected
 							? localize('NIMBLE.classFeatureSelection.deselectFeatureAriaLabel', {
-									featureName: feature.name,
+									featureName: title,
 								})
 							: localize('NIMBLE.classFeatureSelection.selectFeatureAriaLabel', {
-									featureName: feature.name,
+									featureName: title,
 								})}
 					/>
 				{/if}
@@ -108,13 +115,17 @@
 	{#if isExpandable}
 		<div class="accordion-content">
 			<div class="description">
-				{#each state.descriptionParts as part}
-					{#if part.type === 'spell' && part.spell}
-						<SpellReferenceCard spell={part.spell} />
-					{:else if part.type === 'text'}
-						{@html part.content}
-					{/if}
-				{/each}
+				{#if details}
+					{#if state.isExpanded}{@render details()}{/if}
+				{:else}
+					{#each state.descriptionParts as part}
+						{#if part.type === 'spell' && part.spell}
+							<SpellReferenceCard spell={part.spell} />
+						{:else if part.type === 'text'}
+							{@html part.content}
+						{/if}
+					{/each}
+				{/if}
 			</div>
 		</div>
 	{/if}

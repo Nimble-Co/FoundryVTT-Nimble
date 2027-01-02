@@ -1510,6 +1510,7 @@ export const myStore = writable<MyStoreState>(initialState);
 | Utility | Location | Purpose |
 |---------|----------|---------|
 | `SYSTEM_ID`, `SYSTEM_PATH`, `systemHookName()` | `src/utils/systemId.ts` (alias: `#system`) | Build-time-baked system id from `public/system.json`, the `systems/<id>` path prefix, and a helper that namespaces custom hook names (`systemHookName('damageApplied')` → `<id>.damageApplied`). Use for every flag scope, flag-object key, settings namespace, sheet/keybinding registration, asset path, and custom hook name — never hardcode `'nimble'`. The dev rolling release rebuilds under a different id (`nimble-dev`). Enforced by `src/utils/__tests__/systemId.test.ts` |
+| `summonImageKey()`, `summonImageOf()` | `src/utils/summons/summonImage.ts` | Store and read a hero’s chosen companion image by summon identifier for the sheet and token badge. |
 | `localize()` | `src/utils/localize.ts` | Format i18n strings with optional interpolation |
 | `signedNumber()`, `spacedSignedNumber()` | `src/utils/signedNumber.ts` | A modifier with its sign and no space: `+3`, `+0` or `−1`. The sign of a term in a sum, with a space: `+ 3` or `− 1`. Both use the true minus sign (U+2212) |
 | `keyedQueue()` | `src/utils/keyedQueue.ts` | Tasks that run one at a time per key, each after the one before it settles (also when it threw): `run(key, task)` gives the task's result, `settled(key)` waits for the queue, `forget(matches)` drops keys |
@@ -1725,6 +1726,7 @@ export const myStore = writable<MyStoreState>(initialState);
 | `identifierOf()` | `src/utils/documents/itemIdentifier.ts` | The identifier of an item, from item data or a document: its own `identifier`, else `system.identifier`, else an empty string |
 | `getSubclassChoices()` | `src/utils/classProgression/getSubclassChoices.ts` | Get available subclass options |
 | `subclassFeatureGroup()` | `src/utils/classProgression/subclassFeatureGroup.ts` | The `system.group` of a subclass's features: the slug of the subclass name. The level-up dialog and the character's option pools read it |
+| `companionOptions()` | `src/utils/summons/companionOptions.ts` | Match a companion to its granted features and the alternatives it adds to a choice pool. |
 | `planSubclassOptions()` | `src/utils/classProgression/planSubclassOptions.ts` | Split a level's subclass features into the option picker and the auto-grant list, and name the owned features a chosen option `releases` (the earliest of a group). The level-up dialog reads it |
 | `resolveItemActionCost()` | `src/utils/combat/resolveItemActionCost.ts` | Get an item's activation action cost (0 for non-action cost types; missing quantity defaults to 1) |
 | `resolveMinionAttackActionCost()` | `src/utils/combat/resolveMinionAttackActionCost.ts` | Action cost for group-attack activations; a missing or `none` cost defaults to 1 (legacy pack convention), an explicit zero stays free |
