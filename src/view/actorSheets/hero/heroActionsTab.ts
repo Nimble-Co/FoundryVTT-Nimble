@@ -38,10 +38,19 @@ function nearbyOfferRow(offer: NearbyOffer, context: HeroSheetContext): HeroRowV
 		id: offer.offerId,
 		name: offer.name,
 		img: offer.img,
-		note: format(`${ACTIONS}.nearbyFrom`, { source: offer.sourceName }),
+		summary: format(`${ACTIONS}.nearbyFrom`, { source: offer.sourceName }),
 		cost: { text: localize(`${ACTIONS}.replaces.${offer.replaces}`) },
-		use: { kind: 'intent', intent: { kind: 'useNearbyOffer', offerId: offer.offerId } },
-	} as unknown as HeroRowView;
+		use: {
+			kind: 'act',
+			label: format('NIMBLE.actorSheet.parts.row.use', { name: offer.name }),
+			intent: { kind: 'useNearbyOffer', offerId: offer.offerId },
+		},
+		facts: [],
+		choice: null,
+		edit: null,
+		drag: null,
+		fields: [],
+	};
 }
 
 function reactionsNote(context: HeroSheetContext): string {
