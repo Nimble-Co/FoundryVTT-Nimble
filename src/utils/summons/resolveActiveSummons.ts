@@ -21,9 +21,11 @@ export default function resolveActiveSummons(
 
 	return activeSummonsOf(actor).map((summon) => {
 		const scene = scenes?.get?.(summon.sceneId) ?? null;
-		const present = scene?.tokens?.get
-			? summon.tokenIds.filter((id) => scene.tokens?.get?.(id)).length
-			: summon.tokenIds.length;
+		// A summon with no tokens of its own keeps the count it was cast with; one that placed
+		// tokens is counted by the ones still standing, so dead minions stop claiming room.
+		const present = summon.tokenIds.length
+			? summon.tokenIds.filter((id) => scene?.tokens?.get?.(id)).length
+			: summon.count;
 		const creature = fromUuidSync(summon.creatureUuid) as {
 			name?: string | null;
 			img?: string | null;
