@@ -19,6 +19,7 @@ export interface OptionReleases {
 }
 
 export interface CompanionChoice extends OptionReleases {
+	creatureLabel: string;
 	abilities: string[];
 	creatures: string[];
 	image: string;

@@ -2,6 +2,7 @@ import type { NimbleFeatureItem } from '#documents/item/feature.js';
 import type { ClassFeatureResult } from '#types/components/ClassFeatureSelection.d.ts';
 import getItemSource from '#utils/documents/getItemSource.ts';
 import isLevelUpOptionApplicable from '#utils/optionSwap/isLevelUpOptionApplicable.ts';
+import companionOptions from '#utils/summons/companionOptions.ts';
 
 /**
  * Lightweight entry stored in the class feature index.
@@ -387,13 +388,26 @@ export default async function getClassFeaturesFromIndex(
 	 * needs to see the one they own to compare against — so those, and only those, are kept.
 	 */
 	const ownedByGroup = new Map<string, StoredFeatureItem[]>();
+	// An author may put a companion's abilities at the same level as its parent.
+	// They must come through that choice, never as separate grants or picks.
+	const companionAbilities = new Set<string>();
+	for (const feature of features) {
+		if (feature?.type !== 'feature') continue;
+		const options = (feature as NimbleFeatureItem).system.levelUpOptions ?? [];
+		if (!options.some((option) => option.companion)) continue;
+		for (const choice of companionOptions(options, []).choices) {
+			if (!choice.companion) continue;
+			for (const uuid of [...choice.grants, ...choice.companion.abilities])
+				companionAbilities.add(uuid);
+		}
+	}
 
 	for (let i = 0; i < features.length; i++) {
 		const feature = features[i];
 		if (!feature) continue;
 
 		const featureItem = feature as NimbleFeatureItem;
-		if (!isStoredFeature(featureItem)) continue;
+		if (!isStoredFeature(featureItem) || companionAbilities.has(featureItem.uuid)) continue;
 
 		const groupName = allEntries[i].group;
 
@@ -401,7 +415,11 @@ export default async function getClassFeaturesFromIndex(
 		const applicableOptions = (featureItem.system.levelUpOptions ?? []).filter((opt) =>
 			isLevelUpOptionApplicable(opt, level),
 		);
-		if (groupName.endsWith('-progression') && applicableOptions.length > 0) {
+		if (
+			applicableOptions.length > 0 &&
+			(groupName.endsWith('-progression') ||
+				applicableOptions.some((option) => option.companion || option.selectionGroups?.length))
+		) {
 			result.optionFeatures.push(featureItem);
 			continue;
 		}

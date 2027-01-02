@@ -76,6 +76,7 @@ const schema = () => ({
 					group: new fields.StringField({ initial: '', nullable: false }),
 					count: new fields.NumberField({ initial: 0, integer: true, min: 0, nullable: false }),
 					abilities: new fields.ArrayField(new fields.StringField({ nullable: false })),
+					creatureLabel: new fields.StringField({ initial: '', nullable: false }),
 					creatures: new fields.ArrayField(new fields.StringField({ nullable: false })),
 					image: new fields.StringField({ initial: '', nullable: false }),
 				},
