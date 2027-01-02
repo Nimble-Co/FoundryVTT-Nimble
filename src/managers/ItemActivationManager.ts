@@ -589,7 +589,9 @@ class ItemActivationManager {
 		const need = summonNeedOf(item.actor as never, item.id ?? '');
 		if (!need) return;
 		this.summon = activeSummonsOf(item.actor).find(
-			(cast) => cast.summonIdentifier === need.summonIdentifier,
+			(cast) =>
+				cast.summonIdentifier === need.summonIdentifier &&
+				(options.summonId === undefined || cast.id === options.summonId),
 		);
 		const steps = this.summon?.upcastSteps ?? 0;
 		if (!steps || !need.scaleWithSummon) return;
@@ -2270,6 +2272,8 @@ namespace ItemActivationManager {
 	 * Options for configuring item activation behavior.
 	 */
 	export interface ActivationOptions {
+		/** The active cast selected on Companions when several creatures share a rule. */
+		summonId?: string;
 		/** Whether to execute the item's custom macro after activation. */
 		executeMacro?: boolean;
 		/** Skip dialogs and use provided/default values directly. */

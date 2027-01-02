@@ -96,6 +96,7 @@ export type HeroIntent =
 	| { kind: 'editSummonImage'; identifier: string; current: string }
 	| { kind: 'dismissSummon'; summonId: string }
 	| { kind: 'selectSummonTokens'; summonId: string }
+	| { kind: 'useSummonAbility'; itemId: string; summonId: string }
 	| { kind: 'beginSummon'; itemId: string }
 	| { kind: 'chooseBeastSize'; itemId: string }
 	| { kind: 'placeSummon'; summonId: string }

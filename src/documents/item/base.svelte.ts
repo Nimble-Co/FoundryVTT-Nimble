@@ -538,6 +538,8 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			this as unknown as ConstructorParameters<typeof ItemActivationManager>[0],
 			options,
 		);
+		// A dismissed row must never redirect this use to another cast of the same summon.
+		if (options.summonId !== undefined && !manager.summon) return null;
 		const choices = await manager.choose(actorTransformQuestions);
 		if (!choices) return null;
 		// A Form can start while the window is open.

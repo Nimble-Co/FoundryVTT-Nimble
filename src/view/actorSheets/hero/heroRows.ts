@@ -3,6 +3,7 @@ import type { EffectNode } from '#types/effectTree.js';
 import { deliveryOfAttack } from '#utils/damage/attackDelivery.js';
 import { stepsThatThrowDice, withDiceCountsWorkedOut } from '#utils/damage/firstDiceOf.js';
 import { userItemDescription } from '#utils/documents/userItemDescription.js';
+import { summonImageOf } from '#utils/summons/summonImage.js';
 import { missingSummonOf } from '#utils/summons/summonNeeds.js';
 import { childListsOf } from '#utils/treeManipulation/stepChildren.js';
 import type { RowUses, ViewOption } from '../parts/types.ts';
@@ -438,6 +439,16 @@ function weaponPropertyWords(item: ItemLike, context: HeroSheetContext): string[
 	);
 }
 
+function itemImage(actor: HeroActorLike, item: ItemLike): string | undefined {
+	const linked = actor.system.summonNeeds?.find((need) => need.itemId === item.id);
+	const identifier =
+		linked?.summonIdentifier ??
+		actor.system.summons?.find((summon) => summon.sourceId === item.id)?.identifier;
+	return (
+		(identifier && summonImageOf(actor.flags.summonImages, identifier)) || item.img || undefined
+	);
+}
+
 /** A row for an item of the hero: a weapon, a feature or a spell. */
 export function itemRow(
 	actor: HeroActorLike,
@@ -520,7 +531,7 @@ export function itemRow(
 	return {
 		id: item.id,
 		name,
-		img: item.img || undefined,
+		img: itemImage(actor, item),
 		tag: state.active ? localize(`${SHARED}.active`) : undefined,
 		tagOn: state.active || undefined,
 		summary: summary || undefined,

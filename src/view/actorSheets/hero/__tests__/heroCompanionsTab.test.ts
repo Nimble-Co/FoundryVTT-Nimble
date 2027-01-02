@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { CompanionLike } from '#utils/companions/companionLike.js';
 import type { ActiveSummonLike } from '#utils/summons/activeSummonLike.js';
 import type { SummonDefinition } from '#utils/summons/summonRules.js';
-import { blankHero, heroContext } from '../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
+import {
+	blankHero,
+	featureItem,
+	heroContext,
+	shepherd,
+} from '../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
 import { heroCompanionsTab } from '../heroCompanionsTab.ts';
 import type { HeroActorLike } from '../heroSource.ts';
 
@@ -112,6 +117,25 @@ describe('heroCompanionsTab', () => {
 	it('says so when the hero has no companions and nothing to summon', () => {
 		expect(heroCompanionsTab(blankHero(), heroContext()).empty).toBeTruthy();
 		expect(groupIds(blankHero())).toEqual([]);
+	});
+
+	it('offers the abilities linked to the selected cast alongside Dismiss', () => {
+		const hero = shepherd(true);
+		hero.activeSummons.push({ ...hero.activeSummons[0], id: 'cast2' });
+		hero.items.push(featureItem('glow', 'Glow', { cost: { type: 'action' } }));
+		hero.system.summonNeeds!.push({ itemId: 'glow', summonIdentifier: 'lifebinding-spirit' });
+		const rows = groupOf(hero, 'activeSummons')!.rows;
+		expect(rows[1].actions.map((action) => action.intent)).toEqual([
+			{ kind: 'useSummonAbility', itemId: 'spiritHeal', summonId: 'cast2' },
+			{ kind: 'useSummonAbility', itemId: 'glow', summonId: 'cast2' },
+			{ kind: 'dismissSummon', summonId: 'cast2' },
+		]);
+
+		hero.activeSummons = [];
+		expect(groupOf(hero, 'activeSummons')).toBeUndefined();
+		expect(groupOf(hero, 'availableToSummon')!.rows[0].actions.map((action) => action.id)).toEqual([
+			'summon',
+		]);
 	});
 
 	it('separates what the party owns from what the hero owns', () => {

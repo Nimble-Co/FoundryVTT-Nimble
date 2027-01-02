@@ -68,7 +68,7 @@ A weapon whose Strength requirement you do not meet still shows up and can still
 
 Summoning spells and features appear on Actions outside combat unless their Summon rule says the creature disappears when combat ends. For example, **Summon Shadow** only appears here in combat. You can always find your spells on the Spells tab.
 
-From level 2, the Shepherd sees **Lifebinding Spirit** on Actions both in and out of combat until they summon the spirit. Its attack or heal feature then takes the spell’s place. When the spirit is dismissed or the summon ends, the feature disappears and the spell returns.
+From level 2, the Shepherd sees **Lifebinding Spirit** on Actions both in and out of combat until they summon the spirit. Its attack or heal feature then takes the spell’s place. You can also choose **Use Lifebinding Spirit** under **Features → Companions → Active summons**. Each companion lists the abilities that require it in play. When the spirit is dismissed or the summon ends, the feature disappears and the spell returns.
 
 You can drag an action from here to the macro hotbar for one-click access; see [Macros & the Hotbar](../gm/macros.md).
 

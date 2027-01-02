@@ -3,8 +3,10 @@ import type { ActiveSummonLike } from '#utils/summons/activeSummonLike.js';
 import describeSummonRules from '#utils/summons/describeSummonRules.js';
 import { summonImageOf } from '#utils/summons/summonImage.js';
 import type { SummonDefinition, SummonRules } from '#utils/summons/summonRules.js';
+import { placeOf } from '../shared/placeOf.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
 import type { HeroIntent } from './heroIntent.ts';
+import { itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
 
 const COMP = 'NIMBLE.actorSheet.hero.companions';
@@ -191,6 +193,20 @@ function summonRow(
 ): CompanionRowView {
 	const { localize, format } = context;
 	const actions: CompanionAction[] = [];
+	for (const need of actor.system.summonNeeds ?? []) {
+		if (need.summonIdentifier !== summon.summonIdentifier) continue;
+		const item = actor.items.find((entry) => entry.id === need.itemId);
+		if (!item || item.replacedBy || item.unusable) continue;
+		if (item.type !== 'spell' && placeOf(item) === 'passive') continue;
+		const { use } = itemRow(actor, item, context);
+		if (use?.kind !== 'act') continue;
+		actions.push({
+			id: `use-${item.id}`,
+			label: use.label,
+			icon: 'fa-solid fa-dice-d20',
+			intent: { kind: 'useSummonAbility', itemId: item.id, summonId: summon.id },
+		});
+	}
 	if (summon.hasTokens) {
 		actions.push({
 			id: 'select',
