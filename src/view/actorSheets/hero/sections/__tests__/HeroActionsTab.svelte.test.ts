@@ -80,6 +80,7 @@ describe('HeroActionsTab', () => {
 					reach: 1,
 					cost: 1,
 					limit: 1,
+					grouped: true,
 					ownTurn: true,
 					turnKey,
 					members,

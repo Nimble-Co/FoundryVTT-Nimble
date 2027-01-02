@@ -93,18 +93,20 @@ export async function rollCommandGroup(
 	await spend();
 	await usedUp.postOn(card as never);
 	await Promise.all(attackers.map((actor) => fireAttackEvents(actor, card)));
-	if (grants && target && command.summonOnMaxUuid) {
+	if (grants && command.summonOnMaxUuid) {
 		await grantTokenSummons(
 			owner,
 			command.summonOnMaxUuid,
 			grants,
-			{
-				sceneId: scene.id!,
-				x: target.x,
-				y: target.y,
-				range: 1,
-				adjacentTo: { name: target.name ?? '', width: target.width, height: target.height },
-			},
+			target
+				? {
+						sceneId: scene.id!,
+						x: target.x,
+						y: target.y,
+						range: 1,
+						adjacentTo: { name: target.name ?? '', width: target.width, height: target.height },
+					}
+				: undefined,
 			command.name,
 		);
 	}

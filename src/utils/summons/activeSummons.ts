@@ -56,7 +56,7 @@ export interface ActiveSummon {
 	death?: { uuid: string; count: number; range: number | null };
 	command?: Pick<
 		import('./summonRules.js').SummonRules,
-		'commandCost' | 'commandsPerTurn' | 'controlInCombat' | 'turnTiming'
+		'commandMode' | 'commandCost' | 'commandsPerTurn' | 'controlInCombat' | 'turnTiming'
 	>;
 	usePools?: SummonPool[];
 	endConditions?: import('./summonRules.js').SummonRules['endConditions'];

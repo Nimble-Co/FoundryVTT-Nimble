@@ -145,6 +145,7 @@ async function commandMinions(
 	const restriction = (current: typeof command | undefined) => {
 		if (!current) return localize(`${words}.changed`);
 		const found = combatantOf(actor.id);
+		if (found && current.ownTurn && !found.combat.started) return localize(`${words}.commandStart`);
 		const reason = commandRestriction(
 			current,
 			found
@@ -161,10 +162,9 @@ async function commandMinions(
 	const session: CommandWindow = {};
 	commanding.set(actor, session);
 	try {
-		const assignments =
-			command.cost === null
-				? null
-				: await chooseMinionAttacks(command, () => restriction(read()), session);
+		const assignments = !command.grouped
+			? null
+			: await chooseMinionAttacks(command, () => restriction(read()), session);
 		if (assignments && !assignments.length) return;
 		const current = read();
 		const reason = restriction(current);
@@ -195,6 +195,7 @@ async function commandMinions(
 			return;
 		}
 		if (
+			current.grouped !== command.grouped ||
 			current.formula !== command.formula ||
 			current.cost !== command.cost ||
 			assignments.some(

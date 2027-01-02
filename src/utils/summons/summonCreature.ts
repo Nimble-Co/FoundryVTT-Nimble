@@ -242,6 +242,7 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 		...(request.death ? { death: request.death } : {}),
 		...(pending && {
 			command: {
+				commandMode: definition.rules.commandMode ?? null,
 				commandCost: definition.rules.commandCost,
 				commandsPerTurn: definition.rules.commandsPerTurn,
 				controlInCombat: definition.rules.controlInCombat,

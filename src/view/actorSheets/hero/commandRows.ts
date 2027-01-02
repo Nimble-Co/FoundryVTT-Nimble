@@ -12,10 +12,8 @@ export function commandRows(
 	return (actor.minionCommands ?? [])
 		.filter((command) => {
 			if (!scope) return true;
-			if ('group' in scope) return command.identifier === scope.group && command.cost !== null;
-			return (
-				command.members[0].castId === scope.castId && (!scope.grouped || command.cost === null)
-			);
+			if ('group' in scope) return command.identifier === scope.group && command.grouped;
+			return command.members[0].castId === scope.castId && (!scope.grouped || !command.grouped);
 		})
 		.map((command) => {
 			const { identifier, attack, walk, formula, cost, turnKey, limit } = command;
@@ -24,7 +22,7 @@ export function commandRows(
 			const restriction = commandRestriction(command, combat);
 			const reason = restriction ? localize(`${words}.${restriction}`) : '';
 			const summary = [
-				cost === null
+				!command.grouped
 					? format(`${words}.singleAttack`, { reach: String(command.reach), formula })
 					: format(`${words}.moveAttack`, {
 							walk: String(walk),
@@ -48,7 +46,7 @@ export function commandRows(
 				facts: [],
 				state: !turnKey ? 'used' : undefined,
 				use:
-					reason && cost === null
+					reason && !command.grouped
 						? { kind: 'blocked', label: name, reason }
 						: {
 								kind: 'act',

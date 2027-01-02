@@ -150,7 +150,11 @@ describe('summonCreature', () => {
 		const hero = summoner();
 		const request = {
 			summoner: hero,
-			definition: { ...definition, resolvedMax: 2, rules: { ...rules, atCap: 'block' as const } },
+			definition: {
+				...definition,
+				resolvedMax: 2,
+				rules: { ...rules, commandMode: 'group' as const, atCap: 'block' as const },
+			},
 			sourceUuid: 'Item.stompy',
 			sourceName: 'Stompy',
 			count: 2,
@@ -174,7 +178,13 @@ describe('summonCreature', () => {
 		expect(hero.getFlag()).toMatchObject([{ id, count: 1, pendingPlacement: { remaining: 1 } }]);
 		await Promise.all([placePendingSummon(hero, id), placePendingSummon(hero, id)]);
 		expect(hero.getFlag()).toMatchObject([
-			{ id, count: 2, manaSpent: 3, tokenIds: ['token-1', 'token-2'] },
+			{
+				id,
+				command: { commandMode: 'group' },
+				count: 2,
+				manaSpent: 3,
+				tokenIds: ['token-1', 'token-2'],
+			},
 		]);
 		expect(hero.getFlag()).not.toMatchObject([{ pendingPlacement: expect.anything() }]);
 		expect(scene.createEmbeddedDocuments).toHaveBeenCalledTimes(2);

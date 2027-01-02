@@ -14,6 +14,7 @@ export interface MinionCommand {
 	attack: string;
 	formula: string;
 	walk: number;
+	grouped: boolean;
 	cost: number | null;
 	reach: number;
 	limit: number | null;
@@ -39,10 +40,12 @@ export function minionCommands(actor: NimbleCharacter): MinionCommand[] {
 		const rules = cast.command ?? definition?.rules;
 		if (!rules || rules.controlInCombat === 'gm') continue;
 		const identifier = cast.summonIdentifier;
-		const modifiers =
-			rules.commandCost == null
-				? []
-				: summonCommandModifiers.filter((entry) => entry.summonIdentifier === identifier);
+		// Older casts used the presence of a command cost (even zero) to opt in.
+		const grouped =
+			rules.commandMode == null ? rules.commandCost != null : rules.commandMode === 'group';
+		const modifiers = grouped
+			? summonCommandModifiers.filter((entry) => entry.summonIdentifier === identifier)
+			: [];
 		const sourceId = definition?.sourceId ?? '';
 		for (const tokenId of cast.tokenIds) {
 			const token = scene.tokens.get(tokenId);
@@ -58,7 +61,17 @@ export function minionCommands(actor: NimbleCharacter): MinionCommand[] {
 				const formula = getPrimaryDamageFormulaFromActivationEffects(system.activation?.effects);
 				if (!formula) continue;
 				const attack = item.name ?? '';
-				const key = `${identifier}:${attack}:${rules.commandCost == null ? tokenId : ''}`;
+				const key = JSON.stringify([
+					identifier,
+					attack,
+					formula,
+					system.activation?.targets?.distance,
+					minion.system.attributes.movement.walk,
+					rules.commandCost,
+					rules.commandsPerTurn,
+					rules.turnTiming,
+					grouped ? null : tokenId,
+				]);
 				let command = commands.get(key);
 				if (!command) {
 					let slot = 0;
@@ -74,6 +87,7 @@ export function minionCommands(actor: NimbleCharacter): MinionCommand[] {
 						img: minion.img ?? '',
 						reach: system.activation?.targets?.distance ?? 0,
 						walk: minion.system.attributes.movement.walk,
+						grouped,
 						cost: rules.commandCost,
 						limit,
 						turnKey: limit != null && slot >= limit ? null : prefix + slot,

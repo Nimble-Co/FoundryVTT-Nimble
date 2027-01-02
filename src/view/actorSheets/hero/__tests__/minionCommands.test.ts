@@ -78,6 +78,7 @@ it('applies the owner’s rules only to matching, placed attackers and keeps sac
 		},
 	};
 	const [pack, flock] = minionCommands(actor as never);
+	expect(pack.grouped).toBe(true);
 	expect(pack).toMatchObject({
 		reach: 5,
 		formula: '1d10',
@@ -95,4 +96,10 @@ it('applies the owner’s rules only to matching, placed attackers and keeps sac
 	expect(groupMinionAttacks(choices, pack.formula)[0].formula).toBe('1d10 + 10');
 	choices[1].sacrifice = true;
 	expect(groupMinionAttacks(choices, pack.formula)[0].formula).toBe('20');
+	const modes = (commandMode: string, commandCost: number | null) => {
+		for (const cast of casts) Object.assign(cast.command, { commandMode, commandCost });
+		return minionCommands(actor as never).filter((command) => command.identifier === 'pack');
+	};
+	expect(modes('individual', 1).map((command) => command.members.length)).toEqual([1, 1]);
+	expect(modes('group', null)).toMatchObject([{ grouped: true, cost: null, formula: '1d10' }]);
 });
