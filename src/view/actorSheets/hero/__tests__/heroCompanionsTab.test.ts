@@ -353,6 +353,39 @@ describe('heroCompanionsTab', () => {
 		});
 	});
 
+	it('says how many more a capped summon may call while some are out', () => {
+		const hero = heroWith({
+			system: { ...blankHero().system, summons: [summon()] },
+			activeSummons: [inPlay({ count: 2 })],
+		});
+
+		const rows = groupOf(hero, 'availableToSummon')?.rows ?? [];
+		expect(rows).toHaveLength(1);
+		expect(rows[0].subtitle).toContain('NIMBLE.summons.left {"left":"1","max":"3"}');
+	});
+
+	it('takes a summon at its cap off the list until a cast ends', () => {
+		const spirit = summon({
+			identifier: 'lifebinding-spirit',
+			source: 'Lifebinding Spirit',
+			resolvedMax: 1,
+		});
+		const hero = heroWith({
+			system: { ...blankHero().system, summons: [spirit, summon()] },
+			activeSummons: [
+				inPlay({
+					id: 'spirit',
+					summonIdentifier: 'lifebinding-spirit',
+					count: 1,
+					onThisScene: false,
+				}),
+			],
+		});
+
+		const rows = groupOf(hero, 'availableToSummon')?.rows ?? [];
+		expect(rows.map((row) => row.name)).toEqual(['Summon Shadow']);
+	});
+
 	it('keeps the creature count separate from the healing meter and shows the original cost', () => {
 		const hero = heroWith({
 			activeSummons: [
