@@ -228,6 +228,7 @@
 				</p>
 			{:else if loadedSubItems.length > 0}
 				<FeatureGroupSelection
+					featureLabel={companion?.abilityLabel}
 					groupName={selectedOption?.selectionGroups?.join('-') ?? 'selection'}
 					group={{ features: loadedSubItems, selectionCount: subSelectionCount }}
 					selectedFeatures={selectedSubItems}
@@ -327,14 +328,14 @@
 		align-items: center;
 		gap: 0.75rem;
 		font-size: 0.9375rem;
-		input,
-		select {
-			width: 100%;
-			min-width: 0;
-		}
-		input {
-			margin-top: 0.25rem;
-		}
+	}
+	.profile input,
+	.exchange select {
+		width: 100%;
+		min-width: 0;
+	}
+	.profile input {
+		margin-top: 0.25rem;
 	}
 	.advice {
 		border-top: 1px solid var(--nimble-card-border-color);

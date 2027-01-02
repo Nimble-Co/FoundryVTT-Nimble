@@ -78,6 +78,7 @@ export interface FeatureCardProps {
 }
 
 export interface FeatureGroupSelectionProps {
+	featureLabel?: (feature: NimbleFeatureItem) => string | undefined;
 	/** Key the group is stored under, used as the heading when it has no `displayName`. */
 	groupName: string;
 	/** The group to render, carrying its candidates, selection bounds, and display options. */
@@ -101,6 +102,7 @@ export interface CompanionSelection {
 }
 
 export interface CompanionPicker {
+	abilityLabel: (feature: NimbleFeatureItem) => string | undefined;
 	picks: (choice: CompanionChoice) => {
 		group: string;
 		items: { id: string; name: string; level: number }[];

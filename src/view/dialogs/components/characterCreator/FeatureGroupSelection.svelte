@@ -6,6 +6,7 @@
 
 	let {
 		groupName,
+		featureLabel,
 		group,
 		selectedFeatures,
 		onSelect,
@@ -44,6 +45,7 @@
 			{@const isSelected = state.isFeatureSelected(feature)}
 			<FeatureCard
 				{feature}
+				label={featureLabel?.(feature)}
 				isSelected={state.isFixed ? false : isSelected}
 				showSourceLabel={group.duplicatedSourceUuids?.has(feature.uuid) ?? false}
 				onSelect={state.isFixed ? undefined : () => onSelect(feature)}

@@ -2149,7 +2149,7 @@
 			"animalHint": "Choose or type an animal",
 			"companionName": "Companion name (optional)",
 			"companionGranted": "Your companion gains {abilities}.",
-			"companionChoices": "Keep both {group} abilities or replace either or both. You can only use the abilities you keep or take. You can pick the others the next time you choose a {group} ability.",
+			"companionChoices": "For each {group} pick, keep your current ability or take a companion ability instead. Replaced abilities become unavailable. You can choose any remaining ability at a later level.",
 			"earlierPick": "Level {level} · {name}",
 			"keepAbility": "Keep {name}",
 			"takeInstead": "Take {name} instead",

@@ -35,7 +35,7 @@ import { onlyCostOptionsOfNamedGrant } from '#utils/spell/featureGrantLinks.ts';
 import type { SpellIndex, SpellIndexEntry } from '#utils/spell/getSpells.js';
 import { buildSpellIndex } from '#utils/spell/getSpells.ts';
 import { getSpellsFromIndex } from '#utils/spell/getSpellsFromIndex.ts';
-import companionOptions from '#utils/summons/companionOptions.ts';
+import companionOptions, { companionAbilityName } from '#utils/summons/companionOptions.ts';
 import type { SchoolSelectionGroup, SpellSelectionGroup } from './characterCreation/types.js';
 import { EPIC_BOON_LEVEL, SUBCLASS_LEVEL } from './const/levelUpConstants.ts';
 import { collectKnownSchools, collectSpellGrants, type RulesArray } from './spellGrantUtils.ts';
@@ -149,7 +149,12 @@ export function createLevelUpState(
 	let classFeatureIndex: ClassFeatureIndex | null = $state(null);
 	let selectedClassFeatures: Map<string, NimbleFeatureItem[]> = $state(new Map());
 	let companions = $state(new Map<string, CompanionSelection>());
+	const companionLabels = new Map<string, string>();
 	const companion: CompanionPicker = {
+		abilityLabel(feature) {
+			const label = companionLabels.get(feature.uuid);
+			return label ? companionAbilityName(feature.name, label) : undefined;
+		},
 		get: (uuid) => companions.get(uuid),
 		update(uuid, value) {
 			companions = new Map(companions).set(uuid, value);
@@ -273,11 +278,13 @@ export function createLevelUpState(
 				};
 				// Extend only the dialog's pick list, after resolving automatic grants.
 				// The completion check and sub-item picker read the same index.
+				companionLabels.clear();
 				for (const item of featureItems(getDocument())) {
 					if (!item.system?.subclass || !item.system.levelUpOptions?.length) continue;
 					const { base } = companionOptions(item.system.levelUpOptions, [...ownedFeatureUuids]);
 					const choice = base?.companion;
-					if (!choice?.group) continue;
+					if (!base || !choice?.group) continue;
+					for (const uuid of choice.abilities) companionLabels.set(uuid, base.label);
 					const levels = classIndex.get(choice.group) ?? new Map();
 					const entries = choice.abilities.map((uuid) => ({
 						uuid,

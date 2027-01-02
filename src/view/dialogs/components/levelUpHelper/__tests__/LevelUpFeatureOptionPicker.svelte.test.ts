@@ -492,6 +492,7 @@ describe('Companion level-up choices', () => {
 		const feature = load('beastmaster');
 		feature.uuid = 'Item.beast';
 		const companion = {
+			abilityLabel: () => undefined,
 			picks: () => ({
 				group: 'Thrill of the Hunt',
 				items: [
