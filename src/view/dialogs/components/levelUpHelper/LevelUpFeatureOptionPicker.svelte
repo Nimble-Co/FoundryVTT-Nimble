@@ -39,10 +39,10 @@
 	});
 
 	const selection: CompanionSelection = $derived(
-		companion?.get(feature.uuid) ?? { name: '', creature: '', swaps: new Map() },
+		companion?.get(feature.uuid ?? '') ?? { name: '', creature: '', swaps: new Map() },
 	);
 	function update(patch: Partial<CompanionSelection>) {
-		companion?.update(feature.uuid, { ...selection, ...patch });
+		if (feature.uuid) companion?.update(feature.uuid, { ...selection, ...patch });
 	}
 	function replacePick(id: string, uuid: string) {
 		const swaps = new Map(selection.swaps);

@@ -152,7 +152,7 @@ export function createLevelUpState(
 	const companionLabels = new Map<string, string>();
 	const companion: CompanionPicker = {
 		abilityLabel(feature) {
-			const label = companionLabels.get(feature.uuid);
+			const label = feature.uuid && companionLabels.get(feature.uuid);
 			return label ? companionAbilityName(feature.name, label) : undefined;
 		},
 		get: (uuid) => companions.get(uuid),
