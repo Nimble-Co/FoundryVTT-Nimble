@@ -259,9 +259,10 @@ const activationCostTypesPlural = {
 
 const actorTypeBanners = {
 	character: `${SYSTEM_PATH}/assets/actorTypeBanners/character.webp`,
-	minion: `${SYSTEM_PATH}/assets/actorTypeBanners/minion.webp`,
-	npc: `${SYSTEM_PATH}/assets/actorTypeBanners/npc.webp`,
 	soloMonster: `${SYSTEM_PATH}/assets/actorTypeBanners/soloMonster.webp`,
+	npc: `${SYSTEM_PATH}/assets/actorTypeBanners/npc.webp`,
+	minion: `${SYSTEM_PATH}/assets/actorTypeBanners/minion.webp`,
+	companion: `${SYSTEM_PATH}/assets/actorTypeBanners/companion.webp`,
 };
 
 const armorTypes = {
