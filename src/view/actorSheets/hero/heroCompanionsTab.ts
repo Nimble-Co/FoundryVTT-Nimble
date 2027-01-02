@@ -16,6 +16,7 @@ import {
 	isPermanentCompanion,
 	permanentCompanions,
 } from './permanentCompanions.ts';
+import { roomToSummon, summonedCount } from './roomToSummon.ts';
 
 const COMP = 'NIMBLE.actorSheet.hero.companions';
 
@@ -88,11 +89,13 @@ function durationPhrase(rules: SummonRules, context: HeroSheetContext): string |
 
 function availableSubtitle(
 	summon: SummonDefinition,
-	_actor: HeroActorLike,
+	actor: HeroActorLike,
 	context: HeroSheetContext,
 ): string {
 	const { localize, format } = context;
 	const parts: string[] = [];
+	if (context.itemState[summon.sourceId]?.gate?.canRepeatSummon)
+		parts.push(localize(`${COMP}.summonSpent`));
 	if (summon.rules.broughtIn) {
 		parts.push(localize(`NIMBLE.rules.summon.broughtIn.${summon.rules.broughtIn}`));
 	}
@@ -102,11 +105,20 @@ function availableSubtitle(
 	const duration = durationPhrase(summon.rules, context);
 	if (duration) parts.push(duration);
 	if (summon.resolvedMax !== null) {
-		parts.push(format('NIMBLE.summons.cap', { count: String(summon.resolvedMax) }));
+		const out = summonedCount(actor, summon.identifier);
+		parts.push(
+			out > 0
+				? format('NIMBLE.summons.left', {
+						left: String(summon.resolvedMax - out),
+						max: String(summon.resolvedMax),
+					})
+				: format('NIMBLE.summons.cap', { count: String(summon.resolvedMax) }),
+		);
 	}
 	return parts.join(' · ');
 }
 
+/** A cast reserves its places before its tokens land, across all scenes. */
 function availableActions(
 	summon: SummonDefinition,
 	_actor: HeroActorLike,
@@ -123,6 +135,9 @@ function availableActions(
 	const presence = summon.rules.presence;
 	if (presence === 'abstracted') return [];
 
+	if (context.itemState[summon.sourceId]?.gate?.canRepeatSummon) {
+		return [{ ...summoning, intent: { kind: 'repeatSummon', itemId: summon.sourceId } }];
+	}
 	if (presence === 'none' || presence === 'optional') {
 		return [{ ...summoning, intent: { kind: 'beginSummon', itemId: summon.sourceId } }];
 	}
@@ -508,7 +523,12 @@ export function heroCompanionsTab(
 		});
 	}
 
-	const summons = (actor.system.summons ?? []).filter((summon) => !isPermanentCompanion(summon));
+	const summons = (actor.system.summons ?? []).filter((summon) => {
+		if (isPermanentCompanion(summon) || !roomToSummon(actor, summon)) return false;
+		const gate = context.itemState[summon.sourceId]?.gate;
+		if (!gate) return true;
+		return gate.canRepeatSummon && summonedCount(actor, summon.identifier) === 0;
+	});
 	if (summons.length) {
 		groups.push({
 			id: 'availableToSummon',

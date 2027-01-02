@@ -11,6 +11,7 @@ import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
 import { splitUnusable } from './heroUnusable.ts';
 import { nearbyOfferRow } from './nearbyOfferRow.ts';
 import { companionFeatureRow, permanentCompanions } from './permanentCompanions.ts';
+import { roomToSummon } from './roomToSummon.ts';
 
 const ACTIONS = 'NIMBLE.actorSheet.hero.actions';
 
@@ -29,14 +30,20 @@ export interface HeroActionsTabView {
 
 const isReactionSpell = (spell: ItemLike) => placeOf(spell) === 'reaction';
 
-function shownOutsideCombat(actor: HeroActorLike, item: ItemLike): boolean {
+function showAction(actor: HeroActorLike, item: ItemLike, inCombat: boolean): boolean {
 	const summons = actor.system.summons?.filter((summon) => summon.sourceId === item.id);
-	if (!summons?.length) return item.type !== 'spell';
+	if (!summons?.length) return inCombat || item.type !== 'spell';
 
-	return summons.some(
-		({ rules }) =>
-			!rules.endConditions.some((end) => end.kind === 'event' && end.event === 'combatEnd'),
-	);
+	return summons.some((summon) => {
+		const { atCap, endConditions } = summon.rules;
+		if (!inCombat && endConditions.some((end) => end.kind === 'event' && end.event === 'combatEnd'))
+			return false;
+		if (atCap !== 'block' || roomToSummon(actor, summon)) return true;
+		return endConditions.some(
+			(end) =>
+				end.kind === 'event' && end.event === 'useAgain' && (end.who ?? 'holder') === 'holder',
+		);
+	});
 }
 
 function hiddenSummonActions(actor: HeroActorLike): Set<string> {
@@ -104,8 +111,7 @@ export function heroActionsTab(
 	const usableWeapons = weapons.filter((item) => !item.unusable);
 	const hidden = hiddenSummonActions(actor);
 	const shown = actor.items.filter(
-		(item) =>
-			!item.replacedBy && !hidden.has(item.id) && (combat || shownOutsideCombat(actor, item)),
+		(item) => !item.replacedBy && !hidden.has(item.id) && showAction(actor, item, !!combat),
 	);
 	const companionFeatures = new Map(
 		permanentCompanions(actor).flatMap((entry) =>
