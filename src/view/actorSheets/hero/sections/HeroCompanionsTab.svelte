@@ -7,6 +7,7 @@ the scene or takes it off, and unlinks it without touching the world actor.
 <script lang="ts">
 	import type { HeroCompanionsTabProps } from '#types/components/actorSheets/HeroCompanionsTab.d.ts';
 	import FeaturesSubTabs from './FeaturesSubTabs.svelte';
+	import HeroRow from './HeroRow.svelte';
 
 	let { view, ui, perform }: HeroCompanionsTabProps = $props();
 </script>
@@ -41,6 +42,20 @@ the scene or takes it off, and unlinks it without touching the world actor.
 			</h3>
 			{#if group.note}<p class="note">{group.note}</p>{/if}
 			{#each group.rows as row (row.id)}
+				{#snippet controls()}
+					<div class="actions">
+						{#each row.actions as action (action.id)}
+							<button
+								type="button"
+								form=""
+								class="nimble-u-reset-button action"
+								onclick={() => perform(action.intent)}
+							>
+								<i class={action.icon}></i>{action.label}
+							</button>
+						{/each}
+					</div>
+				{/snippet}
 				<article class="row">
 					<header class="face">
 						{#snippet tile()}
@@ -67,11 +82,23 @@ the scene or takes it off, and unlinks it without touching the world actor.
 						{/if}
 						<span class="text">
 							<span class="name">
-								{row.name}{#if row.count !== null}<em class="tag">&times;{row.count}</em>{/if}
+								{row.name}{#if row.count !== null && row.count > 1}<em class="tag"
+										>&times;{row.count}</em
+									>{/if}
 							</span>
 							<span class="subtitle">{row.subtitle}</span>
 						</span>
+						{#if row.count !== null}
+							{@render controls()}
+						{/if}
 					</header>
+					{#if row.abilities?.length}
+						<div class="abilities">
+							{#each row.abilities as ability (ability.id)}
+								<HeroRow row={ability} {ui} {perform} />
+							{/each}
+						</div>
+					{/if}
 					{#if row.facts.length}
 						<dl class="facts">
 							{#each row.facts as fact (fact.label)}
@@ -82,19 +109,8 @@ the scene or takes it off, and unlinks it without touching the world actor.
 							{/each}
 						</dl>
 					{/if}
-					{#if row.actions.length}
-						<div class="actions">
-							{#each row.actions as action (action.id)}
-								<button
-									type="button"
-									form=""
-									class="nimble-u-reset-button action"
-									onclick={() => perform(action.intent)}
-								>
-									<i class={action.icon}></i>{action.label}
-								</button>
-							{/each}
-						</div>
+					{#if row.count === null && row.actions.length}
+						{@render controls()}
 					{/if}
 				</article>
 			{/each}
@@ -166,8 +182,19 @@ the scene or takes it off, and unlinks it without touching the world actor.
 	}
 	.face {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: 8px;
+	}
+	.face .actions {
+		margin: 0 0 0 auto;
+	}
+	.face .action {
+		min-height: 26px;
+	}
+	.abilities {
+		margin-top: 6px;
+		border-top: 1px solid var(--nimble-ui-line);
 	}
 	.image {
 		display: grid;
@@ -205,6 +232,8 @@ the scene or takes it off, and unlinks it without touching the world actor.
 	}
 	.text {
 		display: flex;
+		flex: 1 1 9rem;
+		overflow-wrap: anywhere;
 		flex-direction: column;
 		gap: 2px;
 		min-width: 0;

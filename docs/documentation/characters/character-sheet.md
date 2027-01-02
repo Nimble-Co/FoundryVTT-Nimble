@@ -68,7 +68,7 @@ A weapon whose Strength requirement you do not meet still shows up and can still
 
 Summoning spells and features appear on Actions outside combat unless their Summon rule says the creature disappears when combat ends. For example, **Summon Shadow** only appears here in combat. You can always find your spells on the Spells tab.
 
-From level 2, the Shepherd sees **Lifebinding Spirit** on Actions both in and out of combat until they summon the spirit. Its attack or heal feature then takes the spell’s place. You can also choose **Use Lifebinding Spirit** under **Features → Companions → Active summons**. Each companion lists the abilities that require it in play. When the spirit is dismissed or the summon ends, the feature disappears and the spell returns.
+From level 2, the Shepherd sees **Lifebinding Spirit** on Actions both in and out of combat until they summon the spirit. Its attack or heal feature then takes the spell’s place. You can also click its ability under **Features → Companions → Active summons**. When the spirit is dismissed or the summon ends, the feature disappears and the spell returns.
 
 You can drag an action from here to the macro hotbar for one-click access; see [Macros & the Hotbar](../gm/macros.md).
 
@@ -102,7 +102,7 @@ Not every companion stands on the map. Some ride your own token as a small badge
 
 To change the image of a companion that rides on your token, click its picture in **Available to summon** or **Active summons**. Choose an image in Foundry’s file browser or upload one if you have permission. The picture belongs to this hero and stays on the token badge each time you summon that companion.
 
-**Active summons** holds the creatures you have out on the scene you are looking at, one row per cast rather than one per creature, so three shadow minions from a single casting are one row reading **×3**. Each row selects that cast's tokens on the map or dismisses the whole cast.
+**Active summons** holds the creatures you have out on the scene you are looking at, one row per cast rather than one per creature, so three shadow minions from a single casting are one row reading **×3**. Click an ability beneath the summon to use it. Its arrow shows or hides the details, and the pencil opens the original feature for editing. Choose **Dismiss** in the header and confirm to end the entire cast. Cancelling leaves the summon in play.
 
 **Party companions** holds Adventuring Companions, which belong to the party rather than to one hero, so any hero can decide when one takes its action. **Pets and sidekicks** holds the creatures that are yours.
 

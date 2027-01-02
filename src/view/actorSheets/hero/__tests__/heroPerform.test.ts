@@ -4,6 +4,7 @@ import { SYSTEM_ID } from '#system';
 import { UNUSABLE_REASON, type UnusableReason } from '#utils/actorTransformation/unusableReason.js';
 import type { HeroIntent } from '../heroIntent.ts';
 
+const endSummon = vi.fn();
 const adjustPool = vi.fn();
 const rollChargeDie = vi.fn();
 const rollDieIntoPool = vi.fn();
@@ -26,6 +27,7 @@ let createHeroPerform: typeof import('../heroPerform.ts').createHeroPerform;
 
 beforeAll(async () => {
 	vi.resetModules();
+	vi.doMock('#utils/summons/summonCreature.js', () => ({ endSummon }));
 	vi.doMock('#utils/chargePool/chargePoolRecover.js', () => ({ adjustPool }));
 	vi.doMock('#utils/chargePool/chargePoolRoll.js', () => ({ rollChargeDie }));
 	vi.doMock('#utils/dicePool/dicePoolRefill.js', () => ({ rollDieIntoPool, setPoolFaces }));
@@ -163,6 +165,17 @@ beforeEach(() => {
 });
 
 describe('createHeroPerform', () => {
+	it('ends only the selected cast and only after an explicit confirmation', async () => {
+		const intent = { kind: 'dismissSummon', summonId: 'cast2', name: 'Owl' } as const;
+		const confirm = vi.mocked(foundry.applications.api.DialogV2.confirm);
+		confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(null).mockResolvedValueOnce(true);
+		await perform(intent);
+		await perform(intent);
+		expect(endSummon).not.toHaveBeenCalled();
+		await perform(intent);
+		expect(endSummon).toHaveBeenCalledExactlyOnceWith(actor, 'cast2');
+	});
+
 	it('saves only a selected image to the owner’s summon flag', async () => {
 		let select!: (path: string) => Promise<void>;
 		const browse = vi.fn();

@@ -94,7 +94,7 @@ export type HeroIntent =
 	| { kind: 'placeCompanion'; uuid: string }
 	| { kind: 'removeCompanionToken'; uuid: string }
 	| { kind: 'editSummonImage'; identifier: string; current: string }
-	| { kind: 'dismissSummon'; summonId: string }
+	| { kind: 'dismissSummon'; summonId: string; name: string }
 	| { kind: 'selectSummonTokens'; summonId: string }
 	| { kind: 'useSummonAbility'; itemId: string; summonId: string }
 	| { kind: 'beginSummon'; itemId: string }

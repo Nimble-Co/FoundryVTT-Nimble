@@ -6,7 +6,7 @@ import type { SummonDefinition, SummonRules } from '#utils/summons/summonRules.j
 import { placeOf } from '../shared/placeOf.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
 import type { HeroIntent } from './heroIntent.ts';
-import { itemRow } from './heroRows.ts';
+import { type HeroRowView, itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
 
 const COMP = 'NIMBLE.actorSheet.hero.companions';
@@ -35,6 +35,7 @@ export interface CompanionRowView {
 	count: number | null;
 	facts: CompanionFact[];
 	actions: CompanionAction[];
+	abilities?: HeroRowView[];
 }
 
 export interface CompanionGroupView {
@@ -193,18 +194,25 @@ function summonRow(
 ): CompanionRowView {
 	const { localize, format } = context;
 	const actions: CompanionAction[] = [];
+	const abilities: HeroRowView[] = [];
 	for (const need of actor.system.summonNeeds ?? []) {
 		if (need.summonIdentifier !== summon.summonIdentifier) continue;
 		const item = actor.items.find((entry) => entry.id === need.itemId);
 		if (!item || item.replacedBy || item.unusable) continue;
 		if (item.type !== 'spell' && placeOf(item) === 'passive') continue;
-		const { use } = itemRow(actor, item, context);
-		if (use?.kind !== 'act') continue;
-		actions.push({
-			id: `use-${item.id}`,
-			label: use.label,
-			icon: 'fa-solid fa-dice-d20',
-			intent: { kind: 'useSummonAbility', itemId: item.id, summonId: summon.id },
+		const ability = itemRow(actor, item, context);
+		abilities.push({
+			...ability,
+			id: `${summon.id}:${item.id}`,
+			use:
+				ability.use?.kind === 'act'
+					? {
+							...ability.use,
+							intent: { kind: 'useSummonAbility', itemId: item.id, summonId: summon.id },
+						}
+					: ability.use,
+			remove: undefined,
+			drag: null,
 		});
 	}
 	if (summon.hasTokens) {
@@ -226,7 +234,7 @@ function summonRow(
 		id: 'dismiss',
 		label: localize(`${COMP}.dismiss`),
 		icon: 'fa-solid fa-x',
-		intent: { kind: 'dismissSummon', summonId: summon.id },
+		intent: { kind: 'dismissSummon', summonId: summon.id, name: summon.creatureName },
 	});
 
 	return {
@@ -242,6 +250,7 @@ function summonRow(
 		),
 		subtitle: format(`${COMP}.summonedBy`, { source: summon.sourceName }),
 		count: summon.count,
+		abilities,
 		facts: [],
 		actions,
 	};

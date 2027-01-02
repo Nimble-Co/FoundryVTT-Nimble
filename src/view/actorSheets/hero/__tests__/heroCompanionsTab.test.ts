@@ -125,11 +125,27 @@ describe('heroCompanionsTab', () => {
 		hero.items.push(featureItem('glow', 'Glow', { cost: { type: 'action' } }));
 		hero.system.summonNeeds!.push({ itemId: 'glow', summonIdentifier: 'lifebinding-spirit' });
 		const rows = groupOf(hero, 'activeSummons')!.rows;
-		expect(rows[1].actions.map((action) => action.intent)).toEqual([
-			{ kind: 'useSummonAbility', itemId: 'spiritHeal', summonId: 'cast2' },
-			{ kind: 'useSummonAbility', itemId: 'glow', summonId: 'cast2' },
-			{ kind: 'dismissSummon', summonId: 'cast2' },
+		expect(rows[1].actions.map((action) => action.id)).toEqual(['dismiss']);
+		expect(rows[1].abilities).toMatchObject([
+			{
+				id: 'cast2:spiritHeal',
+				use: {
+					kind: 'act',
+					intent: { kind: 'useSummonAbility', itemId: 'spiritHeal', summonId: 'cast2' },
+				},
+				edit: { kind: 'openItem', itemId: 'spiritHeal' },
+			},
+			{
+				id: 'cast2:glow',
+				use: {
+					kind: 'act',
+					intent: { kind: 'useSummonAbility', itemId: 'glow', summonId: 'cast2' },
+				},
+				edit: { kind: 'openItem', itemId: 'glow' },
+			},
 		]);
+		expect(rows[0].abilities?.[0].id).toBe('cast1:spiritHeal');
+		expect(rows[0].abilities?.[0].remove).toBeUndefined();
 
 		hero.activeSummons = [];
 		expect(groupOf(hero, 'activeSummons')).toBeUndefined();
@@ -360,6 +376,10 @@ describe('heroCompanionsTab in play', () => {
 
 		const actions = groupOf(hero, 'activeSummons')?.rows[0].actions ?? [];
 		expect(actions.map((action) => action.id)).toEqual(['select', 'dismiss']);
-		expect(actions[1].intent).toEqual({ kind: 'dismissSummon', summonId: 'cast1' });
+		expect(actions[1].intent).toEqual({
+			kind: 'dismissSummon',
+			summonId: 'cast1',
+			name: 'Shadow Minion',
+		});
 	});
 });

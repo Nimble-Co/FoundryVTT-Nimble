@@ -386,9 +386,20 @@ export function createHeroPerform(actor: NimbleCharacter, sheet: HeroPerformShee
 				await picker.browse();
 				return;
 			}
-			case 'dismissSummon':
-				await endSummon(actor as never, intent.summonId);
+			case 'dismissSummon': {
+				const words = 'NIMBLE.actorSheet.hero.companions';
+				const question = localize(`${words}.dismissQuestion`, { name: intent.name });
+				const confirmed = await foundry.applications.api.DialogV2.confirm({
+					window: { title: localize(`${words}.dismissTitle`) },
+					content: `<p>${foundry.utils.escapeHTML(question)}</p>`,
+					yes: { label: localize(`${words}.dismiss`) },
+					no: { label: localize('NIMBLE.ui.cancel') },
+					rejectClose: false,
+					modal: true,
+				});
+				if (confirmed === true) await endSummon(actor as never, intent.summonId);
 				return;
+			}
 			case 'selectSummonTokens':
 				selectSummonTokens(actor as never, intent.summonId);
 				return;
