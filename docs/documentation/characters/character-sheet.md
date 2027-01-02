@@ -70,6 +70,8 @@ Summoning spells and features appear on Actions outside combat unless their Summ
 
 From level 2, the Shepherd sees **Lifebinding Spirit** on Actions both in and out of combat until they summon the spirit. Its attack or heal feature then takes the spell’s place. You can also click its ability under **Features → Companions → Active summons**. When the spirit is dismissed or the summon ends, the feature disappears and the spell returns.
 
+A feature that attacks or heals asks which in its cast window, and only the part you pick rolls.
+
 You can drag an action from here to the macro hotbar for one-click access; see [Macros & the Hotbar](../gm/macros.md).
 
 ### Inventory

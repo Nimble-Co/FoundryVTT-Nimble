@@ -63,6 +63,25 @@
 			data-tooltip-direction="UP"
 		></i>
 	</label>
+
+	<label class="nimble-field">
+		<input
+			type="checkbox"
+			checked={activationData.chooseOne}
+			onchange={({ target }) =>
+				document.update({
+					'system.activation.chooseOne': target.checked,
+				})}
+		/>
+
+		<span class="nimble-field__label"> {localize('NIMBLE.itemConfig.chooseOne')} </span>
+
+		<i
+			class="nimble-field__hint-icon fa-solid fa-circle-info"
+			data-tooltip={localize('NIMBLE.itemConfig.chooseOneHint')}
+			data-tooltip-direction="UP"
+		></i>
+	</label>
 </section>
 
 {#if document.type !== 'monsterFeature'}

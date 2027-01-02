@@ -175,6 +175,7 @@ class NimbleObjectData extends NimbleBaseItemData<
 	declare activation: {
 		showDescription: boolean;
 		skipRollDialog: boolean;
+		chooseOne: boolean;
 		acquireTargetsFromTemplate: boolean;
 		cost: { details: string; quantity: number; type: string; isReaction: boolean };
 		duration: { details: string; quantity: number; type: string };

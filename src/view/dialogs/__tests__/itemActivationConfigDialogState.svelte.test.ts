@@ -1776,3 +1776,56 @@ describe('the activation dialog value the player adds to the roll', () => {
 		expect(state.modifiedFormulas.map(({ formula }) => formula)).toEqual(['1d10+2', '1d8']);
 	});
 });
+
+describe('the activation dialog pick between the effects of a use', () => {
+	function open(effectChoices?: { id: string; label: string }[]) {
+		user.targets = new Set();
+		return createState({
+			actor: () => ({ rules: [], system: {}, items: [], getFlag: () => undefined }) as never,
+			item: () =>
+				({
+					type: 'feature',
+					system: {
+						activation: {
+							effects: [
+								{ id: 'hurt', type: 'damage', formula: '1d6', damageType: 'radiant' },
+								{ id: 'heal', type: 'healing', formula: '1d6' },
+							],
+						},
+					},
+				}) as never,
+			hideRollsDefault: false,
+			...(effectChoices ? { effectChoices } : {}),
+		});
+	}
+
+	const choices = [
+		{ id: 'hurt', label: 'Attack: 1d6 radiant' },
+		{ id: 'heal', label: 'Heal: 1d6' },
+	];
+
+	it('offers the choices with none picked, and refuses the roll until one is', () => {
+		const state = open(choices);
+
+		expect(state.effectChoices).toEqual(choices);
+		expect(state.effectChoice).toBeNull();
+		expect(state.cannotRollReason).toBe('Choose what it does.');
+	});
+
+	it('keeps the pick and lets the roll go once one is made', () => {
+		const state = open(choices);
+
+		state.effectChoice = 'heal';
+
+		expect(state.effectChoice).toBe('heal');
+		expect(state.cannotRollReason).toBe('');
+	});
+
+	it('asks nothing of a use that offers no choice', () => {
+		const state = open();
+
+		expect(state.effectChoices).toEqual([]);
+		expect(state.effectChoice).toBeNull();
+		expect(state.cannotRollReason).toBe('');
+	});
+});
