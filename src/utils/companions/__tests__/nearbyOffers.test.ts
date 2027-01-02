@@ -15,6 +15,8 @@ const stomp = (overrides: Partial<NearbyOfferCandidate> = {}): NearbyOfferCandid
 	whoMayUse: 'any',
 	usesPerCreature: 1,
 	replaces: 'attack',
+	checkSkill: 'influence',
+	checkDc: 10,
 	distance: 3,
 	isAlly: true,
 	isHero: true,
@@ -77,5 +79,21 @@ describe('usageAfterTaking', () => {
 
 	it('leaves other offers alone', () => {
 		expect(usageAfterTaking({ other: 2 }, 'stomp')).toEqual({ other: 2, stomp: 1 });
+	});
+});
+
+describe('a check the offer asks for', () => {
+	it('carries the skill and DC through to the creature taking it', () => {
+		// "Make a DC 10 Influence check" is addressed to whoever sets Stompy off.
+		const [offer] = availableNearbyOffers([stomp()]);
+
+		expect(offer.checkSkill).toBe('influence');
+		expect(offer.checkDc).toBe(10);
+	});
+
+	it('asks for no check when the offer states none', () => {
+		const [offer] = availableNearbyOffers([stomp({ checkSkill: null, checkDc: null })]);
+
+		expect(offer.checkSkill).toBeNull();
 	});
 });
