@@ -150,8 +150,12 @@ export interface WindowDamage {
  * preview would otherwise show a bare `0` for an activation that rolls
  * healing, or nothing at all.
  */
-export function extractDamageEffectsFromItem(item: Item): WindowDamage[] {
+export function extractDamageEffectsFromItem(
+	item: Item,
+	preparedEffects?: unknown[],
+): WindowDamage[] {
 	const effects =
+		preparedEffects ??
 		(item.system as { activation?: { effects?: unknown[] } } | undefined)?.activation?.effects ??
 		[];
 	const allDamageEffects: WindowDamage[] = [];

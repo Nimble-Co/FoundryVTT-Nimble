@@ -7,6 +7,7 @@ export const SUMMON_NEEDS_PATH = 'summonNeeds';
 export interface SummonNeed {
 	itemId: string;
 	summonIdentifier: string;
+	scaleWithSummon?: boolean;
 }
 
 export interface MissingSummon {

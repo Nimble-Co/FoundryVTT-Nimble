@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DamageNode, HealingNode, SavingThrowNode } from '#types/effectTree.js';
 import type { ScalingDelta, SpellScaling } from '#types/spellScaling.js';
 import type { UpcastContext } from '../applyUpcastDeltas.js';
-import { applyUpcastDeltas, validateAndComputeUpcast } from '../applyUpcastDeltas.js';
+import {
+	applySummonScaling,
+	applyUpcastDeltas,
+	validateAndComputeUpcast,
+} from '../applyUpcastDeltas.js';
 
 // Mock foundry.utils.deepClone and foundry.utils.randomID
 globalThis.foundry = {
@@ -166,6 +170,20 @@ describe('validateAndComputeUpcast', () => {
 });
 
 describe('applyUpcastDeltas', () => {
+	it('scales the linked rolls with the configured cap and adds flat healing only to the heal', () => {
+		const attack = { id: 'claw', type: 'damage', formula: '1d6' } as DamageNode;
+		const heal = { id: 'aid', type: 'healing', formula: '1d6' } as HealingNode;
+		applySummonScaling(
+			[attack, heal],
+			[
+				createDelta({ operation: 'increaseDieSize', value: 1, maxDieFaces: 8 }),
+				createDelta({ operation: 'addFlatHealing', value: 3 }),
+			],
+			2,
+		);
+		expect(attack.formula).toBe('1d8');
+		expect(heal.formula).toBe('1d8+6');
+	});
 	beforeEach(() => {
 		vi.clearAllMocks();
 	});

@@ -12,6 +12,13 @@ function schema() {
 			label: 'NIMBLE.rules.needsSummon.summonIdentifier.label',
 			hint: 'NIMBLE.rules.needsSummon.summonIdentifier.hint',
 		}),
+		scaleWithSummon: new fields.BooleanField({
+			required: true,
+			nullable: false,
+			initial: false,
+			label: 'NIMBLE.rules.needsSummon.scale',
+			hint: 'NIMBLE.rules.needsSummon.scaleHint',
+		}),
 		type: new fields.StringField({ required: true, nullable: false, initial: 'needsSummon' }),
 	};
 }
@@ -27,6 +34,7 @@ class NeedsSummonRule extends NimbleBaseRule<NeedsSummonRule.Schema> {
 	static override icon = 'fa-solid fa-link';
 
 	declare summonIdentifier: string;
+	declare scaleWithSummon: boolean;
 
 	static override defineSchema(): NeedsSummonRule.Schema {
 		return {
@@ -50,6 +58,7 @@ class NeedsSummonRule extends NimbleBaseRule<NeedsSummonRule.Schema> {
 		this.pushToActorSystemArray<SummonNeed>(SUMMON_NEEDS_PATH, {
 			itemId: parent.id,
 			summonIdentifier: this.summonIdentifier,
+			...(this.scaleWithSummon ? { scaleWithSummon: true } : {}),
 		});
 	}
 }

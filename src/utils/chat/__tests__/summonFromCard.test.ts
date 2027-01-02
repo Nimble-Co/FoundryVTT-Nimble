@@ -167,6 +167,78 @@ describe('summonFromCard', () => {
 		expect(summonedFromStep(used, 'step-2')).toBeNull();
 	});
 
+	it.each([
+		{ mana: 1, steps: 0, heals: 1 },
+		{ mana: 2, steps: 1, heals: 2 },
+		{ mana: 3, steps: 2, heals: 3 },
+		{ mana: 2, steps: 2, heals: 2 },
+		{ mana: 5, steps: 4, heals: 5 },
+		{ mana: 0, steps: 0, heals: 0 },
+	])(
+		'gives $heals heals for $steps upcast steps at a cost of $mana Mana',
+		async ({ mana, steps, heals }) => {
+			const spirit = definition('lifebinding-spirit', 'anchored');
+			spirit.rules.usePools = [
+				{
+					identifier: 'heals',
+					unit: 'heal',
+					max: '@castManaSpent - @upcastSteps',
+					dismissWhenEmpty: true,
+				},
+			];
+			const used = card([spirit]);
+			used.system = {
+				castManaSpent: mana,
+				upcast: steps
+					? {
+							upcastSteps: steps,
+							appliedDeltas: [{ operation: 'addUses', value: 1, poolIdentifier: 'heals' }],
+						}
+					: null,
+			};
+			await summonFromCard(used, summonStep('lifebinding-spirit'));
+			expect(cast).toHaveBeenCalledWith(
+				expect.objectContaining({
+					count: 1,
+					usePools: [
+						{
+							identifier: 'heals',
+							unit: 'heal',
+							max: heals,
+							remaining: heals,
+							dismissWhenEmpty: true,
+						},
+					],
+					upcastSteps: steps,
+					manaSpent: mana,
+				}),
+			);
+		},
+	);
+
+	it('adds the selected per-tier bonus only to the named pool', async () => {
+		const fox = definition('iron-fox', 'anchored');
+		fox.rules.usePools = [
+			{ identifier: 'claw', max: '@castManaSpent', dismissWhenEmpty: false },
+			{ identifier: 'bite', max: '2', dismissWhenEmpty: true },
+		];
+		const used = card([fox]);
+		used.system = {
+			castManaSpent: 3,
+			upcast: {
+				upcastSteps: 2,
+				appliedDeltas: [{ operation: 'addUses', value: 2, poolIdentifier: 'bite' }],
+			},
+		};
+		await summonFromCard(used, summonStep('iron-fox'));
+		expect(cast.mock.calls[0][0]).toMatchObject({
+			usePools: [
+				{ identifier: 'claw', remaining: 3 },
+				{ identifier: 'bite', remaining: 6 },
+			],
+		});
+	});
+
 	it('writes nothing when the summon did not happen', async () => {
 		cast.mockResolvedValueOnce(null);
 		const used = card([definition('lifebinding-spirit', 'anchored')]);

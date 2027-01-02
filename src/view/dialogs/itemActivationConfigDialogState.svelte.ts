@@ -10,6 +10,7 @@ import type {
 } from '#types/components/ItemActivationConfigDialog.d.ts';
 import type { AppliedTicks } from '#types/conditionRollMode.d.ts';
 import type { DualWieldOffer } from '#types/dualWield.d.ts';
+import type { EffectNode } from '#types/effectTree.js';
 import type { MaxDamageChoice, MaxDamageOffer } from '#types/maxDamage.d.ts';
 import type { ResourceCost } from '#types/resourceCost.d.ts';
 import type { UseOptionGroup } from '#types/useOption.d.ts';
@@ -103,6 +104,8 @@ export interface CreateItemActivationConfigDialogStateOptions {
 	actorTransformQuestions?: readonly ActorTransformQuestion[];
 	/** A rule makes the use free of its use limits, so it spends no charge. */
 	freeOfUses?: boolean;
+	/** A cast can change the attack dice before the window opens. */
+	preparedEffects?: EffectNode[];
 }
 
 export function createItemActivationConfigDialogState(
@@ -528,7 +531,7 @@ export function createItemActivationConfigDialogState(
 	);
 
 	const baseDamageEffects = $derived.by(() => {
-		const effects = extractDamageEffectsFromItem(options.item());
+		const effects = extractDamageEffectsFromItem(options.item(), options.preparedEffects);
 		if (!chosenWeapon || !effects[0]) return effects;
 		const [first, ...others] = effects;
 		return [
