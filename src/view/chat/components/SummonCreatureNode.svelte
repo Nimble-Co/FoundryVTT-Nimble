@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { SummonCreatureNodeProps } from '#types/components/SummonCreatureNode.d.ts';
 	import {
+		placementFromStep,
 		stepTakesASquare,
 		summonedFromStep,
 		summonFromCard,
@@ -22,8 +23,14 @@
 	const name = $derived(node.text.trim() || localize('NIMBLE.activationEffects.summonCreature'));
 	const takesASquare = $derived(context ? stepTakesASquare(context.card, node) : true);
 	const summoned = $derived(context ? summonedFromStep(context.card, node.id) : null);
+	const placement = $derived(context ? placementFromStep(context.card, node.id) : undefined);
+	const canPlace = $derived(!summoned || placement === 'pending');
 	const appliedLines = $derived(
-		summoned ? [localize(takesASquare ? 'NIMBLE.summons.placed' : 'NIMBLE.summons.summoned')] : [],
+		placement === 'dismissed'
+			? [localize('NIMBLE.summons.dismissed')]
+			: !canPlace
+				? [localize(takesASquare ? 'NIMBLE.summons.placed' : 'NIMBLE.summons.summoned')]
+				: [],
 	);
 </script>
 
@@ -33,7 +40,7 @@
 		{name}
 		{appliedLines}
 		notes={[]}
-		button={context.canApply && !summoned
+		button={context.canApply && canPlace
 			? {
 					label: localize(takesASquare ? 'NIMBLE.summons.place' : 'NIMBLE.summons.summon'),
 					disabled: false,

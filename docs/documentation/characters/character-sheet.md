@@ -102,7 +102,13 @@ Not every companion stands on the map. Some ride your own token as a small badge
 
 To change the image of a companion that rides on your token, click its picture in **Available to summon** or **Active summons**. Choose an image in Foundry’s file browser or upload one if you have permission. The picture belongs to this hero and stays on the token badge each time you summon that companion.
 
+**Pending summons** lists casts that still need a square. Choose **Place Token** here or **Place** on the original chat card. Right-click the map to cancel placement and come back later. Placing a token spends nothing extra. Confirming **Dismiss** ends the cast.
+
 **Active summons** holds the creatures you have out on the scene you are looking at, one row per cast rather than one per creature, so three shadow minions from a single casting are one row reading **×3**. Click an ability beneath the summon to use it. Its arrow shows or hides the details, and the pencil opens the original feature for editing. Choose **Dismiss** in the header and confirm to end the entire cast. Cancelling leaves the summon in play.
+
+**Select tokens** selects a cast’s creatures on the current map. **Select All** selects the entire group. In combat, choose **Shadow Minion Attack** here or on Actions. Move the selected minions up to six spaces, choose a target and click **Attack**. Each minion rolls its own d12. The command costs one action for the group and can be used once per turn.
+
+A **Greater Shadow** has its own Reach 1 attack for 5d12. When it dies, five Shadow Minions appear under **Pending summons**. Place each within eight spaces of where it fell. Each tier above four adds one d12 to the attack and one minion on death. Dismissing a Greater Shadow ends the summon without triggering the split.
 
 **Party companions** holds Adventuring Companions, which belong to the party rather than to one hero, so any hero can decide when one takes its action. **Pets and sidekicks** holds the creatures that are yours.
 

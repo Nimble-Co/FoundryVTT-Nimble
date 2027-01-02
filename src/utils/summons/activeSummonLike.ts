@@ -15,6 +15,8 @@ export interface ActiveSummonLike {
 	hasTokens: boolean;
 	/** how many of the creature this cast still has out */
 	count: number;
+	pendingCount?: number;
+	placementRange?: number | null;
 	usePools?: SummonPool[];
 	endConditions?: import('./summonRules.js').SummonRules['endConditions'];
 	manaSpent?: number;

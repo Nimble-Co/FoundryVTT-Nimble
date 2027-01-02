@@ -62,6 +62,7 @@ async function loadSummon() {
 		pickTokenSpot: spot.default,
 		summonCreature: summon.default,
 		endSummon: summon.endSummon,
+		placePendingSummon: summon.placePendingSummon,
 	};
 }
 
@@ -142,6 +143,115 @@ afterEach(() => {
 });
 
 describe('summonCreature', () => {
+	it('reserves capacity at cast time, keeps a cancelled placement and resumes without recasting', async () => {
+		const { summonCreature, pickTokenSpot, placePendingSummon } = await loadSummon();
+		vi.stubGlobal('fromUuid', async () => compendiumCreature());
+		const { scene } = installScene();
+		const hero = summoner();
+		const request = {
+			summoner: hero,
+			definition: { ...definition, resolvedMax: 2, rules: { ...rules, atCap: 'block' as const } },
+			sourceUuid: 'Item.stompy',
+			sourceName: 'Stompy',
+			count: 2,
+			manaSpent: 3,
+			deferPlacement: { messageId: 'message', stepId: 'step' },
+		};
+		const cast = await summonCreature(request);
+		expect(cast?.count).toBe(0);
+		expect(pickTokenSpot).not.toHaveBeenCalled();
+		expect(await summonCreature(request)).toBeNull();
+		const id = cast!.id;
+		vi.mocked(pickTokenSpot).mockResolvedValueOnce(null);
+		await placePendingSummon(hero, id);
+		expect(hero.getFlag()).toEqual([cast]);
+		(Actor as unknown as { create: unknown }).create = vi.fn(async () => ({
+			id: 'world',
+			getTokenDocument: async () => ({ toObject: () => ({}) }),
+		}));
+		vi.mocked(pickTokenSpot).mockResolvedValueOnce({ x: 0, y: 0 }).mockResolvedValueOnce(null);
+		await placePendingSummon(hero, id);
+		expect(hero.getFlag()).toMatchObject([{ id, count: 1, pendingPlacement: { remaining: 1 } }]);
+		await Promise.all([placePendingSummon(hero, id), placePendingSummon(hero, id)]);
+		expect(hero.getFlag()).toMatchObject([
+			{ id, count: 2, manaSpent: 3, tokenIds: ['token-1', 'token-2'] },
+		]);
+		expect(hero.getFlag()).not.toMatchObject([{ pendingPlacement: expect.anything() }]);
+		expect(scene.createEmbeddedDocuments).toHaveBeenCalledTimes(2);
+	});
+
+	it('grants the configured creatures only once when both damage and defeat report the same death', async () => {
+		const { summonCreature, placePendingSummon } = await loadSummon();
+		const { default: summonDeath } = await import('../summonDeath.js');
+		const hero = summoner();
+		const { scene } = installScene();
+		Object.assign(game.actors!, { contents: [hero] });
+		const creature = compendiumCreature();
+		const action = {
+			type: 'monsterFeature',
+			system: {
+				subtype: 'action',
+				activation: { effects: [{ type: 'damage', formula: '5d12 + 2' }] },
+			},
+		};
+		const parent = { ...creature, toObject: () => ({ ...creature.toObject(), items: [action] }) };
+		vi.stubGlobal('fromUuid', async (uuid: string) =>
+			uuid === 'Item.children'
+				? {
+						name: 'Children',
+						system: {
+							rules: [
+								{ ...rules, type: 'summon', identifier: 'child', creatureUuid: 'Actor.child' },
+							],
+						},
+					}
+				: parent,
+		);
+		const create = vi.fn(async () => ({
+			id: 'parent',
+			getTokenDocument: async (spot: object) => ({ toObject: () => spot }),
+		}));
+		(Actor as unknown as { create: unknown }).create = create;
+		const cast = await summonCreature({
+			summoner: hero,
+			definition,
+			sourceUuid: 'Item.parent',
+			sourceName: 'Parent',
+			count: 1,
+			death: { uuid: 'Item.children', count: 6, range: 8 },
+			deferPlacement: { messageId: 'card', stepId: 'step', extraDice: 1 },
+		});
+		await placePendingSummon(hero, cast!.id);
+		expect(create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				items: [
+					{
+						...action,
+						system: {
+							subtype: 'action',
+							activation: { effects: [{ type: 'damage', formula: '6d12 + 2' }] },
+						},
+					},
+				],
+			}),
+		);
+		expect(action.system.activation.effects[0].formula).toBe('5d12 + 2');
+		await Promise.all([summonDeath('parent'), summonDeath('parent')]);
+		expect(scene.tokens.get('token-1')).toBeUndefined();
+		expect(hero.getFlag()).toHaveLength(6);
+		expect(hero.getFlag()).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					summonIdentifier: 'child',
+					count: 0,
+					pendingPlacement: expect.objectContaining({
+						origin: { sceneId: 'scene-1', x: 200, y: 300, range: 8 },
+					}),
+				}),
+			]),
+		);
+	});
+
 	it('creates a world actor for each token and grants that actor', async () => {
 		const { summonCreature, endSummon, grantCompanionControl } = await loadSummon();
 		const creature = compendiumCreature();

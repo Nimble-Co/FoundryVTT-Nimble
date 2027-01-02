@@ -5,6 +5,7 @@ import { summonImageOf } from '#utils/summons/summonImage.js';
 import type { SummonDefinition, SummonRules } from '#utils/summons/summonRules.js';
 import { placeOf } from '../shared/placeOf.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
+import { commandRows } from './commandRows.ts';
 import type { HeroIntent } from './heroIntent.ts';
 import { type HeroRowView, itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
@@ -36,6 +37,7 @@ export interface CompanionRowView {
 	facts: CompanionFact[];
 	actions: CompanionAction[];
 	abilities?: HeroRowView[];
+	groupHeader?: { label: string; count: number; commands: HeroRowView[]; select: CompanionAction };
 }
 
 export interface CompanionGroupView {
@@ -191,10 +193,11 @@ function summonRow(
 	actor: HeroActorLike,
 	summon: ActiveSummonLike,
 	context: HeroSheetContext,
+	grouped = false,
 ): CompanionRowView {
 	const { localize, format } = context;
 	const actions: CompanionAction[] = [];
-	const abilities: HeroRowView[] = [];
+	const abilities = commandRows(actor, context, { castId: summon.id, grouped });
 	for (const need of actor.system.summonNeeds ?? []) {
 		if (need.summonIdentifier !== summon.summonIdentifier) continue;
 		const item = actor.items.find((entry) => entry.id === need.itemId);
@@ -333,6 +336,56 @@ function companionRow(companion: CompanionLike, context: HeroSheetContext): Comp
 	};
 }
 
+function activeRows(
+	actor: HeroActorLike,
+	here: ActiveSummonLike[],
+	context: HeroSheetContext,
+): CompanionRowView[] {
+	const rows: CompanionRowView[] = [];
+	const grouped = new Set<string>();
+	for (const cast of here) {
+		if (!cast.hasTokens || !cast.summonIdentifier) {
+			rows.push(summonRow(actor, cast, context));
+			continue;
+		}
+		const identifier = cast.summonIdentifier;
+		if (grouped.has(identifier)) continue;
+		grouped.add(identifier);
+		const members = here.filter(
+			(entry) => entry.hasTokens && entry.summonIdentifier === identifier,
+		);
+		const count = members.reduce((sum, member) => sum + member.count, 0);
+		for (const [index, member] of members.entries()) {
+			const row = summonRow(actor, member, context, members.length > 1);
+			if (members.length > 1) {
+				row.name = context.format(`${COMP}.numbered`, {
+					name: row.name,
+					number: String(index + 1),
+				});
+				if (index === 0) {
+					const label =
+						identifier === 'shadow-minion'
+							? context.localize(`${COMP}.groupNames.shadow-minion`)
+							: cast.creatureName;
+					row.groupHeader = {
+						commands: commandRows(actor, context, { group: identifier }),
+						label,
+						count,
+						select: {
+							id: 'selectAll',
+							label: context.localize(`${COMP}.selectAll`),
+							icon: 'fa-solid fa-crosshairs',
+							intent: { kind: 'selectSummonTokens', summonId: members.map((entry) => entry.id) },
+						},
+					};
+				}
+			}
+			rows.push(row);
+		}
+	}
+	return rows;
+}
+
 /**
  * The Companions sub-tab of Features.
  *
@@ -347,12 +400,49 @@ export function heroCompanionsTab(
 	const { localize } = context;
 	const groups: CompanionGroupView[] = [];
 
+	const pending = actor.activeSummons.filter(
+		(cast) => cast.pendingCount && (!cast.hasTokens || cast.onThisScene),
+	);
+	if (pending.length) {
+		groups.push({
+			id: 'pendingSummons',
+			label: localize(`${COMP}.groups.pendingSummons`),
+			rows: pending.map((cast) => ({
+				id: cast.id,
+				name: cast.creatureName,
+				img: cast.creatureImg,
+				subtitle:
+					cast.placementRange != null
+						? context.format(`${COMP}.fromDeath`, { range: String(cast.placementRange) })
+						: cast.sourceName === cast.creatureName
+							? localize(`${COMP}.awaitingPlacement`)
+							: context.format(`${COMP}.summonedBy`, { source: cast.sourceName }),
+				count: cast.pendingCount ?? 0,
+				facts: [],
+				actions: [
+					{
+						id: 'place',
+						label: localize(`${COMP}.placePending`),
+						icon: 'fa-solid fa-map-pin',
+						intent: { kind: 'placePendingSummon', summonId: cast.id },
+					},
+					{
+						id: 'dismiss',
+						label: localize(`${COMP}.dismiss`),
+						icon: 'fa-solid fa-x',
+						intent: { kind: 'dismissSummon', summonId: cast.id, name: cast.creatureName },
+					},
+				],
+			})),
+		});
+	}
+
 	const here = actor.activeSummons.filter((summon) => summon.count > 0 && summon.onThisScene);
 	if (here.length) {
 		groups.push({
 			id: 'activeSummons',
 			label: localize(`${COMP}.groups.activeSummons`),
-			rows: here.map((summon) => summonRow(actor, summon, context)),
+			rows: activeRows(actor, here, context),
 		});
 	}
 

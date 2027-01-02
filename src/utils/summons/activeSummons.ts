@@ -1,6 +1,6 @@
 import { SYSTEM_ID } from '#system';
 import type { ScalingDelta } from '#types/spellScaling.js';
-import type { SummonAtCap, SummonPresence } from './summonRules.js';
+import type { SummonAtCap, SummonDisposition, SummonPresence } from './summonRules.js';
 
 export const ACTIVE_SUMMONS_FLAG = 'activeSummons';
 
@@ -32,12 +32,26 @@ export interface ActiveSummon {
 	presence: SummonPresence | null;
 	/** how many creatures this cast brought in, which is the token count when it placed any */
 	count: number;
+	/** Spaces still owed by a cast. These reserve capacity but cannot act yet. */
+	pendingPlacement?: {
+		messageId?: string;
+		stepId?: string;
+		origin?: { sceneId: string; x: number; y: number; range: number | null };
+		extraDice?: number;
+		disposition: SummonDisposition | null;
+		remaining: number;
+	};
 	sceneId: string;
 	tokenIds: string[];
 	/** world actors created for this cast, so ending it can delete them with the tokens */
 	actorIds?: string[];
 	/** the effect whose ending ends this cast, when the feature states an ending */
 	lifetimeEffectId: string | null;
+	death?: { uuid: string; count: number; range: number | null };
+	command?: Pick<
+		import('./summonRules.js').SummonRules,
+		'commandCost' | 'commandsPerTurn' | 'controlInCombat' | 'turnTiming'
+	>;
 	usePools?: SummonPool[];
 	endConditions?: import('./summonRules.js').SummonRules['endConditions'];
 	appliedDeltas?: ScalingDelta[];
@@ -95,22 +109,24 @@ export function decideAtCap(
 ): CapDecision {
 	if (max === null) return { kind: 'place', replace: [] };
 
-	const current = countOfSummon(summons, identifier);
+	const matching = summons.filter((cast) => cast.summonIdentifier === identifier);
+	const current = matching.reduce(
+		(total, cast) => total + cast.count + (cast.pendingPlacement?.remaining ?? 0),
+		0,
+	);
 	const overBy = current + adding - max;
 	if (overBy <= 0) return { kind: 'place', replace: [] };
 
 	if (atCap === 'block') return { kind: 'blocked', overBy };
 
-	const oldestFirst = summons
-		.filter((summon) => summon.summonIdentifier === identifier)
-		.toSorted((left, right) => left.castAt - right.castAt);
+	const oldestFirst = matching.toSorted((left, right) => left.castAt - right.castAt);
 
 	const replace: ActiveSummon[] = [];
 	let freed = 0;
 	for (const summon of oldestFirst) {
 		if (freed >= overBy) break;
 		replace.push(summon);
-		freed += summon.count;
+		freed += summon.count + (summon.pendingPlacement?.remaining ?? 0);
 	}
 
 	if (atCap === 'replaceOldest') return { kind: 'place', replace };

@@ -591,6 +591,7 @@ class ItemActivationManager {
 		this.summon = activeSummonsOf(item.actor).find(
 			(cast) =>
 				cast.summonIdentifier === need.summonIdentifier &&
+				cast.count > 0 &&
 				(options.summonId === undefined || cast.id === options.summonId),
 		);
 		const steps = this.summon?.upcastSteps ?? 0;

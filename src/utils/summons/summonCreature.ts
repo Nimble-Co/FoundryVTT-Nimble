@@ -1,6 +1,7 @@
 import { SYSTEM_ID } from '#system';
 import localize from '#utils/localize.js';
 import pickTokenSpot from '../../canvas/pickTokenSpot.js';
+import { flattenActivationEffects } from '../activationEffects.js';
 import { grantCompanionControl } from '../companions/applyCompanionControl.js';
 import { usePlacementAbilities } from '../companions/useNearbyOffer.js';
 import {
@@ -11,7 +12,7 @@ import {
 	withoutSummon,
 } from './activeSummons.js';
 import { startSummonLifetime } from './summonLifetime.js';
-import type { SummonDefinition, SummonPresence } from './summonRules.js';
+import type { SummonDefinition, SummonDisposition, SummonPresence } from './summonRules.js';
 
 /**
  * A token takes a square. An anchored spirit rides its summoner, an abstracted beast is never
@@ -50,6 +51,8 @@ export interface SummonRequest
 	sourceName: string;
 	/** how many creatures this cast brings in */
 	count: number;
+	deferPlacement?: Pick<PendingPlacement, 'messageId' | 'stepId' | 'origin' | 'extraDice'>;
+	death?: ActiveSummon['death'];
 }
 
 function newId(): string {
@@ -114,12 +117,34 @@ async function removeLifetimeEffect(
 }
 
 /** Ends one cast: its creatures leave, and it stops counting against the cap. */
-export async function endSummon(summoner: SummonerActor, summonId: string): Promise<void> {
+export async function endSummon(
+	summoner: SummonerActor,
+	summonId: string,
+	fallenActorId?: string,
+): Promise<void> {
 	const summons = activeSummonsOf(summoner);
 	const ending = summons.find((summon) => summon.id === summonId);
 	if (!ending) return;
 
+	if (fallenActorId && ending.actorIds && (ending.actorIds.length > 1 || ending.pendingPlacement)) {
+		const index = ending.actorIds.indexOf(fallenActorId);
+		if (index < 0) return;
+		await removeCast({ ...ending, actorIds: [fallenActorId], tokenIds: [ending.tokenIds[index]] });
+		const keep = activeSummonsOf(summoner).map((entry) =>
+			entry.id !== summonId
+				? entry
+				: {
+						...entry,
+						count: entry.count - 1,
+						actorIds: entry.actorIds?.filter((id) => id !== fallenActorId),
+						tokenIds: entry.tokenIds.filter((id) => id !== ending.tokenIds[index]),
+					},
+		);
+		await summoner.setFlag?.(SYSTEM_ID, ACTIVE_SUMMONS_FLAG, keep);
+		return;
+	}
 	await removeCast(ending);
+	if (ending.pendingPlacement) await recordPlacement(ending.pendingPlacement, 'dismissed');
 	await removeLifetimeEffect(summoner, ending.lifetimeEffectId);
 	// Deleting the lifetime effect can itself end this cast. Keep any newer casts.
 	const current = activeSummonsOf(summoner);
@@ -163,16 +188,19 @@ async function confirmOverCap(overBy: number): Promise<boolean> {
 export default async function summonCreature(request: SummonRequest): Promise<ActiveSummon | null> {
 	const { summoner, definition, sourceUuid, sourceName, count } = request;
 	const scene = canvas?.scene;
-	if (!scene) {
+	const { presence, disposition } = definition.rules;
+	const needsASquare = takesASquare(presence);
+	const pending = needsASquare ? request.deferPlacement : undefined;
+	if (!scene && !pending) {
 		ui.notifications?.warn('NIMBLE.summons.noScene', { localize: true });
 		return null;
 	}
 
-	const { presence } = definition.rules;
-	const needsASquare = takesASquare(presence);
-
-	const creature = (await fromUuid(definition.creatureUuid)) as SummonableActor | null;
-	if (needsASquare && !creature?.getTokenDocument) {
+	const creature =
+		needsASquare && !pending
+			? ((await fromUuid(definition.creatureUuid)) as SummonableActor | null)
+			: null;
+	if (needsASquare && !pending && !creature?.getTokenDocument) {
 		ui.notifications?.warn('NIMBLE.summons.noCreature', { localize: true });
 		return null;
 	}
@@ -202,14 +230,24 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 
 	for (const old of decision.replace) await endSummon(summoner, old.id);
 
-	const placed = needsASquare
-		? await placeTokens(scene, creature as SummonableActor, definition, count)
-		: { tokenIds: [], actorIds: [], granted: [] };
-	if (needsASquare && !placed.tokenIds.length) return null;
+	const placed =
+		needsASquare && !pending && scene && creature
+			? await placeTokens(scene, creature, disposition, count)
+			: { tokenIds: [], actorIds: [], granted: [] };
+	if (needsASquare && !pending && !placed.tokenIds.length) return null;
 
 	const castId = newId();
 	const cast: ActiveSummon = {
 		id: castId,
+		...(request.death ? { death: request.death } : {}),
+		...(pending && {
+			command: {
+				commandCost: definition.rules.commandCost,
+				commandsPerTurn: definition.rules.commandsPerTurn,
+				controlInCombat: definition.rules.controlInCombat,
+				turnTiming: definition.rules.turnTiming,
+			},
+		}),
 		endConditions: definition.rules.endConditions,
 		...(request.usePools ? { usePools: request.usePools } : {}),
 		...(request.upcastSteps
@@ -222,7 +260,8 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 		creatureUuid: definition.creatureUuid,
 		presence: presence ?? null,
 		count: needsASquare ? placed.tokenIds.length : count,
-		sceneId: scene.id ?? '',
+		...(pending ? { pendingPlacement: { ...pending, disposition, remaining: count } } : {}),
+		sceneId: pending?.origin?.sceneId ?? scene?.id ?? '',
 		tokenIds: placed.tokenIds,
 		actorIds: placed.actorIds,
 		lifetimeEffectId: await startSummonLifetime(
@@ -241,6 +280,77 @@ export default async function summonCreature(request: SummonRequest): Promise<Ac
 	return cast;
 }
 
+type PendingPlacement = NonNullable<ActiveSummon['pendingPlacement']>;
+
+async function recordPlacement(
+	pending: PendingPlacement,
+	status: 'placed' | 'dismissed',
+): Promise<void> {
+	if (!pending.messageId || !pending.stepId) return;
+	const message = game.messages?.get?.(pending.messageId);
+	if (message?.isOwner) {
+		await message
+			.update({ [`flags.${SYSTEM_ID}.summonPlacement.${pending.stepId}`]: status })
+			.catch((error: unknown) => console.error(error));
+	}
+}
+
+const placing = new Set<string>();
+
+/** Resume the original cast from either the sheet or its chat card. */
+export async function placePendingSummon(summoner: SummonerActor, id: string): Promise<void> {
+	if (placing.has(id)) return;
+	const current = () => activeSummonsOf(summoner).find((entry) => entry.id === id);
+	const cast = current();
+	const pending = cast?.pendingPlacement;
+	if (!cast || !pending) return;
+	const scene = canvas?.scene;
+	if (!scene || ((cast.tokenIds.length || pending.origin) && scene.id !== cast.sceneId)) {
+		ui.notifications?.warn('NIMBLE.summons.noScene', { localize: true });
+		return;
+	}
+	placing.add(id);
+	try {
+		const creature = (await fromUuid(cast.creatureUuid)) as SummonableActor | null;
+		if (!creature?.getTokenDocument) {
+			ui.notifications?.warn('NIMBLE.summons.noCreature', { localize: true });
+			return;
+		}
+		const placed = await placeTokens(
+			scene,
+			creature,
+			pending.disposition,
+			pending.remaining,
+			pending,
+			() =>
+				canvas.scene?.id === scene.id &&
+				current()?.pendingPlacement?.remaining === pending.remaining,
+		);
+		if (!placed.tokenIds.length) return;
+		const latest = current();
+		if (!latest?.pendingPlacement) return;
+		const remaining = pending.remaining - placed.tokenIds.length;
+		const updated: ActiveSummon = {
+			...latest,
+			sceneId: scene.id ?? '',
+			count: latest.count + placed.tokenIds.length,
+			tokenIds: [...latest.tokenIds, ...placed.tokenIds],
+			actorIds: [...(latest.actorIds ?? []), ...placed.actorIds],
+		};
+		if (remaining) updated.pendingPlacement = { ...pending, remaining };
+		else delete updated.pendingPlacement;
+		await summoner.setFlag?.(
+			SYSTEM_ID,
+			ACTIVE_SUMMONS_FLAG,
+			activeSummonsOf(summoner).map((entry) => (entry.id === id ? updated : entry)),
+		);
+		if (!remaining) await recordPlacement(pending, 'placed');
+		for (const uuid of placed.granted) await grantCompanionControl(uuid, summoner.id ?? '');
+	} finally {
+		placing.delete(id);
+	}
+}
+
 interface PlacedCreatures {
 	tokenIds: string[];
 	actorIds: string[];
@@ -254,8 +364,10 @@ async function placeTokens(
 		createEmbeddedDocuments(type: string, data: object[]): Promise<unknown>;
 	},
 	creature: SummonableActor,
-	definition: SummonDefinition,
+	disposition: SummonDisposition | null,
 	count: number,
+	pending?: PendingPlacement,
+	stillPending?: () => boolean,
 ): Promise<PlacedCreatures> {
 	const width = Number(creature.prototypeToken?.width ?? 1);
 	const height = Number(creature.prototypeToken?.height ?? 1);
@@ -265,9 +377,19 @@ async function placeTokens(
 
 	for (let index = 0; index < count; index += 1) {
 		const spot = await pickTokenSpot(width, height);
-		if (!spot) break;
+		if (!spot || (stillPending && !stillPending())) break;
 
-		const summoned = await createSummonedActor(creature);
+		const origin = pending?.origin;
+		if (origin && origin.range !== null) {
+			const grid = canvas.scene!.grid;
+			const distance = grid.measurePath([origin, spot], {}).distance / grid.distance;
+			if (distance > origin.range) {
+				ui.notifications?.warn(localize('NIMBLE.summons.tooFar', { range: String(origin.range) }));
+				break;
+			}
+		}
+
+		const summoned = await createSummonedActor(creature, pending?.extraDice);
 		if (!summoned?.id || !summoned.getTokenDocument) {
 			await summoned?.delete?.();
 			ui.notifications?.warn('NIMBLE.summons.noCreature', { localize: true });
@@ -277,9 +399,7 @@ async function placeTokens(
 		const token = await summoned.getTokenDocument({
 			...spot,
 			actorLink: true,
-			...(definition.rules.disposition
-				? { disposition: dispositionValue(definition.rules.disposition) }
-				: {}),
+			...(disposition ? { disposition: dispositionValue(disposition) } : {}),
 		});
 		if (!token) {
 			await summoned.delete?.();
@@ -308,11 +428,27 @@ async function placeTokens(
  * A token made from the compendium document has no actor a player can open or be given. One world
  * actor per token keeps each creature's hit points its own.
  */
-async function createSummonedActor(creature: SummonableActor): Promise<SummonableActor | null> {
+async function createSummonedActor(
+	creature: SummonableActor,
+	extraDice = 0,
+): Promise<SummonableActor | null> {
 	const source = creature.toObject?.();
 	if (!source) return null;
 
 	const data = foundry.utils.deepClone(source) as Record<string, unknown>;
+	if (extraDice > 0 && Array.isArray(data.items)) {
+		for (const item of data.items) {
+			if (item.type !== 'monsterFeature' || item.system?.subtype !== 'action') continue;
+			const damage = flattenActivationEffects(item.system.activation?.effects).find(
+				(node) => node.type === 'damage',
+			);
+			if (typeof damage?.formula !== 'string') continue;
+			damage.formula = damage.formula.replace(
+				/\b(\d*)d(\d+)\b/i,
+				(_die, count, faces) => `${Number(count || 1) + extraDice}d${faces}`,
+			);
+		}
+	}
 	delete data._id;
 	delete data.folder;
 	const prototype = (data.prototypeToken ?? {}) as Record<string, unknown>;

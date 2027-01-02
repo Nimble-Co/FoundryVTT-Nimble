@@ -95,10 +95,12 @@ export type HeroIntent =
 	| { kind: 'removeCompanionToken'; uuid: string }
 	| { kind: 'editSummonImage'; identifier: string; current: string }
 	| { kind: 'dismissSummon'; summonId: string; name: string }
-	| { kind: 'selectSummonTokens'; summonId: string }
+	| { kind: 'selectSummonTokens'; summonId: string | string[] }
 	| { kind: 'useSummonAbility'; itemId: string; summonId: string }
 	| { kind: 'beginSummon'; itemId: string }
 	| { kind: 'chooseBeastSize'; itemId: string }
+	| { kind: 'commandMinions'; identifier: string; attack: string; tokenId: string }
+	| { kind: 'placePendingSummon'; summonId: string }
 	| { kind: 'placeSummon'; summonId: string }
 	| { kind: 'useNearbyOffer'; offerId: string }
 	| { kind: 'exportPdf' }

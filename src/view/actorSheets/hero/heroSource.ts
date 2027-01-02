@@ -29,6 +29,7 @@ export interface RolledValue {
 }
 
 export interface HeroActorLike {
+	minionCommands?: import('./minionCommands.ts').MinionCommand[];
 	id: string;
 	name: string;
 	/** the stored name: the one that you edit */

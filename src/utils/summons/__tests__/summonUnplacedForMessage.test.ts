@@ -100,12 +100,17 @@ describe('summonUnplacedForMessage', () => {
 		});
 	});
 
-	it('leaves a summon that stands on the map to its button', async () => {
+	it('records a token cast for placement by the sheet or the card', async () => {
 		const posted = card([summonStep('step-1', 'summon-shadow')]);
 
 		await summonUnplacedForMessage(posted);
 
-		expect(cast).not.toHaveBeenCalled();
+		expect(cast).toHaveBeenCalledWith(
+			expect.objectContaining({
+				definition: shadow,
+				deferPlacement: { messageId: 'message-1', stepId: 'step-1' },
+			}),
+		);
 	});
 
 	it('leaves a step that already brought in its cast alone', async () => {

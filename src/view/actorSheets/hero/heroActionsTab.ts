@@ -4,6 +4,7 @@ import { placeOf } from '../shared/placeOf.ts';
 import { byName } from '../shared/rowOrder.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
 import { type UnusableGroupView, unusableGroup } from '../shared/unusableGroup.ts';
+import { commandRows } from './commandRows.ts';
 import { assessRow, moveRow, reactionRows, unarmedStrikeRow } from './heroicRows.ts';
 import { monsterAbilitiesOf, type PlacedAbility } from './heroMonsterAbilities.ts';
 import { type HeroRowGroup, type HeroRowView, isEquipped, isWeapon, itemRow } from './heroRows.ts';
@@ -174,7 +175,11 @@ export function heroActionsTab(
 		{
 			id: 'features',
 			label: localize(`${ACTIONS}.groups.features`),
-			rows: [...byName(actionFeatures.map(row)), ...monsterActions.others.map(abilityRow)],
+			rows: [
+				...byName(actionFeatures.map(row)),
+				...monsterActions.others.map(abilityRow),
+				...commandRows(actor, context),
+			],
 		},
 		{
 			id: 'spells',

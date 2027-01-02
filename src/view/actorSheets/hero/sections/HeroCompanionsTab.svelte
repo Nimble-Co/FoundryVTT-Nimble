@@ -56,6 +56,23 @@ the scene or takes it off, and unlinks it without touching the world actor.
 						{/each}
 					</div>
 				{/snippet}
+				{#if row.groupHeader}
+					{@const header = row.groupHeader}
+					<h4 class="summon-group">
+						{header.label} <span class="count">{header.count}</span>
+						<button
+							type="button"
+							form=""
+							class="nimble-u-reset-button action"
+							onclick={() => perform(header.select.intent)}
+						>
+							<i class={header.select.icon}></i>{header.select.label}
+						</button>
+					</h4>
+					{#each header.commands as command (command.id)}
+						<HeroRow row={command} {ui} {perform} />
+					{/each}
+				{/if}
 				<article class="row">
 					<header class="face">
 						{#snippet tile()}
@@ -163,6 +180,17 @@ the scene or takes it off, and unlinks it without touching the world actor.
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		color: var(--nimble-ui-ink-muted);
+	}
+	.summon-group {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		margin: 8px 0 4px;
+		font: 800 0.8125rem/1 var(--nimble-primary-font);
+
+		button {
+			margin-left: auto;
+		}
 	}
 	.count {
 		font-weight: 700;

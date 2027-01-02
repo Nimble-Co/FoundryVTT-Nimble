@@ -81,9 +81,7 @@ import {
 	isGrantedSpellCreate,
 } from '../../utils/spell/grantedSpellLink.js';
 import { missingSummonOf } from '../../utils/summons/summonNeeds.js';
-import summonUnplacedForMessage, {
-	unplacedSummonSteps,
-} from '../../utils/summons/summonUnplacedForMessage.js';
+import summonUnplacedForMessage from '../../utils/summons/summonUnplacedForMessage.js';
 import { prepareStepUses, type StepUses } from '../../utils/useItemStep/prepareStepUses.js';
 
 /** What the activation card needs to know of the use beyond its data. */
@@ -490,9 +488,7 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 		await (chatCard as unknown as { applySelfHealing?(): Promise<void> })
 			.applySelfHealing?.()
 			.catch((error) => console.error(error));
-		if (unplacedSummonSteps(chatCard as never).length > 0) {
-			void summonUnplacedForMessage(chatCard as never).catch((error) => console.error(error));
-		}
+		await summonUnplacedForMessage(chatCard as never).catch((error) => console.error(error));
 		// Begin AoE placement immediately; the card's place button remains as
 		// the retry path. Reported rather than swallowed: Foundry installs no
 		// unhandled-rejection handler, so without this a failure here leaves

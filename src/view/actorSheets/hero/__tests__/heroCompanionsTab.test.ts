@@ -79,6 +79,19 @@ const groupOf = (actor: HeroActorLike, id: string) =>
 	heroCompanionsTab(actor, heroContext()).groups.find((group) => group.id === id);
 
 describe('heroCompanionsTab', () => {
+	it('offers placement and dismissal before a token exists', () => {
+		const hero = heroWith({
+			activeSummons: [inPlay({ pendingCount: 1, count: 0, hasTokens: false })],
+		});
+		expect(groupIds(hero)).toEqual(['pendingSummons']);
+		expect(groupOf(hero, 'pendingSummons')?.rows[0].actions.map((action) => action.intent)).toEqual(
+			[
+				{ kind: 'placePendingSummon', summonId: 'cast1' },
+				{ kind: 'dismissSummon', summonId: 'cast1', name: 'Shadow Minion' },
+			],
+		);
+	});
+
 	it('keeps the hero’s image on an anchored summon before, during and after a cast', () => {
 		const spirit = summon({
 			identifier: 'spirit',
@@ -269,7 +282,14 @@ describe('heroCompanionsTab in play', () => {
 			activeSummons: [inPlay({ id: 'a' }), inPlay({ id: 'b' })],
 		});
 
-		expect(groupOf(hero, 'activeSummons')?.rows).toHaveLength(2);
+		const rows = groupOf(hero, 'activeSummons')!.rows;
+		expect(rows).toHaveLength(2);
+		expect(rows[0].groupHeader).toMatchObject({
+			count: 6,
+			select: { intent: { kind: 'selectSummonTokens', summonId: ['a', 'b'] } },
+		});
+		expect(rows[1].groupHeader).toBeUndefined();
+		expect(rows[1].actions[0].intent).toEqual({ kind: 'selectSummonTokens', summonId: 'b' });
 	});
 
 	it('drops a cast whose creatures have all left', () => {
