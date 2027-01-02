@@ -79,6 +79,29 @@ const groupOf = (actor: HeroActorLike, id: string) =>
 	heroCompanionsTab(actor, heroContext()).groups.find((group) => group.id === id);
 
 describe('heroCompanionsTab', () => {
+	it('shows the same nearby action only under the token offering it', () => {
+		const hero = heroWith({
+			activeSummons: [inPlay({ tokenIds: ['giant'], count: 1 })],
+			nearbyOffers: ['giant', 'other'].map((id) => ({
+				offerId: `${id}:stomp`,
+				itemUuid: 'Item.stomp',
+				name: 'Stomp',
+				img: '',
+				sourceName: 'Stompy',
+				replaces: 'attack' as const,
+				checkSkill: 'influence',
+				checkDc: 10,
+				usesLeft: 1,
+			})),
+		});
+		const actions = () => groupOf(hero, 'activeSummons')?.rows[0].abilities;
+		expect(actions()).toMatchObject([
+			{ use: { kind: 'act', intent: { kind: 'useNearbyOffer', offerId: 'giant:stomp' } } },
+		]);
+		hero.nearbyOffers = [];
+		expect(actions()).toEqual([]);
+	});
+
 	it('offers placement and dismissal before a token exists', () => {
 		const hero = heroWith({
 			activeSummons: [inPlay({ pendingCount: 1, count: 0, hasTokens: false })],

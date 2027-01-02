@@ -13,6 +13,7 @@ export interface ActiveSummonLike {
 	presence: SummonPresence | null;
 	/** the cast put tokens on the scene */
 	hasTokens: boolean;
+	tokenIds?: readonly string[];
 	/** how many of the creature this cast still has out */
 	count: number;
 	pendingCount?: number;

@@ -41,6 +41,7 @@ export default function resolveActiveSummons(
 			creatureImg: creature?.img || source?.img || '',
 			presence: summon.presence ?? null,
 			hasTokens: summon.tokenIds.length > 0,
+			tokenIds: summon.tokenIds,
 			count: present,
 			pendingCount: summon.pendingPlacement?.remaining,
 			placementRange: summon.pendingPlacement?.origin?.range,

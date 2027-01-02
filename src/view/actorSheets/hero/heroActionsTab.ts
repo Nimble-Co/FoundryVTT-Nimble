@@ -1,4 +1,3 @@
-import type { NearbyOffer } from '#utils/companions/nearbyOffers.js';
 import { type EndActorTransformView, endActorTransformView } from '../shared/actorTransformView.ts';
 import { placeOf } from '../shared/placeOf.ts';
 import { byName } from '../shared/rowOrder.ts';
@@ -10,6 +9,7 @@ import { monsterAbilitiesOf, type PlacedAbility } from './heroMonsterAbilities.t
 import { type HeroRowGroup, type HeroRowView, isEquipped, isWeapon, itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
 import { splitUnusable } from './heroUnusable.ts';
+import { nearbyOfferRow } from './nearbyOfferRow.ts';
 
 const ACTIONS = 'NIMBLE.actorSheet.hero.actions';
 
@@ -61,32 +61,6 @@ function hiddenSummonActions(actor: HeroActorLike): Set<string> {
 		}
 	}
 	return hidden;
-}
-
-/**
- * A row for something a nearby creature is offering. It is not one of this hero's items, so it
- * carries the creature's name rather than pretending the hero owns it.
- */
-function nearbyOfferRow(offer: NearbyOffer, context: HeroSheetContext): HeroRowView {
-	const { localize, format } = context;
-
-	return {
-		id: offer.offerId,
-		name: offer.name,
-		img: offer.img,
-		summary: format(`${ACTIONS}.nearbyFrom`, { source: offer.sourceName }),
-		cost: { text: localize(`${ACTIONS}.replaces.${offer.replaces}`) },
-		use: {
-			kind: 'act',
-			label: format('NIMBLE.actorSheet.parts.row.use', { name: offer.name }),
-			intent: { kind: 'useNearbyOffer', offerId: offer.offerId },
-		},
-		facts: [],
-		choice: null,
-		edit: null,
-		drag: null,
-		fields: [],
-	};
 }
 
 function reactionsNote(context: HeroSheetContext): string {

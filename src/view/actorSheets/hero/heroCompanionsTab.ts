@@ -9,6 +9,7 @@ import { commandRows } from './commandRows.ts';
 import type { HeroIntent } from './heroIntent.ts';
 import { type HeroRowView, itemRow } from './heroRows.ts';
 import type { HeroActorLike, HeroSheetContext } from './heroSource.ts';
+import { nearbyOfferRow } from './nearbyOfferRow.ts';
 
 const COMP = 'NIMBLE.actorSheet.hero.companions';
 
@@ -198,6 +199,11 @@ function summonRow(
 	const { localize, format } = context;
 	const actions: CompanionAction[] = [];
 	const abilities = commandRows(actor, context, { castId: summon.id, grouped });
+	for (const offer of actor.nearbyOffers) {
+		if (summon.tokenIds?.some((id) => offer.offerId.startsWith(`${id}:`))) {
+			abilities.push(nearbyOfferRow(offer, context));
+		}
+	}
 	for (const need of actor.system.summonNeeds ?? []) {
 		if (need.summonIdentifier !== summon.summonIdentifier) continue;
 		const item = actor.items.find((entry) => entry.id === need.itemId);
