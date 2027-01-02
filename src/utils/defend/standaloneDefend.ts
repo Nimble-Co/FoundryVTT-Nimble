@@ -2,7 +2,7 @@ import { giveBack } from '../cost/costLedger.js';
 import localize from '../localize.js';
 import { getTargetedTokens } from '../tokens/targeting.js';
 import { dealDefendOptionAttack } from './defendOptionAttack.js';
-import { defendOptionsOf, payDefendOption } from './defendOptions.js';
+import { defendChoiceText, defendOptionsOf, payDefendOption } from './defendOptions.js';
 
 const TEXT = 'NIMBLE.chat.defend';
 
@@ -10,43 +10,35 @@ const TEXT = 'NIMBLE.chat.defend';
 export async function standaloneDefend(
 	actor: Actor.Implementation,
 	spend: () => Promise<boolean>,
-): Promise<{ defendNote?: string; armorValue?: null } | null> {
-	const options = defendOptionsOf(actor, { system: {} }, 'withDefend').filter(
-		({ rule }) =>
-			!rule.withInterpose &&
-			!rule.useItem &&
-			!rule.useReroll &&
-			!rule.attackerEffectId &&
-			!rule.wholeRound &&
-			!rule.armorBonus &&
-			(rule.outcome === 'miss' || (rule.outcome === 'none' && rule.attackOffer())),
-	);
+): Promise<{ defendLabel?: string; defendNote?: string; armorValue?: null } | null> {
+	const options = defendOptionsOf(actor, { system: {} }, 'withDefend').flatMap((pick) => {
+		const detail = defendChoiceText(actor, pick.rule);
+		return detail ? [{ ...pick, detail }] : [];
+	});
 	if (!options.length) return (await spend()) ? {} : null;
-	const content = options
-		.map(({ label, rule }) => {
-			const result =
-				rule.outcome === 'miss'
-					? localize(`${TEXT}.standaloneMiss`, { label, reminder: rule.reminder })
-					: localize(`${TEXT}.standaloneAttack`, {
-							label,
-							formula: Roll.replaceFormulaData(rule.attackOffer() ?? '', actor.getRollData()),
-						});
-			return `<p>${foundry.utils.escapeHTML(result)}</p>`;
-		})
+	const normal = localize(`${TEXT}.normalDefend`);
+	const normalEffect = localize(`${TEXT}.normalEffect`, {
+		armor: String(foundry.utils.getProperty(actor, 'system.attributes.armor.value') ?? 0),
+	});
+	const content = [{ label: normal, detail: normalEffect }, ...options]
+		.map(
+			({ label, detail }) =>
+				`<p><strong>${foundry.utils.escapeHTML(label)}</strong><br>${foundry.utils.escapeHTML(detail)}</p>`,
+		)
 		.join('');
 	const choice = (await foundry.applications.api.DialogV2.wait({
-		window: { title: localize(`${TEXT}.whenYouDefend`) },
+		window: { title: localize(`${TEXT}.chooseDefense`) },
 		content,
 		buttons: [
 			{
 				action: 'normal',
-				label: localize(`${TEXT}.normalDefend`),
+				label: normal,
 				default: true,
 				callback: () => 'normal',
 			},
 			...options.map((pick, index) => ({
 				action: `option-${index}`,
-				label: foundry.utils.escapeHTML(pick.label),
+				label: foundry.utils.escapeHTML(localize(`${TEXT}.useDefense`, { label: pick.label })),
 				callback: () => pick.key,
 			})),
 		],
@@ -78,9 +70,6 @@ export async function standaloneDefend(
 			targetUuid: targets.length === 1 ? targets[0].document.uuid : null,
 		});
 	}
-	if (rule.outcome !== 'miss') return {};
-	return {
-		armorValue: null,
-		defendNote: localize(`${TEXT}.standaloneMiss`, { label, reminder: rule.reminder }),
-	};
+	if (rule.outcome !== 'miss') return { defendLabel: label };
+	return { armorValue: null, defendLabel: label, defendNote: pick.detail };
 }

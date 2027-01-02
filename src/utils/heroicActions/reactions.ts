@@ -113,7 +113,7 @@ async function resolveAndUseReaction(
 	actor: NimbleCharacter,
 	reactionKeys: HeroicReactionKey[],
 	reactionName: string,
-): Promise<{ defendNote?: string; armorValue?: null } | null> {
+): ReturnType<typeof standaloneDefend> {
 	const { combat, combatantId } = findCombatant(actor);
 
 	if (!combat?.useHeroicReactions || !combatantId) {

@@ -192,6 +192,13 @@ describe('defendWindowPlan', () => {
 		expect(data.takesWith('defend', [MISDIRECTION, INFUSION])).toBe(9);
 	});
 
+	it('offers a miss as an alternative to normal defense while leaving other effects independent', () => {
+		const { data } = planWithDefendTicks();
+		expect(data.ticks.filter((tick) => tick.defenseChoice).map((tick) => tick.id)).toEqual([DECOY]);
+		expect(data.takesWith('defend', [])).toBe(14);
+		expect(data.takesWith('defend', [DECOY])).toBe(0);
+	});
+
 	it('takes no damage when a tick makes the attack miss', () => {
 		const { data } = planWithDefendTicks();
 
