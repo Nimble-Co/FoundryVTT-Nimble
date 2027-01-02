@@ -40,6 +40,7 @@ import { applySelfStep, selfStepsOf } from '../../hooks/selfEffectsOnUse.js';
 import { ItemActivationManager } from '../../managers/ItemActivationManager.js';
 import { RulesManager } from '../../managers/RulesManager.js';
 import { isRuleAutomationEnabled } from '../../settings/automationSettings.js';
+import finishOptionUse from '../../utils/activation/finishOptionUse.js';
 import {
 	applyCasterConcentration,
 	type ConcentrationSource,
@@ -582,9 +583,14 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 			this._costsOfUse(chosen),
 		);
 		if (!(await costs.approve())) return null;
+		const finish = () => this._finishUse({ manager, chosen, options, costs, useContext, steps });
+		const actor = this.actor;
+		const castId = manager.summon?.id;
+		const pool = manager.optionPool;
 		return {
 			actionCostChanges: chosen.actionCostChanges,
-			finish: () => this._finishUse({ manager, chosen, options, costs, useContext, steps }),
+			finish:
+				actor && (castId || pool) ? () => finishOptionUse(actor, castId, pool, finish) : finish,
 			spendChargesOnly: () => spendFixedChargesOnly(this as unknown as Item, useContext),
 		};
 	}

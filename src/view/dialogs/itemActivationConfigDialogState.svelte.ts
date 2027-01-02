@@ -3,6 +3,7 @@ import type {
 	AttackDelivery,
 	AutoBonusSummary,
 	ChargeBonusFragment,
+	EffectChoice,
 	PoolBonusEntry,
 	SpendableChargePool,
 	SpendablePool,
@@ -107,6 +108,8 @@ export interface CreateItemActivationConfigDialogStateOptions {
 	confirmedShortfalls?: readonly import('#utils/chargePool/types.js').ChargeShortfall[];
 	/** A cast can change the attack dice before the window opens. */
 	preparedEffects?: EffectNode[];
+	/** The root effects of a use that does one thing or the other, for the player to pick from. */
+	effectChoices?: readonly EffectChoice[];
 }
 
 export function createItemActivationConfigDialogState(
@@ -146,6 +149,9 @@ export function createItemActivationConfigDialogState(
 		if (option.damageValue !== null || option.damageFormula !== null) return 'damage';
 		return 'none';
 	};
+
+	const effectChoices = options.effectChoices ?? [];
+	let effectChoice = $state<string | null>(null);
 
 	const maxDamage: MaxDamageOffer[] = maxDamageOffers(actor as never, item as never);
 	let maxDamageChoice = $state<MaxDamageChoice | null>(null);
@@ -591,12 +597,17 @@ export function createItemActivationConfigDialogState(
 	// row per typed conditional damage, so the player sees the chosen typed
 	// bonus that #getRolls will roll as its own effect.
 	const damagePreviews = $derived(
-		keptAmount && usesKeptAmount
-			? [{ formula: String(keptAmount.value), damageType: damageEffects[0]?.damageType }]
-			: [
-					...modifiedFormulas,
-					...conditionalTypedDamages.map((d) => ({ formula: d.formula, damageType: d.damageType })),
-				],
+		effectChoices.some((choice) => choice.id === effectChoice && choice.healing)
+			? []
+			: keptAmount && usesKeptAmount
+				? [{ formula: String(keptAmount.value), damageType: damageEffects[0]?.damageType }]
+				: [
+						...modifiedFormulas,
+						...conditionalTypedDamages.map((d) => ({
+							formula: d.formula,
+							damageType: d.damageType,
+						})),
+					],
 	);
 
 	return {
@@ -671,7 +682,16 @@ export function createItemActivationConfigDialogState(
 		get chargeCosts() {
 			return chargeCosts;
 		},
+		effectChoices,
+		get effectChoice() {
+			return effectChoice;
+		},
+		set effectChoice(value: string | null) {
+			effectChoice = value;
+		},
 		get cannotRollReason() {
+			if (effectChoices.length > 0 && effectChoice === null)
+				return localize('NIMBLE.activation.effectChoice.pick');
 			if (weaponAttack !== '' && !chosenWeapon) return localize('NIMBLE.rollWindow.noWeapon');
 			if (resources.hitDiceShort) return resources.hitDiceShort;
 			const unpaid = chargeCosts.find((cost) => cost.current < cost.amount);

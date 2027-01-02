@@ -1,10 +1,13 @@
 import { stepShapeOf } from '#stepKinds/stepShapes.js';
-import type { EffectNode } from '#types/effectTree.js';
+import type { EffectNode, OptionPool } from '#types/effectTree.js';
+import type { OptionUses } from '#utils/summons/activeSummons.js';
 import getDamageTypeLabel from '../damage/getDamageTypeLabel.js';
 import localize from '../localize.js';
 
 /** One alternative of a Choose one effect activation: a root step of its tree. */
 export interface EffectChoice {
+	healing?: boolean;
+	uses?: OptionUses | null;
 	id: string;
 	label: string;
 }
@@ -51,10 +54,18 @@ function isRoot(node: EffectNode): boolean {
 }
 
 /** The steps at the top of the tree, as the window offers them to the player. */
-export function rootEffectChoices(effects: EffectNode[], rollData?: RollData): EffectChoice[] {
-	return (effects ?? [])
-		.filter(isRoot)
-		.map((node) => ({ id: node.id, label: labelOfNode(node, rollData) }));
+export function rootEffectChoices(
+	effects: EffectNode[],
+	rollData?: RollData,
+	usesOf?: (pool: OptionPool, node: EffectNode) => OptionUses | null | undefined,
+): EffectChoice[] {
+	return (effects ?? []).filter(isRoot).map((node) => ({
+		id: node.id,
+		label: labelOfNode(node, rollData),
+		...(node.usePool && usesOf
+			? { uses: usesOf(node.usePool, node), healing: node.type === 'healing' }
+			: {}),
+	}));
 }
 
 /** The tree with only the chosen root and its subtree. An id no root has keeps the tree whole. */

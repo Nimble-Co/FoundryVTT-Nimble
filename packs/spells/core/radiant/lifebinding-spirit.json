@@ -26,6 +26,14 @@
 				"onSceneChange": null,
 				"whenUncommanded": null,
 				"maxActive": "1",
+				"usePools": [
+					{
+						"identifier": "heals",
+						"max": "@castManaSpent - @upcastSteps",
+						"unit": "heal",
+						"dismissWhenEmpty": true
+					}
+				],
 				"atCap": "replaceOldest",
 				"endConditions": [
 					{
@@ -49,7 +57,7 @@
 						"value": null,
 						"units": null,
 						"who": "holder",
-						"event": "rest",
+						"event": "safeRest",
 						"effectName": "",
 						"damageTypes": [],
 						"predicate": {}
@@ -125,6 +133,16 @@
 					"targetEffectId": null,
 					"durationType": null,
 					"maxDieFaces": 12
+				},
+				{
+					"operation": "addUses",
+					"poolIdentifier": "heals",
+					"value": 1,
+					"dice": null,
+					"condition": null,
+					"targetEffectId": null,
+					"durationType": null,
+					"maxDieFaces": null
 				}
 			],
 			"choices": null

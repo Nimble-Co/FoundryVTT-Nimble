@@ -11,7 +11,7 @@ import type { ConditionalDamage } from '#types/conditionalDamage.d.ts';
 import type { ConditionRollMode } from '#types/conditionRollMode.d.ts';
 import type { DamagePart } from '#types/damagePart.d.ts';
 import type { DualWieldChoice, DualWieldKeep } from '#types/dualWield.d.ts';
-import type { EffectNode, PoolNode } from '#types/effectTree.js';
+import type { EffectNode, OptionPool, PoolNode } from '#types/effectTree.js';
 import type { HeldChange } from '#types/heldChange.d.ts';
 import type { ActiveMaxDamage, MaxDamageChoice } from '#types/maxDamage.d.ts';
 import type { OtherCreature } from '#types/otherCreature.d.ts';
@@ -25,7 +25,7 @@ import type {
 	UseOptionGroup,
 } from '#types/useOption.d.ts';
 import { adjustPool } from '#utils/chargePool/chargePoolRecover.js';
-import { chargePoolById } from '#utils/chargePool/chargePoolSync.js';
+import { chargePoolById, getPools } from '#utils/chargePool/chargePoolSync.js';
 import {
 	findConflictingVariablePools,
 	findUnofferableVariableSpends,
@@ -49,6 +49,11 @@ import { Predicate, type RawPredicate } from '../etc/Predicate.js';
 import { isResourceSpendingAutomationEnabled } from '../settings/automationSettings.js';
 import { isDebugModeEnabled } from '../settings/index.js';
 import { keyPressStore } from '../stores/keyPressStore.js';
+import {
+	type EffectChoice,
+	keepChosenEffect,
+	rootEffectChoices,
+} from '../utils/activation/effectChoices.js';
 import { buildTargetDomain } from '../utils/actor/conditionalBonuses.js';
 import { openActorTransformCreatureWindow } from '../utils/actorTransformation/openActorTransformCreatureWindow.js';
 import {
@@ -270,6 +275,15 @@ class ItemActivationManager {
 
 	/** The cast the player saw when the window opened, even if it is later replaced. */
 	readonly summon?: ActiveSummon;
+
+	get optionPool(): OptionPool | undefined {
+		if (!this.#activation?.chooseOne || this.#free?.of.includes('uses')) return undefined;
+		const picked = this.#choices?.dialogData.effectChoice ?? this.#options.effectChoice;
+		const roots = ((this.#activation.effects ?? []) as EffectNode[]).filter(
+			(node) => !node.parentNode,
+		);
+		return (roots.length === 1 ? roots[0] : roots.find((node) => node.id === picked))?.usePool;
+	}
 
 	#options: ItemActivationManager.ActivationOptions;
 
@@ -913,6 +927,7 @@ class ItemActivationManager {
 		this.#choices = null;
 		if (!choices) return { activation: null, rolls: null };
 		const { dialogData, targets } = choices;
+		if (!this.#keepChosenEffect(dialogData)) return { activation: null, rolls: null };
 
 		const incomingAttackPlan = computeIncomingAttackPlan(
 			this.#getSoleTargetToken(targets),
@@ -1932,11 +1947,17 @@ class ItemActivationManager {
 		// The amount of a variable Spend or Sacrifice cost is the player's pick, even on a fast forward.
 		const asksResourceAmount = this.#resourceCosts.some((cost) => cost.spend.mode === 'variable');
 		const { question } = options;
+		const effectChoices = options.effectChoice === undefined ? this.#effectChoices() : null;
 
 		if (options.fastForward && !asksResourceAmount && !question) {
 			// No window opens here, and a pinned tier that lands on a list of
 			// enhancements has no default: the pick belongs to the player. Refuse
 			// unless the caller named one, as an unofferable variable spend does.
+			if (effectChoices) {
+				this.#refuseWithoutEffectChoice();
+				return null;
+			}
+
 			const namedChoice = options.upcastChoiceIndex ?? options.upcast?.choiceIndex;
 			if (this.#hasPinnedUpcastChoice() && namedChoice === undefined) {
 				ui.notifications?.error(
@@ -2002,6 +2023,7 @@ class ItemActivationManager {
 			this.#hasVariableChargeSpend() ||
 			this.#hasPinnedUpcastChoice() ||
 			asksResourceAmount ||
+			!!effectChoices ||
 			!!question;
 
 		if (!hasRolls && !isSpell && !mustPrompt && !this.#offersFreeUse()) {
@@ -2041,6 +2063,7 @@ class ItemActivationManager {
 				highestTier: this.#free?.highestTier,
 				...this.#castTierOptions,
 				actorTransformQuestions,
+				...(effectChoices ? { effectChoices } : {}),
 				...(this.summon?.upcastSteps ? { preparedEffects: this.#activation.effects } : {}),
 				...(this.#options.confirmedShortfalls
 					? { confirmedShortfalls: this.#options.confirmedShortfalls }
@@ -2067,6 +2090,70 @@ class ItemActivationManager {
 
 		// If dialog is cancelled, don't roll
 		return null;
+	}
+
+	/**
+	 * The root steps the player picks one of, or null when this use asks for no such pick: the
+	 * activation is not Choose one effect, or its tree has a single root.
+	 */
+	#effectChoices(): EffectChoice[] | null {
+		if (this.#activation?.chooseOne !== true) return null;
+		const choices = rootEffectChoices(
+			(this.#activation.effects ?? []) as EffectNode[],
+			(this.#actor as { getRollData?(): Record<string, unknown> } | null)?.getRollData?.(),
+			(pool, node) => {
+				if (this.#free?.of.includes('uses')) return undefined;
+				if (pool.source === 'charge') {
+					if (!isResourceSpendingAutomationEnabled()) return undefined;
+					const entry = getPools(this.#actor).find(
+						(charge) => charge.identifier === pool.identifier,
+					);
+					return entry
+						? {
+								remaining: entry.current,
+								max: entry.max,
+								unit: node.type === 'healing' ? 'heal' : node.type === 'damage' ? 'attack' : 'use',
+							}
+						: { remaining: 0, max: 0 };
+				}
+				if (this.summon && !this.summon.usePools) return null;
+				const entry = this.summon?.usePools?.find((use) => use.identifier === pool.identifier);
+				return entry
+					? { remaining: entry.remaining, max: entry.max, unit: entry.unit }
+					: { remaining: 0, max: 0 };
+			},
+		);
+		return choices.length > 1 ? choices : null;
+	}
+
+	/**
+	 * Cuts the tree down to the alternative the player picked, so only it rolls and only it
+	 * reaches the card. False refuses the use: the pick is there to make and nothing made it.
+	 */
+	#keepChosenEffect(dialogData: ItemActivationManager.DialogData): boolean {
+		const choices = this.#effectChoices();
+		if (!choices) return true;
+
+		const chosen = dialogData.effectChoice ?? this.#options.effectChoice;
+		const picked = choices.find((choice) => choice.id === chosen);
+		if (!picked) {
+			this.#refuseWithoutEffectChoice();
+			return false;
+		}
+
+		this.#activation.effects = keepChosenEffect(
+			(this.#activation.effects ?? []) as EffectNode[],
+			picked.id,
+		);
+		return true;
+	}
+
+	#refuseWithoutEffectChoice(): void {
+		ui.notifications?.error(
+			game.i18n.format('NIMBLE.activation.effectChoice.required', {
+				item: this.#item.name ?? '',
+			}),
+		);
 	}
 
 	/** The pool this item asks to spend a chosen amount from twice, if any. */
@@ -2295,6 +2382,11 @@ namespace ItemActivationManager {
 		 * refused without it, so nothing picks one on the player's behalf.
 		 */
 		upcastChoiceIndex?: number;
+		/**
+		 * The root step of a Choose one effect activation to use, by node id, for a caller that
+		 * skips the dialog. The use is refused without it, so nothing picks one for the player.
+		 */
+		effectChoice?: string;
 		/** Roll mode: positive for advantage, negative for disadvantage, 0 for normal. */
 		rollMode?: number;
 		/** Which attack of the turn this is, when `rollMode` starts with Rushed Attack disadvantage. */
@@ -2479,6 +2571,8 @@ namespace ItemActivationManager {
 		primaryDieValue?: number;
 		/** Modifier for the primary die. */
 		primaryDieModifier?: string;
+		/** The root step the player picked of a Choose one effect activation, by node id. */
+		effectChoice?: string;
 		/** Upcast configuration for spells. */
 		upcast?: {
 			/** Amount of mana to spend on upcasting. */

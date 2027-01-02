@@ -122,3 +122,4 @@ export { Migration121BrokenIcons } from './Migration121BrokenIcons.js';
 export { Migration122MonsterValues } from './Migration122MonsterValues.js';
 export { Migration123SpiritInPlay } from './Migration123SpiritInPlay.js';
 export { Migration124ChooseOneEffect } from './Migration124ChooseOneEffect.js';
+export { Migration125SpiritUses } from './Migration125SpiritUses.js';

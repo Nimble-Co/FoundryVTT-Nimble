@@ -319,6 +319,32 @@ describe('heroCompanionsTab', () => {
 		});
 	});
 
+	it('keeps the creature count separate from the healing meter and shows the original cost', () => {
+		const hero = heroWith({
+			activeSummons: [
+				inPlay({
+					count: 1,
+					presence: 'anchored',
+					hasTokens: false,
+					manaSpent: 2,
+					usePools: [
+						{ identifier: 'heals', unit: 'heal', dismissWhenEmpty: true, remaining: 2, max: 3 },
+					],
+				}),
+			],
+		});
+		const row = groupOf(hero, 'activeSummons')?.rows[0];
+		expect(row).toMatchObject({
+			count: 1,
+			usePools: [
+				{ identifier: 'heals', unit: 'heal', dismissWhenEmpty: true, remaining: 2, max: 3 },
+			],
+			subtitle: 'NIMBLE.summons.heals.cost {"mana":"2"}',
+			duration: 'NIMBLE.summons.ends.heal',
+		});
+		expect(row?.actions.map((action) => action.id)).toEqual(['dismiss']);
+	});
+
 	it('shows the answers a summoning feature states and leaves the rest off the row', () => {
 		const hero = heroWith({
 			system: { ...blankHero().system, summons: [summon()] },

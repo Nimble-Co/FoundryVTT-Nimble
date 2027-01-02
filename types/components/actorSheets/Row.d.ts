@@ -18,6 +18,8 @@ export interface RowProps {
 	equipped?: boolean;
 	/** one line under the name */
 	summary?: string;
+	/** A meter below the summary, inside the main button. */
+	meter?: Snippet;
 	/** Font Awesome class before the summary, at the top of its first line */
 	summaryIcon?: string;
 	/** act = you just used it, warn = a risk (past the limit) */

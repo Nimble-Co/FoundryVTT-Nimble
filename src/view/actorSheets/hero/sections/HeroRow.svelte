@@ -11,6 +11,7 @@ An Inventory row takes an Item drop: a container row stores it, a stored row put
 and a loose row leaves it loose. The container shows a ring while you drag over it.
 -->
 <script lang="ts">
+	import UseMeter from '#view/components/UseMeter.svelte';
 	import type { HeroRowProps } from '#types/components/actorSheets/HeroRow.d.ts';
 	import ConfirmBar from '../../parts/ConfirmBar.svelte';
 	import InlineNumber from '../../parts/InlineNumber.svelte';
@@ -132,6 +133,11 @@ and a loose row leaves it loose. The container shows a ring while you drag over 
 		fields={c.editing && c.hasFields ? fields : undefined}
 		dim={c.editing && !c.hasFields && !row.edit}
 	>
+		{#snippet meter()}
+			{#each row.usePools ?? [] as pool}
+				<UseMeter uses={pool} label={(row.usePools?.length ?? 0) > 1 ? pool.identifier : ''} />
+			{/each}
+		{/snippet}
 		{#snippet end()}
 			{#if quantityField}
 				{@const quantity = quantityField}

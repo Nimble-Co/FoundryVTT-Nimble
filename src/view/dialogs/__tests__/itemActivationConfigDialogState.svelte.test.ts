@@ -1778,7 +1778,10 @@ describe('the activation dialog value the player adds to the roll', () => {
 });
 
 describe('the activation dialog pick between the effects of a use', () => {
-	function open(effectChoices?: { id: string; label: string }[]) {
+	function open(
+		effectChoices?: { id: string; label: string }[],
+		preparedEffects?: Parameters<typeof createState>[0]['preparedEffects'],
+	) {
 		user.targets = new Set();
 		return createState({
 			actor: () => ({ rules: [], system: {}, items: [], getFlag: () => undefined }) as never,
@@ -1795,6 +1798,7 @@ describe('the activation dialog pick between the effects of a use', () => {
 					},
 				}) as never,
 			hideRollsDefault: false,
+			preparedEffects,
 			...(effectChoices ? { effectChoices } : {}),
 		});
 	}
@@ -1804,12 +1808,27 @@ describe('the activation dialog pick between the effects of a use', () => {
 		{ id: 'heal', label: 'Heal: 1d6' },
 	];
 
+	it('uses the prepared attack for the roll and hides the damage preview when healing', () => {
+		const spiritChoices = [
+			choices[0],
+			{ ...choices[1], healing: true, uses: { max: 3, remaining: 2 } },
+		];
+		const state = open(spiritChoices, [
+			{ id: 'hurt', type: 'damage', formula: '1d10', damageType: 'radiant' } as never,
+		]);
+		state.effectChoice = 'hurt';
+		expect(state.modifiedFormulas[0].formula).toBe('1d10');
+		expect(state.damagePreviews[0].formula).toBe('1d10');
+		state.effectChoice = 'heal';
+		expect(state.damagePreviews).toEqual([]);
+	});
+
 	it('offers the choices with none picked, and refuses the roll until one is', () => {
 		const state = open(choices);
 
 		expect(state.effectChoices).toEqual(choices);
 		expect(state.effectChoice).toBeNull();
-		expect(state.cannotRollReason).toBe('Choose what it does.');
+		expect(state.cannotRollReason).toBe('Choose an action.');
 	});
 
 	it('keeps the pick and lets the roll go once one is made', () => {

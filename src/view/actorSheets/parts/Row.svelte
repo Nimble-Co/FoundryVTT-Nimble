@@ -30,6 +30,7 @@ In edit mode, `fields` replaces the cost with the numbers that you type, and the
 		onequip,
 		equipped = false,
 		summary,
+		meter,
 		summaryIcon,
 		summaryTone,
 		cost = {},
@@ -95,6 +96,7 @@ In edit mode, `fields` replaces the cost with the numbers that you type, and the
 				><i class={summaryIcon} aria-hidden="true"></i><span>{summary}</span></span
 			>
 		{:else if summary}<span class="sm {summaryTone ?? ''}">{summary}</span>{/if}
+		{@render meter?.()}
 	</span>
 	{#if withCost}<RowCost {...cost} />{/if}
 {/snippet}
