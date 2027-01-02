@@ -149,6 +149,7 @@ export interface ChargeGateLike {
 		| 'usedThisTurn';
 	poolLabel: string;
 	poolMax: number;
+	canRepeatSummon?: boolean;
 	per: PoolRecovery | null;
 }
 

@@ -125,3 +125,6 @@ export { Migration124ChooseOneEffect } from './Migration124ChooseOneEffect.js';
 export { Migration125SpiritUses } from './Migration125SpiritUses.js';
 export { Migration126GreaterShadow } from './Migration126GreaterShadow.js';
 export { Migration127SummonCommands } from './Migration127SummonCommands.js';
+export { Migration128StompyLimit } from './Migration128StompyLimit.js';
+export { Migration129StompyDuration } from './Migration129StompyDuration.js';
+export { Migration130StompyTurnStart } from './Migration130StompyTurnStart.js';

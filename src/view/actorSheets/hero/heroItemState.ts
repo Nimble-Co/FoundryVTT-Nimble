@@ -53,14 +53,45 @@ function poolsOf(actor: NimbleCharacter, item: Item, all: ChargePoolState[]): It
 	});
 }
 
-function gateOf(item: Item, all: ChargePoolState[]): ChargeGateLike | null {
+export function gateOf(
+	item: Item,
+	all: ChargePoolState[] = getPools(item.actor),
+): ChargeGateLike | null {
 	if (!isResourceSpendingAutomationEnabled()) return null;
 	// The sheet cannot know if the player ticks a use with no charge, so it does not block it.
 	const result = validateItemChargeConsumption(item, { freeUse: true });
 	if (result.ok || !result.failure) return null;
 	const { failure } = result;
-	const pool = all.find((entry) => entry.identifier === failure.poolIdentifier);
+	const pool =
+		all.find(
+			(entry) => entry.identifier === failure.poolIdentifier && entry.sourceItemId === item.id,
+		) ?? all.find((entry) => entry.identifier === failure.poolIdentifier);
+	// A friend has a single use of its own. Never waive shared pools or a second cost.
+	let canRepeatSummon = false;
+	if (
+		failure.code === 'insufficientCharges' &&
+		item.type === 'feature' &&
+		pool?.scope === 'item' &&
+		pool.sourceItemId === item.id &&
+		pool.max === 1 &&
+		pool.current === 0 &&
+		recoveryOf(triggersOf(pool)) === 'safeRest'
+	) {
+		const consumers = getChargeConsumers(
+			item.actor as unknown as Parameters<typeof getChargeConsumers>[0],
+			item as unknown as RuleBackedItem,
+			{ includeVariable: true },
+		);
+		const [only] = consumers;
+		canRepeatSummon =
+			consumers.length === 1 &&
+			only.poolId === pool.id &&
+			only.cost === 1 &&
+			!only.variable &&
+			!only.oncePerTurn;
+	}
 	return {
+		...(canRepeatSummon ? { canRepeatSummon } : {}),
 		code: failure.code as ChargeGateLike['code'],
 		shortfalls: result.shortfalls,
 		poolLabel: pool?.label ?? failure.poolLabel,

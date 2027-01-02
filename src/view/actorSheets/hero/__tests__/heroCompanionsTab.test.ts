@@ -9,6 +9,7 @@ import {
 	featureItem,
 	heroContext,
 	heroTurn,
+	itemState,
 	shepherd,
 } from '../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
 import { moment } from '../../../../../tests/fixtures/lastsUntil.ts';
@@ -351,6 +352,107 @@ describe('heroCompanionsTab', () => {
 			id: 'summon',
 			intent: { kind: 'activate', itemId: 'shadow-spell' },
 		});
+	});
+
+	it.each(['optional', 'none', 'token'] as const)(
+		'returns a spent %s friend to the list on dismissal',
+		(presence) => {
+			const friend = summon({
+				source: 'Friend',
+				sourceId: 'friend',
+				identifier: 'friend',
+				resolvedMax: null,
+			});
+			friend.rules.presence = presence;
+			const hero = heroWith({
+				system: { ...blankHero().system, summons: [friend] },
+				activeSummons: [inPlay({ summonIdentifier: 'friend', count: 1 })],
+			});
+			const context = heroContext({
+				itemState: {
+					friend: itemState({
+						gate: {
+							code: 'insufficientCharges',
+							poolMax: 1,
+							poolLabel: 'Friend',
+							per: 'safeRest',
+							canRepeatSummon: true,
+						},
+					}),
+				},
+			});
+			const available = () =>
+				heroCompanionsTab(hero, context).groups.find((group) => group.id === 'availableToSummon')
+					?.rows[0];
+			expect(available()).toBeUndefined();
+			hero.activeSummons = [];
+			expect(available()?.subtitle).toContain('summonSpent');
+			expect(available()?.actions[0].intent).toEqual({ kind: 'repeatSummon', itemId: 'friend' });
+			context.itemState.friend.gate = null;
+			expect(available()?.actions[0].intent.kind).toBe(
+				presence === 'token' ? 'activate' : 'beginSummon',
+			);
+		},
+	);
+
+	it('omits a spent summon until its source can be used again', () => {
+		const hero = heroWith({ system: { ...blankHero().system, summons: [summon()] } });
+		const context = heroContext({
+			itemState: {
+				'shadow-spell': itemState({
+					gate: { code: 'insufficientCharges', poolLabel: 'Call', poolMax: 1, per: null },
+				}),
+			},
+		});
+		expect(heroCompanionsTab(hero, context).groups).toEqual([]);
+		context.itemState['shadow-spell'].gate = null;
+		expect(heroCompanionsTab(hero, context).groups[0].id).toBe('availableToSummon');
+	});
+
+	it('reserves capacity for pending tokens without counting them twice after placement', () => {
+		const hero = heroWith({
+			system: { ...blankHero().system, summons: [summon()] },
+			activeSummons: [
+				inPlay({ count: 2 }),
+				inPlay({ id: 'pending', count: 0, pendingCount: 1, hasTokens: false }),
+			],
+		});
+		expect(groupOf(hero, 'availableToSummon')).toBeUndefined();
+		hero.activeSummons[1] = inPlay({ id: 'pending', count: 1 });
+		expect(groupOf(hero, 'availableToSummon')).toBeUndefined();
+	});
+
+	it('says how many more a capped summon may call while some are out', () => {
+		const hero = heroWith({
+			system: { ...blankHero().system, summons: [summon()] },
+			activeSummons: [inPlay({ count: 2 })],
+		});
+
+		const rows = groupOf(hero, 'availableToSummon')?.rows ?? [];
+		expect(rows).toHaveLength(1);
+		expect(rows[0].subtitle).toContain('NIMBLE.summons.left {"left":"1","max":"3"}');
+	});
+
+	it('takes a summon at its cap off the list until a cast ends', () => {
+		const spirit = summon({
+			identifier: 'lifebinding-spirit',
+			source: 'Lifebinding Spirit',
+			resolvedMax: 1,
+		});
+		const hero = heroWith({
+			system: { ...blankHero().system, summons: [spirit, summon()] },
+			activeSummons: [
+				inPlay({
+					id: 'spirit',
+					summonIdentifier: 'lifebinding-spirit',
+					count: 1,
+					onThisScene: false,
+				}),
+			],
+		});
+
+		const rows = groupOf(hero, 'availableToSummon')?.rows ?? [];
+		expect(rows.map((row) => row.name)).toEqual(['Summon Shadow']);
 	});
 
 	it('keeps the creature count separate from the healing meter and shows the original cost', () => {
