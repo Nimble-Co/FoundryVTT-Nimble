@@ -219,7 +219,7 @@
 						"show": "Show",
 						"all": "All"
 					},
-					"nearbyNote": "Offered to you by a creature standing close enough.",
+					"nearbyNote": "These abilities are available while you’re within range.",
 					"nearbyFrom": "From {source}",
 					"replaces": {
 						"attack": "Instead of an attack",
@@ -2442,7 +2442,7 @@
 			"unarmedDamage": "Unarmed Damage",
 			"reroll": "Reroll",
 			"moreFeaturesToChoose": "More Features to Choose",
-			"offerToNearby": "Offer to Nearby",
+			"offerToNearby": "Nearby Ability",
 			"summon": "Summon"
 		},
 		"rules": {
@@ -5236,33 +5236,36 @@
 				}
 			},
 			"offerToNearby": {
-				"description": "Offer this item to the creatures standing near its holder. Nothing is copied onto anybody: who may use it is worked out from where the tokens are, so a creature that walks into range gets the offer and one that walks out loses it.",
+				"description": "Make this ability available to creatures within range. Moving out of range removes it from their sheets.",
 				"range": {
 					"label": "Within",
-					"hint": "How many spaces away a creature may be and still be offered this. A number or formula."
+					"hint": "Maximum distance in spaces. Enter a number or formula."
 				},
 				"whoMayUse": {
-					"label": "Offered to",
-					"hint": "Which creatures nearby are offered it. Any means any, enemies included.",
+					"label": "Available to",
+					"hint": "Choose who can use this ability. Any creature includes enemies.",
 					"any": "Any creature",
 					"allies": "Allies",
 					"heroes": "Heroes"
 				},
 				"checkSkill": {
 					"label": "Asks for a check",
-					"hint": "The skill the creature taking this offer rolls. Leave empty for no check."
+					"hint": "The skill the acting creature rolls. Leave empty for no check."
 				},
 				"checkDc": {
 					"label": "Against DC",
 					"hint": "A number or formula. Empty rolls the check with no DC, for the table to judge."
 				},
+				"successText": "On a successful check",
+				"failureText": "On a failed check",
+				"resultHint": "Instructions to show on the card. Use {actor} for the creature making the check.",
 				"usesPerCreature": {
 					"label": "Uses each",
-					"hint": "How many times one creature may take this offer."
+					"hint": "How many times each creature can use this ability."
 				},
 				"replaces": {
 					"label": "Costs them",
-					"hint": "What taking the offer costs the creature that takes it.",
+					"hint": "What the acting creature spends to use this ability.",
 					"attack": "An attack",
 					"action": "An action",
 					"free": "Nothing"
@@ -5444,7 +5447,14 @@
 			}
 		},
 		"companions": {
-			"offerCheckHint": "{source} is offering you this. Roll to see how it goes.",
+			"checkBy": "{skill} check by {actor}",
+			"offerSuccess": "Success · DC {dc}",
+			"offerFailure": "Failure · DC {dc}",
+			"offerDamage": "Summoner level {level} + {skill} {total}",
+			"chooseUser": "Who is using {name}?",
+			"noUser": "No eligible creature you control is within range.",
+			"offerCheckHint": "Roll {skill} to use {ability}.",
+			"offerCheckWithDc": "Roll {skill} against DC {dc} to use {ability}.",
 			"missingSummoner": "{source} deals damage from the level of the hero who summoned it, and that hero could not be found.",
 			"judgedCheckTitle": "{source}: check total",
 			"judgedCheckLabel": "What did the check total?",

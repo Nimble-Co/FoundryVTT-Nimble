@@ -1,62 +1,93 @@
+import { conditionRollOptions } from '#documents/actor/conditionRollOptions.js';
+import type { CheckResult } from '#types/checkResult.d.ts';
+import type { ConditionRollMode } from '#types/conditionRollMode.d.ts';
 import type { SkillKeyType } from '#types/skillKey.js';
 import localize from '#utils/localize.js';
+import { NimbleRoll } from '../../dice/NimbleRoll.js';
 
-interface CheckRoller {
-	rollSkillCheckToChat?(
-		skill: SkillKeyType,
-		options: { dc?: number | null; checkHint?: string },
-	): Promise<unknown>;
-	rollSkillCheck?(
-		skill: SkillKeyType,
-		options: { dc?: number | null; checkHint?: string },
-	): Promise<unknown>;
+interface CheckOptions {
+	dc: number | null;
+	checkHint: string;
 }
 
-/** What the offered check came to. `unrolled` is a creature with no skill to roll. */
+interface CheckRoller {
+	rollSkillCheck?(
+		skill: SkillKeyType,
+		options: CheckOptions,
+	): Promise<{
+		roll: NimbleRoll | null;
+		rollData?: { visibilityMode?: string } | null;
+	}>;
+	showCheckRollDialog?(
+		type: 'skillCheck',
+		options: CheckOptions & { skillKey: SkillKeyType; rollMode: number },
+	): Promise<{
+		rollFormula: string;
+		visibilityMode?: string;
+		conditionRollModes?: ConditionRollMode[];
+	} | null>;
+	getRollData?(): Record<string, unknown>;
+}
+
+export interface OfferCheck {
+	actor: string;
+	actorType?: string;
+	permissions?: number;
+	hasRoll: boolean;
+	skill: SkillKeyType;
+	total: number;
+	dc: number | null;
+	result: CheckResult | null;
+	instruction: string;
+	summonerLevel?: number;
+}
+
 export type OfferCheckResult =
-	| { kind: 'rolled'; total: number }
+	| { kind: 'rolled'; total: number; roll?: NimbleRoll; visibilityMode?: string }
 	| { kind: 'cancelled' }
 	| { kind: 'unrolled' };
 
-function totalOf(card: unknown): number | null {
-	if (!card || typeof card !== 'object') return null;
-	const record = card as {
-		total?: unknown;
-		roll?: { total?: unknown };
-		rolls?: Array<{ total?: unknown }>;
-	};
-	const candidates = [record.rolls?.[0]?.total, record.roll?.total, record.total];
-	for (const candidate of candidates) {
-		if (typeof candidate === 'number' && Number.isFinite(candidate)) return candidate;
-	}
-	return null;
-}
-
-/**
- * Rolls the check an offered ability asks for, from the creature taking it up.
- *
- * It goes through the same call the skill on the sheet does, so the roll dialog opens with its
- * usual advantage, situational bonus and visibility controls rather than a parallel one. The
- * creature taking the offer rolls it: "Make a DC 10 Influence check" is addressed to whoever is
- * setting Stompy off, not to Stompy.
- *
- * A creature with no skills - a monster - has nothing to roll, and the table judges it instead.
- */
+/** Roll on the creature taking the offer. The activation card displays this roll with its damage. */
 export default async function offerSkillCheck(
 	roller: CheckRoller,
 	skill: SkillKeyType,
 	dc: number | null,
-	sourceName: string,
+	ability: string,
 ): Promise<OfferCheckResult> {
-	const roll = roller.rollSkillCheckToChat ?? roller.rollSkillCheck;
-	if (!roll) return { kind: 'unrolled' };
-
-	const card = await roll.call(roller, skill, {
+	const options = {
 		dc,
-		checkHint: localize('NIMBLE.companions.offerCheckHint', { source: sourceName }),
+		checkHint:
+			dc === null
+				? localize('NIMBLE.companions.offerCheckHint', {
+						skill: CONFIG.NIMBLE.skills[skill],
+						ability,
+					})
+				: localize('NIMBLE.companions.offerCheckWithDc', {
+						skill: CONFIG.NIMBLE.skills[skill],
+						ability,
+						dc: String(dc),
+					}),
+	};
+	if (roller.rollSkillCheck) {
+		const { roll, rollData } = await roller.rollSkillCheck(skill, options);
+		if (roll?.total == null) return { kind: 'cancelled' };
+		return { kind: 'rolled', total: roll.total, roll, visibilityMode: rollData?.visibilityMode };
+	}
+
+	// NPCs have the shared check dialog but no character skill ranks.
+	if (!roller.showCheckRollDialog) return { kind: 'unrolled' };
+	const data = await roller.showCheckRollDialog('skillCheck', {
+		...options,
+		skillKey: skill,
+		rollMode: 0,
 	});
-	const total = totalOf(card);
-	// A closed dialog posts nothing. The offer stays available.
-	if (total == null) return { kind: 'cancelled' };
-	return { kind: 'rolled', total };
+	if (!data) return { kind: 'cancelled' };
+	const roll = new NimbleRoll(
+		data.rollFormula,
+		roller.getRollData?.() as NimbleRoll.Data,
+		conditionRollOptions(data.conditionRollModes),
+	);
+	await roll.evaluate();
+	if (roll.total == null) return { kind: 'cancelled' };
+	return { kind: 'rolled', total: roll.total, roll, visibilityMode: data.visibilityMode };
 }

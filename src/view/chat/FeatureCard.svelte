@@ -1,4 +1,7 @@
 <script>
+	import localize from '#utils/localize.js';
+	import prepareRollTooltip from '../dataPreparationHelpers/rollTooltips/prepareRollTooltip.js';
+	import RollSummary from './components/RollSummary.svelte';
 	import { SYSTEM_ID } from '#system';
 	import { halfRangeTag } from '#utils/damage/weaponAttack.js';
 	import ActivationCard from './ActivationCard.svelte';
@@ -22,7 +25,23 @@
 		attackDistance,
 	} = $derived(messageDocument.reactive.system);
 
-	let subheading = $derived(cardMeta(messageDocument.reactive));
+	const check = $derived(messageDocument.reactive.flags?.[SYSTEM_ID]?.offerCheck);
+	const checkRoll = $derived(check?.hasRoll ? messageDocument.reactive.rolls.at(-1) : null);
+	const skill = $derived(check ? CONFIG.NIMBLE.skills[check.skill] : '');
+	const result = $derived.by(() => {
+		if (!check?.result) return null;
+		const label =
+			check.dc == null
+				? localize(`NIMBLE.chat.checkResult.${check.result}`)
+				: localize(
+						check.result === 'succeeded'
+							? 'NIMBLE.companions.offerSuccess'
+							: 'NIMBLE.companions.offerFailure',
+						{ dc: String(check.dc) },
+					);
+		return { result: check.result, label };
+	});
+	let subheading = $derived(check ? null : cardMeta(messageDocument.reactive));
 	let itemUuid = $derived(messageDocument.reactive.flags?.[SYSTEM_ID]?.itemUuid ?? null);
 	let attackTypeLabel = $derived(
 		halfRangeTag(activation) || getAttackTypeLabel(attackType, attackDistance),
@@ -37,6 +56,28 @@
 	showsSteps={featureType === 'feature' || featureType === 'monsterFeature'}
 >
 	{#snippet tags()}
+		{#if check}
+			<section class="nimble-card-section">
+				<RollSummary
+					label={localize('NIMBLE.companions.checkBy', { skill, actor: check.actor })}
+					total={check.total}
+					checkResult={result}
+					tooltip={checkRoll
+						? prepareRollTooltip(check.actorType, check.permissions, checkRoll)
+						: null}
+				/>
+				{#if check.instruction}<p>{check.instruction}</p>{/if}
+				{#if check.summonerLevel != null}
+					<small
+						>{localize('NIMBLE.companions.offerDamage', {
+							level: String(check.summonerLevel),
+							skill,
+							total: String(check.total),
+						})}</small
+					>
+				{/if}
+			</section>
+		{/if}
 		{#if attackTypeLabel}
 			<section class="nimble-card-section nimble-card-section--attack-type">
 				<span class="nimble-attack-type-tag">{attackTypeLabel}</span>

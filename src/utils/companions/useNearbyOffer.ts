@@ -1,13 +1,22 @@
+import type { ItemActivationManager } from '#managers/ItemActivationManager.js';
 import { SYSTEM_ID } from '#system';
 import type { SkillKeyType } from '#types/skillKey.js';
+import { keyedQueue } from '#utils/keyedQueue.js';
 import localize from '#utils/localize.js';
+import { resultOfCheckRoll } from '#utils/rolls/checkResult.js';
 import summonerOfToken from '#utils/summons/summonerOfToken.js';
+import type { NimbleRoll } from '../../dice/NimbleRoll.js';
 import collectNearbyOffers, { OFFER_USAGE_FLAG, offerUsageOf } from './collectNearbyOffers.js';
 import { usageAfterTaking } from './nearbyOffers.js';
 import offerDamageRollData from './offerDamageRollData.js';
-import offerSkillCheck from './offerSkillCheck.js';
+import offerSkillCheck, { type OfferCheck } from './offerSkillCheck.js';
+
+const offers = keyedQueue();
 
 interface OfferUser {
+	name?: string | null;
+	uuid?: string;
+	permission?: number;
 	id?: string | null;
 	type?: string;
 	getFlag?(scope: string, key: string): unknown;
@@ -16,24 +25,16 @@ interface OfferUser {
 
 interface OfferedItem {
 	name?: string | null;
-	activate?(options?: {
-		fastForward?: boolean;
-		rollData?: Record<string, number>;
-	}): Promise<unknown>;
+	activate?(options?: ItemActivationManager.ActivationOptions): Promise<unknown>;
 	use?(): Promise<unknown>;
 	system?: { activation?: { effects?: unknown } };
 }
 
-/**
- * Takes an offer a nearby creature is making.
- *
- * The item belongs to the creature making the offer and is used from there. A formula may also
- * read two numbers that exist only for this use: `@checkTotal`, the check the taker just made,
- * and `@summonerLevel`, the level of the hero who summoned the creature. The total is the one on
- * the check as the offer is taken. Rerolling that check afterwards leaves the damage card as it
- * was posted.
- */
 export default async function useNearbyOffer(actor: OfferUser, offerId: string): Promise<void> {
+	await offers.run(actor.uuid ?? actor.id ?? offerId, () => takeOffer(actor, offerId));
+}
+
+async function takeOffer(actor: OfferUser, offerId: string): Promise<void> {
 	const offer = collectNearbyOffers(actor as never).find((entry) => entry.offerId === offerId);
 	if (!offer) return;
 
@@ -42,6 +43,9 @@ export default async function useNearbyOffer(actor: OfferUser, offerId: string):
 
 	const formulas = formulasIn(item.system?.activation?.effects);
 	let checkTotal: number | null = null;
+	let offerCheck: OfferCheck | undefined;
+	let offerCheckRoll: NimbleRoll | undefined;
+	let visibilityMode: string | undefined;
 	if (offer.checkSkill) {
 		// The check belongs to whoever is setting the creature off, so it rolls here rather than
 		// on the creature making the offer, which may be a monster with no skills at all.
@@ -49,13 +53,40 @@ export default async function useNearbyOffer(actor: OfferUser, offerId: string):
 			actor as never,
 			offer.checkSkill as SkillKeyType,
 			offer.checkDc,
-			offer.sourceName,
+			offer.name,
 		);
 		if (check.kind === 'cancelled') return;
-		if (check.kind === 'rolled') checkTotal = check.total;
+		if (check.kind === 'rolled') {
+			checkTotal = check.total;
+			offerCheckRoll = check.roll;
+			visibilityMode = check.visibilityMode;
+		}
 		if (check.kind === 'unrolled' && formulas.some((formula) => formula.includes('@checkTotal'))) {
 			checkTotal = await askJudgedCheckTotal(offer.sourceName);
 			if (checkTotal == null) return;
+		}
+		if (checkTotal != null) {
+			const result = resultOfCheckRoll({
+				kind: 'skillCheck',
+				rollTotal: checkTotal,
+				terms: offerCheckRoll?.terms ?? [],
+				changes: [],
+				dc: offer.checkDc,
+			});
+			const text =
+				result === 'succeeded' ? offer.successText : result === 'failed' ? offer.failureText : '';
+			const name = actor.name ?? '';
+			offerCheck = {
+				actor: name,
+				hasRoll: !!offerCheckRoll,
+				actorType: actor.type,
+				permissions: actor.permission,
+				skill: offer.checkSkill as SkillKeyType,
+				dc: offer.checkDc,
+				total: checkTotal,
+				result,
+				instruction: (text ?? '').replaceAll('{actor}', () => name),
+			};
 		}
 	}
 
@@ -73,13 +104,16 @@ export default async function useNearbyOffer(actor: OfferUser, offerId: string):
 		return;
 	}
 
-	const options =
-		prepared.fastForward || Object.keys(prepared.rollData).length > 0
-			? {
-					...(prepared.fastForward ? { fastForward: true as const } : {}),
-					...(Object.keys(prepared.rollData).length > 0 ? { rollData: prepared.rollData } : {}),
-				}
-			: undefined;
+	const options: ItemActivationManager.ActivationOptions = {};
+	if (prepared.fastForward) options.fastForward = true;
+	if (Object.keys(prepared.rollData).length) options.rollData = prepared.rollData;
+	if (offerCheck) {
+		if (prepared.rollData.summonerLevel != null)
+			offerCheck.summonerLevel = prepared.rollData.summonerLevel;
+		options.offerCheck = offerCheck;
+		if (offerCheckRoll) options.offerCheckRoll = offerCheckRoll;
+		if (visibilityMode) options.visibilityMode = visibilityMode;
+	}
 	const card = item.activate ? await item.activate(options) : await item.use?.();
 	if (item.activate && !card) return;
 

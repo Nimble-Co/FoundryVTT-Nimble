@@ -22,8 +22,23 @@ with no roll and no drag.
 	const drag = abilityDrag(() => ({ view, ui, perform }));
 </script>
 
-{#if view.groups.length}
+{#if view.groups.length || view.nearby}
 	<div class="columns">
+		{#if view.nearby}
+			<section class="group">
+				<GroupHeading label={view.nearby.label} plain />
+				{#each view.nearby.entries as offer (offer.id)}
+					<AbilityCard
+						id="{uid}-{offer.id}"
+						name={offer.name}
+						img={offer.img}
+						kind="roll"
+						range={offer.source}
+						onuse={ui.editing ? undefined : () => perform(offer.intent)}
+					/>
+				{/each}
+			</section>
+		{/if}
 		{#each view.groups as group (group.id)}
 			<section class="group">
 				<GroupHeading label={group.label} tone={group.tone} plain />

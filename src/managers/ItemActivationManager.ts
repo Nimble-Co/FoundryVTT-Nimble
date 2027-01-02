@@ -37,8 +37,10 @@ import { spendChosenCharges } from '#utils/chargePool/spendChosenCharges.js';
 import type { CharacterActorLike, RuleBackedItem } from '#utils/chargePool/types.js';
 import type { ActivationEvents } from '#utils/chat/activationEvents.js';
 import { type FreeUseReason, freeUseReasonText } from '#utils/chat/freeUseReason.js';
+import type { OfferCheck } from '#utils/companions/offerSkillCheck.js';
 import type { RaisedFace } from '#utils/dicePool/types.js';
 import { DamageRoll } from '../dice/DamageRoll.js';
+import type { NimbleRoll } from '../dice/NimbleRoll.js';
 import ItemActivationConfigDialog from '../documents/dialogs/ItemActivationConfigDialog.svelte.js';
 import SpellUpcastDialog from '../documents/dialogs/SpellUpcastDialog.svelte.js';
 import { Predicate, type RawPredicate } from '../etc/Predicate.js';
@@ -2299,6 +2301,8 @@ namespace ItemActivationManager {
 		 * `@` references. They replace a same-named value from the actor.
 		 */
 		rollData?: Record<string, number>;
+		offerCheck?: OfferCheck;
+		offerCheckRoll?: NimbleRoll;
 		/** Predetermined value for the primary damage die. */
 		primaryDieValue?: number;
 		/** The tick for 1 less mana. */

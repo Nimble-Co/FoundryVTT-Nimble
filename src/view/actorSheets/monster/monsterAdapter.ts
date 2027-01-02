@@ -6,6 +6,7 @@ import {
 	isOffActorTransform,
 } from '#utils/actorTransformation/currentActorTransform.js';
 import { getPools, getPoolsForItem } from '#utils/chargePool/chargePoolSync.js';
+import collectNearbyOffers from '#utils/companions/collectNearbyOffers.js';
 import localize from '#utils/localize.js';
 import prepareActorConditions from '#view/dataPreparationHelpers/prepareActorConditions.js';
 import {
@@ -25,6 +26,7 @@ import {
 import { recoveryOf } from '../shared/poolRecovery.ts';
 import { portraitFlags } from '../shared/portrait.ts';
 import { sheetActorTransform } from '../shared/sheetActorTransform.ts';
+import { watchNearbyOffers } from '../shared/watchNearbyOffers.ts';
 import type {
 	MonsterActorLike,
 	MonsterItemPool,
@@ -66,6 +68,7 @@ export function monsterActorLike(actor: MonsterDocument): MonsterActorLike {
 		id: source.id ?? '',
 		name: source.name ?? '',
 		ownName: source._source.name,
+		nearbyOffers: collectNearbyOffers(source as Parameters<typeof collectNearbyOffers>[0]),
 		img: source.img ?? '',
 		form: sheetActorTransform(source),
 		type: source.type as MonsterType,
@@ -148,12 +151,18 @@ export interface MonsterSourceExtras {
 
 /** Builds the plain view-model input of the NPC sheet from `actor.reactive`. */
 export function createMonsterSource(actor: MonsterDocument, extras: MonsterSourceExtras) {
+	let nearby: ReturnType<typeof collectNearbyOffers> = [];
+	const subscribeNearby = createSubscriber((update) =>
+		watchNearbyOffers(actor as Parameters<typeof collectNearbyOffers>[0], () => nearby, update),
+	);
 	const subscribe = createSubscriber((update) => registerRedrawHooks(REDRAW_HOOKS, update));
 	const config = CONFIG.NIMBLE as unknown as Record<string, Record<string, string>>;
 
 	return (): MonsterSource => {
 		subscribe();
+		subscribeNearby();
 		const monster = monsterActorLike(actor);
+		nearby = monster.nearbyOffers ?? [];
 		const flags = (actor.reactive.flags as AnyRecord)[SYSTEM_ID] as AnyRecord | undefined;
 		const context: MonsterSheetContext = {
 			localize: (key) => localize(key),

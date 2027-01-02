@@ -1,5 +1,5 @@
 import { SYSTEM_ID } from '#system';
-import type { MeasurableTokenDocument } from '#types/movement.js';
+import type { MeasurableTokenDocument, TokenPosition } from '#types/movement.js';
 import type { OfferToNearbyRule } from '../../models/rules/offerToNearby.js';
 import { rulesOfType } from '../actor/actorRules.js';
 import { areAllies } from '../movement/alliesWithin.js';
@@ -14,6 +14,7 @@ import {
 export const OFFER_USAGE_FLAG = 'nearbyOfferUses';
 
 interface OfferActor {
+	token?: TokenDocument | null;
 	type?: string;
 	items?: Iterable<{ uuid?: string; name?: string | null; img?: string | null }>;
 	getFlag?(scope: string, key: string): unknown;
@@ -27,6 +28,11 @@ export function offerUsageOf(actor: OfferActor | null | undefined): OfferUsage {
 			([, value]) => typeof value === 'number',
 		),
 	) as OfferUsage;
+}
+
+function positionOf(token: TokenDocument): TokenPosition {
+	const { x, y, width, height, elevation, shape } = token._source ?? token;
+	return { x, y, width, height, elevation, shape } as TokenPosition;
 }
 
 /** The token of a creature on the scene being looked at, when it has one. */
@@ -47,7 +53,8 @@ function tokenOf(actorId: string): TokenDocument | null {
 export default function collectNearbyOffers(
 	actor: OfferActor & { id?: string | null },
 ): NearbyOffer[] {
-	const myToken = tokenOf(actor.id ?? '');
+	if (typeof canvas === 'undefined' || !canvas?.scene) return [];
+	const myToken = actor.token ?? tokenOf(actor.id ?? '');
 	if (!myToken) return [];
 
 	const usage = offerUsageOf(actor);
@@ -55,36 +62,43 @@ export default function collectNearbyOffers(
 
 	for (const token of canvas?.scene?.tokens ?? []) {
 		const offering = token as TokenDocument & { id?: string | null; actor?: OfferActor | null };
-		if (offering.id === myToken.id) continue;
+		if (offering.id === myToken.id || (offering.hidden && !game.user?.isGM)) continue;
 		const sourceActor = offering.actor;
 		if (!sourceActor?.items) continue;
 
 		const rules = rulesOfType(sourceActor as never, 'offerToNearby') as OfferToNearbyRule[];
 		if (!rules.length) continue;
 
+		const ranges = rules.map((rule) => rule.resolvedRange());
+		// During token animation the document can still be between squares.
 		const distance = spacesBetween(
 			offering as unknown as MeasurableTokenDocument,
 			myToken as unknown as MeasurableTokenDocument,
+			{ a: positionOf(offering), b: positionOf(myToken) },
+			Math.max(...ranges),
 		);
 
-		for (const rule of rules) {
+		for (const [index, rule] of rules.entries()) {
 			const item = (rule as unknown as { item?: { uuid?: string; name?: string; img?: string } })
 				.item;
 			if (!item?.uuid) continue;
 
-			const offerId = `${offering.id}:${item.uuid}`;
+			// Foundry expands dots in flag keys into nested objects.
+			const offerId = `${offering.id}:${item.uuid.replaceAll('.', '-')}`;
 			candidates.push({
 				offerId,
 				itemUuid: item.uuid,
 				name: item.name ?? '',
 				img: item.img ?? '',
 				sourceName: (offering as { name?: string | null }).name ?? '',
-				range: rule.resolvedRange(),
+				range: ranges[index],
 				whoMayUse: rule.whoMayUse,
 				usesPerCreature: rule.usesPerCreature,
 				replaces: rule.replaces,
 				checkSkill: rule.checkSkill,
 				checkDc: rule.resolvedCheckDc(),
+				successText: rule.successText,
+				failureText: rule.failureText,
 				distance,
 				isAlly: areAllies(offering as TokenDocument, myToken),
 				isHero: actor.type === 'character',

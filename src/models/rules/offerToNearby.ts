@@ -50,6 +50,22 @@ function schema() {
 				widget: 'formula',
 			}),
 		),
+		successText: new fields.StringField({
+			required: true,
+			nullable: false,
+			blank: true,
+			initial: '',
+			label: 'NIMBLE.rules.offerToNearby.successText',
+			hint: 'NIMBLE.rules.offerToNearby.resultHint',
+		}),
+		failureText: new fields.StringField({
+			required: true,
+			nullable: false,
+			blank: true,
+			initial: '',
+			label: 'NIMBLE.rules.offerToNearby.failureText',
+			hint: 'NIMBLE.rules.offerToNearby.resultHint',
+		}),
 		usesPerCreature: new fields.NumberField({
 			required: true,
 			nullable: false,
@@ -96,6 +112,8 @@ class OfferToNearbyRule extends NimbleBaseRule<OfferToNearbyRule.Schema> {
 	declare whoMayUse: OfferWhoMayUse;
 	declare checkSkill: SkillKeyType | null;
 	declare checkDc: string;
+	declare successText: string;
+	declare failureText: string;
 	declare usesPerCreature: number;
 	declare replaces: OfferReplaces;
 

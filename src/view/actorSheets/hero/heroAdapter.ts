@@ -47,6 +47,7 @@ import {
 import { portraitFlags } from '../shared/portrait.ts';
 import { sheetActorTransform } from '../shared/sheetActorTransform.ts';
 import type { ItemLike } from '../shared/sheetSource.ts';
+import { watchNearbyOffers } from '../shared/watchNearbyOffers.ts';
 import { baseMaxActions, combatantOf, mayAddAction } from './heroActions.ts';
 import { heroItemStates } from './heroItemState.ts';
 import type {
@@ -288,6 +289,10 @@ function partyOf(actor: NimbleCharacter): HeroSheetContext['party'] {
 
 /** Builds the plain view-model input of the character sheet from `actor.reactive`. */
 export function createHeroSource(actor: NimbleCharacter, extras: HeroSourceExtras) {
+	let nearby: ReturnType<typeof collectNearbyOffers> = [];
+	const subscribeNearby = createSubscriber((update) =>
+		watchNearbyOffers(actor as Parameters<typeof collectNearbyOffers>[0], () => nearby, update),
+	);
 	const subscribeCombat = createSubscriber(registerCombatStateHooks);
 	const subscribePools = createSubscriber((update) => registerRedrawHooks(POOL_HOOKS, update));
 	const subscribeParty = createSubscriber((update) =>
@@ -298,7 +303,9 @@ export function createHeroSource(actor: NimbleCharacter, extras: HeroSourceExtra
 		subscribeCombat();
 		subscribePools();
 		subscribeParty();
+		subscribeNearby();
 		const hero = actorLike(actor);
+		nearby = hero.nearbyOffers ?? [];
 		const rollData = actor.getRollData();
 		const formula = (text: string) => Roll.replaceFormulaData(text, rollData, { missing: '0' });
 		const context: HeroSheetContext = {

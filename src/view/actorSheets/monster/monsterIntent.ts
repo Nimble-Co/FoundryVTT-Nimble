@@ -34,6 +34,7 @@ export type MonsterIntent =
 	| { kind: 'setCompanionField'; field: CompanionField; value: number }
 	| { kind: 'setArmor'; armor: MonsterArmor }
 	| { kind: 'configure'; target: MonsterConfigureTarget }
+	| { kind: 'useNearbyOffer'; offerId: string }
 	| { kind: 'createFeature' }
 	| { kind: 'reorder'; updates: MonsterSortUpdate[] };
 

@@ -164,6 +164,8 @@
 						"whoMayUse": "any",
 						"checkSkill": "influence",
 						"checkDc": "10",
+						"successText": "Move Stompy 6 spaces in the direction {actor} chooses.",
+						"failureText": "Move Stompy toward {actor}. “YOU NOT FRIEND!”",
 						"usesPerCreature": 1,
 						"replaces": "attack"
 					}
@@ -185,7 +187,7 @@
 						{
 							"id": "m4StompDmgR8kQ2n",
 							"type": "damage",
-							"damageType": "",
+							"damageType": "bludgeoning",
 							"formula": "@summonerLevel + @checkTotal",
 							"parentContext": null,
 							"parentNode": null,
@@ -204,7 +206,7 @@
 							"canMiss": false
 						}
 					],
-					"showDescription": true,
+					"showDescription": false,
 					"targets": {
 						"count": 1,
 						"restrictions": ""
@@ -216,7 +218,7 @@
 						"width": 1
 					}
 				},
-				"description": "<p>Make a DC 10 Influence check. On a success, he moves 6 spaces in a direction you choose; on a failure, he moves towards YOU instead (\"YOU NOT FRIEND!\"). The card deals damage equal to the summoning Songweaver's level plus that check. Choose everyone in his path and apply it.</p><p>ANY creature within 6 spaces of Stompy can use this ability once instead of an attack.</p>",
+				"description": "<p>Make a DC 10 Influence check. On a success, he moves 6 spaces in a direction you choose; on a failure, he moves towards YOU instead (\"YOU NOT FRIEND!\"). Everyone in his path takes bludgeoning damage equal to the summoning Songweaver's level plus the Influence check. Choose everyone in his path and apply it.</p><p>ANY creature within 6 spaces of Stompy can use this ability once instead of an attack.</p>",
 				"subtype": "action"
 			},
 			"effects": [],

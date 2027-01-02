@@ -31,6 +31,7 @@ import { cardSchemaHas } from '#utils/documents/cardSchemaHas.js';
 import { itemIdentifier } from '#utils/documents/identifierFromName.js';
 import { shownItemName } from '#utils/documents/shownItemName.js';
 import { reconcileMovementOffers } from '#utils/movement/movementOffers.js';
+import toMessageMode from '#utils/rolls/toMessageMode.js';
 import { causingCardTargets } from '#utils/useItemFree/causingCardTargets.js';
 import { placeAoEForMessage } from '../../canvas/placeAoEForMessage.js';
 import { DamageRoll } from '../../dice/DamageRoll.js';
@@ -665,12 +666,14 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 					style: CONST.CHAT_MESSAGE_STYLES.OTHER,
 					// Roll-less activations (descriptive features) post a card without dice audio
 					sound: rolls.length > 0 ? CONFIG.sounds.dice : null,
-					rolls,
+					// Effect nodes refer to rolls by index. Keep the check after every effect roll.
+					rolls: options.offerCheckRoll ? [...rolls, options.offerCheckRoll] : rolls,
 					flags: {
 						...(noDiceThrown ? NO_DICE_SO_NICE_FLAGS : {}),
 						[SYSTEM_ID]: {
 							itemId: this.id,
 							itemUuid: this.uuid,
+							...(options.offerCheck ? { offerCheck: options.offerCheck } : {}),
 							...(chosen.weaponUuid ? { weaponUuid: chosen.weaponUuid } : {}),
 							...(chosen.origin.uuid ? { origin: chosen.origin } : {}),
 							...(options.opportunityAttack ? { opportunityAttack: true } : {}),
@@ -712,6 +715,12 @@ class NimbleBaseItem<ItemType extends SystemItemTypes = SystemItemTypes> extends
 				await this.prepareChatCardData(options, chosen),
 			);
 
+			if (options.offerCheck && options.visibilityMode) {
+				ChatMessage.applyMode(
+					chatData as unknown as ChatMessage.CreateData,
+					toMessageMode(options.visibilityMode),
+				);
+			}
 			if (shouldHide) {
 				// Whisper to GM users only
 				const gmUsers = game.users?.filter((u) => u.isGM).map((u) => u.id) ?? [];

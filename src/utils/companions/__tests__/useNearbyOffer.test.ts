@@ -26,7 +26,10 @@ const offer = {
 	itemUuid: 'Item.stomp',
 	checkSkill: 'influence',
 	checkDc: 10,
+	successText: '{actor} chooses the direction.',
+	failureText: 'Move toward {actor}.',
 	sourceName: 'Stompy',
+	name: "Stompy's Stomp",
 };
 
 function hero(name: string, level: number, tokenIds: string[] = []) {
@@ -69,9 +72,49 @@ describe('useNearbyOffer', () => {
 		expect(activate).toHaveBeenCalledWith({
 			fastForward: true,
 			rollData: { summonerLevel: 9, checkTotal: 11 },
+			offerCheck: expect.objectContaining({
+				actor: 'Goblin',
+				skill: 'influence',
+				dc: 10,
+				total: 11,
+				summonerLevel: 9,
+				result: 'succeeded',
+				instruction: 'Goblin chooses the direction.',
+			}),
 		});
 		expect(setFlag).toHaveBeenCalledWith(SYSTEM_ID, 'nearbyOfferUses', { [OFFER_ID]: 1 });
 	});
+
+	it.each([
+		{ total: 9, die: 9, result: 'failed', instruction: 'Move toward Ivy.' },
+		{ total: 10, die: 10, result: 'succeeded', instruction: 'Ivy chooses the direction.' },
+		{ total: 12, die: 1, result: 'failed', instruction: 'Move toward Ivy.' },
+	])(
+		'posts the check and keeps full damage with a $die on the die and total $total',
+		async ({ total, die, result, instruction }) => {
+			const roll = {
+				total,
+				terms: [{ faces: 20, results: [{ result: die, active: true }] }],
+			} as never;
+			vi.mocked(offerSkillCheck).mockResolvedValue({
+				kind: 'rolled',
+				total,
+				roll,
+				visibilityMode: 'blindroll',
+			});
+			setWorldActors([hero('Lyra', 7, ['stompy-token'])]);
+			const taker = { ...hero('Ivy', 3), setFlag };
+			await useNearbyOffer(taker, OFFER_ID);
+			expect(offerSkillCheck).toHaveBeenCalledWith(taker, 'influence', 10, "Stompy's Stomp");
+			expect(activate).toHaveBeenCalledWith({
+				fastForward: true,
+				rollData: { summonerLevel: 7, checkTotal: total },
+				offerCheckRoll: roll,
+				visibilityMode: 'blindroll',
+				offerCheck: expect.objectContaining({ actor: 'Ivy', total, result, instruction }),
+			});
+		},
+	);
 
 	it('does not take the offer when the summoner cannot be found', async () => {
 		vi.mocked(offerSkillCheck).mockResolvedValue({ kind: 'rolled', total: 11 });
@@ -109,6 +152,7 @@ describe('useNearbyOffer', () => {
 		expect(activate).toHaveBeenCalledWith({
 			fastForward: true,
 			rollData: { summonerLevel: 6, checkTotal: 16 },
+			offerCheck: expect.objectContaining({ actor: 'Brute', result: 'succeeded', total: 16 }),
 		});
 	});
 });
