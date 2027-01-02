@@ -289,6 +289,22 @@ describe('itemRow', () => {
 			expect(view.choice).toBeNull();
 		});
 
+		it('puts the allowance and last-heal warning only on the action that needs the spirit', () => {
+			const hero = shepherd(true);
+			hero.activeSummons[0].usePools = [
+				{ identifier: 'first', unit: 'heal', dismissWhenEmpty: true, remaining: 1, max: 3 },
+			];
+			Object.assign(item(hero, 'spiritHeal').system, {
+				activation: {
+					effects: [{ type: 'healing', usePool: { source: 'summon', identifier: 'first' } }],
+				},
+			});
+			const view = itemRow(hero, item(hero, 'spiritHeal'), heroContext());
+			expect(view.summary).toContain('NIMBLE.summons.last.heal');
+			expect(view.usePools).toEqual(hero.activeSummons[0].usePools);
+			expect(itemRow(hero, hero.items[0], heroContext()).usePools).toBeUndefined();
+		});
+
 		it('uses the chosen image on the summoning spell and the linked action', () => {
 			const hero = shepherd(true);
 			hero.flags.summonImages = { 'id-lifebinding-spirit': 'icons/owl.webp' };

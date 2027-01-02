@@ -6,6 +6,7 @@
 		createSpellUpcastDialogState,
 		type OptionControlsView,
 	} from './spellUpcastDialogState.svelte.ts';
+	import EffectChoiceField from './components/EffectChoiceField.svelte';
 	import AmountStepper from './components/AmountStepper.svelte';
 	import HitDiceCostRows from './components/HitDiceCostRows.svelte';
 	import KeptAmountField from './components/KeptAmountField.svelte';
@@ -57,12 +58,18 @@
 		return view?.amount?.amount;
 	}
 
+	let effectChoice = $state<string | null>(null);
+
 	function onCast() {
+		if (data.effectChoices?.length && !effectChoice) {
+			ui.notifications?.warn(localize('NIMBLE.activation.effectChoice.pick'));
+			return;
+		}
 		if (upcast.castWarning) {
 			ui.notifications?.warn(upcast.castWarning);
 			return;
 		}
-		dialog.submitActivation(upcast.castData);
+		dialog.submitActivation(effectChoice ? { ...upcast.castData, effectChoice } : upcast.castData);
 	}
 </script>
 
@@ -122,6 +129,7 @@
 		<p class="note nimble-spell-cost">{upcast.spendLine}</p>
 	{/if}
 
+	<EffectChoiceField choices={data.effectChoices ?? []} bind:picked={effectChoice} />
 	<ActorTransformCreaturePicks picks={upcast.creaturePicks} />
 	<ActorTransformFeaturePicks picks={upcast.featurePicks} />
 

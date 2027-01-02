@@ -531,6 +531,187 @@ describe('a use of an item that needs a summon in play', () => {
 		return item;
 	}
 
+	function spiritUse(remaining = 2, upcastSteps = 2) {
+		const actor = hero();
+		const item = needsSpirit(actor);
+		Object.assign(actor.system, {
+			summonNeeds: [
+				{ itemId: item.id, summonIdentifier: 'lifebinding-spirit', scaleWithSummon: true },
+			],
+		});
+		const cast = {
+			id: 'cast',
+			summonIdentifier: 'lifebinding-spirit',
+			count: 1,
+			tokenIds: [],
+			upcastSteps,
+			usePools: [
+				{
+					identifier: 'heals',
+					unit: 'heal',
+					remaining,
+					max: upcastSteps + 1,
+					dismissWhenEmpty: true,
+				},
+			],
+			appliedDeltas: [{ operation: 'increaseDieSize', value: 1, maxDieFaces: 12 }],
+		};
+		let casts = [cast];
+		actor.getFlag = (_scope?: string, key?: string) =>
+			key === 'activeSummons' ? casts : undefined;
+		Object.assign(actor, {
+			setFlag: async (_scope: string, _key: string, value: typeof casts) => {
+				casts = value;
+			},
+		});
+		Object.assign(item.system.activation, {
+			chooseOne: true,
+			effects: [
+				{ ...DAMAGE, formula: '1d6', damageType: 'radiant' },
+				{
+					id: 'heal',
+					type: 'healing',
+					healingType: 'healing',
+					formula: '1d6',
+					usePool: { source: 'summon', identifier: 'heals' },
+				},
+			],
+		});
+		return {
+			item,
+			casts: () => casts,
+			replace: () => {
+				casts = [{ ...cast, id: 'new' }];
+			},
+		};
+	}
+
+	it.each([
+		[0, 6],
+		[1, 8],
+		[2, 10],
+		[3, 12],
+		[4, 12],
+	])('steps both dice for %i upcast steps', async (steps, faces) => {
+		const { item } = spiritUse(steps + 1, steps);
+		dialog.result = null;
+		expect(await item.activate()).toBeNull();
+		const formula = `1d${faces}`;
+		expect(dialog.opened[0].effectChoices).toEqual([
+			{ id: 'dmg', label: `Attack: ${formula} Radiant` },
+			{
+				id: 'heal',
+				label: `Heal: ${formula}`,
+				healing: true,
+				uses: { unit: 'heal', remaining: steps + 1, max: steps + 1 },
+			},
+		]);
+	});
+
+	it('scales both choices but spends only a posted heal, once per use', async () => {
+		const { item, casts } = spiritUse();
+		dialog.result = { rollMode: 0, effectChoice: 'dmg' };
+		await item.activate();
+		expect(dialog.opened[0].effectChoices).toEqual([
+			{ id: 'dmg', label: 'Attack: 1d10 Radiant' },
+			{
+				id: 'heal',
+				label: 'Heal: 1d10',
+				healing: true,
+				uses: { unit: 'heal', remaining: 2, max: 3 },
+			},
+		]);
+		expect(casts()[0].usePools[0].remaining).toBe(2);
+		dialog.result = { rollMode: 0, effectChoice: 'heal' };
+		item._createActivationCard.mockResolvedValueOnce(null);
+		await item.activate();
+		expect(casts()[0].usePools[0].remaining).toBe(2);
+		await item.activate();
+		expect(casts()[0].usePools[0].remaining).toBe(1);
+		await item.activate({ fastForward: true, effectChoice: 'heal' });
+		expect(casts()).toEqual([]);
+	});
+
+	it.each(['feature', 'spell'])(
+		'can spend a charge from a single %s option without a summon',
+		async (kind) => {
+			const actor = hero();
+			const item = kind === 'spell' ? spell(actor) : feature(actor);
+			giveCharge(actor, item);
+			item.rules.delete('charge');
+			item.update = async (changes: Record<string, unknown>) => {
+				for (const [path, value] of Object.entries(changes))
+					foundry.utils.setProperty(item, path, value);
+			};
+			Object.assign(item.system.activation, {
+				chooseOne: true,
+				effects: [
+					{ ...DAMAGE, id: 'normal' },
+					{ ...DAMAGE, id: 'focus', usePool: { source: 'charge', identifier: 'focus' } },
+				],
+			});
+			dialog.result = { rollMode: 0, effectChoice: 'normal' };
+			await item.activate();
+			expect(item.flags.nimble.chargePools.focus.current).toBe(1);
+			dialog.result = { rollMode: 0, effectChoice: 'focus' };
+			await item.activate();
+			expect(item.flags.nimble.chargePools.focus.current).toBe(0);
+			expect(await item.activate()).toBeNull();
+			expect(item._createActivationCard).toHaveBeenCalledTimes(2);
+		},
+	);
+
+	it('runs two homebrew attacks with independent pools, a custom cap and optional dismissal', async () => {
+		const { item, casts } = spiritUse(1, 3);
+		const cast = casts()[0];
+		cast.summonIdentifier = 'iron-fox';
+		cast.appliedDeltas[0].maxDieFaces = 8;
+		cast.usePools = [
+			{ identifier: 'bite', unit: 'attack', remaining: 1, max: 1, dismissWhenEmpty: false },
+			{ identifier: 'claw', unit: 'attack', remaining: 2, max: 2, dismissWhenEmpty: true },
+		];
+		Object.assign(item.actor.system, {
+			summonNeeds: [{ itemId: item.id, summonIdentifier: 'iron-fox', scaleWithSummon: true }],
+		});
+		item.system.activation.effects = ['bite', 'claw'].map((id) => ({
+			...DAMAGE,
+			id,
+			formula: '1d6',
+			usePool: { source: 'summon', identifier: id },
+		}));
+		dialog.result = { rollMode: 0, effectChoice: 'bite' };
+		await item.activate();
+		expect(dialog.opened[0].effectChoices).toMatchObject([
+			{ label: expect.stringContaining('1d8') },
+			{ label: expect.stringContaining('1d8') },
+		]);
+		expect(casts()[0].usePools.map((pool) => pool.remaining)).toEqual([0, 2]);
+		expect(await item.activate({ fastForward: true, effectChoice: 'bite' })).toBeNull();
+		await item.activate({ fastForward: true, effectChoice: 'claw' });
+		expect(casts()[0].usePools.map((pool) => pool.remaining)).toEqual([0, 1]);
+		await item.activate({ fastForward: true, effectChoice: 'claw' });
+		expect(casts()).toEqual([]);
+	});
+
+	it('refuses a stale window when the spirit was recast', async () => {
+		const { item, casts, replace } = spiritUse();
+		dialog.result = { rollMode: 0, effectChoice: 'heal' };
+		dialog.whileOpen = replace;
+		expect(await item.activate()).toBeNull();
+		expect(item._createActivationCard).not.toHaveBeenCalled();
+		expect(casts()[0].usePools[0].remaining).toBe(2);
+	});
+
+	it('cannot post a second heal for the last use', async () => {
+		const { item, casts } = spiritUse(1);
+		dialog.result = { rollMode: 0, effectChoice: 'heal' };
+		const first = await item.prepareUse();
+		const second = await item.prepareUse();
+		await Promise.all([first.finish(), second.finish()]);
+		expect(item._createActivationCard).toHaveBeenCalledTimes(1);
+		expect(casts()).toEqual([]);
+	});
+
 	it('is refused, naming what summons it, while nothing of its is in play', async () => {
 		const actor = hero({ mana: 5 });
 

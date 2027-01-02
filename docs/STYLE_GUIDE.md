@@ -1847,6 +1847,7 @@ export const myStore = writable<MyStoreState>(initialState);
 
 | Component | Location | Purpose |
 |-----------|----------|---------|
+| `UseMeter` | `src/view/components/UseMeter.svelte` | Remaining attacks, heals or uses shared by sheet rows and the roll window |
 | `RadioGroup` | `src/view/components/RadioGroup.svelte` | Single-select radio button group |
 | `TagGroup` | `src/view/components/TagGroup.svelte` | Multi-select tag/chip group |
 | `DocumentPicker` | `src/view/components/DocumentPicker.svelte` | Drag-drop UUID field, optionally filtered by document type |

@@ -22,6 +22,7 @@
 	import ActorTransformCreaturePicks from './components/ActorTransformCreaturePicks.svelte';
 	import ActorTransformFeaturePicks from './components/ActorTransformFeaturePicks.svelte';
 	import DamageMultiplierField from './components/DamageMultiplierField.svelte';
+	import EffectChoiceField from './components/EffectChoiceField.svelte';
 	import HeldChangeLines from './components/HeldChangeLines.svelte';
 	import KeptAmountField from './components/KeptAmountField.svelte';
 	import LessManaField from './components/LessManaField.svelte';
@@ -49,6 +50,7 @@
 		diceDivision,
 		actorTransformQuestions,
 		freeOfUses,
+		effectChoices,
 		confirmedShortfalls,
 		preparedEffects,
 		lead,
@@ -73,6 +75,7 @@
 		freeOfUses: untrack(() => freeOfUses),
 		confirmedShortfalls: untrack(() => confirmedShortfalls),
 		preparedEffects: untrack(() => preparedEffects),
+		effectChoices: untrack(() => effectChoices),
 	});
 	const BUTTONS = {
 		roll: { label: 'NIMBLE.rollWindow.roll', icon: undefined },
@@ -157,6 +160,7 @@
 			...state.creaturePicks.submitted,
 			...state.featurePicks.submitted,
 			...(state.useOptions.length > 0 ? { useOptions: state.useOptions } : {}),
+			...(state.effectChoice ? { effectChoice: state.effectChoice } : {}),
 			// Typed conditional-bonus damage rolls as its own damage effect so the
 			// chosen type applies; untyped choices are already folded into rollFormula.
 			conditionalDamages: state.conditionalTypedDamages,
@@ -179,6 +183,8 @@
 >
 	{#if attackNote}<p class="spends">{attackNote}</p>{/if}
 	{#if spendLine}<p class="spends">{spendLine}</p>{/if}
+
+	<EffectChoiceField choices={state.effectChoices} bind:picked={state.effectChoice} />
 
 	<ActorTransformCreaturePicks picks={state.creaturePicks} />
 	<ActorTransformFeaturePicks picks={state.featurePicks} />

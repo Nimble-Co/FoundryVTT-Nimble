@@ -15,11 +15,13 @@
 				"label": "Spirit in play",
 				"predicate": {},
 				"priority": 1,
-				"summonIdentifier": "lifebinding-spirit"
+				"summonIdentifier": "lifebinding-spirit",
+				"scaleWithSummon": true
 			}
 		],
 		"activation": {
 			"acquireTargetsFromTemplate": false,
+			"chooseOne": true,
 			"cost": {
 				"details": "",
 				"quantity": 1,
@@ -58,6 +60,10 @@
 					"id": "mC5yTn9BvK2xQh7L",
 					"type": "healing",
 					"healingType": "healing",
+					"usePool": {
+						"source": "summon",
+						"identifier": "heals"
+					},
 					"formula": "1d6+@will",
 					"targetDisposition": "friendly",
 					"parentContext": null,

@@ -70,6 +70,12 @@ Summoning spells and features appear on Actions outside combat unless their Summ
 
 From level 2, the Shepherd sees **Lifebinding Spirit** on Actions both in and out of combat until they summon the spirit. Its attack or heal feature then takes the spell’s place. You can also click its ability under **Features → Companions → Active summons**. When the spirit is dismissed or the summon ends, the feature disappears and the spell returns.
 
+A standard tier 1 cast costs 1 Mana and gives the spirit one heal. Both actions start at 1d6 + WIL. Each tier above the first steps the die up once, to d8 at tier 2, d10 at tier 3 and d12 at tier 4 or higher.
+
+The green meter on Actions, Features and Companions gives one heal per Mana paid, including Mana spent on upcasting. A normal tier 3 cast grants three heals. A discount to 2 Mana gives two heals with the same d10. Heals keep increasing after the die reaches d12. The same meter stays below **Heal** in the roll window, even when you choose **Attack**. Posting a healing roll spends one heal. Attacking, cancelling or applying healing from the card does not spend another use. The last heal dismisses the spirit after the roll. A Safe Rest ends the summon, while a Field Rest keeps it. Recasting from Spells replaces the spirit with a fresh allowance. You can also choose **Dismiss** on Companions.
+
+A feature that attacks or heals asks which in its cast window, and only the part you pick rolls.
+
 You can drag an action from here to the macro hotbar for one-click access; see [Macros & the Hotbar](../gm/macros.md).
 
 ### Inventory

@@ -11,6 +11,7 @@ import {
 	heroTurn,
 	shepherd,
 } from '../../../../../tests/fixtures/actorSheets/heroFixtures.ts';
+import { moment } from '../../../../../tests/fixtures/lastsUntil.ts';
 import { heroActionsTab } from '../heroActionsTab.ts';
 import { heroCompanionsTab } from '../heroCompanionsTab.ts';
 import type { HeroActorLike } from '../heroSource.ts';
@@ -167,6 +168,12 @@ describe('heroCompanionsTab', () => {
 		}
 	});
 
+	it('omits the mana cost when the cast spent a different resource', () => {
+		const hero = heroWith({ activeSummons: [inPlay({ manaSpent: 0 })] });
+		expect(groupOf(hero, 'activeSummons')?.rows[0].subtitle).toContain(
+			'NIMBLE.actorSheet.hero.companions.summonedBy',
+		);
+	});
 	it('offers placement and dismissal before a token exists', () => {
 		const hero = heroWith({
 			activeSummons: [inPlay({ pendingCount: 1, count: 0, hasTokens: false })],
@@ -270,6 +277,33 @@ describe('heroCompanionsTab', () => {
 		]);
 	});
 
+	it('lists each dismissal condition and shows the cast meter once above the ability', () => {
+		const hero = shepherd(true);
+		const cast = hero.activeSummons[0];
+		cast.usePools = [
+			{ identifier: 'life', unit: 'heal', dismissWhenEmpty: true, remaining: 1, max: 2 },
+		];
+		cast.endConditions = [
+			moment({ kind: 'event', event: 'useAgain' }),
+			moment({ kind: 'event', event: 'safeRest' }),
+		];
+		hero.items[1].system.activation = {
+			chooseOne: true,
+			cost: { type: 'action' },
+			effects: [
+				{ type: 'damage' },
+				{ type: 'healing', usePool: { source: 'summon', identifier: 'life' } },
+			],
+		};
+		const row = groupOf(hero, 'activeSummons')!.rows[0];
+		expect(row.duration).toContain('NIMBLE.summons.ends.heal');
+		expect(row.duration).toContain('NIMBLE.summons.ends.recast');
+		expect(row.duration).toContain('NIMBLE.summons.ends.safeRest');
+		expect(row.usePools).toEqual(cast.usePools);
+		expect(row.abilities?.[0].usePools).toBeUndefined();
+		expect(row.abilities?.[0].name).toBe('NIMBLE.summons.heals.action');
+	});
+
 	it('separates what the party owns from what the hero owns', () => {
 		const hero = heroWith({
 			companions: [
@@ -317,6 +351,32 @@ describe('heroCompanionsTab', () => {
 			id: 'summon',
 			intent: { kind: 'activate', itemId: 'shadow-spell' },
 		});
+	});
+
+	it('keeps the creature count separate from the healing meter and shows the original cost', () => {
+		const hero = heroWith({
+			activeSummons: [
+				inPlay({
+					count: 1,
+					presence: 'anchored',
+					hasTokens: false,
+					manaSpent: 2,
+					usePools: [
+						{ identifier: 'heals', unit: 'heal', dismissWhenEmpty: true, remaining: 2, max: 3 },
+					],
+				}),
+			],
+		});
+		const row = groupOf(hero, 'activeSummons')?.rows[0];
+		expect(row).toMatchObject({
+			count: 1,
+			usePools: [
+				{ identifier: 'heals', unit: 'heal', dismissWhenEmpty: true, remaining: 2, max: 3 },
+			],
+			subtitle: 'NIMBLE.summons.heals.cost {"mana":"2"}',
+			duration: 'NIMBLE.summons.ends.after {"events":"NIMBLE.summons.ends.heal"}',
+		});
+		expect(row?.actions.map((action) => action.id)).toEqual(['dismiss']);
 	});
 
 	it('shows the answers a summoning feature states and leaves the rest off the row', () => {

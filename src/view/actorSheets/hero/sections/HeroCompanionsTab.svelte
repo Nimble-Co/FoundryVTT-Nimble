@@ -5,6 +5,7 @@ companions, and its own pets and sidekicks. Each row opens the creature's sheet,
 the scene or takes it off, and unlinks it without touching the world actor.
 -->
 <script lang="ts">
+	import UseMeter from '#view/components/UseMeter.svelte';
 	import type { HeroCompanionsTabProps } from '#types/components/actorSheets/HeroCompanionsTab.d.ts';
 	import FeaturesSubTabs from './FeaturesSubTabs.svelte';
 	import HeroRow from './HeroRow.svelte';
@@ -106,10 +107,18 @@ the scene or takes it off, and unlinks it without touching the world actor.
 							</span>
 							<span class="subtitle">{row.subtitle}</span>
 						</span>
+						{#if row.usePools?.length}
+							<div class="allowance">
+								{#each row.usePools as pool}
+									<UseMeter uses={pool} label={row.usePools.length > 1 ? pool.identifier : ''} />
+								{/each}
+							</div>
+						{/if}
 						{#if row.count !== null}
 							{@render controls()}
 						{/if}
 					</header>
+					{#if row.duration}<p class="duration">{row.duration}</p>{/if}
 					{#if row.abilities?.length}
 						<div class="abilities">
 							{#each row.abilities as ability (ability.id)}
@@ -210,7 +219,23 @@ the scene or takes it off, and unlinks it without touching the world actor.
 		font-size: 0.75rem;
 		color: var(--nimble-ui-ink-muted);
 	}
+	.allowance {
+		display: grid;
+		gap: 2px;
+	}
+	@container (max-width: 25rem) {
+		.allowance {
+			order: 1;
+			flex-basis: 100%;
+		}
+	}
+	.duration {
+		margin: 6px 0 0;
+		font-size: 0.75rem;
+		color: var(--nimble-ui-ink-muted);
+	}
 	.row {
+		container-type: inline-size;
 		padding: 6px 8px;
 		margin: 0 0 4px;
 		border: 1px solid var(--nimble-ui-line);
@@ -277,7 +302,7 @@ the scene or takes it off, and unlinks it without touching the world actor.
 	}
 	.text {
 		display: flex;
-		flex: 1 1 9rem;
+		flex: 1 1 7.5rem;
 		overflow-wrap: anywhere;
 		flex-direction: column;
 		gap: 2px;

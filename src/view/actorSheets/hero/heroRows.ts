@@ -3,8 +3,9 @@ import type { EffectNode } from '#types/effectTree.js';
 import { deliveryOfAttack } from '#utils/damage/attackDelivery.js';
 import { stepsThatThrowDice, withDiceCountsWorkedOut } from '#utils/damage/firstDiceOf.js';
 import { userItemDescription } from '#utils/documents/userItemDescription.js';
+import type { SummonPool } from '#utils/summons/activeSummons.js';
 import { summonImageOf } from '#utils/summons/summonImage.js';
-import { missingSummonOf } from '#utils/summons/summonNeeds.js';
+import { missingSummonOf, summonNeedOf } from '#utils/summons/summonNeeds.js';
 import { childListsOf } from '#utils/treeManipulation/stepChildren.js';
 import type { RowUses, ViewOption } from '../parts/types.ts';
 import type { DragDescriptor } from '../shared/drag.ts';
@@ -115,6 +116,7 @@ export interface HeroRowView {
 	/** a chip after the name that says what replaces the feature; the row is greyed */
 	note?: string;
 	summary?: string;
+	usePools?: SummonPool[];
 	/** Font Awesome class before the summary */
 	summaryIcon?: string;
 	/** a button at the end of the row: Escape DC 13 */
@@ -456,7 +458,12 @@ export function itemRow(
 	actor: HeroActorLike,
 	item: ItemLike,
 	context: HeroSheetContext,
-	options: { withTier?: boolean; withSpend?: boolean; showChargeCost?: boolean } = {},
+	options: {
+		withTier?: boolean;
+		withSpend?: boolean;
+		companion?: boolean;
+		showChargeCost?: boolean;
+	} = {},
 ): HeroRowView {
 	const { localize, format } = context;
 	const { withSpend = true } = options;
@@ -515,6 +522,20 @@ export function itemRow(
 	}
 
 	const factsOnly = weapon || ((spell || attack) && lead.length > 0);
+	const need = summonNeedOf(actor, item.id);
+	const cast =
+		need && !missingSummon && !options.companion
+			? actor.activeSummons.find((entry) => entry.summonIdentifier === need.summonIdentifier)
+			: undefined;
+	const rootOptions = (activationOf(item).effects ?? []) as EffectNode[];
+	const usePools = cast?.usePools?.filter((pool) =>
+		rootOptions.some(
+			(node) =>
+				!node.parentNode &&
+				node.usePool?.source === 'summon' &&
+				node.usePool.identifier === pool.identifier,
+		),
+	);
 	const charges = state.pools.flatMap((pool) =>
 		options.showChargeCost && pool.sharedCost
 			? [
@@ -534,9 +555,24 @@ export function itemRow(
 		charges.length > 0 &&
 		gate?.code === 'insufficientCharges' &&
 		state.pools.some((pool) => pool.sharedCost && pool.label === gate.poolLabel);
-	const summary =
+	let summary =
 		[shortOnShared ? '' : reason, ...charges].filter(Boolean).join(' · ') ||
 		rowLine(lead, factsOnly ? '' : firstSentence(description, name));
+	const attackOrHeal =
+		rootOptions.length === 2 &&
+		rootOptions.some((node) => node.type === 'damage') &&
+		rootOptions.some((node) => node.type === 'healing');
+	const companionChoice = options.companion && activationOf(item).chooseOne && attackOrHeal;
+	if (!reason && companionChoice) summary = range;
+	if (!reason && usePools?.length) {
+		const last = usePools.find((pool) => pool.dismissWhenEmpty && pool.remaining === 1);
+		if (last || attackOrHeal) {
+			const action = last
+				? localize(`NIMBLE.summons.last.${last.unit ?? 'use'}`)
+				: localize('NIMBLE.summons.heals.action');
+			summary = [range, action].filter(Boolean).join(' · ');
+		}
+	}
 
 	const facts: [string, string][] = [];
 	const costWords = [
@@ -554,11 +590,12 @@ export function itemRow(
 		context.combat || !context.manaFromInitiative ? actor.system.resources.mana.current : 0;
 	return {
 		id: item.id,
-		name,
+		name: companionChoice ? localize('NIMBLE.summons.heals.action') : name,
 		img: itemImage(actor, item),
 		tag: state.active ? localize(`${SHARED}.active`) : undefined,
 		tagOn: state.active || undefined,
 		summary: summary || undefined,
+		usePools,
 		cost: {
 			...actionCost(state.actionCost, context),
 			uses: usesOf(state, context),

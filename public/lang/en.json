@@ -1658,6 +1658,16 @@
 			"legendNormal": "Standard roll",
 			"legendAdvantage": "Advantage (roll extra dice, take highest)"
 		},
+		"activation": {
+			"effectChoice": {
+				"damage": "Attack: {formula} {damageType}",
+				"healing": "Heal: {formula}",
+				"tempHealing": "Temporary HP: {formula}",
+				"required": "{item} asks you to choose an effect.",
+				"title": "Which action?",
+				"pick": "Choose an action."
+			}
+		},
 		"activationCosts": {
 			"action": "Action",
 			"free": "Free",
@@ -5565,6 +5575,45 @@
 			"judgedCheckOk": "Use this total"
 		},
 		"summons": {
+			"poolEmpty": "No uses available in {pool}.",
+			"unknown": "Uses unknown",
+			"meter": {
+				"heal": {
+					"single": "1 heal left",
+					"short": "{remaining}/{max} heals left",
+					"long": "{remaining} out of {max} heals left"
+				},
+				"attack": {
+					"single": "1 attack left",
+					"short": "{remaining}/{max} attacks left",
+					"long": "{remaining} out of {max} attacks left"
+				},
+				"use": {
+					"single": "1 use left",
+					"short": "{remaining}/{max} uses left",
+					"long": "{remaining} out of {max} uses left"
+				}
+			},
+			"last": {
+				"heal": "Last heal dismisses the summon",
+				"attack": "Last attack dismisses the summon",
+				"use": "Last use dismisses the summon"
+			},
+			"ends": {
+				"after": "Ends after {events}.",
+				"heal": "the last heal",
+				"attack": "the last attack",
+				"use": "the last use",
+				"recast": "a recast",
+				"reuse": "another use of {name}",
+				"safeRest": "a Safe Rest",
+				"fieldRest": "a Field Rest"
+			},
+			"heals": {
+				"ended": "That summon is no longer in play. Choose an action again.",
+				"action": "Attack or heal",
+				"cost": "Summoned with {mana} Mana"
+			},
 			"place": "Place",
 			"adjacent": "Place this token adjacent to the target.",
 			"tooFar": "Place this token within {range} spaces of the fallen creature.",
@@ -7667,6 +7716,12 @@
 			"activationOptions": "Activation Options",
 			"skipRollDialog": "Skip the roll dialog (activate instantly)",
 			"skipRollDialogHint": "Always activate this item with default roll settings instead of opening the roll or upcast dialog. Holding Alt while activating inverts this setting for that activation.",
+			"chooseOne": "Choose one effect",
+			"optionPool": "Spend one use",
+			"noPool": "No pool",
+			"summonPool": "Summon pool",
+			"chargePool": "Charge pool",
+			"chooseOneHint": "The effects at the top of the step tree are alternatives. The cast window asks which one, and only that one rolls and goes on the card.",
 			"outputDescription": "Output item description on activation",
 			"activationCost": "Activation Cost",
 			"isReaction": "Is Reaction",

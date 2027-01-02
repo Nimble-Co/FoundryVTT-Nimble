@@ -5,7 +5,13 @@ import type { MomentRaise, RuleRaise } from './spellScaling.d.ts';
 import type { Moment } from '#utils/lastsUntil/momentReached.js';
 import type { ActorTransformCreatureRef } from '../src/models/activeEffect/nimbleEffectChoices.ts';
 
-export type EffectNode =
+/** A Choose one option can spend a charge or a use from the cast it requires. */
+export interface OptionPool {
+	source: 'summon' | 'charge';
+	identifier: string;
+}
+
+export type EffectNode = { usePool?: OptionPool } & (
 	| ApplyEffectNode
 	| DamageNode
 	| DamageOutcomeNode
@@ -17,7 +23,8 @@ export type EffectNode =
 	| SummonCreatureNode
 	| TextNode
 	| UseItemNode
-	| WoundNode;
+	| WoundNode
+);
 
 /** What a Use an Item step does not spend or check. */
 export type UseItemFreeOf = 'action' | 'uses' | 'mana';

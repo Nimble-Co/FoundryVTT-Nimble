@@ -68,6 +68,9 @@ export interface ConsumedChargePool {
 	count: number;
 }
 
+/** One of the root effects of a use that does one thing or the other, as the window offers it. */
+export type EffectChoice = import('#utils/activation/effectChoices.js').EffectChoice;
+
 export interface ItemActivationConfigDialogSubmitData {
 	rollMode: number;
 	rollFormula: string;
@@ -98,6 +101,8 @@ export interface ItemActivationConfigDialogSubmitData {
 	formCreatures?: ActorTransformCreatureAnswers;
 	/** The features that the player chose for each transformation effect, by node id. */
 	formFeatures?: ActorTransformFeatureAnswers;
+	/** The id of the root effect the player picked, for a use that does one thing or the other. */
+	effectChoice?: string;
 }
 
 export interface ItemActivationConfigDialogInstance {
@@ -134,6 +139,8 @@ export interface ItemActivationConfigDialogProps {
 	confirmedShortfalls?: readonly import('#utils/chargePool/types.js').ChargeShortfall[];
 	/** A cast can change the attack dice before the window opens. */
 	preparedEffects?: EffectNode[];
+	/** The root effects of a use that does one thing or the other, for the player to pick from. */
+	effectChoices?: EffectChoice[];
 	/** A line at the top that says why the window opened, such as a drop to 0 HP. */
 	lead?: string;
 	/** The Font Awesome classes of an icon before the lead line. */

@@ -1,6 +1,8 @@
 <script>
 	import { getContext } from 'svelte';
 
+	import { rootEffectChoices } from '#utils/activation/effectChoices.js';
+	import ChargePoolPicker from '#view/rulesBuilder/components/ChargePoolPicker.svelte';
 	import localize from '#utils/localize.js';
 	import {
 		costQuantityMin,
@@ -23,6 +25,18 @@
 	let duration = $derived(durationData.quantity);
 	let durationDetails = $derived(durationData.details);
 	let durationType = $derived(durationData.type);
+	const choices = $derived(
+		activationData.chooseOne ? rootEffectChoices(activationData.effects ?? []) : [],
+	);
+
+	function setPool(id, source, identifier = '') {
+		const effects = foundry.utils.deepClone(activationData.effects);
+		const option = effects.find((node) => node.id === id);
+		if (!option) return;
+		if (source) option.usePool = { source, identifier: identifier.trim() };
+		else delete option.usePool;
+		return document.update({ 'system.activation.effects': effects });
+	}
 </script>
 
 <section>
@@ -63,6 +77,58 @@
 			data-tooltip-direction="UP"
 		></i>
 	</label>
+
+	<label class="nimble-field">
+		<input
+			type="checkbox"
+			checked={activationData.chooseOne}
+			onchange={({ target }) =>
+				document.update({
+					'system.activation.chooseOne': target.checked,
+				})}
+		/>
+
+		<span class="nimble-field__label"> {localize('NIMBLE.itemConfig.chooseOne')} </span>
+
+		<i
+			class="nimble-field__hint-icon fa-solid fa-circle-info"
+			data-tooltip={localize('NIMBLE.itemConfig.chooseOneHint')}
+			data-tooltip-direction="UP"
+		></i>
+	</label>
+	{#each choices as choice (choice.id)}
+		{@const pool = activationData.effects.find((node) => node.id === choice.id)?.usePool}
+		<fieldset class="option-pool">
+			<legend>{choice.label}</legend>
+			<label class="nimble-field">
+				<span class="nimble-field__label">{localize('NIMBLE.itemConfig.optionPool')}</span>
+				<select
+					value={pool?.source ?? ''}
+					onchange={({ target }) => setPool(choice.id, target.value)}
+				>
+					<option value="">{localize('NIMBLE.itemConfig.noPool')}</option>
+					<option value="charge">{localize('NIMBLE.itemConfig.chargePool')}</option>
+					<option value="summon">{localize('NIMBLE.itemConfig.summonPool')}</option>
+				</select>
+			</label>
+			{#if pool?.source === 'charge'}
+				<ChargePoolPicker
+					{document}
+					value={pool.identifier}
+					onChange={(id) => setPool(choice.id, 'charge', id)}
+				/>
+			{:else if pool?.source === 'summon'}
+				<label class="nimble-field">
+					<span class="nimble-field__label">{localize('NIMBLE.rules.summon.poolIdentifier')}</span>
+					<input
+						type="text"
+						value={pool.identifier}
+						onchange={({ target }) => setPool(choice.id, 'summon', target.value)}
+					/>
+				</label>
+			{/if}
+		</fieldset>
+	{/each}
 </section>
 
 {#if document.type !== 'monsterFeature'}

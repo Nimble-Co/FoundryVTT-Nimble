@@ -71,6 +71,13 @@ export const activation = () => ({
 			nullable: false,
 			initial: false,
 		}),
+		chooseOne: new fields.BooleanField({
+			required: true,
+			nullable: false,
+			initial: false,
+			label: 'NIMBLE.itemConfig.chooseOne',
+			hint: 'NIMBLE.itemConfig.chooseOneHint',
+		}),
 		weaponAttack: new fields.StringField({
 			required: true,
 			nullable: false,

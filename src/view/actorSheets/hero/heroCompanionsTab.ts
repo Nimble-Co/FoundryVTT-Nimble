@@ -1,4 +1,6 @@
 import type { CompanionLike } from '#utils/companions/companionLike.js';
+import { CARD_SELF_READER, describeLastsUntil } from '#utils/lastsUntil/describeLastsUntil.js';
+import { hasPredicate, type Moment } from '#utils/lastsUntil/momentReached.js';
 import type { ActiveSummonLike } from '#utils/summons/activeSummonLike.js';
 import describeSummonRules from '#utils/summons/describeSummonRules.js';
 import { summonImageOf } from '#utils/summons/summonImage.js';
@@ -37,6 +39,8 @@ export interface CompanionRowView {
 	img: string;
 	editImage?: { label: string; intent: HeroIntent };
 	subtitle: string;
+	usePools?: ActiveSummonLike['usePools'];
+	duration?: string;
 	/** how many of this creature are in play, for a row that stands for several */
 	count: number | null;
 	facts: CompanionFact[];
@@ -145,6 +149,56 @@ function summonImage(
 	};
 }
 
+function summonDuration(
+	actor: HeroActorLike,
+	summon: ActiveSummonLike,
+	context: HeroSheetContext,
+): string {
+	const { localize, format } = context;
+	const ends = 'NIMBLE.summons.ends';
+	const causes = (summon.usePools ?? [])
+		.filter((pool) => pool.dismissWhenEmpty)
+		.map((pool) => localize(`${ends}.${pool.unit ?? 'use'}`));
+	const other: Moment[] = [];
+	for (const moment of summon.endConditions ?? []) {
+		if (
+			moment.kind === 'event' &&
+			(!moment.who || moment.who === 'holder') &&
+			!hasPredicate(moment)
+		) {
+			if (moment.event === 'safeRest' || moment.event === 'fieldRest') {
+				causes.push(localize(`${ends}.${moment.event}`));
+				continue;
+			}
+			if (moment.event === 'useAgain') {
+				const source = actor.system.summons?.find(
+					(rule) => rule.identifier === summon.summonIdentifier,
+				);
+				const spell = actor.items.some(
+					(item) => item.id === source?.sourceId && item.type === 'spell',
+				);
+				causes.push(
+					spell ? localize(`${ends}.recast`) : format(`${ends}.reuse`, { name: summon.sourceName }),
+				);
+				continue;
+			}
+		}
+		other.push(moment);
+	}
+
+	const last = causes.pop();
+	const or = causes.length > 1 ? 'or' : 'orWord';
+	const events = causes.length
+		? causes.join(', ') + localize(`NIMBLE.lastsUntilText.${or}`) + last
+		: last;
+	return [
+		events && format(`${ends}.after`, { events }),
+		describeLastsUntil({ moments: other, reader: CARD_SELF_READER, localize, format }),
+	]
+		.filter(Boolean)
+		.join(' · ');
+}
+
 function summonRow(
 	actor: HeroActorLike,
 	summon: ActiveSummonLike,
@@ -163,7 +217,7 @@ function summonRow(
 		const item = actor.items.find((entry) => entry.id === need.itemId);
 		if (!item || item.replacedBy || item.unusable) continue;
 		if (item.type !== 'spell' && placeOf(item) === 'passive') continue;
-		const ability = itemRow(actor, item, context);
+		const ability = itemRow(actor, item, context, { companion: true });
 		abilities.push({
 			...ability,
 			id: `${summon.id}:${item.id}`,
@@ -211,7 +265,12 @@ function summonRow(
 			summon.creatureName,
 			summon.creatureImg,
 		),
-		subtitle: format(`${COMP}.summonedBy`, { source: summon.sourceName }),
+		subtitle:
+			summon.manaSpent !== undefined && summon.manaSpent > 0
+				? format('NIMBLE.summons.heals.cost', { mana: String(summon.manaSpent) })
+				: format(`${COMP}.summonedBy`, { source: summon.sourceName }),
+		usePools: summon.usePools,
+		duration: summonDuration(actor, summon, context),
 		count: summon.count,
 		abilities,
 		facts: [],
